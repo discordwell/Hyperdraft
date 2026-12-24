@@ -453,8 +453,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const signs = spotSigns(es, s, c.heard);
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
-  const more = words.slice(price).filter((w) => w !== hanging).join(" ");
-  return { payload, words: words.join(" "), ...(more === "" ? {} : { more }), ...(less > 0 ? { less } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  const more = words.slice(price).filter((w) => w !== hanging);
+  return { payload, words: words.join(" "), ...(more.length === 0 ? {} : { more }), ...(less > 0 ? { less } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------
@@ -585,7 +585,7 @@ export function lineTell(ev: MechEvent, words: Words): string | null {
     case LINE_EV.rode:
       return ev.n > 0 ? `They close in for ${ev.n}.` : "They close in.";
     case LINE_EV.lapped:
-      return ev.n > 1 ? "Two laps: everything that says Ride happens twice." : "A lap: everything that says Ride happens.";
+      return ev.n > 1 ? "Round again: everything that says Ride happens once more." : "A lap: everything that says Ride happens.";
     case LINE_EV.closedIn:
       return ev.n > 0 ? `They close in anyway, for ${ev.n}.` : "They close in anyway.";
     case LINE_EV.enough:

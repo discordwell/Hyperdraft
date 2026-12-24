@@ -13,6 +13,7 @@ import type { ActionKey, Legal, ViewProps } from "../../../src/game.ts";
 import { PHONE } from "../../../src/theme/css.ts";
 import { ActionButton } from "../../../src/ui/Button.tsx";
 import { Card } from "../../../src/ui/card/Card.tsx";
+import { CardsBeside } from "../../../src/ui/CardsBeside.tsx";
 import { Glyph } from "../../../src/ui/Glyph.tsx";
 import { ThingOffer, phoneOfferWidth } from "../../../src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../src/ui/RunBar.tsx";
@@ -253,19 +254,26 @@ export function PhoneReward(props: Props) {
 
 export function PhoneStudy(props: Props) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
-  const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
-  const back = o?.screen.view === "study" && o.screen.back === true;
-  const finish = legal.find((l) => l.action.t === "finishStudy");
+  if (o?.screen.view !== "study") return null;
+  const legal = props.model.legal, deck = new Map(o.run.deck.map((c) => [c.uid, c]));
+  const back = o.screen.back === true, finish = legal.find((l) => l.action.t === "finishStudy");
+  const face = (c: CardFaceView) => ({ ...faceOf(c), id: c.card });
   return (
     <>
       <Bar {...props} />
       <Body region="study">
-        <div className="row" style={{ gap: PHONE.gap, flexShrink: 0 }}>
-          <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
-          {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
-        </div>
-        {o?.screen.view === "study" && <Offered zone="study" size={SMALL} cards={o.screen.upgrades.map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
+        <CardsBeside
+          zone="study"
+          cards={o.screen.upgrades.map((up) => ({ face: face(deck.get(up.uid) ?? up), becomes: face(up), takes: legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid)?.key ?? null }))}
+          act={{ word: "UPGRADE", title: "Upgrade" }}
+          over={<h1 className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>Which one?</h1>}
+          under={
+            <>
+              <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+              {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
+            </>
+          }
+        />
       </Body>
     </>
   );

@@ -36,7 +36,7 @@
 //   train's and whose Block counts with the train's: those a pass gives, and those kept as a turn ended (`next`), which
 //   are there as the next one starts.
 // - The Play line a train has the first card laid each turn do (Milk It), at one more of the hand's plays a turn while a
-//   flatcar is free.
+//   flatcar is free; and the card a lay over a loaded carriage gives back to play for less (All Change!), at one more too.
 // - A Flagged foe takes the game's more of every hit while the Flag lasts.
 // - Block at the share of the foes' hits the train's Block meets (`blockShare`: the next turn's against the shown hits
 //   and a later turn's against their hits on average, alike), of the price the leaf charges for what the runs leave of
@@ -48,9 +48,9 @@
 //   it adds to the next. What the hand of a later turn would keep is not read: there it spends all it has.
 // - The health the turns cost: Runaway Boiler's clause on the Heat left as a turn ends, and the Cinders the next hand
 //   holds, burned as it ends unless a car burns them first; never more than Daisy has.
-// - What the fight carries into the run is nothing under the built arms (promise 17: lingering earns nothing), so
-//   `runWorth` multiplies only the hooked cards' worth to the deck under fork F6's arms `run` and `flatcar` (`hooked`),
-//   and nothing else.
+// - What the fight carries into the run (promise 17: lingering earns nothing): each carriage that starts the next fight
+//   coupled (carry.ts) at `RIDES`, and under fork F6's arms `run` and `flatcar` the hooked cards' worth to the deck
+//   (`hooked`). `runWorth` multiplies both, and nothing else.
 //
 // Its size is checked by behaviour (test/value.test.ts): with it the reference player lays Coal Shovel ahead of Steam
 // Hammer on turn 1 of section 9's fight and a car behind the Hammer to take the Drag on turn 2 (a player without it finds
@@ -59,23 +59,25 @@
 // 1 to 1.5 with eight.
 
 import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
-import { computeHit, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { computeHit, defOf, faceOf, hitFactors, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
-import { TRAIN, at } from "../types.ts";
+import { HIRED } from "../../content/keys.ts";
+import { at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
+import { ridesOn } from "./carry.ts";
 import { besideStays } from "./foe-words/beside.ts";
 import { keepsAll, lightOn } from "./foe-words/moon.ts";
 import { enemyOpApply, foeOwn, settleFoes } from "./foes.ts";
 import { aimOf, foesThere } from "./aim.ts";
 import { happens, listens } from "./hear.ts";
 import { noteBlockLeft } from "./hits.ts";
-import { holding } from "./holds.ts";
+import { held, holding } from "./holds.ts";
 import { laysCost, openFlatcars } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
-import { ctxOf, trainIn } from "./port.ts";
+import { ctxOf } from "./port.ts";
 import { newChain } from "./run.ts";
-import { copyTrain, handDrawn, turnStarts } from "./turn.ts";
+import { copyTrain, handDrawn, handSize, noHandNext, turnStarts } from "./turn.ts";
 import { whistle } from "./whistle.ts";
 import { actsWorth } from "./worth.ts";
 
@@ -95,6 +97,10 @@ const CHASSIS_COMMON = 50;
 /** The Cinder's kind in a `HandCard` and in the port's `card` (port.ts), and the card one taken out of the copy's ash pan is: below every one of the copy's hand. */
 const CINDER_KEY = "cinder";
 const PAN_CINDER = -1_000_000;
+/** A carriage that starts the next fight coupled: the energy it won't cost there, and the pass it does before another would. */
+const RIDES = 3;
+/** The cards the copy's own hired foes become (language.ts `hire`): this one and down. */
+const FIRST_HIRED = -2_000_000;
 
 /**
  * The hand's play a turn, read from the fight's cards that are not on the train (and not junk): a play's damage and Block
@@ -133,6 +139,8 @@ export type Leaf = {
   /** The foes' shown hits on Daisy and her cars, and their hits on average over their moves (when nothing is shown). */
   readonly hits: number;
   readonly typicalHits: number;
+  /** Of those on average, each foe's own, by uid: what one that joins the train deals there (language.ts `hire`). */
+  readonly blows: Readonly<Record<number, number>>;
   /** The Cinders the next hand holds, and those the ash pan holds then (ash/pan.ts `nextDraw`). */
   readonly cinders: number;
   readonly pan: number;
@@ -153,6 +161,11 @@ export function extraPlays(h: HandRates, energy: number, cards: number): number 
   return Math.max(0, Math.min(fromEnergy + fromCards, h.draw + cards - h.plays));
 }
 
+/** A turn with no hand drawn (language.ts `noHand`): nothing of the hand's own, and the turn's whole energy for the cards the train draws. */
+const noHand = (h: HandRates): HandRates => ({ ...h, plays: 0, spend: 0, blast: 0 });
+/** The plays a turn's run adds to the hand, `hand` that turn's own rates: with no hand, each card the train drew, as far as the turn's energy goes. */
+const added = (leaf: Leaf, hand: HandRates, r: Ran): number => (hand === leaf.hand ? extraPlays(hand, r.energy, r.draws) : Math.min(r.draws, hand.cost > 0 ? (leaf.energy + r.energy) / hand.cost : r.draws));
+
 /**
  * The most of the foes' hits a Block counts as meeting. Regression: a train that met every hit made a foe's health cost
  * nothing at all, so the measuring player ended turn after turn and felled nobody (turn 745 in one fight).
@@ -172,8 +185,9 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
  * (`playRuns`). `standing`: the foes standing now.
  */
 export function needless(standing: readonly FoeView[], uid: number): boolean {
-  const role = standing.find((f) => f.uid === uid)?.role;
-  return role === "herd" || (role === "model" && standing.some((f) => f.role === "town"));
+  const foe = standing.find((f) => f.uid === uid);
+  const role = foe?.role;
+  return role === "herd" || foe?.flees === true || (role === "model" && standing.some((f) => f.role === "town"));
 }
 
 /** A foe on the copy: its health and Block, and the turns it is Flagged for. */
@@ -183,7 +197,7 @@ type Foe = { hp: number; block: number; flagged: number };
  * far, how many turns past the leaf it is, the Block left as its next turn starts, and the foes as the train sees them,
  * null once one has changed since they were read.
  */
-type Tallies = { ran: Ran; hand: HandCard[]; pan: number; discard: number[]; drawn: number; turns: number; left: number; seen: readonly FoeView[] | null };
+type Tallies = { ran: Ran; hand: HandCard[]; pan: number; discard: number[]; drawn: number; hired: number; turns: number; left: number; seen: readonly FoeView[] | null };
 
 /**
  * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
@@ -207,6 +221,8 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     at.discard = at.discard.filter((c) => c !== uid);
   };
   const herdOf = (uid: number): boolean => foes.some((f) => f.uid === uid && f.role === "herd");
+  /** The cards upgraded on the copy. */
+  const better = new Set<number>();
   return {
     foes: views,
     names: real.names,
@@ -223,8 +239,10 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     money: real.money,
     turn: () => real.turn() + at.turns,
     // The Cinders of the copy's own hand (`copyOf`) are no cards of the run.
-    card: (uid) => (uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : real.card(uid)),
-    cost: real.cost,
+    card: (uid) => (uid <= FIRST_HIRED ? { key: HIRED, tier: 0, cinder: false } : uid < 0 ? { key: CINDER_KEY, tier: 0, cinder: true } : better.has(uid) ? { ...real.card(uid), tier: 1 } : real.card(uid)),
+    cost: (uid) => (uid <= FIRST_HIRED ? 1 : real.cost(uid)),
+    better: (uid) => void better.add(uid),
+    hers: (uid) => uid >= 0 && real.hers(uid),
     topCard: () => null,
     discarded: () => at.discard,
     inDrawPile: () => false,
@@ -260,6 +278,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     shuffles: real.shuffles,
     cinders: none,
     copies: none,
+    newCard: () => null,
     gainEnergy: (n) => {
       at.ran.energy += n;
     },
@@ -276,7 +295,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     couple: off,
     toHand: (uid) => {
       off(uid);
-      if (uid < 0) at.hand = [...at.hand, { uid, key: CINDER_KEY, cinder: true }];
+      if (uid < 0 && uid > FIRST_HIRED) at.hand = [...at.hand, { uid, key: CINDER_KEY, cinder: true }];
     },
     toDiscard: (uid) => {
       off(uid);
@@ -293,6 +312,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     emptyPan: () => void (at.pan = 0),
     strength: none,
+    guard: none,
     rattle: none,
     flag: (uid, n) => {
       const x = hp.get(uid);
@@ -334,6 +354,12 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
     },
     foeHit: () => 0,
     goesOnFrom: () => {},
+    // A foe that joins has its hits on average for its blow: what its move is as it falls, nobody knows here.
+    hire: () => FIRST_HIRED - at.hired++,
+    blow: (uid) => Math.round(leaf.blows[uid] ?? 0),
+    // One held to its move is priced by the move it shows.
+    move: () => null,
+    showsNext: none,
   };
 }
 
@@ -347,7 +373,7 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
   const s = copyTrain(base.s);
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0, flagged: leaf.flagged[f.uid] ?? 0 }]));
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true }));
-  const at: Tallies = { ran: freshRan(), hand: cinders, pan: leaf.pan, discard: [...base.port.discarded()], drawn: 0, turns: 0, left: base.port.block(), seen: null };
+  const at: Tallies = { ran: freshRan(), hand: cinders, pan: leaf.pan, discard: [...base.port.discarded()], drawn: 0, hired: 0, turns: 0, left: base.port.block(), seen: null };
   const burn = Math.min(base.ash.burn, boltedHolds(base.port.bolted(), "softCinders", base.ash.burn));
   return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, [...foes], hp, at, base, burn) } };
 }
@@ -355,23 +381,24 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
 /**
  * Pass `k` of a copy (0 the next), from the turn's start as the module plays it (turn.ts): what the turn starts with, the
  * hand drawn with the cards kept for it, the cars that hear it, the run, then what follows a foe's fall. Past the next run,
- * a free flatcar takes a car of Drag (the header). Returns the turn's tally so far, and the cards that were promised to
- * the hand and are there: those of the carriages that burned up.
+ * a free flatcar takes a car of Drag (the header). Returns the turn's tally so far, the hand's rates that turn, and the
+ * cards that were promised to the hand and are there: those of the carriages that burned up.
  */
-function passOf(c: Copy, leaf: Leaf, k: number): { readonly turn: Ran; readonly back: readonly number[] } {
+function passOf(c: Copy, leaf: Leaf, k: number): { readonly turn: Ran; readonly hand: HandRates; readonly back: readonly number[] } {
   const { s, ctx, at } = c;
   at.ran = { ...freshRan(), block: at.left };
   at.turns = k + 1;
   if (k > 0) at.hand = [];
   if (k === 1) s.drag = Math.max(0, s.drag - freeOf(s));
   const promised = s.next.hand;
+  const hand = noHandNext(ctx) ? noHand(leaf.hand) : leaf.hand;
   noteBlockLeft(ctx, at.left);
   turnStarts(ctx);
   // What it became is the train's; the rest of it goes, for all these turns know.
   at.ran.block = 0;
   const back = promised.filter((uid) => s.turn.returned?.includes(uid) === true);
-  handDrawn(ctx, [], { n: leaf.hand.draw + ctx.port.draw(s.next.draw).n, cinders: at.hand.length });
-  return { turn: { ...at.ran }, back };
+  handDrawn(ctx, [], { n: (hand === leaf.hand ? leaf.hand.draw : 0) + ctx.port.draw(s.next.draw).n, cinders: at.hand.length });
+  return { turn: { ...at.ran }, hand, back };
 }
 
 /** The cards that came back and cost nothing to lay, laid again: every one with a Knuckle Coupler, the best carriage of them with a Flying Switch; each in the order they stood in. */
@@ -393,23 +420,25 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
 }
 
 /** The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it. */
-function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: number): void {
+function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof passOf>, hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
   if (keepsAll(c.ctx)) c.ctx.port.spendEnergy(c.ctx.port.energy());
   besideStays(c.s, () => whistle(c.ctx, { lays, lever: "end" }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
-  c.at.left = Math.max(0, Math.floor(blockOf(turn, leaf.hand) + leaf.hand.plays * leaf.hand.block - hits));
+  c.at.left = Math.max(0, Math.floor(blockOf(leaf, hand, turn) + hand.plays * hand.block - hits));
 }
 
 /**
- * The plays a train adds by doing the Play lines of the first cards laid each turn (language.ts `bothLines`): one of the
- * hand's on average for each, while a flatcar is free for the one that turn lays.
+ * The plays a train adds by what it makes of the cards laid each turn. By doing the Play lines of the first of them
+ * (language.ts `bothLines`): one of the hand's on average for each, while a flatcar is free for the one that turn lays. And
+ * by giving back the card one is laid over, to play for less (`swingLay`): one a turn, while another carriage is loaded.
  */
-const linesAdd = (c: Copy, leaf: Leaf, k: number): number => (freeOf(c.s) > k ? Math.min(leaf.hand.plays, holding(c.ctx, "bothLines", 0)) : 0);
+const linesAdd = (c: Copy, hand: HandRates, k: number): number =>
+  (freeOf(c.s) > k ? Math.min(hand.plays, holding(c.ctx, "bothLines", 0)) : 0) + (hand.plays > 0 && Object.keys(c.s.cars).length > 1 && held(c.ctx, "swingLay").some((h) => h.rule.less !== undefined) ? 1 : 0);
 
-/** A turn's Block from a run: its own, and the added plays' (`extraPlays`) at the hand's Block a play. */
-const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.energy, r.draws) * h.block;
+/** A turn's Block from a run: its own, and the plays it adds to that turn's hand at the hand's Block a play. */
+const blockOf = (leaf: Leaf, hand: HandRates, r: Ran): number => r.block + added(leaf, hand, r) * hand.block;
 
 /**
  * The turns past the leaf, played on a copy: each turn's tally (`Ran`: its pass, what heard the hand's plays, and its
@@ -420,7 +449,7 @@ const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.ener
  * against the foes' hits on average), each with the Block of the plays the pass added. Pure over
  * `base.port`'s reads (its state is copied, never written), so a test gives it a fake fight.
  */
-export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number } {
+export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number; readonly missed: { readonly dmg: number; readonly block: number } } {
   const foes = base.port.foes();
   const health = foes.reduce((n, f) => (needless(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
   const c = copyOf(base, leaf, foes, (f) => f.hp);
@@ -455,25 +484,31 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   };
 
   const runs: Ran[] = [];
+  const missed = { dmg: 0, block: 0 };
   let dealt = 0;
   for (let k = 0; k < HORIZON && !c.ctx.port.over(); k++) {
-    const { turn, back } = passOf(c, leaf, k);
+    const now = passOf(c, leaf, k);
+    const { turn, hand } = now;
     if (k === 0) turn.draws += leaf.kept;
     runs.push(turn);
     // The hand: the plays the pass added are the train's, and the train's Heat its spenders spend; then its own plays.
-    const fixed = Math.min(c.s.heat, leaf.hand.spend);
-    const blasted = (c.s.heat - fixed) * Math.min(1, leaf.hand.blast);
+    const fixed = Math.min(c.s.heat, hand.spend);
+    const blasted = (c.s.heat - fixed) * Math.min(1, hand.blast);
     c.s.heat -= fixed + blasted;
-    dealt += handHit((extraPlays(leaf.hand, turn.energy, turn.draws) + linesAdd(c, leaf, k)) * leaf.hand.dmg + fixed * leaf.hand.perHeat + blasted * leaf.hand.blastPer);
-    handHit(leaf.hand.plays * leaf.hand.dmg);
+    dealt += handHit((added(leaf, hand, turn) + linesAdd(c, hand, k)) * hand.dmg + fixed * hand.perHeat + blasted * hand.blastPer);
+    handHit(hand.plays * hand.dmg);
     settleFoes(c.ctx);
     // The foes the hand felled are its own: what the train does past them is told apart.
     c.at.ran = freshRan();
-    for (let n = hears ? Math.round(leaf.hand.plays) : 0; n > 0; n--) happens(c.ctx, "played", {}, newChain("hand"));
+    for (let n = hears ? Math.round(hand.plays) : 0; n > 0; n--) happens(c.ctx, "played", {}, newChain("hand"));
     turn.dmg += c.at.ran.dmg;
     turn.felled += c.at.ran.felled;
-    endOf(c, leaf, turn, back, hitsOn(k));
+    endOf(c, leaf, now, hitsOn(k));
     dealt += turn.dmg;
+    if (hand !== leaf.hand && !c.ctx.port.over()) {
+      missed.dmg += leaf.hand.plays * leaf.hand.dmg;
+      missed.block += Math.min(leaf.hand.plays * leaf.hand.block, Math.max(0, hitsOn(k) - turn.block));
+    }
     // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand, out of its own
     // health, which the fight no longer needs taken, or throws its house, which the train runs into as the next turn ends.
     // Its shelling and the house land nothing on the copy (`foeHit`): the Block share prices the foes' hits.
@@ -494,27 +529,29 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   // The train's Block, on a copy whose foes stand through both turns.
   const steady = copyOf(base, leaf, foes, () => Number.MAX_SAFE_INTEGER);
   const guard = (k: number): number => {
-    const { turn, back } = passOf(steady, leaf, k);
-    if (k === 0) turn.draws += leaf.kept;
-    endOf(steady, leaf, turn, back, hitsOn(k));
-    return blockOf(turn, leaf.hand) + linesAdd(steady, leaf, k) * leaf.hand.block;
+    const now = passOf(steady, leaf, k);
+    if (k === 0) now.turn.draws += leaf.kept;
+    endOf(steady, leaf, now, hitsOn(k));
+    return blockOf(leaf, now.hand, now.turn) + linesAdd(steady, now.hand, k) * now.hand.block;
   };
   const next = foes.length === 0 ? 0 : blockShare(guard(0), leaf.hits, leaf.typicalHits);
   const later = foes.length === 0 ? 0 : blockShare(guard(1), 0, leaf.typicalHits);
-  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health };
+  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health, missed: { ...missed, dmg: Math.min(missed.dmg, Math.max(0, health - dealt)) } };
 }
 
 /**
  * The worth of the turns past the leaf (the header's parts but the last): the health they take at `FOE_HP`, a foe the next
  * turn's train fells at `FOE_ALIVE`, the train's Block at its share of the foes' hits of the price of what the runs leave of the
  * foes' health, less the health they cost, which is never more than Daisy has (`leaf.hp`): a train that would burn her
- * out costs her the run, which the leaf's loss already prices.
+ * out costs her the run, which the leaf's loss already prices. The hand's own plays are in no leaf, being the same in each,
+ * so a turn that draws no hand (`noHand`) is charged with them while a foe stands (`missed`): what they would have met of
+ * the hits the train's Block does not, and what they would have taken of the health these turns leave. Without it the passes of Look, No Hooves cost nothing, however short the train.
  */
 export function runsWorth(base: TrainCtx, leaf: Leaf): number {
   if (base.port.foes().length === 0) return 0;
   const p = playRuns(base, leaf);
-  const costs = Math.min(Math.max(0, leaf.hp), p.runs.reduce((n, r) => n + r.hpLost, 0));
-  return FOE_HP * p.dealt + FOE_ALIVE * p.felled + p.share * FOE_HP * Math.max(0, p.health - p.dealt) - costs;
+  const costs = Math.min(Math.max(0, leaf.hp), p.runs.reduce((n, r) => n + r.hpLost, 0) + p.missed.block);
+  return FOE_HP * (p.dealt - p.missed.dmg) + FOE_ALIVE * p.felled + p.share * FOE_HP * Math.max(0, p.health - p.dealt) - costs;
 }
 
 // ---- the leaf read from the engine ------------------------------------------------------------------------------------
@@ -570,11 +607,12 @@ function heatUse(acts: readonly Act[], foes: number): { readonly heat: number; r
 }
 
 /** The hand's rates on a fight (`HandRates`), from its cards that are not junk, each read by its kind through the port. */
-export function handRates(es: EncSim, port: TrainPort, data: (key: string) => CardData | null): HandRates {
+export function handRates(es: EncSim, ctx: TrainCtx): HandRates {
+  const { port, data } = ctx;
   const { economy, tuning } = es.game.content;
   const foes = Math.max(1, es.enc.enemies.filter((e) => e.hp > 0).length);
-  // Every turn's draw as the modules size it (the train's Long Siding takes one), without the cards kept for the next alone.
-  const draw = Math.max(0, mechDraw(es, tuning.draw) - ((es.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.next.draw ?? 0));
+  // Every turn that has a hand draws this many (the train's Long Siding takes one), without the cards kept for the next alone.
+  const draw = handSize(ctx, tuning.draw);
   let n = 0;
   let dmg = 0;
   let block = 0;
@@ -638,18 +676,19 @@ function hitsOf(es: EncSim, e: EncSim["enc"]["enemies"][number]): { readonly sho
 }
 
 /** What the leaf knows past the train, read from the fight. */
-export function leafOf(es: EncSim, port: TrainPort, data: (key: string) => CardData | null): Leaf {
-  const hand = handRates(es, port, data);
+export function leafOf(es: EncSim, ctx: TrainCtx): Leaf {
+  const hand = handRates(es, ctx);
   const standing = es.enc.enemies.filter((e) => e.hp > 0);
   let hits = 0;
   let typicalHits = 0;
+  const blows: Record<number, number> = {};
   for (const e of standing) {
     const h = hitsOf(es, e);
     hits += h.shown;
     typicalHits += h.typical;
+    blows[e.uid] = h.typical;
   }
   const p = es.enc.piles;
-  const s = trainIn(es);
   const flags = statusTableOf(es.game).find((d) => d.behaviour === "takesMore")?.id;
   return {
     hand,
@@ -660,9 +699,10 @@ export function leafOf(es: EncSim, port: TrainPort, data: (key: string) => CardD
     takesMore: hitFactors(es.game.content.tuning).exposed,
     hits,
     typicalHits,
+    blows,
     ...nextDraw(es),
     hp: es.run.hp,
-    kept: s !== null && keepsAll(ctxOf(es, s)) ? p.hand.filter((h) => !port.card(h.uid).cinder).length : 0,
+    kept: keepsAll(ctx) ? p.hand.filter((h) => !ctx.port.card(h.uid).cinder).length : 0,
   };
 }
 
@@ -715,8 +755,8 @@ export function herds(foes: readonly FoeView[], foeBlock: (uid: number) => numbe
 /** The train's fight state's worth to the player at a leaf, in health. Reads the fight and writes nothing. */
 export function trainValue(es: EncSim, s: TrainState, runWorth = 1): number {
   const ctx = ctxOf(es, s);
-  const carried = runWorth * hooked(es, s, ctx.t);
+  const carried = runWorth * (hooked(es, s, ctx.t) + RIDES * ridesOn(es, s).length);
   if (es.enc.outcome !== null) return carried;
   const block = (uid: number): number => es.enc.enemies.find((e) => e.uid === uid)?.block ?? 0;
-  return carried + runsWorth(ctx, leafOf(es, ctx.port, ctx.data)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);
+  return carried + runsWorth(ctx, leafOf(es, ctx)) + townModels(ctx.port.foes(), block) + herds(ctx.port.foes(), block);
 }

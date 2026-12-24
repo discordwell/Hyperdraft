@@ -44,8 +44,8 @@ Everything else stands as round 4 left it.
 - **Four gods, and a bargain that looks like one (LN577, LN624).** The Carver is spin's, the Scab grind's, the Kick
   flip's and the Catch Hands's. Each is a shape past where the light reaches, and none has a colour, a number or a star
   of its own. A blessing is held out in a long hand from the dark, wrapped in a torn zine page with DON'T on it, under
-  its own god's name and sign. Taken, it is on her body, one small change a god: a cut along her forearm that never
-  closes, a grey crust on an elbow and a knee, eyes that catch the dark light, fingers a joint too long. What she owes
+  its own god's name and sign. Taken, it is on her body, one small change a god: fine forking cracks
+  over one hand and arm, as in old glaze, a grey crust on an elbow and a knee with the same cracks in it, eyes that catch the dark light, fingers a joint too long. What she owes
   is in her board: one crack a debt, cut in the shape of its god's sign. Nothing on the page names a price.
 - **Act 4 is drawn.** The Deep End's old pump room, with the one warm point of the act in its stove. The Last Park:
   white concrete nobody has touched, unmarked by any joint, with no light of its own but the four signs burning in its
@@ -106,7 +106,7 @@ is held to it:
 | The fill | A dim cold slate blue | The side of a figure toward the camera, the haze |
 | Warm points | Candle and furnace yellow, a few pixels each | High windows, lamps, sparks off a grind |
 | Cold lights | White | Searchlights, flares, the Attendants' blade cores and eye points |
-| The gods | A crack, black at its heart and violet at its edges, the same for all four | Velvet's board, the wagon's armour, the cook's cleaver, the Oathless's plate, the Bailiff's hooks and the sign of the god owed in his blade, a blessing's wrapping and the long hand that holds it; a Bailiff's Dues; each debt in her board on the top bar, a crack in the shape of its god's sign; each god's mark (`godMark` in `client/skin/ui.ts`): its kind's symbol, black edged violet, a crack through it; each god's shape in the dark (`godShape` in `client/skin/gods.ts`); the cut on her forearm and the points in her eyes; the four signs in the Last Park's corners; the Receiver's lip |
+| The gods | A crack, black at its heart and violet at its edges, the same for all four | Velvet's board, the wagon's armour, the cook's cleaver, the Oathless's plate, the Bailiff's hooks and the sign of the god owed in his blade, a blessing's wrapping and the long hand that holds it; a Bailiff's Dues; each debt in her board on the top bar, a crack in the shape of its god's sign; each god's mark (`godMark` in `client/skin/ui.ts`): its kind's symbol, black edged violet, a crack through it; each god's shape in the dark (`godShape` in `client/skin/gods.ts`); the cracks in her arm and the points in her eyes; the four signs in the Last Park's corners; the Receiver's lip |
 | The kinds of trick | One pale ink a kind (`kindInk`): flip pale blue, spin pale gold, grind amber, Hands pale olive | A card's strip and kind symbol, the read-out, a spot's kinds, the run page |
 | The hero | Weathered verdigris | Scuff's parka, her pen on the run page, her plate's bar |
 | The ground | Black wet slate, dark mud, dark stained concrete | Under the feet, calm |
@@ -246,15 +246,15 @@ drawn on her:
 
 | God | Its change, a group of her rig |
 |---|---|
-| The Carver (spin) | `change:spin`: one thin cut along her forearm that never bleeds: black at its heart, two violet lips, a soft violet light on the sleeve round it |
-| The Scab (grind) | `change:grind`: a grey crust, as hard as plate, over one elbow and one knee and spreading past them: a matte, cool grey shell in broad lumps, chipped at its edge, the gods' violet in its hairline cracks |
+| The Carver (spin) | `change:spin` (`client/skin/cracks.ts`): fine forking cracks from the back of one hand over the elbow up to the shoulder, over skin, bandage and cloth alike, with small islands between them as in old glaze: a dark gap with the violet light deep in it. Never a cut, and no line that goes the way the arm goes longer than a third of the forearm (the owner's side, 2026-12-24, ADDENDUM-424) |
+| The Scab (grind) | `change:grind`: a grey crust, as hard as plate, over one elbow and one knee and spreading past them: a matte, cool grey shell in broad lumps, chipped at its edge, in it the same cracks as the Carver's, with less of their light on it, so that it stays grey |
 | The Kick (flip) | `change:flip`: her eyes catch the dark light, two violet points whose light fills the sockets |
 | The Catch (Hands) | `change:hands`: her fingers a joint too long, long and thin past her gloves, black with the violet at the knuckles, like the Catch's own hands |
 
 A second blessing of one god does not deepen its change: the count of a god's blessings is the bar's to say. In every
 composed fight she wears the changes of the blessings its bar shows. `proof/panel.changes` is Scuff unblessed, with
 each change, and with all four. Each change must read at the size she stands in a fight, about 135 pixels tall at
-1024 x 768 (T6 r5, the referee's finding 2), so the eyes, the cut's lips and the crust's cracks are drawn bolder at the
+1024 x 768 (T6 r5, the referee's finding 2), so the eyes, the cracks in her arm and in the crust are drawn bolder at the
 stage's detail than close up. `proof/panel.changes_fight` holds that: Scuff at a fight's size in her riding pose, on
 the slate behind her in Acts 1 to 3 and on the Last Park's concrete, unblessed, with each change, unblessed again as the
 measure's check, and with all four (`client/skin/render/sizes.ts` `CHANGES_AT_FIGHT`). The client's test compares each

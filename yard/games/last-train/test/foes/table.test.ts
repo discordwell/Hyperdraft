@@ -268,6 +268,11 @@ describe("at half his health", () => {
     expect(run(at(HALF, 2), 4)).toEqual([{ back: 6, hits: [] }, FORK + 6, GRAVY + 10, 3 * DINNER + 14]);
   });
 
+  it("is no move to do again: one asked for on that turn is his next", () => {
+    const s = at(HALF, 0);
+    expect(run(edit(s, (es, t) => void (t.again = { [String(es.enc.enemies[0]!.uid)]: 1 }), game), 4)).toEqual([{ back: 6, hits: [] }, FORK, FORK + 3, GRAVY + 6]);
+  });
+
   it("waits for half, and comes on the turn whose damage takes him there, by whichever notch", () => {
     expect(hits(end(at(HALF + 1, 0)))).toEqual([DINNER]);
     const s = table(["slag_shot"], { foeHp: HALF + SLAG });

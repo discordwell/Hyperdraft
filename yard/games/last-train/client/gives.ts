@@ -51,7 +51,7 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   // A card that comes to the hand undrawn: not from the draw pile, and no drawn card to what counts them.
   { find: /put (a|\d+) cop(?:y|ies) of/i, glyph: "hand", text: (m) => one(m[1]) },
   { find: /get back the last (\d+) cards/i, glyph: "hand" },
-  { find: /comes back (?:to your hand|\d+ cheaper)/, glyph: "hand", text: () => "1" },
+  { find: /comes back(?: to your hand| \d+ cheaper| upgraded|, free)/, glyph: "hand", text: () => "1" },
   { find: /uncouple [\w ]+ to your hand/i, glyph: "hand", text: () => "1" },
   { find: /(?:gain|gives? you) (\d+) energy/i, glyph: "energy" },
   { find: /activate/i, glyph: "fire" },
@@ -62,9 +62,17 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
   { find: /(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
+  { find: /draw no hand/i, glyph: "no-hand", text: () => "" },
+  { find: /(?:your train makes|each turn starts with) (\w+) passes/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
+  { find: /joins your train/i, glyph: "hire", text: () => "" },
   { find: /you can move your carriages/i, glyph: "move", text: () => "" },
   { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
+  { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?(?: for this fight)?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /set (it|them) alight/, glyph: "light", text: (m) => (m[1] === "it" ? "1" : "") },
+  { find: /your hand and your train change places/i, glyph: "change", text: () => "" },
+  { find: /(?:starts? the next fight coupled|stays? coupled for the next fight)/, glyph: "label", text: () => "" },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
@@ -82,9 +90,9 @@ const SAID = /\b(?:deal|gain|draw|generate|and|if you do|cards?|cow|s|a)\b|[\s.,
 const says = (words: string): boolean => words.replace(SAID, "") !== "";
 /** What a number waits for, up to its comma: nothing in it is given. */
 const FIRST = /\b(?:if|when|whenever|each time)\b[^,.;]*,/gi;
-/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") after it. */
+/** A number waits where its own sentence says one of these before it, or "for each" (or, of cows, "every") or ", if" after it. */
 const BEFORE = /\b(?:if|when|whenever|each time|every (?:second|third|fourth)|the first|next card|a foe that)\b|(?<!equal )\bto (?:\w+ )?$|\beach (?!turn|carriage|of )\w/i;
-const AFTER = /^(?: every\b|[^.;,]* for (?:each|every)\b)/;
+const AFTER = /^(?:, if\b| every\b|[^.;,]* for (?:each|every)\b)/;
 
 /** A half with these of its signs. `more`: its words say more than they do; not told where one of them stands in dashes, which say so. */
 const told = (signs: readonly Sign[], more: boolean): Gives => ({ signs, more: more && !signs.some((s) => s.waits) });

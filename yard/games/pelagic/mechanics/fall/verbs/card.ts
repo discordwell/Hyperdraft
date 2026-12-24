@@ -6,6 +6,7 @@
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
 import { beginScry, drawCards, shuffleDiscardIntoDraw, toDiscard, toDrawTop, toExhausted, toHandOrDiscard } from "../../../../../packages/core/src/index.ts";
+import { fallRunOf } from "../../state.ts";
 import type { CardKind, Cause, FallState, Look } from "../../types.ts";
 import { FALL, FALL_EV } from "../../types.ts";
 import { cardByUid, faceAt, wholeCost } from "../data.ts";
@@ -81,21 +82,18 @@ export function askLooks(es: EncSim, s: FallState): void {
     const [l] = s.looks;
     deckAsOne(es);
     const { piles } = es.enc;
-    const some = piles.unseen[0] ?? piles.discard[0];
+    // What she played this turn stays spent until her next, so a look can find nothing: it is told, for the deck to show it.
+    const some = piles.unseen[0] ?? piles.discard.find((uid) => es.enc.turnState.out?.includes(uid) !== true);
     if (some === undefined) {
       s.looks.shift();
+      tell(es, s, FALL_EV.look, 0, { cause: l!.cause });
       continue;
     }
     tell(es, s, FALL_EV.look, l!.n, { cause: l!.cause });
     es.stack.push({ effect: [{ op: "mech", id: FALL, ev: LOOKED, n: 0 }], next: 0, ctx: { source: { src: "card", card: some, attack: false }, target: null, subject: null, paired: false }, done: null });
     beginScry(es, l!.n, 1);
     const choice = pendingOf(es)?.choice;
-    if (choice?.choice !== "scryPlace") {
-      // Nothing to show: the deck and the spent pile are empty.
-      es.stack.pop();
-      s.looks.shift();
-      continue;
-    }
+    if (choice?.choice !== "scryPlace") throw new Error("askLooks: a look with a card to show asked nothing");
     s.flags[SHOWN] = choice.revealed.length;
   }
 }
@@ -163,11 +161,24 @@ export function takeLooks(es: EncSim, s: FallState): boolean {
       top.push(uid);
     }
     const took = dearest(es, top);
-    if (took === null) continue;
+    if (took === null) {
+      tell(es, s, FALL_EV.look, 0, { cause: l.cause });
+      continue;
+    }
     tell(es, s, FALL_EV.look, top.length, { cause: l.cause });
     taken(es, s, l, took as CardUid, top.filter((u) => u !== took));
   }
   return true;
+}
+
+/** The flag of a card that has come from home in this fight, by its number: it is at home again once the fight is over. */
+const FROM_HOME = "fromhome ";
+/** The cards she left at home that can still be sent for. */
+export const homeOf = (es: EncSim, s: FallState): readonly number[] => fallRunOf(es.run).home.filter((uid) => s.flags[`${FROM_HOME}${uid}`] === undefined);
+/** A card comes from home, to her hand or straight to the spent pile. */
+export function comesFromHome(es: EncSim, s: FallState, uid: number, to: "hand" | "spent", cause: Cause): void {
+  s.flags[`${FROM_HOME}${uid}`] = 1;
+  moveCard(es, s, uid, to, cause);
 }
 
 // ---- which card ------------------------------------------------------------------------------------------------------------

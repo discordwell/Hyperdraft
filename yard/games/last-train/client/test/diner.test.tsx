@@ -28,7 +28,7 @@ import { phoneTrainLayout } from "../phone/fight.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { FoePlace, LtEvent, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { HIS_HALF, badgeOf, enemyPlate, endsOf, foeNow, halfOf, layoutInputOf } from "../table.tsx";
+import { HIS_HALF, badgeOf, barMarkOf, enemyPlate, endsOf, foeNow, layoutInputOf } from "../table.tsx";
 import { elements } from "./elements.ts";
 import { PHONES, boxAt } from "./page-at.tsx";
 
@@ -188,7 +188,7 @@ describe("at half his health", () => {
     if (screen.view !== "encounter") throw new Error("no fight");
     const turn = shownAhead(m, { on: "lever", notch, turn: screen.turn }, null);
     const data = foeNow(m.obs!.fight!.foes["devil_table"], m.view)!;
-    return { intent: enemyPlate(screen.enemies[0]!, null, false, [], turn).intent!.chips, badge: badgeOf(data, false, turn)!, light: turn!.beside, mark: halfOf(data, screen.enemies[0]!.maxHp, m.view, undefined) };
+    return { intent: enemyPlate(screen.enemies[0]!, null, false, [], turn).intent!.chips, badge: badgeOf(data, false, turn)!, light: turn!.beside, mark: barMarkOf(data, screen.enemies[0]!.maxHp, m.view, undefined) };
   };
 
   it("his sign is all her places in place of the dinner, his badge goes there, and the light stays with what hits him this turn", () => {

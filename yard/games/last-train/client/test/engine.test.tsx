@@ -244,16 +244,21 @@ describe("a scene between acts", () => {
 // Regression (a stranger's check, 2026-12-23): the Hangman took her back carriage before stop 10, and no page said she had one fewer.
 describe("the back carriage", () => {
   it("is told as taken by the one step that takes it, and stands behind the Hangman until he is beaten", () => {
-    let s: LtState = { inner: start(seedsOf("dev", 1)[0]!, "hard").inner, seam: [] };
+    let s!: LtState;
     const took: number[] = [];
     let cars = 0;
-    for (let n = 0; n < 400 && s.inner.run.act === 1 && took.length === 0; n++) {
-      if (s.inner.screen.screen === "encounter") s = { ...s, inner: winFight(s.inner).state };
-      const road = engine.observe(s).road;
-      cars = road?.train.cars.length ?? cars;
-      const keys = engine.legal(engine.observe(s)).map((l) => String(l.key));
-      s = act(s, (keys.find((k) => /^(skip|leave)|:(pass|on)$/.test(k)) ?? keys.find((k) => k.startsWith("travel:")) ?? keys[0]!) as ActionKey).state;
-      if (s.did?.lost === true) took.push(s.inner.run.day);
+    // The first of the runs whose first act is the Hangman's: another boss takes no carriage.
+    for (const seed of seedsOf("dev", 12)) {
+      if (took.length > 0) break;
+      s = { inner: start(seed, "hard").inner, seam: [] };
+      for (let n = 0; n < 400 && s.inner.run.act === 1 && took.length === 0; n++) {
+        if (s.inner.screen.screen === "encounter") s = { ...s, inner: winFight(s.inner).state };
+        const road = engine.observe(s).road;
+        cars = road?.train.cars.length ?? cars;
+        const keys = engine.legal(engine.observe(s)).map((l) => String(l.key));
+        s = act(s, (keys.find((k) => /^(skip|leave)|:(pass|on)$/.test(k)) ?? keys.find((k) => k.startsWith("travel:")) ?? keys[0]!) as ActionKey).state;
+        if (s.did?.lost === true) took.push(s.inner.run.day);
+      }
     }
     expect(took).toHaveLength(1);
     const road = engine.observe(s).road!;

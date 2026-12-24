@@ -543,6 +543,11 @@ async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, 
     look();
   }, { tells, lay: row.map(({ uid, y, w, h }) => ({ uid, y, w, h })) });
   const go = async (a: number, by: number, slow: boolean): Promise<readonly (string | null)[]> => {
+    // The quick way ended on its last card, which is not where the slow one begins.
+    if (slow) {
+      await away(page, rest.window);
+      await atRest(page);
+    }
     await page.evaluate(() => void ((window as unknown as { __read: unknown[] }).__read.length = 0));
     for (let k = 0; k <= Math.round((to - from) / step); k++) {
       await page.mouse.move(a + k * by, y);
@@ -673,7 +678,9 @@ async function listRead(page: Page, list: Listed, o: MannersOpts, say: (m: Manne
     const now = await point(f), plain = (g: Face): string => g.name.replace(/\+$/, "").trim();
     // Its own place in the list grown, or a face of it anywhere else that is larger than the list's.
     const shows = now.faces.filter((g) => (g.uid === f.uid || plain(g) === plain(f)) && (area(g) > 1.2 * area(f) || places.some((p) => same(p, g)))).sort((a, b) => area(b) - area(a));
-    large.push(shows.find((g) => !g.tip) ?? shows[0] ?? null);
+    // Beside today's card its better version may stand, and larger: where today's stands is the place.
+    const stand = shows.filter((g) => !g.tip);
+    large.push(stand.find((g) => !g.marked && g.name.endsWith("+") === f.name.endsWith("+")) ?? stand[0] ?? shows[0] ?? null);
     const beside = shows.filter((g) => !g.tip || shows.every((x) => x.tip));
     if (beside.length > pair) pair = beside.length;
     marked ||= beside.some((g) => g.marked);
@@ -691,13 +698,23 @@ async function listRead(page: Page, list: Listed, o: MannersOpts, say: (m: Manne
   }
   if (worst > 0) say({ kind: "covered", where, what: `${by} lies over ${many(worst, "other card")}`, much: 20 * worst });
   await shoot(page, o, where, null);
-  if (b !== null && second.action !== null && (await does(page, second)) === "upgrade" && (pair < 2 || !marked)) say({ kind: "unmarked", where, what: pair < 2 ? "today's card and tomorrow's do not stand side by side" : "nothing marks what changes", much: 1 });
+  const key = b === null ? null : await actionOf(page, second);
+  if (key !== null && (await does(page, second, key)) === "upgrade" && (pair < 2 || !marked)) say({ kind: "unmarked", where, what: pair < 2 ? "today's card and tomorrow's do not stand side by side" : "nothing marks what changes", much: 1 });
 }
 
-/** What a press on a card of a list comes to: it makes that card better, takes it out, or neither. The page is another one after it. */
-async function does(page: Page, f: Face): Promise<"upgrade" | "remove" | null> {
+/** The action a card of a list is there for: its own, or, where a press only picks it, that of the button beside the list. */
+async function actionOf(page: Page, f: Face): Promise<string | null> {
+  if (f.action !== null) return f.action;
+  const pick = page.locator(`[data-control="pick-out:${f.uid}"]`).filter({ visible: true }).first();
+  if ((await pick.count()) === 0) return null;
+  await pick.click({ timeout: 2500 }).catch(() => undefined);
+  return page.evaluate(() => document.querySelector("[data-list-act] [data-action-key], [data-control=take-out][data-action-key]")?.getAttribute("data-action-key") ?? null);
+}
+
+/** What the action a card of a list is there for comes to: it makes that card better, takes it out, or neither. The page is another one after it. */
+async function does(page: Page, f: Face, key: string): Promise<"upgrade" | "remove" | null> {
   const was = (await page.evaluate(deckNow))[f.uid];
-  const done = await page.evaluate(async (key) => (await (window as unknown as Win).__yard.act(key)).ok, f.action!);
+  const done = await page.evaluate(async (key) => (await (window as unknown as Win).__yard.act(key)).ok, key);
   if (was === undefined || !done) return null;
   const now = (await page.evaluate(deckNow))[f.uid];
   return now === undefined ? "remove" : now > was ? "upgrade" : null;

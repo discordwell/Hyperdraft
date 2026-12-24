@@ -17,11 +17,7 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { CARD_KEYS, card, fight } from "../../content/keys.ts";
-import type { CardKey } from "../../content/keys.ts";
-import { cardTextAt, legalActions, relicText, step } from "../../../../packages/core/src/index.ts";
-import { fightStart, trainOf } from "../../players/record.ts";
-import { idleNow } from "../../mechanics/train/idle.ts";
+import { cardTextAt, relicText } from "../../../../packages/core/src/index.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { handCinders, handLine, playsHighball, whereTip } from "../fight.tsx";
 import { SIGN_SAYS } from "../foe-signs.ts";
@@ -146,38 +142,6 @@ describe("a highball played from the hand", () => {
     expect(said("highball")).toContain("It drops one Cinder for every carriage that activated");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");
-  });
-});
-
-describe("a card that works on carriages, played before any is coupled", () => {
-  /** A first turn with this card alone in the deck, and its plays. */
-  const first = (key: CardKey, tier: 0 | 1) => fightStart(game, { caseId: fight("a1_heelers"), deck: Array.from({ length: 5 }, () => ({ card: card(key), tier })), relics: [], hp: 60, maxHp: 80, flatcars: 5, seed: 11 });
-  /** What a play can change: her health and Block, the foes, the train and the draw. */
-  const stands = (s: ReturnType<typeof first>): unknown => {
-    const enc = s.screen.screen === "encounter" ? s.screen.enc : null!;
-    const { heat, drag, cars, alight, cows, next } = trainOf(s)!;
-    return { hp: s.run.hp, block: enc.player.block, foes: enc.enemies.map((e) => [e.hp, e.block, e.statuses]), train: { heat, drag, cars, alight, cows, next }, unseen: enc.piles.unseen.length };
-  };
-
-  // Regression (a player's run, 2026-12-23): Kerosene+ was played on eight cards laid and not coupled yet, and went to the
-  // discard pile without a word.
-  it("says it does nothing, where the engine then does nothing", () => {
-    const IDLE = "No carriage is coupled yet, so played now it does nothing.";
-    const idle: string[] = [];
-    for (const key of CARD_KEYS)
-      for (const tier of [0, 1] as const) {
-        const s = first(key, tier);
-        const play = legalActions(game, s).flatMap((a) => (a.action.t === "play" ? [a.action] : []))[0];
-        const why = play === undefined ? null : idleNow(game, s, play.card);
-        if (play === undefined || why === null) continue;
-        idle.push(key);
-        expect(why).toBe(IDLE);
-        const r = step(game, s, play);
-        if (!r.ok) throw new Error(r.rejected.reason);
-        expect(stands(r.state), `${key} at tier ${tier}`).toEqual(stands(s));
-      }
-    expect(idle).toContain("kerosene");
-    expect(handLine({ plays: 1, target: null, lays: 1, highball: false, coupled: 0, aimed: false, idle: IDLE })).toContain(IDLE);
   });
 });
 

@@ -15,7 +15,6 @@
 
 import type { Act, Lever, TrainCtx, TrainState } from "../../types.ts";
 import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";
-import { halfOf } from "./bets.ts";
 import { hitsForEach } from "./toll.ts";
 
 /** What `fight.notes` calls the places beside the foe, once they have changed. */
@@ -63,6 +62,9 @@ export function besideStays(s: TrainState, does: () => void): void {
   if (n === undefined) delete s.fight.notes[BESIDE];
   else s.fight.notes[BESIDE] = n;
 }
+
+/** The health at which it does. */
+export const halfOf = (maxHp: number): number => Math.floor(maxHp / 2);
 
 /**
  * Its turn has come at half its health or less: once a fight, in place of its move, its train comes back along the whole of

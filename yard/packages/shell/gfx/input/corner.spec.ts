@@ -84,7 +84,7 @@ test("the map comes over the page where a card is taken, whole, and goes by the 
     Escape: () => page.keyboard.press("Escape"),
     "a press beside it": async () => {
       const r = (await map.boundingBox())!;
-      await page.mouse.click(Math.max(3, r.x / 2), r.y + r.height / 2);
+      await page.mouse.click(3, r.y + r.height / 2);
     },
   };
   for (const [how, does] of Object.entries(shut)) {
@@ -105,6 +105,48 @@ test("the map comes over the page where a card is taken, whole, and goes by the 
   expect(await offered()).toEqual(before);
   expect(await revision(page)).toBe(at);
 });
+
+// The owner, 2026-12-24: at a choice of cards the offered cards stay in sight while the map is open, in every game.
+for (const size of [{ width: 1728, height: 934 }, { width: 1440, height: 900 }])
+  test(`the cards a page offers stay in sight beside the open map, to be read and not taken, at ${size.width} by ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    let seen = 0;
+    // A game whose signs are not under the shell's corner has its own for the map.
+    const map = page.locator('[data-control="map"]').first();
+    for (const [kind, f] of await pages(page, /reward|service|fence|shop/)) {
+      await load(page, f.save);
+      if ((await over(page)) !== null || (await map.count()) === 0) continue;
+      const offers = '[data-card-zone="reward"][data-card], [data-card-zone="shop"][data-card], [data-card-zone="offer"][data-card]';
+      const offered = await page.locator(offers).evaluateAll((all) => [...new Set(all.map((e) => e.getAttribute("data-card")!))]);
+      if (offered.length === 0) continue;
+      seen++;
+      const at = await revision(page);
+      await map.click();
+      await page.waitForTimeout(450);
+      // Each by its name on a face that nothing lies over: a small one of the map's, or the page's own beside it.
+      const hidden = await page.evaluate((names) => names.filter((name) => ![...document.querySelectorAll(`[data-card="${CSS.escape(name)}"]`)].some((e) => {
+        const r = e.getBoundingClientRect(), on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        // The page under a map is inert, and a pointer goes through it: what lies over such a card is the map's own drawing.
+        return r.width > 0 && (on === e || e.contains(on) || (e.closest("[inert]") !== null && on?.closest('[data-region="drawer-map"], [data-region="offered"]') == null));
+      })), offered);
+      expect(hidden, kind).toEqual([]);
+      const small = page.locator('[role="listitem"] [data-card]');
+      if ((await small.count()) > 0) {
+        const over = (await page.locator('[data-region="drawer-map"]').boundingBox())!, last = (await small.last().boundingBox())!;
+        if ((await page.locator('[data-region="offered"]').count()) > 0) expect(last.x + last.width, kind).toBeLessThanOrEqual(over.x);
+        await small.first().hover();
+        await expect(page.locator('[role="tooltip"]').first(), kind).toContainText(offered[0]!.replace(/\+$/, ""), { ignoreCase: true });
+        await small.first().click();
+      }
+      // A press on one opens its page in the wiki where the build has one: that goes first, then the map.
+      for (let i = 0; i < 3 && (await over(page)) !== null; i++) {
+        await page.waitForTimeout(450);
+        await page.keyboard.press("Escape");
+      }
+      expect([await over(page), await revision(page)], kind).toEqual([null, at]);
+    }
+    test.skip(seen === 0, "the game offers no cards on a page with a map to call up");
+  });
 
 test("D and M go from the one drawer to the other, and a press on its sign does too", async ({ page }) => {
   await withMap(page, /./);
@@ -161,4 +203,23 @@ test("the foes' turn stands still under the map and the deck, and goes on from t
     await sign(page, name).click();
     await expect.poll(busy, { timeout: 20_000 }).toBe(false);
   }
+});
+
+// Regression (a won fight turning into its three cards, 2026-12-24): a sign that is a picture of its own while the page
+// turns took no press, though it stood there all the while, and what lay beneath had it (test/kept-press.test.ts).
+test("a press on a sign while a drawer goes from over the page is the sign's", async ({ page }) => {
+  await withMap(page, /reward/, "");
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  await sign(page, "deck").click();
+  await expect.poll(() => over(page)).not.toBeNull();
+  await settled(page);
+  await page.waitForTimeout(450);
+  const map = (await sign(page, "map").boundingBox())!;
+  await page.addStyleTag({ content: ":root { --turn-ms: 4000ms !important; }" });
+  await page.keyboard.press("Escape");
+  await expect.poll(() => over(page)).toBeNull();
+  test.skip(await page.evaluate(() => document.documentElement.dataset["turnFrom"] === undefined), "this game's drawer goes at once");
+  await page.waitForTimeout(300);
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await expect.poll(() => over(page), { timeout: 3000 }).toBe("map");
 });

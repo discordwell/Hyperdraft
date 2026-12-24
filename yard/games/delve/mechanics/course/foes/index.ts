@@ -295,10 +295,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       const n = losesOf(es, onto, e.maxHp);
       if (n > 0) dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, n, false);
     },
-    blast: (it, her) => {
+    blast: (it, her, flags) => {
       if (e === null || enemyByUid(es, e.uid) === null) return;
       dealHit(es, by.source, null, { unit: "enemy", uid: e.uid }, it, false);
-      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false);
+      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false, flags);
       // One more foe she has felled, as the Work counts them.
       else if (es.enc.phase === "player") c.fallen = (c.fallen ?? 0) + 1;
     },
@@ -608,18 +608,22 @@ export function shutBy(c: CourseState, block: number): FoeRef | null {
   return by === undefined ? null : Number(by[0]);
 }
 
+/** A foe's own number as its question and the page have it: as it lands on Wren where it is what a blow of it strikes for (foe.ts `strikesFor`). */
+const numberNow = (es: EncSim, c: CourseState, uid: FoeRef, me: FoeState): number | undefined =>
+  me.n === undefined || foeOf(me)?.strikesFor !== true ? me.n : ctxOf(es, c, uid, me).lands(me.n);
+
 /** The question a foe of the fight asks, whole and in one sentence for its hover, with the numbers it has now (foe.ts `says`, `brief`, `strikesFor`); nothing for a foe that asks none. */
 export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): { readonly says?: string; readonly brief?: string } {
   const me = c.foes?.[e.uid], foe = FOES[keyOf(questionOf(c, e))], hard = es.run.difficulty === "hard";
   if (foe === undefined) return {};
-  const n = me?.n === undefined || foe.strikesFor !== true ? me?.n : ctxOf(es, c, e.uid as unknown as FoeRef, me).lands(me.n);
+  const n = me === undefined ? undefined : numberNow(es, c, e.uid as unknown as FoeRef, me);
   return { says: foe.says(hard, n, me?.at), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at) }) };
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */
-export function askOf(c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
+export function askOf(es: EncSim, c: CourseState, uid: FoeRef): Omit<FoeState, "own"> | Record<string, never> {
   const me = c.foes?.[uid];
   if (me === undefined) return {};
-  const { own: _own, ...seen } = me;
-  return seen;
+  const { own: _own, ...seen } = me, n = numberNow(es, c, uid, me);
+  return n === undefined ? seen : { ...seen, n };
 }

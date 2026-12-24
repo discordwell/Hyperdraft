@@ -62,10 +62,11 @@ export const ACT3_FOES = {
     cycle: [move("Give Tongue", null, [word("pack", 2)]), move("Go for the Hocks", null, [word("pack", 6)], 2), move("Run with the Pack", null, [word("pack", 2)], 3)],
   },
   // The two move together: a small hit, a song for the herd, and the great one, which the song is the turn to lay for. With
-  // no song they hit for 66 in two turns, and a run with more than half its health ended there. grown: 98; 11, 13
+  // no song they hit for 66 in two turns, and a run with more than half its health ended there. The song makes them 1
+  // stronger: a turn that does nothing and costs them nothing could be held for ever by Déjà Moo. grown: 98; 11, 13
   night_rider: {
     name: "Night Rider", role: "regular", hp: 142, data: { at: "ahead" }, apart: 0,
-    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)]), move("Lights Out", "club", [hit(25)], 3)],
+    cycle: [move("Warming Pan", "club", [hit(10)], 2), move("Lullaby", null, [block(8)], 1), move("Lights Out", "club", [hit(25)], 3)],
   },
   // Nobody need fell it: it is cows. grown: 70
   night_herd: {
@@ -94,7 +95,7 @@ export const ACT3_FOES = {
   // It stops the third carriage for the turn the engine delivers in; it has no hit of its own. What it posts is worth most
   // to the Gun Van's many. grown: 64; 9, and +1 for all
   mail_van: {
-    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside" },
+    name: "Mail Van", role: "regular", hp: 100, data: { at: "alongside", flees: true },
     cycle: [move("Dead Letter", null, [word("freeze:third")]), move("Postage Paid", null, [everyFoe(2), block(6)])],
   },
   // ---- the hard fights ----

@@ -49,8 +49,8 @@ describe("what is heard as things change hands", () => {
 
   it("a card given is heard as it goes into the box, and the ware as it lands in the pack", () => {
     const trade = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "tradeCard")!.key;
-    const cards = (key: string) => heard(s, key).filter(([id]) => id !== "stall.coin");
-    expect(cards(trade)).toEqual([["stall.slot", GIVEN.goes], ["card.gain", LANDS]]);
+    const cards = (key: string) => heard(s, key).filter(([id]) => id !== "stall.coin" && id !== "gold.lands");
+    expect(cards(trade)).toEqual([["card.take", 0], ["stall.slot", GIVEN.goes], ["card.gain", LANDS]]);
     expect(cards(first(s, "buyCard"))).toEqual([["card.gain", LANDS]]);
     expect(cards(first(s, "buyRelic"))).toEqual([["keepsake.take", LANDS]]);
   });
@@ -73,6 +73,14 @@ describe("what is heard as things change hands", () => {
     expect(handedBeats(won as Parameters<typeof handedBeats>[0], { obs: o, before: o })).toEqual([{ beat: "sound", sound: "ore.pay" }]);
   });
 
+  // Regression (played by mouse, 2026-12-24): nothing answered the press for a quarter of a second.
+  it("what is paid is heard to leave her as she lets go of it, whatever it is", () => {
+    for (const l of engine.observe(s).legal) {
+      if (l.action.t !== "inner" || !["buyCard", "buyRelic", "removeCard", "tradeCard"].includes(l.action.action.t)) continue;
+      expect(heard(s, l.key).filter(([, after]) => after === 0).length, l.key).toBeGreaterThan(0);
+    }
+  });
+
   it("the box has what pays for a ware before the ware is off its shelf, all of it within half a second", () => {
     expect(GIVEN.goes).toBeGreaterThan(WARE.waits);
     expect(GIVEN.goes).toBeLessThan(LANDS);
@@ -82,16 +90,16 @@ describe("what is heard as things change hands", () => {
 
   it("the crusher's stones are heard as the card comes to them, and the card as they tear it", () => {
     const key = first(s, "removeCard");
-    expect(heard(s, key).filter(([id]) => id !== "stall.coin")).toEqual([["stall.mill", CRUSHED.goes], ["card.remove", CRUSHED.goes + CRUSHED.turn / 2]]);
+    expect(heard(s, key).filter(([id]) => id !== "stall.coin" && id !== "gold.lands")).toEqual([["card.take", 0], ["stall.mill", CRUSHED.goes], ["card.remove", CRUSHED.goes + CRUSHED.turn / 2]]);
     expect(CRUSHED.goes + CRUSHED.turns * CRUSHED.turn).toBeLessThanOrEqual(500);
   });
 
-  it("all at once with motion off, and away from a stall", () => {
+  it("all at once with motion off, and nothing of a stall anywhere else", () => {
     expect(heard(s, first(s, "tradeCard"), "off").every(([, after]) => after === 0)).toBe(true);
-    // The tinker's cups take gold, and may give a keepsake for it.
-    const cups = eventAt("cups", { act: EVENTS.find((e) => e.id === "cups")!.acts[0]!, gold: 300, hp: 20 }), all = heard(cups, choiceKey(engine.observe(cups), 0)!);
+    // The pan carried up from the old camp brings gold, and nobody there is paid.
+    const camp = eventAt("camp", { act: EVENTS.find((e) => e.id === "camp")!.acts[0]!, gold: 300, hp: 20 }), all = heard(camp, choiceKey(engine.observe(camp), 1)!);
     expect(all.length).toBeGreaterThan(0);
-    for (const [, after] of all) expect(after).toBe(0);
+    expect(all.filter(([id]) => id.startsWith("stall."))).toEqual([]);
   });
 });
 

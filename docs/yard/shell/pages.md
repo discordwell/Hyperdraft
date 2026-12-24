@@ -46,21 +46,72 @@ const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs.run.deck.le
   the rect is an ordinary drawer there: `(box) => (box.form === "phone" ? rect : null)` takes the page on a phone alone.
 - A map that is a strip needs neither: it is a drawer at the right, and what one chooses between stays in sight beside it.
 
+**The offered cards stay in sight under it** (the owner, 2026-12-24: he looks at the map while he takes a card). While the page
+under the map offers cards, the shell stands them small in a column at the page's left (`src/ui/Offered.tsx`): picture, name and
+cost, each with its explanation, and none can be taken there. The map has the rest of the page: `views.full` and the drawer's
+view are given a `box` that much narrower, so draw to `props.box` and read no size from the window. A game does nothing for it.
+
+- The cards are those with a `data-card-zone` of `reward`, `offer` or `shop`, or in a `data-zone` of that name. The shell's
+  `<Card zone>` says it; a card the game draws itself puts `<CardOf face>` (`src/ui/card/page.tsx`) in it.
+- A map in an ordinary drawer leaves the page beside it, and the column stands there only where the drawer covers one of the cards.
+- `views.keepsOffers: (model, box) => true`: the map leaves the page's cards in sight itself, as Delve!'s does on a desk where there is room beside them,
+  or draws them in a place of its own with `useOffered()` and `<OfferedCards faces lay draw>`, as Moult's (`client/pages/map-offers.tsx`).
+- The column's ground is `.ink`; a game dresses it at `[data-region="offered"]`.
+
 A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
 height: `wideDrawer(box, under)`. Whole ones: `RunCorner` and `MapDrawer` in `harness/scaffold/client/views.tsx`.
+
+## Every list of cards
+
+The deck, a pile, a card to upgrade, copy, sell or take out: the same manners in every game (the owner, 2026-12-23). All cards are
+read at once, without pointing: words whole, 15 px or more, equal cards once with their count. The list may scroll; it may not
+shrink. Pointing at one shows it large in a fixed place beside the list, never over the others. At an upgrade today's card and
+tomorrow's stand there side by side, with what changes marked. The look is the game's own.
+
+`<CardsBeside>` (`src/ui/CardsBeside.tsx`) is that list and its place in one:
+
+```tsx
+<CardsBeside zone="deck" cards={deck.map((c) => ({ face: faceOf(c) }))} />
+<CardsBeside
+  zone="study"
+  cards={deck.map((c) => ({ face: faceOf(c), becomes: faceOf(better(c)), takes: keyOf(c) }))}
+  act={{ word: "UPGRADE", title: "Upgrade" }}
+  over={<h1>Upgrade a card</h1>}
+  under={<Leave />}
+/>
+```
+
+- **It takes the room it is given**: what is left of a column, or a whole drawer. Name the drawer in `views.wide`, and give it a
+  width on a phone by `views.drawerRoom`, for `wide` is a desk's alone.
+- Give it each card by itself: equal ones are put together (`onceEach`), by all that is seen of them or by `copy`. The list shows
+  the card as it is today; `becomes` is what it would be.
+- With `act`, a press on a card, a tap or Enter picks it and spends nothing. It stays large while the pointer crosses others, and
+  the button beside the list does the deed. `takes: null` with a `why` is a card it can't be done to: dim, still read. Without
+  `act` a press holds a card large.
+- The arrows go from card to card and what has the keys stands large. Enter picks and hands the keys to the button; Escape puts
+  the card back. A page whose Escape is its way back says `onBack`.
+- On a phone each card is a line with its words whole (`<CardLine>`), and the large card stands beside the lines.
+- The gesture is `pickThen(uid, key)`: the card pressed, then the button, with the `uid` of the first of equal cards and the key
+  of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
+- `draw` puts the game's own card in place of the shell's, `sizes` other sizes in place of `LISTED`. A game that draws the
+  page itself takes the parts: `listLay` and `<CardList>` (`src/ui/CardList.tsx`), `besideLay`, `against` (`src/ui/Tip.tsx`).
+
+`pnpm yard hand --game <id>` opens every list a game has, points along it, and says what is covered, cut, too small or unmarked.
 
 ## A card taken out of the deck
 
 `<TakeOut>` (`src/ui/TakeOut.tsx`). The page keeps one `useState`; a button named `TAKE_OUT.open` opens it. The deck shows only
-after that press, the first press on a card only picks it, one button takes it, and Back, Escape or a press outside pays
-nothing. The shortest whole one is `ShopWithDeck` in `games/only-skating/client/shop.tsx`.
+after that press, as the list above, the first press on a card only picks it, one button takes it, and Back, Escape or a press
+outside pays nothing. A whole one is `Fence` in `harness/scaffold/client/views.tsx`.
 
 - `key: null` leaves a card in: it stands dim, and `why` says why.
-- `copy` puts cards alike in one pile. `wide` gives the picked card a phone's whole column, for cards that say much.
-- `draw` puts the game's own card in place of the shell's.
+- `becomes` is for a deck opened to change a card and not to take it out: `PickPage` in `harness/ground/client/pages.tsx`.
+- `copy` says what equal cards share, where that is not all that is seen of them.
+- `draw` puts the game's own card in place of the shell's, `list` the game's own list in place of the shell's.
 - Before a pick, the place the picked card will take and the button with its price already stand there, grey, so nothing moves
   when one is picked.
-- The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`.
+- The gesture names both presses, or a bot stops there: `via: [TAKE_OUT.open, TAKE_OUT.pick(uid)]`, each as `[data-control="…"]`,
+  with the `uid` of the first of equal cards.
 
 ## Cards that stay in play
 
@@ -90,13 +141,36 @@ drawer's place and is opened and shut as it is, Escape too. What there is to set
 - `ways`, one for each way out: the rules, the Tutorial, the story on the title, the credits, the title. Each has its `go()`.
 
 Their words are in sentence case. Mark each control `data-setting="<row>-<option>"`, a slider `data-setting="<row>"`, a way
-`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later, as
-the size of the words will, is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
+`data-control="<way>"`, so that the harness and a player's keys find them as they do in the drawer. A row that comes later
+is then on a page of the game's own with nothing written. Lay the rows one after another, as many as
 come: a page that gives each a fixed place by its name shows none it does not know.
 
 FULL SCREEN is such a row, and it is there only where the browser can give a page the screen (an iPhone's cannot, and the game
 opened from a home screen has it already). It is not kept for the next visit: a browser opens every page in its window. The Escape that leaves it
 is heard by nothing on the page, so what is open stays open (`src/app/screen.ts`).
+
+TEXT (normal, large, largest) is one too. It makes every size of the shell's larger, `--fs-2xs` to `--fs-num`: by 15 and by 30 in a
+hundred, and never by more px than a size of 16 grows (`src/theme/text.ts`). Tips, plates, chips, the wiki, the drawers and the
+lines of a scene follow by themselves. A card's words do not: they go by the card's own fitting. So do the names on the wiki's
+shelf, which stand as large as it is wide for, and a title (`--fs-title`), which is a drawing.
+
+- A size the game writes itself follows where it says so: `asText(13)` in place of `13` or `13px`, in a style and in a sheet. A part
+  that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.
+- What finds no room at the largest wraps or scrolls. Look at a page so: `yard.<game>.settings` in the browser's storage with
+  `"text": "largest"`.
+- A page of settings the game draws from data of its own, and not from `rows`, has no such row until it draws one: three choices, each
+  `store.send({ kind: "settings", patch: { text: "largest" } })`.
+
+A page the shell does not draw, a canvas or a window of its own, is reached by no style of the shell's. It is told one factor: 1 at
+the normal size, 1.15 at large, 1.3 at largest. React asks `useTextFactor()` (`src/ui/text-px.ts`); anything else that has the settings
+asks `textFactor(settings.text)` (`src/theme/text.ts`). Such a page has to do four things:
+
+1. Take the factor in as it opens, and again each time the settings change, the way it takes in how loud it is. It is drawn anew at
+   once: the settings lie over it, and he looks at what his press does.
+2. Draw each word he reads by it, `px + Math.min(px, 16) * (factor - 1)`: that is the shell's own rule, so its words and the shell's
+   tips beside them grow alike. A title, and words fitted into a card, stay as they are.
+3. Lay itself out by those sizes. What finds no room wraps or scrolls, and nothing is cut.
+4. At 1, look as it does without.
 
 The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
 link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
@@ -196,6 +270,23 @@ where the row, the open table and the places stand, and keeps which card is up i
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
+- While the row closes up or opens, a press on the place a card is on its way to is that card's: there is no gap between two.
+- **A card a click of the mouse takes up goes on with the mouse, no button held** (the owner, 2026-12-24), in every game with
+  this hand and with nothing to switch on. It is over a place as a dragged one is: its place in the row stays open, all its
+  places are marked, and the one under its middle says what would be true there. The next click lets it go: over a place that
+  takes it, it is played. Anywhere else it goes home and nothing is played, and so it does by Escape, the mouse's other button,
+  a window that loses the focus, or something opened over the page. A click on another card of the hand takes that one up in its
+  stead. An aimed card stays where it lies and its arrow goes with the mouse. Under a finger, and picked by a key, a card stays
+  raised in its place, as a card does that a drag leaves up. A place the keys go to ends its going with the mouse.
+- The page's own controls answer while a card is up, by mouse and by finger: the corner, UNDO, a bar of the game's own, a pile, END
+  TURN. The open table's place is cut out round them (`src/ui/hand/page-controls.ts`). A press there lays the card back and the
+  control does its work. A button that stands for a foe, a plate or a laid card is none of these, by the marks it has
+  (`data-figure-of`, `data-plate-of`, `data-intent-of`, `data-card-uid`): a press there is still one on the place.
+- Where END TURN says what the turn would leave and counts the card held, put `<TurnEnds held={...}>` round it
+  (`src/ui/hand/TurnEnds.tsx`). It tells your button whether to count the card: not once the pointer or the keys are on it. A
+  finger's first press on words that count one lays the card back, and the second ends the turn. In use: `harness/ground`.
+- `useHandNow` says `by: "drag"` of it with the same `over` and `key` as of a dragged one, so a page needs no case of its own for
+  it; `carried: true` is there for one that must tell them apart. `drags.get()` holds it too, with `carried: true`.
 - A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
   raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
   played there; let go anywhere else, the open table too, nothing is played, though only one foe stands.
@@ -216,8 +307,8 @@ where the row, the open table and the places stand, and keeps which card is up i
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
   it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
   (`over`) says with `stands` where that is, for a finger's arrow to stay on it.
-  A card that a click picks up and the mouse takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
-  on that foe the arrow's point stands.
+  It takes a card along with the mouse by `carry(...)`, with `aims: true` for this. Where the open table sends a card on to its one
+  foe, `sent` says where on that foe the arrow's point stands.
 - What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
   Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
 - The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.
@@ -225,8 +316,13 @@ where the row, the open table and the places stand, and keeps which card is up i
   game and with nothing to switch on. A card, a thing out of a bag and a stop's ware all go by it (`src/ui/drag.ts`):
   the place under its middle takes it, then the nearest that takes it within half its shorter side, and one that refuses it is no place.
   A place that says itself how far it reaches (`near`) keeps to that: Last Train's carriages, over which the sky is free ground.
+  The open ground (`stage`) is everywhere else and never wins over a place (the owner's rule with one line more, 2026-12-24): with its
+  middle on no place, it goes to the one that takes it under the pointer or the finger, and to the ground only where there is none.
+  The page shows it so before the hand lets go: `useHandNow` and the drop read one function. A hand of a game's own has this where its
+  `startDrag` says `takes`.
   Under a finger a small thing hangs over the finger, so that it is seen, and the finger's own height counts too. A place that goes by the pointer all
   the same, a line in a list or a gap between two cards, says so with `data-drop-by="pointer"`.
+  Out of the window nothing takes it: let go there it goes home, however near a place stands to the edge.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there. `ghost` is how large
   it is as it is lifted, or its whole box by where the press is, and `carries` the game's own drawing of a thing that is no card.
@@ -234,7 +330,9 @@ where the row, the open table and the places stand, and keeps which card is up i
   `mark(place, lit, over)` what stands in each: what the card puts on a foe, what the foe would then hit for.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
 - `gives` and `onGive` let a place hold a card before anything is sent: the first of two that are combined.
-- `draw` puts the game's own face in the row, `look` its own drawing of the card being read.
+- `draw` puts the game's own face in the row, `look` its own drawing of the card being read. On a phone such a look also says what
+  the card's words mean, as Moult's does (`games/moult/client/stage/phone.tsx`): a finger held on a card reads it there, and no
+  explanation of the shell's opens over it.
 
 In use: `games/last-train/client/fight.tsx`, `games/mothlight/client/fight.tsx`. A new game has it from the scaffold.
 
@@ -248,7 +346,9 @@ card's left edge and width in px of the row, and cards may be of many widths.
   a raised card you have put somewhere yourself. `stays(was, now, x, keeps)` is the row after cards came and went, the card under
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
-  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
+  card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Say `left(true)` as it takes a card out of the row, or lets
+  one go that it aimed, and nothing while it holds one: else the row closes up half a second later, under the next press, and
+  another card is played than the one pressed. Where a face still glides to its place, `whose(uid, x)` says
   whose place the move came to. Ask it again at the press, which can come before the page is drawn anew, and where it names
   another card give `startDrag` that one with `pressFor(e)`. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
   hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others

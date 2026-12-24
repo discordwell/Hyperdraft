@@ -117,6 +117,14 @@ export function withClockAtRoot(text: string): Mended {
   return { text: `import { clocked } from "./clock.ts";\n${text.replace(ROOT, () => "ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));")}` };
 }
 
+const PLAYS_ALONE = "if (!listsMoves(es.game)) return plays.map((move) => ({ move, rank: 0 }));";
+
+/**
+ * The text of a build's moves.ts in which a game that lists acts and no ways of playing a card has its acts searched beside
+ * the plays (moves.ts `rankedMoves`). One from before there were acts has nothing of it to mend.
+ */
+export const withActs = (text: string): string => text.replace(PLAYS_ALONE, () => 'if (!listsMoves(es.game)) return [...plays, ...mechActs(es, "rest")].map((move) => ({ move, rank: 0 }));');
+
 /** Files a mend brings that are this checkout's, whatever the build holds; and those the build may have of its own. */
 const LAID = ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"] as const;
 const LAID_WHERE_MISSING = ["own-table.ts", "trials.ts", "honest-sample.ts"] as const;
@@ -153,5 +161,6 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): { r
   const bots = withLossAtRoot(text("bots.ts"));
   if ("text" in bots) put("bots.ts", bots.text);
   if (clock) put("turn-search.ts", root.text);
+  if (existsSync(join(src, "moves.ts"))) put("moves.ts", withActs(text("moves.ts")));
   return { clock };
 }

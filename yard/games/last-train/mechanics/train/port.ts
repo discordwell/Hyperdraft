@@ -10,18 +10,21 @@
 // - `strength`, `flag` and `rattle` are the statuses of the game's table that add to a unit's hits (`hitBonus`), that make
 //   it take more (`takesMore`) and that make it deal less (`dealsLess`); a game with none has nothing to give.
 // - `bolted` and `uses` are read once for a port, and again only when the run has gained something since.
+// - `blow`: what the foe's move says it lands for, every hit of it, an attack's and a word's alike (core `intentNow`): the
+//   number over its head. `hire`: the card that foe becomes.
 // - `emit`: `about.flatcar` goes to core as `block`, from 0; a line about a card names it at its tier, which core's own
 //   `tell` cannot.
 //
 // `ctxOf` is the train's context on a fight: every member the engine calls, the counts and the value build theirs here.
 
-import type { CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
 import {
   actionDef,
   addBlock,
   addEnemy,
   arrivalOrigin,
   cardDef,
+  cardId,
   cardLabel,
   changeStacks,
   createCard,
@@ -39,9 +42,11 @@ import {
   healEnemy,
   healPlayer,
   intentHidden,
+  intentNow,
   loseBlock,
   loseHp,
   realHp,
+  showsNext,
   shuffleIn,
   statusTableOf,
   tierMark,
@@ -50,9 +55,9 @@ import {
   toHandOrDiscard,
   wordsOf,
 } from "../../../../packages/core/src/index.ts";
-import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
+import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
-import { BOXCAR, CINDER } from "../../content/keys.ts";
+import { BOXCAR, CINDER, HIRED, card } from "../../content/keys.ts";
 import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
@@ -76,6 +81,12 @@ export const trainIn = (es: EncSim): TrainState | null => (es.enc.mech?.[TRAIN] 
 type Gives = "hitBonus" | "takesMore" | "dealsLess";
 /** The first status of the game's table that does this, or null. */
 const statusThat = (es: EncSim, behaviour: Gives): string | null => statusTableOf(es.game).find((d) => d.behaviour === behaviour)?.id ?? null;
+
+/**
+ * Set while `blow` reads a foe's move: core plays the move forward part by part to read its numbers, and what the train
+ * answers a hit with there may hit a foe, whose own blow would be read, and so on for ever.
+ */
+let readingBlow = false;
 
 /** Set while `foes` reads whether an intent is hidden: the module's `intentHidden` may read the port again. */
 let readingIntents = false;
@@ -121,7 +132,7 @@ function foesOn(es: EncSim): FoeView[] {
     if (e.hp <= 0) continue;
     const d = foeDataOf(es.game, e.enemy);
     const flagged = status !== null && ((e.statuses as StatusStacks)[status] ?? 0) > 0;
-    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged });
+    views.push({ uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp, at: d?.at ?? "alongside", role: d?.role ?? null, inWay: d?.inWay === true, flagged, ...(d?.flees === true ? { flees: true as const } : {}) });
   }
   return views;
 }
@@ -156,11 +167,11 @@ function asItFinds(es: EncSim, ctx: TrainCtx, foe: number): TrainCtx {
 }
 
 /** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. One that `saves` for the `rest` of the turn leaves a `noHits`. */
-const wordsIn = (acts: readonly Act[]): (Hears | StandingName)[] => flatActs(acts).flatMap((a): readonly (Hears | StandingName)[] => (a.do === "on" ? hearsOf(a) : a.do !== "while" ? [] : a.what === "saves" && a.rest === true ? [a.what, "noHits"] : [a.what]));
+const wordsIn = (acts: readonly Act[]): Word[] => flatActs(acts).flatMap((a): readonly Word[] => (a.do === "on" ? hearsOf(a) : a.do === "hire" ? [a.do] : a.do !== "while" ? [] : a.what === "saves" && a.rest === true ? [a.what, "noHits"] : [a.what]));
 
 /** The words each card says, on either side at either tier. */
-const cardsWords = new WeakMap<CardDef, readonly (Hears | StandingName)[]>();
-function wordsOfCard(def: CardDef): readonly (Hears | StandingName)[] {
+const cardsWords = new WeakMap<CardDef, readonly Word[]>();
+function wordsOfCard(def: CardDef): readonly Word[] {
   let words = cardsWords.get(def);
   if (words === undefined) {
     const d = cardData(def);
@@ -211,11 +222,16 @@ export function portOf(es: EncSim): TrainPort {
   const isCinder = (uid: CardUid): boolean => es.run.deck[uid]?.card === CINDER;
   /** A boxcar is no card to hold: off the train it stays where every coupled card's is, out of the piles, and nothing brings it back. */
   const isBoxcar = (uid: number): boolean => es.run.deck[uid as CardUid]?.card === BOXCAR;
-  /** A new card of a kind in the hand for this fight, as core's own ops give one. */
-  const newInHand = (def: CardDef, tier: number) => {
+  /** A new card of a kind for this fight, as core's own ops give one: in no pile yet. */
+  const newCard = (def: CardDef, tier: number): CardUid => {
     const uid = createCard(es.run, def.id, tier, "encounter", gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: def.id, tier, lifetime: "encounter" });
+    return uid;
+  };
+  const newInHand = (def: CardDef, tier: number): CardUid => {
+    const uid = newCard(def, tier);
     toHandOrDiscard(es, uid);
+    return uid;
   };
   let carried: { readonly relics: number; readonly bolted: readonly Bolted[] } | null = null;
   const bolted = (): readonly Bolted[] => {
@@ -223,7 +239,7 @@ export function portOf(es: EncSim): TrainPort {
     if (carried?.relics !== relics) carried = { relics, bolted: boltedOf(es.game, es.run, es.enc.tier) };
     return carried.bolted;
   };
-  let said: { readonly cards: number; readonly words: ReadonlySet<Hears | StandingName> } | null = null;
+  let said: { readonly cards: number; readonly words: ReadonlySet<Word> } | null = null;
   return {
     foes: () => foesOn(es),
     names: (foe) => {
@@ -284,8 +300,30 @@ export function portOf(es: EncSim): TrainPort {
     },
     copies: (uid, n) => {
       const c = es.run.deck[uid as CardUid];
-      if (c !== undefined && !isBoxcar(uid)) for (let i = 0; i < n; i++) newInHand(defOf(es.game, es.run, c.uid), c.tier);
+      const hired = trainIn(es)?.hired;
+      if (c !== undefined && !isBoxcar(uid)) for (let i = 0; i < n; i++) {
+        const copy = newInHand(defOf(es.game, es.run, c.uid), c.tier);
+        // A copy of a foe who works for her deals what he does.
+        if (hired?.[String(uid)] !== undefined) hired[String(copy)] = hired[String(uid)]!;
+      }
     },
+    // An upgrade puts a new instance in the deck: copies of a fight share the old one.
+    better: (uid) => {
+      const c = es.run.deck[uid as CardUid];
+      if (c !== undefined && c.tier === 0) es.run.deck[c.uid] = { ...c, tier: 1 };
+    },
+    hers: (uid) => {
+      const life = es.run.deck[uid as CardUid]?.lifetime;
+      return (life === "run" || life === "act") && !isBoxcar(uid);
+    },
+    newCard: (key) => {
+      const def = cardDef(es.game.content, cardId(key));
+      if (es.enc.piles.hand.length < es.game.content.economy.handCap) return newInHand(def, 0);
+      const uid = createCard(es.run, def.id, 0, "encounter", gainPlace(es.state));
+      toExhausted(es, uid);
+      return uid;
+    },
+    hire: () => newCard(cardDef(es.game.content, card(HIRED)), 0),
     gainEnergy: (n) => energy(Math.max(0, n)),
     spendEnergy: (n) => energy(-Math.min(es.enc.player.energy, Math.max(0, n))),
     heal: (n) => {
@@ -313,7 +351,24 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    guard: (foe, n) => addBlock(es, enemy(foe), n),
     pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
+    blow: (foe) => {
+      if (trainIn(es)?.unseen?.includes(foe) === true) return null;
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (readingBlow || e === null || e.justIn || e.intent === null || e.intent.hesitate) return 0;
+      readingBlow = true;
+      try {
+        return (intentNow(es, e.uid)?.parts ?? []).reduce((n, p) => (p.part === "hit" ? n + p.hits * p.perHit : n), 0);
+      } finally {
+        readingBlow = false;
+      }
+    },
+    move: (foe) => {
+      const intent = enemyByUid(es, foe as EnemyUid)?.intent ?? null;
+      return intent === null || intent.hesitate ? null : intent.action;
+    },
+    showsNext: (foe, moves, turns) => showsNext(es, foe as EnemyUid, moves as readonly ActionId[], turns),
     addFoe: (key, hp) => {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });

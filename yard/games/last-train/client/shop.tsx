@@ -77,7 +77,7 @@ export function Shop(props: Props) {
   const { lever, leaves } = useWayOn(m, props.box);
   useArrives(page, m, "shop", comeTo(m) && m.before!.inner.screen.view !== "fence");
   useKeysGoOn(page);
-  if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} send={props.send} />;
+  if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} />;
   const s = o.screen;
   const { gold } = o.run;
   const count = pageObs(m)?.count;
@@ -159,7 +159,7 @@ export function Shop(props: Props) {
         </div>
       </div>
       {lever}
-      <TrainBar model={m} send={props.send} />
+      <TrainBar model={m} />
     </>
   );
 }

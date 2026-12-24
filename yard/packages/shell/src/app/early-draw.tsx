@@ -126,9 +126,9 @@ export { keepStills } from "../art/coming.ts";
 /** The look a title is drawn in: the first skin's name and its whole stylesheet. */
 export const lookOf = (game: Game): { readonly skin: string; readonly css: string } => ({ skin: game.skin.skins[0].id, css: skinCss(game.skin.skins[0]) });
 
-/** What says the game is on its way, at the title's foot. */
+/** What says the game is on its way, on the window's lower edge: higher up it ran through the last sentence of a title on a phone (2026-12-24). */
 export const busyLine = (title: string): string =>
-  renderToStaticMarkup(createElement("div", { role: "status", "aria-label": `${title} is loading`, style: { position: "fixed", left: 0, right: 0, bottom: 14, display: "flex", justifyContent: "center", pointerEvents: "none", color: SKIN_INKS.paper } }, createElement(Moving, { hot: SKIN_INKS.hot })));
+  renderToStaticMarkup(createElement("div", { role: "status", "aria-label": `${title} is loading`, style: { position: "fixed", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "center", pointerEvents: "none", color: SKIN_INKS.paper } }, createElement(Moving, { hot: SKIN_INKS.hot })));
 
 /** A face the skin brings of its own: a file's, or one of the device's with measures of its own. */
 export type Face = { readonly family: string; readonly source: string; readonly descriptors: Readonly<Record<string, string>> };

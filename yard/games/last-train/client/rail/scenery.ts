@@ -223,9 +223,18 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     const armless = copies.of === f.id && copies.lays(stage) ? { pose: "cast" } : {};
     if (own !== null && arrival.comes(f.id, stage)) return { ...arrival.carry(own, stage), ...armless };
     if (own === null) return null;
-    const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
+    const rides = { ...drives.carry(f, bearing.carry(f, bowed(f, own), stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.leads(c, scaleNow());
+  };
+  /** Whoever takes a bow, from when and for how long: Doctor Sulfur, wagon and all, for a bottle drunk. */
+  const bows = new Map<FigureId, { readonly at: number; readonly ms: number }>();
+  const bowed = (f: StageFigure, base: Carry): Carry => {
+    const b = bows.get(f.id);
+    if (b === undefined || stage < b.at) return base;
+    const u = (stage - b.at) / b.ms;
+    if (u >= 1) return bows.delete(f.id), base;
+    return { ...base, turn: base.turn + (f.faces === "right" ? 1 : -1) * 5 * DEG * Math.sin(Math.PI * Math.min(1, 1.4 * u)) * (1 - 0.3 * u) };
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -382,7 +391,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (b.cue.startsWith("shade:")) {
       const n = b.n ?? 0;
       const on = n === 0 ? FIG.engine : FIG.car(n);
-      lamp.strikes(t, t + dur, Number(b.cue.slice(6)) as MoonLight, () => figure(on) ?? inPlace(on));
+      const [light, dogs] = b.cue.slice("shade:".length).split(":").map(Number);
+      lamp.strikes(t, t + dur, light as MoonLight, dogs ?? 1, () => figure(on) ?? inPlace(on));
       return true;
     }
     const at = figure(who);
@@ -392,6 +402,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         return true;
       case "next":
         pass.next(t, who, FIG.engine);
+        return true;
+      case "bows":
+        bows.set(who, { at: t, ms: dur });
         return true;
       case "heaves":
         house.heaves(who, t);
@@ -488,16 +501,20 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   return {
     back,
     front,
-    place(s, v) {
+    place(s, v, at) {
       const was = running;
       const stood = scene;
       const first = scene === null;
+      moving = at.moving;
       const now = first || !moving || snapped;
       const still = snapped;
       snapped = false;
       scene = s;
       view = v;
       running = s.scenery as unknown as Running;
+      // Whoever comes into a fight sets out as its page comes, however long ago the last frame was drawn, or none yet.
+      const opens = running.page === "fight" && (was.page !== "fight" || was.fight !== running.fight);
+      if (opens) stage = at.t;
       travel.load(running.flatcars + 1);
       stageDrew();
       const seen = running.field === undefined ? null : (JSON.parse(running.field) as FieldSeen);
@@ -549,7 +566,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       // What was gone on from is what came before the fight: whoever comes, comes into it all the same. Regression (a film,
       // 2026-12-24): opened by its address, the moon stood there as the map went, was gone as he spoke, and stood there again.
-      const comes = moving && (!still || was.page !== "fight" || was.fight !== running.fight);
+      const comes = moving && (!still || opens);
       const moon = lamp.place(running.page !== "fight" || running.moon === undefined ? null : (JSON.parse(running.moon) as LampUp), stage, !comes);
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
       house.place(running.house === undefined ? null : (JSON.parse(running.house) as HouseUp), running.turn ?? 0, stage, now || running.page !== "fight");
@@ -562,9 +579,9 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       falls.place(running.page === "fight" ? s.figures.filter((f) => !lamp.has(f.id)).map((f) => f.art) : []);
       const boat = running.page === "fight" ? s.figures.find((f) => f.rides === undefined && f.kind !== "down" && afloat(f.art)) : undefined;
-      const sails = moving && !still ? boat?.comes : undefined;
+      const sails = comes ? boat?.comes : undefined;
       river.place(boat === undefined ? null : { x: boat.feet.x, y: boat.feet.y, w: widthOf(boat), h: boat.height }, sails ?? null, stage);
-      const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), !moving || still, stage + (sails ?? 0));
+      const chips = pot.place(running.pot === undefined ? {} : (JSON.parse(running.pot) as Pots), (!moving || still) && sails === undefined, stage + (sails ?? 0));
       const dines = running.dines === undefined ? undefined : s.figures.find((f) => f.id === running.dines);
       // The moon he walks into comes by itself.
       arrival.place(running.comes === undefined || running.moon !== undefined ? null : (running.comes as Comer), s.figures, v, stage, comes, dines === undefined ? 0 : Diner.before(widthOf(dines)));

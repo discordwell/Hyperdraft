@@ -3,11 +3,14 @@
 // turn here is held to what the page said before it (helpers/ahead.ts), at the notch it is made at.
 
 import { describe, expect, it } from "vitest";
-import type { Difficulty, GameState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, Difficulty, GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, createCard, createLog, encSim, gainPlace, legalAction, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { CINDER, card, fight, fitting } from "../../content/keys.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
+import type { TurnAhead } from "../../mechanics/train/forecast.ts";
+import { givenBy, playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
+import { playsNow } from "../../mechanics/train/plays-now.ts";
 import { asNow, foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn as trainOf } from "../../mechanics/train/port.ts";
 import type { FoeData } from "../../mechanics/types.ts";
@@ -81,6 +84,24 @@ describe("the moon's light", () => {
 
   it("counts a played card nothing, once and twice, and says so before it is played", () => {
     expect([0, 1, 2].map((t) => deals(under(t, [], { hand: ["headbutt"] }), "headbutt"))).toEqual([0, BUTT, 2 * BUTT]);
+  });
+
+  // Regression (a player's look, 2026-12-24): held over him in the dark a card had the frame and the arrow of any turn, and no number.
+  it("says 0 of a card held over him in the dark, and what it deals him in the light", () => {
+    const held = (t: number): unknown => {
+      const s = under(t, [], { hand: ["headbutt"] });
+      return playAhead(game, s, plays(s, "headbutt"), "")!.now.foes[String(him(s).uid)];
+    };
+    expect([0, 1, 2].map(held)).toEqual([0, BUTT, 2 * BUTT].map((took) => ({ took, n: him(under(0, [])).hp - took, sure: true })));
+  });
+
+  // Regression (the same look): beside a dark moon the Highball said 48, which End turn dealt too, for it came with the next turn's pass.
+  it("what a Highball deals him by his move is nothing in the dark, and all of it comes with the pass after", () => {
+    const deals = (t: number): readonly number[] => {
+      const [ends, pull] = ["", HIGHBALL].map((lever) => turnAhead(game, under(t, ["headbutt", "headbutt", "brace"]), lever)!) as [TurnAhead, TurnAhead];
+      return [givenBy(pull, "foes").damage.n, givenBy(pull).damage.n, givenBy(ends).damage.n];
+    };
+    expect([0, 1].map(deals)).toEqual([[0, 2 * CAR, 2 * CAR], [2 * CAR, 2 * CAR + 2 * 2 * CAR, 2 * 2 * CAR]]);
   });
 
   it("counts the train's Highball by the light of its turn, and its opening pass by the next one, at every notch of the lever", () => {
@@ -189,6 +210,44 @@ describe("what she does not use, she keeps", () => {
     const three = end(two).state;
     expect([held(three).length, encOf(three)!.piles.discard.length]).toEqual([10, 0]);
     expect(held(end(three).state)).toEqual(held(three));
+  });
+
+  // Regression (a player's look, 2026-12-24): she kept nine cards, drew one, and nothing had said so before; and a card that
+  // said 2 cards brought none.
+  it("says how many cards come up to the hand she keeps, and that it is full", () => {
+    const drawn = (n: number) => turnAhead(game, night([], { hand: Array.from({ length: n }, () => "headbutt" as const) }), "")!.next.drawn;
+    expect([0, 3, 5, 6, 9, 10].map(drawn)).toEqual([null, { n: 5, sure: true, full: false }, { n: 5, sure: true, full: false }, { n: 4, sure: true, full: true }, { n: 1, sure: true, full: true }, { n: 0, sure: true, full: true }]);
+    for (const n of [3, 6, 9, 10]) end(night([], { hand: Array.from({ length: n }, () => "headbutt" as const) }));
+    // One laid leaves its room to another.
+    const nine = night([], { hand: Array.from({ length: 9 }, () => "headbutt" as const) });
+    expect(end(nine, `${held(nine)[0]}@1`).said.next.drawn).toEqual({ n: 2, sure: true, full: true });
+  });
+
+  it("a card that draws says how many her hand has room for", () => {
+    const says = (more: number): unknown => {
+      const s = night([], { hand: ["mail_car", ...Array.from({ length: more }, () => "headbutt" as const)] });
+      const n = playsNow(game, s, held(s)[0]! as CardUid)!.find((x) => x.do === "draw")!.ns[0]!;
+      expect(held(playsAsSaid(game, s, plays(s, "mail_car"))).length - more).toBe(n);
+      return n;
+    };
+    expect([0, 7, 8, 9].map(says)).toEqual([3, 3, 2, 1]);
+  });
+
+  // Regression (a look, 2026-12-24): with ten cards kept a Highball said 3 cards, and none came.
+  it("a pull gives the cards her hand has room for, past those the turn draws", () => {
+    const gives = (n: number): unknown => {
+      // The last is for his bite: two draw in the pull, and one as the next turn opens.
+      const s = night(["mail_car", "mail_car"], { hand: Array.from({ length: n }, () => "headbutt" as const) });
+      end(s, HIGHBALL);
+      return givenBy(turnAhead(game, s, HIGHBALL)!).draw;
+    };
+    expect([0, 3, 4, 5, 10].map(gives)).toEqual([3, 2, 1, 0, 0].map((n) => ({ n, sure: true })));
+  });
+
+  it("the energy she keeps is not what a pull gives her", () => {
+    const s = night(["headbutt"]);
+    const pull = turnAhead(game, s, HIGHBALL)!;
+    expect([pull.next.energy, givenBy(pull).energy]).toEqual([2, { n: 0, sure: true }]);
   });
 
   it("burns her with the Cinders in her hand as every fight does", () => {

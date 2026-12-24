@@ -7,7 +7,7 @@
 // the game's `FactsTable.truth` names the same way); a status chip says its owner and glyph (`data-status-of`,
 // `data-status`), its count its text.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import { useState } from "react";
 import type { FigureId, PlateModel, StatusChip as StatusChipModel } from "../../game.ts";
 import { useForm } from "../../app/box.ts";
@@ -15,6 +15,7 @@ import { useSnap, useStore } from "../../app/context.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
 import { METRICS, PHONE, pressRoom } from "../../theme/css.ts";
+import { useTextPx } from "../text-px.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -63,19 +64,28 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
  */
 export function usePlateText(): (px: number) => number {
   const phone = useForm() === "phone";
-  const least = useDeskLeast();
-  return (px) => Math.max(phone ? PHONE.text : least, px);
+  const desk = useDeskLeast(), as = useTextPx();
+  const least = phone ? as(PHONE.text) : desk;
+  return (px) => Math.max(least, px);
+}
+
+/** The least a name under a glyph is printed at with Names on. */
+export function useNameLeast(): number {
+  const phone = useForm() === "phone", { named } = useStore().skin.tokens.plate;
+  return phone ? 11 : (named ?? 11);
 }
 
 /** The size a chip's name is printed at under it with Names on, by the chip's `u`. */
 export function useNamePx(): (u: number) => number {
-  const phone = useForm() === "phone";
-  const named = useStore().skin.tokens.plate.named ?? 11;
-  return (u) => Math.max(phone ? 11 : named, 11 * u);
+  const least = useNameLeast(), as = useTextPx();
+  return (u) => Math.max(as(least), 11 * u);
 }
 
-/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
-export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
+/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is, as large as the player has it. */
+export const useDeskLeast = (): number => {
+  const as = useTextPx();
+  return as(useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs);
+};
 
 /** The size of a health's most, after its number. */
 const mostSize = (u: number): number => Math.max(12, 14 * u);
@@ -311,9 +321,9 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
 }
 
 /** The status row (ui-v2 D6): each status now with its count, under the figure's bar. */
-export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number }) {
+export function StatusRow(props: { readonly figure: FigureId; readonly statuses: readonly StatusChipModel[]; readonly u: number; readonly row?: Ref<HTMLSpanElement> }) {
   return (
-    <span data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+    <span ref={props.row} data-status-row={props.figure} style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
       {props.statuses.map((c) => (
         <StatusChip key={c.glyph} figure={props.figure} chip={c} u={props.u} />
       ))}

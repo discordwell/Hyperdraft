@@ -94,7 +94,7 @@ export const hints: Hints = {
     {
       name: "Using the old shell",
       lines: [`A big moult leaves a big old shell. ${card("topple")} does all the Shell in it as damage to every foe, ${card("stand")} puts it in front of you to take the hits, and ${card("climb")} puts it back on you. Use it before you moult again, because the next one takes its place. ${relic("kettle")} and ${relic("lodger")} both use it up, so one of them is enough.`],
-      cards: ["topple", "stand", "climb", "rope", "clout", "claw", "inside"],
+      cards: ["topple", "stand", "climb", "rope", "clout", "claw", "inside", "loaded"],
       relics: ["broom", "kettle", "lodger"],
     },
   ],
@@ -178,7 +178,7 @@ export const hints: Hints = {
     kings_tongue: "It shows this turn's order and the next one, so plan a turn ahead. Put on Shell the turn before nobody may, and moult the turn before nobody may do that.",
     dowager_1: "When it climbs out, break the empty one in front of it in the same turn, with small hits. Then use your biggest hits on the Dowager, because it is Cracked.",
     dowager_2: "Do the same again when this one climbs out. Break the empty one first and it gets no Shell and stays Cracked.",
-    dowager_3: "This is the largest and the last. Keep your jars and your strongest cards for it.",
+    dowager_3: `This one cannot fall before it has struck you once. That is ${hits("dowager_3", "stick")} in all, in the turn after it has climbed out, so have Shell for it before you break the one before. If you moult in the turn it climbs out, it comes for you at once instead, for ${hits("dowager_3", "lunge")}.`,
     dowager_empty_1: empty,
     dowager_empty_2: empty,
     king_at_nineteen: "Break the suit's Shell and you can reach the Lords. Moult on the turn the claw falls, and keep cards that give Shell for after the moult, because all of them pull. Hit them the turn after, when they are on their knees and Cracked.",

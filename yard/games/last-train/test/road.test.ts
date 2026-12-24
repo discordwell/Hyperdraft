@@ -548,6 +548,12 @@ describe("the run's own train between fights", () => {
     expect(stands(three, 2)).toEqual(["Cowhand", "Steam Hammer"]);
   });
 
+  it("has what starts the next fight coupled where it will stand, and the others round it", () => {
+    const s = fought(between({ act: 1 }), { 1: "Coal Shovel", 2: "Steam Hammer" });
+    s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), carried: [{ card: uidOf(s, "Cowhand"), flatcar: 2 }] } };
+    expect(stands(s, 3)).toEqual(["Coal Shovel", "Cowhand", "Steam Hammer"]);
+  });
+
   it("shows the card his bill is on whether or not it ever stood, and none that has left the deck", () => {
     const s = fought(between({ act: 1 }), { 1: "Coal Shovel", 2: "Steam Hammer" });
     s.run.mech = { ...s.run.mech, [TRAIN]: { ...runTrain(s), road: { ...runTrain(s).road, bills: [uidOf(s, "Cowhand")] } } };

@@ -6,16 +6,16 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
-import type { AnyEntry, Ask, HintAt, Reached, SectionId } from "../../../../wiki/src/entries.ts";
+import type { AnyEntry, Ask, HintAt, Reached, SectionId, SignEntry } from "../../../../wiki/src/entries.ts";
 import { bare, pathOf } from "../../../../wiki/src/entries.ts";
 import { find, shownOf } from "../../../../wiki/src/find.ts";
 import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
-import { WaysOf } from "./pages/events.tsx";
 import type { Wiki } from "./made.ts";
 import { apartIn, cap, headOf, lineOf, picOf, shutBy, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
+import { WayLines } from "./ways.tsx";
 
 /** One line of what was found: an entry, or a question on its page. */
 export type Result = { readonly to: string; readonly ask?: Ask };
@@ -30,17 +30,19 @@ const ONE_COLUMN = 7;
 const AHEAD = 0.9;
 
 /** What a typed line finds; null while it says nothing to look for. */
-export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>): Results | null {
+export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>, reasons: LitPage["reasons"] = []): Results | null {
   const found = find(w.index(), line);
   if (found === null) return null;
-  const told = (to: string): boolean => !untold(w.at.get(to), at);
-  // An answer about what is still ahead waits with it.
+  // An answer about what is still ahead waits with it, and so does a sign of it.
   const open = (to: string): boolean => shutBy(w.at.get(to)?.it, at, opened, to) === null;
+  const told = (to: string): boolean => ((of) => !untold(w.at.get(of ?? to), at) && (of === undefined || open(of)))(w.signs.get(to)?.to);
   // A word that names a stop leads to the stop: where both answer the line, the stop does.
   const both = new Set(found.hits.map((h) => h.doc.to)), twice = (to: string): boolean => both.has(w.stopTells.get(to) ?? "");
   const hits = found.hits.filter((h) => told(h.doc.to) && !twice(h.doc.to)).map((h) => (h.exact || open(h.doc.to) ? h : { ...h, sum: h.sum * AHEAD })).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
   const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => open(a.ask.on)) });
-  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: shown.asks.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
+  // Of what was asked before, that comes first which has its reason on the page now.
+  const known = new Set(reasons.map((r) => r.ask)), byReason = [...shown.asks].sort((a, b) => Number(b.exact) - Number(a.exact) || Number(known.has(b.ask.id)) - Number(known.has(a.ask.id)));
+  const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: byReason.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
   const rest = shown.groups.map((g): Part => ({
     head: headOf(w, g.section),
     asked: false,
@@ -57,9 +59,9 @@ export const leadsTo = (r: Result): string => (r.ask === undefined ? r.to : aske
 export const askedAt = (a: Ask): string => `${pathOf(a.on)}?ask=${a.id}`;
 
 /** What the line finds; for the root, which gives the frame to all others. */
-export function useResults(line: string, frame: Frame): Results | null {
+export function useResults(line: string, frame: Frame, reasons: LitPage["reasons"]): Results | null {
   const { w, reached } = frame, { opened } = useReading();
-  return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened)), [w, line, reached, opened]);
+  return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened, reasons)), [w, line, reached, opened, reasons]);
 }
 
 export function Found(props: { readonly found: Results | null; readonly chosen: number; readonly lit: LitPage; readonly line: string; readonly more?: (line: string) => ReactNode }) {
@@ -89,10 +91,12 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
       </div>
     );
   const at = found.order[Math.min(chosen, found.order.length - 1)]!;
+  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx).
+  const ways = at.ask === undefined && w.at.get(at.to)?.kind === "v";
   let n = 0;
   return (
     <div className={cls("wk-found", found.wide && "wk-wide")} data-wk-found="">
-      <div className="wk-shown" role="status" key={at.ask?.id ?? at.to}>
+      <div className={cls("wk-shown", ways && "wk-grows")} role="status" key={at.ask?.id ?? at.to}>
         {at.ask === undefined ? <Preview to={at.to} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
       </div>
       <div className="wk-hits" ref={list}>
@@ -143,14 +147,26 @@ function Tries() {
   );
 }
 
-/** A question with its answer, what it is about drawn under it, and the way there. */
+/** A question with its answer, before it what the page has to say to it now, what it is about drawn under it, and the way there. */
 export function Answered(props: { readonly ask: Ask; readonly lit: LitPage }) {
   const { w } = useFrame();
   const { ask, lit } = props;
-  const x = w.at.get(ask.on);
+  const x = w.at.get(ask.on), now = (lit.reasons ?? []).filter((r) => r.ask === ask.id);
   return (
     <>
       <h2>{ask.q}</h2>
+      {now.length > 0 && (
+        <ul className="wk-reasons">
+          {now.map((r) => (
+            <li key={r.says}>
+              <em>Now</em>
+              <span>
+                <Txt text={r.says} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="wk-answer">
         <Txt text={ask.a} />
       </p>
@@ -240,8 +256,9 @@ function Leads(props: { readonly to: AnyEntry; readonly page: string; readonly l
 function Preview(props: { readonly to: string; readonly lit: LitPage }) {
   const { w, reached } = useFrame();
   const shut = useShut();
-  const x = w.at.get(props.to), hint = w.hints.get(props.to);
+  const x = w.at.get(props.to), hint = w.hints.get(props.to), sign = w.signs.get(props.to);
   if (hint !== undefined) return <Hinted hint={hint} />;
+  if (sign !== undefined) return <Signed to={props.to} sign={sign} lit={props.lit} />;
   if (x === undefined || untold(x, reached)) return null;
   if (shut(x) !== null) return <Short to={props.to} thing={null} lit={props.lit} go={false} />;
   return (
@@ -275,6 +292,32 @@ function Hinted(props: { readonly hint: HintAt }) {
   );
 }
 
+/** A sign as the answer to what was typed: what it is called, itself, what it means; and the way to what it speaks of, or to where it stands among the others. */
+function Signed(props: { readonly to: string; readonly sign: SignEntry; readonly lit: LitPage }) {
+  const { w, form } = useFrame();
+  const { sign } = props, of = sign.to === undefined ? undefined : w.at.get(sign.to), size = form !== "desk" ? 65 : 130;
+  return (
+    <>
+      <h2>{sign.name}</h2>
+      <p className="wk-answer">
+        <Plain text={sign.line} />
+      </p>
+      <div className="wk-shows">
+        <Pic pic={`glyph:${sign.sign}`} w={size} h={size} className="wk-bigsign" />
+      </div>
+      {of === undefined ? (
+        <div className="wk-leads">
+          <To to={props.to} className="wk-btn">
+            All the signs
+          </To>
+        </div>
+      ) : (
+        <Leads to={of} page={of.to} lit={props.lit} />
+      )}
+    </>
+  );
+}
+
 /** An entry as the answer to what was typed. */
 function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
   const { w, draw, form } = useFrame();
@@ -304,7 +347,7 @@ function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
         <>
           <h2>{x.it.name}</h2>
           <Shows of={x} />
-          <WaysOf of={x.it} />
+          <WayLines of={x.it} />
         </>
       );
     case "r":

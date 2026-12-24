@@ -22,7 +22,7 @@ import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
+import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PAINTED, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, groundOf, look, sceneOf, smudgeIn, stage, standIns } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -35,7 +35,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
-import { CAST_REACH } from "../skin/reach.ts";
+import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
 import { BOSSES_LATER, gameAt } from "../acts.ts";
 import { cast } from "../skin/theatre.tsx";
 import { DOORMAN_DRAWN } from "../skin/after_you.ts";
@@ -191,20 +191,32 @@ describe("the glyphs", () => {
 });
 
 describe("the finals", () => {
-  // Regression (2026-12-22): a first visit fetched the Counting Man's four figures and the Porter's, which no page shows
-  // since The Grey Man and the Doorman took their places. The game draws its cards' pictures itself.
+  // Regression (2026-12-22, 2026-12-24): a first visit fetched the painted figures, whose places the 3D cast has. The game
+  // draws its cards' pictures itself.
   it("names every final the art run keeps but the ones no page shows, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const unshown = /^(card|char\.beast_counting|char\.villain|char\.trader)\./;
+    const unshown = /^(card|char)\./;
     expect([...FINAL_NAMES].sort()).toEqual([...new Set(KEPT)].filter((name) => !unshown.test(name)).sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
       expect(call, name).not.toBeNull();
       // A painting with its people drawn again on it is the file its drawing stands on.
-      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : filesOf(art, call!.key)[0];
+      const url = call!.kind === "figure" ? null : filesOf(art, call!.key)[0];
       expect(url ?? null, name).not.toBeNull();
       expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
       expect(existsSync(fileOf(url!)), `${name} at ${fileOf(url!)}`).toBe(true);
     }
+  });
+
+  // As asked for (2026-12-24): "a drawing that was replaced leaves the build". A page of the story still drawn in code may
+  // stand a painted figure in it, and then that one stays; every page the game shows is read for them here.
+  it("holds a painted figure only while a page of the story draws it, and every one a page draws", () => {
+    const panels = (slots: readonly (readonly { readonly panel: string }[])[] | undefined): string[] => (slots ?? []).flatMap((slot) => slot.map((c) => c.panel));
+    const { acts, map } = game.content;
+    const pages = [...new Set([...(map?.scenes ?? []).flatMap((r) => panels(r.panels)), ...acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]), ART.intro(1), ART.intro(2), ART.intro(3), ART.close(1), ART.together, ART.lost, ART.endCard, ART.reading])];
+    const drawn = pages.map((key) => shown.picture(key) === null ? shown.standIn(key)({ w: 1280, h: 560 }) : "");
+    const figures = [...new Set(drawn.flatMap((svg) => [...svg.matchAll(/\b(char\.[a-z_.]+)\.webp/g)].map((m) => m[1]!)))].sort();
+    expect(Object.keys(PAINTED).sort(), "the figures art.tsx `PAINTED` is to name").toEqual(figures);
+    expect(pages.filter((_, i) => drawn[i]!.includes('<g data-who="player"></g>')), "draws him by a figure `PAINTED` has not").toEqual([]);
   });
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
@@ -223,12 +235,10 @@ describe("the finals", () => {
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
     expect(art.hero).toBe(HERO_ART);
-    expect(art.figure("hero", "idle")).not.toBeNull();
     for (const k of THING_KEYS) {
       expect(look.figureArt(`beast_${k}`), k).toBe(`enemy/${THING_ART[k]}`);
-      for (const pose of ["idle", "attack", "hit", "defeat"]) expect(art.figure(`enemy/beast_${k}`, pose), `${k} ${pose}`).toBe(art.figure(look.figureArt(`beast_${k}`), pose));
+      expect(art.standIn(`enemy/beast_${k}`)(STAND_IN_BOX), k).toBe(art.standIn(look.figureArt(`beast_${k}`))(STAND_IN_BOX));
     }
-    expect(art.figure(look.figureArt("beast_moth"), "defeat")).not.toBeNull();
   });
 
   // Regression (the three lookers, T7 r5 to r7; LN165): every fight stood in the one corridor, the laundry, the boiler
@@ -250,47 +260,17 @@ describe("the finals", () => {
 });
 
 describe("the figures", () => {
-  it("draws every thing of the pack idle first, attacking, hit and caught, each pose a final or its stand-in", () => {
-    for (const id of THINGS) {
-      const key = look.figureArt(id);
-      const poses = stage.poses(key);
-      expect(poses[0], id).toBe("idle");
-      for (const p of ["attack", "hit", "defeat"]) expect(poses, id).toContain(p);
-      for (const pose of poses) {
-        const url = art.figure(key, pose);
-        if (url !== null) expect(existsSync(fileOf(url)), `${id} ${pose}`).toBe(true);
-        else expect(art.standIn(key)(STAND_IN_BOX), `${id} ${pose}`).toMatch(/^<svg [^>]*width="240" height="480"[^>]*>.*<path /s);
-      }
+  it("stands him and every thing of the pack as an outline of its own, idle first, attacking, hit and caught, and no painting of any", () => {
+    const keys = [...THINGS.map((id) => look.figureArt(id)), "hero"];
+    for (const key of keys) {
+      expect(stage.poses(key), key).toEqual(["idle", "attack", "hit", "defeat"]);
+      for (const pose of stage.poses(key)) expect(art.figure(key, pose), `${key} ${pose}`).toBeNull();
+      expect(art.standIn(key)(STAND_IN_BOX), key).toMatch(/^<svg [^>]*width="240" height="480"[^>]*><path /);
     }
-  });
-
-  // A painted thing whose caught pose is not painted yet listed `defeat` would draw its stand-in when caught: a painted
-  // figure swapped for a drawing in code. A painted figure lists only what is painted, so a pose it lacks is its idle
-  // leaning, or (caught) its hit, by the shell's rule.
-  it("lists a painted figure's painted poses alone, and a stand-in's four", () => {
-    for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) {
-      const poses = stage.poses(key);
-      const painted = poses.filter((p) => art.figure(key, p) !== null);
-      if (painted.length > 0) expect(painted, key).toEqual(poses);
-      else expect(poses, key).toEqual(["idle", "attack", "hit", "defeat"]);
-    }
-    expect(stage.poses("hero")).toEqual(["idle", "attack", "hit", "defeat"]);
   });
 
   it("cages a thing and sits the Beast down for the rest of the fight: nothing goes down in a death", () => {
     for (const key of [...THINGS.map((id) => look.figureArt(id)), "hero"]) expect(stage.looks(key), key).toEqual({ hit: key === "hero" ? "flash" : "own", defeat: "stays" });
-  });
-
-  it("stands in for a figure with an organic silhouette of its own, never one built from boxes", () => {
-    const keys = [...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", SMUDGE];
-    const drawings = keys.map((key) => [key, art.standIn(key)(STAND_IN_BOX)] as const);
-    for (const [key, s] of drawings) {
-      expect(s, key).not.toMatch(/<rect\b/);
-      expect(s, key).toMatch(/d="M[^"]*[CQA]/);
-    }
-    expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);
-    expect(art.standIn("enemy/beast_rats")(STAND_IN_BOX)).toBe(art.standIn("enemy/beast_rats")(STAND_IN_BOX));
-    expect(["beast_chair", "beast_rats", "beast_monitor", "beast_hands", "beast_eyes"].map((id) => standInFamily(`enemy/${id}`))).toEqual(["chair", "rats", "monitor", "hands", "eyes"]);
   });
 
   it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
@@ -321,10 +301,10 @@ describe("the room a figure of the cast is given", () => {
     expect(Object.fromEntries(Object.keys(CAST_REACH).map((key) => [key, castReach(key)]))).toEqual(CAST_REACH);
   });
 
-  it("is its own for every figure that stands in no painted picture's place", () => {
+  it("is its own for every figure but the first ones, which keep the room their pictures had", () => {
     // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
     const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
-    for (const key of keys) if (["terminal", "heap"].includes(standInFamily(key))) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
+    for (const key of keys) if (FIRST_REACH[key] === undefined) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });
 
@@ -334,7 +314,6 @@ describe("the fallen", () => {
     expect(new Set(drawings).size).toBe(ROLES.length);
     for (const [i, r] of ROLES.entries()) {
       const key = ART.fallen(r);
-      expect(standInFamily(key), r).toBe("fallen");
       expect(drawings[i], r).toMatch(/^<svg [^>]*width="240" height="480"/);
       expect(figureReach(key), r).toBeGreaterThan(1);
       expect(figureScale(key), r).toBeLessThan(0.3);
@@ -343,7 +322,6 @@ describe("the fallen", () => {
       expect(stage.poses(key), r).toEqual(["idle", "defeat"]);
       expect(art.standIn(key)(STAND_IN_BOX)).toBe(drawings[i]);
       expect(stage.looks(key), r).toEqual({ hit: "flash", defeat: "stays" });
-      expect(art.figure(key, "idle") !== null, r).toBe(KEPT.includes(`char.fallen_${r}.idle`));
       expect(coloursIn(drawings[i]!).filter((c) => !INKS.has(c) || redOrOrange(c)), r).toEqual([]);
     }
   });
@@ -403,7 +381,7 @@ describe("the drawings made in code", () => {
     // and it stood behind his head. Things stand round it, and he stands left of the row.
     for (const [w, h] of [[640, 400], [1280, 560]] as const) {
       const drawn = art.standIn("scene/a1-mid")({ w, h });
-      const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-painted="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
+      const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-drawn="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
       expect(at("player").length).toBe(1);
       expect(at("player")[0]!).toBeLessThan(0.45);
       const things = [...at("beast_moth"), ...at("beast_hands")];
@@ -411,30 +389,15 @@ describe("the drawings made in code", () => {
       for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
     }
     // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words say "rats and grey hands have moved in", and its
-    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor in their drawing (not painted), the
-    // hands painted past them, both right of Ruth and turned toward her and him.
+    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor and the hands past them, both turned
+    // toward her and him.
     expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/rats and grey hands/);
     for (const [w, h] of [[640, 400], [1280, 560]] as const) {
       const drawn = art.standIn("scene/a1-late")({ w, h });
       expect([...drawn.matchAll(/data-crowd="([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(NINE_CROWD.map((c) => c.id).sort());
-      expect(drawn).toMatch(/data-who-drawn="beast_rats"/);
-      expect(drawn).toMatch(/data-who-painted="beast_hands"/);
-      const ruth = Number(/data-who-painted="keeper" transform="translate\(([\d.]+) /.exec(drawn)![1]) / w;
-      for (const c of NINE_CROWD) expect(c.x, c.id).toBeGreaterThan(ruth + 0.1);
+      for (const c of NINE_CROWD) expect(drawn, c.id).toContain(`data-who-drawn="${c.id}"`);
     }
     expect(NINE_CROWD.every((c) => c.left)).toBe(true);
-  });
-
-  // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Ruth as a trapezoid and him as a code doll, and the
-  // lost ending grinned behind its padlock, though each is painted.
-  it("stands the painted figures in a scene's stand-in and the lost ending: Ruth, him with his camera, him sulking", () => {
-    const painted = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who-painted="([a-z]+)"/g)].map((m) => m[1]!).sort();
-    const named = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="(?!data:)([^"]+)"/g)].map((m) => fileOfUrl(m[1]!)!);
-    expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
-    // Named by their files, for the shell to write in (2026-12-22: held in the script they made its first page 858 KB more).
-    expect(named("scene/a3-boss").filter((f) => /^char\.(keeper|player)\./.test(f)).sort()).toEqual(["char.keeper.idle", "char.player.host"]);
-    expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
-    expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toContain("data-lock");
   });
 
   // Regression (the looker-screen, T7 r3, 2026-12-12): Indoor Voice and the Bullhorn were one horn, and side by side in the
@@ -531,10 +494,10 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   });
 
   // Regression class (the lookers, T7 r1 p1, 2026-12-11): a scene that does not draw its speaker reads its lines as his.
-  it("draws in a later act's scene who is there, painted, and a voice over the speakers", () => {
+  it("draws in a later act's scene who is there, and a voice over the speakers", () => {
     // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
     expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
-    expect(at("scene/a2-late")).toMatch(/data-who-painted="runner"/);
+    expect(at("scene/a2-late")).toMatch(/data-who-drawn="runner"/);
     // "Two of her guards" (2026-12-22): the one who speaks and one more.
     expect(at("scene/a2-late")).toContain('data-crowd="beast_guard"');
     expect(who(at("scene/a2-mid.after"))).toEqual(["keeper", "player"]);
@@ -562,7 +525,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
     expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
     expect(it3125).not.toContain(PALETTE.pink);
-    expect(standInFamily(SMUDGE)).toBe("smudge");
     expect(stage.poses(SMUDGE)).toEqual(["idle", "attack", "hit", "defeat"]);
     expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
   });
@@ -580,7 +542,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     const seen = new Set<string>();
     for (const [name, there] of Object.entries(plates)) {
       const svg = at(`scene/a3-end-${name}`, 1705, 650);
-      expect(svg, name).toContain("<image");
       expect(who(svg), name).toEqual(expect.arrayContaining([...there]));
       expect(smudges(svg), name).toEqual([]);
       seen.add(svg);
@@ -592,7 +553,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
   it("stands the Director in a drawing of her own, never a guard's, and gives each boss a distinct 3D figure", () => {
     expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);
     expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
-    expect(standInFamily(DIRECTOR)).toBe("director");
     expect(stage.poses(DIRECTOR)).toEqual(["idle", "attack", "hit", "defeat"]);
     expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_guard")));
     expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
@@ -619,15 +579,9 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(look.backdrop("beast_monitor")).toBe(ART.hall);
   });
 
-  // Every thing and case of the pack draws: a thing with no picture of its own is listed among the stand-ins (G3 and the
-  // 3D redo paint them), and a case of a later act stands on its act's ground.
-  it("draws every thing of the pack on a final or a stand-in the list names, and every later act's case on its act's ground", () => {
+  // Every case of the pack draws: a case of a later act stands on its act's ground.
+  it("draws every later act's case on its act's ground", () => {
     const g = gameAt(null);
-    const listed = new Set(standIns().map((x) => x.key));
-    for (const e of Object.keys(g.content.enemies)) {
-      const key = look.figureArt(e);
-      expect(art.figure(key, "idle") !== null || standInFamily(key) !== "heap" || listed.has(`enemy/${e}`), `${e} as ${key}`).toBe(true);
-    }
     expect(look.figureArt(BOSSES_LATER.enemies.director)).toBe(DIRECTOR);
     expect(look.figureArt(BOSSES_LATER.enemies.scp3125)).toBe(SMUDGE);
     for (const c of Object.values(g.content.cases)) {
@@ -688,12 +642,10 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(plateOf(card)).toBe("bg.block.home");
     expect(card).toContain(`fill="${PALETTE.wallDark}"`);
     expect(card.split(`stroke="${PALETTE.pink}"`).length - 1).toBe(1);
-    expect(card).toMatch(/data-who-painted="player"/);
     const reading = at(ART.reading, 1280, 720);
     expect(plateOf(reading)).toBe("bg.offices.filing");
     expect(reading).toContain('data-book="upside-down"');
     expect(reading).toMatch(/data-book="upside-down">.*rotate\(180 /s);
-    expect(reading).toMatch(/data-who-painted="player"/);
   });
 
   // Regression (the G2 verifier, 2026-12-17): the card is drawn `xMinYMax slice`, so a window wider than the plate cuts

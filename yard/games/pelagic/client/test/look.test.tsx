@@ -6,10 +6,10 @@ import { STAND_IN_BOX } from "../../../../packages/shell/src/stage/drawing.ts";
 import { foeId } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, hunterOf } from "../../content/keys.ts";
-import { cardOf } from "../../mechanics/fall/data.ts";
+import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS } from "../../mechanics/fall/gang.ts";
 import { subjectOf } from "../../skin/cast.ts";
-import { marks } from "../../skin/marks.ts";
+import { eitherOf, marks } from "../../skin/marks.ts";
 import { p } from "../../skin/palette.ts";
 import { figureOf } from "../../skin/roster.ts";
 import { whale } from "../../skin/story/whale.ts";
@@ -25,6 +25,9 @@ const slots = mat.card!;
 const paths = (svg: string) => Array.from(svg.matchAll(/ d="([^"]+)"/g), m => m[1]!);
 const names = (svg: string) => Array.from(svg.matchAll(/data-glyph="([^"]+)"/g), m => m[1]!);
 
+/** The pearls that have colours of their own: one for each colour, and those parted between two or all three. */
+const MANA: readonly string[] = ["glow", "drift", "heat", "glow-drift", "glow-heat", "drift-heat", "any-colour"];
+
 describe("marks", () => {
   it("gives the shell and every Pelagic term a drawing and a title", () => {
     for (const key of [...GLYPHS, "unread", "left", "waits"]) {
@@ -32,7 +35,7 @@ describe("marks", () => {
       expect(glyph.title.trim(), key).toBeTruthy();
       expect(glyph.title, key).toMatch(/^[A-Z]/);
       expect(paths(glyph.svg).length, key).toBeGreaterThan(0);
-      if (!["glow", "drift", "heat"].includes(key)) expect(glyph.svg, key).toContain("currentColor");
+      if (!MANA.includes(key)) expect(glyph.svg, key).toContain("currentColor");
     }
     const distinct = Object.entries(glyphs).filter(([key]) => key !== "unread");
     expect(new Set(distinct.map(([, glyph]) => glyph.svg)).size).toBe(distinct.length);
@@ -40,7 +43,7 @@ describe("marks", () => {
     expect(glyphs["dark"]?.title).toBe("Dark");
     expect(glyphs["dark"]?.svg).not.toBe(glyphs["hidden"]?.svg);
     expect(glyphs["generic"]?.title).toBe("Any mana");
-    expect(glyphs["fall"]?.title).toBe("The fall");
+    expect(glyphs["fall"]?.title).toBe("Food");
   });
 
   it("keeps a glint inside the pearl, a low light for tapped and round, falling flecks for Drift", () => {
@@ -49,20 +52,42 @@ describe("marks", () => {
       const lines = paths(glyph.svg);
       // Check the contents of every full-sized disc and every wide turning arc.
       const round = lines.filter(d => /[Aa](?:[89]|1\d)(?:\.\d+)? /.test(d));
-      // Besides mana only a mouth that is open and a window with one in it are round: neither is read as a pearl at 19 px (2026-12-23).
-      if (round.length) expect(["glow", "generic", "eat", "swallow"], key).toContain(key);
+      // Besides mana only a mouth that is open, a window with one in it and the whorl of END TURN are round: none is read as a pearl at 19 px (2026-12-24).
+      if (round.length) expect([...MANA, "generic", "eat", "swallow", "round"], key).toContain(key);
       for (const d of lines) {
         expect(d, key).not.toMatch(/M[\d. ]+(L[\d. ]+){3}Z/);
       }
     }
     expect(paths(marks.generic)).toEqual(["M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0 -19 0ZM6 12Q6 6 13 6Q8 9 9 12Z"]);
     expect(paths(marks.tapped)).toEqual(["M2 13Q12 20 22 13Q20 22 12 22Q4 22 2 13ZM9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"]);
-    const [, trails, flecks] = paths(marks.drift);
-    expect(trails).toBe("M9 3L6 8M19 4L16 10M12 13L9 19");
-    expect(flecks?.match(/a[\d.]+ /g)).toEqual(["a2.5 ", "a2.5 ", "a3.5 ", "a3.5 ", "a2 ", "a2 ", "a1.5 ", "a1.5 "]);
-    expect(marks.glow).toContain(p.leaf);
-    expect(marks.heat).toContain(p.heat);
-    expect(marks.drift).toContain(p.drift);
+  });
+
+  it("asks one whole pearl for each coloured mana, and has one parted pearl for what gives either", () => {
+    // Regression (a stranger, 2026-12-24): Numb's two signs were read as "either", and Enough for All's two of Drift as one.
+    const cost = (key: string) => render(slots.cost!(printedFaceOf(idOf(key), 0)!));
+    const [both, twice] = [cost("numb"), cost("what-falls")];
+    expect(names(both)).toEqual(["glow", "heat"]);
+    expect(names(twice)).toEqual(["generic", "drift", "drift"]);
+    for (const c of ["glow", "drift", "heat"] as const) {
+      const other = (["glow", "drift", "heat"] as const).filter((x) => x !== c);
+      expect(marks[c]).toContain(`fill="${p[c === "glow" ? "leaf" : c]}"`);
+      for (const x of other) expect(marks[c]).not.toContain(p[x === "glow" ? "leaf" : x]);
+    }
+    const either = cards.filter((c) => headOfFace(printedFaceOf(c.id, 0)!)?.kind === "source" && coloursOf(c.id).length > 1);
+    expect(either.length).toBeGreaterThan(0);
+    for (const { id } of either) expect(names(render(slots.band!(printedFaceOf(id, 0)!))), id).toHaveLength(1);
+  });
+
+  it("has every price in one row on a card of a hand of seven on a desk", () => {
+    // Regression (a third measuring, 2026-12-24): in two rows Giant Oarfish's pushed its name down, and its picture was a slit.
+    for (const { id } of cards) for (const tier of [0, 1]) {
+      const face = printedFaceOf(id, tier)!;
+      const cost = slots.cost!(face, { form: "desk", w: 171 });
+      if (cost !== null) expect(render(cost), id).toContain('data-rows="1"');
+      // In a hand of nine too, but for the few with a second price; there the longest words left no picture at all (2026-12-24).
+      const nine = slots.cost!(face, { form: "desk", w: 132 });
+      if (nine !== null && headOfFace(face)?.young === undefined) expect(render(nine), id).toContain('data-rows="1"');
+    }
   });
 
   it("places the amount beside the bead and reads the cost in words", () => {
@@ -95,7 +120,7 @@ describe("marks", () => {
       for (const key of expected) seen.add(key);
       if (head?.kind === "source") {
         expect(cost).toBe("");
-        expect(paths(band)).toEqual(coloursOf(id).flatMap(key => paths(glyphs[key]!.svg)));
+        expect(paths(band)).toEqual(paths(glyphs[eitherOf(coloursOf(id))]!.svg));
       } else if (head?.body) {
         // A body is its power and toughness, "2/3", as on the board (body.tsx). A brief face has no corner, so its band has them.
         // The card asks for its strip as a whole one first, and a brief one asks again for the same place (skin.tsx `band`).
