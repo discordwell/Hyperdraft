@@ -16,8 +16,8 @@ import { allMine, foeRead, has, hunterOf, keepsakeStatic, kinOf, kinPower, power
 import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, NOTHING_DONE, deedsOf, keepsakeInks, keepsakeYield, plus, priceOf } from "./middling.ts";
-import { costNow, eachRise, less, offNow } from "./mana.ts";
-import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, reachOf, ringPlaces, strikesLeft } from "./own.ts";
+import { blindNext, costNow, eachRise, less, lostTo, offNow } from "./mana.ts";
+import { BARE, DEAD, EATEN, HELD, IN_DARK, LIT, LOOSE, PACK, SHUT, WOKE, fallenOf, heldArms, ownHarder, ownNext, ownParts, reachOf, ringPlaces, strikesLeft } from "./own.ts";
 import { TURNED, onHealth, secondOf } from "./foes.ts";
 import { bodyOf as ownBody, isPart, partsOf } from "./parts.ts";
 import { deedDone } from "./run.ts";
@@ -113,8 +113,10 @@ type Ahead = {
     /** Of a boss: the first turn that comes otherwise, once its rule has turned the hunt; whether it frenzies from then on; the health its light goes out at, or his pack goes mad at; whom it holds that will come out; how much it has been hurt since one did; the kin it ate as it fell. */
     readonly turned: number | null; readonly rages: boolean; readonly dims: number; readonly mouth: readonly Body[]; readonly loose: number; readonly pack: number; /** What he took out of her hand. */ readonly loot: readonly Held[]; readonly clasped: number; readonly lamps: number; readonly next: number; readonly dead: number };
   readonly kin: readonly Kin[];
+  /** Of one that blinds her: how much mana she lacks next turn for what she has spent so far, and how much of what she has comes of each colour, the most first; null for any other. */
+  readonly blind: { readonly lost: number; readonly by: readonly number[] } | null;
   /** Of a hunter of several bodies: those that stand, how many have fallen, and how much harder the brood has made them; null for any other. */
-  readonly parts: { readonly stand: readonly Part[]; readonly fallen: number; readonly each: number; readonly brooded: number } | null;
+  readonly parts: { readonly stand: readonly Part[]; readonly fallen: number; readonly each: number; readonly brooded: number; /** Of one that will break in two, what the other half strikes for. */ readonly half: number | null } | null;
   readonly coming: Pick<FallCase, "arrivals" | "every">;
   readonly mine: readonly Body[];
   readonly food: number;
@@ -277,8 +279,9 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
     hunter: {
       health: hunter.hp, growth: mark.growth + (s.flags["turn.ate"] ?? 0), sting: mark.stung, pattern: patternRead(es, hunter.enemy), taken: hunter.cursor.taken,
       frenzies: foe?.stages?.frenzies ?? 99, grow: foe?.stages?.grow ?? 1, rises: risesOf(es, s, hunter), own: foe?.own ?? null, eaten: s.flags[EATEN] ?? 0, woke: s.flags[WOKE] ?? null, held: s.flags[HELD] ?? 0, bare: s.flags[BARE] ?? null, shut: s.flags[SHUT] ?? null,
-      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
+      turned: s.flags[TURNED] ?? null, rages: foe?.turned?.frenzy !== false, dims: foe?.own?.word === "mouth" || foe?.own?.word === "blood" || foe?.own?.word === "steals" || foe?.own?.word === "blinds" || foe?.own?.word === "splits" ? onHealth(es, hunter, foe.own.at) : 0, mouth: willSwimOut(s).map((f) => bodyOf(es, s, f, kin)), loose: s.flags[LOOSE] ?? 0, pack: s.flags[PACK] ?? 0, loot, clasped: heldArms(s), lamps: s.flags[LIT] ?? 0, next: ownNext(es, s) ?? 0, dead: s.flags[DEAD] ?? 0,
     },
+    blind: foe?.own?.word !== "blinds" ? null : { lost: lostTo(s, blindNext(es, s)), by: COLOURS.map((c) => lostTo(s, [c])).sort((x, y) => y - x) },
     parts: partsAhead(es, s, foe?.own ?? null),
     kin: kinOf(es).filter((e) => !isPart(s, e)).map((e) => ({ power: kinPower(es, s, e), health: e.maxHp, pattern: patternRead(es, e.enemy), taken: e.cursor.taken, tapped: foeRead(s, e.uid).tapped, shell: foeOf(es.game, e.enemy)?.shell ?? 0 })),
     coming,
@@ -293,12 +296,14 @@ function aheadOf(es: EncSim, s: FallState, hunter: EnemyState): Ahead {
 
 /** The bodies of a hunter of several, as they stand. */
 function partsAhead(es: EncSim, s: FallState, own: OwnRule | null): Ahead["parts"] {
-  if (own?.word !== "parts") return null;
+  if (own?.word === "splits" && !ownParts(es, s)) return { stand: [{ power: 0, health: ownBody(es, s), own: true, broods: false }], fallen: 0, each: 0, brooded: 0, half: foeOf(es.game, enemyId(idOf(own.kin)))?.power ?? 0 };
+  if (own === null || !ownParts(es, s)) return null;
   const others = partsOf(es, s).map((e): Part => ({ power: foeOf(es.game, e.enemy)?.power ?? 0, health: e.hp, own: false, broods: enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => a.effect.some((op) => op.op === "mech" && op.ev === "brood")) }));
   const body = ownBody(es, s);
   const harder = ownHarder(es, s);
   const fallen = fallenOf(es, s);
-  return { stand: [...(body > 0 ? [{ power: 0, health: body, own: true, broods: false }] : []), ...others], fallen, each: own.each, brooded: harder - own.each * fallen };
+  const each = own.word === "parts" ? own.each : 0;
+  return { stand: [...(body > 0 ? [{ power: 0, health: body, own: true, broods: false }] : []), ...others], fallen, each, brooded: harder - each * fallen, half: null };
 }
 
 /** The body that comes back to her hand as her next turn starts, and costs nothing then. */
@@ -345,6 +350,15 @@ const LOTS: readonly Lot[] = [
   { sources: 0, cards: 0.3, bodies: 0.25, strikes: 1.08 },
   { sources: 0.4, cards: 0, bodies: 0.75, strikes: 0.92 },
 ];
+
+/**
+ * How much of her mana she has a turn, one with another, against a hunter that blinds her to the colour she spends most on (`both`:
+ * to two colours): as much of one colour as of the next each turn, or all she has in one turn and what is left of it in the next.
+ */
+function seenBy(by: readonly number[], mana: number, both: boolean): number {
+  const [most = 0, next = 0] = by;
+  return both ? mana - (most + next) / 2 : Math.max(mana - most / 2, mana - (most - next));
+}
 
 /** A strike of the hunt's in the round that is played: `bites`, `from`: the kin whose it is; `answers`: it comes only if the hunter's light goes out in this turn. */
 type Came = { n: number; readonly through: boolean; readonly sword: boolean; readonly squeeze: boolean; readonly bites: Kin | null; readonly from: Kin | null; readonly answers: boolean; readonly first?: boolean };
@@ -588,6 +602,7 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
       mana += 1;
     }
     let left = mana;
+    if (a.blind !== null) left = k === 1 ? Math.max(0, mana - a.blind.lost) : seenBy(a.blind.by, mana, turned !== null && turn > turned);
     spare = 0;
     for (let i = 0; i < hand.length; i++) {
       const c = hand[i]!;
@@ -926,6 +941,12 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     if (own?.word === "sleeps" && woke === null) hunter += own.fat;
     dealt += hits;
     if (blood && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
+    if (own?.word === "blinds" && turned === null && hunter <= a.hunter.dims) turned = turn + 1;
+    if (own?.word === "splits" && turned === null && hunter > 0 && hunter <= a.hunter.dims) {
+      turned = turn + 1;
+      bodies.splice(0, bodies.length, { power: 0, health: hunter, own: true, broods: false }, { power: parts?.half ?? 0, health: hunter, own: false, broods: false });
+      hunter *= 2;
+    }
     if (own?.word === "steals" && turned === null && hunter <= a.hunter.dims) {
       turned = turn + 1;
       hand.unshift(...loot.splice(0).map((c) => ({ ...c, cost: 0, pips: {} })));

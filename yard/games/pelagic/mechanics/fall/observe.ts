@@ -17,13 +17,14 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost } from "./data.ts";
-import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
+import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
-import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
+import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn, uncast } from "./mana.ts";
+import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -198,7 +199,7 @@ export type HunterView = {
 type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
 type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
 /** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
-export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "fall"> & {
+export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind" | "fall"> & {
   readonly followers: Readonly<Record<string, FollowerNumbers>>;
   readonly kin: Readonly<Record<string, KinNumbers>>;
   readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
@@ -276,6 +277,7 @@ export type KeepsakeView = { readonly relic: string; readonly name: string; read
 /** A card of her draw pile under Carmine's ink. */
 export type CoveredView = { readonly card: number; readonly kind: string; readonly name: string; readonly tier: number };
 /** What becomes of one as the hunt's turn begins: `lacks` more damage to him would clear it, 0 for one that comes clear. */
+export type BlindView = { readonly spent: Readonly<Record<Colour, number>>; readonly now: readonly Colour[]; readonly next: readonly Colour[] };
 export type CoverView = { readonly card: number; readonly lacks: number };
 export type FallView = {
   readonly followers: readonly FollowerView[];
@@ -350,6 +352,8 @@ export type FallView = {
   readonly covered: readonly CoveredView[];
   readonly covers: readonly CoverView[];
   readonly inked: readonly CoveredView[];
+  /** Against a hunter that blinds her to the colour she spends most on: what she has spent on each this turn, which give her no mana in this one, and which would give none in the next if this one ended now. Null in any other hunt. */
+  readonly blind: BlindView | null;
   /** The cards of hers he has, in the order he took them; and, for the orders shown, which he takes (`EndView`). */
   readonly loot: readonly LootView[];
   readonly steals: StealView | null;
@@ -449,9 +453,10 @@ function actView(es: EncSim, s: FallState, f: Follower): ActView | null {
   return { does: actWord(face), can, why: can ? null : plain, asks: asks ?? null, aims };
 }
 
-/** Its Rise, where it has the word and a card to go up as. */
+/** Its Rise, where it has the word and a card to go up as; where every follower has the word, one with no card says why it cannot. */
 function riseView(es: EncSim, s: FallState, f: Follower): RiseView | null {
-  if (f.card === null || !has(es, s, f, "rise")) return null;
+  if (f.card === null) return s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0 ? { can: false, why: "it was never a card, so it cannot go to your hand", costs: 0 } : null;
+  if (!has(es, s, f, "rise")) return null;
   const why = riseProblem(es, s, f.id);
   const up = why === null ? ahead(es.game, es.state, { t: "mech", id: FALL, payload: actText({ act: "rise", follower: f.id }) }) : null;
   if (up === null || up.after.screen.screen !== "encounter") return { can: why === null, why, costs: Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) };
@@ -561,7 +566,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     growsNext: foe === null ? 0 : growsNow(s, foe, es.enc.turn + 1),
     sooner: foe?.turned?.frenzy === true && own?.turned === null && turn < frenzies,
     second: second === null ? null : { ...second, now: risesAt(es, s, uid, second) },
-    body: own?.word === "parts" ? { power: shownStrikes(es).find((x) => x.foe === uid)?.amount ?? 0, left: bodyOf(es, s) } : null,
+    body: ownParts(es, s) ? { power: shownStrikes(es).find((x) => x.foe === uid)?.amount ?? 0, left: bodyOf(es, s) } : null,
     dark: fallIntentHidden(es, s, uid),
     own,
   };
@@ -626,6 +631,7 @@ const FIRSTS: Readonly<Record<string, (s: FallState) => boolean>> = {
   first_thrice: (s) => s.flags[CAST.follower] !== undefined,
   firsttrick_free: (s) => s.flags[CAST.trick] !== undefined,
   trick_less: (s) => s.ledger.turn.tricks > 0,
+  colour_less: (s) => uncast(s).length === 0,
   twin: (s) => s.flags[TWIN] !== undefined,
   firststriker: (s) => s.flags[FIRST] === LANDED,
   sails: (s) => Object.keys(s.flags).some((k) => k.startsWith(SAILS)),
@@ -730,11 +736,14 @@ function packOf(told: readonly Told[]): readonly PackView[] {
 }
 
 /** Her sources, how many more she may lay, and what she may spend. */
-const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow"> => ({
-  sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested })),
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind"> => ({
+  // One of two colours that she is blind to one of has given the other, as a source of that alone does.
+  sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested && !(x.colours.length === 2 && x.colours.filter((c) => blindTo(es, s, c)).length === 1) })),
   lays: laysNow(s),
   mana: { ...s.mana },
   manaNow: manaNow(s),
+  // From the flash on a colour is dark, which is before the turn it gives nothing in.
+  blind: lampsNow(es, s) === 0 ? null : { spent: spentOn(s), now: COLOURS.filter((c) => (s.flags[`${BLIND}${c}`] ?? 0) >= es.enc.turn), next: blindNext(es, s) },
 });
 
 export function standOf(es: EncSim, s: FallState): Stand {
@@ -879,10 +888,10 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.counts.length > 0) marks.push(countWords(f.counts));
   if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
   if (f.tapped) marks.push("tired");
-  else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${f.rise === null ? " or act" : ", act or rise"}`);
+  else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${!f.keywords.includes("rise") ? " or act" : ", act or rise"}`);
   if (f.last) marks.push("leaves as this turn ends, before the hunt strikes: cannot guard");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
-  if (f.rise !== null && (f.rise.can || f.ready)) marks.push(f.rise.can ? `can rise, to cost ${f.rise.costs === 0 ? "nothing" : `${f.rise.costs} mana`}` : "cannot rise again this turn");
+  if (f.rise !== null && (f.rise.can || (f.ready && f.keywords.includes("rise")))) marks.push(f.rise.can ? `can rise, to cost ${f.rise.costs === 0 ? "nothing" : `${f.rise.costs} mana`}` : "cannot rise again this turn");
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);
   return [
     `  ${f.name} ${f.id}, ${bodyWord(f.plate)}${marks.length === 0 ? "" : ` (${marks.join("; ")})`}${f.text === "" ? "" : `: ${f.text}`}`,
@@ -932,6 +941,7 @@ function hunterLines(v: FallView): string[] {
   if (v.loot.length > 0) out.push(`He has ${andList(v.loot.map((x) => x.name))} of your hand.`);
   if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each small one still standing.`);
   if (v.inked.length > 0) out.push(`Gone under his ink: ${andList(v.inked.map((c) => c.name))}.`);
+  if (v.blind !== null) out.push(`Spent this turn: ${andList(COLOURS.map((c) => `${v.blind!.spent[c]} on ${COLOUR_WORD[c]}`))}, so ${v.blind.next.length === 0 ? "every colour gives you mana next turn" : `${andList(v.blind.next.map((c) => COLOUR_WORD[c]))} ${v.blind.next.length === 1 ? "gives" : "give"} you none next turn`}.`);
   if (v.covered.length > 0) out.push(`Under his ink, the next to be drawn first: ${andList(v.covered.map((c) => c.name))}.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);
@@ -1006,7 +1016,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", but blocks none of those told to strike" : `, but not now: yours strike together (${v.unblocked})`;
   const striker = (id: number): string => (mine.has(id) ? `${mine.get(id)} ${id}` : `a ${v.names[id] ?? "follower"} that joins first`);
   for (const k of v.kin) lines.push(kinLine(k, striker, passes));
-  lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
+  lines.push(`Food on the sand: ${v.fall}${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
   // What the rule counts by then, where the lines above do not say it.
   const count = v.ownAfter?.count ?? null;
   const will = count === null || (count.what !== "strikes" && v.ownAfter!.next === null) || count.n === v.hunter?.own?.count?.n ? null : count;

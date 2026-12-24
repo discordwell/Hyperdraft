@@ -9,6 +9,7 @@ import type { Fish } from "./board.ts";
 import type { Pt } from "./measure.ts";
 import { nearWay, ofZone } from "./measure.ts";
 import type { Scene } from "./scene.ts";
+import { guardSpot } from "./stand.ts";
 
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
@@ -46,12 +47,14 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   put({ kind: "s", ...keeps }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
   if (over !== undefined) put({ kind: "s", at: over.at }, -200);
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
-  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: { lane, way, wide } }) => ({ lane, off: nearWay(way, p), half: wide * 0.5 }));
+  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const q = guardSpot(l, 0, 1, m); return { lane: l.lane, off: nearWay(l.way, p), half: l.wide * 0.5, on: Math.hypot(q.x - p.x, q.y - p.y) < 20 }; });
   // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
   // come is never before one that will.
   const middle = Math.min(...ways.filter((w) => (w.lane.comes || w.lane.hidden) && w.off <= w.half).map((w) => w.off));
+  // Of seven strikes two cross where the shield of one is drawn: on a shield it is that strike it is let go at, whichever it guarded before.
+  const onShield = ways.some((w) => w.on && w.off <= middle);
   for (const { lane, off, half } of ways)
-    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), middle < Infinity ? (m.phone ? 2 : 6) : 16);
+    put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), onShield ? 0 : middle < Infinity ? (m.phone ? 2 : 6) : 16);
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
   // The attack holds nobody who has left its zone for the middle of a strike: of five strikes the first runs close under it.

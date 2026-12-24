@@ -36,10 +36,11 @@ import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE } from "../shape.ts
 import { ORDER, RISE } from "../foes.ts";
 import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
-import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
+import type { BlindView, EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { TURNS_AS, eatSaid } from "../../mechanics/fall/observe.ts";
 import { ahead, orderOf, putAt, sameOrder } from "../turn.tsx";
 import { countWhat } from "../../mechanics/fall/own.ts";
+import { COLOURS } from "../../mechanics/types.ts";
 import { actKeyOn, riseKey } from "./act.ts";
 import { fishSaid, foodSaid, hunterSaid, kinSaid, ruleSaid, strikeSaid } from "./said.ts";
 import type { Board, Fish, Ghost, Hunter, Kin, Lane, Rider } from "./board.ts";
@@ -182,10 +183,10 @@ function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "s
  * "90 → 88 −?" with what is known before it, never an arrow to the same number (Pelagic's screen, 2026-12-22: "90 → 90"
  * stood there, and the strike took 14).
  */
-function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; /** Health to a notch: an arm of hers, or what its hunt counts it by. */ readonly each?: number | undefined; /** What each of the bodies it is has of it, now and by the plan, where they are several. */ readonly bodies?: readonly { readonly now: number; readonly after: number }[] | undefined; /** The health at which its fight turns, and whether this turn brings it there. */ readonly mark?: { readonly at: number; readonly turns: boolean } | null; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
+function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measure; readonly now: number; readonly after: number; readonly most: number; readonly hers: boolean; readonly doubt: boolean; /** How many statuses stand on it. */ readonly marks: number; /** Health to a notch: an arm of hers, or what its hunt counts it by. */ readonly each?: number | undefined; /** What each of the bodies it is has of it, now and by the plan, where they are several. */ readonly bodies?: readonly { readonly now: number; readonly after: number }[] | undefined; /** The health at which its fight turns, and whether this turn brings it there. */ readonly mark?: { readonly at: number; readonly turns: boolean; readonly fin: boolean } | null; /** The health each half has of one this turn breaks in two. */ readonly splits?: number | null; readonly tip: Record<string, unknown>; readonly children?: ReactNode }) {
   const { u, now, after, most } = props;
   const size = letter(u, 27, 15);
-  const box = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks });
+  const box = lifeBox(u, { moves: after !== now, doubt: props.doubt, marks: props.marks + (props.splits == null ? 0 : 1.8) });
   const { w, h } = box;
   const left = lifeLeft(u, props.at.x, box, props.hers);
   const col = props.hers ? "var(--game-hers)" : "var(--game-hunt)";
@@ -204,6 +205,8 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
           <span data-after="after" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2), color: after < now ? LOSS : "var(--paper)" }}>
             <span aria-hidden="true" style={{ fontWeight: 600 }}>→</span>
             <span data-value-of={props.hers ? VALUE.hpAfter : VALUE.foeAfter(Number(props.fig.slice(1)))}>{after}</span>
+            {/* What a break leaves it with is there twice. */}
+            {props.splits != null && <span data-splits="" style={{ color: "var(--paper)" }}>+ {props.splits}</span>}
           </span>
         )}
         {props.doubt && <span style={{ color: LOSS }}><Doubt size={size * 0.8} way="−" /></span>}
@@ -225,29 +228,33 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
             <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pct(keep), background: col, transition: moves, boxShadow: PLATE.shine }} />
           </>
         )}
+        {props.splits != null && <span style={{ position: "absolute", left: pct(after), top: 0, bottom: 0, width: pct(props.splits), background: col, borderLeft: "3px solid var(--ink)", boxSizing: "border-box", transition: "width .25s" }} />}
         {/* Health it will have back lies past what it has, in the light that mends. */}
         {after > now && <span data-gains="" style={{ position: "absolute", left: pct(now), top: 0, bottom: 0, width: pct(after - now), background: PLATE.going("var(--game-glow)"), transition: "width .25s" }} />}
         {props.each !== undefined && Array.from({ length: Math.ceil(most / props.each) - 1 }, (_, i) => <span key={i} style={{ position: "absolute", left: pct((i + 1) * props.each!), top: 0, bottom: 0, width: 3, marginLeft: -1.5, background: "var(--ink)" }} />)}
         {/* How much of it the dark will take cannot be seen. */}
         {props.doubt && <span data-dark="" style={{ position: "absolute", left: `calc(${pct(keep)} * 0.45)`, top: 0, bottom: 0, width: `calc(${pct(keep)} * 0.55)`, background: PLATE.dark }} />}
       </span>
-      {props.mark != null && <FinMark at={pct(props.mark.at)} turns={props.mark.turns} size={h} />}
+      {props.mark != null && <FinMark at={pct(props.mark.at)} turns={props.mark.turns} fin={props.mark.fin} size={h} />}
       </span>
       {props.children}
     </div>
   );
 }
 
-/** Where on his life Gloves cannot stop bleeding any more: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
-function FinMark(props: { readonly at: string; readonly turns: boolean; readonly size: number }) {
+/** The bosses whose rule turns the fight at a health of their own. */
+const MARKED: ReadonlySet<string> = new Set(["blood", "steals", "blinds", "splits"]);
+/** Where on a boss's life its rule turns the fight: a notch in the bar, and on it a fin, as one stands out of the water, or for one that has none a point. */
+function FinMark(props: { readonly at: string; readonly turns: boolean; readonly fin: boolean; readonly size: number }) {
   const { size, turns } = props;
   const w = Math.round(size * (turns ? 0.74 : 0.6));
   return (
     <span data-turns-at="" data-turns={turns ? "" : undefined} style={{ position: "absolute", left: props.at, top: 0, bottom: 0 }}>
       <span style={{ position: "absolute", left: -1.5, top: -2, bottom: -2, width: 3, background: turns ? LOSS : "var(--paper)", boxShadow: "0 0 0 1.5px var(--ink)" }} />
       <svg width={w} height={w} viewBox="0 0 24 24" style={{ position: "absolute", left: -w * 0.56, bottom: "calc(100% - 1px)", overflow: "visible" }}>
-        <path d="M1 23C6 18 9 5 18 1.5C22 .6 22.6 4 21 8C19.6 12 20 18 23 23Z" fill={turns ? LOSS : "#a3917a"} stroke="var(--ink)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" />
-        <path d="M11.4 7.6C13 4.8 15.2 2.6 18 1.5C22 .6 22.6 4 21 8L18.4 9.4L16.6 7.4L14 9.8Z" fill="var(--paper)" />
+        {!props.fin && <path d="M3 5H23L13.4 23Z" fill={turns ? LOSS : "var(--paper)"} stroke="var(--ink)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" />}
+        {props.fin && <path d="M1 23C6 18 9 5 18 1.5C22 .6 22.6 4 21 8C19.6 12 20 18 23 23Z" fill={turns ? LOSS : "#a3917a"} stroke="var(--ink)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" />}
+        {props.fin && <path d="M11.4 7.6C13 4.8 15.2 2.6 18 1.5C22 .6 22.6 4 21 8L18.4 9.4L16.6 7.4L14 9.8Z" fill="var(--paper)" />}
       </svg>
     </span>
   );
@@ -1112,9 +1119,9 @@ function Heap(props: { readonly board: Board; readonly m: Measure; readonly size
   const a = b.outcome?.after ?? null;
   // Round all of it, however high it is heaped, and down to its number.
   const high = now === 0 ? 0 : -heapAt(now - 1, now, 11).y;
-  const tip = useTip({ title: "The fall", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
+  const tip = useTip({ title: "Food", line: foodSaid(b, now) }, { page: THING.term(TERM.fall) });
   return (
-    <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`The fall: ${now} food`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
+    <div {...tip} {...SPARED} data-zone={ZONE.fall} role="img" aria-label={`Food on the sand: ${now}`} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: u.food.x, y: u.food.y + 19 }, u.k), pointerEvents: "auto", zIndex: 3 }}>
       {b.hunter !== null && !b.playing && <><style>{EATS_HERE}</style><span data-heap-ring="" aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: (116 + Math.min(14, now) * 7) * u.k, height: (66 + high) * u.k, translate: `-50% ${-(43 + high) * u.k}px`, boxSizing: "border-box", borderRadius: "50%", border: "2.4px solid var(--game-hunt)", boxShadow: "0 0 12px var(--game-hunt), inset 0 0 12px var(--game-hunt)", pointerEvents: "none" }} /></>}
       <Tag size={size} tone="plain">
         <span data-value-of={VALUE.fall}>{now}</span>
@@ -1206,7 +1213,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   const carmine = h.own !== null && ["smallest", "whale", "inks"].includes(h.own.word);
   const row = h.fate?.word === "inks" && h.fate.lie.length > 0 ? "His ink takes these" : h.own?.word === "whale" && !h.own.turned ? "He eats of the whale" : undefined;
   const rule = h.own === null || over ? null
-    : h.boss ? <OwnRule own={h.own} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
+    : h.boss ? <OwnRule own={h.own} blind={h.blind} line={ruleSaid(h.own, b)} row={row} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />
     : <RuleSign h={h} sign={sign} words={h.greets} size={letter(u, 16, 11.5)} letter={word} width={life.w} />;
   // One whose own rule is a meal says it there, and what it has grown by it from the next turn on.
   const eatsBy = h.eats !== null && sign?.left.some((x) => x.mark === "eat" && x.most === undefined) === true;
@@ -1224,7 +1231,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A s
   return (
     <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity calc(.18s * var(--pace, 1)) ease-in calc(.12s * var(--pace, 1))" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: cornerRoom(true).foot + 2, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
-      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={(h.own?.word !== "blood" && h.own?.word !== "steals") || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
+      <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} bodies={h.body === null || over ? undefined : [h.body, ...b.kin.filter((x) => x.part && x.dies !== "now")].flatMap((x) => (x.plate.toughness === 0 ? [] : [{ now: x.plate.toughness, after: ("dies" in x && x.dies !== null) || h.dies ? 0 : (x.then ?? x.plate).toughness }]))} mark={h.own === null || !MARKED.has(h.own.word) || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing, fin: h.own.word === "blood" || h.own.word === "steals" }} splits={over || b.playing ? null : h.splits} tip={tip as unknown as Record<string, unknown>}>{h.boss && <Named name={h.name} u={u} />}<Held fig={h.fig} statuses={{ ...h.foe.statuses, grown: 0, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
           {v !== null && !over && <Turns v={v} turn={b.at} marks={beadsOf(h, b.at)} size={letter(u, 16, 11.5)} />}
@@ -1296,7 +1303,7 @@ function useWaits(telling: boolean): boolean {
 }
 
 /** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row, in the words of `row` where they are given; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; readonly line: string; readonly row: string | undefined; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
+function OwnRule(props: { readonly own: Own; readonly blind: BlindView | null; readonly line: string; readonly row: string | undefined; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
   const { count, then, turns } = props.own;
   const { says, later } = plateOf(props.own);
   const waits = useWaits(props.telling);
@@ -1304,7 +1311,7 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly row
   if (props.width === null) {
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? (props.row ?? rowOf(props.own)) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+        {props.blind !== null && spentAny(props.blind) ? <Spent blind={props.blind} size={props.size} /> : count === null || count.what === "health to go" ? (props.row ?? rowOf(props.own)) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }
@@ -1313,6 +1320,7 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly row
       <span style={says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
       {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. As it comes in it is the other sentence alone (2026-12-23), and this one's place is kept. */}
       {later !== null && <span data-own-later="" data-waits={waits ? "" : undefined} data-turns={turns ? "" : undefined} style={{ opacity: waits ? 0 : 1, transition: waits ? undefined : "opacity calc(.4s * var(--pace, 1)) ease-out", margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
+      {props.blind !== null && <Spent blind={props.blind} size={props.size} />}
       {count !== null && count.what !== "health to go" && (
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>
           {count.of !== null && <Pips n={count.n} of={count.of} then={then ?? count.n} />}
@@ -1323,6 +1331,23 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly row
           </span>
         </span>
       )}
+    </span>
+  );
+}
+const spentAny = (blind: BlindView): boolean => COLOURS.some((c) => blind.spent[c] > 0);
+/** What she has spent on each colour this turn, under the rule that goes by it: the one that goes dark next turn is lit, as her lamp is. */
+function Spent(props: { readonly blind: BlindView; readonly size: number }) {
+  const { blind, size } = props;
+  return (
+    <span data-spent="" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: ".45em", fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      {COLOURS.map((c) => {
+        const [n, dark] = [blind.spent[c], blind.next.includes(c)];
+        return (
+          <span key={c} data-spent-on={c} data-dark={dark ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: ".2em", padding: "0 .4em", borderRadius: "1em", opacity: n === 0 ? 0.45 : 1, ...(dark ? { background: `var(--game-${c})`, color: "var(--ink)" } : { color: "var(--paper)" }) }}>
+            <Glyph name={c} size={Math.round(size * 1.05)} />{n}
+          </span>
+        );
+      })}
     </span>
   );
 }

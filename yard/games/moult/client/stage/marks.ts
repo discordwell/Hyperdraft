@@ -51,7 +51,7 @@ const RULES: GlyphSet = {
   // Steps down to the middle.
   pit: { svg: cut("M1.4 3H7V8H10.2V13H13.8V8H17V3H22.6V6H20V11H16.8V16H13.6V21H10.4V16H7.2V11H4V6H1.4Z"), title: "The pit" },
   // A shell off in two halves.
-  halves: { svg: cut("M12 1.6C17 1.6 20.8 5 21 9.6L18.4 8.4L15.4 10.4L12 8.4L8.6 10.4L5.6 8.4L3 9.6C3.2 5 7 1.6 12 1.6ZM3 14.4L5.6 13.2L8.6 15.2L12 13.2L15.4 15.2L18.4 13.2L21 14.4C20.8 19 17 22.4 12 22.4S3.2 19 3 14.4Z"), title: "Casts in halves" },
+  halves: { svg: cut("M12 1.6C17 1.6 20.8 5 21 9.6L18.4 8.4L15.4 10.4L12 8.4L8.6 10.4L5.6 8.4L3 9.6C3.2 5 7 1.6 12 1.6ZM3 14.4L5.6 13.2L8.6 15.2L12 13.2L15.4 15.2L18.4 13.2L21 14.4C20.8 19 17 22.4 12 22.4S3.2 19 3 14.4Z"), title: "Sheds in halves" },
   // One road in, two out.
   either: { svg: cut("M10.4 22.4V15L4.6 9.2V12.4H1.8V3.6H10.6V6.4H7.4L12 11L16.6 6.4H13.4V3.6H22.2V12.4H19.4V9.2L13.6 15V22.4Z"), title: "Two blows" },
   // Up on the horns, and the way down.
@@ -179,7 +179,7 @@ const STATES: GlyphSet = {
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },
   // A blow of theirs that her Shell does not stop, and one that no standing cast takes.
   past: { svg: cut("M9.4 1.4H14V8H9.4ZM9.4 16H14V22.6H9.4ZM1 10.4H16V6.6L23 12L16 17.4V13.6H1Z"), title: "Past your Shell" },
-  over: { svg: cut("M1 4H15V0.8L22.8 5.8L15 10.8V7.4H1ZM10.6 12.8C7.6 13.8 6 16 6 18.2S7.6 22 10.6 22.8L9.8 18.2ZM13.4 12.8L14.2 18.2L13.4 22.8C16.4 22 18 20.4 18 18.2S16.4 13.8 13.4 12.8Z"), title: "Over the cast" },
+  over: { svg: cut("M1 4H15V0.8L22.8 5.8L15 10.8V7.4H1ZM10.6 12.8C7.6 13.8 6 16 6 18.2S7.6 22 10.6 22.8L9.8 18.2ZM13.4 12.8L14.2 18.2L13.4 22.8C16.4 22 18 20.4 18 18.2S16.4 13.8 13.4 12.8Z"), title: "Over the old shell" },
   // The bag, gone off.
   bursts: { svg: cut("M10.8 20.4L3.4 12.5C1.2 9.9 1.7 5.9 4.6 4.1C6.9 2.7 9.4 3.2 11 5.3L8.8 9.8L12.4 12.8Z", "M13.6 20L20.6 12.5C22.8 9.9 22.3 5.9 19.4 4.1C17.1 2.7 14.7 3.1 13.1 5.1L11.6 9L15.2 12Z"), title: "Bursts" },
   // A card bitten; a card whole.
@@ -202,7 +202,7 @@ const STATES: GlyphSet = {
   orderNext: { svg: line("M2.8 4H21.2V15H12.2L8 19.6V15H2.8Z", 2) + cut("M7 8.4H17V10.8H7Z"), title: "Its next order" },
   knees: { svg: cut(round(9.8, 4, 3)) + line("M9.8 8V15.2H17.6V22.8M9.8 14.4L7 21.2H1.4", 3.2), title: "On its knees" },
   // The same, split where she got out of it.
-  toCast: { svg: cut("M0.8 10.4H4.4V7.4L9 12L4.4 16.6V13.6H0.8ZM15 2.6L14 7.4L16 11.4L13.8 15.6L15.6 21.4C11.8 19.6 10.2 16 10.2 12S11.6 4.4 15 2.6ZM18.6 2.6C22 4.4 23.4 8 23.4 12S21.8 19.6 18 21.4L16.6 16L18.8 11.4L16.8 7Z"), title: "Runs for your cast" },
+  toCast: { svg: cut("M0.8 10.4H4.4V7.4L9 12L4.4 16.6V13.6H0.8ZM15 2.6L14 7.4L16 11.4L13.8 15.6L15.6 21.4C11.8 19.6 10.2 16 10.2 12S11.6 4.4 15 2.6ZM18.6 2.6C22 4.4 23.4 8 23.4 12S21.8 19.6 18 21.4L16.6 16L18.8 11.4L16.8 7Z"), title: "Runs for your old shell" },
   toNext: { svg: cut(TO + EGG), title: "Runs for the next shell" },
   shellsLeft: { svg: cut([3.9, 12, 20.1].map((x) => `M${x} 5C${x + 2.6} 6.2 ${x + 3.8} 9 ${x + 3.8} 12S${x + 2.6} 17.8 ${x} 19C${x - 2.6} 17.8 ${x - 3.8} 15 ${x - 3.8} 12S${x - 2.6} 6.2 ${x} 5Z`).join("")), title: "Shells still to come" },
   // The one side of it.
@@ -222,7 +222,7 @@ const WAITS: GlyphSet = {
   wAgain: { svg: cut("M3 3L12.4 12L3 21V15.8L6.8 12L3 8.2ZM11.6 3L21 12L11.6 21V15.8L15.4 12L11.6 8.2Z"), title: "And again" },
   wTwice: { svg: cut("M5.4 2L10.6 7.2L7.8 21.6H3L5.6 9ZM15.4 2L20.6 7.2L17.8 21.6H13L15.6 9Z"), title: "More hits" },
   wBetter: { svg: cut("M3 20L10.4 12.6L13.2 15.4L5.8 22.8ZM12 11L14.8 13.8L21.8 8.6L20.2 2.2L15.6 4.2Z") + line("M9 9.4L16.4 16.8", 1.8), title: "A limb instead" },
-  wRope: { svg: line("M4 4C10 4 4 12 10 12S14 20 20 20M9 4C15 4 9 12 15 12S15 4 20 4M4 20C8 20 8 16 9 14", 2.2), title: "Tied to the cast" },
+  wRope: { svg: line("M4 4C10 4 4 12 10 12S14 20 20 20M9 4C15 4 9 12 15 12S15 4 20 4M4 20C8 20 8 16 9 14", 2.2), title: "Tied to the old shell" },
   wBoundless: { svg: line("M12 12C9.6 7.6 3 7 3 12S9.6 16.4 12 12S21 7 21 12S14.4 16.4 12 12Z", 2.8), title: "No end to it" },
   wNext: { svg: cut("M3 3H9V6H6V18H9V21H3ZM10.4 9.8H15.4V6L21.6 12L15.4 18V14.2H10.4Z"), title: "Still to come" },
   wDue: { svg: cut("M12 1.8L22.6 21H1.4ZM10.8 8V15H13.2V8ZM10.8 16.6V19H13.2V16.6Z"), title: "Waited long enough" },

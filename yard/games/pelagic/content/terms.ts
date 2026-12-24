@@ -98,7 +98,7 @@ const NAME: Readonly<Record<string, string>> = {
   joined: TERM.join, lastjoined: TERM.join, lastsunk: TERM.sink, timesjoined: TERM.join, sunk: TERM.sink, mysunk: TERM.sink, allsunk: TERM.sink, sunkany: TERM.sink, lifted: TERM.leave, tricks: TERM.trick, food: TERM.fall, mydropped: TERM.drop,
   dropcount: TERM.drop, fell: TERM.drop, vented: TERM.vent, burned: TERM.vent, eaten: TERM.eat, sources: TERM.source, heat: TERM.heat, inks: TERM.ink, inkcards: TERM.ink, unspent: TERM.mana, gr: TERM.grows,
   shoal_each: TERM.shoal, gulp_more: TERM.gulp, gulp_any: TERM.gulp, smoker: TERM.vent, eat: TERM.eat, young_less: TERM.young, twice_join: TERM.join, twice_sink: TERM.sink, fullfood: TERM.sink, keeps: TERM.grows,
-  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, fromspent: TERM.spent, mass_clear: TERM.block,
+  first_thrice: TERM.join, third_grown: TERM.join, inkedsources: TERM.ink, big_strikes: TERM.strike, guard_tough: TERM.guard, host_tough: TERM.guest, two_guests: TERM.guest, blot: TERM.ink, ink_source_all: TERM.ink, lays: TERM.source, firsttrick_free: TERM.trick, trick_less: TERM.trick, hold: TERM.mana, colour_less: TERM.mana, fromspent: TERM.spent, mass_clear: TERM.block,
 };
 const KEYWORD: Readonly<Record<KeywordName, string>> = { shoal: TERM.shoal, through: TERM.through, quick: TERM.quick, rise: TERM.rise, guest: TERM.guest, gulp: TERM.gulp, young: TERM.young };
 
@@ -231,8 +231,8 @@ export function termsOf(g: Game): GameTerms {
       "A follower grows 1 for each food it eats.",
     ], "grow fed"),
     // ---- food
-    row(TERM.fall, "The fall", "term", ["the fall", "food"], "The heap of food both sides eat from. Whatever sinks leaves food in it.", [
-      "Cards that drop food put it in the fall too.",
+    row(TERM.fall, "Food", "term", ["food"], "What both sides eat to grow. It lies in one heap on the sand, and whatever sinks leaves more.", [
+      "Cards that drop food put it on the same heap.",
     ], "fall sink hunt-eats"),
     row(TERM.drop, "Drop N food", "term", ["drops?", "dropped"], "N food goes into the heap at once.", ["When you drop food, your followers can eat it the same turn."], "drop"),
     // An order comes after the hunt's word, so a capitalised "Eat 3" is the hunt's.
@@ -254,7 +254,7 @@ export function termsOf(g: Game): GameTerms {
       "Gulps from several places do not add up: the largest counts.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
-      "What you Vent is gone from the fall, so nobody eats it.",
+      "What you Vent is gone from the heap, so nobody eats it.",
     ], "vent"),
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [

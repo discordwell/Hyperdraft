@@ -443,6 +443,40 @@ const SECONDS: Readonly<Record<string, Second>> = {
       "a2-boss": { title: "Mother Holdfast", opening: shown("her, the yellow jelly in her arms, and the dark round them"), close: shown("her curled round the arm Maren left her, and the yellow jelly drifting off") },
     },
   },
+  "boss-2c": {
+    boss: "boss-2",
+    is: { name: "The Flasher", want: "to see everybody before anybody sees her", fear: "daylight" },
+    facts: {
+      "boss-2.way": "The slope narrows to one canyon, the only way down, and in its mouth two lights go on and off.",
+      "boss-2.tie": "Carmine promised the Flasher the first pick of the gang if she sat in the canyon.",
+      "boss-2.harm": "The Flasher has blinded Whisk, and holds him behind her lamps.",
+      "cost.arm": "Maren loses an arm getting Whisk away from the Flasher, and has seven for the rest of the run.",
+    },
+    scenes: {
+      "a2-late": {
+        opening: shown("the slope opens into a canyon going down out of sight; in its mouth two lights as big as lemons flash, and are gone"),
+        close: shown("in the next flash, Whisk's tail behind the arms of the squid the lights belong to"),
+      },
+      "a2-boss": { title: "The Flasher", opening: shown("her, both lamps open, and the dark round them"), close: shown("her lamps shut, her arms round the one Maren left her") },
+    },
+  },
+  "boss-2d": {
+    boss: "boss-2",
+    is: { name: "The Fire Body", want: "to go on eating what drifts into it", fear: "nothing: it has no head to be afraid with" },
+    facts: {
+      "boss-2.way": "The slope narrows to one canyon, the only way down, and a glowing tube as long as a bus lies across it.",
+      "boss-2.tie": "Carmine towed the Fire Body into the canyon, because nothing gets past it.",
+      "boss-2.harm": "The Fire Body has sucked Whisk in, and he cannot get out against the current.",
+      "cost.arm": "Maren loses an arm getting Whisk out of the Fire Body, and has seven for the rest of the run.",
+    },
+    scenes: {
+      "a2-late": {
+        opening: shown("the slope opens into a canyon going down out of sight; across it lies a tube that glows, and a wave of light runs from one end of it to the other"),
+        close: shown("Whisk going into its open end tail first, and the light closing round him"),
+      },
+      "a2-boss": { title: "The Fire Body", opening: shown("its open mouth from before it, ring behind ring of light, and Whisk small at the bottom"), close: shown("the two halves dark on the canyon floor, and between them the arm Maren left there") },
+    },
+  },
 };
 
 /** The fights that are an act's other boss in the story. */

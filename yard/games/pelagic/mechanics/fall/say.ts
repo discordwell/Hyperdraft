@@ -345,7 +345,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.pump:
       return `${who === "" ? "each of your followers" : who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
     case FALL_EV.drop:
-      return `${n} food into the fall`;
+      return `${n} food drops on to the sand`;
     case FALL_EV.vent:
       return `${n} food burns`;
     case FALL_EV.hit:
@@ -498,9 +498,16 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.drops:
       return n === 0 ? `${hunterName(es)} has nothing to drop, and takes no more` : `${hunterName(es)} drops all he took: ${n === 1 ? "it costs" : `${numberWord(n)} cards that cost`} you nothing`;
     case FALL_EV.partFell:
+      if (n === 0) return "one half is down, and the other goes on alone";
       return `${t.who !== undefined && "e" in t.who && t.was === undefined ? "its sail" : who} is down, and every strike of the others is ${n} harder by now`;
+    case FALL_EV.splits:
+      return `${hunterName(es)} breaks in two, and each half has the ${n} health that was left`;
     case FALL_EV.broods:
       return `the brood makes every strike of the others harder: ${n} by now`;
+    case FALL_EV.blinds:
+      return `${hunterName(es)} blinds you to ${t.colour === undefined ? "a colour" : COLOUR_WORD[t.colour]}: ${n === 0 ? "none of your sources gives it" : `${numberWord(n)} of your sources ${n === 1 ? "gives" : "give"} no mana next turn`}`;
+    case FALL_EV.secondLamp:
+      return "her second lamp opens, and from the next turn she blinds you to two colours at once";
     case FALL_EV.meal: {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;

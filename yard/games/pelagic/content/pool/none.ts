@@ -123,7 +123,7 @@ export const NONE: Cards = {
   }),
 
   "carry-stones": trick({
-    name: "Move Two Sources", rarity: "common", step: 3, builds: ["ink"],
+    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Take two of your sources back to your hand. You can lay two more this turn.",

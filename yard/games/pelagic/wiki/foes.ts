@@ -63,6 +63,8 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in.",
   "boss-2b": "An octopus longer than a boat, right at the bottom of the canyon. In her arms she holds Whisk, a yellow jelly.",
+  "boss-2c": "A Dana octopus squid, longer than a tall man. The lamps on two of her arms are the biggest lights any animal has, and she flashes them to blind whatever she is about to eat.",
+  "boss-2d": "A giant pyrosome, which means fire body: a tube as long as a bus, open at one end, made of thousands of small animals that swim and glow as one. Touch it, and a wave of light runs from end to end.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
   "a3-first-frozen": "Squid of Carmine's pack, pale with cold, who do not leave until he says.",
@@ -94,6 +96,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-mouth": "The part of the Man o' War that eats for all four.",
   "kin-tentacle": "The part of the Man o' War that fishes. It can be longer than a ship, and stings whatever touches it.",
   "kin-brood": "The part of the Man o' War that makes more of it.",
+  "kin-half": "The back half of the Fire Body, once it is broken in two.",
   "kin-silky": "One of the smooth grey sharks that follow Gloves everywhere.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
@@ -233,6 +236,8 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
+  blinds: "From the turn after she is down to that she takes two colours at a time and frenzies, whatever turn it is",
+  splits: "From the turn after it has broken both halves strike and it frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -282,7 +287,7 @@ function arrivalLines(key: FightKey): string[] {
 /** What a hunter that noses food up brings into the fall: as much on every turn it strikes. */
 function stirLines(h: ReturnType<typeof huntOf>): string[] {
   const n = stirred(h.turns[1] ?? h.turns[0]);
-  return n === 0 ? [] : [`Each turn from turn 2 on, once it has struck, it noses ${n} food up out of the mud, and that lies in the fall for your next turn.`];
+  return n === 0 ? [] : [`Each turn from turn 2 on, once it has struck, it noses ${n} food up out of the mud, and that lies on the sand for your next turn.`];
 }
 /** What a hunt eats, the hunter's own meals and its kin's. */
 function mealLines(key: FightKey): string[] {
@@ -294,12 +299,12 @@ function mealLines(key: FightKey): string[] {
   });
   // One that eats every turn from its first meal on is told so once.
   const always = meals.length > 1 && meals.length === h.turns.length - meals[0]!.turn + 1 && [...h.turns.slice(meals[0]!.turn - 1), ...h.frenzy].every((t) => eaten(t) === meals[0]!.n);
-  const own = always ? [`If there is food in the fall as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food in the fall as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
+  const own = always ? [`If there is food on the sand as a turn starts, from turn ${meals[0]!.turn} on, it eats up to ${meals[0]!.n}, and from the next turn its strikes are 1 stronger for each.`] : meals.map(({ turn, n }) => `If there is food on the sand as turn ${turn} starts, it eats up to ${n}, and from turn ${turn + 1} its strikes are 1 stronger for each.`);
   if (h.own?.word === "whale") return [`He eats up to ${h.own.each} every turn, turn 1 too, as his turn begins and before he strikes.`];
   if (h.own?.word === "smallest") return ["He eats creatures, by his own rule, and no food. Neither do his kin eat any."];
   if (own.length > 0) return [...own, ...(kin.length === 0 ? [] : [`Its kin eat too, ${and(kin)}.`])];
   if (kin.length > 0) return [`Of the hunt only the kin eat, ${and(kin)}.`];
-  return ["The hunt eats no food, so all that lies in the fall is yours."];
+  return ["The hunt eats no food, so all of it is yours."];
 }
 
 /** How hard a strike is that a rule adds, with what the hunter Grew on turn 1. */
@@ -319,6 +324,16 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
     return [
       "Its health is that of all four together: its sail, its mouth, its tentacle and its brood. You choose which of them each of your strikes goes at. One you do not send at any of them goes at the sail, and once the sail is down at the one with least health. What a strike has over once its target is down is lost, unless it has Through.",
       `What is on the page is what counts: how hard the others strike goes up by ${own.each} at once as one of them falls, in the turn you do it. Each does its own until it is down: the sail's strike goes through your guards, the mouth's is the hardest, the tentacle stings what it strikes and what strikes it, and the brood makes all the strikes harder every turn. None of them blocks, and their wounds do not close.`,
+    ];
+  if (own.word === "splits")
+    return [
+      "It breaks as your turn ends, once your followers have struck and its Sting has been taken. So everything you do to it in that turn counts before the break, and nothing you do in the middle of a turn breaks it. If you take all its health in one turn, it does not break at all.",
+      "Each half then has the health that was left, so there is twice as much still to do. You choose which half each of your strikes goes at. One you do not send at either goes at the front half, and once that is down at the back one. What a strike has over once its target is down is lost, unless it has Through. Neither half blocks, and their wounds do not close.",
+    ];
+  if (own.word === "blinds")
+    return [
+      "All that a card costs you counts for the colour on the card, whichever mana you pay it with. A card of two colours counts for both, and one of no colour for none. If you spend as much on one colour as on another, she takes neither.",
+      "No source of that colour gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colours gives the other one. Once her second lamp is open she takes the two colours you spend most on, even when they are equal.",
     ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
@@ -380,7 +395,7 @@ function hunterParts(key: FightKey, at: At): OwnPart[] {
     ...(h.own === undefined ? [] : [{ title: "Its own rule", lines: ruleLines(key, at) }]),
     { title: "Turn by turn", place: "moves", lines: [`${grows ? "The numbers count what it Grows on turn 1. " : ""}Every light strike has Through.${h.own?.word === "smallest" ? " The power of what he eats comes on top." : ""}`, ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
-    { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fall opens on ${food} food.` : `The fall opens on ${food} food.`]), ...stirLines(h), ...mealLines(key)] },
+    { title: "What it eats", lines: [...(food === undefined ? [] : [kit === true ? `The whale lies here, so the fight opens with ${food} food on the sand.` : `The fight opens with ${food} food on the sand.`]), ...stirLines(h), ...mealLines(key)] },
   ];
 }
 
@@ -400,7 +415,7 @@ function roundLines(kin: Kin, act: 1 | 2 | 3): string[] {
     round,
     ...(grows ? ["A kin that Grows N gets +N/+N."] : []),
     ...(moves[0] === "wait" ? [] : ["One that is there as the fight starts waits on turn 1 and begins on turn 2."]),
-    ...(moves.some((m) => typeof m === "object" && "eat" in m) ? ["If the fall is empty as your turn starts, it skips its meal and does what comes after it.", "It grows +1/+1 for each food it eats."] : []),
+    ...(moves.some((m) => typeof m === "object" && "eat" in m) ? ["If there is no food as your turn starts, it skips its meal and does what comes after it.", "It grows +1/+1 for each food it eats."] : []),
   ];
 }
 

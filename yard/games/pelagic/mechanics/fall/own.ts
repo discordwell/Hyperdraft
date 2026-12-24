@@ -8,16 +8,18 @@
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
 import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf, turnUp } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
-import { FALL_EV } from "../types.ts";
+import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
 import { strikePower, struck } from "./block.ts";
 import { foeMark, foeRead, isKin, lastOf, leftOf, powerOf, smallest, stands, theHunter, topOf } from "./floor.ts";
 import { HUNTS, TURNED, blotted, foeCause, foeGrows, goesWithout, growsNow, huntLeaves, joinsHunt, keptAway, onHealth, rakes, ruleCause, showMarks, shownAction, takesForm, turnsHunt, writtenFor } from "./foes.ts";
 import { bodyOf, partsOf } from "./parts.ts";
+import { blindNext, lostTo } from "./mana.ts";
 import { ENDED, makeRoom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 import { cheaper, eatsSmallest, frees, goesIn, heldAtFirst, letsGoFirst, sink, swimOut } from "./verbs/join.ts";
 import { dearestNow, lies, moveCard } from "./verbs/card.ts";
+import { BLIND, blindTo } from "./verbs/ground.ts";
 import { numberWord } from "./words.ts";
 
 /** The hunt with its hunter and the rule, as a word reads them. */
@@ -746,7 +748,59 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       tell(es, s, FALL_EV.broods, harderNow(at), { foe: { e: e.uid }, cause: ruleCause("own") });
     },
   },
+  // Nothing of hers is lost and nobody is hurt: it is mana that she may have now or next turn. So one spends as much on one
+  // colour as on another, or all on one and next turn all on the other.
+  blinds: {
+    later: (own, at) => `At ${at(own.at)} health her second lamp opens, and she takes two colours at a time. Then she frenzies.`,
+    now: ({ es, s }) => ((cs) => (cs.length === 0 ? null : `You are blind to ${andList(cs)} this turn: no mana from ${cs.length === 1 ? "it" : "them"}.`))(COLOURS.filter((c) => blindTo(es, s, c)).map((c) => COLOUR_WORD[c])),
+    // What each of her lamps burns in: the colour she takes as things stand, 1 to 3 in their order and 0 for none, the second lamp's times 4.
+    figure: ({ es, s }) => blindNext(es, s).reduce((n, c, i) => n + (COLOURS.indexOf(c) + 1) * 4 ** i, 0),
+    begins: ({ es, s, e }) => {
+      for (const c of blindNext(es, s)) {
+        s.flags[`${BLIND}${c}`] = es.enc.turn + 1;
+        tell(es, s, FALL_EV.blinds, lostTo(s, [c]), { who: { e: e.uid }, colour: c, cause: ruleCause("own") });
+      }
+    },
+    hurt: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.secondLamp, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
+  // What counts is all that a turn of hers takes off it, and not the one blow that brought it there: so a Nip breaks nothing
+  // by mistake, and whoever has waited for the great turn has all of it before the break. What is left is there twice.
+  splits: {
+    later: (own, at) => `It breaks if it has ${at(own.at)} health or less as your turn ends, and then both halves strike and it frenzies.`,
+    now: ({ es, s }) => (s.flags[BODIES] === undefined ? null : fallenOf(es, s) === 0 ? "Both halves strike, and both must fall." : "One half is left."),
+    figure: ({ s }) => (s.flags[BODIES] === undefined ? 0 : 1),
+    form: ({ es, s }) => (s.flags[BODIES] !== undefined && bodyOf(es, s) === 0 ? DOWN_THERE : null),
+    forms: (_, __, turn) => (turn.id.startsWith("turned_") ? [DOWN_THERE] : []),
+    begins: ({ es, s, e, own }) => {
+      if (s.flags[BODIES] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      const left = e.hp;
+      tell(es, s, FALL_EV.splits, left, { who: { e: e.uid }, cause: ruleCause("own") });
+      joinsHunt(es, s, own.kin, undefined, left);
+      // It strikes from the next turn on: nothing on the page could say of it in this one that it will.
+      partsOf(es, s)[0]!.justIn = true;
+      healEnemy(es, e.uid, left);
+      s.flags[BODIES] = 2;
+      turnsHunt(es, s);
+    },
+    hurt: ({ es, s, e }) => {
+      if (s.flags[BODIES] === undefined || s.flags[OWN_FELL] !== undefined || bodyOf(es, s) > 0) return;
+      s.flags[OWN_FELL] = es.enc.turn;
+      tell(es, s, FALL_EV.partFell, 0, { who: { e: e.uid }, foe: { e: e.uid }, cause: ruleCause("own") });
+    },
+    kinSank: ({ es, s, e }, who, was) => {
+      if (e.hp > 0) tell(es, s, FALL_EV.partFell, 0, { who, foe: { e: e.uid }, cause: ruleCause("own"), was });
+    },
+  },
 };
+/** How many colours the hunter blinds her to as its turn begins; 0 for one that does not. */
+export function lampsNow(es: EncSim, s: FallState): number {
+  if (ownNow(es, s)?.at.own.word !== "blinds") return 0;
+  return (s.flags[TURNED] ?? Infinity) <= es.enc.turn ? 2 : 1;
+}
 /** The flags of a hunter of several bodies: how many they were, the turn its own fell, and how much harder the brood has made every strike. */
 const BODIES = "own.bodies";
 export const OWN_FELL = "own.fell";
@@ -983,8 +1037,11 @@ export function ownHarder(es: EncSim, s: FallState): number {
   const r = ownNow(es, s);
   return r?.word.harder?.(r.at) ?? 0;
 }
-/** Whether the hunter is several bodies, and each does its own (parts.ts). */
-export const ownParts = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "parts";
+/** Whether the hunter is several bodies now, and each does its own (parts.ts). */
+export function ownParts(es: EncSim, s: FallState): boolean {
+  const word = ownNow(es, s)?.at.own.word;
+  return word === "parts" || (word === "splits" && s.flags[BODIES] !== undefined);
+}
 /** Whether the hunter sleeps, and nothing has woken it yet. */
 export const ownAsleep = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "sleeps" && s.flags[WOKE] === undefined;
 /** Whether the hunter's strikes hang on her orders now. */

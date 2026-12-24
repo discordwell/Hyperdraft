@@ -29,7 +29,7 @@ function asPlayed(told: Turn, played: Turn | undefined): Turn {
   return { ...told, signs, ...(moved && played?.takes !== undefined && played.takes <= (told.takes ?? 0) ? { takes: played.takes } : {}) };
 }
 
-/** `left`: the cards, relics and foes its wiki leaves out for good. */
+/** `left`: the cards, relics, foes and pages its wiki leaves out for good. */
 export const wikiHolds = (id: string, left: readonly Address[] = []): void => void describe(`${id}'s wiki`, () => {
   let from: EntriesFrom;
   let e: Entries;
@@ -54,7 +54,14 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     expect(e.foes.filter((f) => f.rule.trim() === "").map((f) => f.id), "no rule").toEqual([]);
     const course = (c: Course): boolean => c.turns.some((t) => t.signs.length > 0 || t.name !== undefined) || (c.then?.moves.length ?? 0) > 0;
     const shown = new Set(e.fights.flatMap((f) => f.rows.filter((r) => course(r.regular)).map((r) => r.foe)));
-    expect(e.foes.filter((f) => !shown.has(f.id) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
+    // One that stands only in rooms told as events has its turns nowhere: the event says what it does.
+    const told = (f: (typeof e.foes)[number]): boolean => f.fights.length > 0 && f.fights.every((id) => e.fights.find((x) => x.id === id)!.event !== undefined);
+    expect(e.foes.filter((f) => !shown.has(f.id) && !told(f) && !(f.alone !== undefined && course(f.alone.regular))).map((f) => f.id), "no turn with a sign or a name").toEqual([]);
+  });
+
+  it("names a move that shows no sign", () => {
+    const first = e.fights.flatMap((f) => f.rows.flatMap((r) => [r.regular, r.hard ?? r.regular].flatMap((c) => c.turns.slice(0, 1).map((t) => ({ t, at: `${f.id}, ${r.foe}` })))));
+    expect(first.filter(({ t }) => t.name === undefined && t.signs.length === 0).map((x) => x.at)).toEqual([]);
   });
 
   it("tells the turns as they are played on any luck", () => {

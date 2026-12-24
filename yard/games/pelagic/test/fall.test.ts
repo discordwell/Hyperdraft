@@ -39,6 +39,7 @@ const pack = packWith(
     mayfly: { body: [1, 1], rule: ["joins: sink(me)"] },
     phoenix: { body: [1, 1], rule: ["sinks oncefight: rejoin(me)"] },
     boomerang: { rule: ["cast: hit(hunter,1); comeback(1)"] },
+    caller: { body: [4, 4], rule: ["joins once: rejoin_all()"] },
     // counts
     tide: { rule: ["cast: drop(yours); fry(1); drop(yours)"] },
     burst: { rule: ["cast: drop(3); hit(hunter,food)"] },
@@ -142,6 +143,11 @@ describe("the floor", () => {
     expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/refused/);
     expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/refused/);
     expect(legalActions(at(full).game, at(full).state).some((l) => l.action.t === "play" && (l.action.how ?? "").includes("in="))).toBe(false);
+  });
+  it("the one a card was let go on makes room for it though all of them leave and join again before that", () => {
+    // Regression (a stranger's whole run, 2026-12-24): "the Moray I dropped on the little Wreckfish is dead and the Wreckfish lives."
+    const w = at({ floor: ["big^2", "wee", ...FULL.slice(2)], hand: ["caller"] }).cast("caller", { on: "big" });
+    expect([w.spent, w.floor.includes("wee 1/1"), w.floor.includes("big 7/7"), w.floor.length]).toEqual([["big"], true, false, 6]);
   });
   it("a card that leaves or sinks as it joins lies where it went, once", () => {
     const up = at({ hand: ["bouncer"] }).cast("bouncer");

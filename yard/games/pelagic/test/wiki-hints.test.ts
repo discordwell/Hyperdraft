@@ -9,6 +9,8 @@ import type { FightKey } from "../content/foes.ts";
 import { FIGHTS, MET, hunterOf } from "../content/keys.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
+import { bodyOf } from "../mechanics/fall/parts.ts";
+import { strikesOn } from "../mechanics/fall/block.ts";
 import { fallView } from "../mechanics/fall/observe.ts";
 import { HELPS } from "../wiki/helps.ts";
 import { MISTAKES, PLAY, WAYS, hints } from "../wiki/hints.ts";
@@ -369,6 +371,44 @@ const HELPED: Readonly<Record<string, Proof>> = {
     expect(fallView(five.es, five.s).strikes.some((x) => x.flags.includes("squeeze"))).toBe(true);
     // Nobody can stand before a squeeze.
     expect(() => five.end([["sperm-whale", "g>h"]])).toThrow();
+  },
+  "boss-2c": (hard) => {
+    const sources = ["source-glow", "source-glow", "source-drift", "source-drift"];
+    const at = { ...hard, hunt: "boss-2c", sources, floor: ["sperm-whale"], hand: ["moray", "grouper", "krill", "salp", "nip"] };
+    const dark = (w: Water): readonly string[] => fallView(w.es, w.s).blind!.next;
+    // Two for the Bosun, three for the Moray; with a Krill beside a Bosun one more is still short of him.
+    expect([dark(on(at).cast("moray").cast("grouper")), dark(on(at).cast("krill").cast("grouper"))]).toEqual([["glow"], ["drift"]]);
+    // As much on one as on the other, with a card of both, and one of no colour beside them.
+    expect([dark(on(at).cast("salp")), dark(on(at).cast("salp").cast("nip", { at: "hunter" })), dark(on(at).cast("nip", { at: "hunter" }))]).toEqual([[], [], []]);
+    // Glow this turn: Drift is there the next, and so in turns.
+    const w = on(at).cast("moray");
+    const mana = (orders = ""): object => (w.take({ t: "endTurn", payload: orders }), { ...w.s.mana });
+    expect(mana()).toEqual({ glow: 0, drift: 2, heat: 0, any: 0 });
+    w.cast("grouper");
+    expect(mana()).toEqual({ glow: 2, drift: 0, heat: 0, any: 0 });
+    // From half her health on, even ones go dark too.
+    const { hp, hardBaseHp = hp } = enemyDef(game.content, w.es.enc.enemies[0]!.enemy);
+    const late = on(at);
+    (late.es.enc.enemies[0]! as { hp: number }).hp = Math.ceil((hard.hard === true ? hardBaseHp : hp) / 2) + 2;
+    late.end([["sperm-whale", "s"]]);
+    expect(dark(late.cast("salp"))).toEqual(["glow", "drift"]);
+  },
+  "boss-2d": (hard) => {
+    const whole = on({ ...hard, hunt: "boss-2d" });
+    const half = fallView(whole.es, whole.s).hunter!.own!.at!;
+    const at = (floor: readonly string[]): Water => { const w = on({ ...hard, hunt: "boss-2d", floor }); (w.es.enc.enemies[0]! as { hp: number }).hp = half + 5; return w; };
+    const bodies = (w: Water): readonly number[] => w.es.enc.enemies.map((e) => (e.uid === w.foe("hunter") ? bodyOf(w.es, w.s) : e.hp));
+    // A little above half it is whole; by 6 it breaks into two of nearly all it had, by 30 into two that have half as much.
+    const strike = (w: Water, ...who: readonly string[]): Water => w.end(who.map((k) => [k, "s"] as const));
+    const [none, few, many] = [strike(at(["krill^3"]), "krill"), strike(at(["krill^5"]), "krill"), strike(at(["krill^29"]), "krill")];
+    expect([bodies(none), bodies(few), bodies(many)]).toEqual([[half + 1], [half - 1, half - 1], [half - 25, half - 25]]);
+    // One half down: only the other strikes.
+    const w = at(["krill^5", "sperm-whale^200"]);
+    strike(w, "krill");
+    const strikers = (): number => new Set(strikesOn(w.es, w.s, []).map((x) => x.foe)).size;
+    expect(strikers()).toBe(2);
+    strike(w, "sperm-whale");
+    expect([bodies(w)[0], strikers()]).toEqual([0, 1]);
   },
   // ---- Act 3
   "a3-first-slime": (hard) => {

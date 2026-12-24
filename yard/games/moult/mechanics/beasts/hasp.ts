@@ -84,7 +84,7 @@ function fits(es: EncSim, s: Pick<At["s"], "holds" | "grown" | "slip">, relic: R
   s.grown += sign * comesTo(es, relic, "bud");
   if (sign > 0) s.slip += comesTo(es, relic, "lure");
 }
-/** Those it takes: all she has but the Bill of Fare, which is in what her cards cost before any fight. */
+/** Those it takes: all she has but Everything Must Go, which is in what her cards cost before any fight. */
 const hers = (es: EncSim): RelicId[] => es.run.relics.filter((r) => r !== ONCE);
 /** As a fight with one of them begins, before anything of hers does what it does at a fight's start. */
 export function takenAtTheDoor(es: EncSim): EnemyState | null {
@@ -184,7 +184,7 @@ export const HASP: Table<HaspRule> = {
       if (e === null) return;
       a.mine.in = true;
       a.mine.n = r.turns;
-      const up: At = { ...a, e };
+      const up = a.of(e);
       walksInto(up);
       say(up, "headless", r.turns, "Gets up without its head.");
       if (mine) showMove(a.es, e.uid, actionId(intoWhom(up) === null ? "kicks" : "blunders"));
@@ -290,7 +290,7 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down on all, you too: ${r.falls}, and ${r.more} more each time.`, more: () => "A cast in front of you does not stop it." },
+    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card you play brings the ceiling down on all, you too: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
     card(a, r) {
       const { es, mine } = a;
       mine.n += mine.in ? 2 : 1;
@@ -303,7 +303,7 @@ export const HASP: Table<HaspRule> = {
     },
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
     // One who stood behind a cast of 40 took the 29 all the same, and had 14 health left (a hand, 2026-12-23).
-    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `In ${counted(cardsTo(mine, r), "card")}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your cast"}.${mine.in ? " Each counts for two now." : ""}` }],
+    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `In ${counted(cardsTo(mine, r), "card")}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your old shell"}.${mine.in ? " Each counts for two now." : ""}` }],
   },
   // n: cards it has counted.
   door: {
@@ -487,7 +487,7 @@ export const HASP_DEEDS = {
   steps: NEXT,
   // As it climbs it takes what she has left there, or the next card she would draw.
   snatches: {
-    says: (n) => (n > 0 ? "takes your cast up with it" : "takes the top card of your draw pile"),
+    says: (n) => (n > 0 ? "takes your old shell up with it" : "takes the top card of your draw pile"),
     now: (a) => a.s.cast + (a.s.stand?.hp ?? 0),
     does(a, now) {
       const { es, s } = a, { window, unseen } = es.enc.piles, [top] = [...window, ...unseen];
@@ -495,7 +495,7 @@ export const HASP_DEEDS = {
         Object.assign(s, { cast: 0, stand: null, roped: 0 });
         a.mine.more += 1;
         say(a, "takesCast", now, null);
-        say(a, "robbed", 2, "Takes your cast.");
+        say(a, "robbed", 2, "Takes your old shell.");
       } else if (top !== undefined) {
         takeCard(es, top, a.e.uid);
         say(a, "robbed", 1, `Takes ${cardName(es, top)}.`);

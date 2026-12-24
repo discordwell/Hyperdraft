@@ -328,6 +328,26 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Your biggest follower to wait each turn strikes twice the next.
   "rolled-up-arm": [[{ floor: ["grouper", "wreckfish"] }, (w) => w.end().end([["grouper", "s"], ["wreckfish", "s"]]), { dealt: 2 + 4 + 4 }]],
+  // It holds up to two mana you leave unspent, for your next turn.
+  "black-eyelid": [[1, 1], [2, 2], [5, 2]].map(([left, held]) => [{}, (w) => { w.s.mana = { glow: 0, drift: left!, heat: 0, any: 0 }; w.take({ t: "endTurn", payload: "" }); }, { also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: held }) }] as const),
+  // Each turn your first Glow card, your first Drift card and your first Heat card cost 1 less. (A Moray is Glow and costs 3, a Bosun Drift and 2, a Glass Shrimp both and 2; a Nip has no colour.)
+  "lemon-lamp": [
+    [{ hand: ["nip", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("grouper"), { paid: 1 + 1 }],
+    [{ hand: ["nip", "moray", "moray", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("moray").cast("moray").cast("grouper"), { paid: 1 + 2 + 3 + 1 }],
+    [{ hand: ["glass-shrimp", "moray", "grouper"] }, (w) => w.cast("glass-shrimp").cast("moray").cast("grouper"), { paid: 0 + 3 + 2 }],
+    // A source is no card of its colour, and the next turn has its own first ones.
+    [{ hand: ["source-glow", "moray", "moray"] }, (w) => w.cast("source-glow").cast("moray"), { paid: 2 - 1 }],
+    [{ hand: ["moray", "moray"] }, (w) => w.cast("moray").end().cast("moray"), { paid: 2 }],
+  ],
+  // The first turn you start with the hunter at half its health or less, a copy of your biggest follower joins. (It has 8 here, and then none again.)
+  "torn-ring": [
+    [{ health: 8, floor: ["rockfish^2", "goatfish"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4", "goatfish 1/2", "rockfish 4/4"] }],
+    [{ health: 9, floor: ["rockfish^2"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4"] }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 20/20"] }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]).end([["rockfish", "s"]]).end(), { floor: ["rockfish 20/20", "rockfish 20/20"] }],
+  ],
+  // If the hunter lost 20 health or more last turn, gain 2 mana of any colour and draw a card.
+  "stray-spark": [[20, 2, 3], [19, 0, 2]].map(([power, mana, hand]) => [{ floor: [`rockfish^${power! - 2}`], deck: Array(12).fill("nip") as string[] }, (w) => { const f = w.follower("rockfish").id; w.take({ t: "endTurn", payload: `${f}:s` }); }, { also: (w) => expect([w.s.mana.any, w.hand.length]).toEqual([mana, hand]) }] as const),
   // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
   "yellow-bell": [
     [{ floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { food: 3 + 2 }],
@@ -357,7 +377,7 @@ it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
 });
 
 // Regression (one of four players at a whole run, 2026-12-23): nothing told a Sword Tip already used from one still to come.
-it("the First Stone's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
+it("the Manganese Nodule's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
   const laid = new Set<string>();
   for (let n = 1; n <= 12; n++) {
     const state = fightStart(game, { fight: "a1-mackerel", seed: n, deck: { cards: STARTER_CARDS, keepsakes: ["manganese-heart"], act: 1 } });

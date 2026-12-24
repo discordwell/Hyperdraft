@@ -122,6 +122,8 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Three of the four that are the Man o' War; the fourth, its sail, is the hunter. Each strikes every turn, but for the brood, which makes the others worse.
   "kin-mouth": { name: "Mouth", family: "threads", bodies: [[10, 14], [10, 14], [10, 14]], moves: ["strike", "strike"], part: true },
   "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[5, 12], [5, 12], [5, 12]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
+  // The back half of the Fire Body, once it is broken: it has the health that was left as it broke.
+  "kin-half": { name: "Back Half", family: "lure", bodies: [[14, 1], [14, 1], [14, 1]], moves: ["strike", "strike"], part: true, how: "reach" },
   "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 12], [0, 12], [0, 12]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
 };
 
@@ -331,6 +333,21 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(4)], [heavy(13), light(5), light(3)], [light(7), light(6), light(5)], [heavy(15), light(6), light(5)], [light(9), light(7), light(6)], [heavy(17), light(7), light(6)]],
     frenzy: [[light(10), heavy(16), light(8)]],
     turned: { turns: [[squeeze(4), light(5), light(4)], [squeeze(5), light(6), light(5)], [squeeze(7), light(7), light(6)], [squeeze(9), light(8), light(7)]], frenzy: true } },
+  // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other
+  // next turn. Once both her lamps are open the first way is shut, and whoever spends on two colours has neither next turn.
+  "boss-2c": { name: "The Flasher", health: 100, how: "reach",
+    own: { word: "blinds", at: 52, says: "The colour you spend most on gives you no mana next turn." },
+    turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(11), light(9)], [heavy(18), light(11), light(9)]], frenzy: true } },
+  // When to strike: it is weak in no turn, and every one in which she waits it strikes harder; but what a turn of hers leaves
+  // it with as it breaks is there twice, so 20 more in that turn are 40 less to do. A deck that takes off a little every turn
+  // brings it just under the mark and has all of it before it again.
+  "boss-2d": { name: "The Fire Body", health: 120, how: "reach",
+    own: { word: "splits", at: 60, kin: kinKey("kin-half", 2), says: "At half its health it breaks in two. Each half has all that is left." },
+    turns: [[grow(1)], [light(10), light(8), light(6)], [heavy(15), light(9), light(7)], [light(13), light(10), light(8)], [heavy(18), light(11), light(8)], [light(14), light(12), light(9)], [heavy(20), light(12), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(10)], [heavy(18), light(10)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes, who guards and who eats, turn about: whoever met it last turn is worth half of what a fresh one is until it
   // has eaten. Its guards are slimed too since 2026-12-23: a deck that held back until one great turn never felt the rule.
@@ -350,7 +367,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(10), heavy(14), light(6)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
-    own: { word: "smells", says: "Their strikes are 1 stronger for each food in the fall." },
+    own: { word: "smells", says: "Their strikes are 1 stronger for each food on the sand." },
     turns: [[grow(1)], [light(7), light(5), stir(3)], [heavy(11), light(6), stir(2)], [light(9), light(6), stir(2)], [heavy(12), light(6), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
     frenzy: [[light(9), heavy(12), stir(2)]], grows: 2 },
@@ -481,7 +498,8 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, h.how)));
   const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
   // One of several bodies: each turn as it is once its own is gone and the others go on.
-  const down = own?.word !== "parts" ? [] : written.map(([id]) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
+  const several = own?.word === "parts" ? written.map(([id]) => id) : own?.word === "splits" ? (h.turned?.turns ?? []).map((_, i) => `turned_${i + 1}`) : [];
+  const down = several.map((id) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
   const { answers } = h.turned ?? {};
