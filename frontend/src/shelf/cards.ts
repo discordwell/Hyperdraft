@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A dive’s arrow keeps clear of the numbers', at: '2026-12-24T16:37:46Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'What you won hangs on the wall of the last page', at: '2026-12-24T16:34:19Z' } },
+    news: { said: 'The curtain of the door opens onto the table', at: '2026-12-24T17:27:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'The wiki lists your robots, theirs and the yard', at: '2026-12-24T16:51:38Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',

@@ -1106,5 +1106,5 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .scp-fore-r { right: 0; transform-origin: 100% 0; transform: scaleX(0) skewX(-5deg); }
 .scp-fore canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scp-fore-l canvas { transform-origin: 0 0; } .scp-fore-r canvas { transform-origin: 100% 0; }
-.scp-fore[data-shut] canvas { animation: scp-hangs 1.7s .34s ease-in-out infinite alternate; }
-@keyframes scp-hangs { to { transform: scaleX(1.03); } }
+.scp-fore[data-shut] canvas { animation: scp-fore-hangs 1.7s .34s ease-in-out infinite alternate; }
+@keyframes scp-fore-hangs { to { transform: scaleX(1.03); } }
