@@ -463,7 +463,7 @@ export type DelveView = {
    * and a stone that had landed on it would be gone from it and come back (2026-12-22). Absent: nothing.
    */
   readonly signs?: readonly Happened[];
-  /** The foe a light of hers is on its way to: the event the replay tells now. */
+  /** The foe a light of hers is on its way to, or his own shield as he takes it up: the event the replay tells now. */
   readonly carries?: number;
   /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;

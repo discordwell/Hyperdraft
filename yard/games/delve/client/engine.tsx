@@ -780,7 +780,7 @@ export const engine: Engine<Shape> = {
     const sign = signIn(e as GameEvent);
     const out = seamTakenBy(e as GameEvent, sign);
     if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };
-    if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }], ...((sign.kind === "takes" || sign.kind === "eats") && "light" in sign.on ? { carries: sign.foe } : {}) };
+    if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }], ...(sign.kind === "lowers" || ((sign.kind === "takes" || sign.kind === "eats") && "light" in sign.on) ? { carries: sign.foe } : {}) };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
       const { worked: _worked, ...on } = v;
       return { ...on, fired: v.fired + 1, ...(v.wallHits === undefined ? {} : { wallHits: { ...v.wallHits, at: null } }) };

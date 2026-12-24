@@ -9,7 +9,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CourseView, WallsHit } from "./shape.tsx";
-import { ZONE, foeFigure } from "./shape.tsx";
+import { HERO, ZONE, foeFigure } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { menOn } from "./foe-looks.ts";
 import { isPhone } from "./phone/fight.tsx";
@@ -180,9 +180,11 @@ const OPENS_CSS = "@keyframes delve-opens{0%{opacity:0;transform:scaleX(.1)}30%{
 
 /** A light on its way to who takes it: up off its place, over in a bow, and down into what he keeps it in. */
 const CARRIED_CSS = "@keyframes delve-carried{0%{transform:none;opacity:1;animation-timing-function:ease-out}22%{transform:translate(0,-20%) scale(1.08);animation-timing-function:ease-in}62%{transform:translate(calc(var(--to-x)*.55),calc(var(--to-y)*.8 - 46px)) scale(.75);animation-timing-function:linear}99%{transform:translate(var(--to-x),var(--to-y)) scale(.34);opacity:1}}";
+/** A Shield-bearer's shield from his arm to the blocks, down behind them with a knock (blow-sounds.ts), and back on it. */
+const SET_CSS = "@keyframes delve-set{0%{transform:translate(var(--arm-x),var(--arm-y)) scale(.3);animation-timing-function:ease-out}62%{transform:translate(0,-22%)}78%{transform:translate(0,-22%);animation-timing-function:ease-in}}@keyframes delve-unset{0%{transform:none;opacity:1}99%{transform:translate(var(--arm-x),var(--arm-y)) scale(.3);opacity:1}}";
 
 /** How a thing or a block goes as it is pushed along, thrown down or carried off, over the shell's own time for a small move; at once with motion off. */
-export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}${CARRIED_CSS}`;
+export const MOVED_CSS = `@keyframes delve-moved{from{transform:none}}@keyframes delve-gone{from{opacity:1}}@keyframes delve-thrown{from{transform:none;opacity:1}55%{opacity:1}}@keyframes delve-falls{from{transform:translateY(-130%)}}@keyframes delve-ore{from{transform:none;opacity:1}70%{opacity:1}}${HEAVES_CSS}@keyframes delve-jolts{0%{transform:translate(10px,-6px);filter:brightness(2.2)}45%{transform:translate(-5px,2px)}}${OPENS_CSS}@keyframes delve-gnawn{0%{transform:none;opacity:1}14%{transform:rotate(-7deg)}28%{transform:rotate(6deg)}42%{transform:rotate(-5deg)}85%{opacity:1}}@keyframes delve-creeps{from{clip-path:inset(-20% -20% -20% 100%)}}@keyframes delve-loose{from{transform:translate(0,-90%) scale(.6)}}${CARRIED_CSS}${SET_CSS}`;
 // Over the blocks it goes onto: those come after its own on the page, and a wall the Mason pushed went behind the next stone (2026-12-22, seen on the page).
 export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transform: `translateX(${px}px)`, animation: "delve-moved var(--t-slow) ease-in-out", zIndex: 1 });
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
@@ -255,12 +257,24 @@ export function shieldAt(f: CourseView["foes"][number], signs: readonly FoeSign[
 /** How the shield goes to the half its bearer turns it to, and its shade (signs.tsx) with it. */
 export const SLIDES = "left var(--t-slow) ease-in-out, width var(--t-slow) ease-in-out";
 
+/** The blocks he has just taken his shield down from; null where he has not. */
+function shieldOff(f: CourseView["foes"][number], signs: readonly FoeSign[]): { readonly from: number; readonly to: number } | null {
+  return f.ask === "bearer" && f.from !== undefined && f.to !== undefined && shieldAt(f, signs) === null ? { from: f.from, to: f.to } : null;
+}
+/** His shield arm, from his feet, in his own heights. */
+const ARM = [-.16, -.46] as const;
+
 /** The shield behind the blocks it covers, its rim out past them on every side. */
-function Shield(props: { readonly from: number; readonly to: number; /** How many cards it has stopped in the Work being replayed: it jolts at each. */ readonly stopped: number; readonly l: FightLayout }) {
+function Shield(props: { /** He sets it down now, or takes it up again: from his arm, and back on it. */ readonly goes: { readonly how: "set" | "unset"; readonly who: number } | null; readonly from: number; readonly to: number; /** How many cards it has stopped in the Work being replayed: it jolts at each. */ readonly stopped: number; readonly l: FightLayout }) {
   const c = props.l.course, cell = c.block * CELL, out = Math.min(c.gap * 1.6, 5 * cell);
   const r = cellAt(c, props.from, props.to - props.from + 1);
   const box = { x: r.x - out, y: r.y - out * 1.2, w: r.w + 2 * out, h: r.h + 2.2 * out };
-  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: SLIDES, ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
+  // He sets it down on his way home from his blow, so from halfway between her and his place; he takes it up again as he comes back to his own.
+  const his = props.goes === null ? undefined : props.l.figures.find((f) => f.id === foeFigure(props.goes!.who)), hers = props.l.figures.find((f) => f.id === HERO);
+  const he = his === undefined || hers === undefined || props.goes!.how === "unset" ? his : { ...his, feet: { x: (his.feet.x + hers.feet.x) / 2, y: his.feet.y } };
+  // Regression (the second half played through, 2026-12-24): it stood over three blocks from one picture to the next.
+  const moves = props.goes === null || he === undefined ? {} : { "--arm-x": `${Math.round(he.feet.x + ARM[0]*he.height - box.x - box.w/2)}px`, "--arm-y": `${Math.round(he.feet.y + ARM[1]*he.height - box.y - box.h/2)}px`, animation: `delve-${props.goes.how} var(--t-slow) ease-in-out` };
+  return <span aria-hidden="true" data-foe-thing="shield" data-over={`${props.from}-${props.to}`} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", transition: SLIDES, ...moves, ...(props.goes?.how === "unset" ? { opacity: 0 } : {}), ...(props.stopped > 0 ? { animation: "delve-jolts var(--t-slow) ease-out" } : {}) }} dangerouslySetInnerHTML={{ __html: shield(`${Math.round(box.w / cell)}x${Math.round(box.h / cell)}`).svg }} />;
 }
 
 /** Where the box hangs on a Toll-taker (skin/cast.ts), in his figure's box. */
@@ -311,7 +325,8 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
       {props.layer === "front" && props.course.foes.some((f) => f.ask === "stowe") && <style>{OPENS_CSS}</style>}
       {props.layer === "behind" && props.course.foes.map((f) => {
           const at = shieldAt(f, props.signs), stopped = props.signs.filter((s) => s.foe === f.uid && s.kind === "stops").length;
-          return at === null ? null : <Shield key={`shield-${f.uid}-${stopped}`} {...at} stopped={stopped} l={props.l} />;
+          const sets = at !== null && f.from === undefined, off = shieldOff(f, props.signs), on = at ?? off;
+          return on === null ? null : <Shield key={`shield-${f.uid}-${stopped}`} {...on} goes={sets ? { how: "set", who: f.uid } : off !== null ? { how: "unset", who: f.uid } : null} stopped={stopped} l={props.l} />;
         })}
       {thingsOn(props.course, props.covered, props.signs, props.will)
         .filter((t) => t.layer === props.layer && !(t.from === "hangs" && props.inRow?.has(t.block) === true))

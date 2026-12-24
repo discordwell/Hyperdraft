@@ -326,7 +326,8 @@ const SIGNS: Readonly<Partial<Record<FoeSign["kind"], readonly Ask[]>>> = {
   eats: [ask("status.ravenous", { rate: 1.15 })],
   throws: [ask("swing.throw", { rate: 0.8 }), ask("hit.flung", { after: 240, gain: -4 })],
   loosens: [ask("move.drag", { gain: -2.5 })],
-  turns: [ask("move.drag", { gain: -5, rate: 1.2 })],
+  // His shield comes down behind the blocks (foe-things.tsx `Shield`), and is off them again.
+  turns: [ask("move.drag", { gain: -5, rate: 1.2 }), ask("course.stood", { after: 290, gain: -4, rate: 0.85 })],
   lowers: [ask("move.drag", { gain: -5, rate: 0.9 })],
   // What a Root Gnawer gnaws through comes down, and what digs under a block breaks out of it.
   gnaws: [ask("course.toppled")],
