@@ -83,7 +83,11 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
   },
   // He goes over on his back as he comes, for the fun of it, and thrusts his head out at her: that is the bark.
   rolls: (t, q) => {
-    if (t < q.comes) return by(t, q, q.comes - 0.05);
+    if (t < q.comes) {
+      // Stretched out as he swims, his head before him.
+      const p = by(t, q, q.comes - 0.05);
+      return { ...p, rot: 0.6 + p.rot, y: p.y + 34, strike: 0.4 };
+    }
     const u = (t - q.comes) / q.secs;
     const e = slows(clamp(u / 0.78));
     const over = TAU * smooth(0.04, 0.66, u);
