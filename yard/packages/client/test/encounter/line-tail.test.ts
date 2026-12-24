@@ -271,13 +271,15 @@ it("the tail of Augie's line ends at his face as the stage draws him, standing w
   expect(at.augie.pose).toBe("lens");
   // His face as the stage has it (stage/app.ts `face`).
   const face = { x: feet.x - 0.12 * height, y: feet.y - height, w: 0.4 * height, h: 0.2 * height };
-  const m = { ...at, augie: { ...at.augie, head: headDrawn(at.layout, face)! } };
+  const m = { ...at, augie: { ...at.augie, head: headDrawn(at, face)! } };
   const shape = { px: 18, max: 330, w: 330, h: 105 };
   for (const p of [clearPlace(m, [shape], [m.layout.band])!, bubblePlace(m, { who: { by: "augie" } } as Parameters<typeof bubblePlace>[1], 330, 105, false)]) {
     const tip = { x: p.x + p.tail!.to.x - 1, y: p.y + p.tail!.to.y - 1, w: 2, h: 2 };
     expect(overlaps(tip, faceBox(feet.x, feet.y - height, height))).toBe(true);
   }
+  // Where he crouches as his step has him, a line already up does not hop for the few pixels between the two.
+  expect(headDrawn(at, { ...face, y: feet.y - 0.62 * height })).toBeUndefined();
   // Nowhere, or still where the last fight had him: his place in the picture says where his head is.
-  expect(headDrawn(at.layout, null)).toBeUndefined();
-  expect(headDrawn(at.layout, { ...face, x: face.x + height })).toBeUndefined();
+  expect(headDrawn(at, null)).toBeUndefined();
+  expect(headDrawn(at, { ...face, x: face.x + height })).toBeUndefined();
 });

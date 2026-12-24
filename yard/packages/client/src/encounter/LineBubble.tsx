@@ -327,15 +327,17 @@ export function drawnAt(selector: string, whole = false): Rect[] {
 }
 
 /**
- * Augie's head where the stage draws him at rest, or undefined while it draws him nowhere near his place. Regression
+ * Augie's head where the stage draws him at rest, if that is far from where his pose puts it, so that a bubble already up
+ * hops for nothing less; undefined too while the stage draws him nowhere near his place. Regression
  * (2026-12-24, seen at the barber's): his crouch had not come over the line yet, he stood there, and the tail of his line
  * ended on his belly, where the crouch has its face.
  */
-export function headDrawn(l: EncounterModel["layout"], face: ReturnType<StageReach["face"]>): EncounterModel["augie"]["head"] {
-  if (face === null) return undefined;
-  const { feet, height } = l.augie;
+export function headDrawn(m: EncounterModel, face: ReturnType<StageReach["face"]>): EncounterModel["augie"]["head"] {
+  if (face === null || ON_HIS_BACK_IN.has(m.enc.case.id)) return undefined;
+  const { feet, height } = m.layout.augie;
   // The face box begins 0.12 of his height behind the middle of his head (stage/app.ts `face`).
   const head = { x: Math.round(face.x + 0.12 * height), top: Math.round(face.y) };
+  if (Math.abs(head.top - (feet.y - height * (POSE_TOP[m.augie.pose] ?? 1))) < 0.15 * height) return undefined;
   // On the way in the stage may still hold him where the last fight had him.
   return Math.abs(head.x - feet.x) < 0.4 * height && head.top > feet.y - 1.15 * height && head.top < feet.y - 0.4 * height ? head : undefined;
 }
@@ -432,7 +434,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
     if (e === null || placed === null) return;
     const whole = (r: Rect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
     const now = measured();
-    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), head: headDrawn(m.layout, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
+    const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole), head: headDrawn(props.m, stageReach(store).get()?.face() ?? null) } satisfies Drawn);
     const same = ready && Math.abs(placed.w - e.offsetWidth) <= 0.5 && Math.abs(placed.h - e.offsetHeight) <= 0.5;
     if (!same || size.drawn !== drawn) setSize({ key, drawn, shapes: same ? size.shapes : sizesDown(WORDS, px).map((size) => shapesOf(e, size, u, (hook === null ? [MAX_W] : HOOK_W).map((w) => widest(w, size)))) });
   });
