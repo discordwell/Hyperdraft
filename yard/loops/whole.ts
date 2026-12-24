@@ -82,7 +82,7 @@ import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/in
 import { graphicsOf } from "./client.ts";
 import { buildId } from "./facts.ts";
 import type { Hands, Told } from "./fidget.ts";
-import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, pressAgain, pressAhead, putDown } from "./fidget.ts";
+import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, pressAgain, pressAhead, putDown, takenUp } from "./fidget.ts";
 import type { KeptSession, Walk } from "./one-act.ts";
 import { keptWalk, lineLog, saveAfter, sessionAfter, stateAfter, through, walk } from "./one-act.ts";
 import { openUp } from "./page-up.ts";
@@ -348,14 +348,14 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         const stands = n;
         if (!(await fidgets("page"))) break run;
         if (n !== stands) continue run;
-        const at = performance.now(), how = fidget?.does.manner(n) ?? "plain", next = piece?.walk.keys[n + 1];
+        const at = performance.now(), how = fidget?.does.manner(n) ?? "plain", twice = how.startsWith("twice"), next = piece?.walk.keys[n + 1];
         if (!e.step(s, key).ok) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not take there`);
         const before = await revisionOf(page);
         try {
-          if (how === "hurried") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+          if (how === "hurried" || how === "twice") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
           const made = await perform(page, key, by);
           gestures[made] = (gestures[made] ?? 0) + 1;
-          if (how === "twice" && made === "click") await pressAgain(hands!);
+          if (twice && made === "click") await pressAgain(hands!);
         } catch (x) {
           diverged = { at: n, after: did !== "" ? did : n === 0 ? "the start" : "the action before", kind: "control", path: key, page: x instanceof Error ? x.message.split("\n")[0]! : String(x), engine: `${key} is legal` };
           break run;
@@ -380,6 +380,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
             piece?.log(`     ${next} pressed while ${key} still played, and taken`);
           }
         }
+        if (how === "twice") await still(page), await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
         act = Math.max(act, player.packState(s).run.act as number);
         if (act > UNTIL) break run;
         // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
@@ -387,19 +388,25 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         if (by.kind === "desk") await page.mouse.move(1, 1);
         await still(page);
         await pastPanels(page, by, underPicture);
+        const up = twice ? await takenUp(hands!) : null;
+        if (up !== null) {
+          piece?.log(`     ${key} pressed ${how}, and ${up}`);
+          await fidget!.found(n, { id: "twice", did: `${key} pressed ${how}`, gone: 0, fault: null, looks: [`its second press left ${up}`], before: null }, page);
+          await putDown(hands!);
+        }
         await sawPage();
         const stood = performance.now();
         if ((await revisionOf(page)) === before) {
           diverged = { at: n, after: key, kind: "refused", path: key, page: `its gesture was made and its run did not move (revision ${before})`, engine: `took ${key}` };
           break run;
         }
-        if (how === "twice" && (await revisionOf(page)) !== before + 1) {
-          diverged = { at: n, after: key, kind: "refused", path: key, page: `its last button was pressed twice at once and the run moved ${(await revisionOf(page)) - before} steps`, engine: "one step" };
+        if (twice && (await revisionOf(page)) !== before + 1) {
+          diverged = { at: n, after: key, kind: "refused", path: key, page: `its last button was pressed ${how} and the run moved ${(await revisionOf(page)) - before} steps`, engine: "one step" };
           break run;
         }
         diverged = await compare(page, client, s, n, how === "plain" ? key : `${key}, ${how}`);
         if (piece?.pictures !== undefined && n % piece.pictures.every === 0) await page.screenshot({ path: join(piece.pictures.dir, `${String(n).padStart(4, "0")}.png`) }).catch(() => undefined);
-        piece?.log(`${String(n).padStart(4)} ${key}: act ${act}, ${await kindOf(page)}, ${Math.round(performance.now() - at)} ms (its gesture ${Math.round(pressed - at)}, still ${Math.round(stood - pressed)}, compared ${Math.round(performance.now() - stood)})`);
+        piece?.log(`${String(n).padStart(4)} ${key}${how === "plain" ? "" : ` (${how})`}: act ${act}, ${await kindOf(page)}, ${Math.round(performance.now() - at)} ms (its gesture ${Math.round(pressed - at)}, still ${Math.round(stood - pressed)}, compared ${Math.round(performance.now() - stood)})`);
         if (diverged !== null) break run;
         const ended = e.ended(r.log);
         if (ended !== null) {
