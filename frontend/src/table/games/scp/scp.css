@@ -777,8 +777,8 @@
 .scp-spread[data-burning] .scp-card { animation: scp-ash calc(.66 * var(--long)) calc(.24 * var(--long) + var(--i) * .05s) ease-in both; }
 .scp-spread[data-burning] .scp-fire { animation-duration: calc(.66 * var(--long)); animation-delay: calc(.24 * var(--long) + var(--i) * .05s); }
 .t-table:has(:is(.scp-reveal, .scp[data-over])) :is(.t-announce-card, .t-line), .t-table:has(.scp-scene) .t-line { display: none; }
-/* your own card has no words beside it: you know it, and it stays behind as they go in */
-.t-table:has(.scp[data-inside]) .t-announce-card:not(:has(.t-announce-words)) { opacity: 0; transition: opacity .18s; }
+/* your own card has no words beside it: you know it, and it stays behind as they go in, and does not hang before what it shows you */
+.t-table:has(:is(.scp[data-inside], .scp-peek)) .t-announce-card:not(:has(.t-announce-words)) { opacity: 0; transition: opacity .18s; }
 /* their card that broke in has been read; it does not hang over the curtain it opens */
 .t-table:has(:is(.scp-reveal, .scp-peek)) .t-goes-on { animation: scp-was-read .14s forwards; }
 @keyframes scp-was-read { to { filter: opacity(0); } }
