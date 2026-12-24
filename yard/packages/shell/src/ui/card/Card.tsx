@@ -28,8 +28,8 @@ import { useTerms } from "../../wiki/terms.ts";
 import type { NowRun } from "./diff.ts";
 import { newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
-import type { Keyword, TextPart } from "./keywords.ts";
-import { glyphGroups, textParts } from "./keywords.ts";
+import type { Keyword, TextPart, WordSource } from "./keywords.ts";
+import { glyphGroups, textParts, wordsMarked } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
 import { BriefFace, LOW } from "./Brief.tsx";
 import type { Marked } from "./rarity.tsx";
@@ -393,37 +393,17 @@ export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined):
 
 export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
   const { was, ...rest } = props;
-  // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
-  // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
-  if (was !== undefined && was !== rest.text) {
-    const runs = newIn(was, rest.text);
-    const piece = (p: NowRun[number], i: number) => {
-      const words = <PlainRules key={i} {...rest} text={p.text} />;
-      return p.fresh ? <mark key={i} className="card-new">{words}</mark> : words;
-    };
-    return (
-      <>
-        {runs.map((run, i) => (
-          <Fragment key={i}>
-            {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
-            {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
-          </Fragment>
-        ))}
-      </>
-    );
-  }
+  // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn.
+  if (was !== undefined && was !== rest.text) return <NewRules {...rest} was={was} />;
   return <PlainRules {...rest} />;
 }
 
 function PlainRules(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
-  const store = useStore();
   const labels = useSnap().shell.settings.labels ? (props.names ?? "under") : null;
   const part = (p: TextPart, i: number | string): ReactNode =>
     p.t === "text" ? p.text : p.t === "keyword" ? <KeywordPart key={i} text={p.text} keyword={p.keyword} tips={props.tips} /> : <TextGlyph key={i} name={p.name} size={props.size} labels={labels} />;
-  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break). A game's terms mark
-  // its words where it gives them (ui/Words.tsx), else its keywords.
-  const terms = useTerms();
-  const out: ReactNode[] = glyphGroups(textParts(props.text, terms ?? store.game.words.keywords)).map((p, i) =>
+  // A glyph and the text touching it are one run a line does not break inside (ask T7-glyph-break).
+  const out: ReactNode[] = glyphGroups(textParts(props.text, useWordSource())).map((p, i) =>
     p.t === "group" ? (
       <span key={i} data-glyph-group="" style={{ whiteSpace: "nowrap" }}>
         {p.parts.map((q, j) => part(q, `${i}.${j}`))}
@@ -433,6 +413,36 @@ function PlainRules(props: { readonly text: string; readonly size: number; reado
     ),
   );
   return <>{out}</>;
+}
+
+/** What marks the words of a card: the game's terms where it gives them (ui/Words.tsx), else its keywords. */
+function useWordSource(): WordSource {
+  const { words } = useStore().game;
+  return useTerms() ?? words.keywords;
+}
+
+/**
+ * The words with those `was` did not have marked, a term by its whole name. A number and the word after it stay on one
+ * line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
+ */
+function NewRules(props: { readonly text: string; readonly was: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined }) {
+  const { was, ...rest } = props;
+  const source = useWordSource();
+  const runs = newIn(was, rest.text, (text) => wordsMarked(text, source));
+  const piece = (p: NowRun[number], i: number) => {
+    const words = <PlainRules key={i} {...rest} text={p.text} />;
+    return p.fresh ? <mark key={i} className="card-new">{words}</mark> : words;
+  };
+  return (
+    <>
+      {runs.map((run, i) => (
+        <Fragment key={i}>
+          {i > 0 && (/\d$/.test(runs[i - 1]!.at(-1)!.text) && !run[0]!.text.startsWith("{") ? "\u00a0" : " ")}
+          {run.length === 1 ? run.map(piece) : <span style={{ whiteSpace: "nowrap" }}>{run.map(piece)}</span>}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
