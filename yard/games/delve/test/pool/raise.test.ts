@@ -104,7 +104,7 @@ const LIFTERS: Partial<Record<KindKey, Lifter>> = {
   glowworm: { next: L },
   // One of the two foes is in the dark.
   eyes: { next: (t) => 1 + L(t) },
-  lightroom: { next: L },
+  lightroom: { next: (t) => 1 + L(t) },
   kit: { row: ["wall", "pick"], standing: CAIRN, next: (t) => 1 + L(t), after: 1 },
 };
 

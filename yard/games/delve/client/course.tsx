@@ -932,7 +932,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
     case "light-room":
       // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
       // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
-      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts every card you lay by the lights lit, as its card says." };
+      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts the card on your first block, and with three lights or more every card you lay." };
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
