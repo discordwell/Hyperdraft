@@ -8,8 +8,9 @@ one thing done otherwise that wins (the owner, 2026-12-24):
 > The game played on from there 10 times, with the cards to come shuffled anew each time. Your way it won none, the other way 10.
 
 SHOW ME plays that turn on the stage as it was, then the other way. Four lines and no more, and one more only where his last
-turn could have been lived through. Both ways go to the turn's end: where the other way plays a card that asks something, or leaves
-the turn open, the strong player answers and ends it, as it did in the plays that were counted.
+turn could have been lived through. Both ways go to the turn's end. Where the other way plays a card that asks something, the strong player
+answers that and no more, and the turn goes on as he played it. Where a card shows something he never saw, or his own steps leave the turn open, the
+strong player has the rest. The plays that are counted go the same way.
 
 While SHOW ME plays, the page offers nothing but its box. UNDO, RULES and the corner's signs belong to the run that waits. The shell keeps their
 places and does not draw them, no key reaches them, and Escape leaves as BACK does. A turn that ends the fight stays on the
@@ -31,7 +32,7 @@ lies in the run's save, with RECORD RUNS on or off, and goes nowhere else. A new
    in place of "still wins". It calls a fight lost when it began only where none was won.
 5. It tries one change at a time: a card left out, played, or played on another; two in another order; another way to end the turn;
    the strong player's own turn, cut down to the least that does as well. A change is looked at when its turn has ended, whatever a
-   card asked or drew on the way. The best stay for a second and a third round.
+   card asked or drew on the way: looked at before the foes strike, it would seem better than any other. The best stay for a second and a third round.
 6. Of those that win about as often it keeps the smallest, and plays both ways again on ten shuffles nobody has seen yet. It says the change only
    if that wins at least four in ten more than his way.
 7. The turn the fight was most lost by besides that one is gone into as well, in the same minute and a half, where his own keys bear it
