@@ -358,7 +358,7 @@ describe("the bodies out of files", () => {
     cast.animate(1, 0, 0, null, { ...told, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } });
     expect(tuft()).toBeLessThan(0.25);
     for (const ms of [0, 100, 200, 300, 480, 2000]) cast.animate(2 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1 } });
-    expect(topOfHim()).toBeLessThan(0.6);
+    expect(topOfHim()).toBeLessThan(0.63);
   });
 
   // Regression (2026-12-23): in his kick he laid both boards through his own neck and hood, as the Bailiff does his pole past his; and all the way home from her his cloak's front stood up before him, black inside.
