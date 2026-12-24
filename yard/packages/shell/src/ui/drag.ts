@@ -196,6 +196,17 @@ export function refit(g: Grip, card: { readonly w: number; readonly h: number })
   return { w: card.w, h: card.h, taken: { x: g.w > 0 ? (g.taken.x / g.w) * card.w : g.taken.x, y: g.h > 0 ? (g.taken.y / g.h) * card.h : g.taken.y } };
 }
 
+/**
+ * Where the pointer has to be for what it holds to lie over `to`: as far from there as it is now from what says the place. One
+ * that hangs clear of a finger lies where the finger is as well, so there the finger only comes to the same height; and a
+ * place that goes by the pointer takes the pointer itself.
+ */
+export function pointerFor(s: DragState, to: Point): Point {
+  if (targetsOnPage().some((t) => t.by === "pointer" && inside(t.rect, to.x, to.y, 0))) return to;
+  const at = s.at ?? s, { y, h } = heldAt(s);
+  return { x: to.x + at.x - s.x, y: s.aims !== true && at.y > y + h ? to.y : to.y + at.y - s.y };
+}
+
 /** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over its own middle. */
 export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number };
 

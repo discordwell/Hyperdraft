@@ -5,7 +5,7 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DragState } from "../src/ui/drag.ts";
-import { cancelDrags, carry, DragStore, drawnAt, heldAt, middleOf, startDrag } from "../src/ui/drag.ts";
+import { cancelDrags, carry, DragStore, drawnAt, heldAt, middleOf, pointerFor, startDrag } from "../src/ui/drag.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** An element of the page: its box, and what it says of itself. */
@@ -175,4 +175,25 @@ it("drawn at another size over a place, it is drawn about that middle, or hung o
     expect(heldAt(drawnAt(held, { w: 60, h: 80 }))).toEqual({ x: 210, y: 160, w: 60, h: 80 });
     expect(heldAt(drawnAt(held, { w: 60, h: 80, above: 20 }))).toEqual({ x: 210, y: 100, w: 60, h: 80 });
   }
+});
+
+it("tells a script that drags where the pointer has to be, by mouse and with a card that hangs clear of a finger, and an arrow's head", () => {
+  const goes = (card: Box, press: { x: number; y: number }, pointerType: string, aims: boolean, to: { x: number; y: number }): string | null => {
+    const store = new DragStore();
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", press.x, press.y, pointerType) as unknown as PointerEvent, card, blocked: () => false, aims, onDrop: () => "taken", store });
+    win.dispatchEvent(pointer("pointermove", 480, 480, pointerType));
+    const p = pointerFor(store.get()!, to);
+    win.dispatchEvent(pointer("pointermove", p.x, p.y, pointerType));
+    const { over } = store.get()!;
+    cancelDrags();
+    return over;
+  };
+  const [right, small] = [middleOf(PLACES[1]!.box), middleOf(PLACES[2]!.box)];
+  for (const [x, y] of TAKEN) {
+    expect(goes(CARD, { x: CARD.x + x, y: CARD.y + y }, "mouse", false, { x: right.x + 70, y: right.y })).toBe("right");
+    expect(goes(CARD, { x: CARD.x + x, y: CARD.y + y }, "mouse", false, small), "a place that goes by the pointer").toBe("small");
+  }
+  const press = { x: 460, y: 700 }, above: Box = { x: 412, y: 550, w: 96, h: 134 };
+  expect(goes(above, press, "touch", false, { x: 175, y: 280 })).toBe("left");
+  for (const by of ["touch", "mouse"]) expect(goes(CARD, press, by, true, right)).toBe("right");
 });

@@ -613,6 +613,12 @@ export type ShellHooks = {
    * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
   pressable?(at?: { readonly x: number; readonly y: number }): boolean;
+  /**
+   * Where the pointer has to be for what it holds to lie over `to`, both points of the window: a thing is put where its own
+   * middle is, not where it was taken (ui/drag.ts). `to` itself with nothing in the air. Absent on a page of before this rule,
+   * where the pointer tells the place: a script that drags asks through gfx/holding.ts.
+   */
+  holding?(to: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number };
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;
