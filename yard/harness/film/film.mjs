@@ -338,16 +338,23 @@ async function browser({ name, url, opt }) {
   }
 
   // -- wait to be spoken to
-  let spoken = Date.now(), busy = 0, line = Promise.resolve()
+  let spoken = Date.now(), busy = 0, line = Promise.resolve(), nap
+  // While nobody speaks to it, what moves without end stands: a page left open took a whole core of the machine with it.
+  const atRest = async (on) => { for (const f of page.frames()) await f.evaluate((on) => {
+    if (on) window.__idle = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime === Infinity)
+    for (const a of window.__idle ?? []) on ? a.pause() : a.play()
+    if (!on) window.__idle = []
+  }, on).catch(() => {}) }
+  const doze = () => { if (!busy && !closing) nap = setTimeout(() => { line = line.then(() => busy || closing ? undefined : atRest(true)) }, 1500) }
   const server = createServer((req, res) => {
     if (req.headers['x-film'] !== key) { res.statusCode = 403; res.end('{}'); return }
-    let s = ''; req.setEncoding('utf8'); req.on('data', (d) => (s += d)); req.on('end', () => { busy++; spoken = Date.now()
-      line = line.then(async () => { let a; try { const { cmd, args, opt: o } = JSON.parse(s); a = { ok: true, text: await commands[cmd](args, o) } } catch (e) { a = { ok: false, text: 'It did not work: ' + (e.message || e) } } if (!closing) a.text += trouble(); res.end(JSON.stringify(a)); busy--; spoken = Date.now() }) })
+    let s = ''; req.setEncoding('utf8'); req.on('data', (d) => (s += d)); req.on('end', () => { busy++; spoken = Date.now(); clearTimeout(nap)
+      line = line.then(async () => { let a; await atRest(false); try { const { cmd, args, opt: o } = JSON.parse(s); a = { ok: true, text: await commands[cmd](args, o) } } catch (e) { a = { ok: false, text: 'It did not work: ' + (e.message || e) } } if (!closing) a.text += trouble(); res.end(JSON.stringify(a)); busy--; spoken = Date.now(); doze() }) })
   }); server.requestTimeout = 0; server.timeout = 0
   const idling = setInterval(() => { if (!busy && Date.now() - spoken > IDLE) void finishAll('nobody spoke to it for twelve minutes') }, 5000)
   for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => void finishAll(`signal ${s}`))
   b.on('disconnected', () => { if (!closing) { console.log('the browser died'); rmSync(join(RUN, name + '.json'), { force: true }); rmSync(join(SLOTS, name + '.json'), { force: true }); process.exit(1) } })
-  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); doze()
   const hello = `${name} is open: ${url}\n  ${goOn ? 'It goes on from what this name had saved (--fresh begins anew).' : 'Nothing was saved: a first visit.'}\n  first picture after ${load.firstPictureMs} ms, "${load.canPress}" can be pressed after ${load.canPressMs} ms, all loaded after ${load.allLoadedMs} ms: ${load.files} files, ${load.kB} kB (about ${load.secondsAt20Mbit} s on a line of 20 Mbit/s)${filmText}\n  ${names}\n  folder: ${OUT}` + trouble()
   save(join(RUN, name + '.json'), { pid: process.pid, port: server.address().port, key, url, hello })
 }

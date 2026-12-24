@@ -53,7 +53,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "You will hit it best from close by, where it also bites. Go down as far as you dare, and climb out of your shell before the last step.",
   ],
   slater: [
-    "The Slater, or woodlouse, moults in two halves, the back first and the front some days later, so nobody has ever found one soft all over. Then it eats the cast for the lime. It will eat yours as well, if you leave it lying.",
+    "The Slater, or woodlouse, moults in two halves, the back first and the front some days later, so nobody has ever found one soft all over. Then it eats the old shell for the lime. It will eat yours as well, if you leave it lying.",
     "All the plate it throws off goes into its weight, and it leans on people. Break the plate while it is still on the beast.",
   ],
   annis: [
@@ -253,7 +253,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Nobody climbs out of this one, and there will be no quiet day. The stick now goes through ordinary plate. Whatever you have been keeping, use it.",
   ],
   dowager_empty_1: [
-    "A cast is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",
+    "An old shell is whole. It has the feelers, the skin of the eyes and the lining of the stomach, and it stands as she stood.",
     "There is nobody in it and it will not strike, but there is no way round it either. Knock it over with small blows, and keep the great one, because she is behind it with nothing hard on and will not be so for long.",
   ],
   dowager_empty_2: [
@@ -261,7 +261,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "People swing at it because it is large and looks like her. All that time the lady is behind it, soft, and looking for her stick. A broad blow will not reach her past it. Be quick.",
   ],
   king_at_nineteen: [
-    "The shell the King shed at nineteen is forty feet high. A cast is a fair likeness, down to the eyes, and gets taken for the animal. This one goes in processions, with three lords inside it at the levers.",
+    "The shell the King shed at nineteen is forty feet high. An old shell is a fair likeness, down to the eyes, and gets taken for the animal. This one goes in processions, with three lords inside it at the levers.",
     "While its plate holds, nobody can touch them. Moult in front of it and all three pull at once. That hurts, so put something on. Then it goes down on its knees, and may be opened.",
   ],
   lord_claw: [

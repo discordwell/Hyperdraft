@@ -25,7 +25,7 @@ import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { REGULAR_UNDO, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -153,10 +153,10 @@ export function Title(props: Props) {
   );
 }
 
-/** What each difficulty says (the shell's new-run page's words; Hard's, the game's own). */
-export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: REGULAR_LINE },
-  { v: "hard", label: "HARD", title: "Hard", line: hard },
+/** What each difficulty says (the shell's new-run page's words; Hard's, the game's own), and what of it stands on its button. */
+export const difficulties = (words: Parameters<typeof difficultyLine>[0]): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string; readonly small: string }[] => [
+  { v: "regular", label: "REGULAR", title: "Regular", line: difficultyLine(words, "regular"), small: REGULAR_UNDO },
+  { v: "hard", label: "HARD", title: "Hard", line: difficultyLine(words, "hard"), small: difficultyLine(words, "hard") },
 ];
 
 export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties; readonly children?: ReactNode }) {
@@ -170,7 +170,7 @@ export function DifficultyButton(props: { readonly d: ReturnType<typeof difficul
 
 /**
  * The new-run page: how hard, the tunings while the game is in tuning, the notices, BACK and START, as the shell's own
- * page (app/NewRun.tsx) offers them. What Hard does stands on its button, so nobody has to point at it (the owner's
+ * page (app/NewRun.tsx) offers them. What each does stands on its button, so nobody has to point at it (the owner's
  * local agent, 2026-12-23).
  */
 export function NewRunPage(props: Props) {
@@ -213,10 +213,10 @@ export function NewRunPage(props: Props) {
       </div>
       <div data-region="picks" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <div role="radiogroup" aria-label="Difficulty" style={{ display: "contents" }}>
-          {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
+          {difficulties(store.game.words).map((d) => (
             <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} style={{ ...place(l[d.v], l.px.pick), display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: ".1em", padding: `0 ${l.px.pick * 0.6}px`, textAlign: "left", whiteSpace: "nowrap" }}>
               {d.label}
-              {d.v === "hard" && <small style={{ fontFamily: "var(--font-body)", fontSize: l.px.line, fontWeight: 600, letterSpacing: "normal", wordSpacing: "normal", textTransform: "none", lineHeight: 1.1 }}>{d.line}</small>}
+              <small style={{ ...(form === "phone" && d.v === "regular" ? { whiteSpace: "normal" } : {}), fontFamily: "var(--font-body)", fontSize: l.px.line, fontWeight: 600, letterSpacing: "normal", wordSpacing: "normal", textTransform: "none", lineHeight: 1.1 }}>{d.small}</small>
             </DifficultyButton>
           ))}
         </div>

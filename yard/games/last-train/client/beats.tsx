@@ -295,7 +295,7 @@ function lapsFoe(e: LtEvent, told: readonly Beat[], act: Block<LtEvent>, within:
   if (told.some((b) => b.beat === "hold") && flat(act).some((x) => isTrain(x) && x.ev === "board")) return null;
   if (!told.some((b) => b.beat === "hit")) return LAPS_MS.gained;
   const all = flat(within.at(-1) ?? act);
-  const next = all.slice(all.indexOf(e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));
+  const next = all.slice(all.indexOf(goesPast(e, act) ?? e) + 1).find((x) => ["hit", "soak", "through", "status"].includes(x.e));
   // His next blow, or what of this one is left for Daisy, is watched as the first was.
   return next === undefined || (next.e !== "status" && flat(act).includes(next)) ? LAPS_MS.struck : LAPS_MS.strikes;
 }
@@ -419,14 +419,14 @@ const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" :
 
 /**
  * What a machine strikes with, crossing to the train (rail/drives.ts) so that it lands as this cue ends: `n` the flatcar
- * whose carriage takes the blow told `i`-th, 0 for the engine, whose Block takes it first of all.
+ * whose carriage takes the blow told `i`-th, also where her Block takes some of it first, and 0 for the engine.
  */
 function thrown(cue: "drives" | "throws", who: FigureId, events: readonly LtEvent[], i: number, held = false): Beat {
   const e = events[i];
   const next = events.slice(i + 1);
   const more = next.findIndex(isBlow);
   const soak = next.slice(0, more < 0 ? next.length : more).find((x) => x.e === "soak");
-  const n = isHit(e) ? (e.absorbed > 0 || soak === undefined ? 0 : (soak as Extract<LtEvent, { readonly e: "soak" }>).flatcar) : e !== undefined && isTrain(e) ? (flatcarOf(e) ?? 0) : 0;
+  const n = isHit(e) ? ((soak as Soak | undefined)?.flatcar ?? 0) : e !== undefined && isTrain(e) ? (flatcarOf(e) ?? 0) : 0;
   return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}`, who, n, ...(held ? { ms: DRIVES_MS } : {}) };
 }
 
@@ -498,8 +498,41 @@ const fells = (e: LtEvent, who: FigureId, parent: Block<LtEvent> | undefined): b
 /** A hit's number where it lands, and how hard. */
 const landed = (g: Hit, felled = false): Beat => {
   const through = g.amount - g.absorbed;
-  return { beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null, ...(through > 0 ? weightOf(through, felled) : {}) };
+  return { beat: "hit", who: whoOf(g.target), amount: through > 0 ? through : g.amount, blocked: g.amount > 0 && through <= 0, by: null, ...(through > 0 ? { ...weightOf(through, felled), ...(g.absorbed > 0 ? { held: g.absorbed } : {}) } : {}) };
 };
+
+type Soak = Extract<LtEvent, { readonly e: "soak" }>;
+type Through = Extract<LtEvent, { readonly e: "through" }>;
+/**
+ * What goes on past her Block of the same blow, to a carriage or to Daisy, told with Block's part in one cue.
+ * Regression (filmed, 2026-12-24): her plates broke 200 ms before the dog that broke them had jumped.
+ */
+function goesPast(e: LtEvent, parent: Block<LtEvent> | undefined): Soak | Through | null {
+  if (!isHit(e) || e.target.unit !== "player" || (e.taken ?? 0) === 0 || e.absorbed === 0) return null;
+  const next = beside(e, parent).after.find((x) => x.e !== "block");
+  return next?.e === "soak" || next?.e === "through" ? next : null;
+}
+/** Whether `e` has been told with Block's part of its blow. */
+const toldWith = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => {
+  const hit = beside(e, parent).before.find((x) => x.e !== "block");
+  return hit !== undefined && goesPast(hit, parent) === e;
+};
+
+/**
+ * A foe's hit on a carriage: its number lands on the carriage, held to be read, then on Daisy with what is left. The
+ * carriage it destroys is torn off by it, and its card goes.
+ */
+function soakBeats(e: Soak, parent: Block<LtEvent> | undefined, at: At): readonly Beat[] {
+  const next = beside(e, parent).after.find((x) => x.e !== "cardMoved");
+  const gone = next !== undefined && isTrain(next) ? next : undefined;
+  const card = gone?.about?.card as number | undefined;
+  // A blow the carriages take whole ends with one of them.
+  const aboard = comesAboard(e, parent, at);
+  const taken = gone !== undefined && (gone.ev === "loose" || gone.ev === "saved") && flatcarOf(gone) === e.flatcar && card !== undefined;
+  return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
+}
+/** What is left of a hit for Daisy, `held` of it by her Block just before. */
+const throughBeats = (e: Through, parent: Block<LtEvent> | undefined, at: At, held = 0): readonly Beat[] => [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, parent)), ...(held > 0 ? { held } : {}) }, ...comesAboard(e, parent, at)];
 
 /**
  * A hit of the train on a foe: the blow it is part of lands whole with its first (a hit on every foe is one blow, and was
@@ -844,19 +877,10 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
       return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
-    // A foe's hit on a carriage: its number lands on the carriage, held to be read, then on Daisy with what is left.
-    // The carriage it destroys is torn off by it, and its card goes.
-    case "soak": {
-      const next = beside(e, within.at(-1)).after.find((x) => x.e !== "cardMoved");
-      const gone = next !== undefined && isTrain(next) ? next : undefined;
-      const card = gone?.about?.card as number | undefined;
-      // A blow the carriages take whole ends with one of them.
-      const aboard = comesAboard(e, within.at(-1), at);
-      const taken = gone !== undefined && (gone.ev === "loose" || gone.ev === "saved") && flatcarOf(gone) === e.flatcar && card !== undefined;
-      return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
-    }
+    case "soak":
+      return toldWith(e, within.at(-1)) ? [] : soakBeats(e, within.at(-1), at);
     case "through":
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, within.at(-1))) }, ...comesAboard(e, within.at(-1), at)];
+      return toldWith(e, within.at(-1)) ? [] : throughBeats(e, within.at(-1), at);
     case "leaves":
       return leavesBeats(at);
     // They have stood there since the fight began.
@@ -870,10 +894,14 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at), at) : g.by === ASH ? ashBeats(g, within, at) : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).
-      // Where a carriage takes a share, this is Block's part alone, spent first; the rest is told after it (`soak`, `through`).
+      // Where a carriage takes a share, this is Block's part, spent first, and what the blow goes on to with it (`goesPast`).
       // A carriage's burning up shows its hits itself, on every foe at once.
       if (inBurnUp(e, within.at(-1))) return [];
-      if ((g.taken ?? 0) > 0) return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, { beat: "hold", ms: 200 }] : [];
+      if ((g.taken ?? 0) > 0) {
+        const past = goesPast(e, within.at(-1));
+        if (past?.e === "through") return throughBeats(past, within.at(-1), at, g.absorbed);
+        return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, ...(past === null ? [] : soakBeats(past, within.at(-1), at))] : [];
+      }
       return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g, fells(g, FIG.hero, within.at(-1))), ...comesAboard(e, within.at(-1), at)];
     }
     case "block":

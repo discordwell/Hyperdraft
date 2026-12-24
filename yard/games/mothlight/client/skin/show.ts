@@ -8,6 +8,8 @@ import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
+import { seenAt } from "./eye.ts";
+import type { Does } from "./light.ts";
 import { burnOf, givenAt, lingers, reachOf } from "./light.ts";
 import type { Frame, Glow, Render, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
@@ -132,6 +134,9 @@ function actor(art: string, edge: THREE.IUniform<number>) {
   return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, lifted: foe?.lifted ?? (() => 0), wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
+type Point = { readonly x: number; readonly y: number };
+/** The marks of a place (places.ts) as they are seen. */
+export type MarksSeen = Readonly<Record<"pip" | "lamp" | "gives" | "from", Point>> & { readonly [K in "burns" | "flame"]?: Point } & { readonly takes?: Readonly<Record<string, Point>> };
 export type Show = ReturnType<typeof makeShow>;
 /** How long one frame goes on asking what is compiled, in ms. */
 const ASKS_MS = 6;
@@ -286,7 +291,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       renderer.setRenderTarget(null);
     }
     night.go(was);
-    ready.set(place, step === "built" || unseen.length > 0 ? "sent" : "whole");
+    const whole = step === "sent" && unseen.length === 0;
+    if (whole && place !== was) it.rests?.();
+    ready.set(place, whole ? "whole" : "sent");
   }
 
   /**
@@ -526,7 +533,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes, ...(end?.glows ?? [])];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
+      place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
     const seen = (inside ? 1 : 1 - 0.9 * l.cover) * (1 - sky.dark), above = night.skies();
@@ -586,8 +593,27 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },
+    /** Says when what was drawn last is on the page: a slow card has it there long after the next frame. */
+    seen(tell: () => void) {
+      const end = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const look = () => {
+        if (end !== null && !gl.isContextLost() && gl.getSyncParameter(end, gl.SYNC_STATUS) !== gl.SIGNALED) { requestAnimationFrame(look); return; }
+        gl.deleteSync(end);
+        requestAnimationFrame(tell);
+      };
+      requestAnimationFrame(look);
+    },
     /** Whether a place asked for (`prepare`) is ready to be gone to. */
     there: (place: Place) => ready.get(place) === "whole",
+    /** Where Pip is in a place of a page's own, on the glass; and where what an answer does goes to and comes from. */
+    seat: (place: Place, half: number, does: Does) => night.build(place).hosts!.seat(half, does),
+    marks: (): MarksSeen | null => {
+      const place = night.place(), it = place === null ? null : night.build(place), all = it?.hosts?.marks?.(), eye = it?.eye?.({ time: 0, half });
+      if (all === undefined || eye === undefined) return null;
+      const on = (at: THREE.Vector3) => { const { x, y } = seenAt(eye, at); return { x, y }; };
+      return { pip: on(all.pip), lamp: on(all.lamp), gives: on(all.gives), from: on(all.from), ...(all.burns === undefined ? {} : { burns: on(all.burns) }), ...(all.flame === undefined ? {} : { flame: on(all.flame) }), ...(all.takes === undefined ? {} : { takes: Object.fromEntries(Object.entries(all.takes).map(([id, p]) => [id, on(p)])) }) };
+    },
     /** Whether something of a card is still going out of the sky. */
     fading: () => fading,
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */

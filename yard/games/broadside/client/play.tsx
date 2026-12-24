@@ -11,6 +11,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Run } from "../play/run/road.mjs";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
 import { savedRun } from "./saved.ts";
@@ -68,6 +69,7 @@ export function Game(props: ViewProps<Shape>) {
 
   useEffect(() => {
     if (!front) {
+      setVisit((n) => Math.max(1, n)); // opened by its address on one boss there was no title before it
       // The press is answered first: the name and the buttons go. What the page does then takes longer than a picture.
       let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => pageNow()?.goesOn?.())));
       return () => (cancelAnimationFrame(goes), clearTimeout(goes));
@@ -95,13 +97,16 @@ export function Game(props: ViewProps<Shape>) {
         now();
         return back;
       },
-      again: () => void store.send({ kind: "newRun", difficulty: now().hard, variant: null, again: true }),
+      // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
+      again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
       menu: () => void store.send({ kind: "drawer", open: MENU }),
+      wiki: () => openWiki(),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
       tuned: () => tunedOf(store.getSnapshot().shell.settings),
       saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
+      trial: () => store.getSnapshot().shell.mode === "fixture",
       stands: () => setStands(true),
     };
     let gone = false;

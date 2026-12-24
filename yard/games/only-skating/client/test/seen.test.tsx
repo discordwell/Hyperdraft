@@ -349,10 +349,10 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never;
-    expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
-    expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
-    expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = null as never;
+    expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
+    expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
+    expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
   });
 
   // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and

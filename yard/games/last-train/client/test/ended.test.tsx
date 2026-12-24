@@ -75,7 +75,7 @@ describe("a run's last page", () => {
             for (let stop = 1; stop <= STOPS; stop++) {
               const l = lostLayout(box, form, rail, act, stop);
               const where = `${form} ${box.w}x${box.h}, rail ${rail}, act ${act} stop ${stop}`;
-              const presses = { choose: l.choose, back: l.back, fresh: l.fresh };
+              const presses = { choose: l.choose, back: l.back, why: l.why, fresh: l.fresh };
               const D: Rect = { x: l.devil.x - l.devil.h * 0.17, y: l.devil.feet - l.devil.h, w: l.devil.h * 0.34, h: l.devil.h };
               const foe: Rect = { x: l.beat.x, y: l.beat.y, w: l.beat.foe, h: l.beat.foe };
               const says: Rect = { x: l.says.x, y: l.says.y, w: l.says.w, h: l.says.h };
@@ -98,7 +98,9 @@ describe("a run's last page", () => {
               expect(l.beat.y + l.beat.foe, where).toBeLessThanOrEqual(l.ticket.y + l.painted);
               expect(l.beat.y + (l.beat.on ? (l.beat.foe - l.beat.px) / 2 : 0) + l.beat.px, `its name over the ticket at ${where}`).toBeLessThanOrEqual(l.ticket.y + 3);
               for (const name of NAMES) expect(textW(name.length, l.beat.px, "display") * 0.86, `${name} at ${where}`).toBeLessThanOrEqual(l.beat.w - l.beat.foe * 1.6);
-              expect(l.ran.w, `room for what it did to his row at ${where}`).toBeGreaterThanOrEqual(textW(34, l.ran.px));
+              expect(l.ran.w * (form === "phone" ? 2 : 1), `room for what it did to his row at ${where}`).toBeGreaterThanOrEqual(textW(34, l.ran.px));
+              for (const word of form === "phone" ? ["WHY DID", "I LOSE?"] : ["WHY DID I LOSE?"]) expect(textW(word.length, l.px.why, "display") + 6, `${word} at ${where}`).toBeLessThanOrEqual(l.why.w);
+              expect(l.told.w, `what the game says to it at ${where}`).toBeLessThanOrEqual(l.why.x + l.why.w);
               expect(l.ticket.y, where).toBeGreaterThan(rail);
               if (form === "phone") for (const r of Object.values(presses)) expect(least(r), where).toBeGreaterThanOrEqual(TAP);
               expect(Math.min(l.says.px, l.ran.px, l.rest.px, l.px.act, l.px.on), where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 16);

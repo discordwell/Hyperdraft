@@ -1,10 +1,10 @@
-# Only Skating: the live build (6cd421eaa, played as 28e2706995, which has the same rules), read by 02:55 UTC on 24 December 2026
+# Only Skating: two bosses in Acts 1 and 2 and three ways of Lord Alabaster (the live build 52ca7842d, played as c4d765c199, which has the same rules), read by 04:50 UTC on 24 December 2026
 
-- **A strong human should win a bit more than half the runs on Hard.** Our strongest test player won 11 of 19. That a card done again now gives less each time has not made the game harder: on the starts played on both builds it wins as often as before.
-- **The skates and the first ten cards carry a run far.** The same player wins 6 of 19 with the starting deck alone, 10 of 20 with cards taken by chance and 11 of 19 when it chooses. Choosing well buys shorter fights in Act 2, and hardly more runs.
-- **The Last Park is the dearest fight.** It takes 29 health and ended 3 of 14 meetings. Lord Alabaster takes 17 and ended 3 of 17. Suet the Cook takes 22, The Huntsman 14, and each ended one run.
-- **The hard rooms of Act 3 ask something now.** Private View takes 22 health where it took 5. It is all paid in the room's own price and none of it in blows, so the order in which her tricks land decides what it costs. The Oathless takes 20.
-- **Act 1 is safe:** 113 fights, none lost. Only Old No takes much there, 24 health in four meetings.
-- **No fight drags on.** The longest took 15 turns, once, in The Bailiffs; a boss takes 3 to 7.
-- **What to change first:** what a chosen card is worth beside one taken by chance. Somebody who picks well should win clearly more than somebody who picks blindly.
-- How: whole runs on Hard from the same twenty starts with each of the three decks, by our strongest test player, which sees only what a player sees. Two long starts were left out. Somebody who plays by habit was not counted on this build.
+- **A strong human should win about three runs in four on Hard.** Our strongest test player won 15 of 20, and on the starts it had played before 14 of 19 where it was 11. The new bosses are the lighter ones for its decks.
+- **The Prizefighter is too easy for a grown deck.** Before the same ten decks he takes 3 health in 3 turns, Suet the Cook 13 in 6.
+- **The Town Clock is a good boss for Act 1:** 12 health from eleven decks, where The Pay Wagon takes 3.
+- **Lord Alabaster's three ways ask different things, but two are over too soon.** The Clean Floor takes 17 health, The Collection 11 in under three turns, The Deep Pool 4 in two.
+- **The Last Park is still the dearest fight.** It takes 28 health and ended 2 of 17 runs.
+- **The deck counts for little beside the skates and what is bolted to them.** On the build before, the starting deck alone won 6 of 19 and cards taken by chance 10 of 20.
+- **What to change first:** one more turn for The Deep Pool, and more health for the Prizefighter.
+- How: twenty whole runs on Hard by our strongest test player, then all seven bosses before the same 9 to 11 decks of those runs. It sees only what a player sees. Somebody who plays by habit was not counted.

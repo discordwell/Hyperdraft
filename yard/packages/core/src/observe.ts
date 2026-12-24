@@ -46,7 +46,8 @@ export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
 import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
-import { baseSymbols, struckSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
+import { hasStatic } from "./engine/in-force.ts";
+import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
@@ -1254,7 +1255,7 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
   // A room somebody stands in who is not yours to hit is never cleared.
   if (touchable(es).length < enc.enemies.length) return null;
-  const state = cloneState(es.state);
+  const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   const events: GameEvent[] = [];
   const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
@@ -1766,7 +1767,7 @@ function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): 
   if (def.target.kind !== "case" || game.rules.mechanics.defining.endTurn === undefined) return {};
   const kase = caseDef(game.content, def.target.case);
   if (kase.tier !== "elite") return {};
-  const copy = cloneState(state);
+  const copy = cloneState(state, game);
   startEncounter({ game, state: copy, log: quietLog }, { caseId: kase.id, soured: open.soured, street: null, job: open.job });
   const es = encSim({ game, state: copy, log: quietLog });
   const blow = () => encounterView(es, []).incoming.total;
