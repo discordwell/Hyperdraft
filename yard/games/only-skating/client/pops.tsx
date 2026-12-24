@@ -124,15 +124,15 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** With a foe's signs, what it owes her in the Hit List: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
-export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: true; /** What his debt asks is drawn there first (asks.tsx): it hangs under that, at its far end, as a crowd's next foe has his signs on that row. */ readonly under?: boolean }) {
-  const phone = props.phone === true;
+/** With a foe's signs, what it owes her in the Hit List: left of the row it is drawn in, on a phone on top of it, so far up as what stands there already is high (`over`), where the next foe's row leaves no room beside; and hung under it (null) where there is none over it either. */
+export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: { readonly over: number | null } }) {
+  const { phone } = props;
   const n = props.line.owes.find((x) => x.foe === props.foe)?.n ?? 0;
   const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
   if (n === 0 || held === undefined) return null;
   return (
-    <span data-owes={n} style={{ position: "absolute", ...(phone ? { ...(props.under === true ? { right: 0 } : { left: 0 }), top: "100%", marginTop: props.under === true ? 22 : 2 } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
-      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone ? 24 : 34} />
+    <span data-owes={n} style={{ position: "absolute", ...(phone !== undefined ? { left: 0, ...(phone.over === null ? { top: "100%", marginTop: 2 } : { bottom: "100%", marginBottom: phone.over + 2 }) } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone !== undefined ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone !== undefined ? 24 : 34} />
       <span className="display">{n}</span>
     </span>
   );

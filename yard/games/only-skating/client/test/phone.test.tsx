@@ -31,7 +31,8 @@ import { edit } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
-import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
+import { PhoneFight, phoneLayoutFor } from "../phone/fight.tsx";
+import { signsStand } from "../phone/signs.ts";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
 import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, landTop, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
@@ -129,16 +130,12 @@ describe("the fight's layout on a phone", () => {
     });
 
   for (const [w, h] of SIZES)
-    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+    it(`keeps seven foes' plates even and apart at ${w}x${h} (the Last Park with four debts owed)`, () => {
       const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
-      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const foes = [...l.foes].sort((a, b) => a.feet.x - b.feet.x);
       const widths = foes.map((f) => f.plate.w);
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
-      for (let i = 1; i < foes.length; i++) {
-        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
-        // A joined row is drawn 21 high.
-        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
-      }
+      for (let i = 1; i < foes.length; i++) expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
     });
 
   // Regression (2026-12-23): two of the Pay Wagon's men stood behind it on a phone, and she lands only on those before it.
@@ -431,14 +428,10 @@ describe("every page of a run on a phone", () => {
 // Regression (2026-12-24): Velvet at 1 health has three signs, beginning beside her face, and the last ran past the page's right edge.
 describe("what stands over a head on a phone", () => {
   it("ends inside the page however much of it there is, where it begins beside a face", () => {
-    for (const [w, h] of [[750, 340], [844, 390], [932, 430]] as const) {
-      const box = phoneBox(w, h), l = phoneLayoutOf(box, ["velvet", String(FOES.rails_bailiff), String(FOES.rails_bailiff)].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park"), her = l.foes[0]!;
-      expect(her.intent.starts, `${w}x${h}`).toBe(true);
-      const to = box.size.w - PHONE.gap;
-      for (const wide of [60, 120, 180, 220]) {
-        const at = overAt(her, (of) => wide * of, l.u, to);
-        expect(at.x + at.wide / 2, `${wide} at ${w}x${h}`).toBeLessThanOrEqual(to + 0.01);
-      }
+    const to = 750 - PHONE.gap, head = { x: 600, y: 40, w: 40, h: 40 };
+    for (const wide of [60, 120, 180, 220]) {
+      const s = signsStand([{ uid: 1, x: 645, left: 200, right: 2 * (to - 620), foot: 60, side: 1, wide: (of) => wide * of, high: (of) => 43 * of }], [head], [], { from: 340, to }).get(1)!;
+      expect(s.x + s.wide / 2, `${wide}`).toBeLessThanOrEqual(to + 0.01);
     }
   });
 });
@@ -579,10 +572,14 @@ describe("the act's page on a phone", () => {
 describe("what a debt asks on a phone", () => {
   // Regression (seen, 2026-12-24): four foes with the Bailiff at the end, under the signs of the page's corner. What pays him
   // stood under those signs, and then on what the next foe will do.
-  it.each([[844, 390], [712, 300]] as const)("is by the counter, and not over the Bailiff, where the page's corner leaves no room over him: %i by %i", (w, h) => {
-    const { html } = phoneMarkup(frames.find((x) => x.id === "boss-bailiff")!.save as GameState, [w, h], null);
+  it.each([[844, 390], [712, 300]] as const)("is over the Bailiff's sign or by the counter, and once, where the page's corner leaves him little room: %i by %i", (w, h) => {
+    const save = frames.find((x) => x.id === "boss-bailiff")!.save as GameState, { html, store } = phoneMarkup(save, [w, h], null);
     expect(html.match(/data-asks=""/g)).toHaveLength(1);
-    expect(html).toMatch(/data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/);
+    const l = phoneLayoutFor(store.getSnapshot().model as never, phoneBox(w, h))!, his = l.foes.at(-1)!, byCounter = /data-debt-asks="[^"]*"(?:(?!data-debt-asks).)*data-asks=""/.test(html);
+    // A splash and what is over it, under the corner's 40.
+    if (his.intent.y < 40 + 2 * 21) expect(byCounter).toBe(true);
+    // Never on his head.
+    expect(html).not.toMatch(/data-asks=""[^>]*top:100%/);
   });
 });
 
