@@ -50,3 +50,12 @@ test('with no small ship left he still turns on her what he has, also when he is
   }
   assert.ok(turns > 6, `lost in ${turns} of 12`)
 })
+
+test('a small ship on the far side of his own hull comes round it to her', () => { // the only place he thought of was the one nearest to her, and that is right where it lay, against his own side: his Corvettes and Pushers stayed there turn after turn (counted 2026-12-24)
+  for (const seed of [1, 2, 3, 4]) {
+    let s = rules.start(seed, 'match.fullside'); const h = s.him, [, hers] = M.rel(h, s.x, s.y), o = hers < 0 ? 2 : -2, [x, y] = M.cell(h, 0, o), lies = () => M.rel(s.him, s.him.ships[0].x, s.him.ships[0].y), turn = () => { s = rules.step(rules.step(s, 'his').state, 'end').state }
+    s.rubble = []; Object.assign(h, { hand: [], deck: [], pile: [], bays: Array(6).fill(0).map(() => ({ card: 'gun', what: 'gun', hull: 1 })), ships: [{ ...h.ships[0], kind: 'corvette', card: 'corvette', x, y, hull: 2, of: 2, go: 3, keep: [0, o] }] }) // no bay is free, or he takes it aboard and lays it on the other side
+    turn(); assert.ok(Math.abs(lies()[0]) >= 3, `seed ${seed}: it does not go to an end of him`)
+    turn(); assert.ok(Math.abs(lies()[0]) > 3 || lies()[1] * M.rel(s.him, s.x, s.y)[1] > 0, `seed ${seed}: it still lies behind him`)
+  }
+})

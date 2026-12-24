@@ -44,6 +44,10 @@ function arriving(M, s, torps, b) {
 const mined = (M, s, b, mine) => { const lie = s.torps.filter((q) => q.kind === 'mine' && !!q.mine === mine); if (!lie.length) return 0; const then = M.next(b, s), after = M.next(then, s); return lie.reduce((n, q) => n + q.n * (M.on(then, q.x, q.y) ? 0.8 : M.on(after, q.x, q.y) ? 0.3 : 0), 0) }
 /** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
 const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (k && (p.fuel === null || p.fuel > 1) && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) <= K.go + 4) n += k } return Math.max(0, n - 2) }
+/** So many spaces more to b for whoever lies on the other side of its own great ship a and has to go round it: no flight. */
+const round = (M, a, p, b) => { if (M.shipOf(p.card).fly) return 0; const [t, o] = M.rel(a, p.x, p.y), [, q] = M.rel(a, b.x, b.y); return Math.abs(t) <= 3 && o * q < 0 && Math.abs(q) > 1 ? 2 * (4 - Math.abs(t)) : 0 }
+/** What the small ships of a are to b, each by itself: all it hits for when it is beside b, or can go behind it next turn, where no armor is; half of that when it can go to a side or to the bow; and less and less the more turns it is away. One alone does little at a side, and still it has to be answered. */
+const threat = (M, l, a, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (!k || (p.fuel !== null && p.fuel <= 1)) continue; const [t, o] = M.rel(b, p.x, p.y), x = Math.abs(t), y = Math.abs(o), more = round(M, a, p, b), end = Math.abs(x - 4) + Math.max(0, y - 1) + more, d = Math.min(end, Math.max(0, x - 3) + Math.abs(y - 2) + more); n += !d || (t < 0 && end <= K.go) ? k : (k / 2) * Math.min(1, K.go / d) } return n }
 /** How far those that can hit are from where they could: a ship that is on its way is worth more than one that waits beside its own. */
 const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
 function posture(M, a, b, T) {
@@ -62,6 +66,7 @@ export function worth(M, s, T) {
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
+  if (T.press) v += T.press * threat(M, mine, s, h)
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
   let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
@@ -117,7 +122,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...M.twices(p.mid), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }
