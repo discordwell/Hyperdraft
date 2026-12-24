@@ -98,7 +98,7 @@ const NAMED: readonly Named[] = [
 
 /**
  * The wiki page of a thing on the game's screens by its tooltip's title: what `TITLED` says of it, else the first card,
- * relic, foe or term the title names ("Fight: Bottlecap" is Bottlecap's, "Take Limpet" is Limpet's). Null for one that names none.
+ * relic, foe or term the title names ("Fight: Bottlecap" is Bottlecap's, "Take Hard Shell" is Hard Shell's). Null for one that names none.
  */
 export function thingPage(title: string): string | null {
   const named = findHits(NAMED, title);
