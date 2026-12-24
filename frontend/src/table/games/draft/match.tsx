@@ -1,7 +1,7 @@
 /** A match in the dining car: a land is a pane, a spent one has its blind down, and what is still open lights that side's cloth. */
 import { useEffect, useRef, useState } from 'react';
 import { COLOURS, type Dress } from '../../magic';
-import { introSeen, markIntro } from '../../memory';
+import { introSeen, lessonAt, markIntro } from '../../memory';
 import { usePlay } from '../../kit';
 import type { MagicBoard } from '../../magic';
 import { Cloth, Die, Lamp, Pane, PeopleDefs, Person, isPerson } from './car';
@@ -20,14 +20,14 @@ function Ground() {
   return <><PeopleDefs /><Cloth runner at={`${at}${board.combat?.stage ?? ''}${board.combat?.lanes.length ?? 0}`} /><div className="dc-wall" /></>;
 }
 
-/** The first time, how it is played and what is won stand across from the first hand. */
+/** The first time, how it is played and what is won stand across from the first hand. The tutorial has said what is won, over the deck. */
 function Tells({ asked }: { asked: boolean }) {
   const { table } = usePlay(), [isNew] = useState(() => !introSeen('draft')), read = useRef(false);
   useEffect(() => {
     if (asked) read.current = true;
     else if (isNew && read.current) markIntro('draft');
   }, [asked, isNew]);
-  return isNew && asked ? <p className="mx-opens dc-tells"><span>{FIGHTS}</span>{table.page?.run && <span>{EIGHTH}</span>}</p> : null;
+  return isNew && asked ? <p className="mx-opens dc-tells"><span>{FIGHTS}</span>{table.page?.run && lessonAt('draft') !== table.page.run && <span>{EIGHTH}</span>}</p> : null;
 }
 
 export const diningCar: Dress = {

@@ -22,7 +22,7 @@ from src.table.sides import across
 UNSAID = frozenset({
     "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
-    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
+    "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
@@ -143,8 +143,11 @@ class Clankers(TableGame):
             cards[core] = {"name": x.core.name, "kind": C.CORE, **worded(x.core.text, i), "art": picture(x.core.name)}
             for m in x.machines:
                 cards[m.id] = printed(m.card, i) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
+            again = next((a for c, *_ in C.sources(s, i) for a in c.acts if a.price), None) if i == s.active else None
             for p in x.spent:
-                cards[p] = printed(s.names[p], i)
+                cards[p] = printed(c := s.names[p], i)
+                if again:  # somebody can run it once more: what that costs, and how large what it does is by now
+                    cards[p] |= {"cost_again": again.price(s, i, p)} | ({"number_now": c.on["number"](x.programs + 1)} if "number" in c.on else {})
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {
@@ -164,6 +167,23 @@ class Clankers(TableGame):
         if s.paid and s.paid[0] in cards:
             cards[s.paid[0]]["paid"] = s.paid[1]
         q = s.asks[0] if s.asks and s.phase != "over" else None
+
+        def did_most() -> Optional[dict[str, Any]]:
+            """Who took most off the workshop that came down, the card that is shown for it, and how much. Of two alike it is not said
+            which: "Subroutine Core 1 did 38"."""
+            did = C.did_most(s)
+            if did is None or did[0] == "overtime":
+                return did and {"name": "Overtime", "shown": None, "amount": did[2]}
+            (name, by, n), i = did, s.winner
+            wearer = next((r for r in s.seats[i].floor if by in (r.id, *(p.id for p in r.parts)) or not by and name in [r.card.name, *(p.card.name for p in r.parts)]), None)
+            shown = wearer.id if wearer else f"core_{SEATS[i]}" if name == s.seats[i].core.name else f"did_{by}"
+            if shown not in cards:  # it broke on the way
+                if by:
+                    robot(C.Robot(shown, C.card(name)), i, C.card(name).power)
+                else:
+                    cards[shown] = printed(C.card(name), i)
+            return {"name": name, "shown": shown, "amount": n}
+
         return {
             "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],
             "phase": "over" if who is None else "question" if who[1] == "choice" else "blocks" if who[1] == "block" else
@@ -171,7 +191,7 @@ class Clankers(TableGame):
                      "attacking" if s.sent else "attacked" if s.fought else "building",
             "overtime": {"from_turn": C.OVERTIME, "turns_until": max(0, C.OVERTIME - s.turn),
                          "next_loss": C.overtime(s.turn + 1)},
-            "you": you, "foe": foe, "yard": [p.id for p in s.yard], "yard_price": C.YARD_PRICE,
+            "you": you, "foe": foe, "did_most": did_most() if s.phase == "over" else None, "yard": [p.id for p in s.yard], "yard_price": C.YARD_PRICE,
             "attack": _lanes(s, side_of) if s.sent and who is not None else None,
             "question": {"side": side_of[q.seat], "by": q.by, "words": C.ASKS[q.key].words} if q else None,
             "cards": cards}

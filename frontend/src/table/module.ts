@@ -4,6 +4,7 @@ import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
 import type { Lesson } from './lesson-steps';
+import type { Dealt } from './opening';
 import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
@@ -15,7 +16,9 @@ export interface DoorTopProps {
   onLevel: (level: Level) => void;
   isNew: boolean;
   /** Its button stands with the strengths up there (Ways.tsx). */
-  onLearn: () => void;
+  onLearn?: () => void;
+  /** The tutorial is being dealt. */
+  busy: boolean;
 }
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -127,9 +130,10 @@ export interface GameModule<B extends Board = Board> {
   intro: readonly [Screen, Screen];
   /** The game's own hand for them, over the table; `onClose` when they are read. Default: a sheet, a page at a time (Intro.tsx). */
   Intro?: ComponentType<{ onClose: () => void }>;
-  /** The first steps on the table itself, for a game that stands on a rule nobody knows from elsewhere. Somebody new is dealt it in place
-   * of the pages of `intro`. */
+  /** The tutorial behind the button on its door: the first steps of a real match, on the table itself. */
   lesson?: Lesson;
+  /** Begins the tutorial of a game where that is no `lesson` in a match (the draft: its first pack). */
+  learn?: () => Promise<Dealt>;
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;

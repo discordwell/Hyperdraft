@@ -8,7 +8,7 @@ import { drone, thud as weight } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
 import type { Beat, Step } from '../../types';
-import { COMING_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
+import { COMING_MS, LAST_MS, MOBS, TOSS_MS, blasts, comingOf, known, type Coming, type McBoard, type McCard } from './board';
 import { OPENS, ROARS, STANDS } from './scene/giants';
 
 const voice = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });
@@ -76,6 +76,9 @@ const more = (n: number) => Math.min(5, Math.max(-3, (n - 3) * 1.2));
 /** Somebody blows itself up: the ground, and the fire after it. */
 const BLAST: Cue[] = [{ voice: 'slam', gain: 2 }, { voice: 'burn', gain: 3 }];
 
+/** Whoever falls for good goes over when the world has stood still, and is heard to come down. */
+const lies = (): Cue[] => [{ voice: 'last', after: still() ? 0 : (LAST_MS.flies + LAST_MS.still) / 1000 }];
+
 /** The largest of all come in a way of their own (`scene/giants.ts`): the ground breaks open, or wings come down, or a weight does. */
 function giantHeard(card: McCard, id: string, way: Coming, pan: number): Cue[] {
   const at = (k: number) => (k * COMING_MS[way] * (card.side === 'you' ? 0.8 : 1)) / 1000;
@@ -107,9 +110,9 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'hurt': { // the board says it in the picture of the contact
       if (typeof beat.back === 'number' && beat.targets![1] === before.you.id) return [{ voice: 'hurt', gain: more(beat.back), pan: 0 }, { voice: 'graze', gain: -3, pan }]; // you struck, and are struck back
       const falls = beat.falls ? [{ voice: 'fall', after: 0.4, pan }] : [];
-      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
-      if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? [{ voice: 'last' }] : [])];
-      if (beat.last) return [{ voice: 'slam', pan }, { voice: 'last' }];
+      if (blast.length) return [...blast, ...(id === before.you.id ? [{ voice: 'hurt', gain: -3, pan }] : []), ...falls, ...(beat.last ? lies() : [])];
+      if (id === before.you.id) return [{ voice: 'hurt', gain: more(n), pan }, ...falls, ...(beat.last ? lies() : [])];
+      if (beat.last) return [{ voice: 'slam', gain: 1, pan }, ...lies()];
       if (isStone(card)) return [{ voice: 'chip', gain: more(n), pan }];
       if (isBuilt(card)) return [{ voice: 'knock', gain: more(n), pan }];
       return [...falls, { voice: n >= 5 ? 'slam' : n >= 2 ? 'hit' : 'graze', gain: n >= 5 ? 0 : more(n) / 2, pan }];
@@ -123,7 +126,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
     case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
-    case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? [{ voice: 'last' }] : [])];
+    case 'oil': return [{ voice: 'drip', pan }, ...(beat.last ? lies() : [])];
     case 'heal': return [{ voice: 'heal', pan }];
     case 'wake': return [{ voice: 'wake', pan }];
     case 'sky': return [{ voice: after.clock.fog && !before.clock.fog ? 'mist' : after.clock.now === 'night' ? 'dusk' : 'dawn' }];
