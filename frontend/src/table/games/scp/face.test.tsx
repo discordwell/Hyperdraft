@@ -22,3 +22,9 @@ it('turns over a back of whoever holds the card up, and deals you your own', () 
   expect([back('guards', 'large'), back('guards', 'hand')]).toEqual(['thieves', 'guards']);
   expect([back('thieves', 'large'), back('thieves', 'hand')]).toEqual(['guards', 'thieves']);
 });
+
+/** critic-14a, 2026-12-24: a card came up out of the hand as an empty sheet, until the large painting had been fetched. */
+it('has the painting of the hand under the large one, which may take a while to come', () => {
+  const widths = (size: 'hand' | 'large') => [...render(<Face id="k1" card={{ name: 'It', art: 'scp/core/it.png', text: '', kind: 'crew', cost: 2 } as Card} size={size} />).container.querySelectorAll('.scp-card-art > img')].map((img) => /w=(\d+)/.exec(img.getAttribute('src')!)![1]);
+  expect([widths('hand'), widths('large')]).toEqual([['160'], ['160', '320']]);
+});
