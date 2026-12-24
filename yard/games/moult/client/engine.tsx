@@ -268,6 +268,7 @@ function triesOf(state: GameState, before: Observation): Required<Pick<Tried, "t
         heeds[l.key as string] = next?.part === "mech" ? { foe, says: `It comes out, and hits for ${next.n} next turn`, sign: "winds", n: next.n } : { foe, says: "It comes out", sign: "lid" };
       }
       if (e.e === "mech" && e.ev === "ballOnIt") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `The ball goes over it: ${e.n}`, sign: "ball", n: e.n };
+      if (e.e === "mech" && e.ev === "legsOff") heeds[l.key as string] = { foe: (e.about as { readonly foe: number }).foe, says: `Pairs of legs left: ${e.n}`, sign: "pairs", n: e.n };
       if (e.e !== "mech" || HEEDS[e.ev] === undefined) return false;
       const { foe } = e.about as { readonly foe: number }, kind = (of: readonly { readonly uid: number; readonly enemy: string }[]): string | undefined => of.find((x) => x.uid === foe)?.enemy;
       // At a floor of its health the number says so itself ("no lower").

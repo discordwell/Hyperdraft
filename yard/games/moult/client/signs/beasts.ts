@@ -42,6 +42,8 @@ const MOVES: Readonly<Record<string, string>> = {
   spent: sign(both(m("slate", 44, 90, 44, 90, 18, 80, 6, 58, 7, 34, 20, 14, 44, 5, 44, 5, 44, 5)), z("ink", 8, 48, 6, 40, 20, 56, 32, 40, 46, 56, 60, 40, 74, 48, 90)),
   // One, and one behind it.
   body: sign(at(26, -2, 1, 0, egg(38, "slate")), egg(30)),
+  // One ring, and what grows on it.
+  regrows: sign(L(8, 48, 36, 36, 20, 48, 5), L(8, 48, 60, 36, 76, 48, 91), m("umber", 26, 48, 32, 32, 54, 30, 68, 48, 54, 66, 32, 64), z("green", 11, 66, 18, 90, 18), z("green", 11, 78, 6, 78, 30)),
   // The ball, and which way it goes.
   rolls: sign(o("umber", 60, 60, 31), z("ochre", 6, 46, 48, 58, 44, 70, 50), z("ochre", 6, 48, 74, 62, 78, 74, 70), L(9, 74, 14, 46, 8, 20, 26), k("ochre", 26, 6, 26, 6, 32, 34, 5, 34)),
   // Eyes on their stalks.
@@ -80,6 +82,8 @@ const RULES: Readonly<Record<string, string>> = {
   bodies: sign(...[[48, 24], [26, 68], [70, 68]].map(([x, y]) => at(x!, y!, 1, 0, m("umber", 0, -20, 16, -12, 20, 4, 12, 18, 0, 21, -12, 18, -20, 4, -16, -12) + l(0, -18, 0, 20) + l(-16, -7, 0, -10, 16, -7)))),
   // A pot on the boil.
   heats: sign(L(8, 26, 38, 20, 28, 30, 18, 24, 6), L(8, 48, 38, 42, 28, 54, 18, 48, 6), L(8, 70, 38, 64, 28, 76, 18, 70, 6), m("red", 7, 48, 7, 48, 89, 48, 89, 48, 82, 74, 62, 90, 34, 90, 14, 74)),
+  // Four rings of a long body from above, and the legs of each.
+  pairs: sign(...[17, 38, 59, 80].map((x) => L(7, x, 40, x - 7, 24, x - 1, 7) + L(7, x, 56, x - 7, 72, x - 1, 89)), ...[80, 59, 38, 17].map((x) => m("umber", x - 12, 48, x - 9, 35, x + 4, 33, x + 12, 48, x + 4, 63, x - 9, 61))),
   // A great ball with straw in it.
   ball: sign(o("umber", 48, 48, 42), z("ochre", 7, 24, 32, 40, 26, 54, 34), z("ochre", 7, 58, 58, 72, 54, 80, 44), z("ochre", 7, 26, 62, 40, 70, 56, 74)),
   // A grave.

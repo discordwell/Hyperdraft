@@ -96,3 +96,47 @@ describe("the Dor and its ball", () => {
     expect(ends(state).run.hp).toBe(was);
   });
 });
+
+describe("Forty-legs", () => {
+  const left = (state: GameState): number => seen(state).enemies[0]!.traits!.find((t) => (t.id as string) === "pairsLeft")!.n!;
+  const blow = (state: GameState) => seen(state).enemies[0]!.intent!.parts.find((p) => p.part === "hit");
+  const move = (state: GameState): string => seen(state).enemies[0]!.intent!.action as string;
+
+  it.each([["a pinch", 0], ["a great blow", 60]])("%s takes off one pair, and the card says how many are left", (_, might) => {
+    let state = strong(facing("a1_forty"), might);
+    for (let n = 14; n > 11; n--) {
+      const key = keyOf(state, "play");
+      expect(page(state).heeds![key as string]).toMatchObject({ sign: "pairs", n });
+      state = does(state, key);
+      expect(left(state)).toBe(n);
+      expect(blow(state)).toMatchObject({ hits: n });
+    }
+  });
+
+  it("it hits her once for each pair, as its sign says and End turn", () => {
+    let state = facing("a1_forty");
+    for (let n = 0; n < 6; n++) {
+      const hit = blow(state), was = state.run.hp, { least, most } = page(state).ends!(null)!;
+      if (hit?.part === "hit") expect(hit.hits).toBe(left(state));
+      state = ends(state);
+      expect(was - state.run.hp).toBe(hit?.part === "hit" ? hit.hits * hit.perHit : 0);
+      expect([least, most]).toEqual([was - state.run.hp, was - state.run.hp]);
+      state = strong(state, 0);
+      state = plays(plays(state));
+    }
+  });
+
+  it("with none left it does not attack, and sheds: as many grow back as the sign says", () => {
+    let state = facing("a1_forty");
+    for (let n = 0; n < 40 && left(state) > 0; n++) {
+      state = strong(state, 0);
+      state = enc(state).piles.hand.length === 0 ? ends(state) : plays(state);
+      enc(state).enemies[0]!.hp = 300;
+    }
+    expect(move(state)).toBe("sheds");
+    const part = seen(state).enemies[0]!.intent!.parts.find((p) => p.part === "mech"), was = state.run.hp;
+    state = ends(state);
+    expect(state.run.hp).toBe(was);
+    expect(left(state)).toBe(part!.part === "mech" ? part!.n : -1);
+  });
+});
