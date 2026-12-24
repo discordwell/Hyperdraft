@@ -320,8 +320,8 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
 - **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
   His size on the page is how much is off him.
 - **Landing never makes it worse.** A line hits her back while it lies there as much as once it has landed, so there is no
-  hiding from him by riding on, and nothing against a landing: it even stops them closing in. 100 health is 1 or 2 more in
-  his blow, less than one trick's Block.
+  hiding from him by riding on, and nothing against a landing: it even stops them closing in. Only a line that stays after it has landed
+  (Run It Back) counts again. 100 health is 1 or 2 more in his blow, less than one trick's Block.
 - **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** to be quick: every turn between
   the first big line and the one that fells him costs her that line's blow.
 - **A turn-1 kill** is a line of 3,400 on turn 1.
