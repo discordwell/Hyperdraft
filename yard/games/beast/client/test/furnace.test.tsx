@@ -23,8 +23,9 @@ import { game as pack } from "../../content/index.ts";
 import { TheFurnace } from "../furnace.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { cageOf, layoutOf } from "../table.tsx";
+import { cageOf, furnaceNow, layoutOf } from "../table.tsx";
 import { ARCH, HAND, holdsFire, throwsFire } from "../skin/fire-now.ts";
 import { makeFireThrown } from "../skin/fire-throw.ts";
 import { makeFire } from "../skin/scp_457.ts";
@@ -94,14 +95,16 @@ describe("the Doorman's furnace", () => {
   // On a phone the card stood whole in his hand after it had burned, until the next one was lit (seen on film, 2026-12-24).
   it("has the flame alone in his hand once the card has burned", () => {
     const store = storeOf(played(back, hand(back).find((c) => c.card === "beast_hello")!.uid)), { model } = store.getSnapshot(), uid = hand(back).find((c) => c.card === "beast_hello")!.uid;
-    const drawn = (exhausted: readonly number[]): string => {
+    const drawn = (exhausted: readonly number[], strikes?: string): string => {
       const now = [{ kind: "feeds", foe: 1, on: { card: uid }, n: 2 }] as unknown as Parameters<typeof TheFurnace>[0]["now"];
-      const furnace = createElement(TheFurnace, { m: { ...model, view: { ...model.view, encounter: { ...model.view!.encounter, exhausted } } } as unknown as typeof model, at: { x: 0, y: 0, w: 234, h: 300 }, cage: cageOf(model.obs!), now, then: [], played: [uid], small: () => ({ name: "Hello, Everybody!", w: 40, h: 55, drawn: createElement("i", null, "its face") }), u: 1 });
+      const furnace = createElement(TheFurnace, { m: { ...model, told: strikes === undefined ? null : { ran: [], burst: false, strikes }, view: { ...model.view, encounter: { ...model.view!.encounter, exhausted } } } as unknown as typeof model, at: { x: 0, y: 0, w: 234, h: 300 }, cage: cageOf(model.obs!), now, then: [], played: [uid], small: () => ({ name: "Hello, Everybody!", w: 40, h: 55, drawn: createElement("i", null, "its face") }), u: 1 });
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, furnace));
     };
     expect(drawn([])).toContain("its face");
     expect(lit(drawn([uid]))).toEqual([String(uid), "2", undefined]);
     expect(drawn([uid])).not.toContain("its face");
+    // Regression (filmed, 2026-12-24): as he struck, the card stood in the flame whole again for one picture.
+    expect(drawn([], thingFigure(furnaceNow(model)!.of!))).not.toContain("its face");
   });
 
   it.each(SIZES)("shuts as he is shut in, at %i by %i, and stands in no other fight of his", (...size) => {
