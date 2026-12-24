@@ -9,7 +9,7 @@ import { critic, mummer, seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
-import { blend, type Move } from './poses.ts';
+import { bent, blend, treads, type Move, type Steps } from './poses.ts';
 import { board } from './props.ts';
 import { shrine } from './shrine.ts';
 import { heap } from './teeming.ts';
@@ -75,6 +75,14 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
   }
 }
 
+// What each draws back for the blow: what is in the near hand over the shoulder or behind the hip, the other out before it.
+const drawn:Partial<Record<Person,Stance>>={
+  marshal:[[-2,74,-1.2],[2,52,.4]], provost:[[-2,72,-1.2],[2,52,.4]],
+  sister:[[-3,76,-.78],[-8,52,.3]], wright:[[-2,78,-.7],[-10,60,.4]],
+  bought:[[2,56,-1.9],[34,86,-.5]], mummer:[[0,80,-.72],[-10,54,-2.2]],
+  critic:[[2,64,1.2],[-12,62,.3]], seer:[[2,76,-.6],[-14,56,.2]],
+};
+
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought', dancer=id==='mummer',
     thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
@@ -135,8 +143,8 @@ function person(base:T.Group,id:Person,rank:number) {
   const debt=skater?changes(base,head,sides,['flip','hands']):undefined;
   if(debt) joints.push(...debt.joints);
 
-  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit')) {
-    const down=move==='defeat', k=move==='recover'?.22:a;
+  function pose(move:Move,t:number,a=+(move==='attack'),h=+(move==='hit'),_trick:unknown=null,steps:Steps|null=null) {
+    const down=move==='defeat', k=move==='recover'?.22:bent(a);
     const breath=Math.sin(t*(dancer?3.25:1.96)+fit);
     const hover=skater?Math.sin(t*2.4)*2.3:0;
     const hips=thin?57:hunter?54:skater?60:chief?53:dancer?45:49;
@@ -168,13 +176,15 @@ function person(base:T.Group,id:Person,rank:number) {
     const [near,far]:Stance=down ? [
       [-32,priest?15:12,pistol?.16:Math.PI/2],
       [hunter?-8:9,nun?30:priest?19:12,nun?0:priest?-Math.PI/2:Math.PI/2]
-    ] : stance(id,k,h,breath,fit);
+    ] : a<0 && drawn[id] ? stance(id,0,h,breath,fit).map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
       const width=thin?8:dancer?16:skater?13:11;
       const lift=skater?(down?11:18+hover+7*k+9*h+s*(4-5*k)):0;
       const ankle:Pt=[s*(width+6*k)-(skater?10*k-6*h:0),(nun?5.106:4.1)+lift,-s*3];
+      const lifts=steps && !deck ? treads(steps,s,ankle) : null;
       const knee=blend(hip,ankle,.51);
+      if(lifts) { knee[0]+=lifts[0]; knee[1]+=lifts[1]; }
       knee[0]-=(thin?1:5)+7*k+(skater?7:0);
       knee[2]+=skater?8:4;
       if(down && s>0) {knee[0]-=13; knee[1]=skater?18:7;}

@@ -369,8 +369,8 @@ describe("the Crowd's words, worth and what they grow with", () => {
       "frighten it 3 for each head in the cage",
       "frighten every loose thing of its class 5",
       "all its Fright also lands on its right, on past each that runs in",
-      "every loose thing at half its nerve or more runs in",
-      "every loose thing at ⅓ of its nerve or more runs in",
+      "every loose thing at half the Fright it breaks at or more runs in",
+      "every loose thing at ⅓ of the Fright it breaks at or more runs in",
     ]);
   });
 

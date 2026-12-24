@@ -60,7 +60,7 @@ const pagesFrom = (was: ReturnType<typeof pages>, s: GameState, key: (s: GameSta
 };
 
 it("survives a reload, and the map keeps the stop where it came off", () => {
-  const place = { place: "The Flyover", pays: [{ pays: "coin" as const, n: 30 }], parts: [], here: null, cards: 0 };
+  const place = { place: "The Flyover", pays: [{ pays: "coin" as const, n: 30 }], here: null, cards: 0 };
   const map = (at: string) => ({ screen: { view: "encounter", enemies: [] }, run: { act: 2, hp: 1, maxHp: 1, gold: 0, map: { at, next: [], stops: [] } } }) as never;
   const road = roadAfter({ key: "land", before: map("s3"), after: map("s3"), came: true }, NEW_ROAD);
   expect(road.came).toEqual(["s3"]);

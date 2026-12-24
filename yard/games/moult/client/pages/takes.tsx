@@ -102,7 +102,7 @@ function Could(props: { readonly card: Offered; readonly uid: number; readonly k
 export const TAKES_CSS = `
 .m-takes { position: absolute; display: flex; } .m-over { position: absolute; z-index: 2; }
 .m-could { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.m-could > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(28 * var(--u)); padding-bottom: calc(6 * var(--u)); box-sizing: border-box; }
+.m-could > header { flex: none; display: flex; align-items: center; justify-content: flex-start; gap: calc(44 * var(--u)); padding-bottom: calc(6 * var(--u)); box-sizing: border-box; }
 /* A rubric: what is to be done here, in red. */
 .m-page .m-rubric { font-size: calc(58 * var(--u)); color: ${INK.hornDark}; white-space: nowrap; } .m-page .m-rubric::first-letter { background: none; color: inherit; padding: 0; margin: 0; box-shadow: none; }
 .m-one { flex: none; margin-bottom: var(--apart); }

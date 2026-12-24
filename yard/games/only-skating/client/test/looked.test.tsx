@@ -49,8 +49,8 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { sumWords } from "../line.tsx";
-import { DEBT_MEANS } from "../offer.tsx";
+import { rideLines, sumWords } from "../line.tsx";
+import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -58,7 +58,9 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, ow
 import { saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
-import { lossLine, viewsOf } from "../views.tsx";
+import { viewsOf } from "../laid.tsx";
+import { PHONE_PAGES } from "../phone/pages.tsx";
+import { DESK_PAGES, lossLine } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 
 const engine = client.engine;
@@ -108,20 +110,22 @@ const frame = (id: string): GameState => script().frames.find((f) => f.id === id
 
 describe("a moment of the gods", () => {
   // Rules 1, first-timer 2: a let-off held the replay 1.4 s with the owner's line only in the screen reader's region.
-  it("starts a line said at its cue, which holds until the light moves on or the page cuts", () => {
+  it("starts a line said at its cue, which holds until the light moves on, or she acts, or the page cuts", () => {
     const mech = (ev: string): GameEvent => ({ e: "mech", by: DEBT, ev, n: 1 }) as unknown as GameEvent;
     const at = (e: GameEvent, beats: readonly { readonly beat: string }[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
     const said = saidAt(at(mech(DEBT_EV.letGo), [{ beat: "hold" }]), null);
     expect(said).toEqual({ ev: "letGo", n: 1 });
     expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
     expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
-    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
+    // The turn goes on under the line of a debt let go, and it is there to be read until she acts.
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBe(said);
     expect(saidAt(at(mech(DEBT_EV.bailiff), [{ beat: "hold" }]), null)).toEqual({ ev: "bailiff", n: 1 });
     // A Bailiff come in stays through their turn, to her own.
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
-    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said: bailiff }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBe(said);
   });
 
   it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
@@ -236,7 +240,7 @@ describe("the sticker", () => {
 
   // First-timer 1: riding hid its real price. LN502 (2026-12-19): where the screen shows an outcome first, the ride is a
   // priced choice: the sticker says the line's whole price of it, the Grip it spends and the wipe-out, before she rides.
-  it("says the ride's whole price in the line's words, and badges a wipe-out", () => {
+  it("says the ride's whole price in one number, and what it is made of under the pointer, a wipe-out with it", () => {
     const s = edit(game, lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]), (es) => {
       lineIn(game, es.state).grip = 0;
     });
@@ -244,8 +248,11 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    expect(t.tag).toContain(`data-tip-line="${ride.words}`);
-    expect(t.inner).toContain('data-glyph="wipeout"');
+    const lines = rideLines(ride, s.run.hp);
+    expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
+    for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
+    expect(t.inner).toContain(`−${ride.after!.takes}<`);
+    expect(t.inner.match(/−/g)).toHaveLength(1);
   });
 });
 
@@ -268,8 +275,8 @@ describe("a foe's intent", () => {
     }
     const loot = { ...base(), intent: { action: "x", name: "Bayonet", text: "", hesitate: false, nothing: null, parts: [hitOf(["loot"])] } } as unknown as EnemyView;
     expect(client.glyphs[intentOf(loot, { intentsHidden: false })!.chips[0]!.glyph]?.title).toBe("Hit, and takes coin");
-    expect(client.glyphs["wheel"]?.title).toBe("Seize");
-    expect(client.glyphs["bell"]?.title).not.toBe(client.glyphs["bell_hit"]?.title);
+    // The Sisters' penance is a hit for each trick, and not the bell of their belfry.
+    expect(client.glyphs["penance"]?.title).toBe("Hit for each trick");
   });
 
   // LN624, LN617: each Bailiff collects for one god, and wears that god's mark under his plate.
@@ -441,22 +448,20 @@ describe("the pages between fights", () => {
     }
   });
 
-  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PhonePages`): on a phone box each page is the phone's where
-  // phone/pages.tsx gives one, and the desk's where it gives none; on a desk box always the desk's.
-  it("draw the phone's page on a phone box where one is given, and the desk's elsewhere", () => {
-    const phonePage = () => createElement("i", { "data-page": "phone" });
-    const views = viewsOf(null, { reward: phonePage, rest: phonePage });
+  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PagesBetween`).
+  it("are the phone's on a phone box, and the desk's elsewhere", () => {
     const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
     if (!phoneBox.ok) throw new Error("no phone box");
     const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
-    expect(at(views.reward, phoneBox.box)).toBe('<i data-page="phone"></i>');
-    expect(at(views.reward, box1024)).not.toContain('data-page="phone"');
-    expect(at(views.reward, box1024)).toContain('data-region="reward"');
-    // A page phone/pages.tsx does not give is the desk's on a phone too.
-    expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
+    for (const name of ["reward", "rest"] as const) {
+      const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
+      expect(at(laid, phoneBox.box), name).toBe(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
+      expect(at(laid, box1024), name).toBe(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
+      expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
+    }
   });
 });
 

@@ -1,12 +1,14 @@
-// Draws the pictures the wiki alone shows, which the game's page never loads: each fight's place with nobody in it, from
-// its set (../spots/) as the fight has it, each foe cut out close, from his final where he has one and else from the figure
-// the stage builds, and its front page's, the story's first picture at that page's size.
+// Draws the wiki's pictures: each fight's place with nobody in it, from its set (../spots/) as the fight has it; each foe
+// cut out close, from his final where he has one and else from the figure the stage builds; and its front page's, the
+// story's first picture at that page's size. The run's map stands the foes at its stops too, with Scuff and Wheels cut out
+// the same way (../../stop-figure.tsx).
 //
-//   node games/only-skating/client/skin/render/wiki.ts <all | places | foes | front | new | key,key,...> [--draft]      from yard/
+//   node games/only-skating/client/skin/render/wiki.ts <all | places | foes | people | front | new | key,key,...> [--draft]      from yard/
 //
 // It writes art-runs/yard-only-skating/final/vigil/wiki/place.<fight>.webp, and place.<fight>.small.webp for a list, and
-// foe.<foe>.webp; and a sheet of each to look at in /tmp/wiki-pictures/. A set that is changed is drawn again by its fight's
-// key (`a1-bells`), a foe by his (`critic`). `new` is every one with no picture yet; --draft writes the sheets alone.
+// foe.<foe>.webp, person.<who>.webp; and a sheet of each to look at in /tmp/wiki-pictures/. A set that is changed is
+// drawn again by its fight's key (`a1-bells`), a foe by his (`critic`). `new` is every one with no picture yet; --draft
+// writes the sheets alone.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,12 +28,14 @@ const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") 
 
 const FIGHTS = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-"));
 const FOES = [...new Set(Object.keys(game.content.enemies).map(figureOf))];
+/** Who else stands on the run's map. */
+const PEOPLE = ["player", "mentor"];
 const draft = process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "new";
 /** The front page's picture, and the final it is taken from. */
 const FRONT = "front", FIRST_PICTURE = "panel.intro_city";
-const nameOf = (key: string): string => (key === FRONT ? key : `${FIGHTS.includes(key) ? "place" : "foe"}.${key}`);
-const every = [...FIGHTS, ...FOES, FRONT];
-const keys = asked === "all" ? every : asked === "places" ? FIGHTS : asked === "foes" ? FOES : asked === "new" ? every.filter((k) => !existsSync(join(OUT, `${nameOf(k)}.webp`))) : asked.split(",").map((k) => (every.includes(k) ? k : figureOf(k)));
+const nameOf = (key: string): string => (key === FRONT ? key : `${FIGHTS.includes(key) ? "place" : PEOPLE.includes(key) ? "person" : "foe"}.${key}`);
+const every = [...FIGHTS, ...FOES, ...PEOPLE, FRONT];
+const keys = asked === "all" ? every : asked === "places" ? FIGHTS : asked === "foes" ? FOES : asked === "people" ? PEOPLE : asked === "new" ? every.filter((k) => !existsSync(join(OUT, `${nameOf(k)}.webp`))) : asked.split(",").map((k) => (every.includes(k) ? k : figureOf(k)));
 for (const k of keys) if (!every.includes(k)) throw new Error(`no such fight or foe: ${k}`);
 
 /** A picture as a webp of at most `most` bytes, `w` on its longer side: all of it, or what of it is not clear. */
@@ -105,10 +109,10 @@ if (foes.length > 0)
     for (const foe of foes) {
       if (foe === FRONT) { keep(FRONT, await webp(cut, readFileSync(join(FINAL, `${FIRST_PICTURE}.webp`)), "webp", WHOLE, false)); continue; }
       const id = `char.${foe}.idle`, final = join(FINAL, `${id}.webp`), shot = shots.find((s) => s.id === id);
-      if (existsSync(final)) { keep(`foe.${foe}`, await webp(cut, readFileSync(final), "webp", FOE, true)); continue; }
+      if (existsSync(final)) { keep(nameOf(foe), await webp(cut, readFileSync(final), "webp", FOE, true)); continue; }
       if (shot === undefined) throw new Error(`nobody draws ${foe} (render/page.ts)`);
       await page.setViewportSize({ width: shot.width, height: shot.height });
       await page.evaluate(`window.__look.draw(${JSON.stringify(id)}, { mask: false })`);
-      keep(`foe.${foe}`, await webp(cut, await page.screenshot({ omitBackground: true, timeout: 120_000 }), "png", FOE, true));
+      keep(nameOf(foe), await webp(cut, await page.screenshot({ omitBackground: true, timeout: 120_000 }), "png", FOE, true));
     }
   });

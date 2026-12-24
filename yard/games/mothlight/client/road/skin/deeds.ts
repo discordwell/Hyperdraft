@@ -13,12 +13,17 @@ const HEART = "M20 36C8 27 2 19 2 11.500A9.300 9.300 0 0 1 20 8A9.300 9.300 0 0 
 const heart = (body: string, lit: string): string =>
   `<path d="${HEART}" fill="${body}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 36C8 27 2 19 2 11.500A9.300 9.300 0 0 1 10 2.600C6 9 10 25 20 36Z" fill="${INK}" opacity=".28"/><path d="M25 7.500Q32 4 35 10.500Q35.500 14 33 17.500Q33 10 25 7.500Z" fill="${lit}"/>`;
 
+/** A long feather in Pip's colours, its quill at 0 0. */
+export const FEATHER = `<path d="M0 0Q-60 -26 -138 6Q-80 36 0 6Z" fill="#2b8f97"/><path d="M0 2Q-60 -12 -138 6Q-80 22 0 6Z" fill="${FLAME.glow}"/><circle cx="-96" cy="4" r="9" fill="#14304a"/><circle cx="-96" cy="4" r="4" fill="${FLAME.heart}"/><path d="M4 3L-138 6" stroke="#4a2c22" stroke-width="2.500"/><path d="M-40 -13l14 12M-66 -14l16 14M-40 20l14 -14M-66 24l16 -17" stroke="#14304a" stroke-width="1.500"/>`;
+
 export const DEED = {
   heart: svg("0 0 40 38", heart("#cf4a54", "#ffc4b4")),
   /** What heals is warm all through. */
   warmth: svg("0 0 40 38", heart(FLAME.edge, FLAME.heart)),
   button: svg("0 0 30 30", `<circle cx="15" cy="16" r="13" fill="#6b4654" stroke="${INK}" stroke-width="1.600"/><circle cx="15" cy="14.600" r="12.200" fill="#efc3ae"/><path d="M4.500 11Q8 3.500 16 3.300" stroke="#fff0dd" stroke-width="2.400" fill="none" stroke-linecap="round"/><circle cx="15" cy="14.600" r="8.400" fill="none" stroke="#a06a80" stroke-width="1.600"/>${[[12, 11.600], [18, 11.600], [12, 17.600], [18, 17.600]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.900" fill="${INK}"/>`).join("")}`),
   flame: svg("-6 -11 12 12", [[1, FLAME.edge], [0.74, FLAME.glow], [0.44, FLAME.heart]].map(([k, color]) => `<path transform="scale(${k})" d="M0 0C-3.400 0-4.600-2.600-3.600-5C-3-6.500-1.200-7.200-.8-10C1.400-8.400 4.300-5.600 4-2.700C3.800-.9 2.200 0 0 0Z" fill="${color}"/>`).join("")),
+  /** The one the harbour cat has in her mouth. */
+  feather: svg("-141 -30 150 68", FEATHER),
 } as const;
 export type DeedPicture = keyof typeof DEED;
 

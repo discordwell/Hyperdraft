@@ -44,7 +44,7 @@ test('End turn says in the last turns how he would leave as this one leaves him,
 test('two orders that go together go in either order, and an order that stands there and cannot be given says why', () => { // (a player on the phone, 2026-12-23: "After Full Burn, Faster is grey, and the other way round it is allowed")
   for (const burn of ['ahead', 'ahead2']) {
   const s = step(start(3, 'match.first', 'hard'), 'his').state; Object.assign(s, { parts: ['telegraph', 'bowTugs'], helm: null, hand: [burn, 'over', 'hold', 'seal', 'gun'].map((id, i) => ({ uid: `t${i}`, id })), ships: [], torps: [] }); s.bays[1] = { what: 'gun', card: 'gun' }; s.bays[4] = null
-  const own = (q) => rules.legal(q).filter((k) => /^(wheel|tugs|ring|fire|card)/.test(k.key)).map((k) => k.key), can = (q, k) => own(q).includes(k), all = own(s); assert.ok(all.length > 10)
+  const own = (q) => rules.legal(q).filter((k) => /^(wheel|tugs|ring|fire|card)/.test(k.key)).map((k) => k.key), can = (q, k) => own(q).includes(k), all = own(s); assert.ok(all.length > 10); assert.ok(can(rules.step(s, 'card:t0:me').state, 'wheel:1'), 'a swing for the next turn beside it')
   for (const a of all) for (const b of all) if (a !== b && !(a.startsWith('card') && b.startsWith(a.slice(0, 8)))) {
     const [x, y] = [[a, b], [b, a]].map(([p, q]) => can(rules.step(s, p).state, q)); assert.equal(x, y, `${b} after ${a}: ${x}, ${a} after ${b}: ${y}`)
     if (!x && !b.startsWith('card')) assert.ok(rules.closed(rules.step(s, a).state, b), `${b} after ${a} says why`)
