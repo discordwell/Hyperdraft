@@ -346,8 +346,8 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = standingBy(p);
     if (own !== null && !standing.has(`person/${p}`)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own.file, standin: null, facing: own.facing, poseScale: 1, role: null, act: null }));
   }
-  // Two of one kind who are two people: each his own man once he has a body.
-  for (const fig of SELVES) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
+  // Two of one kind who are two people: each his own man once he has a body. One who goes by another kind's paintings has them there.
+  for (const fig of SELVES) if (standsAsHimself(fig) && !enemies.some((e) => e.id === fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   // Everybody of the new fights as his own painting shows him, whoever's body he still stands in: the wiki's page of him.
   const everybody = [...new Set([...enemies.map((e) => e.id as string), ...Object.keys(content.people), ...SELVES])];
   for (const id of everybody) {
