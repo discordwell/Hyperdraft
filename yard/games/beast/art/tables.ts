@@ -873,7 +873,8 @@ export const art: GameArt = {
     },
   },
   // Every fight's room for the 3D redo (LN204): its own room, in its act's ground (`placeOf`), a little battle-damaged.
-  places: Object.fromEntries(PIECES.map((p) => [`bg/case/${PREFIX}${p.key}`, placeOf(p)])),
+  // The front gate is one room, whichever way the Doorman fights there.
+  places: Object.fromEntries(PIECES.filter((p, i) => PIECES.findIndex((x) => x.scene === p.scene) === i).map((p) => [`bg/case/${PREFIX}${p.key}`, placeOf(p)])),
   drawn: {
     place: "every ground is drawn in code as flat gloss colour and tile (the packet, 'Drawn in code'): a painted place came back busy with mesh and rain in the drafts",
   },
