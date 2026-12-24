@@ -441,6 +441,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
 export const HUNTS = "turn.hunts";
 const ACTED = "turn.acted ";
 export const acts = (s: FallState, uid: EnemyUid): void => void (s.flags[`${ACTED}${uid}`] = 1);
+export const hasActed = (s: FallState, uid: EnemyUid): boolean => s.flags[`${ACTED}${uid}`] === 1;
 /**
  * A Dazzled kin does nothing in the hunt's turn, one Dazzled in the middle of it before it has acted as much as any
  * other; what it was about to do it does next.

@@ -212,6 +212,8 @@ export type StrikeView = {
   /** "the hunter's second strike", "Squid 3's strike". */
   readonly says: string;
   readonly n: number | null;
+  /** A Dazzle lies on it, and has halved it. */
+  readonly lit: boolean;
   readonly flags: readonly HitFlag[];
   /** The followers that stand against it, in the order they meet it, for the orders shown. */
   readonly guards: readonly number[];
@@ -375,15 +377,15 @@ export type FallView = {
 // ---- reading it -------------------------------------------------------------------------------------------------------------
 
 /** The orders the screen shows: the game's proposal while it is her turn, else the orders the round took. */
-function shownOrders(es: EncSim, s: FallState): { readonly proposed: string | null; readonly orders: readonly Order[] } {
+function shownOrders(es: EncSim, s: FallState): { readonly proposed: string | null; readonly orders: readonly Order[]; readonly light?: readonly StrikeRef[] | undefined } {
   if (es.enc.outcome !== null || es.enc.phase !== "player") return { proposed: null, orders: s.orders };
   const proposed = fallEndTurn.menu(es)[0] ?? null;
   const p = proposed === null ? null : parsePayload(proposed);
-  return { proposed, orders: p === null || "refused" in p ? [] : p.orders };
+  return p === null || "refused" in p ? { proposed, orders: [] } : { proposed, orders: p.orders, light: p.light };
 }
 
 /** A foe's intent in words: the strikes of the view, by the same numbers (`StrikeView.n`). */
-export const fallIntentText = (es: EncSim, s: FallState, enemy: EnemyUid): string | null => turnText(es, s, enemy, shownOrders(es, s).orders);
+export const fallIntentText = (es: EncSim, s: FallState, enemy: EnemyUid): string | null => ((x) => turnText(es, s, enemy, x.orders, x.light))(shownOrders(es, s));
 
 const nowOf = (es: EncSim, s: FallState, counts: readonly Count[], card: number | null, follower: Follower | null): CountNow[] =>
   counts.map((c) => ({ says: c.says, n: c.read(es, s, { card, follower }) }));
@@ -767,7 +769,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
   const { game } = es;
   const t = fallTuning(game);
   const perRow = Math.ceil(t.floor / 2);
-  const { proposed, orders } = shownOrders(es, s);
+  const { proposed, orders, light } = shownOrders(es, s);
   const followers = [...s.followers].sort((a, b) => a.joined - b.joined).map((f, i) => followerView(es, s, f, i, perRow, orders));
   const met = kinBlocks(es, s, orders);
   const kin = kinViews(es, s, met);
@@ -775,7 +777,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
   // A Silt lies there like any other: what he takes of those is a favour.
   const lies = (uid: number): CoveredView[] => ((c) => (c === undefined ? [] : [{ card: uid, kind: c.card as string, name: named(uid), tier: c.tier > 0 ? 1 : 0 }]))(es.run.deck[uid as CardUid]);
   const end = proposed === null ? null : endAhead(es, proposed);
-  const strikes = strikesOn(es, s, orders);
+  const strikes = strikesOn(es, s, orders, light);
   const striking = followers.filter((f) => f.order === "s").length;
   const crowd = keepsakeOf(es, s, "mass_clear", keepsakeStatic(es, s, "mass_clear"));
   const pulls = (x: ShownStrike): number | null => (!x.flags.includes("beckon") ? null : (end?.met.find((m) => m.ref === x.ref && orders.find((o) => o.follower === m.follower)?.guards !== x.ref)?.follower ?? null));
@@ -804,7 +806,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     kin,
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es, s),
-    strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: orders.flatMap((o) => (o.guards === x.ref && followers.some((f) => f.id === o.follower) ? [o.follower] : [])), pulls: pulls(x) })),
+    strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, lit: x.lit === true, flags: x.flags as readonly HitFlag[], guards: orders.flatMap((o) => (o.guards === x.ref && followers.some((f) => f.id === o.follower) ? [o.follower] : [])), pulls: pulls(x) })),
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met,
     eats: end?.eats ?? [],
@@ -932,7 +934,7 @@ function hunterLines(v: FallView): string[] {
   const h = v.hunter;
   if (h === null) return [];
   const stages = h.stages.map((x) => `${STAGE_WORD[x.stage]} from turn ${x.from}${x.stage === h.stage ? " (now)" : x.stage === 3 && h.sooner ? " at the latest" : ""}`).join(", ");
-  const marks = [h.stung > 0 ? `It is Stung ${h.stung}.` : "", h.dazzled > 0 ? `It is Dazzled: this round its ${h.dazzled === 1 ? "first strike is" : `first ${h.dazzled} strikes are`} halved.` : "", h.growth > 0 ? `It has grown ${h.growth}.` : ""].filter((x) => x !== "");
+  const marks = [h.stung > 0 ? `It is Stung ${h.stung}.` : "", h.dazzled > 0 ? `It is Dazzled: this round ${h.dazzled === 1 ? "one of its strikes is" : `${h.dazzled} of its strikes are`} halved.` : "", h.growth > 0 ? `It has grown ${h.growth}.` : ""].filter((x) => x !== "");
   const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.later === null ? "" : ` ${h.own.later}`}${h.own.count === null ? "" : ` Now ${h.own.count.n}${h.own.count.of === null ? "" : ` of ${h.own.count.of}`} ${countWhat(h.own.count)}${v.counted === null || v.counted === h.own.count.n ? "" : `, and ${v.counted} as it strikes`}.`}${h.own.now === null ? "" : ` ${h.own.now}`}`];
   const out = [`${h.name}: ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`, ...own];
   const held = v.mouth.filter((m) => !m.stays);
@@ -1007,7 +1009,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     const stand = [...(x.pulls === null ? [] : [x.pulls]), ...x.guards.filter((id) => !pulled.has(id) && id !== x.pulls)];
     const from = x.pulls === null ? undefined : v.strikes.slice(i + 1).find((y) => y.guards.includes(x.pulls!));
     const guards = x.pulls !== null ? `its Beckon pulls ${named([x.pulls])} in its way${from === undefined ? "" : ` and off ${from.says}`}${stand.length < 2 ? "" : `, then ${named(stand.slice(1))}`}` : stand.length === 0 ? (bitten === undefined ? "nothing guards it" : `nothing guards ${mine.get(bitten.follower) ?? "follower"} ${bitten.follower} from it`) : `guarded by ${stand.map((id) => `${mine.get(id) ?? "follower"} ${id}`).join(", then ")}`;
-    const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
+    const flags = [...(x.lit ? ["halved"] : []), ...x.flags.map((f) => FLAG_WORD[f])].join(", ");
     const marks = [...(x.flags.includes("beckon") && x.pulls === null ? ["its Beckon pulls your smallest that is not tired"] : []), ...(x.flags.includes("gape") ? ["what its Gape sinks leaves no food"] : [])].map((says) => `; ${says}`).join("");
     const pack = v.pack.find((p) => p.foe === x.ref);
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${pack === undefined ? "" : `${goesSaid(pack, v.hunter?.name ?? "the hunter")}, `}${guards}${marks}.`);

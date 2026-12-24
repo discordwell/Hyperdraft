@@ -310,6 +310,7 @@ export function termsOf(g: Game): GameTerms {
       "No guard and no shell stops a Sting.",
     ], "stung"),
     row(TERM.dazzled, "Dazzled", "status", ["Dazzled", "Dazzle"], MARK_SAID.dazzled, [
+      "Each Dazzle on the hunter lies on the strike where it saves you the most, until you move it to another.",
       "A Dazzle lasts until your next turn starts.",
     ], "dazzled"),
     // ---- the hunt

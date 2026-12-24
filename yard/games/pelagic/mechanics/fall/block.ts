@@ -13,8 +13,8 @@ import type { ActionDef, EncSim, EnemyState, EnemyUid, HitAnswer, IncomingHit } 
 import { actionText, cloneState, computeHit, createLog, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
-import { FALL_EV, payloadText } from "../types.ts";
-import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
+import { FALL_EV, payloadText, strikeNth } from "../types.ts";
+import { FALL_SOURCE, HUNTS, acts, fallFoeDeals, hasActed, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
 import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut, ownParts } from "./own.ts";
@@ -216,8 +216,10 @@ export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[])
 
 // ---- the hunt's strikes, as they are shown ------------------------------------------------------------------------------------
 
-/** A strike the hunt shows for this round, as it lands before any guard. A dark hunter's is `hidden`: no number, no words, and only its first is known. */
-export type ShownStrike = { readonly ref: StrikeRef; readonly foe: EnemyUid; readonly amount: number; readonly flags: readonly string[]; readonly hidden?: true };
+/** A strike the hunt shows for this round, as it lands before any guard. A dark hunter's is `hidden`: no number, no words, and only its first is known. `lit`: a Dazzle lies on it, and `amount` is what that leaves. */
+export type ShownStrike = { readonly ref: StrikeRef; readonly foe: EnemyUid; readonly amount: number; readonly flags: readonly string[]; readonly hidden?: true; readonly lit?: true };
+/** One still to come, with no Dazzle on it, and what it would be with one. `misses`: it hits nobody. */
+type Coming = ShownStrike & { readonly half: number; readonly misses: boolean };
 
 const hunterRef = (i: number): StrikeRef => (i === 0 ? "h" : `h${i + 1}`);
 
@@ -229,43 +231,105 @@ export function darkStrikes(es: EncSim, x: ShownStrike): readonly ShownStrike[] 
   return Array.from({ length: most }, (_, i) => ({ ...x, ref: hunterRef(i) }));
 }
 
-/** The strikes the hunt shows now, in the order they come. */
-export function shownStrikes(es: EncSim): readonly ShownStrike[] {
-  const s = fallOf(es);
-  if (s === null) return [];
-  const out: ShownStrike[] = [];
+/** The strikes the hunt shows now, in the order they come, whole; in its turn, those it has still to make. */
+function coming(es: EncSim, s: FallState): readonly Coming[] {
+  const out: Coming[] = [];
   let misses = s.flags["turn.miss"] ?? 0;
+  const hunts = s.flags[HUNTS] === 1;
+  const made = hunts ? (s.flags["turn.strikes"] ?? 0) : 0;
   for (const e of es.enc.enemies) {
     const kin = isKin(es, e);
     const marks = foeRead(s, e.uid);
     const action = shownAction(es, e);
-    if (action === null || e.hp <= 0 || e.justIn || e.intent?.hesitate === true || (kin && marks.dazzled > 0)) continue;
+    if (action === null || e.hp <= 0 || e.justIn || e.intent?.hesitate === true || (kin && (marks.dazzled > 0 || (hunts && hasActed(s, e.uid))))) continue;
     if (fallIntentHidden(es, s, e.uid)) {
-      out.push({ ref: "h", foe: e.uid, amount: 0, flags: [], hidden: true });
+      out.push({ ref: "h", foe: e.uid, amount: 0, half: 0, misses: false, flags: [], hidden: true });
       continue;
     }
+    const weak = hunts ? weakBy(s, e.uid) : willWeakBy(es, s, e.uid);
     const ctx = { source: { src: "enemy", enemy: e.uid } as const, target: null, subject: null, paired: false };
     let i = 0;
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
       const whole = computeHit(fallFoeDeals(es, s, e.uid, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-      const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - willWeakBy(es, s, e.uid));
-      out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
+      if (!kin && i++ < made) continue;
+      const lands = (n: number): number => (misses > 0 ? 0 : Math.max(0, n - weak));
+      out.push({ ref: kin ? (e.uid as number) : hunterRef(i - 1), foe: e.uid, amount: lands(whole), half: lands(Math.floor(whole / 2)), misses: misses > 0, flags: op.flags ?? [] });
       misses -= 1;
-      i += 1;
     }
   }
   return out;
+}
+
+/** The strikes the hunt shows now, in the order they come. `put`: those of the hunter's she has put a Dazzle on. */
+export function shownStrikes(es: EncSim, put?: readonly StrikeRef[]): readonly ShownStrike[] {
+  const s = fallOf(es);
+  if (s === null) return [];
+  const all = coming(es, s);
+  const lit = lightsOn(es, s, all, put ?? s.lit ?? []);
+  return all.map(({ half, misses: _, ...x }) => (lit.includes(x.ref) ? { ...x, amount: half, lit: true } : x));
+}
+
+/** The same with no Dazzle on any of them. */
+export const wholeStrikes = (es: EncSim, s: FallState): readonly ShownStrike[] => coming(es, s);
+
+// ---- a Dazzle on the hunter lies on one of its strikes -----------------------------------------------------------------------
+
+/** What a strike of `n` would do to those who stand before it now, and past them: read, not struck. */
+function wouldDo(es: EncSim, s: FallState, x: Coming, n: number): { readonly reaches: number; readonly sinks: number } {
+  let left = n;
+  let sinks = 0;
+  const guards = x.flags.includes("squeeze") ? [] : x.flags.includes("beckon") ? beckons(es, s, x.ref) : guardsOn(es, s, x.ref);
+  guards.forEach((g, i) => {
+    if (left <= 0) return;
+    const [shell, room] = [staticOf(es, s, g, "shell"), leftOf(es, s, g)];
+    if (left - shell >= room) sinks += sizeOf(es, s, g);
+    left = x.flags.includes("through") ? Math.max(0, left - shell - room - throughLoss(fallTuning(es.game), i)) : 0;
+  });
+  return { reaches: left, sinks };
+}
+
+/**
+ * The hunter's strikes that a Dazzle lies on, one on each. The one she has put somewhere lies there; any other lies where
+ * it saves her the most health as the guards stand, then the most of hers, then the most of the strike: so on one that
+ * misses last of all. A dark hunter's nobody sees.
+ * The lead, 2026-12-24, of a stranger ("The ink picks which strike Glow halves. It took the 14, which one guard stops
+ * anyway"): "She aims the light."
+ */
+function lightsOn(es: EncSim, s: FallState, all: readonly Coming[], put: readonly StrikeRef[]): readonly StrikeRef[] {
+  const hunter = theHunter(es);
+  const n = hunter === null ? 0 : foeRead(s, hunter).dazzled;
+  if (n <= 0) return [];
+  const his = all.filter((x) => x.foe === hunter && x.hidden !== true);
+  const hers = put.filter((ref, i) => put.indexOf(ref) === i && his.some((x) => x.ref === ref)).slice(0, n);
+  const saves = (x: Coming): readonly number[] => {
+    const [whole, half] = [wouldDo(es, s, x, x.amount), wouldDo(es, s, x, x.half)];
+    return [whole.reaches - half.reaches, whole.sinks - half.sinks, x.amount - x.half];
+  };
+  const more = (a: readonly number[], b: readonly number[]): number => a.map((v, i) => b[i]! - v).find((d) => d !== 0) ?? 0;
+  const rest = his.flatMap((x) => (hers.includes(x.ref) ? [] : [{ ref: x.ref, saves: saves(x) }])).sort((a, b) => more(a.saves, b.saves));
+  return [...hers, ...rest.slice(0, n - hers.length).map((x) => x.ref)];
+}
+
+/** The hunt's turn has begun, and the Dazzles on the hunter lie where they lie; one that comes after this finds its place as the next strike is made. */
+export const lightsFall = (es: EncSim, s: FallState, put: readonly StrikeRef[]): void => void (s.lit = es.enc.outcome === null ? [...lightsOn(es, s, coming(es, s), put)] : []);
+
+/** Whether a Dazzle on the hunter has more strikes than one to lie on. */
+function wanders(es: EncSim, s: FallState): boolean {
+  const hunter = theHunter(es);
+  const n = hunter === null ? 0 : foeRead(s, hunter).dazzled;
+  return n > 0 && coming(es, s).filter((x) => x.foe === hunter && x.hidden !== true).length > n;
 }
 
 /**
  * The fight the hunter's strikes are read in with her orders standing so: this one, or where its strikes hang on them
  * (own.ts `heeds`) a copy on which her turn has ended with these orders, as its own turn begins. Pure.
  */
-function asItHunts(es: EncSim, s: FallState, orders: readonly Order[]): EncSim {
-  if (s.flags[ENDED] === 1 || !ownHeeds(es, s)) return es;
+const asItHunts = (es: EncSim, s: FallState, orders: readonly Order[], light: readonly StrikeRef[] = []): EncSim => (ownHeeds(es, s) ? played(es, s, orders, light) : es);
+function played(es: EncSim, s: FallState, orders: readonly Order[], light: readonly StrikeRef[]): EncSim {
+  if (s.flags[ENDED] === 1) return es;
   const at = copyOf(es);
-  fallTurnEnd(at, fallOf(at)!, { payload: payloadText({ orders, spend: [] }), heard: [] });
+  fallTurnEnd(at, fallOf(at)!, { payload: payloadText({ orders, light, spend: [] }), heard: [] });
   return at.enc.outcome === null ? at : es;
 }
 
@@ -276,26 +340,28 @@ export function standingThen(es: EncSim, s: FallState, orders: readonly Order[])
 }
 
 /**
- * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now, but for the parts of a hunter: whether a kin still stands to
- * make its strike the forecast tells.
+ * The strikes the hunt shows with her orders standing so, and with a Dazzle on those of `light`. The kin's are the ones shown now, but for the parts of a
+ * hunter: whether a kin still stands to make its strike the forecast tells. Where a Dazzle lies is read as the hunt's turn begins, with who guards then.
  */
-export function strikesOn(es: EncSim, s: FallState, orders: readonly Order[]): readonly ShownStrike[] {
-  const now = shownStrikes(es);
-  const at = asItHunts(es, s, orders);
+export function strikesOn(es: EncSim, s: FallState, orders: readonly Order[], light: readonly StrikeRef[] = []): readonly ShownStrike[] {
+  const at = asItHunts(es, s, orders, light);
+  if (at === es) return shownStrikes(es, wanders(es, s) ? (fallOf(played(es, s, orders, light))!.lit ?? light) : light);
   // Of a hunter of several bodies every strike hangs on who of them has fallen by then.
   const its = (x: ShownStrike): boolean => typeof x.ref === "string" || ownParts(es, s);
-  return at === es ? now : [...shownStrikes(at).filter(its), ...now.filter((x) => !its(x))];
+  return [...shownStrikes(at).filter(its), ...shownStrikes(es).filter((x) => !its(x))];
 }
+/** Which strikes those are, where nothing else is asked: a Dazzle takes none away. */
+export const refsOn = (es: EncSim, s: FallState, orders: readonly Order[]): readonly StrikeRef[] => (ownHeeds(es, s) ? strikesOn(es, s, orders) : shownStrikes(es)).map((x) => x.ref);
 
 /** What a foe shows, in words, each strike the number `strikesOn` gives it; null for one that shows nothing or is held still. */
-export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readonly Order[]): string | null {
-  const at = asItHunts(es, s, orders);
+export function turnText(es: EncSim, s: FallState, uid: EnemyUid, orders: readonly Order[], light: readonly StrikeRef[] = []): string | null {
+  const at = asItHunts(es, s, orders, light);
   const e = enemyByUid(at, uid);
   const a = e === null || e.intent?.hesitate === true ? null : shownAction(at, e);
   if (a === null) return null;
   // One that has not struck since her last turn may block in this one as well.
   if (e !== null && isKin(at, e) && canBlock(s, e) && a.effect.some((op) => op.op === "mech" && op.ev === "wait")) return `${a.name}: waits, so it can block now and in your next turn`;
-  const lands = shownStrikes(at).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
+  const lands = (at === es ? strikesOn(es, s, orders, light) : shownStrikes(at)).filter((x) => x.foe === uid && x.hidden !== true).map((x) => x.amount);
   if (lands.length === 0 && holdsStrike(a)) return null;
   let i = 0;
   return actionText({ game: es.game, combat: null }, { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: lands[i++]!, sized: true } : op)) }, "enemy");
@@ -337,13 +403,19 @@ export function guardsStood(es: EncSim, s: FallState): void {
 }
 
 /** Beckon: her smallest untapped follower must stand in its way, wherever she had put it, and meets the strike first. */
-function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
+function beckons(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
   const set = guardsOn(es, s, ref);
   const [f] = s.followers.filter((x) => !x.tapped).sort((a, b) => sizeOf(es, s, a) - sizeOf(es, s, b) || b.joined - a.joined);
-  if (f === undefined) return set;
+  return f === undefined ? set : [f, ...set.filter((x) => x.id !== f.id)];
+}
+/** It is there: who is pulled guards that strike and no other. */
+function beckoned(es: EncSim, s: FallState, ref: StrikeRef): readonly Follower[] {
+  const met = beckons(es, s, ref);
+  const [f] = met;
+  if (f === undefined || f.tapped) return met;
   if (!s.orders.some((o) => o.follower === f.id && o.guards !== undefined)) s.flags[GUARDS] = (s.flags[GUARDS] ?? 0) + 1;
   s.orders = [...s.orders.filter((o) => o.follower !== f.id), { follower: f.id, kind: "g", guards: ref }];
-  return [f, ...set.filter((x) => x.id !== f.id)];
+  return met;
 }
 
 /** The flags that keep how hard the strike that comes now is, before any guard, and how much of it is past them. */
@@ -429,9 +501,11 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   if (isKin(es, e)) marks.tapped = true;
   else {
     const i = s.flags["turn.strikes"] ?? 0;
-    s.flags["turn.strikes"] = i + 1;
     ref = hunterRef(i);
-    if (marks.dazzled > 0) {
+    // With one that has come since the hunt's turn began, on those that are left.
+    if (marks.dazzled > 0) lightsFall(es, s, s.lit ?? []);
+    s.flags["turn.strikes"] = i + 1;
+    if (marks.dazzled > 0 && s.lit?.includes(ref) === true) {
       marks.dazzled -= 1;
       showMarks(es, s, e.uid);
       n = Math.floor(n / 2);
