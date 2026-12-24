@@ -156,7 +156,8 @@ export const acts = [
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
     plain("kelp", "Black Kelp", [c.lamprey, c.gloam], -12),
     plain("jetty", "Cold Mooring", [[c.heron, 1], [c.pearl, 1]], -22),
-    plain("reef", "Anchor Ground", [c.weight, c.heron], -30),
+    // It ended 9 of the strongest player's 18 (2026-12-24), one from 46 health on turn 2, when the Drop and the Stab came down together. So the Heron begins with Bank.
+    plain("reef", "Anchor Ground", [c.weight, [c.heron, 2]], -30),
     plain("shoal", "Dark Shoal", [c.gloam], 25, c.urchin),
     plain("drop", "The Drop", [c.weight], 0, c.gloam),
     plain("glass", "Glass Shallows", [c.urchin, c.moon], -16),
