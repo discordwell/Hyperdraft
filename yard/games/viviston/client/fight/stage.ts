@@ -7,7 +7,7 @@ import type { People } from "../peoples.ts";
 import { peopleOf as knownOf } from "../peoples.ts";
 import { Aura } from "./aura.ts";
 import { IN_BAY, TURNS, bayAt } from "../../rules/cubicles.ts";
-import { deep, HAULS, TEARS } from "../../look/hauled.ts";
+import { deep, HAULS, STANDS, TEARS } from "../../look/hauled.ts";
 import { dims } from "../../ship/dead.ts";
 import { weighs } from "../../ship/struck.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
@@ -1198,7 +1198,7 @@ export class Stage {
     /* a hand that goes empty stays on the hull until that tears */ for (const [hand, p] of this.bringing.holding(this.now)) if (handOf(v, hand)?.on === null && !this.towed(hand)) at.set(hand, p);
     for (const a of seen.arms) tip(a, 0);
     /* it stands in her: the hand lets go of it and rises, so that it is seen */ if (this.going?.into != null) for (const a of v.arms) { const p = a.on === null || this.bringing.has(a.on) || !this.going.into.has(a.on) ? undefined : at.get(a.on); if (p !== undefined) at.set(a.id, { x: p.x + 20 * this.z, y: p.y - 150 * this.z }); }
-    for (const a of v.arms) { const id = this.bringing.of(a.id), p = id === null ? undefined : at.get(id), to = at.get(a.id); if (id !== null && a.on === id && p !== undefined && to !== undefined && !this.towed(a.id)) { const q = this.bringing.grip(id, { x: to.x - p.x, y: to.y - p.y }, this.now); at.set(a.id, { x: p.x + q.x, y: p.y + q.y }); } }
+    for (const a of v.arms) { const id = this.bringing.of(a.id), p = id === null ? undefined : at.get(id), to = at.get(a.id); if (id !== null && a.on === id && p !== undefined && to !== undefined && !this.towed(a.id)) { const z = 45 * this.z, down = this.going?.into?.has(id) === true, q = this.bringing.grip(id, /* it is set down into her: held over its middle, along the way it stands there (asked for so, 2026-12-24) */ down ? { x: z * Math.cos(STANDS), y: -z * Math.sin(STANDS) } : { x: to.x - p.x, y: to.y - p.y }, this.now), x = p.x + q.x; at.set(a.id, { x, y: Math.min(p.y + q.y, /* round one that is low over her it stays over her back */ down ? Infinity : Math.max(to.y, (herBack.at(x) ?? Infinity) - this.palm(a.id))) }); } }
     for (const f of v.foes) { const a = has(f), p = a === undefined ? undefined : at.get(a.id); if (p !== undefined) cling(f, p); }
     v.arms.forEach((a, i) => { const p = at.get(`slot${a.id}`); if (p !== undefined) at.set(`place${(a as { at?: number }).at ?? i}`, p); });
     const line = off.flatMap((f) => (this.inRow(f) && !this.drags(f.id) ? (at.get(f.id)?.x ?? []) : [])).sort((a, b) => a - b); this.lined = { first: line[0] ?? Infinity, air: Math.min(...line.slice(1).map((x, i) => x - (line[i] ?? x))) };
@@ -3302,7 +3302,7 @@ export class Stage {
     for (const { id, in: left } of nears) this.voice({ t: "down", id, in: Math.round((1000 * left) / this.rate) });
     for (const id of lands) {
       const p = this.p(id), back = this.o.her.under(p.x)?.y ?? p.y, size = 2 * (this.pieces.get(id)?.r ?? 60 * z) / z; this.o.her.tell({ dips: deep(size) }); this.jolt(0.2 + 0.02 * deep(size));
-      for (const way of [-1, 1]) this.add({ k: "bits", x: p.x + way * 34 * z, y: back - 5 * z, n: 7, color: way < 0 ? "#c9c3b4" : PLATE, from: this.now, life: 0.8, seed: this.now * 7 + p.x + way }); this.going?.out.delete(id);
+      if (/* one that is held up over a bay does not touch her */ this.hung(v, id)?.up !== true) for (const way of [-1, 1]) this.add({ k: "bits", x: p.x + way * 34 * z, y: back - 5 * z, n: 7, color: way < 0 ? "#c9c3b4" : PLATE, from: this.now, life: 0.8, seed: this.now * 7 + p.x + way }); this.going?.out.delete(id);
     }
   }
   /** A block has come loose from Sentence: it is where it was in the wall, and as large (asked for so, 2026-12-24). */
