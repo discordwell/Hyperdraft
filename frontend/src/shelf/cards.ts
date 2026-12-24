@@ -23,7 +23,7 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'An empty front shows the candle it costs', at: '2026-12-23T21:41:25Z' } },
+    news: { said: 'Point at any sign to read what it means', at: '2026-12-24T00:23:53Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Every sign on the table now explains itself', at: '2026-12-23T23:51:14Z' } },
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Point at a curtain: what may be behind it', at: '2026-12-23T23:50:43Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Every chassis shows what it does in a sign', at: '2026-12-23T23:36:41Z' } },
+    news: { said: 'Point at any sign to read what it does', at: '2026-12-24T00:39:13Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'On their cards, “you” means you', at: '2026-12-23T23:02:59Z' } },
 ];

@@ -21,7 +21,7 @@ _WHOM = re.compile(r"(?:^|\W)(?:to|for|from|at|of|with|against|than|by|on|behind
 _DOES = re.compile(r"^\s(?:do|have|can|may|control|own|play|attack|draw|pay|lay|bring|give|lose|win)\b", re.I)
 #: What a card tells its owner to do, where nobody is named: "Draw a card." Across the table it is "They draw a card."
 TOLD = frozenset((
-    "add attach bet bolt break bring build choose copy deal destroy discard double draw exhaust exile find gain give heal hit launch light load look lose make move pay "
+    "add attach bet bolt break bring build choose copy deal destroy discard double draw exhaust exile find gain give heal hit launch light load look lose make melt move pay "
     "pick play put ready repair return reveal run scrap search shuffle sink swap take throw trade turn weld wipe").split())
 _CLAUSE = re.compile(rf"(^|[.:;!?]\s+|,\s+(?:then\s+)?)((?:first\s+)?(?:{'|'.join(sorted(TOLD))})\b)(?!,)", re.I)
 _SIDE = re.compile(r"\b(you|yourself|yours?|they|them|theirs?|themselves)\b", re.I)

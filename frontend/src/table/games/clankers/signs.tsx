@@ -195,6 +195,8 @@ export function Sign({ kind, n, next, gone = false, went = false, off, turns, si
   );
 }
 
+/** What a sign on the wall or the bench is called, with its number, and what is told of it: the number too, for a digit is drawn here and no letter. */
+export const says = (name: string, means: string) => ({ 'aria-label': name, 'data-say': `${name}. ${means}` });
 /** Turns until overtime, and then what one takes: an alarm clock. The same dial without its bells is compute. */
 export const Hours = ({ n }: { n: Number_ }) => (
   <span className="clk-hours">
