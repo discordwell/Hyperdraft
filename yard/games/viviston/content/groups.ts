@@ -55,11 +55,11 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   ringBothEnds: soft(2, "boom", "boom"),
   // Two take turns and the one with no gun doubles whoever's turn it is.
   ringLoudhailer: soft(2, "picket", "bosun", "picket"),
-  // The lid wants a hand that stays, and the other wants everything thrown.
-  ringBoilingOver: later(soft(2, "kettle", "greaser", "greaser"), 2, 3),
+  // The one wants every hand on it at once, and the other can't be held at all. No fight to come first: what it asks for is to be found on the way to it (asked for so, 2026-12-24).
+  ringBoilingOver: fight(2, "kettle", "greaser"),
   // It takes the strong hand that would have shifted it out of the small one's way.
   ringPressed: soft(2, "pressBoat", "tagalong"),
-  // A hand has to stay on the lid, and hands that stay are what the other cuts.
+  // It takes every hand to catch the one, and the strongest of them is what the other cuts.
   ringLidAndScissors: fight(2, "kettle", "cutter"),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
@@ -71,7 +71,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   ringThreeEnds: later(fight(2, "boom", "cutter", "boom"), 1, 3),
   // Two want to be grabbed and take the hands that would do it; the third can only be grabbed.
   ringHandsOnly: later(fight(2, "pressBoat", "bouncer", "pressBoat"), 2, 4),
-  // One gets worse if it's left and one gets worse if it's hurried.
+  // One gets worse until it's caught and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
   // The one that isn't shooting, the one that drinks, and the one that has to be held.
   ringEveryTwice: later(fight(2, "bouncer", "bosun", "tick"), 2, 3),
@@ -82,6 +82,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
 
   properDistance: boss(2, "properDistance", "cable"),
   orchard: boss(2, "orchard"),
+  glasshouse: boss(2, "glasshouse"),
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.

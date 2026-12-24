@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { armed, JIBS, rests, stance } from '../look/cranes.ts';
+import { armed, HER, JIBS, rests, stance } from '../look/cranes.ts';
+import { UNDER_HER } from '../look/dock-lay.ts';
+import { FLANK, SITS } from '../look/flank.ts';
 import { boom } from '../look/jib.ts';
 import { laid } from '../look/laid.ts';
 
@@ -18,10 +20,15 @@ describe('the five cranes on her open back', () => {
     const tops = is.map((c) => c.top).sort((a, b) => a - b); tops.slice(1).forEach((t, n) => expect(t - tops[n]!).toBeGreaterThan(8));
   });
   it('nearer to its post a crane stands higher, and what is out of its reach it goes as near to as it can', () => {
-    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 9000, y: -9000 }); expect(wrist.x - post(i).x).toBeLessThan(5000); expect(wrist.y - bend.y).toBeCloseTo(34, 6); }
+    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 40000, y: -40000 }); expect(wrist.x - post(i).x).toBeLessThan(15000); expect(wrist.y - bend.y).toBeCloseTo(34, 6); }
   });
   it('has its hand wherever something stands on the station over her, on either side of its post', () => {
     for (const i of all) for (const beside of [-800, -300, -60, 0, 60, 300, 800]) for (const over of [250, 450, 700]) { const hand = { x: post(i).x + beside, y: post(i).y - over }, { wrist, bend } = stance(i, hand); expect(Math.abs(wrist.x - hand.x), `crane ${i}, ${beside} beside, ${over} up`).toBeLessThan(2); expect(wrist.y).toBeCloseTo(hand.y, 3); expect(bend.y).toBeLessThan(hand.y - 33); }
+  });
+  // 2026-12-24: on a phone the hands stopped halfway, and the containers flew on alone to what they paid.
+  it.each([[667, 375, 0.28], [712, 325, 0.28], [740, 360, 0.28], [844, 390, 0.36], [932, 430, 0.4]] as const)('on a phone of %i by %i, where she is so small, each has its hand in every corner of the station', (w, h, long) => {
+    const wide = long * w, k = (HER.k * wide) / FLANK.w, x0 = 0.5 * w + (HER.x / FLANK.w - 0.5 + SITS.x) * wide, y0 = h - 2 - UNDER_HER * wide + (SITS.y - FLANK.h / FLANK.w / 2 + HER.y / FLANK.w) * wide;
+    for (const i of all) for (const x of [20, w / 3, w / 2, w - 100, w - 20]) for (const y of [48, 100, 150]) { const hand = { x: (x - x0) / k, y: (y - y0) / k }, { wrist } = stance(i, hand); expect(Math.hypot(wrist.x - hand.x, wrist.y - hand.y) * k, `crane ${i} at ${x}, ${y}`).toBeLessThan(2); }
   });
 });
 describe('an arm along a line of its own', () => {

@@ -69,6 +69,7 @@ const ROWS = {
   muster: ["looseOne", "bagOfBolts", "captainsChair"],
   properDistance: ["longNose", "dogLead", "bilgePump"],
   orchard: ["tinOpener", "dogLead", "teaUrn"],
+  glasshouse: ["bootScraper", "letterbox", "niceGun"],
   // Those that come only when they are called, and the line to The Winter Garden.
   clerk: ["longNose", "letterbox", "jackInTheBox"],
   porter: ["niceGun", "frontDoor", "hatStand"],
