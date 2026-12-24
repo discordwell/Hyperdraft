@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The last blow of a match breaks the die', at: '2026-12-24T08:44:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'The blow that ends a duel splits the ground', at: '2026-12-24T09:40:00Z' } },
+    news: { said: 'The blow that ends a duel splits the ground', at: '2026-12-24T09:31:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'The last blow of a match is seen close', at: '2026-12-24T06:54:24Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
