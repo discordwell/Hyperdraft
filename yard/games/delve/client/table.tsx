@@ -2455,6 +2455,16 @@ export function letGo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, h: H
   return { why: no !== null && "why" in no ? no.why : `Block ${block + 1} cannot take it.`, at: block };
 }
 
+/**
+ * Whether a held card let go on a block lies there, or on the one the course sends it on to: what `startDrag` is told as
+ * `takes`. Where a laid card lies already is a place of its own too: were it none, a card let go there would go back to the
+ * hand. The page frames the blocks itself, and the shell draws nothing by it.
+ */
+export function liesFrom(turn: Pick<CourseTurn, "spots" | "moves" | "widths"> | null, uid: number, over: string): boolean {
+  const r = turn === null ? null : letGo(turn, { uid, over });
+  return turn !== null && (r === null || "key" in r);
+}
+
 /** Whether a hand card may be laid anywhere on this turn's course. */
 export const laysAnywhere = (turn: CourseTurn | null, uid: number): boolean => turn?.spots[uid]?.some((s) => "key" in s) === true;
 
