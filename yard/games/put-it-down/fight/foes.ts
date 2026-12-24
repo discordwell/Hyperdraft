@@ -40,18 +40,18 @@ export const KINDS: Readonly<Record<string, Kind>> = {
  * `soft`: they may stand at the first stop of an act, and at no later one (../content/index.ts).
  */
 export const GROUPS: Readonly<Record<string, Group>> = {
-  lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] }, // 4.2, 9.7
-  moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] }, // 2.3, 10.8
-  school: { act: 1, rank: "fight", soft: true, foes: ["boy", "sitter"] }, // 1.8, 7.2
-  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 3.2, 11.7
-  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 3.4, 12.8
-  running: { act: 1, rank: "fight", foes: ["boy", "widow"] }, // 2.3, 12.5 (98% won)
-  noon: { act: 1, rank: "fight", foes: ["night", "widow"] }, // 4.8, 9.5
-  recital: { act: 1, rank: "fight", foes: ["sailor", "widow"] }, // 4.5, 11.5
-  shore: { act: 1, rank: "fight", foes: ["sailor", "boy", "sitter"] }, // 4.4, 9.3
-  night: { act: 1, rank: "hard", foes: ["night", "keeper", "aunt"] }, // 5.7, 17.6 (68% won)
-  party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.1, 17.1 (63% won)
-  meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.0, 19.3 (50% won)
+  lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] }, // 4.6, 12.8
+  moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] }, // 2.9, 14.8 (83% won)
+  school: { act: 1, rank: "fight", soft: true, foes: ["boy", "sitter"] }, // 1.8, 10.7
+  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 4.0, 13.7 (95% won)
+  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 4.2, 14.6 (93% won)
+  running: { act: 1, rank: "fight", foes: ["boy", "widow"] }, // 2.6, 15.5 (80% won)
+  noon: { act: 1, rank: "fight", foes: ["night", "widow"] }, // 5.2, 12.8 (90% won)
+  recital: { act: 1, rank: "fight", foes: ["sailor", "widow"] }, // 4.4, 15.9 (80% won)
+  shore: { act: 1, rank: "fight", foes: ["sailor", "boy", "sitter"] }, // 3.5, 8.7
+  night: { act: 1, rank: "hard", foes: ["night", "keeper", "aunt"] }, // 8.3, 22.4 (18% won)
+  party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
+  meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 3.1, 3.1
 };
 
@@ -62,7 +62,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
  */
 export const LATER: Readonly<Record<string, readonly string[]>> = {
   lunch: ["boy", "widow"], moving: ["sitter", "widow"], school: ["aunt", "widow"],
-  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["aunt"],
+  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: [],
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
 /** How many of them there are on a floor, counted from 0: none on the first two, where one learns whom one has before one. */

@@ -17,7 +17,8 @@ import { words } from "./words.ts";
  */
 export type Mine = { readonly gold: true; readonly own: { late: boolean; floor: number }; readonly place: { readonly at: "rest" }; readonly hands: {} };
 export const MORNING = 300;
-export const TURN_MINUTES = 5;
+/** It was 5 while a floor took two turns; with four of them every third run was late, and lost at the lift for it. */
+export const TURN_MINUTES = 3;
 /** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
 const WEDDING = 7, TABLE = 12;
 /** Who gives in to the first thing one tries: an act's first stop, and never a later one. */

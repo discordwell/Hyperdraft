@@ -24,10 +24,10 @@ and thread. Three cards over SKIP. A heart near death. Killing anybody.
 He holds the left end and she the right one. The lid between them is nine places long, and people stand on it. The number over a head says how much he wants it
 put down; at 0 he goes home, and when all of them have, the floor is won.
 
-**Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above, and never more than one where three stand on it from the start of an ordinary floor. When somebody goes home the next one gets on as the turn
+**Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above, and nobody at the harbour, where three stand on it from the start. When somebody goes home the next one gets on as the turn
 ends, so as many as began are on it until nobody is left. They hang as small figures under the bar, the next one with his number, at the end where he will get on. Without them a floor was over in two
-turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them it is 38 with the first ten,
-69 with keys taken by chance and 76 with the keys one picks. Chance does nearly as well as picking: what is still missing is keys that need each other.
+turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them, and with everybody wanting it a little more on every floor, it is 27 with the
+first ten, 48 with keys taken by chance and 72 with the keys one picks. What is still missing is keys that need each other.
 
 **A turn.** It begins level, with everybody on the lid.
 1. Keys place people and crates. He has two black keys to spend in a turn and she has two.
