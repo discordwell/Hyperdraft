@@ -780,8 +780,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   parts: {
-    // One that has fallen stays down, and how many they were is still known.
-    hushed: { form: (at) => WORDS.parts.form!(at), starts: (at) => WORDS.parts.starts!(at), hurt: (at, lost) => WORDS.parts.hurt!(at, lost), kinSank: (at, who, was) => WORDS.parts.kinSank!(at, who, was) },
+    // One that has fallen stays down, and how many they were is still known. What the brood does it does by itself.
+    hushed: { form: (at) => WORDS.parts.form!(at), starts: (at) => WORDS.parts.starts!(at), hurt: (at, lost) => WORDS.parts.hurt!(at, lost), kinSank: (at, who, was) => WORDS.parts.kinSank!(at, who, was), harder: (at) => harderNow(at), broods: (at, n) => WORDS.parts.broods!(at, n) },
     now: (at) => ((n) => (n === 0 ? null : `Each strike is ${n} harder by now.`))(harderNow(at)),
     figure: ({ es, s }) => fallenOf(es, s),
     // One that she fells makes the strikes of this turn's hunt harder.
@@ -799,7 +799,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     kinSank: (at, who, was) => oneFell(at, who, was),
     broods: (at, n) => {
       const { es, s, e } = at;
-      s.flags[BROODED] = (s.flags[BROODED] ?? 0) + n + fallenOf(es, s);
+      s.flags[BROODED] = (s.flags[BROODED] ?? 0) + n + felled(es, s);
       tell(es, s, FALL_EV.broods, harderNow(at), { foe: { e: e.uid }, cause: ruleCause("own") });
     },
   },
@@ -867,7 +867,9 @@ const BROODED = "own.brooded";
 export const DOWN_THERE = "down";
 /** How many of its bodies have fallen. */
 export const fallenOf = (es: EncSim, s: FallState): number => Math.max(0, (s.flags[BODIES] ?? 0) - partsOf(es, s).length - (bodyOf(es, s) > 0 ? 1 : 0));
-const harderNow = ({ es, s, own }: At<Extract<OwnRule, { readonly word: "parts" }>>): number => own.each * fallenOf(es, s) + (s.flags[BROODED] ?? 0);
+/** As many of them as make the others harder: none while the rule is hushed. */
+const felled = (es: EncSim, s: FallState): number => (hushedIn(s, es.enc.turn) ? 0 : fallenOf(es, s));
+const harderNow = ({ es, s, own }: At<Extract<OwnRule, { readonly word: "parts" }>>): number => own.each * felled(es, s) + (s.flags[BROODED] ?? 0);
 function oneFell(at: At<Extract<OwnRule, { readonly word: "parts" }>>, who: Who, was?: Was): void {
   if (at.e.hp > 0) tell(at.es, at.s, FALL_EV.partFell, harderNow(at), { who, foe: { e: at.e.uid }, cause: ruleCause("own"), ...(was === undefined ? {} : { was }) });
 }
