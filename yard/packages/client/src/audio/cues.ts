@@ -132,7 +132,9 @@ function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
   return out;
 }
 
-const knee = (c: SoundCtx): Sound => ({ id: `fall.${c.floor}`, db: -9, delay: KNEE_MS });
+/** What is heard once he is down waits this long for his knee, ms: it lay over it, and the knee was heard nowhere (measured 2026-12-24). */
+const AFTER_KNEE = 300;
+const knee = (c: SoundCtx): Sound => ({ id: `fall.knee.${c.floor}`, delay: KNEE_MS });
 
 function fallSounds(e: EventOf<"defeated">, c: SoundCtx): readonly Sound[] {
   if (e.caged === true || e.taken === true) return one("taken");
@@ -247,9 +249,9 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",
   // Won: the best sound in the game, which the tune gives way to until it has rung out, and before it the file sliding out
-  // of its corner. Lost: he goes down on his knee under the rest, if he was not down already.
+  // of its corner. Lost: his knee, if he was not down already, and the rest once it has been heard.
   encounterEnded: (e, c) =>
-    e.result === "victory" ? [{ id: "case.closed", note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }, { id: "card.slide", delay: QUIET }] : [{ id: "run.lost", stopMusic: true }, ...(c.knelt === true ? none : [knee(c)])],
+    e.result === "victory" ? [{ id: "case.closed", note: 0, delay: CLOSED_AT, duck: { db: -22, holdMs: 1900, upMs: 1600 } }, { id: "card.slide", delay: QUIET }] : [...(c.knelt === true ? none : [{ ...knee(c), stopMusic: true as const }]), { id: "run.lost", delay: AFTER_KNEE, stopMusic: true }],
   // Paid out, the coins are heard one by one as each lands (`coin`): the till rings with the last of them, and elsewhere
   // it is his hand in his pocket. A closed case's are heard one by one too, as they land in the purse (encounter/fx/fx.ts).
   gold: (e, c) => (e.delta > 0 && c.screen === "encounter" && c.within.includes("reward") ? none : e.delta < 0 && c.screen === "fence" ? one("shop.sold", { delay: 280 + 60 * Math.max(2, Math.min(7, Math.round(-e.delta / 15) - 1)) }) : one("coins", { ...(e.delta < 0 && c.screen === "board" ? { detune: -200 } : {}), db: Math.min(3, Math.log2(Math.max(1, Math.abs(e.delta)) / 20)) })),

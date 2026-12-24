@@ -22,7 +22,7 @@ const ringing: Count = { count: "mech", id: "case", of: "line left ringing" };
 const pay = (grant: RewardGrant): Effect => [{ op: "reward", grant }];
 const gold = (amount: number): Effect => pay({ grant: "gold", amount });
 /** A line on the board: who is on it, what it takes to answer, and what they give you for it. */
-const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], onFill: Effect) => step(key, name, [symbols(n, ...accepts)], { at: 0.4, pose: "key", onFill });
+const line = (key: string, name: string, n: number, accepts: [Sym, ...Sym[]], onFill: Effect) => step(key, name, [symbols(n, ...accepts)], { at: 0.4, pose: "key", subject: { thing: "the switchboard", at: 0.44 }, onFill });
 
 export const nightExchange: Fight = {
   kase: {
