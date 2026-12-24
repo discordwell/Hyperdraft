@@ -84,10 +84,12 @@ const front = (foes: Foes): Foes[number] | undefined => [...foes].filter((e) => 
 /** The foe of `foes` whose own act a blow fell in. */
 const actor = (foes: Foes, blow: Blow | null): Foes[number] | undefined => (blow?.act == null ? undefined : foes.find((e) => game.content.enemies[e.enemy]?.name === blow.act));
 
-/** Who stands over her as a run is lost: whoever's blow took her last health, and where that was nobody's own, the biggest of them. */
+/** Who stands over her as a run is lost: whoever's blow took her last health; as they close in the first of them, whose boot it is (beats.tsx); and where it was nobody's, the biggest. */
 export function overHer(step: { readonly before: Pick<SkateObs, "screen">; readonly shown: Committed<Shape>["shown"] }): Foes[number] | null {
   const b = step.before.screen;
-  return b.view !== "encounter" ? null : (actor(b.enemies, lastBlow(step.shown)) ?? front(b.enemies) ?? null);
+  if (b.view !== "encounter") return null;
+  const blow = lastBlow(step.shown), boot = BLOWS[blow?.said ?? ""] === BLOWS[LINE_EV.rode] ? b.enemies.find((e) => e.hp > 0) : undefined;
+  return actor(b.enemies, blow) ?? boot ?? front(b.enemies) ?? null;
 }
 
 /** Where a run stands, and on a lost one what beat it: whoever's blow took her last health. */
