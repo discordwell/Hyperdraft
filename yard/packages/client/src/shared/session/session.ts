@@ -7,15 +7,15 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in a lesson and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, Seed, SentTo, StepKey, TuningName, View } from "@yard/core";
+import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
 import type { Preview } from "../preview/preview.ts";
-import { PREVIEW_SEED, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
+import { PREVIEW_SEED, andThrown, eventsOf, previewAction, revealOf } from "../preview/preview.ts";
 import type { City } from "./city.ts";
 import { cityOf } from "./city.ts";
 import type { Filled, NoteDay } from "./found.ts";
@@ -72,24 +72,24 @@ export type Refused = { readonly ok: false; readonly reason: string };
 /** SPEC §3.2 rule 2. */
 export const NO_LONGER_POSSIBLE = "That is no longer possible.";
 
-/** A second sample, for what a preview may only say if any sample says it. */
-const OTHER_SEED = seed(0x5eed_0002);
-
 /** Whether two samples end the turn alike in all the page says of it beforehand. */
 function samePlan(a: EndTurnPlan | "over" | null, b: EndTurnPlan | "over" | null): boolean {
-  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
+  const said = (p: EndTurnPlan | "over" | null) => (p === null || p === "over" ? p : [p.lost, p.falls, p.closes, p.total, p.afterBlock, p.gold ?? 0, p.landing, p.foes, p.actors.map((x) => [x.uid, x.acts, x.hits])]);
   return JSON.stringify(said(a)) === JSON.stringify(said(b));
 }
 
 /** One press of his: `press` is the same for all that one press does, and `place` is where on the page he stood (undo.ts `Step`). */
 export type Pressed = { readonly press: number; readonly place: Place };
 
+/** The moves whose doing the page shows beforehand (`previewPlay`). */
+const PREVIEWED: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
+
 /**
  * The steps whose replay leaves the controls live (SPEC §6.10): what he does himself in his turn. Regression (a player's
  * log, 2026-12-22): a step is paid for "as often as you like", and the second press inside a second only hurried the
  * first one's replay along.
  */
-const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "doneChoosing"]);
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "mech", "scryPlace", "chooseCard", "chooseStep", "doneChoosing"]);
 
 function hasRunEnded(entries: readonly LogEntry[]): "won" | "lost" | null {
   for (const x of entries) {
@@ -809,8 +809,9 @@ export class Session {
   }
 
   previewPlay(key: string): Preview | null {
-    const legal = this.observation.legal.find((l) => l.key === key);
-    if (legal === undefined || legal.action.t !== "play") return null;
+    // A card put on a step by an open choice is legal though the observation lists only the card (core legalAction).
+    const legal = this.observation.legal.find((l) => l.key === key) ?? (key.startsWith("chooseCard:") ? legalAction(this.game, this.state, key) : null);
+    if (legal === null || !PREVIEWED.has(legal.action.t)) return null;
     return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
   }
 
@@ -845,15 +846,23 @@ export class Session {
     return this.cached(`after|${key}|${spendPayload(spend, optionalFirst, sent)}`, () => {
       const legal = legalAction(this.game, this.state, key);
       if (legal === null) return null;
-      const first = this.planOn(PREVIEW_SEED, legal.action, spend, optionalFirst, sent);
+      const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
       if (first === null || !first.reveals) return first?.plan ?? null;
-      const other = this.planOn(OTHER_SEED, legal.action, spend, optionalFirst, sent)?.plan ?? null;
-      return other !== null && samePlan(first.plan, other) ? first.plan : null;
+      // With each kind of card nobody has seen on top once: two shuffles alike may only be likely. Regression (2026-12-24):
+      // The Whole Story+ said the case would close, for both had dealt it four symbols, and it went on.
+      for (let way = 0; way < waysUnseen(this.state); way++) {
+        const other = this.planOn(way, legal.action, spend, optionalFirst, sent)?.plan ?? null;
+        if (other === null || !samePlan(first.plan, other)) return null;
+      }
+      return first.plan;
     });
   }
 
-  private planOn(sample: Seed, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
-    const r = step(this.game, publicSample(this.game, this.state, sample), action);
+  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. */
+  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+    const sample = publicSample(this.game, this.state, PREVIEW_SEED);
+    if (way !== null) redrawOtherwise(sample, way);
+    const r = andThrown(this.game, step(this.game, sample, action));
     if (!r.ok || r.state.run.hp <= 0) return null;
     const reveals = [...eventsOf(r.events)].some((x) => revealOf(x.e) !== null);
     if (r.state.screen.screen !== "encounter") return { plan: "over", reveals };

@@ -9,13 +9,14 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
+import type { CardSymbol, CardUid, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
 import { STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
 import { countFirst } from "./chips.ts";
+import type { Wants } from "./Holds.tsx";
 import type { Then } from "./places.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
@@ -55,6 +56,26 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   });
   const says = { ...view.says, short: now.short, sign: { ...view.says.sign, ...now.sign } };
   return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
+}
+
+/** What the fire does with your hand as the turn ends (mechanics case/rooms/act3/fire.ts): the card it burns for good, a book, or nothing where nobody is left to feed it or the case closes first. */
+const onFire = (plan: EndTurnPlan): { readonly card: CardUid | null } | null => {
+  const e = plan.mech?.find((x) => x.by === "case" && (x.ev === "burns" || x.ev === "book"));
+  return e === undefined ? null : { card: e.about?.card ?? null };
+};
+
+/**
+ * The marks of the fire where the end of the turn leaves it: on the card it burns, and with none left up to feed it on no
+ * card. Regression (played on the page, 2026-12-24): the flame stood on On the Payroll, both Lamplighters fell as the
+ * turn ended, and nothing burned.
+ */
+export function fireAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView {
+  const view = enc.mech?.["case"] as CaseView | undefined;
+  const now = view?.now as { readonly wants?: Wants | null } | null | undefined;
+  if (now?.wants?.hits === undefined) return enc;
+  const fed = onFire(plan);
+  const wants = fed === null ? null : { ...now.wants, cards: fed.card === null ? [] : [fed.card] };
+  return { ...enc, mech: { ...enc.mech, case: { ...view, now: { ...now, wants } } as unknown as Json } };
 }
 
 /**
@@ -131,6 +152,9 @@ export const lastBlows = (plan: EndTurnPlan): boolean => plan.closes && plan.act
 /** Whether all that is hidden is moves, which come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the last knock may win the case). */
 const onTop = (plan: EndTurnPlan): boolean => plan.unknown.every((u) => u.why === "hiddenIntents");
 
+/** What your Block stops of all that hits you: the rest gets past it, or goes for money (Dips on the Trolley). */
+const inBlock = (plan: EndTurnPlan): number => coming(plan).total - coming(plan).afterBlock - (plan.taken ?? 0);
+
 /** The heart tag's number and words (ui-v2 D7): the health ending the turn now takes, up to the start of your next turn; the known part when something cannot be known, and why. */
 export type Heart = { readonly loss: number; /** The health you have next turn, where you change places with one of them once everybody has swung: `loss` is then what the swings take. */ readonly then: number | null; /** What of it comes out of your gold instead (Dips on the Trolley). */ readonly gold: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
 
@@ -156,13 +180,13 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   // Everybody swings, and then the two of you change places: the swings first, and what you get after them.
   const swap = plan.trade;
   const loss = Math.max(0, swap?.lost ?? plan.lost);
-  const gold = plan.taken ?? 0;
-  const blocked = total - afterBlock - gold;
+  const gold = plan.gold ?? 0;
+  const blocked = inBlock(plan);
   const floor = plan.unknown.length > 0;
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
   const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
-  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
+  const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${blocked === total ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
   return { loss, then: swap?.gets ?? null, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }
 
@@ -193,7 +217,8 @@ function onYou(plan: EndTurnPlan): { readonly statuses: readonly string[]; reado
 /** The hand cards the end of turn sends to the discard pile and those it keeps (rule 19), by name. */
 function hand(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): { readonly discards: readonly string[]; readonly keeps: readonly string[] } {
   if (plan.closes) return { discards: [], keeps: [] };
-  const rest = enc.hand.filter((h) => !staged.includes(h.uid));
+  const burnt = onFire(plan)?.card;
+  const rest = enc.hand.filter((h) => !staged.includes(h.uid) && h.uid !== burnt);
   return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map(cardName), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map(cardName) };
 }
 
@@ -255,14 +280,17 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
   if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
-  const threats = doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${countFirst(a.intent.text)}`);
+  // What burns is out of the deck and not in the discard pile, and what lands as the turn ends has its line before their moves.
+  const fed = onFire(plan);
+  if (fed !== null) rows.push(["FIRE", fed.card === null ? "a book" : `${enc.hand.filter((c) => c.uid === fed.card).map(cardName)[0] ?? "a card"}, gone for good`]);
+  const early = plan.early === undefined ? [] : [`as your turn ends: ${plan.early.total} damage`];
+  const threats = [...early, ...doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${countFirst(a.intent.text)}`)];
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
-  const { total, afterBlock } = coming(plan);
-  const blocked = total - afterBlock;
+  const blocked = inBlock(plan);
   const loss = Math.max(0, plan.trade?.lost ?? plan.lost);
   const known = loss > 0 ? [`${plan.unknown.length > 0 && onTop(plan) ? "at least " : ""}-${loss} HP`] : plan.unknown.length > 0 ? ["HP not known"] : [];
-  const changes = [...known, ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
+  const changes = [...known, ...(plan.gold === undefined ? [] : [`-$${plan.gold}`]), ...(blocked > 0 ? [`${blocked} into Block`] : []), ...you.statuses, ...(you.added > 0 ? [`${you.added} card${you.added === 1 ? "" : "s"} added to your piles`] : [])];
   const all = [...(changes.length === 0 ? [] : [changes.join(", ")]), ...besides(plan).map((s) => s.slice(0, -1))];
   // A turn that does nothing to you says nothing of you.
   if (all.length > 0) rows.push(["YOU", all.join(". ")]);
