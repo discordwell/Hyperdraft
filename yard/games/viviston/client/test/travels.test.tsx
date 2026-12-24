@@ -8,7 +8,7 @@ class El {
   readonly dataset: Record<string, string> = {};
   readonly children: El[] = [];
   readonly moves: string[] = [];
-  getAnimations() { const says = (what: string) => (): void => void this.moves.push(what); return [{ effect: { updateTiming: () => undefined, getComputedTiming: () => ({ endTime: 240 }) }, pause: says("pause"), play: says("play"), finish: says("finish") }]; }
+  getAnimations() { const says = (what: string) => (): void => void this.moves.push(what); return [{ effect: { updateTiming: () => undefined, getComputedTiming: () => ({ endTime: 240 }) }, pause: says("pause"), finish: says("finish") }]; }
   matches(): boolean { return false; }
 }
 const TITLE: Seat = { at: { x: 800, y: 300 }, long: 1500 }, FIGHT: Seat = { at: { x: 700, y: 600 }, long: 1000 };
@@ -31,5 +31,5 @@ it("stays where she was, and the page she leaves with her, until the fight comes
   travels.stands(FIGHT); goes(5000);
   expect(travels.drawn).toEqual(TITLE); expect(layers.her.style["transform"]).toBe("translate(0.00px, 0.00px) scale(1.00000)"); expect(page.left.moves).toEqual(["pause"]);
   page.dark = false; goes(2000);
-  expect(page.left.moves.slice(0, 2)).toEqual(["pause", "play"]); expect(travels.goes).toBe(false); expect(drawn.at(-1)).toEqual(FIGHT);
+  expect(page.left.moves).toEqual(["pause", "finish"]); expect(travels.goes).toBe(false); expect(drawn.at(-1)).toEqual(FIGHT);
 });
