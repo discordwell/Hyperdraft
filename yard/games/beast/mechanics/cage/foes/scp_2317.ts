@@ -10,7 +10,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 
 export const CHAINS = { of: 7, each: 3 } as const;
 /** 2026-12-24, as asked: on the turns the Doorman winds up he throws the lock that has just sprung open. What it hits for, always. */
-export const LOCK = { regular: 6, hard: 10 } as const;
+export const LOCK = { regular: 9, hard: 15 } as const;
 
 type Chains = NonNullable<FoeState["chains"]>;
 /** The lock that sprang open as this turn started, by its place among the seven, while he has not thrown it; null for none. */
