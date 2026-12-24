@@ -58,7 +58,7 @@ test("every card has a key of its own, his low and hers high, sour until it is t
   expect(new Set(ids.map((id) => Math.round(at(id)))).size).toBe(ids.length);
   expect(Math.max(...by("his"))).toBeLessThan(Math.min(...by("both")));
   expect(Math.max(...by("both"))).toBeLessThan(Math.min(...by("hers")));
-  expect([noteOf("heave", 0).sound, noteOf("heave", 1).sound, noteOf("stuck", 0).sound]).toEqual(["note.0.sour", "note.0", "stuck"]);
+  expect([noteOf("heave", 0).sound, noteOf("stuck", 0).sound]).toEqual([`${noteOf("heave", 1).sound}.sour`, "stuck"]);
 });
 
 test("a key that has them do something sounds its own note, and not the pedal of a turn's end", () => {

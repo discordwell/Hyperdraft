@@ -19,6 +19,8 @@ export const terms: GameTerms = {
     word("stays", "From now on", ["[Ff]rom now on"], "Played once, it holds for the whole fight, and the key does not come back."),
     word("want", "Want", ["wants? it"], "How much one wants it put down. At 0 he goes home."),
     word("crate", "Crate", ["[Cc]rates?"], `Weighs 1 when the turn ends, and rolls at any slope: through everybody in its way. Each of them loses ${BOX} and the way it came, and lets go. Off the end it is gone.`),
+    word("swing", "Swing", ["[Ss]wings?"], "A throw the other way than the one before it, in the same turn or a later one.", "Throw to his end and then to hers, and it has swung once. A pull that moves nobody is none."),
+    word("music", "Music", ["[Mm]usic"], "Every key that says Music, and Keep Playing each time a turn ends. Some keys count how often there was any in this fight."),
     word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. A tuning fork stands on it."),
     word("lid", "Thing on the lid", ["[Tt]hings? to take up", "[Tt]hings? on the lid"], "What people give you to take up stands in the middle of the lid until the run is over. It helps, and it weighs on neither end."),
   ],

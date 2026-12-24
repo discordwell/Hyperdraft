@@ -20,6 +20,7 @@ import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
 import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, LOWEST, type Shown, START, TIRE, TOP, breaksOf, heldBy, hops, inLift, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
+import { type Counted, countedIn } from "./counts.ts";
 import { door, inHand, readKey } from "./door.ts";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
@@ -133,16 +134,16 @@ function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; re
   );
 }
 
-/** His rungs, or hers, which are the health of both: whole ones, those that break when the turn ends, and broken ones. A press on one pulls the end down to where it is, broken or not. `counts`: a key counts the broken ones. */
-function Ladder(props: { readonly counts: boolean; readonly l: Lay; readonly e: End; readonly f: Fight; readonly end: Fight; readonly prefix: string; readonly look: (key: string | null) => void; readonly fit: Fit; /** On a phone the ladder is pressed as a whole, and its rungs are laid out for a thumb (../client/rungs.tsx). */ readonly opens?: ((e: End) => void) | undefined; readonly waits: boolean }) {
+/** His rungs, or hers, which are the health of both: whole ones, those that break when the turn ends, and broken ones. A press on one pulls the end down to where it is, broken or not. */
+function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; readonly end: Fight; readonly prefix: string; readonly look: (key: string | null) => void; readonly fit: Fit; /** On a phone the ladder is pressed as a whole, and its rungs are laid out for a thumb (../client/rungs.tsx). */ readonly opens?: ((e: End) => void) | undefined; readonly waits: boolean }) {
   const { l, e, f, end, fit, opens } = props;
   const wide = opens === undefined ? 44 : 66, x = e === 0 ? l.x[0] - 78 - wide : l.x[1] + 78;
   return (
     <>
       {Array.from({ length: TOP }, (_, i) => i + 1).map((h) => {
         const key = `${props.prefix}lift:${e}=${h}`;
-        const gone = h > f.reach[e], goes = !gone && h > end.reach[e], counts = gone && props.counts;
-        const bar = <span data-counts={counts ? "" : undefined} style={{ display: "block", height: 8, borderRadius: 4, margin: "0 2px", outline: counts ? `3px solid ${INK.ochre}` : undefined, background: gone ? "transparent" : goes ? "repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px)" : INK.linen, border: gone ? `2px dashed ${INK.stone}` : `1px solid ${INK.lacquer}`, opacity: counts ? 1 : gone ? 0.35 : 1 }} />;
+        const gone = h > f.reach[e], goes = !gone && h > end.reach[e];
+        const bar = <span style={{ display: "block", height: 8, borderRadius: 4, margin: "0 2px", background: gone ? "transparent" : goes ? "repeating-linear-gradient(90deg, var(--hot) 0 7px, transparent 7px 11px)" : INK.linen, border: gone ? `2px dashed ${INK.stone}` : `1px solid ${INK.lacquer}`, opacity: gone ? 0.35 : 1 }} />;
         if (opens !== undefined) return <span key={h} aria-hidden="true" data-rung={`${e}-${h}`} style={at({ x, y: yOf(l, h) - 4, w: wide, h: 12 }, { zIndex: 3, pointerEvents: "none" })}>{bar}</span>;
         return (
           <span key={h} data-rung={`${e}-${h}`} onPointerEnter={() => props.look(key)} onPointerLeave={() => props.look(null)} style={at({ x, y: yOf(l, h) - l.u / 2, w: 44, h: l.u }, { zIndex: 3, pointerEvents: "auto" })}>
@@ -348,12 +349,19 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
   );
 }
 
-/** The turn before the piano grows heavier, and the turn it has: nobody noticed it, and it cost a stranger a run (12-23). Under the middle of the piano, for it is both ends'. */
-function Tires({ l, f, fit }: { readonly l: Lay; readonly f: Fight; readonly fit: Fit }) {
+/** What stands under the middle of the piano, for it is both ends': one plate beside the other. */
+const Middle = ({ l, fit, children }: { readonly l: Lay; readonly fit: Fit; readonly children: ReactNode }) => <div style={{ position: "absolute", left: (l.x[0] + l.x[1]) / 2, top: l.floor + 41, transform: `translateX(-50%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", display: "flex", gap: 8, zIndex: 1 }}>{children}</div>;
+/** How much there was in this fight of what a key of the deck counts: its sign and the number (counts.ts). */
+function CountPlate({ c }: { readonly c: Counted }) {
+  const tip = useTip({ title: c.title, line: c.line });
+  return <span {...tip} data-count={c.what} role="img" aria-label={c.title} style={{ pointerEvents: "auto" }}><Plate mark={{}}><Glyph name={c.glyph} size={22} />{c.n}</Plate></span>;
+}
+/** The turn before the piano grows heavier, and the turn it has: nobody noticed it, and it cost a stranger a run (12-23). */
+function Tires({ f }: { readonly f: Fight }) {
   const now = f.turn > 1 && (f.turn - 1) % TIRE === 0, next = f.turn % TIRE === 0;
   const tip = useTip({ title: "The piano grows heavier", line: `${now ? "From this turn on" : "From the next turn on"} it weighs 1 more at each end. It does so every ${TIRE} turns: their arms tire.` });
   if (!now && !next) return null;
-  return <span {...tip} data-tires={now ? "now" : "next"} role="img" aria-label={`1 more weight at each end ${now ? "from this turn on" : "from the next turn on"}`} style={{ position: "absolute", left: (l.x[0] + l.x[1]) / 2, top: l.floor + 41, transform: `translateX(-50%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", pointerEvents: "auto", zIndex: 1 }}><Plate mark={{}}>{!now && <Glyph name="next" size={22} />}<span style={{ width: 18, height: 18, borderRadius: 3, background: INK.lacquer }} />+1</Plate></span>;
+  return <span {...tip} data-tires={now ? "now" : "next"} role="img" aria-label={`1 more weight at each end ${now ? "from this turn on" : "from the next turn on"}`} style={{ pointerEvents: "auto" }}><Plate mark={{}}>{!now && <Glyph name="next" size={22} />}<span style={{ width: 18, height: 18, borderRadius: 3, background: INK.lacquer }} />+1</Plate></span>;
 }
 
 /** How far down the painted landing its floor begins, and how wide it is for its height. */
@@ -484,9 +492,9 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       <Grand l={l} h={lain(now)} glide={glide} lid={f.lid} skate={now.skate} falls={then !== null && f.lid.includes("cake") && !end.lid.includes("cake")} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
-      {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} counts={then !== null && (now.stay.worn > 0 || inHand(f, "worn"))} />)}
+      {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} />)}
       <Behind f={now} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
-      {then !== null && f.lesson !== true && <Tires l={l} f={now} fit={fit} />}
+      {f.lesson !== true && <Middle l={l} fit={fit}>{countedIn(now).map((c) => <CountPlate key={c.what} c={c} />)}{then !== null && <Tires f={now} />}</Middle>}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 && <Pale key={w.uid} w={x} pose={to} />)(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}

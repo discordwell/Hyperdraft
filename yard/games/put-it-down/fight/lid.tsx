@@ -6,7 +6,7 @@ import { INK } from "../client/skin.tsx";
 import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
-const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], watch: [24, 26] };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], ladder: [62, 78], sewing: [84, 70], truck: [48, 84], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
 export const BACK = 13;

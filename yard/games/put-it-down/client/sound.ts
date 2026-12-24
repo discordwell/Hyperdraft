@@ -173,7 +173,7 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 // ---- a card's own note ----------------------------------------------------------------------------------------------
 
 /** The white keys from his lowest up, the second A of a piano: one for each key there is, and a few over. */
-const WHITE: readonly number[] = Array.from({ length: 72 }, (_, i) => i + 33).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
+const WHITE: readonly number[] = Array.from({ length: 73 }, (_, i) => i + 33).filter((midi) => ![1, 3, 6, 8, 10].includes(midi % 12));
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /** Each hand's cards lie on keys side by side, dealt by steps of `by`, so that cards that come early in the table sound well together. */
 const KEY_OF: ReadonlyMap<string, number> = (() => {

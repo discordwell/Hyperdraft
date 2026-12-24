@@ -14,11 +14,11 @@ export const hints: Hints = {
     "After a floor you take a new key. At the top of the way waits the lift, which goes down when enough people have fallen into it.",
   ],
   ways: [
-    { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then the ones that pay for the second slide."], cards: ["andup", "seesaw", "foot", "geton", "again", "rock"], relics: [] },
-    { name: "Crates", lines: [`Put a crate at one end and pull the other down. It rolls through everybody, and takes ${BOX} and its way off each.`], cards: ["upstairs", "through", "longway", "counter", "round"], relics: [] },
-    { name: "Music", lines: ["Get everybody on the lid and keep them there. The more of them sit on it, the more it takes off each."], cards: ["three", "play", "tune", "quiet", "middle"], relics: [] },
+    { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then the ones that count the swings."], cards: ["seesaw", "foot", "geton", "andup", "rock", "seasick", "again"], relics: ["oil"] },
+    { name: "Crates", lines: [`Put a crate at one end and pull the other down. It rolls through everybody, and takes ${BOX} and its way off each. The more of them have fallen, the more Long Way Down adds.`], cards: ["upstairs", "aside", "counter", "through", "round", "longway"], relics: ["truck"] },
+    { name: "Music", lines: ["Get everybody on the lid and keep them there. The more often there was music, the more Encore and Keep Playing take off each."], cards: ["hum", "quiet", "play", "three", "tune", "encore"], relics: ["sewing"] },
     { name: "One deep pull", lines: ["Pull an end down to its last rung, with a key that has it taken up again for nothing."], cards: ["heave", "hoist", "drop", "near", "straps"], relics: ["oil"] },
-    { name: "Rungs to spend", lines: ["Break your own rungs for more black keys and deeper pulls, end the floor quickly, and mend where nobody is home."], cards: ["myback", "second", "allgot", "ease", "worn"], relics: ["rice"] },
+    { name: "Rungs to spend", lines: ["Break a few of your own rungs for more black keys and one more throw. Then play what counts them, end the floor quickly, and mend where nobody is home."], cards: ["myback", "second", "allgot", "worn", "guilt"], relics: ["ladder", "rice"] },
   ],
   mistakes: [
     "You pull first and look at your keys afterwards. Play them first: a pull that moves somebody is your throw for this turn.",
