@@ -321,7 +321,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       return { kind: 'draw', set: { [`${who}.hand_size`]: board[who].hand_size + count, [`${who}.library`]: Math.max(0, board[who].library - count) }, by: who, says: count === 1 ? 'draws a card' : `draws ${count} cards` };
     }
     case 'wreck': return { kind: 'wreck', words: 'Wrecked', ...(!!b.card && board.run?.door === b.card && { lasts: 1.3 }), // both its halves fall (`LIE_MS`)
-      targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
+      targets: wreckAt(b.card, board, step.board), says: `${name(b.card) ?? 'A door'} is wrecked` };
     case 'lost': return { kind: 'lost', words: 'Lost', targets: [b.card as string], says: `${name(b.card)} is lost` };
     case 'show': // theirs are read, as many as there are; your own you know. They stood for a quarter of a second (2026-12-24).
       return { kind: 'show', cards: b.cards, ...(sideOf(board, 'guards') === 'foe' && { lasts: 2 + 0.6 * ((b.cards as string[]) ?? []).length }), says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
@@ -334,6 +334,14 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
 export const isThrough = (beats: readonly Beat[], door: string | null, walksThrough: (crew: string) => boolean): boolean =>
   door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_crew as string))));
 
+const doorsOf = (board: Scp): string[] => placesOf(board).flatMap((cell) => cell.doors ?? []);
+/** The door on the board that is wrecked. One that nobody had closed yet is another card there than the one that is turned up as it goes. */
+const wreckAt = (card: unknown, was: Scp, is: Scp): string[] => {
+  const stood = doorsOf(was), left = doorsOf(is);
+  return stood.includes(card as string) ? [card as string] : stood.filter((id) => !left.includes(id)).slice(0, 1);
+};
+/** The doors that are wrecked in this moment. */
+export const wreckedIn = (beats: readonly Beat[]): string[] => beats.flatMap((b) => (b.kind === 'wreck' ? b.targets ?? [] : []));
 /** How the door they stand at goes when the blow that breaks it wrecks it: its halves are loose from then on, and `down` with the beat that says so.
  *  `all` are the step's beats as the rules tell them. */
 export const fallsOf = (beats: readonly Beat[], all: readonly Beat[] | undefined, door: string | null): 'loose' | 'down' | undefined => (
