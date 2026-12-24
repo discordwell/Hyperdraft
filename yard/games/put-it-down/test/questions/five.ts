@@ -1,7 +1,7 @@
-// The proofs of what is asked of the five keys of 12-24 (../../wiki/questions.ts), by a question's id, in the form of ../helpers/proof.ts.
+// The proofs of what is asked of four keys of 12-24 (../../wiki/questions.ts), by a question's id, in the form of ../helpers/proof.ts.
 
 import { expect } from "vitest";
-import { type Fight, BUMP, MID } from "../../fight/beam.ts";
+import { type Fight, BUMP } from "../../fight/beam.ts";
 import { QUESTIONS, num } from "../../wiki/questions.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { type One, act, landing } from "../landing.ts";
@@ -51,17 +51,6 @@ export const PROOFS: Proofs = {
       expect([1, 2, 3, 4].map((by) => halved("widow", by))).toEqual([false, false, true, false]);
       const near = table([["widow", 4, LOTS]], ["thatlldo", "near"]);
       expect(off(near, press(near, "play:c1", "play:c2", "lift:1=6"), "widow")).toBeGreaterThanOrEqual(LOTS / 2);
-    },
-  },
-  "ifhegoes-alone": {
-    says: "no", shows: "one with 1 left falls off where three others are: the one on the floor there, the one on that half of the lid, the one on the middle seat, and one who waits for that end and one who waits for the other",
-    run: () => {
-      const f = table([["widow", 8, 1], ["night", -1, 2, 1], ["keeper", 6, 1], ["sitter", MID, 90]], ["ifhegoes+", "ifhegoes+"], { waits: [{ id: "boy", want: 60, side: 1 }, { id: "aunt", want: 60, side: 0 }] });
-      // The caretaker holds on at 1; nobody but the widow goes.
-      const g = press({ ...f, who: f.who.map((w) => (w.id === "widow" ? { ...w, loose: true } : w)) }, "play:c1", "play:c2", "lift:1=6");
-      expect(want(g, "widow")).toBeUndefined();
-      expect([want(g, "night")! >= 1, want(g, "keeper"), want(g, "sitter")]).toEqual([true, 1, 90]);
-      expect(g.waits.map((w) => w.want)).toEqual([15, 60]);
     },
   },
 };

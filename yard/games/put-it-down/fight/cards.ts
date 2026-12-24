@@ -184,11 +184,14 @@ export const CARDS: Readonly<Record<string, Key>> = {
   guilt: key("common", "low", "hers", 1, [{ v: "chorus", n: 20, per: "rung", each: 60 }], { does: [{ v: "chorus", n: 28, per: "rung", each: 80 }] }),
   second: key("rare", "low", "his", 0, [{ v: "crack", n: 1 }, { v: "more", n: 1 }], { does: [{ v: "crack", n: 1 }, { v: "more", n: 1 }, { v: "draw", n: 1 }] }),
 
-  heavier: key("uncommon", "one", "his", 1, [{ v: "heavy", n: 1 }], { does: [{ v: "heavy", n: 2 }] }),
+  // Written at 1: of 300 whole runs with it from the start 44 of 100 were won, 48 at 0 (12-24), 55 where it is tuned; a second Floor Wax makes it 51.
+  heavier: key("uncommon", "one", "his", 0, [{ v: "heavy", n: 1 }], { does: [{ v: "heavy", n: 2 }] }),
   racket: key("uncommon", "crates", "his", 1, [{ v: "racket", n: 8 }], { does: [{ v: "racket", n: 12 }] }, once),
   nosaw: key("rare", "one", "both", 2, [{ v: "stand", n: 2 }], { does: [{ v: "stand", n: 3 }] }),
-  thatlldo: key("rare", "one", "both", 2, [{ v: "halves", n: 1 }], { does: [{ v: "halves", n: 2 }] }),
-  ifhegoes: key("uncommon", "one", "hers", 1, [{ v: "follow", n: 1, by: "third" }], { does: [{ v: "follow", n: 1, by: "half" }] }, once),
+  // Written at 2, one of each: 48 of 100 were won with it, 52 at 1.
+  thatlldo: key("rare", "one", "hers", 1, [{ v: "halves", n: 1 }], { does: [{ v: "halves", n: 2 }] }),
+  // Doubted when it was thought of, and left out by count (12-24): 51 of 100 whole runs were won with it and 56 without, 56 and 63 by the player who looks a turn further. It is all here; to offer it, take `...gone` away and make it uncommon.
+  ifhegoes: key("starter", "one", "hers", 1, [{ v: "follow", n: 1, by: "third" }], { does: [{ v: "follow", n: 1, by: "half" }] }, { ...once, ...gone }),
   stuck: { rarity: "curse", build: "curse", by: "both", cost: null, does: [], up: [] },
 };
 

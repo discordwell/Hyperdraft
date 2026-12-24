@@ -226,9 +226,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:thatlldo": [
     { id: "thatlldo-dots", q: `At which slope does ${name("thatlldo")} halve somebody?`, a: `At as many rungs as there are dots over his head, the sailor at the lower of his two numbers, and at no other. His face stands beside that rung while the key holds. With ${name("near")} it is 1 rung for everybody.`, also: ["what is the gentlest slope that moves him", "where do I have to stop for That'll Do", "why was he not halved with That'll Do", "what do the faces beside the rungs mean"] },
   ],
-  "c:ifhegoes": [
-    { id: "ifhegoes-alone", q: `Can ${name("ifhegoes")} send somebody home by itself?`, a: "No. Whoever is at that end keeps at least 1, however many go home there. Those behind the doors want it less too, if they come out at that end. Whoever has the middle seat is at neither end and loses nothing by it.", also: ["does it go on by itself when one goes home", "what is the same end for If He Goes, I Go", "does somebody on the middle seat count for If He Goes, I Go", "does it work on people who are still waiting"] },
-  ],
   "c:stuck": [
     { id: "stuck-out", q: `How do I get rid of a ${name("stuck")}?`, a: `Have it taken out like any other key: at the open door for ${BOOK.out} minutes, or by somebody on the stairs, such as ${name("dentist")} for ${takes("dentist", "pull")} rungs. Until then it stays in your deck from floor to floor.`, also: ["does the Stuck Key go away after the fight", "is a Stuck Key for ever", "can the dentist pull a Stuck Key", "can I throw away the dead card"] },
   ],
