@@ -62,7 +62,6 @@ export function carries(within: Element): readonly Animation[] {
   const to = standsAt(figure);
   if (to === null) return [];
   flight.to = to;
-  pictured = true;
   // His painting may be a few frames late: he sets out then, and is there with the rest.
   const late = Math.max(0, now - flight.starts);
   for (const f of followers) f(late / (flight.ends - flight.starts));
@@ -75,6 +74,10 @@ export function carries(within: Element): readonly Animation[] {
   it.setAttribute("aria-hidden", "true");
   Object.assign(it.style, { left: `${(r.left - a.left) / k}px`, top: `${(r.top - a.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, zIndex: "4", pointerEvents: "none", transformOrigin: `${fx} ${fy}` });
   home.append(it);
+  // The sea has him until his picture can be drawn: at the title's Continue he was gone for some frames (filmed 2026-12-23).
+  const mine = flight, sheet = new Image(), seen = (): void => void requestAnimationFrame(() => { if (flight === mine) pictured = true; });
+  sheet.src = /url\("(.+)"\)/.exec(it.querySelector("i")?.style.backgroundImage ?? "")?.[1] ?? "";
+  void sheet.decode().then(seen, seen);
   const flies = it.animate([{ translate: `${(from.x - to.x) / k}px ${(from.y - to.y) / k}px`, scale: from.high / to.high }, { translate: "0 0", scale: 1 }], { ...times, easing: FLIES, fill: "both" });
   gone(it, flies);
   const all = [flies, figure.animate([{ opacity: 0 }, { opacity: 0 }], { duration: Math.max(1, flight.ends - now) })], after = Math.max(0, times.delay);

@@ -388,7 +388,7 @@ export type FallFoe = {
  * - `tall`: no strike of hers of less than `at` reaches it, and `each` more with every turn after the first: the strike as it
  *   comes, with Shoal and all. Tricks, Vents and Sting do.
  * - `hooks`: whoever meets a strike of the hunter's and lives stays tapped through her next turn.
- * - `slimes`: whoever takes health off it with a strike has half its power until it next eats.
+ * - `slimes`: whoever takes health off it with a strike, or meets a strike of its and lives, has half its power until it next eats.
  * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
  *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
  *   that no deck ever lies in there whole.

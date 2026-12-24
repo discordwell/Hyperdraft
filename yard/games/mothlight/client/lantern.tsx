@@ -47,21 +47,22 @@ export function onOneTip(wick: WickView | null, act: number): { readonly title: 
 }
 
 /** `on`: which way it goes, for the lesson, which shows no win before its last water (lesson/page.tsx). `sums`: what it is worth there. */
-type Line = { readonly on: "end" | "win" | "other"; readonly sums: readonly Sum[]; readonly now: boolean };
+type Line = { readonly on: "end" | "win"; readonly sums: readonly Sum[]; readonly now: boolean };
 
 /**
  * What 1 energy is worth, in one sign: on the turn's end, and on a win (at a beacon, the most health it gives for the
- * lights; a win on any other energy, the health the lights give as they go out). In one order always, so only the light on
- * the lines moves. They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
+ * lights). In one order always, so only the light on the lines moves. What a win on any other energy heals stands in its
+ * note, and here only while a card is held that would win so: beside the 1 it read as "win with 1 and heal" (a stranger,
+ * 2026-12-23, who won two hard fights for it). They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
  * stranger, 2026-12-23); and then words, which the owner asked to have as signs and numbers on every page (2026-12-23).
  */
 export function onOne(wick: WickView | null, lantern: Lantern, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon, warms } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
   const win: Line = { on: "win", sums: [["win"], beacon > 0 ? ["most", `+${most}`] : ["flame", `+${flame}`]], now };
-  return warms === 0 ? [end, win] : [end, win, { on: "other", sums: [["dark"], ["health", `+${warms}`]], now: false }];
+  return [end, win];
 }
 
 /** The same place while a card is held that would win the fight: what that win leaves, and nothing of what another would. */

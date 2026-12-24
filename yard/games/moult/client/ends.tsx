@@ -6,28 +6,40 @@ import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { EndCost } from "../mechanics/ends.ts";
+import type { EndCost, Range } from "../mechanics/ends.ts";
 
 /** "9", or "9 to 14" where it hangs on what she cannot know; what mends her costs her nothing. */
-export function healthLost(c: Pick<EndCost, "least" | "most">, to = " to "): string {
+export function healthLost(c: Range, to = " to "): string {
   const least = Math.max(0, c.least), most = Math.max(0, c.most);
   return least === most ? `${most}` : `${least}${to}${most}`;
 }
-/** "you lose 9 health", and the Might that goes with it, or that alone. */
-export const costsHer = (c: EndCost): string => (c.dies === "yes" ? "you die" : c.dies === "maybe" ? "you may die" : `you lose ${[...(c.might === undefined || c.most > 0 ? [`${healthLost(c)} health`] : []), ...(c.might === undefined ? [] : [`${healthLost(c.might)} Might`])].join(" and ")}`);
+/** The Shell she wakes with: "9", or "9–14". */
+export const wakesWith = (shell: Range): string => healthLost(shell, "\u2013");
+/** "you wake with 9 Shell and lose 12 health", and the Might that goes with it. */
+export function costsHer(c: EndCost): string {
+  if (c.dies !== null) return c.dies === "yes" ? "you die" : "you may die";
+  const wakes = c.shell === undefined ? [] : [`wake with ${c.shell.most === 0 ? "no" : healthLost(c.shell)} Shell`], might = c.might === undefined ? [] : [`${healthLost(c.might)} Might`];
+  const lost = [...(c.most > 0 || (might.length === 0 && wakes.length === 0) ? [`${healthLost(c)} health`] : []), ...might];
+  return `you ${[...wakes, ...(lost.length === 0 ? [] : [`lose ${lost.join(" and ")}`])].join(" and ")}`;
+}
 
 /** On the control itself, by her heart, or by the glyph of Might; null where it costs none. As short as can be: the corner of the leaf has room for seven letters. */
 export function onEndTurn(c: EndCost): string | null {
   if (c.dies !== null) return c.dies === "yes" ? "You die" : "May die";
   return less(c);
 }
-/** What the number on End turn means, on pointing at it; null where it has none, and the control needs no words. */
-export const endNote = (c: EndCost | null): string | null => (c === null || (c.dies === null && less(c) === null && (c.might === undefined || less(c.might) === null)) ? null : `Press it now and ${costsHer(c)}.`);
-export function EndButton(props: { readonly cost: EndCost | null; readonly actionKey: ActionKey | null; readonly className?: string; readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties; readonly children: ReactNode }): ReactNode {
-  const { cost, ...rest } = props, line = endNote(cost), tip = useTip({ title: "End turn", line: line ?? "" });
-  return <ActionButton {...rest} tip={line === null ? null : tip} moveOn="end-turn" control="end-turn" />;
+/** What her turn's end does to her, on pointing at End turn; null where there is nothing to tell, and the control needs no words. */
+export const endNote = (c: EndCost | null): string | null => (c === null || (c.dies === null && c.shell === undefined && less(c) === null && (c.might === undefined || less(c.might) === null)) ? null : `Press it now and ${costsHer(c)}.`);
+/** `onPeek`: while it is pointed at, held by a finger or has the focus, she stands on the page as she will when she wakes, as the moult's control shows what a moult does. */
+export function EndButton(props: { readonly cost: EndCost | null; readonly onPeek: (on: boolean) => void; readonly actionKey: ActionKey | null; readonly className?: string; readonly attrs: Readonly<Record<string, string>>; readonly style: CSSProperties; readonly children: ReactNode }): ReactNode {
+  const { cost, onPeek, ...rest } = props, line = endNote(cost), tip = useTip({ title: "End turn", line: line ?? "" }), can = props.actionKey !== null, on = () => onPeek(can), off = () => onPeek(false);
+  return (
+    <span onPointerEnter={on} onPointerDown={on} onPointerLeave={off} onPointerCancel={off} onFocus={(e) => onPeek(can && e.target.matches(":focus-visible"))} onBlur={off} style={{ display: "contents" }}>
+      <ActionButton {...rest} tip={line === null ? null : tip} moveOn="end-turn" control="end-turn" onPressed={off} />
+    </span>
+  );
 }
-const less = (c: Pick<EndCost, "least" | "most">): string | null => (c.most <= 0 ? null : `${c.least === c.most ? "\u2212" : ""}${healthLost(c, "\u2013")}`);
+const less = (c: Range): string | null => (c.most <= 0 ? null : `${c.least === c.most ? "\u2212" : ""}${healthLost(c, "\u2013")}`);
 /** The leaf's corner has no room beside the one number for the other, the phone's control none above it; and both are smaller there. */
 export function OnEndTurn(props: { readonly cost: EndCost | null; /** How large, px; else as the control. */ readonly size?: number }): ReactNode {
   const { cost } = props, says = cost === null ? null : onEndTurn(cost), might = cost === null || cost.dies !== null || cost.might === undefined ? null : less(cost.might);

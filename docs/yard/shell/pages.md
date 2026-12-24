@@ -240,3 +240,7 @@ it where its title cannot be drawn in Node, and the build says so.
 `index.html?hooks=1&motion=off` gives `window.__yard`: `frames()` lists every page the game can be put on, `loadSave` and `place`
 open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
 engines.
+
+`pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
+minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
+gives the same lines.

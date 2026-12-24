@@ -14,7 +14,7 @@ import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Says, Size, StageProbe, AheadFacts } from "./page.ts";
 import type { Stills } from "./cinema/use-still.ts";
 import type { DesignBox, Form } from "./layout/screens.ts";
-import type { GameTerms } from "../../wiki/src/registry.ts";
+import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
@@ -2358,6 +2358,24 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
    */
   readonly foes?: { readonly stills: Stills; key(enemy: string): string };
+  /** The panel's own page as the game draws it, in place of the list of its words (`WikiIndex`). Its script may come as the panel opens (app/later.ts). */
+  readonly index?: ComponentType<WikiIndex>;
+  /** Asked as the player comes near the control that opens the panel, and once the title has stood a while (main.tsx): the game fetches what it draws the panel with. */
+  readonly near?: () => void;
+  /**
+   * A page as the game draws it: `sign` stands before its name, in place of the shell's picture, and `body` in place of its
+   * lines, its questions and links as ever under it, or, `whole`, nothing of the shell's but the name; null for the
+   * shell's own. `hard`: the numbers are Hard's.
+   */
+  page?(page: AskPage, hard: boolean): { readonly sign?: ReactNode; readonly body?: ReactNode; readonly whole?: true } | null;
+};
+
+/** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */
+export type WikiIndex = {
+  /** The foes that have stood in front of the player on this device, as pages (`e:<foe>`). */
+  readonly stood: ReadonlySet<string>;
+  /** The least a control of the panel is high. */
+  readonly tap: number;
 };
 
 // ---------------------------------------------------------------------------
