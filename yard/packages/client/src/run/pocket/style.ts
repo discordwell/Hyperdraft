@@ -76,6 +76,7 @@ export const PAD_CSS = `
 .pad[data-pad="phone"] .pad-say { margin-top: calc(4px - 13px * var(--text-more, 0)); font-size: ${asText(14)}; line-height: 1.21; }
 .pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: calc(6px - 20px * var(--text-more, 0)); padding-top: 0; }
 .pad .pad-asks { color: var(--mark); text-align: right; }
-.pad[data-pad="phone"] .pad-asks { grid-column: 1 / -1; }
+/* On a phone the question stands in the room under the sounds: there is none under the foot. */
+.pad[data-pad="phone"] .pad-asks { grid-column: 1; grid-row: 2; align-self: end; width: 0; min-width: 100%; margin: 0 0 4px; text-align: left; }
 .pad[data-pad="phone"] .pad-foot > * { padding: 0 8px; text-underline-offset: 4px; }
 `;
