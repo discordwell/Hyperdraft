@@ -25,7 +25,7 @@ import { fire, lastTrick, listens, spinsCounted, standing as standing_, staysNow
 import { breakAims } from "./foes.ts";
 import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
-import { deal, dealAll, dealThing, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
+import { deal, dealAll, dealThing, foursOf, heldPuts, landingOf, landingOnAll, landingShares, landingUntold } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, struck, throwsThem, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
@@ -262,12 +262,10 @@ export const lineEndTurn: EndTurnPayloads = {
   },
 };
 
-/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind at four or more. */
+/** The landing's public events, read off the bar before it deals: `landed` with the bar packed (and a card's own landing), then an `ultimate` for each kind that has its four. */
 function emitLanded(es: EncSim, s: LineState, foe: EnemyUid, bar: BarRead, own?: CardLanding): void {
   emitMech(es, LINE, LINE_EV.landed, packBar(bar), undefined, { foe, shares: landingShares(es, s), ...(own === undefined ? {} : { own: own as unknown as Json }) });
-  KINDS.forEach((k, i) => {
-    if (bar[k] >= 4) emitMech(es, LINE, LINE_EV.ultimate, i, undefined, { foe });
-  });
+  for (const k of foursOf(es, s, bar)) emitMech(es, LINE, LINE_EV.ultimate, KINDS.indexOf(k), undefined, { foe });
   const wanted = crowdCount(s);
   if (wanted > 0) emitMech(es, LINE, LINE_EV.roared, wanted, undefined, { foe });
 }
@@ -481,11 +479,12 @@ const aimed = (es: EncSim, s: LineState, foe: EnemyUid): EnemyUid | null => (sta
  * The fight as a landing on `foe` (or on the thing in the row: null) finds it, for what is said of one before it is done:
  * the Block that comes first may put a grind on the bar (It's All a Ledge), take health off them (Gravel Rash) or be points
  * on the line (No Pads). It is the fight itself where nothing she has out answers Block, for nothing else a landing reads
- * goes by it, and where that Block wins it (`won`): then nothing is landed.
+ * goes by it, where her turn goes on after it (Double Set: no Block comes before that one), and where that Block wins it
+ * (`won`): then nothing is landed.
  */
 export function asItEnds<Foe extends EnemyUid | null>(es: EncSim, s: LineState, foe: Foe): { readonly es: EncSim; readonly s: LineState; readonly foe: Foe | EnemyUid; readonly won: boolean } {
   const as = { es, s, foe, won: false };
-  if (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0) return as;
+  if (landsFree(es, s) || (!listens(es, s, "blockGained") && standing_(es, s, "blockPoints") === 0)) return as;
   const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), line = lineOf(at);
   if (line === null) return as;
   guardsUp(at, line);

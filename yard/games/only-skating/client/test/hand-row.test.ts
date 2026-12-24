@@ -63,8 +63,8 @@ describe("the hand in its row", () => {
     });
   });
 
-  it("brings the card looked at up whole and larger, and covers no more of any other than was covered", () => {
-    each((what, row, n, room) => {
+  it("brings the card looked at up whole and larger, and covers no more of any other than was covered, a phone's hand no more than a fifth of what each shows", () => {
+    each((what, row, n, room, rules) => {
       const rest = sights(drawn(row, -1), -1);
       for (let at = 0; at < n; at++) {
         const boxes = drawn(row, at), seen = sights(boxes, at), own = boxes[at]!;
@@ -74,10 +74,17 @@ describe("the hand in its row", () => {
         for (let i = 0; i < n; i++) {
           if (i === at) continue;
           expect(seen[i]!.from, `card ${i + 1} beside ${at + 1} of ${what}`).toBeLessThanOrEqual(0.5);
-          expect(seen[i]!.px, `card ${i + 1} beside ${at + 1} of ${what}`).toBeGreaterThanOrEqual(rest[i]!.px - 0.5);
+          expect(seen[i]!.px, `card ${i + 1} beside ${at + 1} of ${what}`).toBeGreaterThanOrEqual((rules.gives ?? 1) * rest[i]!.px - 0.5);
         }
       }
     });
+  });
+
+  // The owner's sheet of 2026-12-24: five on a phone of 844 by 390, 106 wide, from one to the next 93; they had stood 87 wide.
+  it("gives a phone's five cards the width they are drawn at", () => {
+    const box = boxOf(844, 390, "phone"), row = rowOf(5, phoneLayoutOf(box, FOES, "holy-ground").hand.w, phoneRow(phoneCard(box), 150));
+    expect(row.spots[0]!.w).toBeGreaterThanOrEqual(100);
+    expect(row.spots[1]!.x - row.spots[0]!.x).toBeGreaterThanOrEqual(90);
   });
 
   it("answers to the pointer card by card with no gap, and each stands under the pointer that brought it up", () => {

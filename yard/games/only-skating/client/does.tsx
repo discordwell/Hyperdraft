@@ -41,13 +41,13 @@ function rideSays(n: Seen["n"], by: Seen["n"]): string {
 }
 const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times });
 
-/** One thing he does besides, in its own words. */
-function Does(props: { readonly chip: IntentChip; readonly h: number }) {
+/** One thing he does besides, in its own words. `lit`: her Block has him do it as things stand (costs.ts `Over.sign`). */
+function Does(props: { readonly chip: IntentChip; readonly h: number; readonly lit: boolean }) {
   const c = props.chip, title = useGlyphTitle(c.glyph);
   const tip = useOwn({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   const says = said(c);
   return (
-    <Deed h={props.h} attrs={{ ...tip, ...chipAttrs(c), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
+    <Deed h={props.h} {...(props.lit ? { rim: "var(--hot)" } : {})} attrs={{ ...tip, ...chipAttrs(c), ...(props.lit ? { "data-lit": "" } : {}), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
       {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
       {says}
       {IF_SHE_RIDES.has(c.glyph) && <DeedSign name="ride" />}
@@ -102,7 +102,8 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
   const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
-    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", less: true, says: "", tip: hit.tip }] : []),
+    // It takes as much coin as gets through her Block, and with nothing through none.
+    ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", less: true, says: "", tip: hit.tip, pale: blow === over && blow.pale }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
     // Nothing in her line, and the Mummer has nothing to double yet.
     ...(hit?.glyph === "cue" && hit.later === true && ride === undefined ? [{ glyph: "ride", says: "×2", tip: hit.tip, pale: true }] : []),
@@ -151,7 +152,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
   // Its figure first: what he will do never stands over an empty spot (the shell's ui/presence.ts).
   const arrived = useAlong(props.figure);
   if (i === null) return null;
-  const { hit, spares, blow, about, does } = drawnOf(i, props.over, props.stops);
+  const { hit, spares, blow, about, does } = drawnOf(i, props.over, props.stops), sign = props.over?.sign;
   if (!i.unread && blow === undefined && spares === undefined && does.length === 0) return null;
   return (
     <div role="group" data-intent-of={props.figure} aria-label={i.unread ? UNREAD_TIP.title : "Intent"} {...whole} style={{ display: "flex", alignItems: "center", gap: u(between(h)), ...props.style, ...arrivedStyle(arrived) }}>
@@ -159,7 +160,7 @@ export function OverHim(props: { readonly figure: FigureId; readonly uid: number
       {i.unread ? <Blow blow={{ n: null, pale: false, would: false }} uid={uid} chip={undefined} h={h} unread /> : blow !== undefined ? <Blow blow={blow} uid={uid} chip={hit} h={h} unread={false} /> : spares !== undefined && <Spares chip={spares} uid={uid} h={h} />}
       {about.map((b) => <With key={b.glyph} {...b} h={deed} />)}
       {does.map((c, k) => (
-        <Does key={k} chip={c} h={deed} />
+        <Does key={k} chip={c} h={deed} lit={sign !== undefined && sign.is.does === c.glyph && !sign.pale && !sign.would} />
       ))}
       </Whole.Provider>
     </div>

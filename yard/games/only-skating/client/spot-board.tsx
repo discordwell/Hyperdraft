@@ -19,7 +19,9 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
-import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { FALLS_MS } from "./hour-at.ts";
+import { HourFlies, dialOf } from "./hour.tsx";
+import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
 import { TIPPED, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
@@ -198,6 +200,8 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
+    // The hand is at one from here on, whatever the page still says of the turn that is over.
+    if (paid.thing === "falls" && own !== null && paid.to !== null) play(own, paid.to);
     if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
@@ -208,23 +212,16 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   }, [down]);
   if (paid === null) return null;
   const tower = paid.thing === "bell" ? foes.find((f) => f.uid === paid.foe) : undefined;
-  if (tower !== undefined) return <Struck paid={paid} from={{ x: tower.feet.x + tower.height * DIAL_AT.x, y: tower.feet.y - tower.height * DIAL_AT.y }} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
+  if (tower !== undefined) return <Struck paid={paid} from={dialOf(tower)} to={{ x: props.l.hero.feet.x, y: props.l.hero.feet.y - props.l.hero.height * 0.55 }} size={stage.h * 0.1} />;
   return paid.to === null && paid.thing === "wall" ? <NewNumber paid={paid} stage={stage} over={props.l.hero.plate.y} /> : null;
 }
 
-/** Where the Town Clock's dial stands off its feet, in shares of its height (skin/clock.ts `DIAL`). */
-const DIAL_AT = { x: 0.035, y: 0.7 } as const;
 /** What the clock strikes, on its way: the health it costs her comes off the dial over the square and is with her as her bar goes (beats.tsx `STRUCK`). */
 function Struck(props: { readonly paid: Paid; readonly from: Point; readonly to: Point; /** How large its ring is, px. */ readonly size: number }) {
   const still = levelOf(useSnap().shell.settings.motion) === "off";
   const ms = useSince(props.paid);
   if (still || ms === null || ms < STRUCK.on || ms > STRUCK.there + 60) return null;
-  const { from, to, size } = props, far = clamp01((ms - STRUCK.on) / (STRUCK.there - STRUCK.on)), goes = far ** 1.7;
-  return (
-    <span aria-hidden="true" data-struck={props.paid.n} className="display" style={{ position: "absolute", left: from.x + (to.x - from.x) * goes, top: from.y + (to.y - from.y) * goes - Math.sin(far * Math.PI) * size * 0.8, width: size, height: size, transform: `translate(-50%, -50%) scale(${0.7 + 0.5 * far})`, display: "grid", placeItems: "center", borderRadius: "50%", border: "3px solid var(--paper)", boxShadow: "0 0 0 6px rgb(240 226 190 / 0.25), 0 0 28px 6px rgb(255 206 140 / 0.45)", background: "rgb(13 14 18 / 0.82)", color: "var(--paper)", fontSize: size * 0.52, lineHeight: 1, zIndex: "calc(var(--z-live) + 3)", pointerEvents: "none" }}>
-      {`\u2212${props.paid.n}`}
-    </span>
-  );
+  return <span data-struck={props.paid.n}><HourFlies says={`\u2212${props.paid.n}`} from={props.from} to={props.to} far={clamp01((ms - STRUCK.on) / (STRUCK.there - STRUCK.on))} size={props.size} /></span>;
 }
 
 /**
@@ -248,7 +245,7 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
 }
 
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS };
+const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";

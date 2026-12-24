@@ -8,7 +8,8 @@ import { CUT_OUTS, FINAL_NAMES, art } from "../art.tsx";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
 import { KERB_PIECES } from "../kerb.tsx";
-import { firstPictures, nextPictures, storyFrom } from "../next.ts";
+import { storyFrom } from "../newcomer.ts";
+import { firstPictures, nextPictures } from "../next.ts";
 import type { SkateObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 
@@ -52,9 +53,9 @@ describe("the pictures that come next", () => {
 
   it("has the kerb a first fight stands on before its cards, and its stone and iron before the small things on it", () => {
     storyFrom(null);
-    expect(firstPictures().fight.slice(0, 2)).toEqual([art.picture("thing.kerb_stone"), art.picture("thing.kerb_iron")]);
-    expect(firstPictures().fight).not.toContain(null);
-    expect(firstPictures().fight.at(-1)).toBe(art.picture(ART.card(String([...new Set(game.content.starterDeck)].at(-1)))));
+    expect(firstPictures().kerb.slice(0, 2)).toEqual([art.picture("thing.kerb_stone"), art.picture("thing.kerb_iron")]);
+    expect([...firstPictures().kerb, ...firstPictures().cards]).not.toContain(null);
+    expect(firstPictures().cards.at(-1)).toBe(art.picture(ART.card(String([...new Set(game.content.starterDeck)].at(-1)))));
   });
 
   it("in a run: the kerb, the deck she carries and her own act's scenes before any other act's, and no introduction first", () => {

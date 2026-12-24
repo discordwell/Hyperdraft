@@ -123,26 +123,6 @@ export function human(p: Object3D, who: string, variant = false, eyesClosed = fa
   }
 }
 
-export function bell(p: Object3D) {
-  loft(p, P.iron, [[-10, 11, 10], [-9, 11.74, 10.7], [-6, 9.5, 9.8], [.1, 8.8, 9], [5.4, 8.8, 8.4], [8.8, 7.4, 7], [11, 4.9, 5], [11.7, .1, .1]], .85);
-  loft(p, P.nickel, [[-10.1, 11.91, 11], [-9.17, 11.96, 11.1], [-8.42, 11.2, 10.67]], .85);
-  loft(p, P.deep, [[-.7, 9.29, 9.72], [2.28, 9.26, 9.62]], .85);
-  loft(p, P.fissure, [[-.15, 9.35, 9.78], [1.69, 9.38, 9.77]], .85);
-  const slit=group(p);
-  slit.name='future:cold-visor';
-  cord(slit,P.flare,[[-8,.7,5.9],[-6,.7,8.4],[0,.7,10],[6,.7,8.4],[8,.7,5.9]],.45);
-  loft(p, P.steel, [[2.19, 9.36, 9.8], [2.83, 9.42, 9.73], [3.81, 8.91, 8.76]], .85);
-  for (const s of both) {
-    egg(p, P.bronze, 9*s, 1, 0, 1.33, 2.65, 2.65);
-    for (let i = 0; i<3; i++) egg(p, P.brass, s*(4.4+i*2), -7.48, 9.66-i*.73, .45);
-  }
-  rod(p, P.pewter, [3, 4, 8.7], [5, 7, 6.55], .15, .04);
-  for (let i = 0; i<4; i++) {
-    rod(p, P.deep, [1+i, -6.11, 10.07-i*.18], [4+i, -2.68, 8.96-i*.47], .19, .07);
-    rod(p, P.steel, [1.32+i, -6.3, 10.11-i*.18], [4+i, -3.68, 9.11-i*.47], .078, .041);
-  }
-}
-
 export function skull(p: Object3D) {
   // Hollow temples, bridge, separate jaw and maxilla. Set the eyes back
   // inside the zygomatic arches rather than mounting them on the brow.

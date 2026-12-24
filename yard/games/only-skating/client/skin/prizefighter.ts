@@ -115,8 +115,12 @@ const of = (three: readonly [number, number, number], s: number): number => (s <
 const OFF = .16;
 const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
 const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
-/** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first. */
-const DRAWN = [[-.5, -.36, .24], [-.34, -.22, .24]] as const;
+/** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first: with his fists hanging, till his elbows are behind him. Much further and the near one is torn at the armpit. */
+const DRAWN = [[-.65, -.36, .24], [-1, -.22, .24]] as const;
+/** And how far he bends it at the elbow with that, by how he stands: both fists that hung are at his hips then. */
+const BENT = [1.5, .3, 0] as const;
+/** How far he leans back with it, by how he stands. */
+const LEANS = [2, 1, 1] as const;
 
 export function prizefighter(key: string) {
   const root = new T.Group(), base = group(root, 0, -.5, 0), him = puppet(LIMBS, PAINTED, FRAME);
@@ -153,11 +157,11 @@ export function prizefighter(key: string) {
         turn(p, shoulder, [elbow, wrist, fist], .022*Math.sin(t*1.3+i*2)*still);
         turn(p, elbow, [wrist, fist], .05*Math.sin(t*2.4+i*2.2)*still*Math.min(1, s));
         turn(p, shoulder, [elbow, wrist, fist], of(DRAWN[i]!, s)*back);
-        turn(p, elbow, [wrist, fist], .3*of([0, 1, 0], s)*back);
+        turn(p, elbow, [wrist, fist], of(BENT, s)*back);
       });
       turn(p, 'pelvis', ['sash'], .03*Math.sin(t*1.6)+.12*back+.1*h);
       // Drawn back he sits down on his back leg.
-      move(p, ABOVE, 24*back, 12*back); turn(p, 'pelvis', BACK, .13*back);
+      move(p, ABOVE, 24*of(LEANS, s)*back, 12*back); turn(p, 'pelvis', BACK, .13*of(LEANS, s)*back);
       // He takes a blow on his chest, and his heels stay where they are.
       move(p, ABOVE, 16*h, 5*h); turn(p, 'pelvis', BACK, .15*h); turn(p, 'neck', ['crown'], .24*h);
       if (steps !== null) for (const [side, name_] of [[-1, 'Far'], [1, 'Near']] as const) {
