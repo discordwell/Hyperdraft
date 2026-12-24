@@ -43,6 +43,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/one_for_the_road": [46, 0],
   // The striker's face at the upper edge, over his fist in the hat.
   "card/pass_the_hat": [49, 8],
+  // the pin, the hand and the photograph; the man beside it is only half in
+  "card/pin_it_on_him": [40, 50],
   // The jester from his bells down.
   "card/see_through_him": [47, 20],
   // His closed eyes and mouth over the file's cord.

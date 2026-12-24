@@ -22,7 +22,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   aims: (_f, _foe, a) => a.rib,
   reach: () => null,
   front: (f, r) => R.front(f, r)?.id ?? null,
-  keeps: (f) => R.keeps(f).map((k) => k.id),
+  keeps: (f) => R.keeps(f).map((k) => k.id), kept: () => new Map(), takes: () => true,
   looks: (a) => ({ looks: LOOKS[a.card] ?? "plain", metal: ["vise", "nerve", "great"].includes(a.card) }),
   name: (a) => R.CARDS[a.card]!.name,
   grown: () => null, plus: () => "",

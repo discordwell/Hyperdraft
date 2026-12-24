@@ -720,6 +720,7 @@ export class Fight implements C {
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
+    if (y > 0) f.hurt = true;
     // Two of them come a long way, and are seen before they land: the city's fire, and she herself.
     if (who === "city" || who === "ram") this.ev.push({ t: who, to: f.id, n: y });
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
@@ -1122,6 +1123,7 @@ export class Fight implements C {
     this.moment("spent", a);
     if (lies && this.ending) s.gone.push(cardOf(a));
     else if (lies) s.later = [...s.later, cardOf(a)];
+    else if (!this.def(a).brief) s.flown = [...(s.flown ?? NONE), cardOf(a)];
   }
   grip(h: Hand, by: number): void {
     const a = h as Arm;
@@ -1613,8 +1615,9 @@ export class Fight implements C {
     (x as Thing).aim = at;
     this.ev.push({ t: "point", id: x.id, at });
   }
-  pays(x: SeenThing, times: number): void {
+  pays(x: SeenThing, times: number, whose?: string): void {
     this.memo(x, "pays", times);
+    if (whose !== undefined) this.memo(x, "whose", whose);
     this.ev.push({ t: "pays", id: x.id, n: times });
   }
 
@@ -1668,6 +1671,7 @@ export class Fight implements C {
   private won(): void {
     if (this.s.over !== null) return;
     this.all("fightEnd");
+    for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
     this.s.over = "won";
     this.ev.push({ t: "won", n: this.s.things.filter((x) => x.home !== null).length });
   }
@@ -1784,9 +1788,9 @@ export class Fight implements C {
     f.release(f.hand(a.id) as Arm, heldBy(a), "drop");
     return f;
   }
-  /** Whether a hand can let go of all it holds and take hold of this, as its one act. What it can throw there it throws, and what it can hold beside the rest it takes as well. */
+  /** Whether a hand can let go of all it holds and take hold of this, as its one act. A thing that it can throw there it throws, and what it can hold beside the rest it takes as well. A ship it can throw it can also leave: the page tells the two apart by what is pulled, the hand or the ship (reported 2026-12-24: a hand on a caught ship could go to no other, for it threw). */
   private canMove(a: Arm, id: string, then?: Fight): boolean {
-    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.can(`throw:${x}:${id}`))) return false;
+    if (!this.ready(a) || !this.canDrop(a) || holds(a, id) || this.canHold(a, id) || heldBy(a).some((x) => this.foe(x) === undefined && this.can(`throw:${x}:${id}`))) return false;
     const f = then ?? this.opened(a);
     const b = f.hand(a.id);
     return b !== undefined && f.s.over === null && f.canHold(b, id);

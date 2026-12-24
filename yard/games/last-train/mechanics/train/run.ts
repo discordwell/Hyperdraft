@@ -20,14 +20,14 @@
 // took, the flatcar it stands on then), `run` once the turn's pass is done (n the cars that fired); `loose`, `uncouple`,
 // `hook`, `pull` or `burnUp` as a car leaves; `light`, `cows` and `cab` (types.ts).
 
-import type { RunTally, TrainCtx, TurnTally } from "../types.ts";
+import type { Act, RunTally, TrainCtx, TurnTally } from "../types.ts";
 import { at } from "../types.ts";
 import { doActs } from "./acts.ts";
 import { copyGoes } from "./foe-words/copies.ts";
 import { answer, happens, hear, tallied } from "./hear.ts";
 import { held, holding, holdsNow, stays, wear } from "./holds.ts";
 import { isBack } from "./lays.ts";
-import { isBoxcar, sideOf } from "./side.ts";
+import { isBoxcar, sideOf, worksAtNow } from "./side.ts";
 import { standing } from "./strike.ts";
 import { carAt, carriages, coupledFlatcars, flatcarOf } from "./who.ts";
 
@@ -96,6 +96,7 @@ export function freshTurn(): TurnTally {
     highballed: 0,
     hitFoes: [],
     reached: {},
+    hits: null,
     lineup: null,
     newest: null,
     aimed: false,
@@ -196,19 +197,20 @@ export function claim(ctx: TrainCtx, card: number, by: number, root: number, cha
 /**
  * The car on this flatcar fires once. `by`: what set it firing (null for the run's own order or a coupling's first
  * fire), which has asked `claim`; `root`: what began the chain (the car itself when not activated; `by` when not given).
- * `chain`: the call's shared memory, new when not given. Returns whether it fired.
+ * `side`: what it does this once, where that is not its own (the new Cinders of a `couple`). `chain`: the call's shared
+ * memory, new when not given. Returns whether it fired.
  */
 export function fireCar(
   ctx: TrainCtx,
   flatcar: number,
-  fire: { readonly activated: boolean; readonly by: number | null; readonly how: Pace; readonly root?: number },
+  fire: { readonly activated: boolean; readonly by: number | null; readonly how: Pace; readonly root?: number; readonly side?: readonly Act[] | null },
   chain: Chain = newChain(fire.how),
 ): boolean {
   const { s, port } = ctx;
   if (port.over()) return false;
   const uid = s.cars[at(flatcar)];
   if (uid === undefined || sitsOut(ctx, flatcar, chain.how)) return false;
-  const side = sideOf(ctx, uid);
+  const side = fire.side ?? sideOf(ctx, uid);
   if (side === null) return false;
   const root = fire.activated ? (fire.root ?? fire.by ?? uid) : uid;
   // A repeat is one thing: a carriage that activates again in the same turn, by a card, a bell or a highball. Regression
@@ -248,6 +250,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   if (uid === undefined || stays(ctx, flatcar)) return null;
   // What it does as it goes is what it did while it stood there: read before it comes off.
   const side = sideOf(ctx, uid);
+  const tier = worksAtNow(ctx, uid);
   const card = String(uid);
   delete s.cars[k];
   delete s.boarders[k];
@@ -274,7 +277,7 @@ export function leave(ctx: TrainCtx, flatcar: number, to: "discard" | "hand" | "
   port.emit(told ?? (to === "discard" ? "loose" : to === "hand" ? "uncouple" : "hook"), 0, { card: uid, flatcar });
   copyGoes(ctx, uid, flatcar);
   const own = chain ?? newChain("hand");
-  const about = { card: uid, flatcar };
+  const about = { card: uid, flatcar, tier, ...(told === "burnUp" ? { by: "fire" as const } : {}) };
   if (side !== null) {
     const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar, activated: false, by: null, root: uid, heard: true }, card, "lost", about, nth, own);
     if (dealt > 0) happens(ctx, "dealt", { card: uid, flatcar: null, n: dealt }, own);

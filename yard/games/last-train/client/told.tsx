@@ -5,6 +5,7 @@
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { EZRA_PAYS, RIDERS } from "../content/riders.ts";
 import type { StopAhead, WayWords } from "../mechanics/road/stops.ts";
@@ -31,7 +32,7 @@ export function WaysTold(props: { readonly at: StopAhead; readonly hp: number })
         </div>
       ))}
       {words !== null && (
-        <div data-way-bill="" style={{ ...SENTENCE, fontSize: px.words, lineHeight: 1.28, padding: phone ? "4px 0" : "6px 0", borderTop: HAIR }}>
+        <div data-way-bill="" style={{ ...SENTENCE, fontSize: asText(px.words), lineHeight: 1.28, padding: phone ? "4px 0" : "6px 0", borderTop: HAIR }}>
           <Words text={words} />
         </div>
       )}
@@ -39,7 +40,7 @@ export function WaysTold(props: { readonly at: StopAhead; readonly hp: number })
         <span style={{ flex: "none", width: px.picture, height: px.picture * 0.8 }}>
           <Art artKey="char/ezra/idle" w={px.picture} h={px.picture * 0.8} fit="contain" alt="" />
         </span>
-        <span style={{ ...SENTENCE, fontSize: px.words }}>{RIDERS.ezra.name}</span>
+        <span style={{ ...SENTENCE, fontSize: asText(px.words) }}>{RIDERS.ezra.name}</span>
         <MarkSaid mark={{ glyph: "gold", text: `+${EZRA_PAYS}` }} px={px.sign} />
       </div>
     </div>

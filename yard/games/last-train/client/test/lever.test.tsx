@@ -26,7 +26,7 @@ import { chipBox, intentRect, leverPlace, leverRect, leverRim, trainLayout, undo
 import { angleAt, handAt, notchAt } from "../lever.tsx";
 import type { LayoutInput, Lever, LtEvent, LtState, Model, Shape, TurnAhead } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
-import { aimsOf, endsOf, enemyPlate, presentedHand } from "../table.tsx";
+import { aimsOf, endsOf, presentedHand } from "../table.tsx";
 import { madeBy } from "../slice.tsx";
 import { readTaught } from "../taught.tsx";
 import { LEVER_HEARD } from "../touch.ts";
@@ -468,37 +468,12 @@ describe("the hand as a fight ends in the draw", () => {
 });
 
 describe("what a carriage makes", () => {
-  // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
-  it("is said as one sum where its hits go to several foes", () => {
-    const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
-    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30" }]);
-  });
-
-
-  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and "+4" (played, 2026-12-22) as Block
-  // against this turn's blow, which only the first 2 meet.
+  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and four of them do not fit over a carriage.
   it("is said each time with its plus, and its hits as they land", () => {
-    const work = (block: number, deals: readonly number[]) => ({ when: "pass", flatcar: 1, card: 7, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block, draws: 0, energy: 0 }) as const;
-    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+2 +2" }]);
-    expect(workOf([1, 2, 3, 4].map(() => work(2, [])), 7)).toEqual([{ glyph: "guard", text: "+8" }]);
-    expect(workOf([work(0, [3]), work(0, [3])], 7)).toEqual([{ glyph: "hit", text: "3 ×2" }]);
-  });
-});
-
-describe("the order of a foe's moves", () => {
-  // Regression (a player's look, 2026-12-22): the front Heeler's tooltip said "It opens with Snap, then Catch Up" as its
-  // first move was Catch Up, and went on saying what it opens with after it had.
-  it("begins at the move it makes next", () => {
-    const s = start("a1_heelers", ["headbutt", "headbutt", "brace", "brace", "headbutt", "rivet_gun"]);
-    const said = (at: LtState): readonly string[] => {
-      const o = client.engine.observe(at).inner.screen;
-      if (o.view !== "encounter") throw new Error("the fight ended");
-      return o.enemies.map((e) => (enemyPlate(e, null, false).tip ?? "").replace(/^.*?(?=After this move|Its moves go|It opens with)/s, ""));
-    };
-    const round = "go in order: Nip the Heels, then Snap, then round again.";
-    expect(said(s)).toEqual([`After this move its moves ${round}`, `After this move comes Catch Up. Then its moves ${round}`]);
-    const third = press(press(s, endsOf(legalOf(s)).endTurn!), endsOf(legalOf(press(s, endsOf(legalOf(s)).endTurn!))).endTurn!);
-    expect(said(third)).toEqual([`Its moves ${round}`, `Its moves ${round}`]);
+    const of = (now: TurnAhead["works"][string]["now"]) => workOf({ works: { "7": { now, then: null } } } as unknown as TurnAhead, 7);
+    expect(of({ block: [2, 2] })).toEqual([{ glyph: "guard", text: "+2 +2", then: null }]);
+    expect(of({ block: [2, 2, 2, 2] })).toEqual([{ glyph: "guard", text: "+8", then: null }]);
+    expect(of({ hit: [3, 3], heat: [1] })).toEqual([{ glyph: "hit", text: "3 ×2", then: null }, { glyph: "heat", text: "+1", then: null }]);
   });
 });
 

@@ -15,6 +15,17 @@ export function loadedCars(ctx: TrainCtx): Readonly<Record<string, number>> {
 }
 
 /**
+ * The cards on the train in the order they were coupled, those laid this turn last, in the order the player laid them.
+ * Regression (2026-12-24): of two laid in one turn the one further back was "the carriage you coupled last", whichever had
+ * been laid first.
+ */
+export function coupledInOrder(ctx: TrainCtx): number[] {
+  const { order, laid, turn } = ctx.s;
+  const all = [...order, ...laid.map((l) => l.card)];
+  return [...all.filter((c) => !turn.laid.includes(c)), ...turn.laid.filter((c) => all.includes(c))];
+}
+
+/**
  * The laid cards stand coupled. A foe acts while any is laid only as its move is read ahead, on a copy of the fight (core
  * walk.ts): by the time it does act they will have coupled, and what it goes for is named so (foe-words/cars.ts).
  */
@@ -22,7 +33,7 @@ export function laidStand(ctx: TrainCtx): void {
   const { s } = ctx;
   if (s.laid.length === 0) return;
   s.cars = { ...loadedCars(ctx) };
-  s.order.push(...[...s.laid].sort((a, b) => a.flatcar - b.flatcar).map((l) => l.card));
+  s.order = coupledInOrder(ctx);
   s.laid = [];
 }
 

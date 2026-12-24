@@ -427,12 +427,12 @@ export const AGAINST: Proofs = {
   },
   "one-two-him": {
     says: "yes",
-    shows: "Captain Royce has 12 health left. The Old One-Two hits him, and the card beside it on him closes the case, with nothing spent yet of the turn's two.",
+    shows: "Captain Royce has 14 health left. The Old One-Two hits him, and the card beside it on him closes the case, with nothing spent yet of the turn's two.",
     plays: [],
     pack: () => {
       // Two of them, so that one is always at hand.
       const s = solves(starting(ROYCE, solving("the_old_one_two", "the_old_one_two", "duck")), (x) => filled(x, TESTIMONY));
-      const low = worn(s, ROYCE, 12);
+      const low = worn(s, ROYCE, 14);
       stepOf(low, "defeat_captain_royce").placed = 0;
       const hit = plays(low, "the_old_one_two", ROYCE);
       expect(foe(hit, ROYCE).hp).toBeGreaterThan(0);

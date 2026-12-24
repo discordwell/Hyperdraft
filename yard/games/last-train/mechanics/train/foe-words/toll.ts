@@ -9,7 +9,7 @@ import type { FoeWord, FoeWordRow, Said } from "./rows.ts";
 const stands = (ctx: TrainCtx, by: number | null): by is number => by !== null && ctx.port.foes().some((f) => f.uid === by);
 
 /** A word that hits Daisy once for n of each thing counted, so her Block and the foe's Strength meet the whole of it. With none to count there is no hit. */
-function hitsForEach(count: (ctx: TrainCtx, by: number) => number, says: (n: number) => string): FoeWordRow {
+export function hitsForEach(count: (ctx: TrainCtx, by: number) => number, says: (n: number) => string): FoeWordRow {
   const deals = (ctx: TrainCtx, { n, by }: Said): number => (stands(ctx, by) ? n * count(ctx, by) : 0);
   return {
     hit: (ctx, said) => ({ n: deals(ctx, said), now: true }),

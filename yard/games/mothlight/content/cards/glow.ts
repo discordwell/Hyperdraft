@@ -26,9 +26,11 @@ export const glowCards: CardDef[] = [
   card("toflame", "Moth to a Flame", "common", 1, (up) => [takeFlame(up ? "allEnemies" : "chosen"), (up ? sweep : hit)(13)],
     ["Take all the Flame a foe has. Then deal $1.",
     "Take all the Flame every foe has. Then deal $1."]),
+  // It gave 2 Flame in the next fight for each energy left, and that paid for staying in a fight that was won, to save energy up
+  // (2026-12-24): what is kept past a fight is one light, however long you stay.
   card("leftlight", "Leave a Light On", "common", 1, () => [block(10)],
-    ["Gain $0. Win holding this, and each energy left is {each} Flame in your next fight.",
-    "Gain $0. Win holding this: any energy left keeps your lantern lit, and each is {each} Flame in your next fight."], { stays: true, held: (up) => ({ each: 2, ...(up ? { keeps: true } : {}) }) }),
+    ["Gain $0. Win holding this with any energy left, and your lantern gains a light.",
+    "Gain $0. Win holding this, and your lantern gains a light."], { stays: true, light: true, held: (up) => ({ least: up ? 0 : 1 }) }),
   // Leave a Light On came in its place on 2026-12-24: one of those cards that are `GONE` (content/cards.ts).
   card("cover", "Shelter the Lamp", "special", 1, (up) => [block(11), does("cover", 1 + up)],
     ["Gain $0. However you win this fight, your lantern stays lit.",
