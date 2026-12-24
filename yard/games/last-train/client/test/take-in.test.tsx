@@ -56,6 +56,17 @@ describe("what a run of take-in takes", () => {
     expect(planOf("later", [foe], painted(foe.names), now).make).toEqual([foe]);
   });
 
+  it("takes a carriage by its rest alone where it is told to, its older picture at work going out, and both once that is painted", () => {
+    const rest = painted(["char.car_meltdown.idle"]);
+    const older = has({ first: taken(painted(car.names, "old")) });
+    expect(planOf("later", [card, car], rest, older).make).toEqual([]);
+    const [set, ...others] = planOf("later", [card, car], rest, older, [], ["char.car_meltdown"]).make;
+    expect([set!.names, set!.drops, others]).toEqual([["char.car_meltdown.idle"], ["char.car_meltdown.attack"], []]);
+    const now = has(grownAfter({ cards: {}, foes: {}, riders: {}, fittings: {}, panels: {}, ...older }, "later", [set!], rest).taken);
+    expect(planOf("later", [card, car], rest, now).make).toEqual([]);
+    expect(planOf("later", [card, car], painted(car.names), now).make).toEqual([car]);
+  });
+
   it("takes nothing the second time, and again what was painted again or is named, with its other poses", () => {
     const there = painted(foe.names);
     const now = has({ later: taken(there) });
