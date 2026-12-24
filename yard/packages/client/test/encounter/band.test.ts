@@ -317,7 +317,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     expect(band.optional?.reward).toEqual([
       { sym: "coin", n: "+10" },
-      { sym: "gift", n: null },
+      { sym: "pickOne", n: null },
       { sym: "heal", n: "+3" },
       { sym: "clue", n: null },
     ]);

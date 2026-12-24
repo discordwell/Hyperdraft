@@ -17,7 +17,7 @@ import { motionLevel, systemReduced } from "../stage/level.ts";
 import { PlaceAfter } from "../stage/SoftPlace.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
+import { SYMBOL_PAGE, pickSign, words } from "../shared/theme/symbols.ts";
 import { Drawing, Sym } from "../shared/ui/Sym.tsx";
 import { ruleDrawing } from "../encounter/rule-things.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -108,16 +108,22 @@ const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?
   [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/favor|owes? you/, "owed"],
-  [/\bcards?\b/, "gift", (t) => /^\d+/.exec(t)?.[0] ?? ""],
 ];
+
+/** A number of cards to keep, 1 where it is not said, as `Fact` takes its sign. */
+export const pickFact = (picks = 1): { readonly sym: SymbolName; readonly n?: string } => {
+  const { sym, n } = pickSign(picks);
+  return n === null ? { sym } : { sym, n };
+};
 
 export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
 /** One of those things as its picture; whatever has none of its own is a thing you keep. */
 export function Given(props: { readonly said: string; readonly size: number }) {
-  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
+  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
   const count = n?.(props.said) ?? "";
-  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
+  const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
+  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
