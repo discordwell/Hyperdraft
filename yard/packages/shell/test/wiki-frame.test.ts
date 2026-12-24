@@ -1,12 +1,11 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { ON_PAPER } from "../../wiki/src/plan/look.ts";
 import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
@@ -287,12 +286,9 @@ describe("the page under the wiki", () => {
 describe("the page a run is planned on, inside the wiki", () => {
   // Regression (2026-12-24, one game's lead): it took the wiki's ground alone, and pale letters stood on pale paper.
   it("takes every colour of its letters and grounds from the wiki", () => {
-    const look = readFileSync(join(import.meta.dirname, "../../wiki/src/plan/look.ts"), "utf8");
-    const colours = [...new Set([.../:root \{([^}]*)\}/.exec(look)![1]!.matchAll(/--pl-(\w+): #/g)].map((m) => m[1]!))];
-    expect(colours).toContain("paper");
     const given = [...planSheet((name) => `<${name}>`).matchAll(/--pl-(\w+): <([\w-]+)>;/g)].map((m) => [m[1]!, m[2]!] as const);
     // The mark under a word has dark letters of its own on every ground.
-    expect(given.map(([of]) => of).sort()).toEqual(colours.filter((c) => c !== "mark").sort());
+    expect(given.map(([of]) => of).sort()).toEqual(Object.keys(ON_PAPER).filter((c) => c !== "mark").sort());
     expect(Object.fromEntries(given)).toMatchObject({ paper: "leaf", ink: "ink" });
   });
 });
