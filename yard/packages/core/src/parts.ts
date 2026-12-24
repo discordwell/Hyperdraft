@@ -337,7 +337,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hit = by !== null && actor !== null ? mechEnemyOpHit(es, op, n, by) : null;
       if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op, { n }) };
       const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
-      const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit });
+      const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit, ...(hit.says === undefined ? {} : { says: hit.says }) });
       return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };
     }
     default:

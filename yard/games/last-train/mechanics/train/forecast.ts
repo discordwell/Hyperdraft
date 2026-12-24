@@ -28,7 +28,7 @@ import { boltedOf } from "./bolted.ts";
 import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
-import { cardData } from "./data.ts";
+import { cardData, foeDataOf } from "./data.ts";
 import { layPayload, liftPayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import { ctxOf } from "./port.ts";
@@ -746,16 +746,21 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
 }
 
 /** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
-const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayHeal(game, state, played) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
+const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayDo(game, state, played, ["heal"]) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
 
-/** Whether anything that may be on the train by the next pass can heal her, or a card just played (`played`). */
-function mayHeal(game: Game, state: GameState, played: boolean): boolean {
+/** Whether her health can turn on the cards that come up: something heals her or costs her health in the pass after them, or a foe there does as it is hit or falls. */
+const turnsHers = (game: Game, state: GameState, played: boolean): boolean =>
+  mayDo(game, state, played, ["heal", "loseHealth"]) ||
+  (state.screen.screen === "encounter" && state.screen.enc.enemies.some((e) => { const own = foeDataOf(game, e.enemy, state.run.difficulty); return own?.pricks !== undefined || own?.herd !== undefined; }));
+
+/** Whether anything that may be on the train by the next pass does one of these, or a card just played (`played`). */
+function mayDo(game: Game, state: GameState, played: boolean, what: readonly Act["do"][]): boolean {
   const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
   const cards = Object.values(state.run.deck).flatMap((c) => {
     const data = cardData(game.content.cards[c.card]!);
     return data === null ? [] : [...data.coupled.flat(), ...(played ? data.played.flat() : [])];
   });
-  return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => a.do === "heal");
+  return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => what.includes(a.do));
 }
 
 /**
@@ -802,8 +807,14 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     if (known.length === 0) return { n: of(r)!, sure: true };
     return { n: Math.max(...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!)), sure: false };
   };
-  /** Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where something may heal her, no more is known than the most she can have. */
-  const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(same((x) => x.daisy.n) ? [] : [r.beforeDraw])];
+  /**
+   * Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where
+   * something may heal her, no more is known than the most she can have. Where nothing does either, no draw changes it.
+   * Regression (a player's look, 2026-12-24): with a Cinder shuffled in, hers was "?" on the turn a bet of 40 stood, and
+   * the bet is settled before any card comes up.
+   */
+  const drawn = (chance && turnsHers(game, state, before.guess !== null)) || !alike(reads, (x) => x.daisy.n);
+  const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(drawn ? [r.beforeDraw] : [])];
   const daisy = hers.length === 0 ? { sure: true } : { n: mostOf(game, state, before.guess !== null, Math.max(...hers.map((x) => x.daisy))), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => {
@@ -858,11 +869,16 @@ function gainsOf(reads: readonly Read[]): Gains {
  *
  * Where something nobody can know comes into it (a foe in smoke, a card off the draw pile, a Cinder that may come up), it
  * is so much or more: the least of what is known by the foes' turn and of what the draws played come to.
+ *
+ * `till`: how far the damage is counted. Against a foe that bets on it, no further than her move, for that is as far as she
+ * counts. Regression (a player's look, 2026-12-24): 10 of 40 dealt and Wide open at 30 looked like her bet met, and a third
+ * of the 30 came with the next turn's pass.
  */
-export function givenBy({ gains: { on, sure } }: TurnAhead): Readonly<Record<keyof Came, Left>> {
+export function givenBy({ gains: { on, sure } }: TurnAhead, till: "foes" | "next" = "next"): Readonly<Record<keyof Came, Left>> {
   return each((k) => {
     const [by, next] = (["foes", "next"] as const).map((at) => on.map((x) => Math.max(0, x[at][k] - (k === "block" || k === "heat" ? x.had[k] : 0)))) as [number[], number[]];
     if (!sure.foes) return { n: Math.min(...by), sure: false };
+    if (k === "damage" && till === "foes") return { n: Math.min(...by), sure: by.every((n) => n === by[0]) };
     const known = (k === "block" || sure.next) && next.every((n) => n === next[0]);
     return known ? { n: next[0]!, sure: true } : { n: Math.min(...by, ...next), sure: false };
   });

@@ -37,6 +37,7 @@ import { lay, layCost, layMenu, layName, layOf, layProblem, laysRead, lift, lift
 import { closeUp } from "./places.ts";
 import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor, playCost } from "./family/play.ts";
+import { changesGame } from "./foe-words/bets.ts";
 import { burst } from "./foe-words/bursts.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpNow, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked, throwsAtHalf } from "./foes.ts";
@@ -216,7 +217,9 @@ const typed: Mechanic<TrainState, TrainRun> = {
   afterHit: (es, s, hit) => hitLanded(ctxOf(es, s), hit.source.src === "enemy" ? hit.source.enemy : null),
   afterFoeHit: (es, s, hit) => {
     const e = enemyByUid(es, hit.foe);
-    if (e !== null) throwsAtHalf(ctxOf(es, s), { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp });
+    if (e === null) return;
+    throwsAtHalf(ctxOf(es, s), { uid: e.uid, key: e.enemy, hp: e.hp, maxHp: e.maxHp });
+    changesGame(ctxOf(es, s), e.uid);
   },
   aimable: (_es, s, enemy) => !aloft(s, enemy),
   keepsBlock: (es, s) => keptBlock(ctxOf(es, s)),

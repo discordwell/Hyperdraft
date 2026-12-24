@@ -167,7 +167,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  *
  * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
- * Hard), and how far above her last start she starts again once she has won one, more the higher she is.
+ * Hard), and how far above her last start she starts again once she has won one, more the higher she is. At half her health
+ * she bets on Block instead of damage, for the rest of the fight (foe-words/bets.ts `changesGame`).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -222,8 +223,8 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `call`: brings the foe its data names, or with one there hits for n. `halve`: half your Heat goes, rounded down, and is
  *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
  *   the foes on it too. `ash`: n Cinders drop into the ash pan.
- * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move she loses as
- *   much health again and hits nobody, dealt less she hits for it (foe-words/bets.ts).
+ * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move, or met by
+ *   that much Block in her second game, she loses as much health and hits nobody; with less, she hits for it (foe-words/bets.ts).
  */
 export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "bet" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
@@ -578,11 +579,12 @@ export type RoadRun = {
  *   is over with cattle standing, and they ride with her. `bursts` (foe; n the health): a foe bursts in place of its move,
  *   told before the pan is emptied and its health goes.
  * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
+ *   `newGame` (foe; n what she bets now): at half her health she calls off the bet that stood, and bets on Block.
  * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "betMet", "betMissed", "closeUp"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "betMet", "betMissed", "newGame", "closeUp"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 
