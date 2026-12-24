@@ -223,6 +223,7 @@ export const HUB_CSS = `
 .on-offer-slip[data-brief="true"] b { font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer .price { padding: 0 4px; font-size: var(--fs-sm); }
 [data-form="phone"] .on-offer-it { gap: 1px; }
+[data-form="phone"] .on-offer::before { bottom: -20px; }
 /* A card without its words says its kind by the colour of its name. */
 .on-offer-cards[data-wordless="true"] .enc-type-tag { display: none; }
 [data-form="phone"] .on-offer-slip { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; font-size: 12px; line-height: 1.2; }
