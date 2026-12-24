@@ -988,3 +988,61 @@ def test_every_rule_is_played():
 def test_the_plans_name_what_the_deck_holds():
     for key, texts in PLANS.items():
         assert {n for text in texts for n in re.findall(r"\[([^\]]+)\]", text)} <= set(DECKS[key]), CALLED[key]
+
+
+@plays("minecraft", "How long does a day last?", "Does a torch burn out by itself?", "Which monsters burn in the sun?", "Can monsters strike by day?")
+def test_day_and_night():
+    w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
+    assert ["night" if C.night_at(w, t) else "day" for t in range(16)] == (["day"] * 4 + ["night"] * 4) * 2
+    assert {c.name for c in SERVED if "burns" in c.keys} == {"Zombie", "Zombie Child"} and "lies back to the cave" in C.card("Phantom").text
+    a = At("Torch sq4", "Zombie lane0", "Creeper lane1", night=True, last=True, torches=(0,))
+    a.end(2)
+    assert not C.night(a.w) and a.w.torch[0] and a.w.grid[ME][4]
+    assert [m.card.name for m in a.w.pieces.values() if m.owner == ME and m.lane is not None] == ["Creeper"]
+    assert any(act[0] == "strike" for act in C.legal(a.w, every=True))
+    a = At(hand="Pillager Patrol")
+    assert a.places("Pillager Patrol") == {"lane2"}
+
+
+@plays("minecraft", "What do a torch, a wall and a sword cost?", "Which gear is there?", "Can I put a wall in a lane?", "Can I take back or move what I built?")
+def test_what_is_made_and_where_it_stands():
+    price = lambda **n: tuple(n.get(m, 0) for m in C.MATERIALS)
+    assert {k: tuple(v) for k, v in C.RECIPES.items()} == {"torch": price(wood=1), "wall": price(stone=2), "sword": price(wood=1, iron=2)}
+    assert {k: tuple(v) for k, v in C.CHEAPER.items()} == {"torch": price(wood=1), "wall": price(stone=1), "sword": price(wood=1, iron=1)}
+    assert {c.name for c in SERVED if c.kind == C.GEAR} == {"Iron Sword", "Diamond Sword", "Diamond Armor", "Iron Pickaxe"}
+    a = At("Wall sq0")
+    walls = {act[2] for act in C.legal(a.w, every=True) if act[:2] == ("craft", "wall")}
+    assert walls == {f"sq{i}" for i in range(9)} - {"sq0", "sq7"}
+    assert not [act for act in C.legal(a.w, every=True) if a.mine[0].id in act]
+
+
+@plays("minecraft", "Can I sleep in my Bed?", "How much health does a Bed have?", "Where do I stand?", "Does my sword work when they strike me?")
+def test_the_bed_and_where_i_stand():
+    a = At("Zombie lane1", theirs=("Zombie lane0",))
+    bed = next(m for m in a.w.pieces.values() if m.card.name == "Bed" and m.owner == ME)
+    assert bed.card.hp == 6 and not [act for act in C.legal(a.w, every=True) if bed.id in act]
+    a.mine_(0)
+    assert a.w.seats[ME].out == 0
+    a.end()
+    foe = a.theirs[0]
+    assert ("strike", foe.id, "you") in C.legal(a.w, every=True)
+    before = foe.hp
+    a.strike(foe, "you")
+    assert foe.hp == before and a.w.seats[ME].hp < HEALTH
+
+
+@plays("minecraft", "Two or three mobs of mine stand in one lane. Who guards?", "Do monsters attack each other?", "What is the difference between tired and new?", "Can a worker strike?")
+def test_who_guards_and_who_is_tired():
+    a = At("Zombie lane0", "Creeper lane0", "Steve's Helper lane0", theirs=("Zombie lane0", "Spider lane0", "Phantom lane1"))
+    zombie, creeper, helper = a.mine
+    legal = C.legal(a.w, every=True)
+    assert {act[2] for act in legal if act[:2] == ("strike", zombie.id)} == {a.theirs[0].id, a.theirs[1].id}
+    assert ("strike", helper.id, a.theirs[0].id) in legal and ("work", helper.id) in legal
+    a.do(("work", helper.id)).end()
+    assert {act[2] for act in C.legal(a.w, every=True) if act[:2] == ("strike", a.theirs[0].id)} == {zombie.id, creeper.id}, "whoever has worked is tired and guards nothing"
+    a = At(hand="Snow Golem")
+    new = a.play("Snow Golem", "lane0")
+    assert not [act for act in C.legal(a.w, every=True) if act[:2] == ("strike", new.id)]
+    a.stand(FOE, "Zombie lane0")
+    a.end()
+    assert {act[2] for act in C.legal(a.w, every=True) if act[0] == "strike"} == {new.id}

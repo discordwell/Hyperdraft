@@ -88,7 +88,12 @@
     "which cards should i never burn",
     "what should i not burn",
     "which card do i keep in my hand",
-    "what do i keep"
+    "what do i keep",
+    "what is the best card to burn first",
+    "is it better to burn a big card",
+    "burn the expensive or the cheap card",
+    "should i burn a minion or a spell",
+    "which card do i give up"
    ]
   },
   {
@@ -97,7 +102,10 @@
    "also": [
     "when is it worth taking a card back",
     "should i take it back or burn another",
-    "is taking back good"
+    "is taking back good",
+    "is it good to take back the dragon",
+    "is it worth it to take a card back",
+    "which card should i take back"
    ]
   },
   {

@@ -36,6 +36,9 @@ export function makesWay({ n, up, wide, card, box, step, mid = (n - 1) / 2 }: { 
   return { at, middle };
 }
 
+/** The card that lies at `x` in a row at rest, where each lies over the one to its left: `lies` are the middles, all from the middle of the hand. */
+export const overRow = (lies: readonly number[], card: number, x: number): number => Math.max(0, lies.filter((middle) => middle - card / 2 <= x).length - 1);
+
 /**
  * The card whose own place in the row at rest the mouse has come to, while card `up` covers it: `lies` are the middles of the cards at
  * rest, `x` where the mouse is and `from` where it was as `up` came up, all from the middle of the hand. What is up is wider than its
@@ -45,7 +48,7 @@ export function makesWay({ n, up, wide, card, box, step, mid = (n - 1) / 2 }: { 
 export function goesTo({ lies, card, up, x, from }: { lies: readonly number[]; card: number; up: number; x: number; from: number }): number {
   const step = lies.length > 1 ? lies[1] - lies[0] : card, gone = x - from;
   if (Math.abs(gone) < step / 2) return up;
-  const over = lies.filter((middle, i) => i === 0 || middle - card / 2 <= x).length - 1; // each lies over the one to its left
+  const over = overRow(lies, card, x);
   return gone < 0 ? Math.min(up, over) : Math.max(up, over);
 }
 

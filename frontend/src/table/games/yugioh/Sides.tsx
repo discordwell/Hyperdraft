@@ -179,11 +179,16 @@ function Count({ of, label, n }: { of: keyof typeof PILES; label: string; n: num
   return <span className="yg-count" data-own-touch="" aria-label={`${label}: ${n}`} data-say={PILES[of].say}><Sign name={PILES[of].sign} />{n}</span>;
 }
 
+/** Yours that can come out of a pile by themselves: each stands up on it. */
+function useRises(of: keyof typeof PILES | null): string[] {
+  const { board, table } = usePlay<DuelBoard>(), zone = of && board.you[of];
+  return Array.isArray(zone) ? [...new Set(table.moves.filter((m) => m.why_not === null && m.source && zone.includes(m.source)).map((m) => m.source!))] : [];
+}
+
 function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at: Rect; label: string }) {
-  const court = useCourt(), { board, table } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
+  const court = useCourt(), { board } = usePlay<DuelBoard>(), zone = board[side][of], n = Array.isArray(zone) ? zone.length : 0;
   const top = Array.isArray(zone) ? zone[zone.length - 1] : undefined, s = solid(court, blockAt(court, at, 0)), card = top ? board.cards[top] : undefined, { sign, say } = PILES[of];
-  // One that can come out of there by itself stands up on the pile.
-  const rises = !Array.isArray(zone) || side === 'foe' ? [] : [...new Set(table.moves.filter((m) => m.why_not === null && m.source && zone.includes(m.source)).map((m) => m.source!))];
+  const rises = useRises(side === 'you' ? of : null);
   return (
     <div className="yg-pile" data-of={of} data-side={side} data-none={n ? undefined : ''} data-say={n ? undefined : say} style={boxStyle(s)}>
       <Pile of={`${side}.${of}`} label={label}>
@@ -197,8 +202,9 @@ function Lying({ side, of, at, label }: { side: Side; of: keyof typeof PILES; at
 
 export function Piles({ side }: { side: Side }) {
   const court = useCourt(), { board } = usePlay<DuelBoard>(), whose = side === 'you' ? 'Your' : 'Their', own = board[side];
-  const extra = court.gone[side], next: Rect = { ...extra, left: extra.left - extra.width - 10 * court.s }, { left, top, width } = court.grave[side];
+  const extra = court.gone[side], next: Rect = { ...extra, left: extra.left - extra.width - 10 * court.s }, { left, top, width, height } = court.grave[side];
   const others = [{ of: 'banished', label: `${whose} banished cards` }, ...(side === 'you' ? [{ of: 'extra', label: 'Your extra deck' } as const] : [])] as const;
+  const stands = useRises(side === 'you' ? 'grave' : null).length > 0; // on the pile, where the numbers hang else
   const rest = others.flatMap((o) => { const zone = own[o.of]; return Array.isArray(zone) && zone.length ? [{ ...o, n: zone.length }] : []; });
   return (
     <>
@@ -206,7 +212,7 @@ export function Piles({ side }: { side: Side }) {
       <Lying side={side} of="grave" at={court.grave[side]} label={`${whose} graveyard`} />
       {extra.width > 0 ? rest.map((o) => <Lying key={o.of} side={side} {...o} at={o.of === 'extra' ? next : extra} />)
         : rest.length > 0 && ( // on a phone there is no room for more piles: their numbers stand at the head of the graveyard
-          <span className="yg-heads" style={{ left: left + width, top }}>
+          <span className="yg-heads" data-beside={stands ? '' : undefined} style={stands ? { left, top: top + height } : { left: left + width, top }}>
             {rest.map(({ of, label, n }) => <Pile key={of} of={`${side}.${of}`} label={label}><Count of={of} label={label} n={n} /></Pile>)}
           </span>
         )}

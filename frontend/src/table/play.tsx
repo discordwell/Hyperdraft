@@ -13,7 +13,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from 'react-dom';
 import { Here, NEAR, NOT_YET, POINTER, type Grip, type Look, type Note, type Play } from './here';
 import type { GameModule } from './module';
-import { PRESS_MS, besideRead, dataset, lookOf, useReading } from './reading';
+import { overRow } from './kit/read';
+import { PRESS_MS, besideRead, dataset, lookOf, rowOf, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
@@ -566,11 +567,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const from = taken.current?.x ?? card.left, half = card.width / 2;
     return x >= Math.min(card.left, from - half) && x <= Math.max(card.right, from + half);
   }, [el]);
+  /** Below the hand, with a card out of it: that is on the way back, and not the table (the draft on a phone: Mulldrifter let go in the strip under
+   * the hand was cast and had drawn two cards, 2026-12-24). */
+  const underHand = useCallback((x: number, y: number): boolean => {
+    const r = live.current.inHand ? el('hand')?.getBoundingClientRect() : undefined;
+    return !!r && y >= r.bottom && x >= r.left && x <= r.right;
+  }, [el]);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
    * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
    * half of the floor. */
   const athome = useCallback((x: number, y: number): boolean => onself(x, y) || beneath(x, y) || (live.current.hold !== null && (
-    within(el('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath]);
+    within(el('hand'), x, y) || underHand(x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath, underHand]);
 
   /** The spot that answers for this one to what is held (`game.leads`), if there is one among `spots`. */
   const ledBy = useCallback((spot: Spot, spots: ReadonlyMap<Spot, readonly Move[]>, held: Hold | null, here: Board): Spot | null => {
@@ -784,10 +791,30 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setMark(before.mark);
       });
     };
-    /** Read, and then pulled: the sheet closes and the card comes along. */
+    /** The card of the hand whose place a finger is over. */
+    const under = (x: number, y: number) => {
+      const row = rowOf(el('hand'));
+      if (row) return row.cards[overRow(row.lies, row.card, x - row.middle)].dataset.thing!;
+      const drawn = document.elementsFromPoint?.(x, y) ?? [document.elementFromPoint(x, y)]; // what is read lies over the hand, with its shade
+      return drawn.map((at) => at?.closest<HTMLElement>('.t-hand-card')?.dataset.thing).find((id) => id !== undefined) ?? null;
+    };
+    /** Along the hand, and not up out of it: a finger that looks through it. */
+    const sideways = (press: Press, x: number, y: number) => {
+      const top = el('hand')?.getBoundingClientRect().top;
+      return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
+    };
+    /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
     const along = (e: PointerEvent) => {
       if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
-      const { press } = opened;
+      const { press } = opened, { clientX: x, clientY: y } = e;
+      if (sideways(press, x, y)) {
+        const id = under(x, y);
+        if (id === null || id === press.id || !isCard(id)) return;
+        opened = { ...opened, press: { ...press, id, x } };
+        setRaised(id);
+        setLooking({ id, pinned: true, on: null });
+        return;
+      }
       opened = null;
       if (!usable(press.id)) return;
       pressed.current = { ...press, pulled: true };
@@ -864,10 +891,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         press.slid = false;
         setRaised(null);
       }
-      const sliding = press.touch && press.hand && !out && Math.abs(dx) > -dy * UPWARD;
-      if (sliding) {
+      if (sideways(press, x, y)) {
         press.slid = true;
-        const over = dataset(document.elementFromPoint(x, y), 'thing');
+        const over = under(x, y);
         if (over !== null && over !== press.id) {
           pressed.current = { ...press, id: over, x, y };
           setRaised(over);

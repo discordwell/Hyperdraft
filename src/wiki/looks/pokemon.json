@@ -2,7 +2,7 @@
  "signs": {
   "{fire}": ["", "the red circle with a flame", "the coloured circles on a card", "the coloured balls", "the round signs on an attack"],
   "{water}": ["Water Energy.", "the blue circle with a drop", "the blue drop"],
-  "{grass}": ["Grass Energy.", "the green circle with a leaf", "the green leaf"],
+  "{grass}": ["Grass Energy.", "the green circle with a leaf", "the green leaf", "the green swirl"],
   "{bolt}": ["Lightning Energy.", "the yellow circle with a lightning", "the yellow lightning"],
   "{mind}": ["Psychic Energy.", "the purple circle with an eye", "the purple eye"],
   "{dark}": ["Darkness Energy.", "the dark green circle with a moon", "the dark circle"],
