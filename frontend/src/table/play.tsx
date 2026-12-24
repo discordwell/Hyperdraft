@@ -229,8 +229,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const between = !!game.between?.(board);
   useLayoutEffect(() => {
-    if (!hold && !between) setFewer(NO_LAID);
-  }, [hold, between]);
+    if (!hold && !between && table.yours) setFewer(NO_LAID); // not while a move is on its way to the question it opens
+  }, [hold, between, table.yours]);
   const takeFewer = useCallback((id: string, n: number) => setFewer((was) => new Map(was).set(id, n)), []);
   /** A move with the answers that go with it. */
   const whole = useCallback((move: Move) => [move.id, ...(game.brings?.(move, live.current.board, live.current.fewer) ?? [])], [game]);

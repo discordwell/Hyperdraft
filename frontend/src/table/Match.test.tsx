@@ -679,7 +679,7 @@ describe('a match in the page', () => {
     const asks = board({ asks: true }), hurt = board({}, { life: 7 });
     const Ready = () => { const { takeFewer, fewer } = usePlay(); return <><Small /><button type="button" onClick={() => takeFewer('imp', 1)}>{`one fewer than ${3 - (fewer.get('imp') ?? 0)}`}</button></>; };
     vi.mocked(loadGame).mockResolvedValue(defineGame({
-      ...small, Board: Ready, brings: (m, _, fewer) => (m.id === 'bolt-imp' ? [`count ${3 - (fewer.get('imp') ?? 0)}`] : []), between: (b) => !!b.asks,
+      ...small, Board: Ready, brings: (m, _, fewer) => (m.id === 'bolt-imp' ? [`count ${3 - (fewer.get('imp') ?? 0)}`] : []), between: (b) => 'asks' in b,
     } as Parameters<typeof defineGame>[0]));
     let at = 0;
     const answer = fetch, can = { can: true, why: null }, count = [3, 2, 1].map((n) => move(`count ${n}`, { kind: 'pick' }));
