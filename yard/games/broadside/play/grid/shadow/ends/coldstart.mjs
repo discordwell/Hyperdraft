@@ -4,7 +4,7 @@ import { CARDS } from '../core.mjs'
 import { rel } from '../ships.mjs'
 
 /** armor: so much more on every side while he sleeps. bays: [bay, card], what lies in his bays from the start, in the order in which they wake: 0 to 2 are the side on which she lies when the match begins, 3 to 5 the other. */
-export const RULE = { armor: 3, bays: [[4, 'corvette'], [3, 'fighters'], [5, 'corvette'], [1, 'gun'], [0, 'gun'], [2, 'gun']] }
+export const RULE = { armor: 6, bays: [[4, 'corvette2'], [3, 'frigate'], [5, 'destroyer'], [1, 'gun2'], [0, 'gun2'], [2, 'gun2']] }
 /** The number of a bay that sleeps is so many turns until it is awake. wakes: the turn in which each bay is. */
 const lids = (h, turn) => { h.bound.wakes.forEach((t, b) => { if (t > turn && h.shut[b] !== 'taken') h.shut[b] = t - turn }) }
 export const coldstart = {
