@@ -7,36 +7,53 @@
 // player's, 93 won; under the mistakes 30 of its own and 30 of a player with a person's habits, from the same starts. A count
 // says what stood in the decks that won, not what won them. test/hints.test.ts holds every foe to a line and every id to the game.
 
+import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
 import { game } from "../content/index.ts";
 import { OPENING, PARTNERS } from "../content/seeds.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
-import { said } from "./run.ts";
+import { FIGHT_HEALS, said } from "./run.ts";
 
-const ECO = game.content.economy;
 const own = (...keys: readonly string[]): readonly string[] => keys.map((k) => `delve_${k}`);
 /** The noise that wakes what sleeps beside a seam of Act 1. */
 const WAKES = NOISE_TUNING.wakesAt[0]! * NOISE_TUNING.mark;
 
-export const hints: Hints = {
-  play: [
-    // course.work-order, course.next
-    "Each turn you lay cards on the blocks and press Work. They activate once, from left to right, so a card that makes others stronger goes left of them. Then the foes act.",
+/** How it is played, step by step, each with what it speaks of beside it. The first page of the wiki (entries.ts). */
+export const HOW: How = {
+  turn: [
+    // course.order; mechanics/course/foes
+    { head: "Look what is coming", text: "The signs over a foe say what it does after your Work: whom it hits, and for how much.", shows: ["e:delve_wolf", "glyph:hit"] },
     // course.width, course.draw, course.found-draw, course.hand-stays
-    "A card costs nothing but room. You have four blocks in Act 1, five in Act 2 and six in Act 3, and you draw at least two cards more than that. What you don't lay goes to the discard pile.",
-    // course.stands
-    "A wall or a Cairn stays on its block and works again each turn. It keeps the block too, so each one leaves you less room for hits.",
+    { head: "Lay cards on the blocks", text: "A card costs nothing but room. You have four blocks in Act 1, five in Act 2 and six in Act 3, and you draw at least two cards more than that. What you don't lay goes to the discard pile.", shows: ["c:delve_pick", "c:delve_mattock"] },
+    // course.work-order, course.next
+    { head: "Press Work", text: "The cards activate once, from left to right, so a card that makes others stronger goes left of them. Then the foes act. The page shows before you press what it will leave of you and of each foe.", shows: ["glyph:work"] },
     // course.guard-first, course.wall-flat; wiki/terms.ts Guard
-    "A foe's hit meets your Guard first, then the wall nearest the foes, then you. Guard is gone as your next turn starts, and a wall stays until it breaks.",
-    // course.face, course.forge, noise.heard, noise.bill
-    "Lay a card that digs on the last block, and it digs ore there instead of hitting. After the fight the ore raises your cards at the forge. But each ore makes a noise, and enough noise wakes one more foe.",
-    // light.fell, light.salt, light.hall
-    "In the dark a foe hides its next move, or hits you harder. One light is enough for all of them.",
-    // run.healing
-    `What you lose in a fight you carry on with: a fight won gives back only ${ECO.healAfterCase.regular} health, and ${ECO.healAfterCase.hard} on Hard. Before you press Work the page shows what it will leave of you and of each foe.`,
-    // run.map, run.boss
-    `A run is three acts. Each is a map of ${said(game.content.map?.rows ?? 0)} rows with a boss at the end. After a boss you heal, and with the third boss beaten you have won.`,
+    { head: "Stop the hits", text: "A hit meets your Guard first, then the wall nearest the foes, then you. Guard is gone as your next turn starts, and a wall stays until it breaks.", shows: ["c:delve_brace", "glyph:guard"] },
+    // course.stands
+    { head: "Build what stays", text: "A wall, a light or a Cairn stays on its block and works again each turn. It keeps the block too, so each one leaves you less room for hits.", shows: ["c:delve_wall", "c:delve_lamp"] },
+    // course.face
+    { head: "Dig on the last block", text: "Lay a card that digs there, and it digs ore instead of hitting.", shows: ["c:delve_pick", "glyph:ore"] },
   ],
+  hard: [
+    // noise.heard, noise.bill
+    { head: "Ore is loud", text: "Each ore you dig makes a noise, and enough noise wakes one more foe.", shows: ["glyph:noise"] },
+    // light.fell, light.salt, light.hall
+    { head: "The dark", text: "In the dark a foe hides its next move, or hits you harder. One light is enough for all of them.", shows: ["glyph:dark"] },
+    // run.healing
+    { head: "Wounds stay", text: `What you lose in a fight you carry on with. A fight won gives back ${FIGHT_HEALS}.`, shows: ["glyph:health"] },
+  ],
+  run: [
+    // course.forge
+    { head: "The forge", text: "After a fight the ore you dug raises your cards.", shows: ["glyph:forge"] },
+    // run.map
+    { head: "The map", text: `You choose the way, a stop at a time, over ${said(game.content.map?.rows ?? 0)} rows.`, shows: ["glyph:signpost"] },
+    // run.boss
+    { head: "Three acts", text: "Each ends in a boss. After a boss you heal, and with the third one beaten you have won.", shows: ["glyph:boss"] },
+  ],
+};
+
+export const hints: Hints = {
+  play: HOW.turn.map((s) => `${s.head}. ${s.text}`),
 
   // Drive Home and its Cairns are left out: none of the strongest player's runs held that deck, so no whole win speaks for it.
   ways: [
@@ -126,9 +143,9 @@ export const hints: Hints = {
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
-    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too, one ore each, so spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
+    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes as much of its health as an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
-    delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
+    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",

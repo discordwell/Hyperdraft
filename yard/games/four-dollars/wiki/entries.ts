@@ -58,8 +58,8 @@ const KNOWN: Readonly<Record<string, string>> = {
   skill: "A card that isn't an Attack. It does what it says, once, when you play it.",
   turn: `You have ${eco.energy} energy and ${tune.draw} new cards. Do what you like with them, then press END TURN.`,
   undo: "It takes back the last thing you did, one press at a time.",
-  "enemy-turn": "Each of them does what the sign over their head says, from left to right.",
-  energy: `It pays for the cards you play. You have ${eco.energy} each turn.`,
+  "enemy-turn": "The cards you laid on the case count first. Then each of them does what the sign over their head says, from left to right.",
+  energy: `It pays for the cards you play: each costs the number in its corner. You have ${eco.energy} each turn, and some cards and relics give you more.`,
   hand: `The cards you hold, ${eco.handCap} at the most.`,
   hp: "Your health. At 0 the run is over.",
   case: "Every fight is a case. You close it by putting symbols on what it asks for.",
@@ -77,7 +77,7 @@ const KNOWN: Readonly<Record<string, string>> = {
   fence: "A day off on which you can buy cards and relics, or have a card taken out of your deck.",
   removal: `The shop takes a card out of your deck for good. It costs $${eco.removal.base} the first time, and more each time after.`,
   relic: "A thing you keep until the run is over. What it says always works.",
-  "card-reward": "When you have won a fight you may take one new card for your deck.",
+  "card-reward": "When you have won a fight you may take one new card for your deck. Take none if none of them helps you.",
   boss: "The fight on the last day of an act. Win it, and the act is over.",
   "follow-up": "A lead you have only because you closed another case.",
   "late-case": "The case on the day before the second boss. You can't pass it by.",
@@ -93,7 +93,7 @@ const KNOWN: Readonly<Record<string, string>> = {
 /** A word said to somebody who knows none of the others. */
 const PLAIN: OwnEntries["plain"] = {
   ...KNOWN,
-  hard: "From Act 2 on they hit harder and the steps ask for more. Hard cases and bosses have more health, others come a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
+  hard: "From Act 2 on they hit harder and steps ask more. Hard cases, bosses and Act 3 have more health, others come a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
@@ -140,7 +140,7 @@ const PLAIN: OwnEntries["plain"] = {
   flee: "Somebody walks out. That counts as if you had beaten them.",
   incoming: "The health you lose if you end your turn now. What you have blocked is taken off already.",
   "odd-rule": "A rule that holds in this one fight only. You read it as the fight begins.",
-  lead: "Something to follow up today. It takes you to a case, and its card says what that asks for and what it pays.",
+  lead: "Something to follow up today. It takes you to a case. Its card shows the symbol that case asks for most, and what it pays.",
   "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act.`,
   "goes-cold": "Its last day is over. The lead is gone, comes back harder, or changes something later.",
   sours: "You let it wait too long. It is harder now, and gives you fewer cards to choose from.",
@@ -539,6 +539,8 @@ const SHOWS: OwnEntries["shows"] = {
 };
 
 export const entries: OwnEntries = {
+  // A blow's sign is named after what it draws.
+  signLooks: Object.fromEntries(BLOWS.map((sign) => [sign, sign])),
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),
@@ -572,6 +574,7 @@ export const entries: OwnEntries = {
   asks: {
     "t:block": ["armour", "armor", "shield", "defence"], "t:grit": ["strength", "more damage"], "t:exposed": ["vulnerable"], "t:shaken": ["weak"], "t:bleeding": ["poison", "bleed"], "t:exhaust": ["exile", "remove from the fight"], "t:pocket": ["retain", "keep a card"], "t:energy": ["mana"], "t:habit": ["power"],
     "t:rest": ["campfire", "heal"], "t:elite": ["hard fight"], "t:fence": ["buy", "pawnshop", "merchant"], "t:gold": ["dollars", "coins"], "t:spend": ["discard for a symbol", "symbol", "put on the case"], "t:step": ["objective", "goal", "circles"], "t:wild": ["diamond", "joker"], "t:scry": ["look at the deck"], "t:rival": ["red boxes", "timer"],
+    "s:rest": ["how do I rest"], "s:hard": ["what is a hard case", "hard cases"], "s:boss": ["what is the boss", "what do I get for beating the boss", "what does a boss pay"], "s:shop": ["what is the shop"],
     "t:favor": ["favor"], "t:incoming": ["broken heart"], "t:undo": ["take back", "how do I undo"],
   },
   beside: BESIDE,

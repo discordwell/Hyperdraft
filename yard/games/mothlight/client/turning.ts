@@ -428,14 +428,14 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (left?.bare === true) for (const x of document.querySelectorAll(`${OVERS}, [data-region="corner"]`)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
-      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       const was = left?.form === "covered" ? left.copy : null, home = el.parentElement;
+      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el, was), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       el.dataset["turns"] = "";
       waitsFor(waits * takes, comes * takes);
-      const all = [...go(el, comes)];
+      // Where he stands on it is measured before the page itself moves.
+      const all = [...go(el, comes), ...carries(el)];
       if (way !== null && home !== null) all.push(...way.run({ el, home, was, after: waits * takes, pace: takes }));
       else all.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: comes * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" }));
-      all.push(...carries(el));
       if (waits > 0) all.push(noPressIn(el, waits * takes));
       untilPressed(all);
     }

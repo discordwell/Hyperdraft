@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import type { CompiledTerm, GameTerms, TermHit } from "../../../../wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../../wiki/src/registry.ts";
+import { spare } from "../app/spare.ts";
 import { skin } from "../theme/skin.ts";
 import { WORDS } from "./words.ts";
 
@@ -25,6 +26,18 @@ export function bringTerms(terms: GameTerms): void {
   TERMS = compiled(terms);
   found.clear();
   for (const fn of [...ears]) fn();
+  void runIn();
+}
+
+/**
+ * Reads two texts that nobody sees. A browser makes a pattern ready as it first runs and once more, for speed, the second
+ * time, and a sentence is read by some thirteen hundred of them: that fell on the first two things pointed at.
+ */
+async function runIn(): Promise<void> {
+  for (const text of ["a", "b"]) {
+    await spare();
+    termsIn(text);
+  }
 }
 
 /** The terms for a part that marks them, drawn again when they come. */

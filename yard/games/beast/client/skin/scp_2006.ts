@@ -515,7 +515,7 @@ const ghost: Build = (kit) => {
     lit.flinch.value = kit.mood.pale;
     lit.charge.value = max(0, attack);
     const a = clamp(attack), gathers = kit.stands('gathers', time);
-    if (a > .06) blow ??= { off: gathers > .5, struck: false };
+    if (a > .06) blow ??= { off: kit.wears('gathers', time) > .5, struck: false };
     if (blow !== null && a > .8) blow.struck = true;
     if (blow !== null && a <= .06) { if (blow.off && blow.struck) home = time; blow = null; }
     const pulls = blow?.off === true && blow.struck ? 1 - step(.25, .75, a) : home < 0 || time < home ? 0 : 1 - step(PULLS.long - PULLS.eases, PULLS.long, time - home);
@@ -523,7 +523,8 @@ const ghost: Build = (kit) => {
     // Each way it is held takes its share of what the one before it leaves.
     let left = 1;
     const takes = (k: Held, share: number): void => { at[k] = left * clamp(share); left -= at[k]; };
-    takes('sits', kit.stands('huddles', time));
+    // In the cage it stays down as it shoves too. Regression (seen in a fight, 2026-12-24): it stood up to, with the prize's tag over both its eyes.
+    takes('sits', max(kit.stands('huddles', time), kit.wears('shoves', time)));
     takes('bored', kit.stands('seen_it', time));
     takes('pulls', pulls);
     takes('leaps', blow?.off === true ? step(.4, .85, a) : 0);

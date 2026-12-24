@@ -37,8 +37,8 @@ export const BOARD_ROUND: CSSProperties = {
   boxShadow: "0 0 0 8px var(--board), 0 -2px 0 8px var(--board-lit), 0 4px 0 8px var(--board-side), 0 3px 0 11px var(--ink)",
 };
 
-/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). So are the title's large ones (skin/title-page.ts). */
-const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal])`;
+/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). So are the title's large ones (skin/title-page.ts), and the wiki's have its dress (skin-wiki.tsx). */
+const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(:where(.wk-root *))`;
 const SHEETS = `:is([data-region="take-out"], [data-region="trade-pair"])`;
 /** How far a button goes down, px. */
 const DOWN = 4;
@@ -63,6 +63,9 @@ ${LIVE}:active::after { content: ""; position: absolute; inset: -${DOWN + 2}px 0
 ${SHEETS} { background: var(--board) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 ${SHEETS}:not([data-form="phone"] *) { margin: auto; width: fit-content; height: fit-content; max-height: calc(100% - 88px); background: transparent !important; }
 ${SHEETS}:not([data-form="phone"] *)::before { content: ""; position: absolute; z-index: -1; inset: -100vmax; background: color-mix(in srgb, var(--ground) 60%, transparent); }
+/* The way back (the shell's WayBack.tsx) is a sheet of paper on a board of the act's stone (2026-12-24, asked for so). */
+[data-region="way-back"] .tip { --radius: 0px; border-color: var(--ink) !important; box-shadow: 0 0 0 6px var(--board), 0 -2px 0 6px var(--board-lit), 0 4px 0 6px var(--board-side), 0 3px 0 8px var(--ink) !important; }
+${(["salt", "hall"] as const).map((p) => `[data-region="app"]:has([data-stone="${p}"]) > [data-region="way-back"] { ${boardVars(p)} }`).join("\n")}
 /* Her belt takes a press all the while. */
 [data-stone]:not([data-form="phone"] *):has(${SHEETS}) { clip-path: inset(0); }
 ${SHEETS}:not([data-form="phone"] *)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--board); border: var(--stroke) solid var(--ink); box-shadow: ${CUT}; }
