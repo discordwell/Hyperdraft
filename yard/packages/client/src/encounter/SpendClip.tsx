@@ -40,11 +40,11 @@ import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { domLocate } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
-import { hunchWith, kindsOf } from "./hunch.ts";
+import { kindsOf } from "./hunch.ts";
 import { badHandWhy, lostWhy, poolWords, receiptRows, wasteWhy } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Spot } from "./places.ts";
-import { SLOT, useInHand, nowKey } from "./places.ts";
+import { SLOT, nowKey, saidOf, useInHand } from "./places.ts";
 import { PaysNow } from "./PaysList.tsx";
 import { GoneNow, LastSwings, goneNow } from "./Says.tsx";
 import { currentModel } from "./model.ts";
@@ -377,7 +377,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   for (const symbols of [...enc.bothSpends.map((b) => b.symbols), ...(enc.early ?? [])]) for (const sym of symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
-  const near = f === null || spent.length === 0 ? null : hunchWith(m, store.currentSession(), spent, store.spendable());
+  const { near, wasted } = saidOf(store, m, spent, f);
   const adds = kindsOf(m, near === null ? [] : [near.card]);
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
@@ -399,7 +399,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
   // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
-  const wasted = s !== null && spent.length > 0 ? (store.currentSession()?.wasted(spent, snap.staging.optionalFirst, snap.staging.sent) ?? []) : [];
   const struck = struckOn(s !== null && spending ? s.lost : { symbols: [], wilds: 0 }, [...enc.bothSpends, ...spent.map((uid) => ({ uid, symbols: m.faceOf(uid)?.symbols ?? [] }))], wasted);
   // Lost, and on no card: a wild the rules gave that no step takes.
   const lost: SymbolPool | null = struck.rest.symbols.length + struck.rest.wilds > 0 ? struck.rest : null;

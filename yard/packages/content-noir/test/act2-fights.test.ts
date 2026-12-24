@@ -213,6 +213,18 @@ describe("The Breakwater Light", () => {
     expect(view(t).incoming.total).toBe(BOTTLE + BOTTLE);
   });
 
+  // Regression (2026-12-24): the next man, on whom the light then comes to rest, still showed his swing, and made none.
+  it("shows the man it will be on stopped, where a Habit of yours fells the one it is on as the turn ends", () => {
+    const first = deck("jab", ["last_man_standing"]);
+    const three = end(noir, end(noir, play(noir, first, uidOf(first, "last_man_standing"))));
+    expect(lit(three)).toEqual([2]);
+    // The Habit deals your Block to all of them.
+    const BLOCK = 5;
+    const t = edit(weak(well(three), "breakwater_torpedo"), (x) => void (enc(x).player.block = BLOCK));
+    expect(view(t).enemies.map((e) => e.intent?.hesitate)).toEqual([false, true, true, false]);
+    expect(t.run.hp - end(noir, t).run.hp).toBe(BOTTLE + BOTTLE - BLOCK);
+  });
+
   it("is never on you again with Captain Nye down, and rests where it is", () => {
     const nye = end(noir, end(noir, two));
     const down = hitOne(weak(well(nye), "captain_nye"), 3);

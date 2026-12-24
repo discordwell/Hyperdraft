@@ -15,9 +15,9 @@ import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.t
 import type { RunLogChunk } from "@yard/protocol";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
 
-/** All of the run there is to see and to save, but the record. */
+/** All of the run there is to see and to save, but the record, and the day that led into a case: one gone back to stands in the case (eve.ts). */
 function whole(s: Session, saved: string): string {
-  const { rec: _, ...rest } = JSON.parse(saved) as Envelope;
+  const { rec: _, eve: _eve, ...rest } = JSON.parse(saved) as Envelope;
   return JSON.stringify([s.obs(), s.told(), rest]);
 }
 

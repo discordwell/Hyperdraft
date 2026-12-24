@@ -358,7 +358,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
-        if (e.e === "stepFilled" && !enemyTurn) filled = true;
+        if ((e.e === "stepFilled" || e.e === "defeated") && !enemyTurn) changed = true;
         if (e.e === "hp" && !enemyTurn && e.unit.unit === "enemy" && (e.delta < 0 || struck[e.unit.uid] !== undefined)) struck[e.unit.uid] = e.after;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === toldNow;
@@ -379,7 +379,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     sim.run.maxHp += spare;
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
-    let filled = false;
+    // A step filled, or a man felled, as the turn ends: with nothing spent it is a Habit's doing, however the turn is ended.
+    let changed = false;
     let mark = { events: 0, swaps: 0 };
     const watch: ActWatch = (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);
@@ -398,8 +399,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         // A move the end of the turn itself takes from it (a module's word on how she ended it): the intent stays the move it
         // means to make, since she may end the turn another way. `hits` has nothing of it. Of an end of turn chosen already
         // (a spend staged), it shows what that end makes of it, and so it does where a step the end of the turn fills stops
-        // him, for a Habit fills it however she ends the turn (the Other Mr. Sloane at his drawer, 2026-12-23).
-        const meant = e === null || arrived || staged || filled || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
+        // him, for a Habit fills it however she ends the turn (the Other Mr. Sloane at his drawer, 2026-12-23), or where a
+        // man felled there does (Last Man Standing puts the keeper down, and the lamp comes to rest on a bootlegger, 2026-12-24).
+        const meant = e === null || arrived || staged || changed || e.intent?.hesitate !== true ? null : (enemyByUid(es, e.uid)?.intent ?? null);
         if (e !== null && meant !== null && !meant.hesitate) {
           snapshot.intent = enemyByUid(snapshot.at, e.uid)!.intent = { ...meant };
           snapshot.stopped = true;

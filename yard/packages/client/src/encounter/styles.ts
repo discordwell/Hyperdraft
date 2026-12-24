@@ -397,6 +397,9 @@ button.pennant .pennant-label[data-long="true"] {
 /* A phone's cloth is as wide as END TURN: CLOSE THE CASE on it hung over both its ends (2026-12-24, a first player). */
 [data-form="phone"] button.pennant .pennant-label[data-long="mid"] { font-size: 0.8em; letter-spacing: 0; }
 [data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
+/* Its letters are smaller, and so is their shadow: at the desk's 3 px THIS KILLS YOU read double. */
+[data-form="phone"] button.pennant:enabled .pennant-label { text-shadow: 2px 2px 0 var(--pennant-shadow); }
+[data-form="phone"] button.pennant:enabled .pennant-label[data-long="true"] { text-shadow: 1px 1px 0 var(--pennant-shadow); }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }
