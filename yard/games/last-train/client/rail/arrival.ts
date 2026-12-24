@@ -11,6 +11,7 @@
 // went by the ride's own clock, which loses time where a frame takes longer than 100 ms, so on a slow machine his signs,
 // his health and his line stood over an empty field for a second or more before he came.
 
+import type { Texture } from "pixi.js";
 import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf } from "../art.tsx";
@@ -18,7 +19,7 @@ import type { Comer } from "../arrival.ts";
 import { CASTS_FROM, SETTLES_MS } from "../arrival.ts";
 import { reachOf } from "../reach.ts";
 import { DRAW } from "../skin.tsx";
-import type { Going } from "./parts.ts";
+import type { Going, Standing } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
 
@@ -81,6 +82,13 @@ function left(how: Comer, v: number): number {
 /** A bank of smoke rolling in from behind over the caboose: so many billows, each this long out and back. */
 const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
 /**
+ * The bank before the Riverboat Queen is her own (a player's look, 2026-12-24: it stood over the caboose, and her two
+ * funnels gave none): out of them as they come onto the page, one after the other and up into it, thick and then thinner
+ * until she is level. Where each funnel's mouth is in her picture, shares of its width from her feet and of its height over
+ * them; how many puffs, from when to when, shares of her way; and how long one lasts.
+ */
+const FUNNELS = { at: [[0.0094, 0.79], [0.0802, 0.79]], puffs: 44, from: 0.54, to: 1, lasts: 0.27 } as const;
+/**
  * How far along the dust of a rider or a wagon is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
  * of him, and in with him behind his horse. Regression (films, 2026-12-24): it stood in one place for two seconds.
  */
@@ -99,7 +107,7 @@ export class Arrival {
 
   constructor(atlas: SmokeAtlas) {
     this.atlas = atlas;
-    this.smoke = pool(BANK.billows * 2, atlas.soot);
+    this.smoke = pool((BANK.billows + FUNNELS.puffs) * 2, atlas.soot);
   }
 
   /** Drawn over the figures: he comes out from under it. */
@@ -184,7 +192,26 @@ export class Arrival {
     return more;
   }
 
-  draw(g: Going, height: number, clock: number): void {
+  /** What her funnels give (`FUNNELS`): each puff goes up out of it, at first as fast as she goes, and is left behind with the land. */
+  private puffs(on: On, boat: Standing, rolls: readonly Texture[], height: number, clock: number, over: number): void {
+    const v = (clock - on.at) / on.ms;
+    const now = this.leftAt(clock);
+    for (let i = 0; i < FUNNELS.puffs; i++) {
+      const born = FUNNELS.from + (FUNNELS.to - FUNNELS.from) * (i / FUNNELS.puffs) ** 1.3;
+      const u = (v - born) / FUNNELS.lasts;
+      if (u <= 0 || u >= 1) continue;
+      const [mouth, a] = [FUNNELS.at[i % 2]!, seed(i + 1093)];
+      const w = height * (0.06 + 0.15 * u ** 0.8 + 0.02 * a);
+      const x = boat.x + mouth[0] * boat.w + (left(on.how, born) - now) * on.far * (1 - (1 - u) ** 3) + 0.27 * height * u ** 1.4;
+      const y = boat.y - mouth[1] * boat.h - 0.3 * w - 0.27 * height * (1 - (1 - u) ** 1.7);
+      const alpha = Math.min(1, 16 * u) * (1 - u) ** 0.9 * over;
+      this.smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.05 * w, w * 1.08, w * 0.8, alpha, -0.2);
+      this.smoke.put(rolls[i % 3]!, x, y, w, w * 0.72, alpha * 0.5, 0.5 * (a - 0.5));
+    }
+  }
+
+  /** `boat`: who comes by water, as she is drawn now. */
+  draw(g: Going, height: number, clock: number, boat: Standing | null = null): void {
     const { on, smoke } = this;
     if (on !== null && g.moving && on.ms >= SHORT_MS) {
       const over = on.ended === null ? 1 : 1 - clamp((clock - on.ended.at) / (2 * THERE_MS));
@@ -208,6 +235,7 @@ export class Arrival {
         if (rides === null) smoke.put(this.atlas.soot, x + 0.05 * w, y + 0.06 * w, w * 1.08, w * 0.76, alpha, -0.2);
         smoke.put(roll, x, y, w, w * 0.68, alpha * (rides !== null ? 0.75 : 0.5), 0.3 * (a - 0.5));
       }
+      if (on.how === "boat" && boat !== null) this.puffs(on, boat, rolls, height, clock, over);
     }
     smoke.end();
   }

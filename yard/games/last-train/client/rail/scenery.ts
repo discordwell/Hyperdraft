@@ -818,7 +818,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       landWay = moving ? landWay + ((going.way - wayWas) * going.scale) / drawn : 0;
       wayWas = going.way;
       land.draw(drawn === going.scale && landWay === going.way ? going : { ...going, scale: drawn, way: landWay, speed: (going.speed * going.scale) / drawn });
-      river.draw(going, all.find((s) => s.art !== "" && afloat(s.art) && !falls.has(s.id)) ?? null, stage);
+      const boat = all.find((s) => s.art !== "" && afloat(s.art) && !falls.has(s.id)) ?? null;
+      river.draw(going, boat, stage);
       heaven.draw(going);
       lamp.draw(going, stage);
       under.draw(going, (id) => place(id) !== null || isBoard(id));
@@ -829,7 +830,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       light.draw(going, night);
       // He stands in the sky: nothing of the ground's is stirred up under him.
       smoke.draw(running.moon === undefined ? going : { ...going, standing: going.standing.filter((s) => !lamp.has(s.id)) });
-      arrival.draw(going, view.height, stage);
+      arrival.draw(going, view.height, stage, boat);
       falls.draw(going, stage);
       copies.draw(going, stage, copies.of === null ? null : figure(copies.of), copies.of !== null && moving && arrival.comes(copies.of, stage));
       diner.draw(going, stage, diner.of === null ? null : figure(diner.of));

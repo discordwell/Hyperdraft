@@ -172,6 +172,23 @@ describe("an act's boss comes", () => {
     for (const [i, x] of at.slice(1).entries()) expect(x, `${i}`).toBeLessThan(at[i]! - 20);
   });
 
+  // Regression (a player's look, 2026-12-24): her smoke stood over the caboose before her, and her own two funnels gave none.
+  it("with a boat's smoke out of her own two funnels, from where they are on the page until she stands", () => {
+    const a = new Arrival({ soot: Texture.WHITE, smoke: [1, 2, 3, 4].map(() => [Texture.WHITE, Texture.WHITE, Texture.WHITE]) } as unknown as SmokeAtlas);
+    a.place("boat", [{ id: "e1", art: ART.foe("riverboat_queen"), feet: { x: 700, y: 520 }, height: 260, comes: 4000 - SETTLES_MS } as unknown as StageFigure], VIEW, 0, true);
+    const w = 260 * aspectOf(ART.foe("riverboat_queen"));
+    const over = (clock: number): readonly number[] => {
+      const boat = { id: "e1", art: ART.foe("riverboat_queen"), x: 700 + a.carry(STANDS, clock).dx, y: 520, w, h: 260 };
+      a.draw({ moving: true, act: 1, rail: 330, view: VIEW } as unknown as Going, 500, clock, boat as never);
+      const seen = a.front.children.filter((p) => p.scale.x !== 0 && p.alpha > 0.2);
+      return [0.0094, 0.0802].map((m) => Math.min(...seen.map((p) => Math.hypot(p.x - boat.x - m * w, p.y - boat.y + 0.79 * 260))));
+    };
+    for (const clock of [2500, 2800, 3200, 3700]) for (const near of over(clock)) expect(near, `${clock}`).toBeLessThan(75);
+    // It thins out and is gone soon after.
+    over(5200);
+    expect(a.front.children.every((p) => p.scale.x === 0)).toBe(true);
+  });
+
   // Regression (films, 2026-12-23): the board stood across him for 1.7 s and the hand was dealt only after it.
   it("standing there at once with the motion off, the hand dealt, his name beside him for less than a second", () => {
     const still = comingOf(enc, { ...settings, motion: "reduced" }, false)!;
