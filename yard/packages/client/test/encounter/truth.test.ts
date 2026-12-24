@@ -402,6 +402,20 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     goesBackTo(stood);
   });
 
+  // Regression (found on the page, 2026-12-24): the slot of what would stop him stood beside the pause of one whom the card just put on the case makes Hesitate.
+  it("whoever will Hesitate for the step your pitch fills has no slot for a card that stops him: Matron Pruce and her charts", () => {
+    const first = step(noir, start(noir, { case: "the_quiet_house", deck: Array<string>(12).fill("case_file"), hp: 70 }), spendAction([]));
+    if (!first.ok) throw new Error("refused");
+    const s = edit(first.state, (c) => { if (c.screen.screen === "encounter") for (const st of c.screen.enc.progress.beats.flatMap((b) => b.steps)) if (st.key === "the_charts") st.placed = (st.def.goals.find((g) => g.goal === "symbols") as { count: number }).count - 1; });
+    const { screen } = observe(noir, s);
+    if (screen.view !== "encounter") throw new Error("not in the fight");
+    const store = shown(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const slot = `data-answer-of="${screen.enemies.find((e) => e.answer?.symbol === "key")!.uid}"`;
+    expect(render(store, frameAt(1440, 900))).toContain(slot);
+    store.setStaging([screen.hand[0]!.uid], false);
+    expect(render(store, frameAt(1440, 900))).not.toContain(slot);
+  });
+
   it("draws held and lost symbols somewhere among those states' spends", () => {
     expect(heldSeen, "held symbols drawn").toBeGreaterThan(0);
     expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
