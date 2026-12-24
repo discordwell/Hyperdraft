@@ -25,3 +25,8 @@ it("hers is, beside a foe's as well", () => {
   expect(said("Gain 4 Shell.")).toContain("your Shell");
   expect(said("Take all the Shell off a foe. Gain 4 Shell.")).toContain("your Shell");
 });
+
+it("a card that begins with the game's own name says what that is", () => {
+  // The shell leaves a game's title out of the words it explains, and this one is a rule's name: "Moult." explained nothing (2026-12-24).
+  expect(said("Moult.")).toContain("Shed all your Shell");
+});

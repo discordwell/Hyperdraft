@@ -167,7 +167,7 @@ export const choices: readonly Choice[] = [
     answer("high", "Hum along", omen(2, { you: { energy: 1, draw: -1 } })),
     answer("listen", "Listen to the end", out, heal(28)),
   ] },
-  { id: "oil", act: 2, name: "The Oil Boat", line: "A boat of lamp oil, adrift. The prices are chalked on the side.", answers: [
+  { id: "oil", act: 2, name: "The Oil Boat", line: "A boat full of lamp oil, adrift.", answers: [
     answer("buy", "Buy oil", gold(-4), brighter(3)),
     answer("sell", "Sell your flame", { do: "lanternOut", goldEach: 4 }),
     answer("oars", "Take the oars", lose(4), sail),
@@ -182,7 +182,7 @@ export const choices: readonly Choice[] = [
     answer("light", "Light it again", lose(10), burn, rare("ash")),
     answer("sift", "Sift the ash", gold(4)),
   ] },
-  { id: "moths", act: 2, name: "The Little Ones", line: "A hundred small moths, all going to your lantern.", answers: [
+  { id: "moths", act: 2, name: "The Little Ones", line: "Small moths, all going to your lantern.", answers: [
     answer("give", "Give them your light", outAfter(2), rare("wing")),
     answer("fly", "Fly with them", lose(4), better(1), sail),
     answer("keep", "Keep them off", lose(5), brighter(2)),
@@ -198,7 +198,7 @@ export const choices: readonly Choice[] = [
     answer("tooth", "Pull a tooth", most(-7), rare("brine")),
     answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 6 } })),
   ] },
-  { id: "keeper", act: 3, name: "The Last Keeper", line: "He has kept one small light for forty years.", answers: [
+  { id: "keeper", act: 3, name: "The Last Keeper", line: "He keeps one small light burning.", answers: [
     answer("take", "Take his light", soot(1), omen(3, { you: { flame: 4 } })),
     answer("give", "Give him yours", outAfter(3), relic),
     answer("sleep", "Let him sleep", heal(16)),

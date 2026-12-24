@@ -6,6 +6,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
+import { keptAt } from "../road/ending.tsx";
 import { HERS_AT } from "../road/home.ts";
 import type { Mood } from "../skin/light.ts";
 import { PAGE } from "../skin/light.ts";
@@ -63,4 +64,11 @@ it.each([["desk", 0.5, -0.484], ["phone", 0.39, -0.436], ["opened on a phone", 0
     expect(eye - ((eye - ground) / 0.6) * 5).toBeLessThan(-2.5);
     if (i > 0) expect(eye - ground).toBeGreaterThanOrEqual(seen[i - 1]!.eye - seen[i - 1]!.ground);
   });
+});
+
+// Regression (2026-12-24, whoever built the scene): in a window of 1440 by 900 seven relics beside the ways on were dots of 4 px.
+it.each([[129, 7], [420, 12], [421, 7], [0, 1]])("shows the relics large enough to know, with %i px beside the ways on and %i of them", (room, n) => {
+  const { size, over } = keptAt(room, n);
+  expect(size).toBeGreaterThanOrEqual(40);
+  if (!over) expect(n * (size + 14)).toBeLessThanOrEqual(room);
 });

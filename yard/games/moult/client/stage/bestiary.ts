@@ -5,6 +5,10 @@ import { LEAVES } from "./leaves.ts";
 import type { Pic } from "./pictures.ts";
 import { PICTURES } from "./pictures.ts";
 
+/** Who stands in another's picture as long as nobody has painted him: in her old shell Loy is Loy, however the fight goes. A picture of his own takes its place. */
+const BORROWS: Readonly<Record<string, string>> = { "loy-you": "loy-her" };
+for (const [as, of] of Object.entries(BORROWS)) for (const [key, pic] of Object.entries(LEAVES)) if (key.startsWith(`foe/${of}/`)) (LEAVES as Record<string, Pic>)[key.replace(of, as)] ??= pic;
+
 const all = PICTURES as Record<string, Pic>, dir = (key: string): string => key.slice(0, key.lastIndexOf("/") + 1), have = new Set(Object.keys(LEAVES).map(dir));
 for (const key of Object.keys(all)) if (have.has(dir(key))) delete all[key];
 Object.assign(all, LEAVES);
