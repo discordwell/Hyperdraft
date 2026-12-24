@@ -29,14 +29,21 @@ const plays = (f: FoeFight, i = 0): boolean => legalActions(f.game, f.s).some((l
 const text = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!.replace(/ Quiet\.$/, "");
 
 describe("the three door cards", () => {
-  // As asked, 2026-12-24, in these words.
+  // As asked, 2026-12-24; Stampede and Foot in the Door's better face in fewer words, for a face holds 108 letters.
   it("say what was asked, on both faces, within the letters a face holds", () => {
     const said = (["foot_in_the_door", "traffic_jam", "stampede"] as const).map((k) => TIERS.map((t) => text(k, t)));
     expect(said).toEqual([
-      ["The door stays open this turn. If the bars hold, everything in the cage waits there for next turn.", "The door stays open this turn. If the bars hold, everything in the cage waits there and puts up 4 bars each next turn."],
+      ["The door stays open this turn. If the bars hold, everything in the cage waits there for next turn.", "The door stays open this turn. If the bars hold, everything in the cage waits and puts up 4 bars."],
       ["This turn, only the hardest push in the cage counts.", "This turn, only the weakest push in the cage counts."],
-      ["If the cage bursts this turn, its whole push frightens everything, up to 1 short of breaking. What got out makes no move. Used up. Loud 2.", "If the cage bursts this turn, twice its push frightens everything, up to 1 short of breaking. What got out makes no move. Used up. Loud 2."],
+      ["This turn, a burst frightens everything by its push, and what got out loses its move. Used up. Loud 2.", "This turn, a burst frightens everything by twice its push, and what got out loses its move. Used up. Loud 2."],
     ]);
+  });
+
+  it("the list of what this turn holds says them without a second \"this turn\"", () => {
+    const turn = (k: KindKey) => viewOf(playIn(foeFight([caged("moth")], [k], { bars: 40 }), 0)).turn;
+    expect(turn("foot_in_the_door")).toEqual(["the door stays open. If the bars hold, everything in the cage waits there for next turn"]);
+    expect(turn("traffic_jam")).toEqual(["only the hardest push in the cage counts"]);
+    expect(turn("stampede")).toEqual(["a burst frightens everything by its push, and what got out loses its move"]);
   });
 });
 

@@ -93,7 +93,7 @@ const SCALES_SAID = {
   "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes. 2026-12-24: Stampede frightens by it.
-  "the push in the cage": /\bif the cage bursts this turn, (?:its whole|twice its) push\b|\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,
+  "the push in the cage": /\ba burst frightens everything by (?:twice )?its push\b|\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,
   "things in the cage with no panic": "for each calm thing in the cage",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
@@ -110,7 +110,7 @@ const SCALES_SAID = {
   "Chills on what is loose": /\ball Chills double\b|\beach Chill becomes\b|\bthe Chills on loose things\b|\bChills (?:double (?:now and, this fight, )?after they frighten|frighten once more)\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the things its own door shut in. 2026-12-24: Foot in the Door's, those who wait.
-  "things in the cage": /\bwaits there and puts up \d+ bars each\b|\bfor each (?:thing in the cage|(?:thing )?shut in)\b/i,
+  "things in the cage": /\beverything in the cage waits and puts up \d+ bars\b|\bfor each (?:thing in the cage|(?:thing )?shut in)\b/i,
   "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,

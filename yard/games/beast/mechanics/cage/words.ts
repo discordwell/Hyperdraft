@@ -1637,7 +1637,8 @@ export function cageView(
   const say = (ev: PoolCardEv, n: number): string => clauseOf(ev, n, () => String(n), "it", said).replace(/^this (?:fight|turn), /, "");
   const pool = poolShown(s, ctx, say);
   fight.push(...pool.fight);
-  turn.push(...pool.turn);
+  // The list is headed "This turn", so a sentence that says it once more leaves it out here.
+  turn.push(...pool.turn.map((x) => x.replace(/ this turn(?=[.,;]|$)/, "")));
   const counted = foesCount(s).filter((x) => x.bars < s.bars).sort((a, b) => Number(inCage(s, b.uid)) - Number(inCage(s, a.uid)) || a.bars - b.bars)[0];
   const gap = inTheGap(s);
   const pull = pullOf(s, port, ctx);

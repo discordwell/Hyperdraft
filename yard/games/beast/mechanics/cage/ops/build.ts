@@ -621,7 +621,7 @@ export const build: Family = {
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   joins: (ev, k, q, last) =>
     ev === "barsByOut" && last.ev === "bars" ? `${last.text}, plus ${k === 1 ? "" : `${q(() => "")} times `}its push`
-    : ev === "barsNextByHeads" && last.ev === "ajar" ? `${last.text.replace(` ${FOR_NEXT}`, "")} and puts up ${q((m) => (m === 1 ? "bar" : "bars"))} each next turn`
+    : ev === "barsNextByHeads" && last.ev === "ajar" ? `${last.text.replace(` there ${FOR_NEXT}`, "")} and puts up ${q((m) => (m === 1 ? "bar" : "bars"))}`
     : null,
   worth,
   now,

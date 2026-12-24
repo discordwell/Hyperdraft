@@ -351,9 +351,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "swap":
     case "swapNear":
       return `${who === "a thing" ? "a loose thing" : who} swaps places with whatever ran in last, which gets out ${ev === "swap" ? "halfway to" : `${num} short of`} breaking`;
-    // As asked, 2026-12-24, in these words.
+    // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
     case "stampede":
-      return `if the cage bursts this turn, ${k === 100 ? "its whole push" : share(k, "its push", "")} frightens everything, up to 1 short of breaking. What got out makes no move`;
+      return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
