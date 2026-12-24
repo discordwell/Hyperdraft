@@ -54,7 +54,8 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/rail_gang": [0.353, 0.282],
   // The end of the plank its man swings round.
   "enemy/turntable": [0.434, 0.286],
-  "enemy/slag_ladle": [0.42, 0.72],
+  // The end of the slag its picture shows out of the lip.
+  "enemy/slag_ladle": [0.73, 0.3],
   // Before the first of the parcels its picture shows out of the gun.
   "enemy/gun_car": [0.677, 0.825],
   // The block out of the tongs.
