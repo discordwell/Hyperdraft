@@ -58,7 +58,7 @@ function checkTurn(s: LtState, o: LtObs): void {
     expect(o.legal.every((l) => l.action.t === "inner")).toBe(true);
     // Over an offer a Berth's card is not asked for: the page waits with it until the way on.
     const keys = observe(played(inner), inner).legal.map((l) => l.key as string);
-    expect(o.legal.map((l) => l.key as string)).toEqual(o.screen.view === "reward" ? keys.filter((k) => !k.startsWith("mech:train:berth:")) : keys);
+    expect(o.legal.map((l) => l.key as string)).toEqual(o.inner.screen.view === "reward" ? keys.filter((k) => !k.startsWith("mech:train:berth:")) : keys);
     return;
   }
   const ends = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "endTurn").map((l) => l.key as string);
