@@ -4,6 +4,7 @@
 import type { FoeKind } from "../fight/types.ts";
 import type { Foe } from "../rules/types.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
+import { backAs } from "./foes/appeal.ts";
 import * as ALL from "./foes/index.ts";
 
 const isFoe = (x: unknown): x is FoeKind => typeof x === "object" && x !== null && "hull" in x && "plan" in x;
@@ -16,7 +17,8 @@ const TOLD: Readonly<Record<string, Told>> = { ...SHIPS, ...HARD, ...BOSSES };
 
 export const FOES: Readonly<Record<string, Foe>> = Object.fromEntries(Object.entries(KINDS).map(([id, k]): [string, Foe] => {
   const who = TOLD[id]?.prisoner ?? TOLD[id]?.frees;
-  return [id, { parts: k.parts, ...(who ? { frees: who } : {}) }];
+  const back = backAs(id, k);
+  return [id, { parts: k.parts, ...(who ? { frees: who } : {}), ...(back === null ? {} : { back }) }];
 }));
 export const FOE_NAMES: Readonly<Record<string, string>> = { clerk: "Runner", pigeon: "Rook", turretA: "First", turretB: "Second", turretC: "Third", turretD: "Fourth", cable: "Tether", porter: "Lapwing", station: "Shutter", ...Object.fromEntries(Object.entries(TOLD).map(([id, t]) => [id, t.name])) };
 

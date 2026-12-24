@@ -2,16 +2,24 @@
 
 import type { Book } from "./book.ts";
 import { somebody } from "./stock.ts";
-import type { Ask, Asker, RunState, Unasked } from "./types.ts";
+import type { Ask, Asker, Rank, RunState, Unasked } from "./types.ts";
 
 /** Raised with every change of what a state is made of, so that a run saved before it comes through `broughtUp`. */
-export const SHAPE = 4;
+export const SHAPE = 5;
 
 /** Until 2026-12-22 people in a lifeboat asked one at a time, and whoever else came was aboard without being asked for. */
 type OldPlace = { readonly at: "lifeboat"; readonly who: string; /** How many were still to ask after this one, and those of them she had been told of. */ readonly behind: number; readonly known: readonly string[] }
   | /** Until 2026-12-23 the end did not say what wounds she died with. */ { readonly at: "end"; readonly won: boolean; readonly wounds?: undefined };
 type OldAsk = { readonly ask: "aboard"; readonly who: string; readonly from: Unasked } | /** Until 2026-12-23 somebody bought in a port was asked about once more, and nothing was paid yet. */ { readonly ask: "aboard"; readonly who: readonly string[]; readonly from: Asker; readonly deal: number };
 type Older = Omit<RunState, "place" | "asks"> & { place: RunState["place"] | OldPlace; asks: (Ask | OldAsk)[] };
+
+/** Until 2026-12-24 nobody wrote down which ship cost her how much. Whoever she has beaten did cost her something, and a hard one more: about so much blood for each ship, by the rank of its fight. */
+const COST: Readonly<Record<Rank, number>> = { fight: 8, hard: 24, boss: 24 };
+const costOf = (book: Book, s: Pick<RunState, "story">): Record<string, number> => {
+  const cost: Record<string, number> = {};
+  for (const l of s.story) if (l.what === "won") for (const kind of book.groups[l.id]?.foes ?? []) cost[kind] = (cost[kind] ?? 0) + COST[l.rank];
+  return cost;
+};
 
 /** The state given is never changed. */
 export function broughtUp(book: Book, saved: RunState): RunState {
@@ -26,5 +34,6 @@ export function broughtUp(book: Book, saved: RunState): RunState {
     now.asks.push({ ask: "aboard", who: [who, ...others], from: "lifeboat", deal: null });
   }
   if (s.place.at === "end" && s.place.wounds === undefined) s.place = { at: "end", won: s.place.won, wounds: [] };
+  s.cost ??= costOf(book, s);
   return s as RunState;
 }

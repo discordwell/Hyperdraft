@@ -8,10 +8,12 @@ import runs from "./boss-runs.json" with { type: "json" };
 const BEFORE = runs as unknown as Readonly<Record<string, RunState>>;
 /** The three that were there first are asked for by the names people know. */
 const KNOWN: Readonly<Record<string, string>> = { harrow: "usualChannels", winterGarden: "properDistance", absolute: "everythingInItsPlace" };
+/** What the ships of those runs took, for they were written before a run remembered it. */
+const COST = { picket: 12, kettle: 21, seenAndNotHeard: 34 };
 const bosses = Object.entries(GROUPS).filter(([, g]) => g.rank === "boss").map(([id]) => id);
 
 const before = (group: string) => (): RunState => {
   const s = structuredClone(BEFORE[String(GROUPS[group]?.act)]) as RunState;
-  return { ...s, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "boss" ? { ...x, group } : x)) } };
+  return { ...s, cost: s.cost ?? COST, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "boss" ? { ...x, group } : x)) } };
 };
 export const BOSS_STARTS: Readonly<Record<string, () => RunState>> = Object.fromEntries([...bosses.map((id) => [id, id] as const), ...Object.entries(KNOWN)].map(([name, id]) => [name, before(id)]));
