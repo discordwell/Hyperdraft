@@ -19,7 +19,7 @@
 // - Fire Drill (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
 //   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
-// - Trophies: Velvet Rope (a guest pushes half), Name Tags (each thing that runs in after another in a turn is a guest;
+// - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
 //   are `CROWD_TROPHIES`, read by their rules and their words alike (TT-0.3). 2026-12-23: the first thing to run in each
@@ -53,7 +53,7 @@ export type CrowdState = {
   plays: Record<string, number>;
   /** Help Me Out's share down for the fight, in percent, every copy's added (the fixer's F4). */
   onRun: number;
-  /** Name Tags, Velvet Rope: how many things have run in this turn. */
+  /** Funhouse Mirror, Velvet Rope: how many things have run in this turn. */
   ran: number;
   /** Velvet Rope: the first thing that ran in each turn, by uid. */
   firsts?: number[];
@@ -67,10 +67,10 @@ function stateOf(s: CageState): CrowdState {
   return (fam.crowd ??= fresh());
 }
 
-/** The mark's name, as its count and Never Seen This Before's list say it: the cards write it out, so what it does is its name (2026-12-23). */
+/** The mark's name, as its count and One More Thing's list say it: the cards write it out, so what it does is its name (2026-12-23). */
 const GUEST = "counting as 2 in the cage";
 
-/** Special Guest on a thing (0: none), read without writing: the view's chip and Never Seen This Before read it here. */
+/** Special Guest on a thing (0: none), read without writing: the view's chip and One More Thing read it here. */
 export const guestsOf = (s: CageState, uid: number): number => s.fam?.crowd?.guests[key(uid)] ?? 0;
 
 /**
@@ -352,7 +352,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "crowd:guest":
       return `${it.charAt(0).toUpperCase()}${it.slice(1)} counts as ${1 + n} in the cage.`;
     case "crowd:tagged":
-      return `Name Tags: ${it} ran in after another, so it counts as ${1 + n} in the cage.`;
+      return `Funhouse Mirror: ${it} ran in after another, so it counts as ${1 + n} in the cage.`;
     case "crowd:helped":
       return `Help Me Out: ${it} puts up ${n} ${barsNoun(n)}.`;
     case "crowd:alone":
@@ -494,7 +494,7 @@ function counts(): readonly CountDef[] {
       },
       // A3 r2 (TT-7): its makers named from the pack.
       says: `${makersOf(["guest"], { one: "makes", many: "make" })} it count as 2 in the cage.`,
-      // Raised by Plus One and by a run-in after another under Name Tags (each in a card's play); it goes
+      // Raised by Plus One and by a run-in after another under Funhouse Mirror (each in a card's play); it goes
       // only with the thing, into its cell. Taken away, its cell holds fewer heads, so the fight pays less prize money as
       // it closes on that door, and a dare on its heads may be lost.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "pays", when: "turn-end" }] },
@@ -571,7 +571,7 @@ export const crowd: Family = {
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   // Bring a Friend's thing, and then its class.
   joins: (ev, _k, q, last) =>
-    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every loose thing of its class ${q(() => "")}` : null,
+    ev === "scareClass" && last.ev === "scare" ? `${last.text}, then every other loose thing of its class ${q(() => "")}` : null,
   line,
   counts,
   value,
@@ -580,7 +580,7 @@ export const crowd: Family = {
     const on = s.fam?.crowd?.onRun ?? 0;
     return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: [] };
   },
-  // Special Guest, for the thing's chip and Never Seen This Before's list (TT-0.4).
+  // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {
     turnStart: ({ s }) => {

@@ -1,8 +1,8 @@
 // Part P-cairn's tests (A3 r1): Landslide's throw (S23) on a fake fight (test/pool/kit.ts), and the cairn road's cards
 // written. The contract seat wrote the first two failing (2026-12-12); P-cairn made each pass in
 // mechanics/course/ops/stones.ts and content/pool/cairn.ts, and added its cards' own tests here (LN136, LN143, LN144:
-// more than one decision, late too). A card that reads another part's op (Capstone and Read the Stones `tierPer`, Stand
-// Behind the Stones `guardRise`: P-counts; Heaped Cairn's `feedsAs`: P-counts' count) is
+// more than one decision, late too). A card that reads another part's op (Capstone and Read the Stones `tierPer`, Behind the
+// Cairns `guardRise`: P-counts; Heaped Cairn's `feedsAs`: P-counts' count) is
 // played here with its op as that part builds it. The cards of the round of 2026-12-22 (Rocking Stone, Standing Stone,
 // Counting Stones) are played whole in test/pool/walls-stones.test.ts.
 
@@ -130,7 +130,7 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(said).toEqual({ waymark: true, standing: true, wedgecairn: true, guide: true, heaped: true, foot: true });
   });
 
-  it("Waymark stands, lights every foe, and counts for Drive Home as a Cairn", () => {
+  it("Lamp Cairn stands, lights every foe, and counts for Drive Home as a Cairn", () => {
     const { f, c } = workOnce([lay(1, "waymark", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
     expect(c.built.map((b) => b.card)).toEqual([kindId("waymark")]);
     expect(lit(c, dataOf)).toBe(true);
@@ -165,9 +165,9 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(cardText(game, game.content.cards[kindId("wedgecairn")]!, 1)).toBe(`Give ${M()} Cracks each turn. Also a Cairn.`);
   });
 
-  it("Guide Stone makes the card after it fire twice at every Work: Drive Home after it counts it and strikes twice", () => {
+  it("Twin Cairn makes the card after it fire twice at every Work: Drive Home after it counts it and strikes twice", () => {
     const { f } = workOnce([lay(2, "drive", 2)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0), built(3, kind("guide"), 1)] } });
-    // Two Cairns standing (the Cairn and the Guide Stone): 1 + rise(2) = 4 sizes a fire, at the Cairn's tier up, twice.
+    // Two Cairns standing (the Cairn and the Twin Cairn): 1 + rise(2) = 4 sizes a fire, at the Cairn's tier up, twice.
     expect(total(f.calls, 2)).toBe(2 * 4 * M(2));
   });
 
@@ -192,7 +192,7 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(4);
   });
 
-  it("Stand Behind the Stones gives Guard M times one and the rise of the Cairns standing", () => {
+  it("Behind the Cairns gives Guard M times one and the rise of the Cairns standing", () => {
     const { f } = workOnce([lay(3, "behindstones", 2)], { foes: [{ hp: 999 }], course: { built: [built(1, kind("cairn"), 0), built(2, kind("cairn"), 1)] } });
     // Two Cairns lift it to lake-iron: M 12, times 1 + rise(2).
     expect(callsOf(f.calls, "guard").map((g) => g.amount)).toEqual([4 * M(3)]);
@@ -287,8 +287,8 @@ describe("P-cairn: Landslide in the engine and in the searching player's hands (
 });
 
 // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): the Cairns' count said every Cairn lifts the
-// cards to its right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn are counted with them and lift nothing
-// there; it left out the Guard they give, which play shows most (Standing Stone; Stand Behind the Stones).
+// cards to its right, and Lamp Cairn, Standing Stone, Twin Cairn and Heaped Cairn are counted with them and lift nothing
+// there; it left out the Guard they give, which play shows most (Standing Stone; Behind the Cairns).
 describe("A4 r2: the Cairns' count says what the stones it counts do", () => {
   const cairns = courseCounts().find((c) => c.id === "cairns")!;
   it("it claims no lift for every stone it counts, since some lift nothing to their right", () => {

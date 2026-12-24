@@ -62,6 +62,8 @@ ${SHUT} { --light: ${tone(INK.stone, 5)}; --side-ink: ${tone(INK.stone, -5)}; ba
 /* UNDO's word stands clear of the small arrow in the corner under it, which made its O a Q. */
 ${button}[data-control="undo"] { --side: 3px; padding-bottom: calc(5px + var(--side)) !important; }
 ${button}[data-control="undo"] > [data-way-arrow] { translate: 1px 1px; }
+/* Its corners were cut by the round it has elsewhere: only a strip 20 px wide of it was left to see and to press. */
+${button}[data-control="scroll-more"] { border-radius: var(--stroke) !important; }
 ${button}[data-work-look="bolted"]:not(:disabled) { background: ${rivet("6px 6px")}, ${rivet("calc(100% - 6px) 6px")}, var(--btn); }
 ${button}[data-work-look="bolted"]::before { ${nick("24%", "top: 0")} }
 `;

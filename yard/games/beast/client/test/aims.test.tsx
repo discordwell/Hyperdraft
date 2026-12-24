@@ -80,9 +80,9 @@ describe("three hits are seen as three", () => {
 
   it("a narrow face says how many: 4×2, or 4×3 made better", () => {
     const said = (k: KindKey, tier: number) => cardNumbers(null, { card: kindId(k), tier } as never).map((x) => [x.glyph, chipNumber(x), x.per ?? null]);
-    expect([said("over_shoulder", 0), said("over_shoulder", 1), said("peekaboo", 1)]).toEqual([[["scare", "4×2", null]], [["scare", "4×3", null]], [["scare", "1×4", null], ["jittery", "1×4", null]]]);
-    expect(said("got_you", 0)).toEqual([["scare", "4", null], ["scare", "4×", "aimed"]]);
-    expect(said("shout_out", 0)).toEqual([["scare", "5", null], ["hype", "1", null], ["hype", "2×", "mark"]]);
+    expect([said("over_shoulder", 0), said("over_shoulder", 1), said("peekaboo", 1)]).toEqual([[["scare", "4×2", null]], [["scare", "4×3", null]], [["scare", "10", null], ["jittery", "4", null]]]);
+    expect(said("got_you", 0)).toEqual([["scare", "5", null], ["scare", "4×", "aimed"]]);
+    expect(said("shout_out", 0)).toEqual([["scare", "6", null], ["hype", "1", null], ["hype", "2×", "mark"]]);
     expect(said("prize", 1)).toEqual([["gift", "", null], ["scare", "", "hit"]]);
   });
 

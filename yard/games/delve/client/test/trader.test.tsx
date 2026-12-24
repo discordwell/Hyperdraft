@@ -522,7 +522,7 @@ describe("a trade by presses", () => {
 // 2026-12-23, as asked: the trader's stop is a stall nobody stands at. Its cart, its honesty box and its crusher are drawn in
 // code from the voxel parts, on the act's own ground (skin/world.ts `roadside`, skin/stall.ts), and the page's wares stand on
 // the painted shelves. It stands under the wares and the pack, and keeps LN9 as the difficulty page's scene does
-// (new-run.test.tsx).
+// (starts.test.tsx).
 /** The sizes the game is played at. */
 const SIZES = [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1728, 934], [1920, 1080]] as const;
 

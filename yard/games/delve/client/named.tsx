@@ -1,6 +1,6 @@
 // Cards named in a sentence that is no card's: what a keepsake does, what an event says, costs and gives, a wager's
 // words. Each name shows its card when pointed at, and a click opens its page (the kit's GRAMMAR.md rules 1 to 6).
-// Regression (a first-time player, 2026-12-22): the Bellows Chain said "Each edge a Temper lifts", and nothing said what
+// Regression (a first-time player, 2026-12-22): the Two-Headed Hammer said "Each edge a Temper lifts", and nothing said what
 // a Temper is. No other sentence marks a card's name, since many are plain words too ("Pick a card"). A name with a metal
 // before it ("a lake-iron Cairn") shows the card of that metal; by itself, the card at the starter's (2026-12-23: the bench
 // showed a Drystone Wall of 10 and sold one of 48).
@@ -32,10 +32,12 @@ const NAMES: readonly NamedThing[] = [
 ];
 
 const STARTS = game.content.tuning.starterTier ?? 0;
-/** The level said right before `start` ("a level 3 Cairn"), the starter's where none is. */
-function levelBefore(text: string, start: number): number {
+/** The pluses right behind a name that ends at `end` ("Pick++"), a part of it. */
+const plusesAt = (text: string, end: number): number => /^\+*/.exec(text.slice(end))![0].length;
+/** The level a name says, by its pluses or right before it ("a level 3 Cairn"), the starter's where neither does. */
+function levelAt(text: string, start: number, end: number): number {
   const said = /\blevel (\d+) $/.exec(text.slice(0, start));
-  return said === null ? STARTS : Number(said[1]);
+  return said === null ? STARTS + plusesAt(text, end) : Number(said[1]);
 }
 
 /** A card named, at its tier, as the keepsakes `held` leave it. */
@@ -46,7 +48,7 @@ export const heldBy = (o: DelveObs): readonly string[] => o.inner.run.relics.map
 
 /** The cards `text` names, each where it does. */
 export const cardsIn = (text: string): readonly (Which & { readonly start: number; readonly end: number })[] =>
-  findHits(NAMES, text).flatMap(({ term, start, end }) => (term.card === null ? [] : [{ card: term.card, tier: levelBefore(text, start), start, end }]));
+  findHits(NAMES, text).flatMap(({ term, start, end }) => (term.card === null ? [] : [{ card: term.card, tier: levelAt(text, start, end), start, end: end + plusesAt(text, end) }]));
 
 const nameOf = (card: string): string => cards[card as keyof typeof cards]!.name;
 

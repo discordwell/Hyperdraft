@@ -11,11 +11,11 @@ import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/ins
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind, behindTitle } from "./app/later.ts";
-import { drawnEarly, keepStills, quiet } from "./art/coming.ts";
+import { drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
@@ -173,6 +173,7 @@ const named = buildRead.then((there) => {
 });
 installSkin(store.skin);
 keepStills(leftStills());
+leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);
 document.title = game.words.title;
 trackWikiLinks(document);
@@ -295,7 +296,7 @@ const load = (into: "run" | "title"): void => {
 const report = typeof reportError === "function" ? reportError : (error: unknown) => console.error(error);
 void Promise.all([ready, next() === null ? null : named]).then(() => {
   // The page that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
-  for (const img of root.querySelectorAll("img")) drawnEarly(img);
+  for (const img of [...root.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
   const left = takeEarly(root);
   const run = next();
   dropNext(tab, game.ns);

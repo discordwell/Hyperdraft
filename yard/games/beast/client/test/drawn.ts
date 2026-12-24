@@ -5,8 +5,8 @@ import * as THREE from "three";
 import { inFight } from "../skin/theatre.tsx";
 
 /** What the 3D stage draws of a figure's height, and how far over its feet its middle is (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`). */
-const UNIT = 0.92;
-const MIDDLE = 0.53;
+export const UNIT = 0.92;
+export const MIDDLE = 0.53;
 /** Held still, and through its sway and its breath. */
 const TIMES = [0, 0.7, 1.3, 1.9, 2.6, 3.3, 4] as const;
 

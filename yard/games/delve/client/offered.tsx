@@ -5,27 +5,42 @@
 // Reported 2026-12-22: a new player on a slow machine met three offered cards as their signs, beside starting cards that
 // had their pictures.
 //
-// So is the rock of the act's map (hillmap.tsx), while the page before it still stands.
+// So is the rock of the act's map (hillmap.tsx), while the page before it still stands, and what stands behind each stop
+// that is open from the map (skin/grounds.ts).
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
-import { LESSON_CARDS } from "../content/lesson.ts";
-import { usePixels } from "./card.tsx";
-import { mapsNext, onMap, pagesNext } from "./engine.tsx";
+import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
+import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
+import { Card, usePixels } from "./card.tsx";
+import { engine, mapsNext, onMap, pagesNext, turnsNext } from "./engine.tsx";
+import { facesOn, laidOn, raisedOn } from "./faces.ts";
+import { besideHer } from "./frame/herself.tsx";
+import { faceUnder } from "./fight.tsx";
+import { overBelt, phoneRoom } from "./frame/room.ts";
+import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { paintRockAhead } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
-import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
+import { phoneBunk, phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
 import { phoneRock } from "./phone/views.tsx";
+import { keysOn, roomsAt, shutOf, spotsOn } from "./places.tsx";
+import { groundOf, hourOf } from "./plan.ts";
 import type { DelveObs, Model } from "./shape.tsx";
+import { facePainted, groundAhead, groundsPast } from "./skin/grounds.ts";
+import { behindOf } from "./skin/stage.ts";
 import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
-import { stallOf } from "./stall.tsx";
-import { handCardOf } from "./table.tsx";
+import { bunkBehind, gardenBehind, stallBehind, stopBehind } from "./skin/theatre.tsx";
+import { stopOf } from "./skin/wayside.ts";
+import { shelvesOf, stallLayout, stallOf } from "./stall.tsx";
+import { courseOf, handCardOf, layoutOfModel, sceneOf } from "./table.tsx";
 import { CARD, OFFERED, deskRock, route } from "./views.tsx";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px; `pic`: the size of its picture where it stands as a strip of a list (listed.tsx). */
@@ -81,8 +96,62 @@ export function useFirstPictures(size: Size): void {
 /** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
 export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, box.size) : deskRock(m, box.size));
 
-/** What is drawn before its page comes: the cards it offers, or the rock of the act's map. */
-export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Rock };
+/** What stands behind the page of `o` as it opens (skin/grounds.ts): a fight's place and the ground under it, the stall, the bunk, an event's place; nothing for any other page. */
+export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
+  const phone = box.form === "phone", place = placeOfAct(o.inner.run.act), page = overBelt(box.size, phone ? "phone" : "desk");
+  const there = { ...m, obs: o, shown: o }, scene = sceneOf(there, box);
+  if (scene !== null) {
+    const { block, w, h } = faceUnder(layoutOfModel(there, box)), hour = hourOf(scene);
+    return [behindOf(scene), facePainted(groundOf(courseOf(o)?.place ?? "fell", hour), block, { w, h }, hour)];
+  }
+  const stall = stallOf(o, o.legal);
+  if (stall !== null) {
+    if (!phone) return [stallBehind(place, stallLayout(box.size, shelvesOf(stall)).cart, page)];
+    const room = phoneRoom(box.size);
+    return [stallBehind(place, phoneTraderLayout(room, { ...shelvesOf(stall), line: "", leftover: stall.rest.length }).cart, { w: page.w, h: room.h })];
+  }
+  const nights = nightsAt(o);
+  if (nights !== null) return [bunkBehind(place, roomsOn(page, phone ? phoneBunk(box.size) : deskBunk(box)), darkOf(nights), page)];
+  const ev = o.event, stop = ev === undefined || ev.dig !== undefined || ev.chose !== null ? null : stopOf(ev.id);
+  if (ev === undefined || stop === null) return [];
+  const form = phone ? "phone" : "desk";
+  return [stopBehind(stop, place, roomsAt(page, spotsOn(page, besideHer(box), ev.choices, form), form), shutOf(ev, keysOn(o.legal)), page)];
+}
+
+const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form === "phone" ? "phone" : "desk"));
+
+type First = { readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] };
+/** What the first pages START may open are drawn with, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place, with the first board's hand. */
+export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
+  yield { behind: [gardenOn(box)], faces: [] };
+  const board = engine.starts![lessonStart(LESSON_STEPS[0]!)]!(0);
+  yield null;
+  const o = engine.observe(board);
+  yield null;
+  yield { behind: behindOn(m, o, box), faces: facesOn(m, o, box) };
+}
+
+/** Has them drawn while the title or the new run's page stands. */
+export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
+  const { w, h } = box.size, [faces, setFaces] = useState<readonly FaceAhead[]>([]);
+  useEffect(() => {
+    if (typeof requestIdleCallback !== "function") return;
+    setFaces([]);
+    const all = firstAhead(m, box), one = () => {
+      const { done, value } = all.next();
+      if (done) return;
+      value?.behind.forEach(groundAhead);
+      if (value !== null && value.faces.length > 0) setFaces(value.faces);
+      call = requestIdleCallback(one);
+    };
+    let call = requestIdleCallback(one);
+    return () => cancelIdleCallback(call);
+  }, [w, h, box.form]);
+  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={Card} />;
+}
+
+/** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
+export type Ahead = { readonly cards: readonly Offered[]; readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] } | { readonly rock: Rock };
 
 /**
  * What the page after this one shows, a piece at a time: the page a step has led to, while that step is still played; at
@@ -91,23 +160,35 @@ export type Ahead = { readonly cards: readonly Offered[] } | { readonly rock: Ro
  * Regression (2026-12-23): it asked for no `shown` at rest, where the shell gives the page itself, and so a stall's cards
  * were never looked for from the map.
  */
-export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
+export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void> {
   const { obs, shown } = m;
   if (obs === null) return;
   const rockAt = (o: DelveObs): Ahead | null => {
     const rock = rockOf({ ...m, obs: o, shown: o }, box);
     return rock && { rock };
   };
-  yield { cards: wantedOn(obs, box) };
+  // Behind the lesson the run waits in its garden.
+  yield { cards: wantedOn(obs, box), behind: [...(shown === obs ? [] : behindOn(m, obs, box)), ...((m.shell.boards ?? null) === null ? [] : [gardenOn(box)])], faces: shown === obs ? raisedOn(m, box) : facesOn(m, obs, box) };
   // The page of a night spent stands over the map it leads to, too.
   if (onMap(obs)) yield rockAt(obs);
   if (shown !== obs) return;
-  for (const open of pagesNext(obs)) {
-    const page = open();
-    yield page && { cards: wantedOn(page, box) };
+  for (const way of pagesNext(obs)) {
+    way.step();
+    yield null;
+    const page = way.page();
+    yield page && { cards: wantedOn(page, box), behind: behindOn(m, page, box), faces: facesOn(m, page, box) };
   }
-  for (const open of mapsNext(obs)) {
-    const map = open();
+  // At a fight's turn, each card of the hand as it would lie, and what the Work leads to.
+  for (const way of turnsNext(obs)) {
+    way.step();
+    yield null;
+    const page = way.page();
+    yield page && { cards: wantedOn(page, box), behind: [], faces: way.card === null ? facesOn(m, page, box) : laidOn(m, page, way.card, box) };
+  }
+  for (const way of mapsNext(obs)) {
+    way.step();
+    yield null;
+    const map = way.page();
     yield map && rockAt(map);
     if (map !== null) break;
   }
@@ -116,18 +197,25 @@ export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
   yield over && { rock: over.rock };
 }
 
-/** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. */
-export function useDrawnAhead(m: Model, box: Box): void {
+/** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. It stands beside the page, which is not drawn anew for it. */
+export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly box: DesignBox }) {
   const px = usePixels(), { obs, shown } = m, { w, h } = box.size, { form } = box;
+  const [faces, setFaces] = useState<{ readonly of: number; readonly all: readonly FaceAhead[] }>({ of: 0, all: [] });
   useEffect(() => {
+    setFaces(({ of }) => ({ of: of + 1, all: [] }));
     for (const card of Object.keys(game.content.cards)) if (!askedStill(card)) askStill(stillAt(card, CARD.w, px), "later");
-    const all = aheadOf(m, { size: { w, h }, form });
+    const all = aheadOf(m, box), behind: string[] = [];
     let call = 0;
     const one = () => {
       const { done, value } = all.next();
-      if (done) return;
+      if (done) return groundsPast(behind);
       if (value !== null && "rock" in value) paintRockAhead(value.rock, px);
-      else for (const c of value?.cards ?? []) askStill(c.pic === undefined ? stillAt(c.card, c.w, px) : stillKey(c.card, stillSize(c.pic.w * px, c.pic.h * px)), "next");
+      else if (value !== null) {
+        for (const c of value.cards) askStill(c.pic === undefined ? stillAt(c.card, c.w, px) : stillKey(c.card, stillSize(c.pic.w * px, c.pic.h * px)), "next");
+        value.behind.forEach(groundAhead);
+        behind.push(...value.behind);
+        if (value.faces.length > 0) setFaces(({ of, all }) => ({ of, all: [...all, ...value.faces] }));
+      }
       if (typeof requestIdleCallback === "function") call = requestIdleCallback(one, { timeout: 200 });
     };
     one();
@@ -135,4 +223,5 @@ export function useDrawnAhead(m: Model, box: Box): void {
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
+  return <FacesAhead key={faces.of} faces={faces.all} card={Card} />;
 }

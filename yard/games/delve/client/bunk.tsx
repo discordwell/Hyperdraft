@@ -16,6 +16,7 @@
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -146,7 +147,7 @@ export const LIST_SAYS = { title: "The forge", line: "Pick the card you raise. I
 export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
+export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
 
 /** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
@@ -250,6 +251,9 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
 /** The night's choices, as their rooms stand from the left. */
 const NIGHTS = ["sleep", "sit", "burn"] as const;
 
+/** Those no card can be spent in, by their number. */
+export const darkOf = (nights: Nights): readonly number[] => NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+
 /** The bunk behind a page `page` large, its rooms over the words of the choices (`Bunkhouse`'s shares). */
 export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
 
@@ -260,10 +264,10 @@ export function NightsOpen(props: { readonly nights: Nights; readonly model: Mod
   const place = placeOfAct(o.inner.run.act);
   const shares = roomsOn(page, rooms);
   const [up, setUp] = useState<number | null>(null);
-  const out = NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+  const out = darkOf(nights);
   // As the night begins, only the forge or the fire she sits up at goes on burning up, where it did.
   const burning = up === null || out.includes(up) || (passes !== null && (passes === "sleep" || NIGHTS[up] !== passes)) ? null : up;
-  useNightAhead(passes ?? m.night ?? "sleep", place, shares, page.w, page.h);
+  useNightAhead(passes ?? m.night ?? "sleep", place, shares, page.w, page.h, out);
   const spent: Spent | null = m.spent ?? null;
   return (
     <>
@@ -291,7 +295,7 @@ export type AsListed = { readonly strip?: Size };
 /** A listed card's place: a face's is its own size, a strip's as tall as its row. */
 const LISTED_IN: CSSProperties = { position: "relative", display: "block", height: "100%" };
 
-/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list. */
+/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list, nor has a word of it (2026-12-24: one lay over three other cards); a right click or a finger's hold keeps them all. */
 export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly send: Props["send"] }) {
   const { pick, strip } = props;
   const c = pick.card;
@@ -300,8 +304,8 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
-        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
-          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
+        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${cardLabel(c)}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips={false} kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
       {strip === undefined && <Alike n={pick.alike} hangs="under" />}
@@ -320,8 +324,8 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
   const uid = c.uid as unknown as number;
   return (
     <span data-night-kept={String(uid)} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
-      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: c.name, line }}>
-        <span role="img" aria-label={`${c.name}. ${line}`} style={LISTED_IN}>
+      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: cardLabel(c), line }}>
+        <span role="img" aria-label={`${cardLabel(c)}. ${line}`} style={LISTED_IN}>
           {strip !== undefined ? (
             <Strip card={c} o={props.o.inner} alike={alike} dim>
               <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{why}</span>
@@ -386,6 +390,8 @@ export function choicesAt(room: Size, from: number, clear: number): NightRooms {
   return { x: Math.round(from + (free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
+export const deskBunk = (box: Props["box"]): NightRooms => choicesAt(overBelt(box.size, "desk"), besideHer(box).from, runForge(box).clear);
+
 export function Rest(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -394,7 +400,7 @@ export function Rest(props: Props) {
   const room = overBelt(props.box.size, "desk"), { from, to } = besideHer(props.box);
   const f = runForge(props.box);
   const mid = (from + room.w - f.clear) / 2;
-  const at = choicesAt(room, from, f.clear);
+  const at = deskBunk(props.box);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
   const passes = m.passes ?? null;

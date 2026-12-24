@@ -162,6 +162,7 @@ body {
 #root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
+input, textarea { font-family: inherit; }
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;

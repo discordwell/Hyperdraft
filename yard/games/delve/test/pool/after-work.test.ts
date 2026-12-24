@@ -20,7 +20,7 @@ const pack = (key: KindKey) => ({ card: kindId(key), data: KINDS[key].course });
 
 describe("after this Work, on the Work alone", () => {
   it("each card does it once the card on the face has fired, left to right, once for each fire and at that fire's tier; Long Shift's rounds come last", () => {
-    // Cairn, Swing Through and Set Aside (a tier up, twice), Wheelbarrow, Long Shift, and a Pick on the face of a longer course.
+    // Cairn, Once More and Set Aside (a tier up, twice), Wheelbarrow, Long Shift, and a Pick on the face of a longer course.
     const row = [lay(1, "swing", 1), lay(2, "aside", 2), lay(3, "longshift", 3), lay(4, "barrow", 4), lay(5, "pick", 5)];
     const { f } = workOnce(row, { foes: [{ hp: 999 }], cards: [pack("cairn")], course: { len: 6, built: [built(9, pack("cairn"), 0)] }, fight: (f) => void (f.hand = [11, 12, 13].map((uid) => ({ uid, card: kindId("pick"), tier: 1, width: 1, junk: false }))) });
     const said = f.calls.flatMap((c) => {

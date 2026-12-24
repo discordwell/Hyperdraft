@@ -28,6 +28,11 @@ describe("the letters of a desk's page", () => {
     for (const name of ["--fs-xs", "--fs-sm"]) expect(small(desk, name) * DESK.scale, name).toBeGreaterThanOrEqual(16);
   });
 
+  // Seen on a phone's wiki, 2026-12-24: the field one asks in had the browser's own letters.
+  it("are the page's own in a field one writes in", () => {
+    expect(skinCss(tinySkin)).toMatch(/^input, textarea \{ font-family: inherit; \}/m);
+  });
+
   it("write a rule's word as large as the sentence it is in, and bold", () => {
     const word = /^\.kw \{[^}]*\}/m.exec(CARD_CSS)![0];
     expect(word).toMatch(/font-weight: [67]00/);

@@ -252,7 +252,8 @@ describe("the keepers' things on her belt", () => {
     const chips = els.filter((e) => "data-kit" in e.attrs);
     expect(chips.map((c) => c.attrs["data-kit"])).toEqual([KIT.dew, KIT.song]);
     expect(chips.map((c) => c.attrs["data-tip"])).toEqual(["The menders' bucket", "The horn"]);
-    expect(chips.map((c) => c.attrs["data-tip-line"])).toEqual([KIT_DOES.dew, KIT_DOES.song]);
+    // This run has no drawn King, as an older build's has none: he is behind his men.
+    expect(chips.map((c) => c.attrs["data-tip-line"])).toEqual([KIT_DOES.dew.men, KIT_DOES.song.men]);
     for (const c of chips) {
       expect(els.some((e) => pictures(e, c.attrs["data-kit"]!) && within(e, c))).toBe(true);
       expect(isControl(c)).toBe(false);

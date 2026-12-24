@@ -253,7 +253,9 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
     const from = was.current;
     const draw = (bent: CageBent, h: number, x = 0) => {
       was.current = bent;
-      drawn.current = () => draw(bent, h, x);
+      // Drawn again at rest, it is as tall as it is laid out by then.
+      const rests = h === now.current.h;
+      drawn.current = () => draw(bent, rests ? now.current.h : h, x);
       if (bars.current === null) return;
       bars.current.innerHTML = look.cage({ w: now.current.w, h }, bent, { ...rods.current, ...held.current });
       bars.current.style.transform = `translate(${x}px, ${now.current.h - h}px)`;

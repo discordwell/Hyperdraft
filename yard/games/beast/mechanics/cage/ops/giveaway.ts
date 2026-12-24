@@ -6,7 +6,7 @@
 // core's `exhaustFromHand` on a face (kind.ts `giveAway`), so a reader after a give-away on one card reads the card it
 // gave. The card being played is not in the pile until it is done, so a used-up reader does not count itself.
 //
-// What hears each card used up (Biggest Giveaway Ever, Gift Bag, Gaffer Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
+// What hears each card used up (Biggest Giveaway Ever, Gift Bag, Duct Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
 // `beforeLoud` point of the card that used it up, before that card's noise and run-in: the card itself, where it is used
 // up, and every card the pile gained since the card before it (the cards its give-aways took, which core tells no
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
@@ -25,7 +25,7 @@ import { andList, blockWord, emitMech, faceOf, toDiscard, toExhausted, wordsOf }
 import type { CageState, PoolCardEv, RuleCtx } from "../../types.ts";
 import { CAGE, POOL_WORDS } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
-import { usedUp } from "../box.ts";
+import { READS_USED, usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -57,7 +57,7 @@ function stateOf(s: CageState): GiveawayState {
 export const GIVEAWAY_TROPHIES = {
   gift_bag: { block: 3 },
   /**
-   * Gaffer Tape: the bars the first card used up in a fight puts up; each after it puts up as many more than the one before.
+   * Duct Tape: the bars the first card used up in a fight puts up; each after it puts up as many more than the one before.
    * `more`: the bars more a card that puts up bars puts up (2026-12-23, its plain use, content/relics.ts `PLAIN`).
    * 2026-12-22 (the trophies round): it halved what a thing's cut takes off the bars, which few rooms' things make.
    */
@@ -130,22 +130,23 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
-/** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
-function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
-  return fight !== null && READS_USED.has(ev) ? n * usedOf(fight) : null;
+/**
+ * What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`), the cards
+ * its own card may use up before it counted as used up (as asked, 2026-12-24: Bury the Tape said "0 now" with one to give).
+ */
+function now(ev: PoolCardEv, n: number, { fight, may }: WordNow): number | null {
+  return fight !== null && READS_USED.has(ev) ? n * (usedOf(fight) + may * countsAs(fight.ctx.r)) : null;
 }
-/** Its words that count the cards used up this fight. */
-const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
-/** 1 for the first, 2 for the second, up to `n`, added up: what Gaffer Tape has put up once `n` cards are used up. */
+/** 1 for the first, 2 for the second, up to `n`, added up: what Duct Tape has put up once `n` cards are used up. */
 const summed = (n: number): number => (n * (n + 1)) / 2;
 
 /**
  * Each card used up since the last card was heard, at the `beforeLoud` point of the card being played: that card where
  * it is used up, and the cards its give-aways took. For each, counted as Everything Must Go has it, Clearance Sale and Biggest
- * Giveaway Ever frighten every loose thing, Gift Bag gives Block, Gaffer Tape puts up its bars and The Prize Wheel draws.
+ * Giveaway Ever frighten every loose thing, Gift Bag gives Block, Duct Tape puts up its bars and The Prize Wheel draws.
  * Clearance Sale's price is paid for the cards themselves.
  */
 function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null }): void {
@@ -244,7 +245,7 @@ function line(ev: string, n: number): string | null {
     case "giveaway:bag":
       return `Gift Bag: you gain ${n} Block.`;
     case "giveaway:tape":
-      return `Gaffer Tape: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
+      return `Duct Tape: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
     case "giveaway:wheel":
       return `The Prize Wheel: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
     case "giveaway:sale":
