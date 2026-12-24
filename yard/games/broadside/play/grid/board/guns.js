@@ -42,7 +42,7 @@ export function lines(t, all, id, after, asked, dim) {
   for (const q of all) {
     if (asked) for (const l of q.lanes) if (l.cells.length) { const [a, b] = [flat(l.from), flat(l.cells.at(-1))], d = Math.atan2(b[1] - a[1], b[0] - a[0]), r = S * 0.2; low.line([a, b], 1.6, tone, 0.6, { y: 0.9 }); low.line([-1, 1].map((k) => [b[0] - Math.sin(d) * r * k, b[1] + Math.cos(d) * r * k]), 2.4, tone, 0.8, { y: 0.9 }) }
     if (!q.met.length) continue; const { id: to } = q.met[0], k = dim(id, to)
-    const a = flat(moved([BERTHS[q.bay % 3], great.bays[q.bay].side === 'port' ? -1.3 : 1.3], { at: [0, 0], facing: [1, 0] }, after && turned(q.lies[id], great) ? after : great)), end = flat(target(q, seen))
+    const a = flat(after && turned(q.lies[id], great) ? moved([BERTHS[q.bay % 3], great.bays[q.bay].side === 'port' ? -1.3 : 1.3], { at: [0, 0], facing: [1, 0] }, after) : moved(lane(q).from, q.lies[id], great)), end = flat(target(q, seen))
     const d = Math.atan2(end[1] - a[1], end[0] - a[0]), far = Math.hypot(end[0] - a[0], end[1] - a[1]), at = (n) => [a[0] + Math.cos(d) * n, a[1] + Math.sin(d) * n], tip = Math.max(far * 0.4, far - S * (to === 'me' || to === 'him' ? 0.3 : 0.74))
     high.line([a, at(tip - 12)], 6, tone, 0.95 * k, { y: 1.6 }); high.tip(at(tip), d, 24, tone, k, 1.7) // over a rock too, and never behind it
   }
