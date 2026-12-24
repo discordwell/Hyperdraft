@@ -29,6 +29,9 @@ import { Entry, EntrySlip } from "../hand/Entry.tsx";
 import type { EntrySpot, Measure } from "../hand/lay.ts";
 import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
+import { useMeanings } from "../pages/meaning.tsx";
+import { Lacks } from "../pages/said.tsx";
+import type { Without } from "../without.ts";
 import { reachOf, tallOf } from "./outline.ts";
 import type { Hers } from "./reach.ts";
 import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
@@ -231,7 +234,8 @@ export function PhoneCard(props: { readonly card: HandCard; readonly spot: Entry
 const toldInHand = (): boolean => ((o) => o?.pinned === true && (o.from ?? o.el).closest("[data-hand-card]") !== null)(tips.get());
 
 /** The card picked up, whole, over her, where no foe is, with what it waits for at its foot; one that can't be played says why. A jar's words stand there, over its place. A hold opens the card's explanation, which has its face too: then that is what is read, and the card is put down. */
-export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly measure: Measure; readonly jar: boolean; readonly onDrop: () => void }): ReactNode {
+export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly measure: Measure; readonly jar: boolean; readonly without: Without | null; readonly onDrop: () => void }): ReactNode {
+  const means = useMeanings(props.card.face.text);
   const told = useSyncExternalStore(tips.subscribe, toldInHand, toldInHand);
   useEffect(() => { if (told && props.state.up) props.onDrop(); }, [told]);
   if (told) return null;
@@ -247,14 +251,24 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
       </span>
     );
   const face = { title: nameOf(card.face), text: card.face.text }, laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
-  return (
+  // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
+  const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
+  return (<>
+    {says && (
+      <span className="tip" data-region="means" aria-hidden="true" style={{ ...own, position: "absolute", left: beside, top: r.y + INTENT_H + 22, width: Math.min(MEANS_W, p.foes.x + p.foes.w - beside), boxSizing: "border-box", padding: "5px 10px 8px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", lineHeight: 1.2, ["--fs-sm" as string]: "15px" }}>
+        {props.without !== null && <Lacks {...props.without} />}
+        {means?.node}
+      </span>
+    )}
     <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at({ x: r.x - 4, y: r.y, w: laid.w, h: laid.h }) }}>
       <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot ?? undefined} press={state.up && card.answer != null} />
       {/* It says to press again, so a press on it is one. */}
       {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
     </span>
-  );
+  </>);
 }
+/** How wide what a card's words mean stands beside it. */
+const MEANS_W = 300;
 /** The sizes of a slip's words, the largest first. */
 const LOOK_PX = [17, 16, 15, 14] as const;
 

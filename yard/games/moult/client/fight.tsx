@@ -38,6 +38,7 @@ import { Binding } from "./pages/binding.tsx";
 import { PLUS_CSS, nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
+import { Lacks } from "./pages/said.tsx";
 import type { Deed } from "./stage/castnow.ts";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, wakes as wakesNow, would } from "./stage/castnow.ts";
 import { wouldWear } from "./stage/worth.ts";
@@ -56,6 +57,8 @@ import type { EntrySpot, Measure } from "./hand/lay.ts";
 import { AGAIN, AT_A_FOE, TIGHT, layDrawn, namedTo, slipIn, tooDear } from "./hand/lay.ts";
 import { MEANS, meansBeside, raisedTo, withComing } from "./hand/raised.ts";
 import { INK } from "./inks.ts";
+import type { Without } from "./without.ts";
+import { saidOf, useWithout } from "./without.ts";
 import { Slip } from "./stage/Slip.tsx";
 import { SUIT } from "./stage/suit.ts";
 import { Tags, tagsIn, tagsTo } from "./tags.tsx";
@@ -335,13 +338,14 @@ function AimLine(props: { readonly names: string; readonly over: string | null }
 }
 
 /** What the rules' words on a card mean, while it is pointed at: not for a pointer only passing over. */
-function Meanings(props: { readonly text: string; /** The card raised. */ readonly by: Rect; readonly hand: Rect; /** How far down the hand the names go. */ readonly under: number | null; /** Where it stands over the hand, where there is no room in it. */ readonly over: { readonly x: number; readonly w: number; readonly foot: number }; readonly measure: Measure }) {
-  const { by } = props, means = useMeanings(props.text);
-  if (means === undefined) return null;
-  const { x, w, foot } = props.under === null ? props.over : (meansBeside(by, props.hand, props.under, means.said, props.measure) ?? props.over);
+function Meanings(props: { readonly text: string; readonly without: Without | null; /** The card raised. */ readonly by: Rect; readonly hand: Rect; /** How far down the hand the names go. */ readonly under: number | null; /** Where it stands over the hand, where there is no room in it. */ readonly over: { readonly x: number; readonly w: number; readonly foot: number }; readonly measure: Measure }) {
+  const { by, without } = props, means = useMeanings(props.text), said = [...(without === null ? [] : [saidOf(without)]), ...(means?.said ?? [])];
+  if (said.length === 0) return null;
+  const { x, w, foot } = props.under === null ? props.over : (meansBeside(by, props.hand, props.under, said, props.measure) ?? props.over);
   return (
     <span className="tip" style={{ position: "absolute", bottom: by.y + by.h - foot, left: x - by.x, width: w, boxSizing: "border-box", padding: MEANS.pad, background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", animation: "comes-late .16s .4s both", ["--fs-sm" as string]: `${MEANS.px}px`, lineHeight: 1.25 }}>
-      {means.node}
+      {without !== null && <Lacks {...without} />}
+      {means?.node}
     </span>
   );
 }
@@ -390,6 +394,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const dragged = useHandNow((n) => (n?.by === "drag" ? n.uid : null)), read = useHandNow((n) => (n?.by === "read" ? n.uid : null));
   // The foe the hand would send it to, and no reckoning of our own: where two figures overlap, the one that is lit is the one that is hit.
   const over = useHandNow((n) => (n === null || n.by === "read" ? null : n.over));
+  const without = useWithout(m.shown === null || m.shown === m.obs ? m.obs : null);
   // The moult's control pointed at: the plates and the intents show the fight as it would stand after it. End turn: she and her bars stand as she will when she wakes.
   const [peeking, setPeek] = useState<"moult" | "end" | null>(null);
   const peeks = (what: "moult" | "end") => (on: boolean): void => setPeek((was) => (on ? what : was === what ? null : was));
@@ -539,7 +544,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A card pointed at, gone to by the keys or a finger, or taken up: the hand's own face again, larger, in the place (`r`) the hand gives it beside the others.
   const large = (card: HandCard, state: CardState, _: unknown, r: Rect | null) => {
     const jar = rack.findIndex((x) => (x.card.uid as unknown as number) === card.uid);
-    if (phone) return <PhoneLook key={card.uid} measure={letters} box={box} card={card} state={state} jar={jar >= 0} onDrop={() => send({ kind: "local", msg: { t: "drop" } })} />;
+    if (phone) return <PhoneLook key={card.uid} measure={letters} box={box} card={card} state={state} jar={jar >= 0} without={without.get(card.uid) ?? null} onDrop={() => send({ kind: "local", msg: { t: "drop" } })} />;
     if (jar >= 0) return card.tip === undefined || state.up ? null : <JarSays wide={l.window.x + l.window.w} says={card.face.text} tip={card.tip} by={filled[jar]!} foot={l.rack.y + l.rack.h} />;
     if (r === null || inPlace) return null;
     const { as } = spots[cards.findIndex((c) => c.uid === card.uid)]!, foot = state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : card.why;
@@ -547,7 +552,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <span data-slip={state.up ? "held" : "read"} data-then={grown.get(card.uid)?.is}>
         <EntrySlip face={{ ...card.face, uid: -1 }} laid={slipIn({ title: nameOf(card.face), text: card.face.text }, r, as.form !== "long", foot, letters)} paint={state.playable} foot={foot} tips />
         {isGlued(card.uid) && <Glue w={r.w} h={r.h} />}
-        {!state.up && <Meanings text={card.face.text} by={r} hand={l.hand} under={namedTo(as)} over={{ ...meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!))), foot: l.feet.y - 6 }} measure={letters} />}
+        {!state.up && <Meanings text={card.face.text} without={without.get(card.uid) ?? null} by={r} hand={l.hand} under={namedTo(as)} over={{ ...meansAt(l, r.x + r.w / 2, overs.map((o) => boxOf(o, heads.get(o.id)!))), foot: l.feet.y - 6 }} measure={letters} />}
       </span>
     );
   };
