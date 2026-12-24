@@ -18,7 +18,7 @@ const FLESH = stuff('flesh', 0xffffff, 0, 0, .07), LIP = stuff('flesh', 0xf2b2a6
 const COVER = stuff('leather', 0xffffff, 0, 34, .04), GILT = stuff('cast', 0xc9973f, .7, 1, .1), PAGES = stuff('pages', 0xffffff, 0, 0, .1), LEAF = stuff('cast', 0xefe2c4, -.4, 1, .12), WORD = stuff('cast', 0xfff0c4, 0, 1, 1.1);
 
 /** Its skin: pink over red over fat, veins under it, wet. */
-const fleshMap = (): THREE.DataTexture => once('grub', () => painted(512, 512, (u, v) => {
+const fleshMap = (): THREE.DataTexture => once('grub', () => painted(384, 384, (u, v) => {
   const a = .5 * lumps(u * 5, v * 5, 5) + .3 * lumps(u * 12, v * 12 + 3, 12) + .2 * lumps(u * 30, v * 30, 30), fat = step(.52, .78, .6 * lumps(u * 7 + 2, v * 7 + 9, 7) + .4 * lumps(u * 19, v * 19 + 1, 19)), red = step(.5, .22, a), f = lumps(u * 90, v * 90, 90);
   const vein = (s: number, at: number): number => { const w = u + .03 * sin(v * 17 + at), n = lumps(w * s, v * s + at, s); return step(.055, .0, abs(n - .5)) * step(.35, .6, lumps(u * 6 + at, v * 6, 0)); }, veins = max(vein(9, 3), .7 * vein(17, 8));
   let [r, g, b] = [mix(.8, .87, fat), mix(.5, .66, fat), mix(.46, .54, fat)]; r = mix(r, .7, .75 * red); g = mix(g, .33, .75 * red); b = mix(b, .32, .75 * red); r = mix(r, .56, .5 * veins); g = mix(g, .24, .5 * veins); b = mix(b, .3, .5 * veins);
@@ -139,7 +139,8 @@ export const grub: Build = kit => {
     for (const bone of pools) { const g = new THREE.SphereGeometry(1, 22, 6, 0, 2 * PI, 0, PI / 2), q = g.getAttribute('position'); for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), f = 1 + .16 * sin(a * 3 + 1) + .1 * sin(a * 7); q.setXYZ(i, q.getX(i) * f, q.getY(i), q.getZ(i) * f); } g.computeVertexNormals(); put.rigid(bone, SLIME, g, [0, 0, 0], () => .8); }
   });
   kit.face(mouth as unknown as Piece, 0);
-
+  // The kit says when its eyes are shut in its sleep, and open on the picture it wakes in; its lids are its own.
+  const awake = kit.joint(brow as unknown as Piece), asleep = kit.joint(brow as unknown as Piece); kit.lids(awake, asleep);
   const now = copied(RESTS), clock = new Clock(), dt = steps(), line = new Line(5), dips = new Spring(), folds_ = new Spring(1.06);
   const A = V(), T = V(), U = V(), S = V(), m = new THREE.Matrix4(), W0 = V(), M0 = V(), M1 = V(), TIP = V(), Pj = V(), Tj = V(), F = V(), q = new THREE.Quaternion(), HINGE = V(0, 1, 0);
   let was = 0, since = -9, slaps = false, before = 0, setOut = -9, shut = 0;
@@ -157,8 +158,8 @@ export const grub: Build = kit => {
     go(now, { low: [-84 + 44 * over, 38 + 13 * sin(over * PI), 48, -10, -20, 60, 16, 34, -4] }, turns);
     now.up[0]! += hum * (3.6 * sin(t * 1.4) * calm + 5 * sin(t * 7) * penned * (1 - down) * trip((t / 3.1) % 1, .1, .2, .5, .6)); now.up[2]! += hum * 2 * sin(t * 1.1) * calm; now.low[0]! += hum * 3 * sin(t * 1.9) * calm * (1 - turns);
     // While he has cards left it counts them, from one to the next.
-    if (counts > 0) { const c = still ? 1 : t * 2.3, n = floor(c) % 4, v = ease(c % 1, 0, .4), hop = sin(min(1, (c % 1) / .4) * PI), x = -96 + 9 * (n === 0 ? 3 - 3 * v : n - 1 + v); go(now, { low: [x, 3.4 + 7 * hop, 62, -14, -56, 44, -12, -34, 4] }, counts * (1 - finds) * (1 - lifts) * (1 - blow) * (own > 0 ? 0 : 1)); }
-    go(now, STIFF, fright); go(now, FINDS, finds); go(now, LIFTS, lifts); go(now, SETTLES, down); go(now, SLEEPS, sleeps); go(now, CREEPS, runs);
+    go(now, FINDS, finds); go(now, LIFTS, lifts); const counted = counts * (1 - lifts) * (1 - blow) * (own > 0 ? 0 : 1); if (counts > 0) { const c = still ? 1 : t * 2.3, n = floor(c) % 4, v = ease(c % 1, 0, .4), hop = sin(min(1, (c % 1) / .4) * PI), x = -96 + 9 * (n === 0 ? 3 - 3 * v : n - 1 + v); go(now, { low: [x, 3.4 + 7 * hop, 62, -14, -56, 44, -12, -34, 4] }, counted * (1 - fright)); }
+    go(now, STIFF, fright); go(now, SETTLES, down); go(now, SLEEPS, sleeps); go(now, CREEPS, runs);
     if (lifts > 0 && !still) for (const [k, f] of [now.up, now.far, now.near, now.low].entries()) { f[0]! += 3 * sin(t * 3.1 + k * 1.7) * lifts; f[1]! += 2.4 * sin(t * 4.3 + k * 2.1) * lifts; }
     if (finds > 0 && !still) now.up[0]! += 5 * sin(t * 5) * finds;
     /** One feeler comes down on him, flat: `s` 0 to 1. */
@@ -168,6 +169,8 @@ export const grub: Build = kit => {
       if (slaps) { go(now, SLAPS, blow); const beat = still ? .2 : (t - setOut) / .15; all.forEach((f, k) => { const s = max(0, 1 - abs(((beat - k) % 4 + 4) % 4 - .8) / .8) ** .7 * ease(blow, 0, .6); slap(f, s, k); jolt = max(jolt, s); }); }
       else go(now, READS, ease(blow, 0, .8));
     }
+    // The stage has it stop short of him by as much as its feelers go out.
+    kit.reaches(slaps ? -103 : -98);
     // As the turn ends: a tap for each card he has kept.
     if (own > 0) { const c = trip(own, 0, .16, .82, 1), beat = own * 760 / 105; go(now, { ...LIFTS, book: RESTS.book, opens: RESTS.opens, far: RESTS.far }, c); all.forEach((f, k) => { if (k !== 1) slap(f, max(0, 1 - abs(((beat - [0, 0, 1, 2][k]! - 1.6) % 3 + 3) % 3 - .7) / .7) ** .8 * c, k); }); now.mouth[0]! += .4 * c; }
     // Struck, it wobbles from its face right to the back, and then finds its place again.
@@ -184,7 +187,7 @@ export const grub: Build = kit => {
     front.updateMatrix(); it.updateMatrix();
     // Its mouth never stops, but for what frightens it and in its sleep.
     const gabbles = still ? .2 : (abs(sin(t * 11)) * .5 + abs(sin(t * 17.3 + 1)) * .5) * (.42 * calm + .75 * penned * (1 - down) + .2 * down) + .4 * blow * (slaps ? 0 : abs(sin(t * 23))), gape = now.mouth[0]! + gabbles; upper.position.y = -1.6 + 4.6 * gape; lower.position.y = 1.6 - 5 * gape; upper.rotation.x = -.2 * gape; lower.rotation.x = .34 * gape; mouth.scale.set(1 + .06 * gape, 1, 1 + .1 * gape); tongues.forEach((bone, k) => { bone.rotation.x = (still ? 0 : .35 * sin(t * (9 + k) + k * 2)) * (.3 + gape) - .1; bone.scale.setScalar(.6 + .5 * min(1, gape)); });
-    const shuts = max(fright, sleeps, hit); shut = still ? shuts : shut + (shuts - shut) * min(1, d * 18); EYES.forEach(({ ball, lid }, k) => { const winks = still ? 0 : trip((t * .31 + k * .37 + floor(k / 2) * .11) % 1, .9, .93, .95, .98) * (1 - finds), s = max(shut, winks); ball.scale.setScalar(max(.001, 1 - s) * (1 + .12 * min(1, blow + finds))); lid.scale.setScalar(s > .04 ? .55 + .45 * s : .0001); });
+    const shuts = asleep.visible ? 1 : max(fright, hit), snaps = still || asleep.visible || (shut > .99 && shuts === 0 && sleeps > .5); shut = snaps ? shuts : shut + (shuts - shut) * min(1, d * 18); EYES.forEach(({ ball, lid }, k) => { const winks = still ? 0 : trip((t * .31 + k * .37 + floor(k / 2) * .11) % 1, .9, .93, .95, .98) * (1 - finds), s = max(shut, winks); ball.scale.setScalar(max(.001, 1 - s) * (1 + .12 * min(1, blow + finds))); lid.scale.setScalar(s > .04 ? .55 + .45 * s : .0001); });
 
     feelers.forEach((bones, k) => {
       const f = all[k]!, [x, y, z] = ROOTS[k]!; W0.set(x - APART, y, z).applyMatrix4(front.matrix); TIP.set(f[0]!, f[1]!, f[2]!); M0.set(f[3]!, f[4]!, f[5]!); M1.set(f[6]!, f[7]!, f[8]!); if (hit > 0) { TIP.x += 9 * hit; TIP.y += 7 * hit; }
@@ -203,7 +206,7 @@ export const grub: Build = kit => {
     // Rule after rule comes out of it, bigger as it comes.
     A.set(0, 0, 9).applyMatrix4(mouth.matrix).applyMatrix4(front.matrix); words.forEach((bone, k) => { const w = still ? -1 : (t - setOut) * 2.1 - k * .11, on_ = !slaps && blow > .05 && w > 0 && w < 1, v = on_ ? w : 0; bone.scale.setScalar(on_ ? (.5 + 1.5 * v) * min(1, (1 - v) * 5) : .0001); bone.position.set(A.x - 74 * v, A.y + (9 * sin(k * 2.6) + 4) * v, A.z + 14 + 10 * v * cos(k * 1.9)); bone.rotation.set(0, .3 * sin(k), .5 * sin(k * 1.7) + v * (k % 2 ? 1 : -1)); });
     drips.forEach((bone, k) => { const v = still ? .3 : (t * .34 + k * .29) % 1, b = feelers[[3, 1, 0, 2, 3, 1][k]!]![[6, 6, 3, 4, 4, 3][k]!]!.position, falls = max(0, v - .55), y = b.y - 4 - 6 * min(1, v * 1.8) - 420 * falls * falls; bone.position.set(b.x, max(0, y), b.z); bone.scale.set(1.2, y > 1 && b.y > 9 ? (v < .55 ? .3 + 1.1 * v * 1.8 : .55) : .0001, 1.2); if (y <= 1 || b.y <= 9) bone.scale.setScalar(.0001); });
-    pools.forEach((bone, k) => { const b = back[[2, 4, 6, 8, 10][k]!]!; bone.position.set(b.position.x + 5, 0, b.position.z + 26 + 5 * sin(k * 2)); bone.scale.set(15 - k, 1.7, 11 - k); });
+    pools.forEach((bone, k) => { const b = back[[2, 4, 6, 8, 10][k]!]!; bone.position.set(b.position.x + 5, 0, b.position.z + 20 + 5 * sin(k * 2)); bone.scale.set(16 - k, 6.5, 12 - k); });
     // It lies on the floor, whatever the kit tips.
     it.rotation.set(-.1 * attack, flees < 0 ? 2.6 * ease(-flees, .1, .9) : 0, .15 * hit - .08 * attack);
   });

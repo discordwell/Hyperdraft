@@ -34,7 +34,7 @@ function written(x: number, y: number): number {
 }
 const PLANKS = 7;
 /** Its planks from the rail (0) to the keel (1), and along it from the stern to the bow: white paint coming off in flakes, a red stripe, the name. It lies keel up, so the name stands on its head. */
-const hullMap = (): THREE.DataTexture => once('hull', () => painted(1024, 512, (u, v) => {
+const hullMap = (): THREE.DataTexture => once('hull', () => painted(768, 320, (u, v) => {
   const k = min(PLANKS - 1, floor(v * PLANKS)), t = v * PLANKS - k, own = lumps(k * 7.3, 3), way = u * 26 + k * 13.7;
   const grain = lumps(way * 1.3, v * 160 + k * 9), fine = lumps(way * 9, v * 330), big = .5 * lumps(way * .5, v * 9 + 4) + .32 * lumps(way * 1.9, v * 34) + .18 * lumps(way * 5, v * 90);
   const l = (.62 + .5 * grain) * (.84 + .3 * own); let [r, g, b, shine] = [.44 * l, .36 * l, .28 * l, .3];
@@ -50,7 +50,7 @@ const hullMap = (): THREE.DataTexture => once('hull', () => painted(1024, 512, (
   return [r, g, b, shine * dark];
 }, false));
 /** Its own shell: blue-green, clouded, pale on its ridges, freckled with what grows on it. */
-const shellMap = (): THREE.DataTexture => once('crab shell', () => painted(384, 384, (u, v) => {
+const shellMap = (): THREE.DataTexture => once('crab shell', () => painted(288, 288, (u, v) => {
   const a = .6 * lumps(u * 5, v * 5, 5) + .4 * lumps(u * 13, v * 13 + 4, 13), f = lumps(u * 46, v * 46, 46), s = lumps(u * 90, v * 90, 90), pale = step(.56, .8, a), deep = step(.46, .24, a), spot = step(.7, .78, .6 * lumps(u * 30 + 2, v * 30, 30) + .4 * f), pit = step(.8, .9, s);
   let [r, g, b] = [mix(.35, .64, pale), mix(.52, .7, pale), mix(.48, .58, pale)]; r = mix(r, .15, .7 * deep); g = mix(g, .27, .7 * deep); b = mix(b, .28, .7 * deep);
   r = mix(r, .6, .7 * spot); g = mix(g, .5, .7 * spot); b = mix(b, .33, .7 * spot); const l = (.8 + .4 * f) * (1 - .5 * pit);
@@ -210,13 +210,14 @@ export const crab: Build = kit => {
 
     go(now, RESTS, 1);
     // It takes the measure of something tall behind him with the far claw, keeps it, and holds it against its boat.
-    const u = still ? .1 : (t / 8.6) % 1, tower = trip(u, .06, .2, .36, .46) * calm, tries = trip(u, .44, .56, .76, .88) * calm, sigh = still ? 0 : sin(t * 1.3);
+    const u = still ? .1 : (t / 8.6) % 1, free = calm + one * (1 - blow) * (1 - inside), tower = trip(u, .06, .2, .36, .46) * free, tries = trip(u, .44, .56, .76, .88) * free, sigh = still ? 0 : sin(t * 1.3);
+    go(now, OPENS, one);
     go(now, { b: [16, 82, -13], bd: [-.3, 1, .2], bb: [26, 6, -6], bo: [.35 + .5 * ease(u, .2, .3)] }, tower); go(now, { b: [-14, 81, -2], bd: [-.55, -1, .3], bb: [28, 16, -10], bo: [.85] }, tries); now.b[0]! += 1.6 * sin(t * 7) * tries * trip(u, .6, .63, .7, .74);
     now.a[1]! += 2 * sigh * calm; now.a[0]! += 1.5 * sin(t * .8 + 1) * calm; now.ao[0]! += .16 * sin(t * 1.7) * calm; now.at[1]! += .7 * sigh * (1 - inside); now.boat[1]! += .6 * sin(t * 1.3 - .5) * (1 - inside) * (still ? 0 : 1);
     now.eyes[0]! -= .8 * tower; now.eyes[1]! += .1 * tower; now.eyes[0]! -= 1 * tries;
     // A claw is on whoever ran in last.
     go(now, { a: [-93, 52, 6], ad: [-.45, -1, 0], ab: [0, 26, 8], ao: [.35 + (still ? 0 : .12 * sin(t * 2.4))], at: [-24, 32, 0, .1], eyes: [.75, -.05, .15] }, holds * (1 - one) * (1 - two) * (1 - blow) * (1 - inside));
-    go(now, OPENS, one); go(now, SPREADS, two); if (one + two > 0 && !still) { now.ao[0]! += .12 * sin(t * 9) * (one + two); now.a[1]! += 1.2 * sin(t * 3) * (one + two); }
+    go(now, SPREADS, two); if (one + two > 0 && !still) { now.ao[0]! += .12 * sin(t * 9) * (one + two); now.a[1]! += 1.2 * sin(t * 3) * (one + two); }
     go(now, FITS, penned * (1 - down));
     // It turns round till it fits: a little one way, knocks, a little the other.
     const w = still ? .3 : t / 2.4, k = floor(w), way = (i: number): number => .62 * sin(i * 2.2), fits = penned * (1 - down) * (1 - blow), turning = trip(w - k, 0, .12, .4, .5) * fits, yaw = (way(k - 1) + (way(k) - way(k - 1)) * ease(w - k, 0, .5)) * fits, knocks = still ? 0 : fits * trip(w - k, .46, .5, .52, .62);
@@ -230,6 +231,8 @@ export const crab: Build = kit => {
       if (!both) { go(now, SHOOTS, ease(blow, 0, .85)); now.ao[0] = mix(now.ao[0]!, blow > .7 ? .05 : 1.05, ease(blow, 0, .4)); }
       else { const beat = still ? 0 : t * 14, s = .5 + .5 * sin(beat), r = 1 - s, w_ = ease(blow, 0, .8); go(now, { at: [-24, 30, 0, .1], boat: [12, 36, -3, .1, -.1, -.1], a: [-58 - 38 * s, 60 - 26 * s, 14], ad: [-1, -.3, 0], ab: [10, 22 - 14 * s, 8], ao: [.06 + .95 * r], b: [-50 - 40 * r, 72 - 30 * r, -8], bd: [-1, -.4, .1], bb: [12, 24 - 12 * r, -4], bo: [.06 + .95 * s], eyes: [.7, 0, .2] }, w_); }
     }
+    // The stage has it stop short of him by as much as its claws go out.
+    kit.reaches(both ? -104 : -117);
     // It reaches in from where it stands: the claw goes all the way, and the rest of it only as far as the arm is too short.
     const far = -across * 104, stays = min(far, 46) * pulls;
     if (pulls > 0) go(now, { a: [-88 - stays * .1, 46, 8], ad: [-.7, -1, 0], ab: [0, 26, 8], ao: [.12], at: [-22, 33, 0, .12], eyes: [.8, -.1, .1] }, pulls);
@@ -269,6 +272,6 @@ export const crab: Build = kit => {
     weeds.forEach((bone, i) => { bone.rotation.set(still ? 0 : .1 * sin(t * 1.4 + i * 1.7) + .5 * hit, 0, -leaned + (still ? 0 : .07 * sin(t * 1.1 + i)) + .4 * moves); const flat = HIDES.boat[1]! + 8 > boatY ? .45 : 1; bone.scale.y = flat; });
     rope.rotation.set(still ? 0 : .06 * sin(t * 1.2), 0, -leaned + (still ? 0 : .06 * sin(t * 1.5)) + .5 * moves + .3 * hit); rope.scale.y = max(.25, min(1, (boatY - 4) / 30)); coil.scale.setScalar(sleeps > .5 ? 1 : .0001);
     // It has just come out of the sea.
-    drops.forEach((bone, i) => { const v = still ? .2 : (t * .55 + i * .21) % 1, [x, y, z_] = ([[-48, 74, 14], [-20, 88, -10], [-24, 33, 19], [22, 34, 18], [48, 28, 12]] as const)[i]!, fall = max(0, v - .45); bone.position.set(x + stays, y - 340 * fall * fall, z_); bone.scale.setScalar(calm < .5 || y - 340 * fall * fall < .5 ? .0001 : min(1, v * 3)); });
+    drops.forEach((bone, i) => { const v = still ? .2 : (t * .55 + i * .21) % 1, [x, y, z_] = ([[-48, 74, 14], [-20, 88, -10], [-24, 33, 19], [22, 34, 18], [48, 28, 12]] as const)[i]!, fall = max(0, v - .45); bone.position.set(x + stays, max(0, y - 340 * fall * fall), z_); bone.scale.setScalar(calm < .5 || y - 340 * fall * fall < .5 ? .0001 : min(1, v * 3)); });
   });
 };

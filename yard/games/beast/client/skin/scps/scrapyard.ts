@@ -23,7 +23,7 @@ export type Puts = {
   /** One that bends on several, in the whole figure's measure. */
   readonly soft: (stuff: Stuff, geometry: THREE.BufferGeometry, hangs: (x: number, y: number, z: number, n: number) => Hangs, shade?: Shade) => void;
 };
-type Heap = { readonly position: number[]; readonly normal: number[]; readonly color: number[]; readonly coat: number[]; readonly uv: number[]; readonly on: number[]; readonly share: number[] };
+type Heap = { readonly position: number[]; readonly normal: number[]; readonly color: number[]; readonly coat: number[]; readonly uv: number[]; readonly on: number[]; readonly share: number[]; readonly index: number[] };
 
 /** What is shaped already, by the name of the figure and the stuff. */
 const SHAPED = new Map<string, ReadonlyMap<string, THREE.BufferGeometry>>();
@@ -50,36 +50,33 @@ export class Welded {
     const { bones, stage } = this, inverses = bones.map(bone => bone.matrixWorld.clone().invert());
     let shaped = SHAPED.get(name);
     if (shaped === undefined) {
-      const heaps = new Map<string, Heap>(), turn = new THREE.Matrix3(), p = V(), n = V(), tint = new THREE.Color();
+      const heaps = new Map<string, Heap>(), turn = new THREE.Matrix3(), p = V(), n = V(), tint = new THREE.Color(), nth = new Map(bones.map((bone, k) => [bone, k]));
       let many = 0;
-      const heap = (of: string): Heap => { let h = heaps.get(of); if (h === undefined) heaps.set(of, h = { position: [], normal: [], color: [], coat: [], uv: [], on: [], share: [] }); return h; };
-      const take = (s: Stuff, geometry: THREE.BufferGeometry, to: THREE.Matrix4 | null, hangs: (i: number) => Hangs, shade?: Shade): void => {
-        const g = measured(geometry, s.size, many++), h = heap(s.of), P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color') as THREE.BufferAttribute | undefined, U = g.getAttribute('uv') as THREE.BufferAttribute | undefined;
+      const heap = (of: string): Heap => { let h = heaps.get(of); if (h === undefined) heaps.set(of, h = { position: [], normal: [], color: [], coat: [], uv: [], on: [], share: [], index: [] }); return h; };
+      const take = (s: Stuff, g: THREE.BufferGeometry, to: THREE.Matrix4 | null, hangs: (i: number) => Hangs, shade?: Shade): void => {
+        const { from, uv, index } = laid(g, s.size, many++), h = heap(s.of), base = h.position.length / 3, P = g.getAttribute('position'), N = g.getAttribute('normal'), C = g.getAttribute('color') as THREE.BufferAttribute | undefined, U = g.getAttribute('uv') as THREE.BufferAttribute | undefined;
         tint.set(s.color);
         if (to !== null) turn.getNormalMatrix(to);
-        for (let i = 0; i < P.count; i++) {
-          p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
+        for (let n_ = 0; n_ < from.length; n_++) {
+          const i = from[n_]!; p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i);
           const k = shade?.(p.x, p.y, p.z, n.x, n.y, n.z) ?? 1, of = (j: 0 | 1 | 2): number => (typeof k === 'number' ? k : k[j]!) * (C?.getComponent(i, j) ?? 1);
-          h.color.push(tint.r * of(0), tint.g * of(1), tint.b * of(2)); h.coat.push(s.metal, s.glow, 0); h.uv.push(U?.getX(i) ?? 0, U?.getY(i) ?? 0);
+          h.color.push(tint.r * of(0), tint.g * of(1), tint.b * of(2)); h.coat.push(s.metal, s.glow, 0); if (uv === null) h.uv.push(U?.getX(i) ?? 0, U?.getY(i) ?? 0); else h.uv.push(uv[n_ * 2]!, uv[n_ * 2 + 1]!);
           const all = hangs(i), sum = all.reduce((t, [, share]) => t + share, 0);
-          for (let j = 0; j < 4; j++) { const one = all[j]; h.on.push(one === undefined ? 0 : bones.indexOf(one[0])); h.share.push(one === undefined ? 0 : one[1] / sum); }
+          for (let j = 0; j < 4; j++) { const one = all[j]; h.on.push(one === undefined ? 0 : nth.get(one[0])!); h.share.push(one === undefined ? 0 : one[1] / sum); }
           if (to !== null) { p.applyMatrix4(to); n.applyMatrix3(turn).normalize(); }
           h.position.push(p.x, p.y, p.z); h.normal.push(n.x, n.y, n.z);
         }
+        for (const k of index) h.index.push(k + base);
         g.dispose();
       };
       make({
         rigid: (bone, s, geometry, at = [0, 0, 0], shade) => { const on: Hangs = [[bone, 1]]; take(s, geometry.translate(...at), bone.matrixWorld, () => on, shade); },
-        soft: (s, geometry, hangs, shade) => {
-          const g = geometry.index === null || s.size === 0 ? geometry : geometry.toNonIndexed(), P = g.getAttribute('position'), all = Array.from({ length: P.count }, (_, i) => hangs(P.getX(i), P.getY(i), P.getZ(i), i));
-          const order = s.size === 0 && g.index !== null ? Array.from(g.index.array) : null;
-          take(s, g, null, i => all[order === null ? i : order[i]!]!, shade);
-        },
+        soft: (s, geometry, hangs, shade) => { const P = geometry.getAttribute('position'); take(s, geometry, null, i => hangs(P.getX(i), P.getY(i), P.getZ(i), i), shade); },
       });
       shaped = new Map([...heaps].map(([of, h]) => {
         const g = new THREE.BufferGeometry();
         for (const [k, a, by] of [['position', h.position, 3], ['normal', h.normal, 3], ['color', h.color, 3], ['coat', h.coat, 3], ['uv', h.uv, 2], ['skinWeight', h.share, 4]] as const) g.setAttribute(k, new THREE.Float32BufferAttribute(a, by));
-        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(h.on, 4));
+        g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(h.on, 4)); g.setIndex(h.index);
         return [of, g] as const;
       }));
       SHAPED.set(name, shaped);
@@ -98,18 +95,17 @@ export class Welded {
   }
 }
 
-/** Each face of a shape laid flat on the picture of its stuff from the side it looks to, `size` units to a picture, no two parts at the same place of it; 0 leaves it the measure it has. */
-function measured(g: THREE.BufferGeometry, size: number, salt: number): THREE.BufferGeometry {
-  const s = g.index === null ? g : g.toNonIndexed();
-  if (size === 0) return s;
-  const p = s.getAttribute('position'), uv = new Float32Array(p.count * 2), a = V(), b = V(), c = V(), dx = (salt * .377) % 1, dy = (salt * .619) % 1;
-  for (let i = 0; i < p.count; i += 3) {
-    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c);
-    const [x, y, z] = [abs(b.x), abs(b.y), abs(b.z)];
-    for (let k = i; k < i + 3; k++) { const [u, v] = x > y && x > z ? [p.getZ(k), p.getY(k)] : y > z ? [p.getX(k), p.getZ(k)] : [p.getX(k), p.getY(k)]; uv[k * 2] = u / size + dx; uv[k * 2 + 1] = v / size + dy; }
+/** Each face of a shape laid flat on the picture of its stuff from the side it looks to, `size` units to a picture, no two parts at the same place of it; 0 leaves it the measure it has. Which of its points each new one is, and the faces through them. */
+function laid(g: THREE.BufferGeometry, size: number, salt: number): { readonly from: ArrayLike<number>; readonly uv: readonly number[] | null; readonly index: Iterable<number> } {
+  const p = g.getAttribute('position').array, count = p.length / 3, old = g.index?.array ?? null, many = old?.length ?? count, each = (n: number): number[] => Array.from({ length: n }, (_, k) => k);
+  if (size === 0) return { from: each(count), uv: null, index: old ?? each(count) };
+  const had = new Int32Array(count * 3).fill(-1), from: number[] = [], uv: number[] = [], index: number[] = [], dx = (salt * .377) % 1, dy = (salt * .619) % 1;
+  for (let i = 0; i < many; i += 3) {
+    const [a, b, c] = old === null ? [i * 3, i * 3 + 3, i * 3 + 6] : [old[i]! * 3, old[i + 1]! * 3, old[i + 2]! * 3], ux = p[b]! - p[a]!, uy = p[b + 1]! - p[a + 1]!, uz = p[b + 2]! - p[a + 2]!, vx = p[c]! - p[a]!, vy = p[c + 1]! - p[a + 1]!, vz = p[c + 2]! - p[a + 2]!;
+    const x = abs(uy * vz - uz * vy), y = abs(uz * vx - ux * vz), z = abs(ux * vy - uy * vx), side = x > y && x > z ? 0 : y > z ? 1 : 2;
+    for (const k of [a, b, c]) { const key = k + side; if (had[key]! < 0) { had[key] = from.length; from.push(k / 3); uv.push((side === 0 ? p[k + 2]! : p[k]!) / size + dx, (side === 1 ? p[k + 2]! : p[k + 1]!) / size + dy); } index.push(had[key]!); }
   }
-  s.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  return s;
+  return { from, uv, index };
 }
 
 // ---- stuffs ----------------------------------------------------------------------------------------------------------------

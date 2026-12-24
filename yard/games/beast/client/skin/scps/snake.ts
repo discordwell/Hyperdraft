@@ -19,16 +19,17 @@ const PAINT = 0xffffff, CELL = stuff('paint', 0x8d9597, .3, 30), CELL_ = stuff('
 const STEEL = stuff('steel', 0xc6ccd0, .55, 14), DARKER = stuff('steel', 0x70767a, .45, 12), BRASS = stuff('steel', 0xd8a23c, .6, 10, .06), BLACK = stuff('cast', 0x050609, -.8, 1, 0), GLASS = stuff('cast', 0xa9bfc2, .25, 1, .13), CRACK = stuff('cast', 0xf4fbff, 0, 1, .7), LAMP = stuff('cast', 0xffc98a, 0, 1, 1.5);
 
 /** How wide and how high a door is where it is thickest round, and how far off the middle it hangs there. */
-const WIDE = 10.6, HIGH = 19.4, ROUND = 13.4;
+const WIDE = 12, HIGH = 19.4, ROUND = 13.4;
 /** Its sides, five to a turn: the one to us, one over it and one under it, and two behind, which are seen only where it turns and are plain. */
 const FIFTH = 2 * PI / 5;
 const ROUNDS = 13;
 /** How thick it is at a share of its way from its neck to its tail. */
 const THICK = [9.6, 11.6, 12.8, 13.4, 13.4, 13.4, 13.4, 13.4, 13, 11.4, 9, 6.6, 4.4, 2.2] as const;
 const thick = (u: number): number => { const s = min(ROUNDS - 1e-6, max(0, u * ROUNDS)), i = floor(s), k = s - i, e = k * k * (3 - 2 * k); return THICK[i]! + (THICK[i + 1]! - THICK[i]!) * e; };
-/** Which share of the way each row of doors begins at: narrower doors where it is thinner. */
-const ROWS: readonly number[] = (() => { const at = [0]; let u = 0; while (u < 1) { u += .79 * thick(u) / 292; at.push(u); } const last = at.at(-1)!; return at.map(x => x / last); })();
-const MANY = ROWS.length - 1;
+/** Its rows of doors: 28 of five, and the two in its head, are the 142 of its page. */
+const MANY = 28;
+/** Which share of the way each row begins at: narrower doors where it is thinner. */
+const ROWS: readonly number[] = (() => { const FINE = 560, sum = [0]; for (let i = 0; i < FINE; i++) sum.push(sum[i]! + 1 / thick((i + .5) / FINE)); const all = sum[FINE]!; let i = 0; return Array.from({ length: MANY + 1 }, (_, k) => { while (i < FINE && sum[i]! < all * k / MANY) i++; return i / FINE; }); })();
 const row = (n: number): number => { const s = min(MANY - 1e-6, max(0, n)), i = floor(s); return ROWS[i]! + (ROWS[i + 1]! - ROWS[i]!) * (s - i); };
 
 type Lies = readonly Point[];
@@ -137,12 +138,14 @@ export const snake: Build = kit => {
       if (i < 3 && penned > 0) { const w = penned * (1 - down) * (1 - blow), tries = sin(t * 5.6) * trip((t / 2.9) % 1, .25, .35, .6, .7); v.x += w * (1 - i / 3) * (-2.4 * trip((t / 2.9) % 1, .12, .3, .7, .85) + .7 * tries); v.y += w * (1 - i / 3) * tries; }
     });
     // A door comes in at its head, and one is gone at its tail.
-    flow += d * (still ? 0 : (.22 + .3 * max(0, sin(t * 1.5)) ** 2) * (calm + .3 * penned * (1 - down)) + 2.2 * (runs - out));
+    flow += d * (still ? 0 : (.22 + .3 * max(0, sin(t * 1.5)) ** 2) * (calm + .6 * (rears + swells) * (1 - blow) + .3 * penned * (1 - down)) + 2.2 * (runs - out));
     const shift = flow - floor(flow), first = floor(flow);
     for (let i = 0; i <= MANY; i++) { const u = row(max(0, i - 1 + shift)); line.on(u, P[i]!); line.way(u, T[i]!); }
     // Which way each row looks: to us, and round every bend without a twist.
     for (let i = 0; i <= MANY; i++) { const s = S[i]!; if (i === 0) s.set(0, 0, 1); else s.copy(S[i - 1]!).addScaledVector(AXIS_Z, .5); s.addScaledVector(T[i]!, -s.dot(T[i]!)); if (s.lengthSq() < 1e-4) s.set(1, 0, 0); s.normalize(); U[i]!.crossVectors(s, T[i]!).normalize(); }
 
+    // The stage has it stop short of him by as much as its neck goes out.
+    kit.reaches(all ? -101 : -107);
     const beaten = t - struckAt, shutBang = t - bang;
     for (let i = 0; i < MANY; i++) {
       const k = ((i - first) % MANY + MANY) % MANY, u0 = row(max(0, i - 1 + shift)), u1 = row(i + shift), r0 = thick(u0), r1 = thick(u1), fade = min(1, (i + shift) * 1.4) * min(1, (MANY - i - shift) * 1.2), ring = rings[k]!;
@@ -156,7 +159,7 @@ export const snake: Build = kit => {
         X.copy(A).addScaledVector(C, r0); Y.copy(B).addScaledVector(D, r1); bone.position.copy(X).add(Y).multiplyScalar(.5); X.subVectors(Y, X); const w = max(X.length(), .34 * gap); if (X.dot(B.clone().sub(A)) < 0) X.copy(B).sub(A); X.normalize(); Z.copy(C).add(D); Z.addScaledVector(X, -Z.dot(X)).normalize(); Y.crossVectors(Z, X); bone.quaternion.setFromRotationMatrix(m.makeBasis(X, Y, Z));
         const sx = w / WIDE * 1.04, sz = (r0 + r1) / 2 / ROUND, open = max(0, ajar) * (turn === 0 || sleeps === 0 ? 1 : 0); bone.scale.set(sx, sz * 2 * EDGE * ROUND / HIGH * 1.03, sz).multiplyScalar(max(.0001, fade));
         // It turns on the edge that is hung on the next one.
-        const swing = min(1.75, open); if (swing > .001) { const half = w / 2 * 1.04; bone.position.addScaledVector(X, half * (1 - cos(swing))).addScaledVector(Z, half * sin(swing)); bone.quaternion.multiply(turnBy.setFromAxisAngle(AXIS, swing)); }
+        const swing = min(1.75, open) * (bone.position.y < 9 && Z.y < -.2 ? .15 : 1); if (swing > .001) { const half = w / 2 * 1.04; bone.position.addScaledVector(X, half * (1 - cos(swing))).addScaledVector(Z, half * sin(swing)); bone.quaternion.multiply(turnBy.setFromAxisAngle(AXIS, swing)); }
       }
       const latch = latches[k]!, lifts = still ? 0 : max(rears, swells) * max(0, sin(t * 7 - i * .5)) ** 3 + .7 * swells * abs(sin(t * 27 + k)) + .9 * hit + min(1, slam) + .5 * penned * (k % 5 === 0 ? max(0, sin(t * 11)) : 0) * (1 - down); latch.rotation.set(-.55 * lifts, 0, kindOf(k, 0) === 'office' ? .6 * lifts : 0);
     }

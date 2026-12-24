@@ -13,7 +13,7 @@ import { type Stand, type Stuff, V, Welded, band, bent, between, copied, disc, g
 // and that tells them apart: a staff with an iron ball, two sickles, a glaive, two short swords. Nothing on it glows.
 const { sin, cos, abs, max, min, floor, PI } = Math;
 
-const DULL = stuff('steel', 0xc4c8ca, .45, 19), DARK = stuff('steel', 0x83827f, .4, 15), BRIGHT = stuff('steel', 0xe2e4e4, .55, 24), RUST = stuff('rust', 0xffffff, .22, 22), DEEP = stuff('rust', 0xb09a90, .2, 17), BONE = stuff('steel', 0xe6d3b2, .22, 30), BRASS = stuff('steel', 0xc79a42, .5, 17), STONE = stuff('stone', 0xd8d2c4, 0, 24);
+const DULL = stuff('steel', 0xd9dde0, .34, 19, .12), DARK = stuff('steel', 0x9a9894, .3, 15, .08), BRIGHT = stuff('steel', 0xf0f2f2, .45, 24, .12), RUST = stuff('rust', 0xffffff, .14, 22, .16), DEEP = stuff('rust', 0xc4aa9c, .12, 17, .12), BONE = stuff('steel', 0xf6e4c4, .12, 30, .16), BRASS = stuff('steel', 0xdaa745, .4, 17, .12), STONE = stuff('stone', 0xd8d2c4, 0, 24);
 const SEAM = stuff('steel', 0x8d8a87, .5, 6), HOLE = stuff('cast', 0x05070b, -.6, 1, 0), TOOTH = stuff('steel', 0xd8c9a8, .2, 9), MOSS = stuff('cast', 0x44591f, -.9, 1, .03), LEAF = stuff('cast', 0x71873a, -.9, 1, .04);
 
 /** Its bones, in units of which it is a hundred high to its brow. */
@@ -106,9 +106,9 @@ export const goat: Build = kit => {
       put.rigid(chest, SEAM, weld(Array.from({ length: 9 }, (_, i): Point => { const a = i / 8 * PI; return [side * (SHOULDER[0] + 1.2) + 6 * cos(a) * .9, SHOULDER[1] + 1.4 - side * cos(a) * 2.6, SHOULDER[2] + 6.2 * sin(a)]; }), .5, 9));
     }
     const nap = V(), nap_ = new THREE.Quaternion(), bed = half(new THREE.IcosahedronGeometry(1, 3), .8), at_ = bed.getAttribute('position');
-    for (let i = 0; i < at_.count; i++) { nap.fromBufferAttribute(at_, i); const f = 1 + .1 * cloudy(nap.x * 6, nap.y * 6, nap.z * 6) - .22 * max(0, -nap.y); at_.setXYZ(i, nap.x * f * 6.9, nap.y * f * 4.6 - 1.6 * nap.x, nap.z * f * 6.8); }
-    put.rigid(chest, MOSS, bed, [SHOULDER[0] + 2.2, SHOULDER[1] + 2, SHOULDER[2]], (x, y, z, _nx, ny) => .5 + .34 * max(0, ny) + .3 * cloudy(x * 1.3, y * 1.3, z * 1.3));
-    for (let k = 0; k < 420; k++) { const a = roll() * 2 * PI, h = roll() ** .6 * 1.9, l = .5 + .7 * roll(); nap.set(sin(h) * cos(a), cos(h), sin(h) * sin(a)); put.rigid(chest, k % 4 === 0 ? LEAF : MOSS, new THREE.ConeGeometry(.42, l, 3).translate(0, l * .3, 0).applyQuaternion(nap_.setFromUnitVectors(V(0, 1, 0), W_.copy(nap).add(V(.7 * (roll() - .5), .3, .7 * (roll() - .5))).normalize())), [SHOULDER[0] + 2.2 + 6.9 * nap.x, SHOULDER[1] + 2 + 4.6 * nap.y - 1.6 * nap.x, SHOULDER[2] + 6.8 * nap.z], (_x, _y, _z, _nx, ny) => .7 + .4 * max(0, ny) + .5 * roll()); }
+    for (let i = 0; i < at_.count; i++) { nap.fromBufferAttribute(at_, i); const f = 1 + .1 * cloudy(nap.x * 6, nap.y * 6, nap.z * 6) - .22 * max(0, -nap.y); at_.setXYZ(i, nap.x * f * 6.9, nap.y * f * 3.3 - 1.9 * nap.x, nap.z * f * 6.8); }
+    put.rigid(chest, MOSS, bed, [SHOULDER[0] + 2.2, SHOULDER[1] + 2, SHOULDER[2]], (x, y, z, _nx, ny) => .42 + .2 * max(0, ny) + .3 * cloudy(x * 1.3, y * 1.3, z * 1.3));
+    for (let k = 0; k < 460; k++) { const a = roll() * 2 * PI, h = roll() ** .6 * 1.9, l = .6 + 1.3 * roll() ** 2; nap.set(sin(h) * cos(a), cos(h), sin(h) * sin(a)); put.rigid(chest, k % 4 === 0 ? LEAF : MOSS, new THREE.ConeGeometry(.42, l, 3).translate(0, l * .3, 0).applyQuaternion(nap_.setFromUnitVectors(V(0, 1, 0), W_.copy(nap).add(V(.7 * (roll() - .5), .3, .7 * (roll() - .5))).normalize())), [SHOULDER[0] + 2.2 + 6.9 * nap.x, SHOULDER[1] + 2 + 3.3 * nap.y - 1.9 * nap.x, SHOULDER[2] + 6.8 * nap.z], (_x, _y, _z, _nx, ny) => .7 + .4 * max(0, ny) + .5 * roll()); }
 
     // Its skull: plates over plates, long in the face, its eyes nothing but holes; its jaw is brass.
     const face = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateY(-PI / 2);
@@ -221,6 +221,8 @@ export const goat: Build = kit => {
     if (swings) {
       const u = rising || blow > .97 ? blow : blow; go(now, STRIKES, ease(u, .1, 1)); const arc = sin(PI * min(1, u)); now.r[1]! += 15 * arc; now.r[2]! += 15 * arc; now.l[1]! += 12 * arc; now.l[2]! += 13 * arc; now.rd[2]! += 1.3 * arc; now.rd[1]! += .6 * arc; now.ld[2]! += 1.3 * arc; opens += .5 * blow;
     } else { go(now, RAMS, ease(blow, 0, .8)); opens += .25 * blow; }
+    // The stage has it stop that far short of him: his is the end of the horns, or of what it swings.
+    kit.reaches(swings ? [-56, -50, -62, -48][who]! : -61);
     // Something new stands there: it screams, is at it, beats it flat, and walks back to its place.
     if (own > 0) {
       const there = trip(own, 0, .07, .14, .22), walks = trip(own, .46, .54, .93, 1); if (there > 0) gallops(there);

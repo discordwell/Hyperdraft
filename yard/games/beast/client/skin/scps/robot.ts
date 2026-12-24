@@ -35,7 +35,7 @@ const RESTS: How = { at: [1, 18.4, 0], lean: [0, 0, .2], head: [0, -.12, .1], a:
 const ANNOUNCES: How = { at: [1, 20.4, 0], lean: [-.12, 0, -.07], head: [-.2, -.25, .04], a: [-9, -11, 9], ad: [.75, -.4, .3], b: [5, 21, 5], bd: [-.1, 1, .1], f: [-3, 0, 2, -.6, 0], c: [9, 0, -1, .3, 0] };
 const TEETERS: How = { at: [3, 19.4, 0], lean: [0, 0, -.34], head: [0, -.3, .3], a: [-16, 12, 6], ad: [-.8, .6, .2], b: [17, 10, 4], bd: [.9, .5, .2], f: [1, 0, 2, -.6, 0], c: [-11, 9, 6, -.9, -.3] };
 const PINCHES: How = { at: [-4, 14.2, 3], lean: [.16, -.1, .95], head: [0, -.2, -.1], a: [-17, -6, 9], ad: [-1, .1, .2], b: [15, 15, 0], bd: [.5, 1, 0], f: [-2, 0, 2, -.8, 0], c: [15, 2, -4, .4, .3] };
-const FALLS: How = { at: [0, 19.8, 0], lean: [0, 0, .06], head: [.1, 0, .16], a: [-15, 15, 5], ad: [-.6, .8, .1], b: [15, 15, 4], bd: [.6, .8, .1], f: [-2, 0, 2, -.6, 0], c: [8, 6, -3, .3, .5] };
+const FALLS: How = { at: [0, 19.8, 0], lean: [0, 0, .06], head: [.1, 0, .16], a: [-1, 21, 9], ad: [-.1, 1, .2], b: [15, 15, 4], bd: [.6, .8, .1], f: [-2, 0, 2, -.6, 0], c: [8, 6, -3, .3, .5] };
 const FEARS: How = { at: [5, 19.6, 0], lean: [-.1, .1, -.22], head: [.05, .1, -.12], a: [-9, 9, 9], ad: [-.4, 1, .3], b: [6, 8, 9], bd: [-.5, 1, .3], f: [2, 0, 2, -.5, 0], c: [13, 0, -2, .3, 0] };
 const CHARGES: How = { at: [-3, 18.6, 0], lean: [.05, 0, .42], head: [0, -.2, -.3], a: [-20, 5, 8], ad: [-1, .1, .2], b: [-10, 12, 11], bd: [-1, .3, .2], f: [-2, 0, 2, -.9, 0], c: [4, 0, -2, -.7, 0] };
 const RULES: How = { at: [0, 20.4, 0], lean: [-.05, 0, -.03], head: [-.12, 0, 0], a: [-17, 8, 8], ad: [-1, .3, .2], b: [16, 8, 7], bd: [1, .3, .2], f: [-5, 0, 2, -.4, 0], c: [7, 0, 0, .3, 0] };
@@ -147,8 +147,10 @@ export const robot: Build = kit => {
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes, own } = kit.mood, still = time === 0, t = clock.at(time), d = dt(time);
-    const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), draws = kit.stands('braced', time) * (1 - .7 * penned), teeters = kit.stands('braced_2', time) * (1 - .7 * penned), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, max(0, flees)), out = min(1, max(0, -flees)), fright = min(1, max(0, eyes - 1) * 2.4) * (1 - runs);
-    const blow = max(0, min(1, attack)); if (draws + teeters > .1) falls = teeters > draws;
+    const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), set = kit.stands('braced', time) * (1 - .7 * penned), teeters = kit.stands('braced_2', time) * (1 - .7 * penned), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, max(0, flees)), out = min(1, max(0, -flees)), fright = min(1, max(0, eyes - 1) * 2.4) * (1 - runs);
+    // Before it pinches it draws itself up and gives its title, and goes on with its threats, and gives it once more.
+    const draws = set * (still ? 1 : .22 + .78 * trip((t / 5.2) % 1, .02, .1, .42, .5));
+    const blow = max(0, min(1, attack)); if (set + teeters > .1) falls = teeters > set;
     if (blow > before + .002) rising = true; else if (blow < before - .002) rising = false; before = blow;
     if (hit > .05 && was <= .05 && !still) since = t; was = hit;
     // Struck, it spins round once and a half, threatens the wall, and finds out a moment later.
@@ -184,7 +186,7 @@ export const robot: Build = kit => {
     go(now, TIPPED, sleeps);
     // Its blow: it bends down to his shin and pinches with all it has, or it comes down on his foot, whole.
     let tip = 0, sinks = 0, far = 0;
-    kit.reaches(falls ? -62 : -36);
+    kit.reaches(falls ? -60 : -52);
     const effort = still ? 0 : sin(t * 46) * ease(blow, .6, 1);
     if (falls) { go(now, FALLS, ease(blow, 0, .5)); tip = 1.42 * (rising ? blow ** 2 : ease(blow, 0, 1)) - .06 * swell(blow, .85, .95, 1); sinks = 9.5 * sin(tip); far = 3 * blow; }
     else { go(now, PINCHES, ease(blow, 0, .9)); now.a[0]! += .8 * effort; now.a[1]! += .7 * effort; now.lean[2]! += .025 * effort; now.head[2]! += .05 * effort; }
