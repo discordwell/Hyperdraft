@@ -91,10 +91,10 @@ const NEWER: Readonly<Partial<Record<keyof typeof CORES, readonly (readonly [Bui
   firebox: [["runaway_boiler", "blast_pipe"]],
   works: [["crankshaft", "asleep_at_the_switch"], ["overtime", "look_no_hooves"]],
   dining: [["mail_car", "on_the_fly"]],
-  ash: [["spark_shower", "clinkers_rake"]],
+  ash: [["spark_shower", "clinkers_rake"], ["smoke_signals+", "dead_ringers"]],
   bullbar: [["ram", "sleeping_car"]],
   wreckers: [["scrap_heap+", "twice_cooked"], ["ghost_car", "meltdown"]],
-  herd: [["round_up", "cow_chips"], ["branding_iron", "chuck_wagon"]],
+  herd: [["round_up", "cow_chips"], ["branding_iron", "cowpower"]],
 };
 /** Each kind's deck as Act 2 ends, on that act's carriages: the core's, and with those of its cards that are newer than the core. */
 const ENGINES: Record<string, Build> = Object.fromEntries(

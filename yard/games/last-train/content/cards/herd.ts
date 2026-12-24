@@ -131,8 +131,9 @@ export const HERD_CARDS = {
     ],
     own: { played: "Deal {hit} damage, and generate {heat} Heat for each cow aboard." },
   },
+  // Cowpower has its place in the offers since 24 December 2026.
   chuck_wagon: {
-    name: "Chuck Wagon", rarity: "uncommon", cost: [1, 1], paint: "pink",
+    name: "Chuck Wagon", rarity: "special", cost: [1, 1], paint: "pink",
     played: [
       [{ do: "draw", n: 1, per: "cowCars", plus: 2 }],
       [{ do: "draw", n: 1, per: "cowCars", plus: 3 }],
