@@ -54,6 +54,8 @@ import { CLEAN_DOOR } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { chainedIn } from "./chained.tsx";
+import { NO_WIN, NoWinMark, noWinOf } from "./dare-no-win.tsx";
+import type { NoWin } from "./dare-no-win.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { LOUD_FS, widthOf } from "./letters.ts";
@@ -1624,14 +1626,14 @@ function DareEnds(props: { readonly now: "won" | "lost"; readonly pays: number }
   );
 }
 
-function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** The replay has told it judged. */ readonly told: boolean }) {
+function DareChip(props: { readonly i: number; readonly d: DareView["open"][number]; readonly mat: DareView["mat"]; /** It is open and out of reach. */ readonly noWin: NoWin | null; /** The replay has told it judged. */ readonly told: boolean }) {
   const d = props.d;
-  const w = dareWords(d, props.mat);
+  const w = props.noWin === null ? dareWords(d, props.mat) : { title: NO_WIN, line: props.noWin.line };
   const tip = useTip(w);
   const lost = d.now === "lost";
   return (
     <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), ...(props.told ? { position: "relative" } : {}), border: `1.5px ${d.now === "open" ? "dashed color-mix(in srgb, var(--paper) 60%, transparent)" : "solid transparent"}`, ...(d.now === "won" ? { color: PALETTE.chalkLight } : {}) }}>
-      <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
+      {props.noWin === null ? <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} /> : <NoWinMark of={props.noWin} />}
       {d.tight === true && "≤"}
       {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="into" size={14} />}
       {d.tight === true && <Glyph name="bars" size={14} />}
@@ -1746,7 +1748,7 @@ export function DareChips(props: DareChipsProps) {
   return (
     <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((d, i) => (
-        <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} told={i < told.length} /></Breaks>
+        <Breaks key={`o${i}`} how={breaks(`o${i}`)}><DareChip i={i} d={d} mat={v.mat} noWin={d.now !== "open" || d.tight === true || d.clean !== undefined ? null : noWinOf(d.bet, v, props.things)} told={i < told.length} /></Breaks>
       ))}
       {v.due.map((n, i) => (
         <Breaks key={`d${i}`} how={breaks(`d${i}`)}><ForfeitChip n={n} owed={false} mat={v.mat} /></Breaks>

@@ -130,7 +130,7 @@ function parts(state: GameState, opts: { readonly card?: string | null; readonly
     ...t.cage.things.map((x) => createElement(ThingLine, { key: x.uid, thing: x, enemy: es.find((e) => e.uid === x.uid) ?? null, box: BOX, preview: null, pick: thingPick(t.cage, card, x.uid) })),
     createElement(Ends, { ends: t.ends, free: 0, box: ENDS_BOX, send, disabled: false }),
     createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: null }),
-    createElement(DareChips, { dare: t.dare, owed: opts.owed ?? [], box: BOX }),
+    createElement(DareChips, { dare: t.dare, things: [], owed: opts.owed ?? [], box: BOX }),
   );
   return { markup: render(el, opts.labels), t };
 }
@@ -747,7 +747,7 @@ describe("a dare judged as the replay plays", () => {
     expect(told?.dares?.map((d) => d.now)).toEqual(["won", "lost"]);
     const open = [{ bet: 3, forfeit: 7, pays: 15, now: "open" }, { bet: 2, forfeit: 5, pays: 9, now: "open" }, { bet: 4, forfeit: 9, pays: 30, now: "open" }] as unknown as DareView["open"];
     expect(judgedSoFar(open, told!.dares!).map((d) => d.now)).toEqual(["won", "lost", "open"]);
-    const markup = render(createElement(DareChips, { dare: { open, due: [], mat: null }, owed: [], box: BOX, told: [{ now: "won", n: 15 }] }));
+    const markup = render(createElement(DareChips, { dare: { open, due: [], mat: null }, things: [], owed: [], box: BOX, told: [{ now: "won", n: 15 }] }));
     expect(markup).toContain('data-dare-now="won"');
     expect(markup).toContain('data-dare-now="open"');
   });
@@ -756,7 +756,7 @@ describe("a dare judged as the replay plays", () => {
   // `last` in the run's last fight. Both were heard, and their chips stood open until the page was gone.
   it("are struck as they are heard lost, by the end of the fight too", () => {
     const open = [{ bet: 3, forfeit: 7, pays: 15, now: "open" }, { bet: 2, forfeit: 9, pays: 9, now: "open" }] as unknown as DareView["open"];
-    const struck = (told: ReturnType<typeof toldAfter>): number => render(createElement(DareChips, { dare: { open, due: [], mat: null }, owed: [], box: BOX, told: told?.dares ?? [] })).split("data-struck=").length - 1;
+    const struck = (told: ReturnType<typeof toldAfter>): number => render(createElement(DareChips, { dare: { open, due: [], mat: null }, things: [], owed: [], box: BOX, told: told?.dares ?? [] })).split("data-struck=").length - 1;
     for (const ev of ["owed", "last"]) {
       const first = toldAfter(null, cue(ev));
       expect([struck(null), struck(first), struck(toldAfter(first, cue(ev)))]).toEqual([0, 1, 2]);
