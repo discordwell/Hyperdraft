@@ -34,6 +34,9 @@ const named = (w: Body): string => `who-${w.uid}`;
 /** Where one stands, sits or hangs while nothing moves; and where his feet would be for what he says to stand over him. */
 const poseOf = (l: Lay, f: Pick<Fight, "who" | "lift"> & { readonly h: Two }, w: Body): Pose => (w.hung === true ? hangsAt(l, f, w, gripOf) : stand(spotOf(l, f, w)));
 const saidAt = (p: Pose): { readonly x: number; readonly y: number } => p.said ?? p;
+/** A crate on the lid stands before the number of whoever hangs under it, so his words go clear of it ("344" was seen as "4", 12-24). None while nobody hangs. */
+export const cratesOver = (l: Lay, f: Pick<Fight, "lift"> & { readonly h: Two }, who: readonly Body[]): readonly Box[] =>
+  (who.some((w) => w.hung === true) ? who.filter((w) => isThing(w) && w.place >= 0) : []).map((w) => { const at = saidAt(poseOf(l, { ...f, who: [...who] }, w)), half = (looks(w, null).at(-1)?.p.w ?? BODY) / 2; return [at.x - half, at.y - BODY - over(w, null), at.x + half, at.y]; });
 /** The boy, as it tips under him: he is in the air. */
 const airs = (p: Pose, up: boolean): Pose => (up ? { ...p, y: p.y - 30 } : p);
 /** Who stands in the cabin: whoever hangs from the end is seen there. */
@@ -466,9 +469,10 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
   const speak = f.who.filter((w) => !isThing(w) && !caged(f).includes(w) && before?.has(w.uid) !== true), wide = speak.map((w) => saysOf(w));
   /** On a phone whoever has another beside him says it on two lines, and may say it before the bar where that has nothing in it. */
   const two = new Set(phone === undefined ? [] : wide.filter((a) => told(f.who.find((w) => w.uid === a.uid)!) && wide.some((b) => b !== a && Math.abs(a.x - b.x) < (a.w + b.w) / 2 + APART)).map((a) => a.uid));
-  /** What is read there besides, and nobody's words may lie on: the numbers of those who wear theirs before them, and the sign over the cage. */
+  /** What stands there besides, and nobody's words may lie on or under: the numbers of those who wear theirs before them, a crate over whoever hangs, and the sign over the cage. */
   const read: readonly Box[] = [
     ...sat.flatMap((w): Box[] => { const by = before?.get(w.uid); if (by === undefined) return []; const at = saidAt(poseOf(l, drawnNow, w)), half = wornWide(w, told(w) ? leaves(w) : null, then === null || told(w) ? null : meansOf(now, w.uid), then === null || told(w) ? null : slidesAt(f, w), laterOf(w)) / 2; return [[at.x + by - half, at.y - 26 - WORN_AT - 76, at.x + by + half, at.y - 26 - WORN_AT]]; }),
+    ...cratesOver(l, drawnNow, f.who),
     ...(f.cage === undefined ? [] : [((c, top): Box => [c.x, top, c.x + c.w, top + CABIN.sign])(cabinIn(l), l.floor - CABIN.h - CABIN.sign)]),
   ];
   const talk = talks(phone === undefined ? wide : speak.map((w) => ((a) => (w.place < 0 || a.x - a.w / 2 < phone.free[0] || a.x + a.w / 2 > phone.free[1] ? a : { ...a, top: 3 / fit.k }))(saysOf(w, two.has(w.uid)))), f.lesson && phone === undefined ? 118 : f.lesson ? 4 / fit.k : bar + 4, q, read);
