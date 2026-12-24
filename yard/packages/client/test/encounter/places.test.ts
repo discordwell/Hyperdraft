@@ -137,6 +137,17 @@ describe("a card in his hand", () => {
     expect(said).toBeGreaterThan(100);
   }, 120_000);
 
+  it("shows held over the room the Block he will have", () => {
+    const store = open("the_undertaker", 1);
+    const duck = enc(store).hand.find((h) => h.card === "duck")!.uid as CardUid;
+    dragOf(store).set({ uid: duck, from: "hand", x: 700, y: 300, took: HAND, home: HAND, zone: "play", target: null });
+    const said = tagsWith(render(store), { "data-block-preview": "5" }).length;
+    dragOf(store).set(null);
+    drop(store, model(store), { uid: duck, from: "hand", x: 700, y: 300, zone: "play", target: null });
+    store.timeline.finish();
+    expect([said, enc(store).block]).toEqual([1, 5]);
+  });
+
   it("taken out of its slot goes back into that one, which is the one marked", () => {
     const store = open("the_undertaker", 1);
     const [one, two] = [...store.spendable()] as [CardUid, CardUid];
