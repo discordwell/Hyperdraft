@@ -350,10 +350,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const beside = ways || again || !lying ? null : lying.ways;
 
   // What asks for a thing is pointed with, from where it lies; anything else goes along with the pointer. On its way to the server it stays what it was.
-  const aims = useRef(false);
-  if (!sent) aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+  const aims = useRef(false), uses = useRef(false);
+  if (!sent) {
+    aims.current = !!hold?.source && (hasThings(asked) || hold.picked.length > 0);
+    uses.current = !!again; // where it lies
+  }
   const points = !!hold?.source && aims.current;
-  const carried = !!hold?.source && !points && !ways && !again && by !== 'tap';
+  const carried = !!hold?.source && !points && !ways && !uses.current && by !== 'tap';
 
   /** The moves still open to a hold whose next answer lies nowhere on the board (a card of a pile): they are chosen from in a row of cards. */
   const unseen = useCallback((held: Hold): Move[] | null => {
