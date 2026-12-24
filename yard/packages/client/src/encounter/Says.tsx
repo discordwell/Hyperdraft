@@ -28,7 +28,7 @@ import { tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, SignHead, headLetters, signWords } from "./RuleSign.tsx";
 import { habitsAt, rowsAt, waysAt } from "./ways.ts";
-import { lastBlows } from "./plan.ts";
+import { lastSwingers } from "./plan.ts";
 import { useLaid } from "./laid.ts";
 
 const viewOf = (m: EncounterModel) => m.enc.mech?.["case"] as CaseView | undefined;
@@ -272,8 +272,8 @@ export function GoneNow(props: { readonly m: EncounterModel; readonly closes: bo
 
 /** Over CLOSE THE CASE, where somebody lands a blow first: how many of them, and his chips and the heart say how hard. */
 export function LastSwings(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null }) {
-  if (props.plan === null || !lastBlows(props.plan)) return null;
-  const n = props.plan.actors.filter((a) => a.acts).length;
+  const n = props.plan === null ? 0 : lastSwingers(props.plan).length;
+  if (n === 0) return null;
   return <Fact sym="fist" n={n} tone="hot" size={countSize(props.m)} data={{ region: "last-swings" }} tip={{ page: "t:hard", title: n === 1 ? "One last swing first" : "Last swings first", line: "On Hard, closing an ordinary case doesn't stop a swing that's coming. Block it, or put him down first." }} />;
 }
 

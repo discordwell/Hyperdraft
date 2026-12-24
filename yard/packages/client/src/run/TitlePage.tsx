@@ -18,6 +18,7 @@ import { FrameContext, useFrameNow } from "../shared/layout/phone.ts";
 import { NO_INSETS, wholeOf } from "../shared/layout/screens.ts";
 import { COVER_WIDE, titlePicture, titleWords } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
+import { inputKind } from "../shared/app/input.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useLaid } from "../shared/ui/Laid.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -133,7 +134,8 @@ export const frontChoice = (first: boolean, small = false) => ({ className: "fro
 function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; /** One of several in one row. */ readonly among?: boolean; readonly label?: string; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
   const { asks = null, tip: words } = props;
   // The question says all there is to say.
-  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) });
+  const tells = props.among === true && words !== undefined;
+  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) }, { tells });
   // On a phone each row is a tap tall (TITLE_PHONE.row), its words on one line.
   const phone = useFrameNow()?.form === "phone";
   const first = props.primary === true;
@@ -270,11 +272,13 @@ export function TitleMenu(props: TitleFacts) {
     props.press(what);
   };
   const button = (control: Press) => ({ control, pressed: props.pressed === control, primary: lit === control, onClick: () => press(control) });
-  const begins = (on: Begins) => ({
+  // Regression (2026-12-24): a finger points at nobody, and with four of them on the title a tap on a bare face began his run
+  // before anything had said who he is. `tells`: a finger's first tap opens his words, and the next begins it.
+  const begins = (on: Begins, tells = false) => ({
     ...button(on),
     asks: asked?.on === on ? givesUp : null,
     onClick: (e: MouseEvent) => {
-      const now = pressOn(asked, on, e.timeStamp, givesUp !== null);
+      const now = pressOn(asked, on, e.timeStamp, givesUp !== null || (tells && inputKind() === "touch"));
       if (now === "begin") press(on);
       else ask(now);
     },
@@ -333,7 +337,7 @@ export function TitleMenu(props: TitleFacts) {
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t), t.line !== undefined)} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: "[data-region=title] .front-choice" }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>
