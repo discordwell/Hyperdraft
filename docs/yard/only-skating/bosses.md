@@ -289,7 +289,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   `LORD.floor` only makes him longer, and asks a very strong deck little.
 
 ## 3b. Lord Alabaster, The Collection (`a3-collection`): built
-> **The first trick of a kind drops 24 on you. Then that kind counts double.**
+> **The first trick of a kind drops 20 on you. Then that kind counts double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -297,21 +297,21 @@ scene before it, the reward and the story are the ones of every way; his first l
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
-  ridden, it falls on her for 24, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none. If the landing fells him, nothing falls.
-- **What he does himself:** nothing on turn 1, and 20 a turn from turn 2 on. All that comes is one number over his head: his
+- **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
   own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
-- **What she sees as she plays:** a card of a kind that still hangs says +24 in her hand, and under the pointer the piece
+- **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
-- **It asks a big deck** whether to take 48 or 72 at once on the first turn, when he does nothing himself, for a second turn
+- **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
   that counts double throughout.
-- **A turn-1 kill** has to be 8,000 with no kind doubled.
-- **On Regular:** 65 in 100 of his health, 12 a piece, 10 for his own blow.
+- **A turn-1 kill** has to be 7,000 with no kind doubled.
+- **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
