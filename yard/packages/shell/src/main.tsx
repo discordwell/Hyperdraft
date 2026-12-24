@@ -319,7 +319,7 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
-  if (game.wiki?.frame !== undefined) followAddress();
+  if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
   void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.

@@ -560,7 +560,7 @@ export const SYMBOLS = {
   // The draw pile's own shape with its top card turned up: the cards on it you know.
   window: {
     family: "table",
-    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8Z"/><path d="M4.6 7.8H15v6.4H4.6Z" fill="var(--cut)"/><circle cx="9.8" cy="10.4" r="1.5"/><path d="M6.8 14.2c.2-1.8 1.2-2.6 3-2.6s2.8.8 3 2.6Z"/><path d="M5.4 17h8.8M5.4 19.8h5.6" ${CUT(1.5)}/>`,
+    svg: `<path d="M8.2 1.6h12.4a1.6 1.6 0 0 1 1.6 1.6v14.4" ${S} stroke-width="2.2"/><path fill-rule="evenodd" d="M3.8 5.2h12A1.8 1.8 0 0 1 17.6 7v13.8a1.8 1.8 0 0 1-1.8 1.8h-12A1.8 1.8 0 0 1 2 20.8V7a1.8 1.8 0 0 1 1.8-1.8ZM4.6 7.8V14.2H15V7.8ZM9.8 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6.8 14.2c.2-1.7 1.2-2.5 3-2.5s2.8.8 3 2.5ZM5.2 16.3v1.5h9.2v-1.5ZM5.2 19.1v1.5h6v-1.5Z"/>`,
     name: "Window",
     title: "Window, {n}",
     line: "The cards you've seen on top of your draw pile, drawn left to right.",
@@ -619,7 +619,7 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
     name: "Goes sour",
     title: "Goes sour",
-    line: "After its last day it gets harder and pays no card. It stays {days} more days.",
+    line: "After its last day it gets harder, and you choose from 3 cards, not 5. It stays {days} more days.",
   },
   consequence: {
     family: "run",
@@ -721,7 +721,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: null,
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: "t:undo",
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",

@@ -8,8 +8,8 @@
 //   One about a sign on the screen, about UNDO or about the save is proved in the client (its test/shared/wiki-signs.test.ts
 //   and wiki-undo.test.ts).
 // - `also` are other ways to say the question. Nothing shows them.
-// - A case, a kind of lead, UNDO and whoever is at the door have no page of their own: what is asked of them stands on the
-//   lead's, the turn's and the day's.
+// - A case, a kind of lead and whoever is at the door have no page of their own: what is asked of them stands on the lead's
+//   and the day's.
 // - Every number is read from the pack (numbers.ts, reads.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
@@ -52,7 +52,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:spent": [{ id: "spent-closing", q: "If my cards close the case, does their Spent text still happen?", a: "No. The case is over the moment its last step fills, and Spent text comes after that. On Hard it does happen where somebody still has a blow to land.", also: ["does spent text work on the last turn", "do I get the spent bonus when I win", "what happens after the last step fills"] }],
   "t:step": [
-    { id: "step-why-not", q: "Why didn't my card fill the step?", a: "Playing a card puts nothing on the case, unless it says Fill or has Both. Spend it instead. The step has to be open, and ask for that symbol.", also: ["why did nothing go on the case", "my symbols did not go on the step", "why is the step still empty"] },
+    { id: "step-why-not", q: "Why didn't my card fill the step?", a: "Playing a card puts nothing on the case, unless it says Fill or has Both. Spend it instead. The step has to be open, and ask for that symbol.", also: ["why didn't my symbol count", "why did my symbol do nothing", "why did nothing go on the case", "my symbols did not go on the step", "why is the step still empty"] },
     { id: "step-slash", q: "Do I need both symbols when there is a slash between them?", a: "No. Either one will do. Each circle takes one of the symbols beside it, and you can mix them.", also: ["boot or key, or boot and key", "what does the slash on a step mean", "what does the line between two symbols mean"] },
     { id: "step-two", q: "Can one card fill two circles?", a: "Yes. Each symbol on a card fills one circle, on one step or on two that are open together.", also: ["can one card fill two circles at once", "does a card with two symbols count twice", "how many circles does a card fill"] },
   ],
@@ -82,7 +82,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:rewrite": [{ id: "rewrite-keeps", q: "Do I lose what I put on a step when it is rewritten?", a: "No. What is on it stays, up to what the new step asks for.", also: ["does a rewrite reset progress", "step changed do I start over"] }],
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "Yes, whatever the case has no use for. Press the optional step first and it takes them before the case does. A few take nothing until you press them.", also: ["how do I fill the optional step", "why didn't the optional step fill", "can leftover symbols fill the dashed step", "what is the dashed step beside the case"] }],
   "c:airtight_case": [{ id: "airtight-optional", q: "Does the optional step count as a filled step for Airtight Case?", a: `Yes. Once it is filled it adds ${says("airtight_case", "damage").per} damage, as every other filled step does.`, also: ["which steps count as filled", "does index cards count the optional step", "how many filled steps do I have"] }],
-  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back only from your discard pile. If it is still in your draw pile, it stays there.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
+  "c:closing_in": [{ id: "closing-in-where", q: "Why didn't Closing In come back when I filled a step?", a: "It comes back from your discard pile, and when it filled the step itself. If it is still in your draw pile, it stays there.", also: ["does closing in come back from my draw pile", "closing in did not return", "where does closing in have to be"] }],
 
   // ---- beating them -----------------------------------------------------------------------------------------------------------
   "t:passed": [
@@ -105,9 +105,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
 
   // ---- the turn -------------------------------------------------------------------------------------------------------------
-  "t:turn": [
+  "t:undo": [
     { id: "undo-why", q: "Why can't I undo?", a: "On Regular you are as far back as it goes: at the start of the run, or where the last boss fell. On Hard you have seen something new: a card you drew or scried, somebody who came in, or a new turn.", also: ["why is UNDO gray", "why can't I take back a card I played", "undo after drawing a card"] },
     { id: "undo-far", q: "How far back can I undo?", a: "On Regular, as far back as the last boss you beat, or to the start of the run. On Hard, back to the last new thing you saw: a card drawn, a scry, somebody coming in or a new turn. Once you do something on a new day there, the day before stands.", also: ["how many times can I undo", "can I undo a whole turn", "can I undo to the start of the fight", "is undo different on hard", "can I undo on hard", "can I take back a day off on Hard"] },
+    { id: "undo-card", q: "Can I take back a card I picked, or something I bought?", a: "Yes. UNDO takes it back. On Hard, only until you go out to a case or do something on the next day.", also: ["I took the wrong card", "can I undo buying something", "can I undo a reward", "undo a purchase", "can I return a card to the shop", "bought the wrong relic", "can I undo at the shop"] },
   ],
   "t:energy": [
     { id: "play-cant", q: "Why can't I play this card?", a: `It costs more energy than you have left, it is Junk, or it needs somebody to hit and nobody is there. At ${tune.drunkCap} Drunk you can't play a Drink card either.`, also: ["my card goes back to my hand", "why is my card gray", "nobody to hit", "why won't my card play"] },
@@ -307,7 +308,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- what you get and keep --------------------------------------------------------------------------------------------------
   "t:card-reward": [
-    { id: "undo-card", q: "Can I take back a card I picked, or something I bought?", a: "Yes. UNDO takes it back. On Hard, only until you go out to a case or do something on the next day.", also: ["I took the wrong card", "can I undo buying something", "can I undo a reward", "undo a purchase", "can I return a card to the shop", "bought the wrong relic", "can I undo at the shop"] },
     { id: "card-none", q: "Why did I get no card after that case?", a: `Some leads pay no card, and a lead shows what it pays before you follow it. ${CASH.name} pays its money as you go in, and nothing more when the case closes.`, also: ["Cash Up Front gave me no card", "do all cases pay a card"] },
   ],
   "t:fence": [

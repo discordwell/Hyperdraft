@@ -485,6 +485,19 @@ export const terms: GameTerms = {
       rules: ["13", "15", "21"],
     }),
     row({
+      id: "undo",
+      name: "Undo",
+      kind: "term",
+      glyph: "undo",
+      forms: ["undo"],
+      short: "Takes back the last thing you did, one press at a time.",
+      page: [
+        "On Regular it goes back as far as the last boss. Hold the button to see the whole way, and press a line of it to go there.",
+        "On Hard it stops where you have seen something new, such as a card you drew.",
+      ],
+      rules: [],
+    }),
+    row({
       id: "enemy-turn",
       name: "Enemy turn",
       kind: "term",
@@ -547,7 +560,7 @@ export const terms: GameTerms = {
       name: "Bad hand",
       forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "A Fill in the same turn doesn't stop it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -603,6 +616,7 @@ export const terms: GameTerms = {
         "Press it first and your symbols go there before the case this turn. What it can't use goes to the case as usual.",
         "A few take nothing until you press them, because they change the fight itself.",
         "It pays when it fills. A card it gives comes when the case closes.",
+        "Anything of yours that happens whenever a step fills happens for this one too.",
         "It is gone when the case ends.",
       ],
     }),
@@ -836,6 +850,7 @@ export const terms: GameTerms = {
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's already coming.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
+        "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",
         "It pays the same.",
       ],
     }),
@@ -867,6 +882,7 @@ export const terms: GameTerms = {
     "t:habit": ["power card", "stays in play", "permanent"],
     "t:energy": ["mana", "cost", "action points"],
     "t:hp": ["health", "heal", "healing", "life", "die"],
+    "t:undo": ["take back", "go back", "undo a card", "restart the fight", "try again"],
     "t:turn": ["turn order", "order of events", "end my turn"],
     "t:enemy-turn": ["when do enemies act", "who acts first"],
     "t:spend": ["clip", "clipping", "clip a card", "pitch", "pitching", "pitch a card", "slot", "use symbols", "put symbols on the case", "solve", "solving"],

@@ -157,7 +157,7 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
     if (letters === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
       const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
@@ -190,8 +190,11 @@ it("on a phone his health keeps its place from the first turn on, off the slip a
     if (letters === undefined) continue;
     slips++;
     const { band, u } = first.layout;
-    const at = slipAt(first, [], letters, SLIP.phone, { w: 420, h: 76 }, PAYS.tabs * u);
-    if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, PAYS.tabs * u) })) bad.push(`${id}: under the slip`);
+    // A file of one step, as at Ring the Bell, and longer ones.
+    for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
+      const at = slipAt(first, [], letters, SLIP.phone, { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+    }
   }
   expect(bad).toEqual([]);
   expect(slips).toBeGreaterThan(50);

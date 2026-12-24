@@ -62,6 +62,7 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);
+      expect(chipsOf(markup, uid)).toContain("data-struck");
       expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said + (when === "next" ? 1 : 0));
     });
 
@@ -77,7 +78,7 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
 
 // Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
 describe("a card in the air over the box of a man who makes his move all the same", () => {
-  it("leaves his move whole, and strikes the doorman's beside him, whom it does stop", async () => {
+  it("leaves his move whole, and says the doorman beside him is stopped, whose pause is not struck out", async () => {
     await assets();
     const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
     const over = (who: string): string => {
@@ -88,8 +89,43 @@ describe("a card in the air over the box of a man who makes his move all the sam
     const regan = over("Stumpy Regan");
     expect(regan).not.toContain('aria-label="Stopped.');
     expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
-    expect(over("The Doorman")).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+    const doorman = over("The Doorman");
+    expect(doorman).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+    expect(chipsOf(doorman, enc(store).enemies.find((e) => e.name === "The Doorman")!.uid)).not.toContain("data-struck");
   });
+});
+
+// Regression (played on Hard, 2026-12-24): at Dutch Albrecht's Funeral a sign said "Comes for You 4x3" and the chip in it "3×4".
+it("says the hits of a move he may make instead as its chip has them, how many first", async () => {
+  await assets();
+  const markup = render(on(end(noir, firstTurnState(noir, "dutch_albrechts_funeral", { hard: true, day: 14 }))));
+  const said = [...markup.matchAll(/data-second-of="\d+"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]!);
+  expect(said.join("\n")).toMatch(/Comes for You 3×\d/);
+  expect(said.join("\n")).not.toMatch(/\d+x\d+/);
+});
+
+// Regression (played on Hard, 2026-12-24): a card over the whole room showed the Exposed it leaves and no health falling,
+// and a kick whose third blow went on to the next man said nothing of him.
+describe("a card in the air shows the health it leaves everybody it hits", () => {
+  for (const [what, card, least] of [["that names nobody", "roundhouse", 5], ["whose last blow goes on to the next man", "kick_him_when_down", 2]] as const) {
+    it(`one ${what}`, async () => {
+      await assets();
+      const state = edit(end(noir, firstTurnState(noir, "dutch_albrechts_funeral", { hard: true, day: 14, cards: Array<string>(12).fill(card) })), (x) => void (stateOf(x).enemies[0]!.hp = 7));
+      const store = on(state);
+      const before = new Map(enc(store).enemies.map((e) => [e.uid as number, e.hp]));
+      const { uid } = enc(store).hand.find((h) => h.card === card)!;
+      const target = card === "roundhouse" ? null : enc(store).enemies[0]!.uid;
+      dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "play", target });
+      const said = new Map([...render(store).matchAll(/data-enemy-uid="(\d+)"(?:(?!data-enemy-uid).)*?data-hp-cut="(\d+)"/gs)].map((m) => [Number(m[1]), Number(m[2])]));
+      const session = store.currentSession()!;
+      session.act(`play:${uid}${target === null ? "" : `:e${target}`}`);
+      const o = session.obs().screen;
+      if (o.view !== "encounter") throw new Error("the case is over");
+      const left = new Map([...before].map(([u]) => [u, o.enemies.find((e) => e.uid === u)?.hp ?? 0] as const).filter(([u, hp]) => hp !== before.get(u)));
+      expect(left.size).toBe(least);
+      expect(said).toEqual(left);
+    });
+  }
 });
 
 describe("who comes in next", () => {

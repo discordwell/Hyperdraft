@@ -15,7 +15,7 @@ const DOORMAN = enemyId("usher_at_the_station");
 const CALLER = enemyId("lamplighter_for_the_name");
 
 /** His one move, stopped by what the first step asks: each turn the same card is a part of the case or a turn without him. */
-const comes = stoppedBy({ symbol: "lips" }, onHard([attack(22)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
+const comes = stoppedBy({ symbol: "lips" }, onHard([attack(33)], action("comes_for_the_name", "Comes for the Name", [attack(12)], "club")));
 
 const people: readonly EnemyDef[] = [
   usherOf(DOORMAN),
@@ -36,7 +36,7 @@ export const midnightReading: Fight = {
     // On Hard there is a step more, and each opens the turn after the one before it, so it lasts three turns at least: a deck
     // quick with symbols had the two of them in two, before anybody here had cost it a thing.
     beats: [
-      together(step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" })),
+      together(step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book", subject: { thing: "the mast", at: { x: 0.5, lift: 0.1 } } })),
       nextTurn(step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.34, pose: "key", subject: { thing: "the mast", at: 0.42 } })),
     ],
     hardBeats: [nextTurn(step("take_the_list", "Take the list from him", [symbols(3, "book", "lips")], { at: 0.5, pose: "lips" }))],
