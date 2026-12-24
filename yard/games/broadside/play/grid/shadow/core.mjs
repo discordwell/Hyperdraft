@@ -84,6 +84,13 @@ export const pace = (s) => (s.still === 1 || gripped(s) ? 0 : bound(s, s.dash ||
 /** What the rule of an end leaves of so many spaces (ends/index.mjs, `bound`), and whether it lets this great ship swing that way. */
 export const bound = (s, go) => Math.min(go, s.bound?.go ?? go)
 export const swings = (s, by) => s.bound?.by?.includes(by) ?? true
+/** The swing that the rule of an end makes a great ship do which orders none (ends/index.mjs, `drags`). */
+export const dragged = (s, his, n) => (s.captain?.end && s.him && rule(s).drags?.(s, his, n)) || 0
+/** What still holds this great ship in that turn, and the spaces it goes by itself in the n turns after `turn`. */
+export const lasting = (s, turn) => (turn >= s.bound?.until ? null : s.bound ?? null)
+export const onwards = (s, turn, n) => { const free = s.bound?.until ? Math.min(n, Math.max(0, turn + n + 1 - s.bound.until)) : 0; return free * s.speed + (n - free) * bound(s, s.speed) }
+/** This bay sleeps (ends/coldstart.mjs). */
+export const sleeps = (s, b) => typeof s.shut[b] === 'number'
 /** A Grapple holds this great ship now. In the turn in which it closes `grip` is one more than the turns it holds: the ship still makes that turn's way, and what is laid then can reach the Grapple before he rams. (Letter 40 of the lead, 23 December, after a stranger was sunk by something they could not answer: with none of her ships out, 13 of 33 holds that cost 3 or more had an answer. Until then it held at once.) Small ones have `hook` for that turn (hooked), and `held` after it. */
 export const gripped = (s) => s.grip > 0 && s.grip <= CARDS.grapple.turns
 /** Under the upgraded Full Burn a ram does not stop her (duel.mjs, pushed). stuck: under the plain one it does. */
@@ -107,7 +114,7 @@ export function quick(s, by) {
 }
 /** Her black: where she lies after this turn, and every cell she sweeps on the way. Worked out once for every place and kept. */
 const kept = new Map()
-export function course(s, by = s.helm?.in === 1 && !gripped(s) ? s.helm.by : 0, go = pace(s)) {
+export function course(s, by = gripped(s) ? 0 : s.helm?.in === 1 ? s.helm.by : dragged(s, !!s.chair, 1), go = pace(s)) {
   if (s.mass) [by, go] = barred(s.mass, s, by, go)
   const k = ((s.y * W + s.x) * 16 + s.face * 4 + by + 1) * 8 + go
   if (!kept.has(k)) {
@@ -269,7 +276,7 @@ export const canRing = (s, by) => has(s, 'telegraph') && !s.rung && !s.over && s
 /** From this turn on she goes one space more or less. They hear it, and choose again where to go. */
 export function ring(s, by) { if (!canRing(s, by)) return false; s.speed += by; s.rung = 1; settle(s); say({ t: 'order', is: 'begins', what: 'speed', by, in: 1, now: true }); return true }
 
-const gunOn = (s, b) => (s.bays[b]?.what === 'gun' ? CARDS[s.bays[b].card] : null)
+const gunOn = (s, b) => (s.bays[b]?.what === 'gun' && !sleeps(s, b) ? CARDS[s.bays[b].card] : null)
 export const fullSide = (s, q) => [0, 1, 2].every((i) => gunOn(s, q + i))
 /** What the gun on bay b brings. 0: there is none. */
 export const count = (s, b) => { const K = gunOn(s, b), q = b - (b % 3); return K ? K.brings + (K.alone && [0, 1, 2].every((i) => q + i === b || !s.bays[q + i]) ? K.alone : 0) + (fullSide(s, q) ? RULES.full : 0) + (s.aimed ? CARDS.hold.adds : 0) : 0 }
