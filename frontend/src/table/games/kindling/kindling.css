@@ -150,7 +150,7 @@
 .t-play[data-holding] .kin-bare { pointer-events: none; }
 .kin-bare:has(+ .kin-front[data-aimed]) { opacity: 0; } /* whoever is held over it hides it, and the candle it stands for gutters itself */
 .t-place.kin-spot { position: absolute; width: 0; height: 0; }
-.kin-spot::after { display: none; }
+.kin-spot::after, .kin-mouth::after { display: none; }
 .kin-spot[data-front] { z-index: 3; }
 .kin-spot[data-front][data-size=vast] { z-index: 1; }
 .kin-spot:not([data-front]) { z-index: 4; }
@@ -176,8 +176,8 @@
 .kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .34; animation: kin-sway 2.4s infinite; }
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
-.kin-being:is([data-can=spot], [data-held]) .kin-cut, .kin-spot[data-can=spot] .kin-cut { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }
-.kin-being[data-aimed] .kin-cut, .kin-spot[data-aimed] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
+.kin-being:is([data-can=spot], [data-held]) .kin-cut, .kin-spot[data-glows] .kin-cut { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }
+.kin-being[data-aimed] .kin-cut, .kin-spot[data-glows=on] .kin-cut { filter: drop-shadow(0 0 2px #fffbe8) drop-shadow(0 0 calc(18 * var(--u)) #ffe98a); }
 .kin-being[data-asleep] .kin-paper { animation-duration: 6.5s; }
 .kin-being[data-asleep] .kin-cut { filter: brightness(.72) saturate(.7); }
 /* Who would fall is torn already, and shivers; black it is when the blow has come, and not before. */
@@ -192,7 +192,10 @@
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 /* The heart, the paws and the marks say what they mean themselves (`data-own-touch`, kit/signs.ts); a press goes through them to the creature. */
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+.kin-mouth, .t-place.kin-mouth { position: absolute; left: 0; top: calc(var(--down) * var(--u)); width: calc(var(--wide) * var(--u)); translate: -50% 0; }
+.kin-mouth > .kin-part { left: 0; bottom: 0; width: 100%; height: calc((var(--up) + var(--down)) * var(--u)); translate: none; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
+.kin-verb[data-shut] { opacity: .45; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
 .kin-verb[data-on], .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
@@ -241,7 +244,7 @@
 /* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
 .t-held-card.kin-being > .t-held-shadow { inset: auto 10% -4%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, #2a27428c, transparent); box-shadow: none; }
 .t-held-card.kin-being .kin-foot, .t-held-card.kin-ghost > .t-held-shadow { display: none; }
-.t-table[data-game=kindling]:has(.kin-spot[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
+.t-table[data-game=kindling]:has(.kin-mouth[data-aimed]) .t-held .kin-slip::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: 0 0 0 3px #ff9b3a inset, 0 0 34px 10px #ff7a1fcc, 0 0 30px 8px #ff8a2f99 inset; animation: kin-flicker .5s infinite; }
 
 /* ---- what lies about */
 .kin-pins { position: absolute; width: 0; height: 0; }
