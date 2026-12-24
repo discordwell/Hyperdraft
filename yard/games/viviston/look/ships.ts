@@ -54,6 +54,7 @@ export type Gang = { readonly picture: string; /** The same seen from above, for
 /** All places are in dots of its picture, its bow to the left. */
 export type Ship = {
   readonly made: Made;
+  /** It has no ends: from afar, on the map, one sees a stretch of it that both ways is lost in the dark. It lies level, and larger than the others (asked for so by the lead, 2026-12-24). */ readonly far?: string;
   /** How it moves as it strikes. */ readonly way: Way;
   /** How long it is there, from its bow to its engines. */ readonly w: number;
   /** It is hung up and turned here. */ readonly mid: P;
@@ -154,8 +155,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: { ...STAYS, ends: 3.1 }, stiff: true, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]], /* it comes apart on the board; only this one piece of its broken head stays to be taken */ painted: { bow: ['appeal-left', 0, 145, 311, 493], stern: ['appeal-left', 0, 145, 311, 493] } }, long: { far: 300 / 144, held: 300 / 144 } },
   // Sentence: the wall of blocks is drawn by the board (client/fight/blocks.ts); what comes loose from it is one block. Not painted yet: these stand in for it (asked for so, 2026-12-24).
   sentence: { made: { t: 'whole', rest: 'sentence-block', strikes: null, page: 'sentence-page' }, way: { ...STAYS, /* her doors rise under its last blocks */ ends: 2.3 }, turn: 0, w: 288, mid: [144, 133], bow: [0, 133], fires: [], thick: 266, left: 'sentence-block', long: { far: 2, held: 1.8 } },
-  // Absolute: the wall, its shutters and their light are drawn by the board (client/fight/gates.ts); a shutter by itself is a block of that stone, and what is left of either is a piece of it. Not painted yet: these stand in for it (asked for so, 2026-12-24).
-  everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-page', strikes: null }, way: { ...POSTS, /* its last light goes out, and its last piece with it */ ends: 3.5 }, stiff: true, turn: 0, w: 1200, mid: [600, 189], bow: [600, 266], fires: [], thick: 236, left: 'absolute-left', long: { far: 6, held: 6 } },
+  // Absolute: the wall, its shutters and their light are drawn by the board (client/fight/gates.ts); a shutter by itself is a block of that stone, and what is left of either is a piece of it (asked for so, 2026-12-24).
+  everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-page', strikes: null }, far: 'absolute-far', way: { ...POSTS, /* its last light goes out, and its last piece with it */ ends: 3.5 }, stiff: true, turn: 0, w: 1200, mid: [600, 283], bow: [600, 400], fires: [], thick: 354, left: 'absolute-left', long: { far: 3.9, held: 3.9 } },
   station: { made: { t: 'whole', rest: 'absolute-gate', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 398, mid: [199, 115], bow: [199, 190], fires: [], thick: 154, left: 'absolute-slab', long: { far: 2.68, held: 2.68 } },
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
