@@ -2754,7 +2754,7 @@ export class Director {
     const on = touches || pulls ? Math.max(hs, (pulls ? PULLS.ms : TOUCHES.ms) * Math.min(1, dur / (220 + hs))) : hs;
     // A shot from another line comes over its victim's front, and a hit nobody threw has none to come from: on the body.
     // One told to land on another's body comes at that one, and lands at its front.
-    const over = on === undefined && v !== undefined && (a === undefined || (!melee(a.throws) && Math.abs(a.feetY - v.feetY) > 0.5 * v.height));
+    const over = upon === undefined && v !== undefined && (a === undefined || (!melee(a.throws) && Math.abs(a.feetY - v.feetY) > 0.5 * v.height));
     // The victim first: the blow is aimed at it as it is drawn on the number's frame. The striker's marks still go
     // under the victim's (`marks`).
     const marks = this.fx.length;
