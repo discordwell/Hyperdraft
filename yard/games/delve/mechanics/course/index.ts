@@ -466,7 +466,7 @@ function observe(es: EncSim, s: Json): Json {
       snaps: atPoint("snap", { es, c, n: snapsOf(es.game, e.enemy) }),
       ...(snapsPast(questionOf(c, e)) ? { snapsPast: true } : {}),
       // 2026-12-22: what a foe that asks a question of its own holds and marks (course/foes).
-      ...askOf(c, e.uid),
+      ...askOf(es, c, e.uid),
       ...saysNow(es, c, e),
       ...((has) => (has === null ? {} : { has }))(hasOf(es, c, e.uid)),
       // How hard it hits is what the dark hides (rule light.order), so an unlit foe's are left out.
