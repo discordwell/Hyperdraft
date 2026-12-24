@@ -142,7 +142,8 @@ export function signsOf(offered: CardAt, has: Holds): readonly NeedSign[] {
     const lacks = waits.find((sides) => sides.every((s) => by(s).length === 0));
     if (lacks !== undefined) return [{ need, lit: false, lacks: lacks[0]! }];
     // What brings a thing that is good by itself pairs with what waits for it, and says nothing where nothing does.
-    const sides = new Set(waits.length > 0 ? waits.flat() : gives.has("makes") ? (["uses"] as const) : []);
+    // One that makes what it uses waits for nothing, and works with either side.
+    const sides = new Set<Side>(waits.length > 0 ? waits.flat() : gives.has("makes") ? (gives.has("uses") ? ["makes", "uses"] : ["uses"]) : []);
     const [makes, uses] = [sides.has("makes") ? by("makes") : [], sides.has("spends") ? by("spends") : sides.has("uses") ? by("uses") : []];
     return makes.length + uses.length === 0 ? [] : [{ need, lit: true, makes, uses }];
   });

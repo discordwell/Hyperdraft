@@ -21,12 +21,13 @@ const said = (card: CardKey, x: Deck): string[] =>
   signsOf({ card, tier: 0 }, has(x)).map((s) => (s.lit ? `${s.need}: lit by ${[...new Set([...s.makes, ...s.uses])].join(", ")}` : `${s.need}: dark, nothing ${s.lacks} it`));
 
 describe("the sign of what a card works with", () => {
-  // Ten cards over three decks: the starter's alone, one that makes Heat and brings cows, one that uses both.
+  // Eleven cards over three decks: the starter's alone, one that makes Heat and brings cows, one that uses both.
   const NONE: Deck = {};
   const MAKERS: Deck = { cards: ["coal_shovel", "cowhand", "mail_car"] };
   const USERS: Deck = { cards: ["steam_hammer", "stampede", "whistle_stop"] };
   it.each<[CardKey, string[], string[], string[]]>([
-    ["coal_shovel", ["heat: dark, nothing uses it"], ["heat: dark, nothing uses it"], ["heat: lit by Steam Hammer"]],
+    ["coal_shovel", ["heat: dark, nothing uses it"], ["heat: dark, nothing uses it"], ["heat: lit by Steam Hammer", "draws: lit by Whistle Stop"]],
+    ["well_done", [], ["heat: lit by Coal Shovel"], ["heat: lit by Steam Hammer", "draws: lit by Whistle Stop"]],
     ["steam_hammer", ["heat: dark, nothing makes it"], ["heat: lit by Coal Shovel"], ["heat: dark, nothing makes it"]],
     ["pressure_cooker", ["heat: dark, nothing uses it"], ["heat: dark, nothing uses it"], ["heat: lit by Steam Hammer"]],
     // It doubles Heat: one card has to make it and another to use it.
@@ -38,7 +39,7 @@ describe("the sign of what a card works with", () => {
     ["cowhand", [], [], ["cows: lit by Stampede"]],
     // One half brings a cow, the other counts them: either side is a partner.
     ["stock_pen", ["cows: dark, nothing makes it"], ["cows: lit by Cowhand"], ["cows: lit by Stampede"]],
-    ["whistle_stop", ["draws: dark, nothing makes it"], ["draws: lit by Mail Car"], ["draws: dark, nothing makes it"]],
+    ["whistle_stop", ["draws: dark, nothing makes it"], ["draws: lit by Coal Shovel, Mail Car"], ["draws: dark, nothing makes it"]],
     ["full_freight", [], [], []],
   ])("of %s", (card, none, makers, users) => {
     expect([said(card, NONE), said(card, MAKERS), said(card, USERS)]).toEqual([none, makers, users]);
@@ -61,6 +62,7 @@ describe("the sign of what a card works with", () => {
   });
 
   // The words are written from the same acts by other code: a new act or count that says "Heat" and is on no side here fails by the card's name.
+  // Well Done makes the Heat it spends, so it waits for nothing.
   it.each<[Need, RegExp]>([
     ["heat", /\bHeat\b/],
     ["cows", /\b(?:each|every) cow\b|with a cow aboard|cow climbs aboard another/i],
@@ -69,7 +71,7 @@ describe("the sign of what a card works with", () => {
   ])("is on every card whose words speak of it, and in a bare deck it is dark on no other: %s", (need, words) => {
     for (const tier of [0, 1]) {
       const dark = CARD_KEYS.filter((k) => signsOf({ card: k, tier }, has({})).some((s) => s.need === need && !s.lit));
-      const speaks = CARD_KEYS.filter((k) => words.test(dataWords({ key: k, ...CARDS[k] }, tier).replaceAll("\n", " ")));
+      const speaks = CARD_KEYS.filter((k) => k !== "well_done" && words.test(dataWords({ key: k, ...CARDS[k] }, tier).replaceAll("\n", " ")));
       expect(dark, `tier ${tier}`).toEqual(speaks);
     }
   });
