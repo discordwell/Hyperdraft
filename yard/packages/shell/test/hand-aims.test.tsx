@@ -39,10 +39,10 @@ const PRESSED = { x: 350, y: 700 };
 beforeEach(() => void store.send.mockClear());
 
 /** A hand of three on a page with these foes, its second card taken up by a pointer that has gone to `at` by some steps. */
-async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch"; readonly at?: { readonly x: number; readonly y: number }; readonly ghost?: HandProps["ghost"]; /** The card whose face it comes down on. */ readonly face?: string } = {}) {
-  const { aims = true, foes = FOES, by = "mouse", at: pressed = PRESSED, face: on = "2" } = how;
+async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch"; readonly at?: { readonly x: number; readonly y: number }; /** The card whose face it comes down on. */ readonly face?: string } & Pick<HandProps, "carries" | "ghost"> = {}) {
+  const { aims = true, foes = FOES, by = "mouse", at: pressed = PRESSED, face: on = "2", carries, ghost } = how;
   const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, ...(how.ghost === undefined ? {} : { ghost: how.ghost }), places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { ...(carries === undefined ? {} : { carries }), ...(ghost === undefined ? {} : { ghost }), cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
   const pointer = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: 100, ...more });
   await page.press("data-hand-card", on, pointer(pressed.x, pressed.y, { timeStamp: 0 }));
   /** Everything of the card that is seen: in its place, raised, and under the pointer. */
@@ -76,6 +76,17 @@ it("stands still while it is dragged over two foes, and its arrow says over whic
   for (const x of ACROSS.slice(0, 6)) went.add((await carried.to(x, 300)).seen);
   expect(went.size).toBe(6);
   await carried.letGo(350, 700);
+  await vi.waitFor(() => expect(drags.getBack()).toBeNull());
+});
+
+// Regression (a game's jar, 2026-12-24): it was carried as a card, with the cost 0 and half a name under it.
+it("is drawn by the game while it is carried, where it is no card to look at", async () => {
+  const jar = await takenUp({ aims: false, ghost: { w: 40, h: 60 }, carries: (card, w, h) => (card.uid === 2 ? createElement("i", { "data-jar": `${w}x${h}` }) : null) });
+  const drawn = () => jar.page.of("i").map((i) => i["data-jar"]);
+  expect(drawn()).toEqual([]);
+  await jar.to(340, 300);
+  expect([drawn(), jar.page.styles("data-drag-ghost").length]).toEqual([["40x60"], 1]);
+  await jar.letGo(340, 300);
   await vi.waitFor(() => expect(drags.getBack()).toBeNull());
 });
 

@@ -35,3 +35,9 @@ export function read(): readonly Read[] {
   const cards = cardsIn({ hand: [{ uid: 9, card: "brace", name: "Brace" }, { uid: 10, card: "graze", name: "Graze" }] });
   return readLit(document.getElementById("app")!, "phone", cards).map((t) => ({ to: t.to, kind: t.kind, who: t.who ?? null, parts: t.parts.length, wears: t.wears }));
 }
+
+/** A map in the same place: two stops of one kind close under each other, the lower one with the mark on its corner that says the same. */
+export function putUpMap(): void {
+  const stop = (id: string, y: number, in_ = ""): string => `<button data-stop="${id}" data-tip="Fight" data-thing="s:fight" ${at([300, y, 48, 48])}>${in_}</button>`;
+  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > * { position: absolute }</style><div id="app" data-region="app">${stop("a", 40)}${stop("b", 100, '<i data-tip="Fight" data-thing="s:fight" style="display: block; width: 14px; height: 14px"></i>')}</div>`;
+}

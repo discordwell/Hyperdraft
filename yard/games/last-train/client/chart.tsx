@@ -368,7 +368,7 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const phone = props.box.form === "phone";
   // Between fights UNDO stands beside the corner while something can go back, on every stop's page and on the chart after it,
   // and on Regular always; a fight has its own, by the lever.
-  const back = o.screen.view !== "encounter" && undoStands(m) && m.shell.drawer === null;
+  const back = o.screen.view !== "encounter" && undoStands(m);
   return (
     <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>
       {back && <UndoButton style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}

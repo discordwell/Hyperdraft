@@ -1,6 +1,7 @@
 // The words the game marks wherever a card or a page says them, each with its popout and its page. Three come by
 // themselves: each status (content/index.ts `statuses`, by its `note`), each count of the game's own rule, and what makes
-// and reads a word, from the cards' own data. Every number is read from the pack.
+// and reads a word, from the cards' own data. Every number is read from the pack. The questions a player asks, each answered in
+// a line a test plays, are questions.ts, and the plainest plain.ts.
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -8,6 +9,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { modulesOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { DOUBLE, RULES, TUNING } from "../mechanics/moult.ts";
+import { ASKED } from "./plain.ts";
 
 export const reading: RoleReading = { block: "holds" };
 const roles = rolesOf(game, reading);
@@ -49,4 +51,4 @@ function gold(g: number | { readonly min: number; readonly max: number }): strin
 
 const counts = modulesOf(game).flatMap((m) => (m.counts ?? []).map((c) => word(c.id, c.name, c.says, [], { rules: [RULES[0].id] })));
 
-export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS, ...STOPS] };
+export const terms: GameTerms = { game: "moult", terms: [...counts, ...WORDS, ...STOPS], questions: ASKED };

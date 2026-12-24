@@ -119,6 +119,12 @@ export type HandProps = {
    * that box says which place it is over (drag.ts `DragState`).
    */
   readonly ghost?: Size | ((card: HandCard, press: Point, seen: Rect) => Rect);
+  /**
+   * A thing in the hand that is no card to look at (a jar, a tool), as it is carried and on its way home, in a box so large; null
+   * for a card, which the hand draws. Regression (a game's jar, 2026-12-24): it was carried as a card with the cost 0 and half a
+   * name under it. `heldOver` says how large it is over a place.
+   */
+  readonly carries?: (card: HandCard, w: number, h: number) => ReactNode;
   /** The kind's word on a whole face (Card.tsx `kindWord`). */
   readonly kindWord?: (card: HandCard) => boolean;
 };
@@ -839,6 +845,14 @@ export function Hand(props: HandProps) {
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips={says} />
     ));
 
+  /** One that is carried, or on its way home: as the game draws it, else its whole face, or its narrow one where it is held as small as that. */
+  const carried = (face: CardFace, w: number, h: number): ReactNode => {
+    const card = cardAt(face.uid), own = card === null ? null : (props.carries?.(card, w, h) ?? null);
+    if (own !== null) return own;
+    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
+    return <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />;
+  };
+
   /** What stands on a card's face, in the row and raised: the slash over a cost that can't be paid, the game's own mark. */
   const marksOn = (c: HandCard, narrow: boolean, w: number): ReactNode => (
     <>
@@ -1062,7 +1076,7 @@ export function Hand(props: HandProps) {
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && seenThrough(props.heldOver?.(over))}
         sizeAt={({ over }) => (over === null ? null : (props.heldOver?.(over) ?? null))}
-        draw={(face: CardFace, w, h) => ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
+        draw={carried}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
