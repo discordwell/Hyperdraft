@@ -17,12 +17,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { STARTER, fight } from "../../content/keys.ts";
+import { FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
-import { LINE } from "../../mechanics/types.ts";
+import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, flat, inHand, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -144,6 +144,22 @@ it("says which debt goes where Kick Out lands the line as they hit, as LAND does
 
 /** A trick in the line. */
 const TRICKED = { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 } };
+
+it("names what Decay takes whatever else the ride does, at every place, and names none where nothing goes", () => {
+  // Regression (2026-12-24, somebody new in the Deep Pool): the ride did something there, its words said that, and two symbols went unsaid.
+  let besides = 0, none = 0;
+  for (const key of FIGHT_KEYS)
+    for (const bar of [[[4, "spin"], [5, "hands"]], [[4, "flip"]], []] as const) {
+      const s = tricksFor(unhurt(spotFight(key)), bar), ride = rideOf(s);
+      if (ride === null) continue;
+      const { state, events } = endTurnIn(game, s, "ride"), went = flat(events).find((e) => e.e === "mech" && e.by === LINE && e.ev === LINE_EV.decayed), said = rideLine(ride, String, s.run.hp);
+      if (state.screen.screen !== "encounter" || state.screen.enc.outcome !== null) continue;
+      expect(/Decay takes /.test(said), `${key}: ${said}`).toBe(went !== undefined);
+      if (went === undefined) none += 1;
+      else if (ride.rides!.more.length > 0 || ride.took.length > 0) besides += 1;
+    }
+  expect([besides > 10, none > 10]).toEqual([true, true]);
+});
 
 describe("RIDE ON's number", () => {
   it("is the health riding on takes, over a run's fights, and what it is made of adds up to it", () => {

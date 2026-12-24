@@ -163,8 +163,8 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
-  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */
-  readonly rides?: { readonly more: readonly string[] };
+  /** What a ride does besides what it takes off her (the line's words), a sentence for each thing; `decays`: what Decay then takes off the bar, where it takes any. */
+  readonly rides?: { readonly more: readonly string[]; readonly decays?: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */

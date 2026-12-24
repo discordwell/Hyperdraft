@@ -804,6 +804,8 @@ export type EndPrice = {
   readonly words: string;
   /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
   readonly more?: readonly string[];
+  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Decay takes a spin."; absent where it takes nothing. */
+  readonly decays?: string;
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
