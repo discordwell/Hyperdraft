@@ -35,7 +35,7 @@ import { HandedOver } from "./stall-moves.tsx";
 import { CARD, CARD_BUTTON, ON_SLAB, choiceLine } from "./views.tsx";
 
 /** The size of a place's name and how high its plank is, the room under the spots and between two, and the widest one is; how far from the page's foot what a choice gave begins, and half the road's sign with the room beside it: on the desk and on a phone, in px. */
-const LOOK = {
+export const LOOK = {
   desk: { name: 28, plank: 42, over: 16, under: 28, gap: 24, w: 420, pad: 12, low: 4, road: 50 },
   phone: { name: 16, plank: 26, over: 4, under: 10, gap: 8, w: 320, pad: 7, low: 2, road: 34 },
 } as const;
@@ -83,7 +83,6 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
   const spot = (i: number): CSSProperties => ({ position: "absolute", left: at.x + i * at.pitch, top: at.y, width: at.w, height: at.h });
   // Only what rests on a spot lights it, a mouse or the keys, as at the bunk.
   const lights = (i: number) => ({ onPointerEnter: (e: { readonly pointerType: string }) => e.pointerType === "mouse" && setUp(i), onPointerLeave: () => setUp(null), onFocus: (e: { readonly target: Element }) => e.target.matches(":focus-visible") && setUp(i), onBlur: () => setUp(null) });
-  const name = useTip({ title: ev.name, line: ev.opening ?? "", ...namedIn(ev.opening ?? "", heldBy(o)) }), cell = frameCell(usePixels(), form === "phone");
   const road = ev.choices.findIndex((c) => c.walk);
   const place = placeOfAct(o.inner.run.act), rooms = roomsAt(page, at, form);
   const how = ev.said === null ? "well" : "ill";
@@ -130,11 +129,19 @@ export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage;
         </>
       )}
       {/* After what is pressed, so that the keys come to that first. */}
-      <h2 {...name} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: f.name, lineHeight: 1 }}>
-        {ev.name}
-      </h2>
+      <PlaceName ev={ev} held={held} form={form} />
       {props.children}
     </>
+  );
+}
+
+/** A stop's name on its board, at the top of the page. */
+export function PlaceName(props: { readonly ev: EventPage; readonly held: readonly string[]; readonly form: Form }) {
+  const { ev, held, form } = props, f = LOOK[form], tip = useTip({ title: ev.name, line: ev.opening ?? "", ...namedIn(ev.opening ?? "", held) }), cell = frameCell(usePixels(), form === "phone");
+  return (
+    <h2 {...(ev.opening === null ? {} : tip)} className="display" style={{ ...onPlank(cell, f.plank), position: "absolute", left: "50%", top: f.over, transform: "translateX(-50%)", zIndex: 1, margin: 0, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontSize: f.name, lineHeight: 1 }}>
+      {ev.name}
+    </h2>
   );
 }
 

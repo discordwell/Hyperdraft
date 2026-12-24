@@ -134,6 +134,9 @@ const ROW: CSSProperties = { display: "inline-flex", alignItems: "center", justi
 /** The corner a rare card has, on a rare keepsake's plate. */
 const RARE: CSSProperties = { position: "absolute", top: 0, right: 0, clipPath: "polygon(0 0, 100% 0, 100% 100%, 75% 100%, 75% 75%, 50% 75%, 50% 50%, 25% 50%, 25% 25%, 0 25%)", background: "var(--rarity-rare)" };
 
+/** How wide the press of the road is, so high. */
+export const roadWide = (high: number): number => 1.4 * high;
+
 /** A choice's signs in one line, `w` px wide at most: what it takes, the press where it is the road, and what it gives. `card`: how high a small card is; `stake`: what a sign so high stands on. */
 function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measures; readonly card: number; readonly held: readonly string[]; readonly stake?: (high: number) => ReactNode }): ReactNode {
   const { c, s, held, stake } = props, { left, cell, px } = laidIn(c, props.w, s);
@@ -150,7 +153,7 @@ function Line(props: { readonly c: Signed; readonly w: number; readonly s: Measu
         </span>
       ))}
       {c.walk && (
-        <span {...PRESS} data-road="" style={{ ...ROW, position: "relative", height: s.high, minWidth: 1.4 * s.high }}>
+        <span {...PRESS} data-road="" style={{ ...ROW, position: "relative", height: s.high, minWidth: roadWide(s.high) }}>
           <Arrow size={Math.round(s.high * 0.56)} />
           {stake?.(s.high)}
         </span>
@@ -195,16 +198,6 @@ export function ChoiceSigns(props: { readonly c: Signed; readonly w: number; rea
   return (
     <span className="display" data-signs="" style={{ ...LINE(s), position: "relative", alignItems: "flex-start", height: s.room, ...(props.pale ? { opacity: 0.55, filter: "saturate(.35)" } : {}) }}>
       <Line c={c} w={w} s={s} card={cardHigh(form)} held={held} stake={(high) => <Stake high={s.room - high + props.under} />} />
-    </span>
-  );
-}
-
-/** The way out of a site that is dug, with what it takes: as large as the road's at the places, and it stands on nothing. */
-export function WaySigns(props: { readonly pays: readonly Sign[]; readonly w: number; readonly form: Form }): ReactNode {
-  const s = SIGNS[props.form];
-  return (
-    <span className="display" data-signs="" style={{ ...LINE(s), alignItems: "center" }}>
-      <Line c={{ ...ROAD, pays: props.pays }} w={props.w} s={s} card={0} held={[]} />
     </span>
   );
 }

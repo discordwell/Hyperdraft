@@ -8,7 +8,7 @@ import { card, type Glow, type Rooms } from "./bunkhouse.ts";
 import { fir, groundAt, heights, land, room, type Lamps } from "./land.ts";
 import { rimOf } from "./paint.ts";
 import { villager } from "./portraits.ts";
-import { noise, type Grain, type Kind, type Raster } from "./voxels.ts";
+import { Raster, cached, noise, type Grain, type Kind } from "./voxels.ts";
 import { night, yard } from "./world.ts";
 
 /** The events that are painted so, by their ids (content/events.ts): every one that is not dug. */
@@ -560,6 +560,14 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
     return (a,b,c,wide,high,deep,ink,grain = "grain",light = 0) => {
       const box = [x+a*u,b*u,z+c*u,wide*u,high*u,deep*u] as const;
       to.box(...box,ink,grain,light+lit,Math.abs(Math.round(a+b+c)));
+/** The same by itself, for a stop whose ground is not one of these (dig.tsx): its room in units, where its lamp hangs in it, and it `u` cells to a unit. */
+export const SIGNPOST = { w: 14, h: 35, lamp: { x: 9, y: 27 } } as const;
+export const signpostAlone = cached(4,(key) => {
+  const u = Number(key), r = new Raster(Math.ceil(SIGNPOST.w*u),Math.ceil(SIGNPOST.h*u));
+  signpost((a,b,c,w,h,d,ink,grain = "grain",light = 0) => r.box(a*u,b*u,c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(Math.round(a+b+c))),"lit");
+  return r.contact();
+});
+
       if (ink === I.lamp) to.lives("lamp",...box);
     };
   }) as [Put, Put, Put];
