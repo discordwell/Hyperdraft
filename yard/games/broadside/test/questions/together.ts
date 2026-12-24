@@ -499,7 +499,7 @@ export const PROOFS: Proofs = {
   },
   // ---- Seal the Bays, and rams ----------------------------------------------------------------------------------------------
   "fire-while-sealed": {
-    says: "yes", shows: "bays sealed, Fire ordered, a Corvette waiting in a bay: the Gun hits him, and the Corvette stays in",
+    says: "yes", shows: "bays sealed, Fire ordered, a Corvette waiting in a bay and Fighters laid on another: the Gun hits him, and both stay in until the next turn ends",
     run: () => {
       const s = match();
       holds(s, 4, "gun");
@@ -509,6 +509,10 @@ export const PROOFS: Proofs = {
       expect(shots(r)).toEqual([["gun", ALONE]]);
       expect([r.s.bays[0]?.card, r.s.ships.length]).toEqual(["corvette", 0]);
       expect([without.s.bays[0], without.s.ships.length]).toEqual([null, 1]);
+      deals(s, "seal", "fighters");
+      const both = turn(s, ["card:h0:me", "card:h1:2"]);
+      expect(both.s.ships).toHaveLength(0);
+      expect(turn(both.s).s.ships.map((p) => p.card).sort()).toEqual(["corvette", "fighters"]);
     },
   },
   "ram-by-swinging": {

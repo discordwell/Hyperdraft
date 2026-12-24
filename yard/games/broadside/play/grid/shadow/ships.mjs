@@ -52,7 +52,8 @@ export function load(s, id, b, part = 0, far = 1) {
   const K = CARDS[id], c = { card: id, what: whatOf(K), hull: hullOf(id), ...(part && { part }), ...(far > 1 && { far }) }
   if (s.guns[b]) { s.pile.push(s.guns[b]); s.guns[b] = null } // an empty gun makes room for any card
   const k = (b + 3) % 6, rail = worksOn(s, 'catapult'), both = K.both && open(s, k) && !s.guns[k]; if (both) s.bays[k] = { ...c, part: 1 } // from the bay across as well; the card itself lies on the bay that was pressed
-  s.bays[b] = c; if (K.at === 'once' || b === rail) leaves(s, b); if (both && k === rail) leaves(s, k)
+  s.bays[b] = c; if (s.seal === 1) return // nothing leaves her bays: it goes out when the next turn ends (bays)
+  if (K.at === 'once' || b === rail) leaves(s, b); if (both && k === rail) leaves(s, k)
 }
 const fuelOf = (s, K) => (K.fuel ? K.fuel + (has(s, 'patrol') ? PARTS.patrol.fuel : 0) : null)
 /** A ship of hers as it comes to lie at `at`, with what her parts give every one of them. */

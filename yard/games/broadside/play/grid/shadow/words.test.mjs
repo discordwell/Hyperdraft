@@ -59,3 +59,13 @@ test('a Lead Flight hits 1 harder for every other ship of its side that is on th
   // three of his that carry nothing lie at her bow, at her stern and at her other side: next turn his Lead Flight does more for each of them
   const { s } = fleet(true, PLACES.slice(0, 3).map((at) => ['bombers', at])), next = end(s), { most } = next.tells.later, { events } = end(press(next.state, 'his:')), came = events.filter((e) => e.t === 'hit' && e.to === 'me').reduce((n, e) => n + e.dmg, 0); assert.ok(came > 0); assert.ok(most >= came, `told ${most}, came ${came}`)
 })
+
+test('Seal the Bays: nothing leaves them, not Fighters either nor what lies on the Launch Rail, hers and his; it stays where it was laid, as the page shows before End turn, and goes out when the next turn ends. The refitted one leaves them open', () => {
+  const rail = PARTS.catapult.bay
+  for (const [seal, leaves] of [['seal', false], ['seal2', true]]) for (const [card, bay, parts] of [['fighters', 4, []], ['corvette', rail, ['catapult']], ['drones', 1, []], ['torpedo', 1, []]]) {
+    const s = Object.assign(match(), { parts, hand: [{ uid: 'a', id: seal }, { uid: 'b', id: card }] }), laid = press(s, 'card:a:me', `card:b:${bay}`), v = see(laid), one = end(laid), two = end(press(one.state, 'his:')), many = (q) => q.ships.length + q.torps.length, at = `${seal}, ${card}`
+    if (leaves) { assert.ok(many(one.state) > 0, at); assert.ok(!v.me.seals, at); continue }
+    assert.equal(laid.bays[bay]?.card, card, at); assert.ok(v.me.seals); assert.equal(v.me.bays[bay].next, undefined, at); assert.equal(v.ships.length, 0); assert.equal(many(one.state), 0, at); assert.equal(one.state.bays[bay].card, card); assert.equal(many(two.state), CARDS[card].flights ?? 1, at)
+  }
+  const s = match(), his = { ...s, him: { ...s.him, hand: [{ uid: 'a', id: 'seal' }, { uid: 'b', id: 'fighters' }] } }; assert.equal(press({ ...his, waits: 1 }, 'his:card:a:me;card:b:4').him.ships.length, 0)
+})

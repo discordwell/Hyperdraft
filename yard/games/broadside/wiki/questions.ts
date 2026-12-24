@@ -234,7 +234,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "sudden-way", q: "If I play Full Burn or Swing Now, can foes still get out of my way?", a: "Small foes can: they see it at once and choose again where they go. A captain's ships cannot choose again, for he gives his orders before you give yours.", also: ["do foes dodge when I speed up", "can I surprise a foe and crush it", "do they see Swing Now coming"] },
   ],
   "c:seal": [
-    { id: "fire-while-sealed", q: "Can I still fire while my bays are sealed?", a: "Yes. Her loaded guns fire out of sealed bays as always. Only what would leave its bay when the turn ends stays in.", also: ["does Seal the Bays stop my guns", "can I shoot with sealed bays", "does Seal the Bays lock my guns too"] },
+    { id: "fire-while-sealed", q: "Can I still fire while my bays are sealed?", a: `Yes. Her loaded guns fire out of sealed bays as always. Only what would leave its bay stays in, ${card("fighters")} too, and goes out when the next turn ends.`, also: ["does Seal the Bays stop my guns", "can I shoot with sealed bays", "does Seal the Bays lock my guns too"] },
   ],
   "c:jammed": [
     { id: "jammed-from", q: "Where did this Jammed card come from?", a: "From a fight that brought her from more than half her hull down to half or less: that puts one in your deck. It happens again only once she has been mended above half.", also: ["why do I have a card with an X", "what puts Jammed cards in my deck", "I never took this card", "why did I get a Jammed card", "how do I keep Jammed cards out of my deck", "do I get a Jammed card in every fight while I'm low on hull"] },
