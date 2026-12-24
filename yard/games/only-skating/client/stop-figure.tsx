@@ -6,7 +6,7 @@ import type { CaseId, Game } from "../../../packages/core/src/index.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
-import { cutOut } from "./art.tsx";
+import { cutOut, headOf } from "./art.tsx";
 
 /** What the stops that are no fight are, by the glyph of their kind (grid.tsx `mapGlyphs`). */
 const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
@@ -40,9 +40,12 @@ export function standsAt(s: Named, glyph: string): Stands | null {
   return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };
 }
 
-/** The picture of `who`, no taller and no broader than `most`, its feet at the middle of its place's foot. */
-export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number } }): ReactNode {
-  const { who: { art, dark }, most: { tall, broad } } = props, url = useStore().game.art.picture(art);
+/**
+ * The picture of `who`, no taller and no broader than `most`, its feet at the middle of its place's foot. `edge`: the room
+ * to the right of that middle, for one who may be broader than it: he stands as near the middle as it lets him.
+ */
+export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number }; readonly edge?: number }): ReactNode {
+  const { who: { art, dark }, most: { tall, broad }, edge } = props, url = useStore().game.art.picture(art);
   if (url === null) return null;
   return (
     <img
@@ -52,14 +55,15 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       draggable={false}
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
-      style={{ position: "absolute", left: -broad / 2, top: -tall, width: broad, height: tall, maxWidth: "none", objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? "brightness(0) drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper))" : "drop-shadow(0 2px 3px rgb(0 0 0 / .7))" }}
+      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? "brightness(0) drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper))" : "drop-shadow(0 2px 3px rgb(0 0 0 / .7))" }}
     />
   );
 }
 
-/** A foe as a sign beside a number: the top of his picture in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
+/** A foe as a sign beside a number: his head in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
 export function FoeSign(props: { readonly foe: string; readonly size: number }): ReactNode {
-  const { foe, size } = props, url = useStore().game.art.picture(cutOut(foe));
+  // One whose head nobody has cut out yet: the top of his picture.
+  const { foe, size } = props, art = useStore().game.art, url = art.picture(headOf(foe)) ?? art.picture(cutOut(foe));
   if (url === null) return null;
   return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
 }

@@ -595,11 +595,18 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run of a player who has started some before, the first of theirs to open on the Levy's three; `fresh`: a player's very first. */
+  /** The page the last such run opened on. */
+  let first: S | null = null;
+  /**
+   * A new run of a player who has started some before, in its first fight, the first of theirs to open on the Levy's three:
+   * from the second run on the map stands before that fight (content/map.ts `waits`; `run-first`), with one way on. `fresh`:
+   * a player's very first.
+   */
   const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => {
     const start = (profile: typeof engine.profiles.fresh): S => engine.newRun({ seed: runSeed, difficulty, variant }, profile);
+    const inFight = (s: S): S => (s.screen.screen === "board" ? press((first = pastScenes(s)), stopsOn(s)[0]!.key) : s);
     let profile = engine.profiles.fresh, s = start(profile);
-    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = start((profile = engine.profiles.started(profile, s)));
+    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = inFight(start((profile = engine.profiles.started(profile, s))));
     return s;
   };
   /** A fight a moment enters, with the deck and debts it needs. */
@@ -630,6 +637,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the cold open", () => {
     const s = run();
     if (!opensOnTheLevy(s)) throw new Missed("no new run opens on the Levy's cold open");
+    if (first !== null) push("run-first", first);
     push("fight", s);
     push("fight-deck", s, [`drawer:${CONTROL.deck}`]);
     push("fight-map", s, [`drawer:${CONTROL.map}`]);

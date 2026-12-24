@@ -5,7 +5,7 @@ import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
 import { makeCast } from './cast.ts';
 import { LEAVES } from './below/names.ts';
-import { byItself, goes, onLegs, wayOf } from './goes.ts';
+import { PAID_GOES, byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
 import { withMachine } from './machine.ts';
 import { marksOf } from './marks.ts';
@@ -13,11 +13,15 @@ import { BOSS_GOES, FIVE_OVER, RIDES_ON, plays, trickFor } from './plays.ts';
 import { pushesOffAt, withStreet } from './street.ts';
 import { mix } from './poses.ts';
 import { smallAt } from '../life.ts';
-import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
+import { ROLL, TALL, betweenStances, isFive, jarred, reels, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
 import { makeShots } from './shots.ts';
+import { given } from './given.ts';
+import { buildAt, paintedFor } from './materials.ts';
+import { lampAt } from './lamp.ts';
+import { bodiesHere } from './figures.ts';
 
 export { step, type Step };
 
@@ -55,8 +59,8 @@ function fightCast(key: string, mode: Step, rank: number) {
   return { ...rig, root, plays, ...skating(rig, scale, front), ward: HER_BOARD };
 }
 
-/** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
-const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
+/** How a Bailiff who is paid goes, and how he rocks over each foot. */
+const GOES = { ...PAID_GOES, up: .022, rock: .035 };
 
 /** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
 function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {
@@ -127,13 +131,23 @@ const INTO = .11, INTO_NEXT = .3, CUT_SHORT = .22;
  * Scuff on the stage: rolling, or in the middle of the trick a beat named. A trick begins from however she was drawn
  * last, so one played on top of another goes on from it, and one cut short comes down.
  */
-function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate'> {
+function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five: Five | null, at: number, time: number) => void): Pick<Cast, 'animate' | 'answers'> {
   const marks = marksOf(rig.root), size = scale/TALL;
+  let hurt: { readonly from: Stance; readonly ms: number } | null = null;
   let last: { stance: Stance; time: number } | null = null, from: Stance = ROLL, began = Number.NaN, met: { readonly five: Five; at: number; readonly left?: number } | null = null;
   return {
-    animate(time, attack, hit, act) {
+    answers: true,
+    animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      if (act) {
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard) : null;
+      if (struck) hit = 0;
+      if (!down || !struck) hurt = null;
+      // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
+      if (down && struck) {
+        hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? ROLL, ms: struck.ms };
+        stance = betweenStances(hurt.from, down, clamp(.7+struck.ms/80));
+        last = { stance, time };
+      } else if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }
         const trick = trickFor(act.name), rest = act.name === FIVE_OVER ? met : null;
         // The golden hand's moment run off: from where it stood to its end, however soon it was cut.
@@ -147,6 +161,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
         if (hit === 0 && since >= 0 && since < 1 && time > 0) stance = betweenStances(last.stance, ROLL, since*since*(3-2*since));
         else last = null;
       }
+      if (struck?.held) stance = jarred(stance ?? ROLL, struck.ms, struck.hard);
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance);
@@ -166,18 +181,32 @@ function cinema(mode: Step): Cinema & { step: Step } {
   // Cinema builds the set, then calls makeCast once per actor in board
   // order, with only the art key. Count repeats within this setting's set.
   const ranks = new Map<string, number>();
+  // The title keeps the light of the still that stands before it.
+  let light: 'picture' | 'lamp' = 'lamp';
+  let bodied = bodiesHere();
   return {
     step: mode,
     makeCast(key) {
-      const rank = ranks.get(key) ?? 0;
-      if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
-      return fightCast(key, mode, rank);
+      const drawn = () => paintedFor(light, () => {
+        const rank = ranks.get(key) ?? 0;
+        if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
+        return fightCast(key, mode, rank);
+      });
+      const stands = bodied(key, drawn);
+      if (stands === null) return drawn();
+      buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
+      return stands;
     },
     makeWorld(name, title) {
       ranks.clear();
-      const world = makeWorld(name, title, mode);
-      return title ? world : withStreet(withMachine(world, name, mode));
+      light = title ? 'picture' : 'lamp';
+      bodied = bodiesHere();
+      return paintedFor(light, () => {
+        const world = makeWorld(name, title, mode);
+        return title ? world : withStreet(withMachine(world, name, mode));
+      });
     },
+    lit: lampAt,
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,

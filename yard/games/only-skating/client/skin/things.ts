@@ -3,6 +3,7 @@ import { skull } from './heads.ts';
 import { box, cord, egg, group, loft, plate, ring, rgb, rod, weather, type Pt } from './materials.ts';
 import { P, random } from './palette.ts';
 import { board, wheel } from './props.ts';
+import { herArm, herBoard } from './sitter.ts';
 import { rail } from './world.ts';
 
 /**
@@ -101,9 +102,14 @@ export function floor(p: T.Object3D, y = 0, wide = 620, colour: number = P.slate
 export const hoop = (p: T.Object3D, colour: number, x: number, y: number, z: number, r: number, wide: number, flat = false): T.Mesh => ring(p, colour, x, y, z, r, wide, flat);
 export const pole = (p: T.Object3D, colour: number, a: Pt, b: Pt, r: number, r2 = r): T.Mesh => rod(p, colour, a, b, r, r2);
 
-/** A board of hers, somewhere else. */
+/** Hers, once somebody has asked for it: null where there is only the drawn one. */
+let hers: T.Mesh | null | undefined;
+/** A board of hers, somewhere else: the one she rides in the pictures. */
 export function deck(p: T.Object3D, at: Pt, turn: readonly [number, number, number], size = 1): T.Group {
-  const b = board(p); b.position.set(...at); b.rotation.set(turn[0], turn[1], turn[2], 'ZXY'); b.scale.setScalar(size); weather(b, 90); return b;
+  hers = hers === undefined ? herBoard() : hers;
+  const b = hers ? group(p) : board(p);
+  if (hers) b.add(new T.Mesh(hers.geometry, hers.material)); else weather(b, 90);
+  b.position.set(...at); b.rotation.set(turn[0], turn[1], turn[2], 'ZXY'); b.scale.setScalar(size); return b;
 }
 /** Where something hits: long slivers every way from a place, square to the lens that stands `round` degrees about her. */
 export function burst(p: T.Object3D, hex: number, at: Pt, far: number, o: { readonly n?: number; readonly round?: number; readonly wide?: number; readonly from?: number } = {}): void {
@@ -216,6 +222,8 @@ export function gum(p: T.Object3D, hex: number, a: Pt, b: Pt, wide: number, n = 
 
 /** An arm of hers that comes from nowhere: a sleeve from its shoulder by its elbow to a glove. */
 export function arm(p: T.Object3D, a: Pt, b: Pt, c: Pt): T.Group {
+  const own = herArm(p, a, b, c);
+  if (own) return own;
   const g = group(p); rod(g, P.teal, a, b, 5.6, 4.6); egg(g, P.teal, ...b, 4.9); rod(g, P.teal, b, c, 4.6, 3.9); const d = new T.Vector3(...c).sub(new T.Vector3(...b)).normalize(), at = (k: number, x = 0): Pt => [c[0]+d.x*k-d.y*x, c[1]+d.y*k+d.x*x, c[2]+d.z*k];
   rod(g, P.deep, at(-2), at(3), 4.3); egg(g, P.shadow, ...at(6), 4.6, 5, 3.4); for (let i = 0; i < 4; i++) rod(g, P.shadow, at(8, (i-1.5)*2.1), at(15-Math.abs(i-1.4)*1.4, (i-1.5)*3.5), 1.25, .9); rod(g, P.shadow, at(5, 3.6), at(9, 7.6), 1.3, 1); weather(g, 90, -60); return g;
 }
