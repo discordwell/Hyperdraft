@@ -496,6 +496,12 @@ export type RunLayer<P> = {
  */
 export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
+/** The page a route leads to, by one name for each: `fight`, `service:shop`, `reward:card`. */
+export const pageName = (r: Route): string => {
+  const page = r.view === "service" ? `service:${r.service}` : r.view;
+  return r.part === undefined ? page : `${page}:${r.part}`;
+};
+
 /**
  * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
  * thing of its world the player takes in the hand. The shell's plain ones for a game that gives none.
