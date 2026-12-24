@@ -20,7 +20,6 @@ import { engine } from "../engine.tsx";
 import { endsOn, overHead } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
-import { mechOf } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
 
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -30,7 +29,7 @@ const REST: At = { ride: false, foe: null };
 /** What stands over him while she points there, as markup, and in a phone's words. */
 function over(o: SkateObs, e: EnemyView, at: At): { readonly html: string; readonly says: string } {
   const enc = encounterOf(o)!, ends = endsOn(o, enc, null, { theirs: false, line: null, thing: false, ...at }), uid = e.uid as number;
-  const intent = overHead(e, enc, ends, mechOf(o)?.line ?? null), stops = ends.stops.has(uid);
+  const intent = overHead(e, enc, ends), stops = ends.stops.has(uid);
   const him = createElement(OverHim, { figure: `foe:${uid}` as never, uid, intent, over: ends.costs.blows.get(uid), stops, h: 68, deed: 42 });
   return { html: renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, him)), says: overSays(intent, stops) };
 }
@@ -69,7 +68,7 @@ describe("what stands over a foe", () => {
             if (x.line === "") wrong.add(`${here}: ${x.is} says nothing`);
             else if (!text(rest.says).includes(x.line)) wrong.add(`${here}: ${x.is} says "${x.line}", and a phone's row "${rest.says}"`);
           }
-          if (/ (\S+)="roped".* \1="roped"/.test(rest.html)) wrong.add(`${here}: two ropes`);
+          for (const g of new Set(row.map((x) => x.is))) if (row.filter((x) => x.is === g).length > 1) wrong.add(`${here}: ${g} stands twice, ${rest.says}`);
           // What comes to nothing has no number (a brute at full health "mends 0").
           if (/(^|\s)[+−]?0(\s|$)/.test(rest.html.replace(/<[^>]*>/g, " "))) wrong.add(`${here}: a sign with a 0 beside it, ${rest.says}`);
           for (const at of [{ ride: true, foe: null }, { ride: false, foe: e.uid as number }]) {

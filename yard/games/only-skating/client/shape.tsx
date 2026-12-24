@@ -157,8 +157,6 @@ export type End = {
     readonly price?: number;
     readonly bail?: number;
   } | null;
-  /** What `after.takes` is made of, in the order it comes; absent where that is hidden, or paid by Bail Money. */
-  readonly made?: readonly Takes[];
   /** What a ride does besides what it takes off her (the line's words). */
   readonly rides?: { readonly more: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
@@ -168,12 +166,6 @@ export type End = {
   /** Health she has more by the end of it, where it mends her more than it takes. */
   readonly gains?: number;
 };
-
-/**
- * One thing that takes of her health while an end of the turn plays out, and how much, after Block: their hits, their
- * closing in, falling off, what Dead Hang held, what a part or a card of hers asks (`name`), or what she gets back (`mends`).
- */
-export type Takes = { readonly why: "hits" | "closes" | "falls" | "hangs" | "asks" | "mends"; readonly n: number; readonly name?: string };
 
 /** The fight's turn as the page draws it: null off a fight's player turn and while a choice is pending. */
 export type LineTurn = {
@@ -485,6 +477,8 @@ export const ART = {
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
 } as const;
+/** A gift's own picture, held out in long hands from the dark (skin/giftshots.ts). */
+export const giftArt = (id: BlessingId): string => ART.part(`gift_${id}`);
 
 /**
  * A card's art slug (its picture's key without `card/`): the pose a `pose` beat names for it (LN331). A landing's pose is
@@ -597,6 +591,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
+  "unreached", "kept",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten

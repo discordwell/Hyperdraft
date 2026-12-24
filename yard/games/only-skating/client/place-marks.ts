@@ -19,6 +19,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   comes: { glyph: "arrive", says: "one more comes in" },
   out: { glyph: "flee", says: "out of the fight" },
   takes: { glyph: "seized", says: "takes a trick of yours" },
+  keeps: { glyph: "kept", says: "has your trick till he falls" },
   forbids: { glyph: "no-trick", says: "not here" },
   harder: { glyph: "hit", says: "hits you harder" },
   up: { glyph: "gets_up", says: "gets up again" },

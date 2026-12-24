@@ -13,6 +13,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
+import { IF_SHE_RIDES } from "./foe-signs.ts";
 
 /** The signs of a hit (foe-signs.ts `hitGlyphOf`): it is the splash. */
 const HITS: ReadonlySet<string> = new Set(["hit", "hit_coin", "cue"]);
@@ -51,6 +52,7 @@ function Does(props: { readonly chip: IntentChip; readonly h: number }) {
     <Deed h={props.h} attrs={{ ...tip, ...chipAttrs(c), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
       {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
       {says}
+      {IF_SHE_RIDES.has(c.glyph) && <DeedSign name="ride" />}
     </Deed>
   );
 }
@@ -112,8 +114,8 @@ const between = (h: number): number => (h > 50 ? 8 : 5);
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
-  const signs = [...about.map((b) => b.says.length), ...does.map((c) => said(c).length)];
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0);
+  const signs = [...about.map((b) => b.says.length), ...does.map((c) => said(c).length)], ifs = does.filter((c) => IF_SHE_RIDES.has(c.glyph)).length;
+  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0) + ifs * deed * 0.86;
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */

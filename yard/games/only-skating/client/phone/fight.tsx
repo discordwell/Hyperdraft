@@ -79,7 +79,7 @@ import { usePaceVars } from "../pace.ts";
 import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, herPlaceAtTheEnd, heroPlate, inPlayRect, laidFoes, layoutFor, placeOf, overFallen, presentedHand, risesAgain, standing, whoHeIs } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
-import { CutPlus } from "../card-plus.tsx";
+import { CutPlus, faceTitle } from "../card-plus.tsx";
 import { cornerSizes } from "../margins.ts";
 import { PhoneLine } from "./line.tsx";
 import { CROWDED, LINE_PRESS, OVER_HEAD, PILES, TOP, besideHer, foesPart, landTop, phoneCard, phoneRow } from "./table.ts";
@@ -317,7 +317,7 @@ export function PhoneFight(props: Props) {
   // What each will do, over his head: nobody's over another's.
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
   const does = new Map(foes.map((e) => {
-    const uid = e.uid as number, f = placeOf(l, uid), intent = overHead(e, enc, { costs, lost }, mech?.line ?? null);
+    const uid = e.uid as number, f = placeOf(l, uid), intent = overHead(e, enc, { costs, lost });
     return [uid, { intent, f, ...overAt(f, overWide(intent, costs.blows.get(uid), stops.has(uid), high, deed), l.u) }] as const;
   }));
   const rows = rowsApart([...does].map(([uid, d]) => ({ uid, x: d.x, foot: d.f.intent.y, wide: d.wide, high: high * d.of * l.u, from: 0 })), box.size.w - PHONE.gap, OVER_HEAD.gap);
@@ -447,7 +447,7 @@ export function PhoneFight(props: Props) {
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box, overPot))} />}
-      {held.inPlay.some((f) => f.upgraded || f.title.includes("+")) && <CutPlus on={`${held.inPlay.map((f) => f.title).join()} ${inPlayRect(l, box, overPot).w}`} />}
+      {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${inPlayRect(l, box, overPot).w}`} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       <LetOff said={m.said} on="phone" stage={l.stage} wide={box.size.w} top={0.3} />
       {speaks && (

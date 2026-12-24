@@ -606,16 +606,9 @@ export function endsOn(o: SkateObs, enc: EncounterView, would: Would | null, at:
   };
 }
 
-/**
- * What one of them does, as it stands over him. Not that no landing reaches him: his stone says that (board-sign.tsx
- * `noLanding`), and the rope is the sign of one who closes off her grinds too.
- */
-export function overHead(e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost">, line: LineView | null): Intent | null {
-  const uid = e.uid as number;
-  if (ends.lost.has(uid)) return { chips: [LOST_CHIP], unread: false };
-  const intent = intentOf(e, enc, ends.costs.blows.get(uid)), none = line === null ? null : noLanding(line, uid);
-  return intent === null || none === null ? intent : { ...intent, chips: intent.chips.filter((c) => c.glyph !== "roped" || !c.tip.startsWith(`${none.title}. `)) };
-}
+/** What one of them does, as it stands over him: nothing any more for one whose turn no end leaves him. */
+export const overHead = (e: EnemyView, enc: EncounterView, ends: Pick<ReturnType<typeof endsOn>, "costs" | "lost">): Intent | null =>
+  ends.lost.has(e.uid as number) ? { chips: [LOST_CHIP], unread: false } : intentOf(e, enc, ends.costs.blows.get(e.uid as number));
 
 /** What she is asked to choose cards of her hand for. */
 export const choiceWords = (c: { readonly choice: string; readonly own?: { readonly pick: string } }): string => (c.own !== undefined ? capitalize(c.own.pick) : c.choice === "topdeck" ? "On top" : "Snap");
@@ -670,7 +663,7 @@ export function Fight(props: Props) {
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe });
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
-  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost }, mech?.line ?? null)]));
+  const deed = look.size === "wide" ? 42 : 34, does = new Map(foes.map((e) => [e.uid as number, overHead(e, enc, { costs, lost })]));
   const rows = rowsApart(foes.map((e) => ({ f: placeOf(l, e.uid as number), uid: e.uid as number })).map(({ f, uid }) => ({ uid, x: f.intent.x, foot: f.intent.y, wide: overWide(does.get(uid)!, costs.blows.get(uid), stops.has(uid), BLOW_H, deed) * l.u, high: BLOW_H * l.u, from: overFrom(l, f, place) })), box.size.w - 8, 8 * l.u);
   const landsAt = (f: FightLayout["foes"][number]) => ({ x: Math.round(f.plate.x + f.plate.w / 2), y: Math.round(LINES.land * l.u) });
   const aimKeys = aim === null ? [] : playsOf(m.legal, aim);

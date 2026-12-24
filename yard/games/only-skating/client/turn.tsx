@@ -18,14 +18,14 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
-import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, Takes, TurnOf, Took, UpgradesOf } from "./shape.tsx";
-import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
+import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
+import { ART, giftArt, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { Counted, blowsOf, withFall, withGrip } from "./bill.ts";
 import type { BillPart } from "./bill.ts";
@@ -57,10 +57,8 @@ type Read = {
   grip: number;
   wipeOut: boolean;
   held: number;
-  /** What took of her health, in the order it came. */
-  readonly made: Takes[];
   /** What the line has just said is coming for her: her next loss is it. */
-  comes: Takes["why"] | null;
+  comes: "closes" | "falls" | "hangs" | null;
   /** Who lost the turn he was about to have, before anyone moved. */
   readonly stops: Set<number>;
   /** Every cause by itself, before her Block (bill.ts), and what of it came before their turn: that is known whatever they hide. */
@@ -78,13 +76,6 @@ const foeAt = (r: Read, uid: number) => {
   return at;
 };
 
-/** A loss of hers, or what she gets back, beside the others of its cause. */
-function took(r: Read, why: Takes["why"], n: number, name?: string): void {
-  const at = r.made.findIndex((x) => x.why === why && x.name === name);
-  if (at < 0) r.made.push({ why, n, ...(name === undefined ? {} : { name }) });
-  else r.made[at] = { ...r.made[at]!, n: r.made[at]!.n + n };
-}
-
 type Asker = Pick<BillPart, "name" | "art" | "fixed">;
 
 function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker): void {
@@ -92,20 +83,10 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
     case "hp":
       if (e.unit.unit === "player") {
         r.hers += e.delta;
-        if (e.delta > 0) {
-          took(r, "mends", e.delta);
-          r.bill.add({ why: "mends", n: e.delta });
-        } else if (e.delta < 0) {
-          // A hit names nobody: it is theirs, unless the line has just said that it is what they close in with or what hung over her.
-          if (e.cause === "damage") took(r, r.comes === "closes" || r.comes === "hangs" ? r.comes : "hits", -e.delta);
-          else if (r.comes === "falls" || r.comes === "closes") {
-            took(r, r.comes, -e.delta);
-            r.bill.add({ why: r.comes, n: -e.delta, through: true });
-          } else {
-            const asker = e.by === undefined ? {} : askerOf(e.by);
-            took(r, "asks", -e.delta, asker.name);
-            r.bill.add({ why: e.by?.src === "module" ? "place" : "asks", n: -e.delta, through: true, ...asker });
-          }
+        if (e.delta > 0) r.bill.add({ why: "mends", n: e.delta });
+        else if (e.delta < 0) {
+          // What a hit takes is counted as it lands (`hit`).
+          if (e.cause !== "damage") r.bill.add(r.comes === "falls" || r.comes === "closes" ? { why: r.comes, n: -e.delta, through: true } : { why: e.by?.src === "module" && e.by.id === LINE ? "place" : "asks", n: -e.delta, through: true, ...(e.by === undefined ? {} : askerOf(e.by)) });
           r.comes = null;
         }
         if (!r.theirs && e.delta < 0 && e.by !== undefined && e.by.src !== "enemy") r.price -= e.delta;
@@ -171,7 +152,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, made: [], comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, over: false };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, over: false };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -205,9 +186,11 @@ function lineInFight(state: GameState): LineState | null {
   return (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
 }
 
-/** The part or the card of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
+/** The one blessing that takes health of her, each time she lands (mechanics/debt/blessings.ts). */
+const BLEEDS = "bloodIn" satisfies BlessingId;
+/** The part, the card or the blessing of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
-  if (by.src === "module") return { name: "This place" };
+  if (by.src === "module") return by.id === LINE ? { name: "This place" } : { name: blessingDef(BLEEDS).name, art: giftArt(BLEEDS) };
   if (by.src === "relic") {
     const name = g.content.relics[by.relic]?.name;
     return name === undefined ? {} : { name, art: ART.part(by.relic) };
@@ -263,7 +246,6 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
-    ...(hidden || r.bail > 0 || r.made.length === 0 ? {} : { made: r.made }),
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? "" } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
     bill: withFall(withGrip(hidden ? { blows: blowsOf(plan!.actors), parts: r.known } : r.bill.bill(plan === null ? [] : blowsOf(plan.actors), block), end.t === "ride" && !r.wipeOut ? r.grip : 0), end.t === "ride" && r.wipeOut && !hidden ? (line?.ride.less ?? 0) : 0),
