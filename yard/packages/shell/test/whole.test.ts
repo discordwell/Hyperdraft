@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Lacks, Looks, Staged } from "../src/app/whole.ts";
 import { BARE, LACKS_NOTHING, LONGEST_MS, LOOKS, MADE_MS, fetchNeeded, lacking, untilWhole } from "../src/app/whole.ts";
-import { askFor, forgetComing, hasLanded, toCome } from "../src/art/coming.ts";
+import { askFor, awaited, forgetComing, hasLanded, toCome } from "../src/art/coming.ts";
 
 afterEach(() => {
   forgetComing();
@@ -134,6 +134,26 @@ describe("what a page still lacks", () => {
     ready();
     await settled();
     expect(lacks()).toEqual(LACKS_NOTHING);
+  });
+
+  // Regression (a first fight filmed on a slow line, 2026-12-24): it waited for the pictures of its blows (test/stage/stands.test.ts).
+  it("is of a stage that says so only what that stands there with", async () => {
+    const api = { ready: () => new Promise<void>(() => {}), stands: () => Promise.resolve() };
+    const lacks = lacking(stage({ scene: {}, stageApi: api, stageSays: true }), true);
+    expect(lacks().made).toBe(true);
+    await settled();
+    expect(lacks()).toEqual(LACKS_NOTHING);
+  });
+
+  // Regression (a first visit filmed on a slow line, 2026-12-24): the page over the chart waited 5 s for the engine that stands on the chart.
+  it("is nothing of a stage that nobody sees", () => {
+    vi.stubGlobal("Image", class {});
+    askFor("assets/engine.webp", "stage");
+    const api = { ready: () => new Promise<void>(() => {}) }, seen = stage({ scene: {}, stageApi: api, stageSays: true });
+    expect(lacking(seen, true)()).toEqual({ files: ["assets/engine.webp"], made: true });
+    expect(lacking({ ...seen, stageCovered: true }, true)()).toEqual(LACKS_NOTHING);
+    // It has the line all the same: what comes ahead waits for it.
+    expect(awaited()).toEqual(["assets/engine.webp"]);
   });
 
   it("is a picture by its file's name; what has no ending the machine makes itself", () => {

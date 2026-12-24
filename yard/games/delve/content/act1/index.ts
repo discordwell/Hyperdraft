@@ -38,6 +38,7 @@ import type { CourseCaseData, NoiseCaseData, Tier } from "../../mechanics/types.
 import type { FoeKey } from "../foes.ts";
 import { endsOn } from "../bosses.ts";
 import { ENEMIES, foeId } from "../foes.ts";
+import { sooner } from "../second.ts";
 import type { ActOneFoeKey } from "./foes.ts";
 import { ACT_ONE_ENEMIES, actOneFoeId } from "./foes.ts";
 
@@ -83,8 +84,8 @@ type Fight = {
   readonly undrawn?: true;
   /** Front first. */
   readonly foes: readonly [Foe, ...Foe[]];
-  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
-  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way; readonly after?: true };
+  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, on Hard a turn before that with `sooner` (content/second.ts), and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
+  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly sooner?: true; readonly via?: Way; readonly after?: true };
   /** The fight's own seam, where the piece is about one (`mech.course.seam`); else the meadow's. */
   readonly seam?: { readonly metal: Tier; readonly ore: number };
   /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
@@ -149,8 +150,9 @@ const FIGHTS: readonly Fight[] = [
   //
   // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. What chewed the
   // props comes up the tunnel on turn three, behind the rock, and pulls down what she built against it (2026-12-23, as
-  // asked: "the Root Gnawer comes on turn 3 and stands beside the stone". Alone after the rock it cost nobody health).
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], turn: 3, after: true } },
+  // asked: "the Root Gnawer comes on turn 3 and stands beside the stone". Alone after the rock it cost nobody health). On Hard it
+  // is there a turn sooner and does nothing that turn (2026-12-24, content/second.ts `sooner`).
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], turn: 3, sooner: true, after: true } },
   // How loud the row is: the Digger carries off her ore, a turn at a time, and every ore she digs to be first gives the bear
   // behind him one more blow. Both sit turn one out, so she has one Work to be loud in.
   { id: IDS.bearDigger, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")] },
@@ -214,7 +216,7 @@ function caseOf(f: Fight): CaseDef {
   const waves: WaveDef[] =
     f.wave === undefined
       ? []
-      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }), ...(f.wave.after === true ? { afterTurnEnd: true } : {}) }];
+      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.sooner === true && f.wave.turn !== undefined ? sooner(f.wave.turn) : {}), ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }), ...(f.wave.after === true ? { afterTurnEnd: true } : {}) }];
   const course: CourseCaseData = { place: PLACE, ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.asks === undefined ? {} : { asks: f.asks }) };
   const noise: NoiseCaseData = { sends: SENDS };
   return {

@@ -76,6 +76,12 @@ export function wrap(text: string, px: number, w: number, face: Face = "body"): 
 /** A line's height at `px`: the shell's body leading, generous. */
 export const lineH = (px: number): number => Math.ceil(px * 1.32);
 
+/** The largest size from `px` up to what the player has it at (`more`: larger by that share, theme/text.ts `TEXT_MORE`) that `holds`, or null where not even `px` does. */
+export function mostPx(px: number, more: number, holds: (px: number) => boolean): number | null {
+  for (const share of more > 0 ? [1, 0.75, 0.5, 0.25, 0] : [0]) if (holds(px * (1 + more * share))) return px * (1 + more * share);
+  return null;
+}
+
 /**
  * What a part of a phone page is, for the tests and the wireframes:
  *   "control": acts on a tap (DESIGN 1.1 rule 2), its words on a hold; a finger's size on its smaller side;

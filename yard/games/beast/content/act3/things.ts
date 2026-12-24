@@ -47,12 +47,13 @@
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
-//   `ACT_THREE_FIELDS`. Each card it takes is 5 Block for him (2026-12-22; mechanics/cage/room-words.ts), so a card played
-//   into the field is a choice. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
+//   `ACT_THREE_FIELDS`. Each card it takes is 2 Block for him (2026-12-24, as asked; mechanics/cage/room-words.ts), so a card
+//   played into the field is a choice. Its numbers keep its theme of five (LN723). Significantly harder than the last fight it was (LN697): the whole of it is two
 //   forms of the Doorman, the part, and five spider entities.
-// - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7. The owner's
-//   example sizes, as given: 125 nerve, a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its
-//   push). Only the one in front reaches him, and the others wait behind it, counting (2026-12-22; gate.ts `inLine`). On the
+// - Spider Entity (LN699, LN724, LN725): one comes through at the start of each of the script's turns 3 to 7, and the first
+//   hits as its turn ends (2026-12-24, as asked; gate.ts `comesThrough`), and so does every other one that is loose. The example
+//   sizes, as given: a hit of 25 growing by 5 a move (its count, 12.4), 55 to hold it in the cage (its push), 125 nerve. Its
+//   nerve is another for each since 2026-12-24, as asked (`SPIDER_NERVES`; types.ts `GateData.nerves`). On the
 //   script's last turn its move is Derealizing (`fade`): it does not attack, and vanishes as the turn ends
 //   unless it is in a cell.
 // - The figures that stand aside (`aside`, mechanics/types.ts): the open door of SCP-3125's room (the choice), the
@@ -70,7 +71,7 @@ import { PREFIX } from "../keys.ts";
 import { hitOf, waitIds } from "../things.ts";
 import { CARDS } from "../pool/skeleton.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
-import { BEHIND, FIELD_BLOCK, LOST_THERE } from "../../mechanics/cage/room-words.ts";
+import { FIELD_BLOCK, FROM_THE_PORTAL, HARDER_EACH, HEALS_FIRST, LOST_THERE } from "../../mechanics/cage/room-words.ts";
 import { LOCK } from "../../mechanics/cage/foes/scp_2317.ts";
 import { GROWS } from "../../mechanics/cage/foes/scp_682.ts";
 import { FREE_CARDS, bagTrait } from "../../mechanics/cage/bag-words.ts";
@@ -210,6 +211,14 @@ export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_ch
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
 };
+
+/**
+ * The nerve of each spider that comes through, first to last (mechanics/types.ts `GateData.nerves`). 2026-12-24, as asked: each
+ * is harder to put away than the one before it, the first a little under the 125 of the example and the fifth well over: 20
+ * more each time on Regular, 35 on Hard. Counted on Hard with 47 decks that had just beaten the Doorman there: the
+ * strongest player brings 19 of them through, 12 of those with less than half his health.
+ */
+export const SPIDER_NERVES = { regular: [110, 130, 150, 170, 190], hard: [110, 145, 180, 215, 250] } as const;
 
 /** Each thing, with its Act 1 base: nerve and push times 1.7, hits times 1.3, rounded. Draft numbers (A6). */
 export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>> = {
@@ -380,22 +389,22 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     moves: [move("It Comes", "reach", 15), move("Five of Five", "reach", 5, 5), move("You Have Not Seen Me", "reach", 25)],
     traits: [HUNDRED_DAYS_ON.scp_3125],
   },
-  // 2026-12-21, LN724, his example sizes as given: 125 nerve, 25 a hit growing by 5 a move, 55 push. Changed on evidence
-  // at A6.
+  // 2026-12-21, LN724, the example sizes as given: 25 a hit growing by 5 a move, 55 push, 125 nerve. Its nerve is that of the
+  // first that comes through; the rest have more (`SPIDER_NERVES`).
   spider: {
-    name: "Spider Entity", role: "regular", nerve: 125, push: 55, cls: "keter", counts: 5,
+    name: "Spider Entity", role: "regular", nerve: SPIDER_NERVES.regular[0], push: 55, cls: "keter", counts: 5,
     moves: [move("Rip Through", "reach", 25)],
     besides: [{ name: "Derealizing", how: null, hit: 0, times: 1, cage: { ev: "fade", n: 0 } }],
-    // 2026-12-22 (the coordinator): only the first in reaches him (mechanics/cage/gate.ts `inLine`); its numbers are the owner's.
-    traits: [BEHIND, HUNDRED_DAYS_ON.spider],
+    traits: [FROM_THE_PORTAL, HUNDRED_DAYS_ON.spider],
   },
   door: {
     name: "The Open Door", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Stands Open")],
     // A4 r3 (the integrator; LN698): the field's cost read before going in, in the field's own words.
-    traits: [{ name: "SCP-3125's room", says: `Go in, and its part's antimemetic field is on you: ${PART_FIELD.replace(/^E/, "e")} Then five turns of what comes through. ${LOST_THERE} Walk away, and the night is over.` }],
+    traits: [{ name: "SCP-3125's room", says: `Go in, and ${HEALS_FIRST}. In there, its part's antimemetic field is on you: ${PART_FIELD.replace(/^E/, "e")} Then five turns of what comes through, each one ${HARDER_EACH}. ${LOST_THERE} Walk away, and the night is over.` }],
   },
-  // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715).
+  // Its moves are the script's turns (T1 to T8), each turn's name the terminal's: a spinner verb on each fight turn (LN715). It
+  // comes in as T1 ends, so it opens on T2's (gate.ts `gateCleared`).
   terminal: {
     name: "The Terminal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Booting Up"), still("Listening"), still(SPINNER[3]), still(SPINNER[4]), still(SPINNER[5]), still(SPINNER[6]), still(SPINNER[7]), still(LAST_TURN_SHOWN)],
