@@ -440,7 +440,7 @@ describe("the act's page on a phone", () => {
   });
 
   // Regression (seen at 932 by 430, 2026-12-24): the map opened with five marks cut through by the edge it goes on past.
-  it("opens an act at 712 by 300, where it can't stand whole, on its first stop with no mark cut through", () => {
+  it("opens at 712 by 300, where an act can't stand whole, with every way on whole, and an act's start with no mark cut through", () => {
     for (let n = 1; n <= 12; n++) {
       const stops = newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, map = { stops, kinds: {}, paths: [] } as unknown as MapFacts;
       const room = { w: 712, h: 248 }, size = zineSize(map, room), g = zineGeometry(map, size.w, size.h, game, true), ways = stops.filter((s) => !stops.some((x) => (x.to as readonly string[]).includes(s.id))).map((s) => s.id);
@@ -448,6 +448,10 @@ describe("the act's page on a phone", () => {
       expect(size.h, `seed ${n}`).toBeGreaterThan(room.h);
       for (const id of ways) expect([of(id).from >= 0, of(id).to <= room.h], `seed ${n}: ${id}`).toEqual([true, true]);
       for (const s of stops) for (const edge of [0, room.h]) expect(of(s.id).from < edge - 2 && of(s.id).to > edge + 2, `seed ${n}: ${s.id} at ${edge}`).toBe(false);
+      for (const at of stops.filter((s) => s.to.length > 0)) {
+        const y = zineScroll({ ...map, at: at.id }, at.to, size, room).y;
+        for (const id of at.to) expect([g.at(id).y - g.stop / 2 >= y, g.at(id).y + g.stop / 2 <= y + room.h], `seed ${n}: ${id} from ${at.id}`).toEqual([true, true]);
+      }
     }
   });
 
