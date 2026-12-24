@@ -274,13 +274,14 @@ describe("One More Crisp", () => {
   });
 
   // The one card he holds can always be played (2026-12-24: also one that takes one loose thing and not another).
-  it("Switcheroo is played for nothing while nobody can swap, and the next card comes up", () => {
-    const { dealt, s } = laid("guards", ["switcheroo", "duck"], ["switcheroo"]);
-    const loose = read(s, dealt).enc.enemies.length;
-    expect(legalActions(dealt, s).filter((l) => l.action.t === "play")).toHaveLength(loose);
-    const { state, events } = playOne(dealt, s, "switcheroo", 0);
-    expect(cageEvents(events)).toEqual(["crowd:noSwap:0"]);
-    expect([cageIn(state, dealt).inCage, handKinds(state, dealt)]).toEqual([[], ["duck"]]);
+  it("Switcheroo puts him in the cage while nobody is in there, a second for nothing, and the next card comes up", () => {
+    const { dealt, s } = laid("guards", ["switcheroo", "switcheroo", "duck"], ["switcheroo", "switcheroo"]);
+    const ways = (state: typeof s): unknown[] => legalActions(dealt, state).flatMap((l) => (l.action.t === "play" ? [l.action.target] : []));
+    expect(ways(s)).toEqual([null]);
+    const one = playOne(dealt, s, "switcheroo");
+    expect([cageEvents(one.events), cageIn(one.state, dealt).heHides, ways(one.state)]).toEqual([["crowd:hides:1"], true, [null]]);
+    const two = playOne(dealt, one.state, "switcheroo");
+    expect([cageEvents(two.events), cageIn(two.state, dealt).inCage, handKinds(two.state, dealt)]).toEqual([["crowd:hides:0"], [], ["duck"]]);
   });
 
   it("I'll Pay You to Get In is played for nothing while everyone asks too much, and no money goes", () => {

@@ -50,7 +50,7 @@ import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
+import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, swapsHimself, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
@@ -335,6 +335,9 @@ const eitherSide = (es: EncSim, card: CardUid): boolean => faceNow(es, card)?.ef
 const says = (es: EncSim, card: CardUid, ...words: readonly CageCardEv[]): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && words.some((ev) => o.ev === ev)) === true;
 const swaps = (es: EncSim, card: CardUid): boolean => says(es, card, "swap", "swapNear");
 
+/** Whether a card changes him for nobody: Switcheroo with an empty cage, which aims at nobody (rules.ts `swapsHimself`). */
+const himself = (es: EncSim, s: CageState, card: CardUid): boolean => swapsHimself(s) && swaps(es, card);
+
 /** The loose things a card aimed at this one would land on now (`landsOn`), read with nothing changed. */
 function wouldLand(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): readonly ThingView[] {
   const p = { ...pointOf(es, s, card), port: dryPort(es).port };
@@ -468,7 +471,7 @@ export const cage: Mechanic = {
   aimable: (es: EncSim, s: Json, enemy: EnemyUid, card: CardUid): boolean => {
     const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
     const e = es.enc.enemies.find((x) => x.uid === enemy);
-    if (e === undefined) return false;
+    if (e === undefined || himself(es, cageOf(s), card)) return false;
     if (can(false)(e)) {
       if (holdsOne(es.game)) return true;
       if (payRate(es, card) !== null) return asksAt(es, cageOf(s), card, enemy)?.not === null;
@@ -480,6 +483,7 @@ export const cage: Mechanic = {
     if (eitherSide(es, card)) return !stillNow(cageOf(s), enemy);
     return holdsOne(es.game) && !es.enc.enemies.some(can(false));
   },
+  atNobody: (es: EncSim, s: Json, card: CardUid): boolean => himself(es, cageOf(s), card),
   // 13.1 `writes`: its own state; enemies' health (Fright, a burst's half nerve); statuses (Cornered, Starstruck, the
   // count); intents (a prize); the defeated (a door); arrivals (a boss's call); the hand (draws); his health (a held door);
   // the run's money (what a thing asks for walking in).

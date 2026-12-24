@@ -213,8 +213,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByShut: SCARE,
   usedUpOn: { makes: [T.used] },
   // It runs in at the Fright it has, which is no more than its nerve: no panic.
-  swap: { reads: [T.push] },
-  swapNear: { reads: [T.push] },
+  // With nobody in the cage the bars are his Block (2026-12-24).
+  swap: { makes: [T.block], reads: [T.push, T.bars] },
+  swapNear: { makes: [T.block], reads: [T.push, T.bars] },
   runAgain: { reads: [T.panic] },
   // Never past its nerve, so no panic; it lands as the turn ends, if the cage bursts.
   stampede: { later: [T.fright], reads: [T.push] },

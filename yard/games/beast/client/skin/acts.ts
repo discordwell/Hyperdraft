@@ -241,7 +241,10 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
   "act:walks-off": { motion: "walksOff" },
+  "act:from-inside": { motion: "shout", stand: "home" },
 };
+/** A card that would take him somewhere, played while the cage stands over him (Switcheroo, 2026-12-24): he cries out from in there. */
+export const FROM_INSIDE = "act:from-inside";
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
 export const FALLS = "act:falls";
@@ -273,6 +276,9 @@ export const stays = (name: string): boolean => name.endsWith(STAYS);
 
 /** A card's key in the pool: its id without the pack's prefix. */
 export const keyOf = (card: string): string => card.replace(/^beast_/, "").replace(STAYS, "");
+
+/** Whether he does it where he stands. */
+export const atHome = (row: CardAct): boolean => (row.stand ?? MOTIONS[row.motion].stand) === "home";
 
 /** Whether he goes to a thing for it: the one the card aims at, or the last of the room's. */
 export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MOTIONS[row.motion].stand; return stand !== "home" && stand !== "cage" && stand !== "door"; };

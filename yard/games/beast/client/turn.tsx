@@ -205,11 +205,12 @@ const ENDS_HYPE: ReadonlySet<string> = new Set(["hypeByHits", "hypeHolds"]), END
 /**
  * The ends as a card would leave them, once it lies there (`PlayPreview.ends`): those that lose the dare it takes, whose
  * cost stood under END TURN only when the card was down and could not be taken back (a first-time player lost 7 health so,
- * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends.
+ * 2026-12-24); those that pay or give Hype by it; and every end of one that changes what the door does, or who runs in as the turn ends, or puts him in the cage.
  */
 function endsAfter(game: Game, state: GameState, card: number, r: { readonly state: GameState; readonly events: readonly (GameEvent | EventBlock)[] }): Pick<PlayPreview, "ends"> {
   const face = faceIn(game, state, card), said = face?.effect.flatMap((op) => (op.op === "mech" ? [op.id === DARE ? DARE : op.ev] : [])) ?? [];
-  const everyEnd = (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
+  const hides = cageStateOf(state)?.heHides !== true && cageStateOf(r.state)?.heHides === true;
+  const everyEnd = hides || (face !== null && lightsOf(face).door !== null) || said.includes(ENDS_SCARE);
   if (!everyEnd && !said.some((ev) => ev === DARE || ENDS_HYPE.has(ev))) return {};
   const after = chosen(game, r).state, o = observe(game, after);
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as unknown as CageView | undefined) : undefined;
@@ -370,6 +371,7 @@ const numbersOf = (state: GameState, cage: CageView, ahead: Ahead) => ({
   alone: ahead.alone,
   tramples: ahead.tramples,
   ...(cage.stampede === true ? { stampede: true as const } : {}),
+  ...(cage.heHides === true ? { heHides: true as const } : {}),
   kept: ahead.kept,
   doors: ahead.doors,
 });

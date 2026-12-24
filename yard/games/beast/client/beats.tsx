@@ -66,7 +66,7 @@ import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
-import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, LEAVES, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
+import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_AFTER, FALLS_MS, FLOOR_AFTER, FROM_INSIDE, LEAVES, WON, actNamed, atHome, goesTo, staying } from "./skin/acts.ts";
 import { DESK } from "./hang.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -673,8 +673,17 @@ const rollsIn = (cue: EventCue): readonly FoeSign[] => {
 };
 const rolledAsHit = (cue: EventCue, chair: number): boolean => flat(frightBlock(cue.within)!).some((e) => isLanding(e) && landedOn(e) === chair);
 
+/** Whether the cage stands over him as a step begins (fight.tsx `hides`): until it goes home he leaves his place for nothing. */
+const isInside = (at: At): boolean => {
+  const cage = at.before?.turn?.cage;
+  return cage?.heHides === true && !cage.things.some((x) => x.inCage);
+};
+/** Whether a play puts him in there. */
+const goesInside = (play: Block<BeastEvent>): boolean => flat(play).some((e) => isCage(e, "crowd:hides"));
+
 /** Whether his act for a play's card takes him to a thing. */
 function goesOut(play: Block<BeastEvent>, at: At): boolean {
+  if (isInside(at) || goesInside(play)) return false;
   const face = faceOf(play, at), act = face === null ? null : actNamed(artSlug(face.card));
   return act !== null && goesTo(act);
 }
@@ -955,7 +964,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     if (foe === null) return [];
     const before = earlier(cue);
-    const chase = at.level !== "off" && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
+    const chase = at.level !== "off" && !isInside(at) && !before.some((x) => isCage(x, "ran")) ? [{ beat: "pose", who: HERO, pose: CHASE, as: "play", ms: CHASE_MS, at: [thingFigure(foe)] } as const] : [];
     const panicked = before.some((x) => isCage(x, "panicked") && foeOf(x) === foe);
     return [...chase, { beat: "pose", who: thingFigure(foe), ...(at.level === "off" ? { pose: "hit" } : { pose: FLEES, as: "hit", ms: FLEES_MS }) }, ...stampOn(thingFigure(foe), panicked ? "runs" : "into", at)];
   },
@@ -1295,13 +1304,17 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   if (uid === null && flat(play).every((e) => isCage(e, "picks:laid"))) return [];
   const face = faceOf(play, at);
   const scare = scareOf(play, at);
+  // Switcheroo with nobody in the cage: he stands where he is, and the cage that comes over him is what is seen and heard
+  // (door.tsx `overHim`; 2026-12-24). Inside it, what would take him somewhere he does from there.
+  const hides = goesInside(play);
   // With motion off he goes nowhere: the pose he always had.
-  const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
+  const his = face === null || hides || at.level === "off" ? null : actNamed(artSlug(face.card));
+  const inside = his !== null && isInside(at) && !atHome(his), act = inside ? actNamed(FROM_INSIDE) : his;
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
   const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
-  const own = face === null ? undefined : CARD_SOUND[face.card];
+  const own = face === null || hides ? undefined : CARD_SOUND[face.card];
   return [
-    { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
+    { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : inside ? FROM_INSIDE : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? (goes === null ? [] : [{ beat: "sound", sound: "beast.leaps" } as const]) : [scare.blow, rush("beast.leaps", scare.force)]),
     ...(own === undefined ? [] : [{ beat: "sound", ...own, ...(act === null ? {} : { after: ACT_LEAD }) } as const]),

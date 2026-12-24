@@ -3,15 +3,16 @@
 // and the Thousand Eyes have no rule of their own.
 
 import { describe, expect, it } from "vitest";
-import { enemyDef, legalActions, observe } from "../../../../packages/core/src/index.ts";
+import { cannotPlay, enemyDef, legalActions } from "../../../../packages/core/src/index.ts";
+import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { NOBODY_TO_SWAP, applyCardEv as applied } from "../../mechanics/cage/rules.ts";
+import { HIDES_ALREADY, NOBODY_TO_SWAP, applyCardEv as applied } from "../../mechanics/cage/rules.ts";
 import { cageCardText, endForecast } from "../../mechanics/cage/words.ts";
-import { cageIn, read } from "../helpers/cage-fixture.ts";
+import { cageIn, flat, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
-import { asShown, foeFight, playIn, thingId } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, playIn, press, shown, thingId } from "../helpers/foe-fight.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 
 const TIERS = [0, 1] as const;
@@ -29,6 +30,8 @@ const nerveLeft = (f: FoeFight, i: number): number => read(f.s, f.game).enc.enem
 const takes = (f: FoeFight, i = 0): number[] =>
   legalActions(f.game, f.s).flatMap((l) => (l.action.t === "play" && l.action.card === f.hand[i] && l.action.target !== null ? [f.things.indexOf(l.action.target as unknown as number)] : []));
 const plays = (f: FoeFight, i = 0): boolean => legalActions(f.game, f.s).some((l) => l.action.t === "play" && l.action.card === f.hand[i]);
+/** Why a card of his hand cannot be played now, as its hover says it. */
+const why = (f: FoeFight, i: number): string | null => cannotPlay(read(f.s, f.game), f.hand[i]!);
 /** What the events of a play say, in their order. */
 const told = (events: readonly unknown[]): string[] => events.flatMap((e) => [...((e as { told?: string }).told === undefined ? [] : [(e as { told: string }).told]), ...told((e as { children?: readonly unknown[] }).children ?? [])]);
 const text = (k: KindKey, tier: 0 | 1): string => cageCardText(game, game.content.cards[kindId(k)]!, tier)!.replace(/ Quiet\.$/, "");
@@ -40,7 +43,7 @@ describe("the three new cards", () => {
     expect(said).toEqual([
       ["Frighten a thing 5. If it runs in calm, this comes back to your hand.", "Frighten a thing 5. If it runs in calm, draw a card, and this comes back to your hand."],
       ["This turn, the push of every loose thing counts as bars at your door.", "This turn, twice the push of every loose thing counts as bars at your door."],
-      ["A loose thing swaps places with whatever ran in last, which gets out halfway to breaking.", "A loose thing swaps places with whatever ran in last, which gets out 1 short of breaking."],
+      ["Swap a loose thing with whatever ran in last, now halfway to breaking. Nobody in? You hide: bars are Block.", "Swap a loose thing with whatever ran in last, now 1 short of breaking. Nobody in? You hide: bars are Block."],
     ]);
     for (const s of said.flat()) expect(s.length).toBeLessThanOrEqual(108);
   });
@@ -163,10 +166,63 @@ describe("Switcheroo", () => {
   });
 
   // Regression (2026-12-24): core said "it needs a target, and none can be aimed at now", with a Moth standing loose.
-  it("is refused with nobody to swap with, and says so", () => {
-    const f = foeFight(["moth"], ["switcheroo"]), o = observe(f.game, f.s);
-    expect(o.screen.view === "encounter" && o.screen.hand[0]!.why).toBe(NOBODY_TO_SWAP);
-    expect([plays(foeFight(["moth"], ["switcheroo"])), plays(foeFight([caged("moth"), "monitor"], ["switcheroo"]))]).toEqual([false, true]);
+  it("is refused with only what stays for good in there, and says so", () => {
+    const f = foeFight(["moth", "scp_2317"], ["switcheroo"], { bars: 90 });
+    expect(cage(f).inCage).toEqual([f.things[1]]);
+    expect([plays(f), why(f, 0)]).toEqual([false, NOBODY_TO_SWAP]);
+    expect(plays(foeFight([caged("moth"), "monitor"], ["switcheroo"]))).toBe(true);
+  });
+
+  // As asked, 2026-12-24: it was dead in the hand on two turns of three, and at a boss who stands alone.
+  describe("with nobody in the cage", () => {
+    /** What the Hall Monitor's first move hits him for. */
+    const hit = shown(foeFight(["monitor"])).lost;
+    const hides = (bars: number, row: readonly ThingPut[] = ["monitor"], hand: readonly KindKey[] = []): FoeFight => playIn(foeFight(row, ["switcheroo", ...hand], { bars }), 0);
+
+    it.each(TIERS)("he goes in himself, by one play at nobody, and once (tier %i)", (tier) => {
+      const f = foeFight(["monitor", "rats"], [["switcheroo", tier], ["switcheroo", tier]], { bars: 2 });
+      expect(legalActions(f.game, f.s).flatMap((l) => (l.action.t === "play" && l.action.card === f.hand[0] ? [l.action.target] : []))).toEqual([null]);
+      const g = playIn(f, 0);
+      expect(cage(g)).toMatchObject({ inCage: [], bars: 2, heHides: true });
+      expect([plays(g, 1), why(g, 1)]).toEqual([false, HIDES_ALREADY]);
+      expect(told(g.events)).toContain("You hide in the cage. Until your next turn each hit on you breaks bars first.");
+    });
+
+    it("each hit breaks bars first, one for each point; what is past them reaches him, and what no hit broke stands", () => {
+      expect(hit).toBeGreaterThan(1);
+      for (const bars of [0, hit - 1, hit, hit + 4]) {
+        const { lost, after } = asShown(hides(bars));
+        expect([lost, cage(after).bars, cage(after).heHides], `${bars} bars`).toEqual([Math.max(0, hit - bars), Math.max(0, bars - hit), undefined]);
+      }
+      // Two who hit: the second meets what the first left.
+      const two = asShown(hides(hit + 1, ["monitor", "monitor"]));
+      expect([two.lost, cage(two.after).bars]).toEqual([hit - 1, 0]);
+      // Outside it no bar stops a hit.
+      const out = asShown(foeFight(["monitor"], ["switcheroo"], { bars: hit }));
+      expect([out.lost, cage(out.after).bars]).toEqual([hit, hit]);
+    });
+
+    it("his Block is for what the bars leave, and bars he puts up after it count too", () => {
+      const f = playIn(hides(1, ["monitor", "monitor"], ["duck"]), 1);
+      expect(read(f.s, f.game).enc.player.block).toBe(5);
+      const { lost, after } = asShown(f);
+      expect([lost, cage(after).bars]).toEqual([Math.max(0, 2 * hit - 6), 0]);
+      expect(asShown(playIn(hides(0, ["monitor"], ["put_up_bars"]), 1)).lost).toBe(Math.max(0, hit - 6));
+    });
+
+    it("a door that shuts as the turn ends takes its bars before him", () => {
+      const f = playIn(hides(push("eyes") + hit, [left("eyes", 1), "monitor"], ["surprise"]), 1, 0);
+      expect(cage(f)).toMatchObject({ inCage: [f.things[0]], heHides: true });
+      const { does, lost } = asShown(f);
+      expect([does, lost]).toEqual(["shut", hit]);
+    });
+
+    it("a boss who stands alone: bars that stop his whole hit are as good as Block, and the Doorman's own door swings back on him", () => {
+      const him = ACT_THREE_THINGS.gate_one.moves[0].hit;
+      const swung = (bars: number): number => flat(press(hides(bars, ["gate_one"])).events).filter((e) => e.e === "mech" && e.ev === "swung").length;
+      expect([swung(him), swung(him - 1)]).toEqual([1, 0]);
+      expect(asShown(hides(him, ["gate_one"])).lost).toBe(0);
+    });
   });
 
   it("takes only who could run in once the last one is out: one held by Drain Hands is dark, one that waits for room is not", () => {

@@ -174,7 +174,7 @@ function playsOf(es: EncSim): Action[] {
       return;
     }
     const face = faceNow(es, uid);
-    if (face !== null && needsTarget(face) && !playsAlone(es, face)) {
+    if (face !== null && needsTarget(face) && !playsAlone(es, uid, face)) {
       for (const target of targetsOf(es, uid, face)) out.push({ t: "play", card: uid, target });
     } else {
       out.push({ t: "play", card: uid, target: null });
