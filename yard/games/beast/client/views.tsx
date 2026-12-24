@@ -172,10 +172,28 @@ export function usePurseWaits(m: Model): boolean {
  * on the page's right, covered it at every size. The fight bar keeps it on its left too.
  */
 function Bar(props: Dressed) {
-  // On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row.
-  if (props.box.form === "phone") return <PhoneBar {...props} />;
   const o = pageObs(props.model);
-  return o === null ? null : <WideBar {...props} o={o} />;
+  if (o === null) return null;
+  return (
+    <>
+      {/* On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row. */}
+      {props.box.form === "phone" ? <PhoneBar {...props} /> : <WideBar {...props} o={o} />}
+      {o.screen.view === "over" && <LastCorner {...props} />}
+    </>
+  );
+}
+
+/**
+ * The corner's signs on a run's last page, where the shell lays none (its app/corner.ts `hasCorner`). Regression
+ * (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from there to the rules or the settings, for the shell's
+ * own key to the rules stands down where a run bar is.
+ */
+function LastCorner(props: Dressed) {
+  return (
+    <div data-region="corner" style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}>
+      <RunCorner box={props.box} model={props.model} send={props.send} />
+    </div>
+  );
 }
 
 function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
