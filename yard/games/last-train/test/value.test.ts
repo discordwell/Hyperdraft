@@ -601,16 +601,16 @@ describe("the train's value through the engine, on the probe pack", () => {
       });
     const v = (g: Game, s: GameState, rw: number) => trainValue(read(g, s), trainOf(g, s), rw);
     const bare = (g: Game, s: GameState) => edit(g, s, (_es, t) => void (t.hook = []));
-    // A scrip at the leaf's price is a tenth of a point of health at the pack's prices (a common card 50).
-    const scrip = 0.1;
+    // A scrip at the leaf's price is half a point of health at the pack's prices (a common card 10).
+    const scrip = 0.5;
     for (const [hook, flatcar] of [["run", 0], ["flatcar", trainTuning(game).pickUpAtCap]] as const) {
       const g = withTuning({ hook });
       const s = hooked(g, ["steam_hammer", "salvage_crew"]);
       const gap = (rw: number) => v(g, s, rw) - v(g, bare(g, s), rw);
-      expect(gap(1)).toBeCloseTo(-(50 + 75 + 2 * flatcar) * scrip, 9);
+      expect(gap(1)).toBeCloseTo(-(10 + 15 + 2 * flatcar) * scrip, 9);
       expect(gap(3)).toBeCloseTo(3 * gap(1), 9);
       const starter = hooked(g, ["headbutt"]);
-      expect(v(g, starter, 1) - v(g, bare(g, starter), 1)).toBeCloseTo((75 - flatcar) * scrip, 9);
+      expect(v(g, starter, 1) - v(g, bare(g, starter), 1)).toBeCloseTo((15 - flatcar) * scrip, 9);
     }
     const s = hooked(game, ["steam_hammer"]);
     expect(v(game, s, 3)).toBeCloseTo(v(game, s, 1), 9);

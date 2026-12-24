@@ -159,6 +159,8 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
     const at = setTimeout(() => {
       heard.current = true;
       sounds(voiceOf(String(boss.enemy), { dip: 6 }));
+      // Her first bet is set down as she draws level (rail/pot.ts).
+      if (by.how === "boat") sounds({ sound: "scrip.in", after: pressed ? 0 : VOICE_MS, gain: -2 });
     }, pressed ? 0 : Math.max(0, by.beside - VOICE_MS));
     return () => clearTimeout(at);
   }, [pressed]);

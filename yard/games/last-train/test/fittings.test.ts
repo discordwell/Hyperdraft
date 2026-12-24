@@ -259,7 +259,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   old_flatcar: () => expect(opens("old_flatcar", (s) => trainIn(s).flatcars)).toEqual([4, 3]),
   cow_magnet: () => {
     const paid = (fittings: FittingKey[]): number => winFight(inFight(between({ fittings }), "a1_gate")).state.run.gold;
-    expect(paid(["cow_magnet"]) - paid([])).toBe(10);
+    expect(paid(["cow_magnet"]) - paid([])).toBe(3);
   },
   grease_gun: () => {
     const better = (fittings: FittingKey[]): number => deckCards(take(standing("water", { fittings, hp: 40 }), "offDuty:rest").state.run).filter((c) => c.tier > 0).length;
@@ -409,7 +409,7 @@ describe("a run is given fittings", () => {
     });
     expect(new Set(all.map((x) => x.length))).toEqual(new Set([3]));
     expect(rarities(all.flat().map((r) => r.key))).toEqual(["common", "rare", "uncommon"]);
-    const price: Readonly<Record<string, number>> = { common: 150, uncommon: 220, rare: 280 };
+    const price: Readonly<Record<string, number>> = { common: 30, uncommon: 44, rare: 56 };
     for (const r of all.flat()) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
   });
 

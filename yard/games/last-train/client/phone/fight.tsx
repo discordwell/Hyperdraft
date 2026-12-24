@@ -815,12 +815,12 @@ export function phoneHandTabs(row: Pick<Rect, "w" | "h">, names: readonly string
 
 /**
  * The run bar's money at its left on a phone, as the shell's RunBar and BarItem draw it: the bar's padding, the money's
- * card (`PURSE_SIGN`) and its gap (5), four digits at 16 px; and a gap after it. A raised card's sheet stands from there on, so
+ * card (`PURSE_SIGN`) and its gap (5), three digits at 16 px; and a gap after it. A raised card's sheet stands from there on, so
  * the money stays in sight while a card is held (LN294: the run's money on screen at every point of a run).
  * Regression (last-train-phone verify r1 13 and r2, textcover.mjs at every phone size): the sheet stood over the whole
  * bar, and while a card was held the money lay under the card's face.
  */
-export const MONEY_ROOM = SIDE + barItem(4, PURSE_SIGN.w) + GAP;
+export const MONEY_ROOM = SIDE + barItem(3, PURSE_SIGN.w) + GAP;
 
 /** The room round the sheet's parts. */
 export const SHEET_PAD = 4;

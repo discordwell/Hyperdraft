@@ -10,7 +10,7 @@ import { DRAW } from "../skin.tsx";
 import type { Draw, Marks, Pen, Point } from "./marks.ts";
 import { out, over } from "./marks.ts";
 import type { Standing } from "./parts.ts";
-import { starred, throwsOf } from "./ride.ts";
+import { afloat, starred, throwsOf } from "./ride.ts";
 import type { Missile } from "./shots.ts";
 import { shoot } from "./shots.ts";
 
@@ -45,6 +45,8 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/company_town_two": [-0.02, 0.95],
   "enemy/bessemer": [0.36, 0.77],
   "enemy/copy_works": [0.6, 0.88],
+  "enemy/bessemer_two": [0.36, 0.77],
+  "enemy/riverboat_queen": [0.45, 0.16],
   "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
@@ -118,7 +120,7 @@ export class Drives {
     d.stopped = [...d.stopped, stops];
     this.drives.set(f.id, d);
     const throws = flings ?? throwsOf(f.art);
-    if (o.first && flings !== "kitchens") this.brakes(throws === "steam", from, sets, dir, at, k);
+    if (o.first && flings !== "kitchens" && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
     if (throws === "kitchens") return;
     if (throws === "stabs") return this.stabs(lands, pace, mouth, o.to, k);
     if (throws === "hook") return this.casts(f.id, lands, pace, dir, { ...o, ink: LINES[f.art] ?? DRAW.steel });

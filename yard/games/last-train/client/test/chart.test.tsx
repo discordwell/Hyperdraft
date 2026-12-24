@@ -160,9 +160,9 @@ describe("the act's chart", () => {
   });
 
   it("says each fight's pay in money as the reward page does, never the trade's word, and what a fitting is where a stop ahead pays one", () => {
-    expect(paysLine({ gold: 30, relic: true, card: true })).toBe("pays 30, a fitting and a card");
-    expect(paysLine({ gold: 15, relic: false, card: true })).toBe("pays 15 and a card");
-    expect(paysLine({ gold: 15, relic: false, card: true }, [], { lo: 10, hi: 20 })).toBe("pays 10 to 20 and a card");
+    expect(paysLine({ gold: 6, relic: true, card: true })).toBe("pays 6, a fitting and a card");
+    expect(paysLine({ gold: 3, relic: false, card: true })).toBe("pays 3 and a card");
+    expect(paysLine({ gold: 3, relic: false, card: true }, [], { lo: 2, hi: 4 })).toBe("pays 2 to 4 and a card");
     for (const s of [ways, water, act2]) {
       const html = draw(modelOf(s));
       const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
@@ -228,8 +228,8 @@ describe("the act's chart", () => {
     expect(pickedWords(4, { has: 4, most: 8, full: false, why: [] })).toEqual({ title: "A carriage picked up: 4 now", line: "Your train has one more place for a card.\n4 of 8 carriages." });
     // Regression (a player's look, 2026-12-24): the note of a full train said nothing of the money that came instead.
     const signs = draw(modelOf(ways, { picked: 0 })).split('data-region="picked"')[1]!.split("</div>")[0]!.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*>/g, " ");
-    expect(signs).toMatch(/\d\/8\s+\+15\b/);
-    expect(pickedWords(0, { has: 8, most: 8, full: true, why: [] })).toEqual({ title: "No room for a carriage", line: "Your train is full, 8 of 8: you got 15 money instead." });
+    expect(signs).toMatch(/\d\/8\s+\+3\b/);
+    expect(pickedWords(0, { has: 8, most: 8, full: true, why: [] })).toEqual({ title: "No room for a carriage", line: "Your train is full, 8 of 8: you got 3 money instead." });
   });
 
   it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {

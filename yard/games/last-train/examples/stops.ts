@@ -3,7 +3,7 @@
 // fight won (core examples/types.ts `MechAction`). Owed, by id:
 // - pick-up (train.cars and train.pick-up, promise 22: the train slows for one of two riders, who brings one carriage, 3 to 4,
 //   carried, and rides with her from then on);
-// - pick-up-cap (train.pick-up-cap, promise 22: at eight carriages she brings none, and 15 money comes with her);
+// - pick-up-cap (train.pick-up-cap, promise 22: at eight carriages she brings none, and 3 money comes with her);
 // - fitting-cars (train.fitting-cars: with Flying Switch a full train fights with seven, and a rider still brings the money);
 // - back-car-taken (train.back-car, promise 23: the scene The Back Car takes the back carriage, carried as taken);
 // - back-car-home (train.back-car, promise 23: with it taken the Hangman Express's fight starts a carriage short, and
@@ -16,9 +16,9 @@
 //
 // Each wins its fight on its first turn with one hand (`QUICK`): Second Wind pays for it, two Coal Shovels+ make 16 Heat,
 // Runaway Boiler+ makes it 48, and Firebox Blast+ spends it all for 5 damage a Heat, which fells the Yard Bull, the Rail
-// Gang or the Hangman Express, whose Hook Car leaves with it. A plain fight pays 10 to 20 money and the Hangman Express 95
-// to 105 (content index.ts `economy.gold` and `goldSpread`); each example states its fight's gold roll at the range's
-// middle (`MID_GOLD`), 15 and 100, since a stop, not the fight's pay, is what it shows. The run's numbers are the train's
+// Gang or the Hangman Express, whose Hook Car leaves with it. A plain fight pays 2 to 4 money and the Hangman Express 19
+// to 21 (content index.ts `economy.gold` and `goldSpread`); each example states its fight's gold roll at the range's
+// middle (`MID_GOLD`), 3 and 20, since a stop, not the fight's pay, is what it shows. The run's numbers are the train's
 // tuning (mechanics/train/tuning.ts): three carriages at the start, eight at the cap, the riders' fare at the cap. Every
 // check of what the run carries reads `run.mech.train` (types.ts `TrainRun`): `flatcars`, and `backCar`, "home" or
 // "taken".
@@ -39,8 +39,10 @@ const QUICK: readonly DeckEntry[] = [
   better("Blast2", "firebox_blast"), plain("H1", "headbutt"), plain("H2", "headbutt"), plain("H3", "headbutt"), plain("H4", "headbutt"),
 ];
 
-/** The fight's gold roll (core rngKeys.gold, `gold/<encounter>`) at index 5 of a range 5 each side of its middle: the middle. */
-const MID_GOLD = { key: "gold/{enc}", index: 5 } as const;
+/** The fight's gold roll (core rngKeys.gold, `gold/<encounter>`) at index 1 of a range 1 each side of its middle: the middle. */
+const MID_GOLD = { key: "gold/{enc}", index: 1 } as const;
+/** What it pays then. */
+const PAID = 3;
 
 const base = { difficulty: "regular", hp: 80, gold: 0, relics: [], flags: [], picks: [], rolls: [MID_GOLD], deck: QUICK, shuffles: [QUICK.map((d) => d.label)] } as const;
 /** The Yard Bull. */
@@ -61,8 +63,8 @@ const wonBy = (target: string, gold: number) =>
     { act: { do: "play", card: "Blast", target } },
     { expect: [{ check: "ended", result: "victory" }, { check: "gold", is: gold }] },
   ] as const;
-const GATE_WON = wonBy("Bull", 15);
-const GANG_WON = wonBy("Gang", 15);
+const GATE_WON = wonBy("Bull", PAID);
+const GANG_WON = wonBy("Gang", PAID);
 
 /** Who stands at the first Pick-up of the examples' chart, and the one the train slows for. */
 const RIDERS_THERE = ["Pick up Mabel", "Pick up the Old Milkers", "Keep rolling"];
@@ -89,13 +91,13 @@ const PICK_UP: ModuleExample = {
         { check: "carried", id: "train", at: "flatcars", is: START + 1 },
         // One is aboard, and the train has rolled on from the other.
         { check: "offered", are: [] },
-        { check: "gold", is: 15 },
+        { check: "gold", is: PAID },
       ],
     },
   ],
 };
 
-// train.pick-up-cap (promise 22): the same stop with the train at eight carriages. She brings none, and 15 money comes
+// train.pick-up-cap (promise 22): the same stop with the train at eight carriages. She brings none, and 3 money comes
 // with her.
 const PICK_UP_CAP: ModuleExample = {
   id: "pick-up-cap",
@@ -111,7 +113,7 @@ const PICK_UP_CAP: ModuleExample = {
       expect: [
         { check: "events", id: "train", are: ["pickUp:0"] },
         { check: "carried", id: "train", at: "flatcars", is: CAP },
-        { check: "gold", is: 15 + FARE },
+        { check: "gold", is: PAID + FARE },
         { check: "offered", are: [] },
       ],
     },
@@ -130,7 +132,7 @@ const FITTING_CARS: ModuleExample = {
     ...GATE_WON,
     { act: { do: "stop", kind: "pickup" } },
     { act: { do: "hub", id: "train", payload: TAKES } },
-    { expect: [{ check: "events", id: "train", are: ["pickUp:0"] }, { check: "carried", id: "train", at: "flatcars", is: CAP }, { check: "gold", is: 15 + FARE }] },
+    { expect: [{ check: "events", id: "train", are: ["pickUp:0"] }, { check: "carried", id: "train", at: "flatcars", is: CAP }, { check: "gold", is: PAID + FARE }] },
   ],
 };
 
@@ -164,7 +166,7 @@ const BACK_CAR_HOME: ModuleExample = {
         { check: "carried", id: "train", at: "backCar", is: "taken" },
       ],
     },
-    ...wonBy("Hangman", 100),
+    ...wonBy("Hangman", 20),
     { expect: [{ check: "carried", id: "train", at: "backCar", is: "home" }, { check: "carried", id: "train", at: "flatcars", is: START }] },
   ],
 };
@@ -214,7 +216,7 @@ const OFFER_LEFT: ModuleExample = {
     {
       expect: [
         { check: "offered", are: [] },
-        { check: "gold", is: 15 },
+        { check: "gold", is: PAID },
         { check: "inDeck", card: "Boiler", is: true },
         { check: "carried", id: "train", at: "flatcars", is: START },
       ],
@@ -238,7 +240,7 @@ const WRECK_UNDER: ModuleExample = {
   script: [...GATE_WON, { act: { do: "stop", kind: "find" } }, { act: { do: "hub", id: "train", payload: "road:under" } }, { expect: [{ check: "hp", is: 72 }] }],
 };
 
-// train.sell-back: the Cash Cow buys one card at half her price for it, an uncommon's 75, and then no more of them here.
+// train.sell-back: the Cash Cow buys one card at half her price for it, an uncommon's 15, and then no more of them here.
 const SELL_BACK: ModuleExample = {
   id: "sell-back",
   title: "The shop buys one card from you at half its price, and no second one this visit",
@@ -250,7 +252,7 @@ const SELL_BACK: ModuleExample = {
     { act: { do: "hub", id: "train", payload: "road:sell/{Blast}" } },
     {
       expect: [
-        { check: "gold", is: 15 + 37 },
+        { check: "gold", is: PAID + 8 },
         { check: "inDeck", card: "Blast", is: false },
         { check: "inDeck", card: "Blast2", is: true },
         { check: "can", do: { do: "hub", id: "train", payload: "road:sell/{Blast2}" }, is: false },

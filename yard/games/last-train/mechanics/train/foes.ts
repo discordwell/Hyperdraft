@@ -36,6 +36,12 @@ export function enemyOpApply(ctx: TrainCtx, ev: string, n: number, by: number | 
   settleFoes(ctx);
 }
 
+/** The number a word shows now, `n` as its move is written. */
+export function enemyOpNow(ctx: TrainCtx, ev: string, n: number, by: number): number {
+  const said = foeWordOf(ev);
+  return said === null ? n : (foeWordRow(said.word).now?.(ctx, { n, by, car: said.car }) ?? n);
+}
+
 /** What a word's number lands for as a hit on Daisy, as things stand; null for one that deals none. */
 export function enemyOpHit(ctx: TrainCtx, ev: string, n: number, by: number): WordHit | null {
   const said = foeWordOf(ev);

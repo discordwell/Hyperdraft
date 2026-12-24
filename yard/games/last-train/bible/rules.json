@@ -255,7 +255,7 @@
     {
       "id": "train.pick-up-cap",
       "by": "train",
-      "text": "At eight carriages your train is full, and a rider brings 15 money instead.",
+      "text": "At eight carriages your train is full, and a rider brings 3 money instead.",
       "kind": "exact",
       "examples": [
         "pick-up-cap"

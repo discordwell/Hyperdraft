@@ -62,6 +62,8 @@ export const throwsOf = (art: string): "hook" | Missile => foeOf(art)?.throws ??
 export const isBurst = (art: string): boolean => foeOf(art)?.burst === true;
 /** Whether that picture has its star painted. */
 export const starred = (art: string): boolean => foeOf(art)?.star === true;
+/** Whether a foe goes on the water (content/foes/rows.ts `stands`): it heaves on it, and a river lies under it (river.ts). */
+export const afloat = (art: string): boolean => standsOf(art.replace(/^enemy\//, ""))?.on === "water";
 /** Whether a foe strikes with the rope it swings. */
 export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in a picture a foe's foot is, as a share of its width, for one whose picture does not show it: in that of its blow, or in any it lies in. */
@@ -270,6 +272,7 @@ export class Ride {
     const still = { breathes: false, value: 1 } as const;
     // What rises, bends and swings is in the drawings (strides.ts).
     if (drawn) return { dx: drift, dy: 0, turn: 0, ...still };
+    if (afloat(art)) return { dx: drift * 0.6, dy: 0.013 * height * Math.sin(clock / 620 + salt), turn: 0.55 * DEG * Math.sin(clock / 910 + salt * 3), ...still };
     switch (gait) {
       case "paws": {
         // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to

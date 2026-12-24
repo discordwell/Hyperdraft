@@ -160,7 +160,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
 }
 
 /**
- * What a fight pays, as its stop's tooltip says it: the money as the reward page says it was paid ("Paid 15"), then the
+ * What a fight pays, as its stop's tooltip says it: the money as the reward page says it was paid ("Paid 3"), then the
  * fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip, a
  * fitting and a card", where the bar and the reward say money.
  */
@@ -593,7 +593,7 @@ export const lostWords = (count: TrainCount): TipWords => withCount({ title: `A 
 
 /**
  * `marks`: the signs it is said in, as the rider's ticket had them. Regression (a player's look, 2026-12-24): after a Pick-up
- * with a full train it read "No room for a carriage" and nothing of the 15 money she got for it.
+ * with a full train it read "No room for a carriage" and nothing of the money she got for it.
  */
 function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says: TipWords; readonly marks?: readonly Mark[]; readonly phone: boolean }) {
   const w = props.says;

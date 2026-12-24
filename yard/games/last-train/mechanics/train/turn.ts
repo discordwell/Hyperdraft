@@ -18,6 +18,7 @@ import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../typ
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
 import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
+import { betsOpen } from "./foe-words/bets.ts";
 import { comesDown, settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
@@ -145,6 +146,7 @@ export function turnStarts(ctx: TrainCtx): void {
   for (const b of s.next.back) port.couple(b.card);
   s.turn.kept = port.hand().map((c) => c.uid);
   if (port.turn() === 1) {
+    betsOpen(ctx);
     // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
     if (s.cab > 0) port.emit("cab", s.cab);
     happens(ctx, "fight", {}, newChain("hand"));

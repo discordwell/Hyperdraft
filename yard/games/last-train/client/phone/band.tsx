@@ -26,6 +26,7 @@ import type { ComesRow } from "../ahead.tsx";
 import { COMES_SAID, ComesTable, comesFit } from "../ahead.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
+import type { Does } from "../../mechanics/train/plays-now.ts";
 import { givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
@@ -34,7 +35,7 @@ import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
-import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
+import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
@@ -54,7 +55,7 @@ const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
 type TabProps = CardState & { readonly card: Held; readonly spot: HandSpot; readonly written: TabWriting };
 
 /** A card's tab in the hand, its place empty until its copy has flown there, and at rest before the turn is hers. */
-export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(props.card.uid)} rests={useContext(HandRests)} couples={useContext(CanCouple).has(props.card.uid)} />;
+export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(props.card.uid)} rests={useContext(HandRests)} couples={useContext(CanCouple).has(props.card.uid)} does={useContext(PlaysNow).get(props.card.uid)} />;
 
 /**
  * A hand card's tab, a ticket lying on its side: its cost in a disc, its name, whole, and what it gives played; at its
@@ -63,7 +64,7 @@ export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(pr
  * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
  * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
-export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean }) {
+export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean; readonly does?: readonly Does[] | undefined }) {
   const { card, up } = props;
   const { face } = card;
   const { px, lines, over } = props.written;
@@ -72,7 +73,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   const rests = props.rests === true;
   const parts = cardSides(face.text);
   const tear = (parts?.length ?? 0) < 2 ? null : w - TAB_STUB;
-  const [plays, couples] = givesOf(face.text);
+  const [plays, couples] = givesOf(face.text, props.does);
   const holes = tear === null ? "" : holesPath(h, tear, SLIP.notch, true, true);
   // A sign of its own or a bill beside its cost leaves the tab no room for more.
   const own = face.also !== undefined || face.pinned !== undefined;

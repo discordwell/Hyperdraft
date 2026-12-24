@@ -154,7 +154,7 @@ export function collecting(o: LtObs): Staging | null {
 export type Mark = { readonly glyph: string; readonly text: string };
 
 /**
- * What it asks, as signs: "5 health", "30 money", "12 health for good", "all your money, 200"; null for one said in words.
+ * What it asks, as signs: "5 health", "6 money", "12 health for good", "all your money, 40"; null for one said in words.
  * Regression (a player's run, 2026-12-23): the auction's bid said "−65" of all her money, and stood shut over "You have 65":
  * no word said that it takes all of it, or that it takes 120 at the least.
  */
@@ -187,7 +187,7 @@ export function givenMarks(gives: string, said: readonly string[] = []): { reado
     const heal = /^Heal (\d+)\.$/.exec(s);
     const more = /^(\d+) more health for good\.$/.exec(s);
     const cars = /^(One|\d+) more carriages?\.$/.exec(s);
-    // A full train says that it is, and what comes for a carriage: "Your train is full, 8 of 8: you get 15 money instead."
+    // A full train says that it is, and what comes for a carriage: "Your train is full, 8 of 8: you get 3 money instead."
     const full = /^Your train is full, (\d+) of (\d+).*: you get (\d+) money instead\.$/.exec(s);
     const over = /^Then your train is full, and you get (\d+) money\.$/.exec(s);
     if (money !== null) marks.push({ glyph: "gold", text: `+${money[1]}` });

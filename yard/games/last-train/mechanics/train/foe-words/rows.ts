@@ -19,14 +19,16 @@ export type FoeWordRow = {
   readonly does: (ctx: TrainCtx, said: Said) => void;
   /** Its clause in the intent, a verb first: "adds 2 Drag to your train". `lands`: in a fight, what a word with a `hit` lands for now, the foe's Strength in it. */
   readonly says: (n: number, car: FoeCar | null, lands?: number) => string;
+  /** The number it shows and says now, where that is not the one its move is written with (core `enemyOp.now`). */
+  readonly now?: (ctx: TrainCtx, said: Said) => number;
   /** What a word whose number is a hit's lands for on Daisy, before the foe's Strength, and whether it is that one hit as the train and the foes stand (core `WordHit`). Absent: it deals none. */
   readonly hit?: (ctx: TrainCtx, said: Said) => WordHit;
   /** The flatcar it is about now, which the screen brackets while the word is shown. Absent: it is about none. `foes`: the board. */
   readonly names?: (ctx: TrainCtx, said: Said, foes: readonly FoeView[]) => number | null;
 };
 
-/** What a foe has of its own, beside where it stands and its part with a boss: a badge on it, whose rule is the row's sentence. */
-export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town">;
+/** What a foe has of its own, beside where it stands, its part with a boss and what one of its words says already (`town`, `bets`): a badge on it, whose rule is the row's sentence. */
+export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town" | "bets">;
 
 export type FoeTraitRow = {
   /** Its data with the numbers that change in a fight as they are now, for this foe. Absent: none does. */

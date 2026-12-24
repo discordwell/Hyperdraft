@@ -58,7 +58,6 @@ const PLACES: readonly (readonly [attr: string, said: string])[] = [
   ["data-cows", "at a carriage: cows"],
   ["data-claimed", "at a carriage: who will climb on it"],
   ["data-held-back", "at a carriage: it sits out"],
-  ["data-lost-car", "at a carriage: gone"],
   ["data-work", "at a carriage: what it does"],
   ["data-comes-car", "the working"],
   ["data-chart-key", "the map's key"],

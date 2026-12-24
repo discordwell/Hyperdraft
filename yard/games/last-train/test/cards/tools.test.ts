@@ -213,7 +213,7 @@ describe("the tools", () => {
   });
 
   it("Train Robbery: money for the foe this hit fells and for no other; coupled, for any foe that falls", () => {
-    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 12, 5]], ["train_robbery+", [15, 18, 8]]] as const) {
+    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 3, 1]], ["train_robbery+", [15, 4, 2]]] as const) {
       const { s, hand } = stand({ hand: [card, "headbutt"], foes: "pair" });
       const whole = playsAsSaid(still, s, at(hand[0]!, foe(s)));
       expect([foe(s).hp - foe(whole).hp, whole.run.gold - s.run.gold]).toEqual([hit, 0]);
@@ -270,13 +270,13 @@ describe("the tools", () => {
     }
   });
 
-  it("Golden Calf: played, 30 money for 30 damage (45), and nothing for less; coupled, 1 damage for every 25 (15) she has", () => {
-    for (const [card, [hit, every]] of tiers("golden_calf", [30, 25], [45, 15])) {
+  it("Golden Calf: played, 6 money for 30 damage (45), and nothing for less; coupled, 1 damage for every 5 (3) she has", () => {
+    for (const [card, [hit, every]] of tiers("golden_calf", [30, 5], [45, 3])) {
       const { s, hand } = stand({ hand: [card], cars: [card], energy: 2 });
-      const rich = withMoney(s, 130);
+      const rich = withMoney(s, 26);
       const after = playsAsSaid(still, rich, at(hand[0]!, foe(rich)));
-      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([hit, 100, 1]);
-      expect([takes(rich), takes(after), takes(withMoney(s, every - 1))]).toEqual([Math.floor(130 / every), Math.floor(100 / every), 0]);
+      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([hit, 20, 1]);
+      expect([takes(rich), takes(after), takes(withMoney(s, every - 1))]).toEqual([Math.floor(26 / every), Math.floor(20 / every), 0]);
     }
   });
 

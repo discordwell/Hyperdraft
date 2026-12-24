@@ -1502,7 +1502,7 @@ export class Director {
         }
         return;
       case "hit":
-        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), b.home ?? dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held, b.light === true);
+        this.hit(b.who, b.amount, b.blocked, b.by, t + (b.after ?? 0), b.home ?? dur, b.force, b.after !== undefined, b.toward, b.pause, b.jolt, b.held, b.light === true, b.on);
         return;
       case "pace":
         if (b.nears !== undefined) this.near(t + b.nears);
@@ -2356,9 +2356,9 @@ export class Director {
    * a brace with a guard mark, and the attacker bounces off. `dur` is the hit's window, after which the attacker
    * returns. The attacker is the newest attack's with a hit owed to `who` (beats.ts `Strikes`); a hit nobody threw is
    * taken alone. `force`: a blow the game built up to, `ripple`: one of several in a ripple, `way`: the way it
-   * throws, `holds`: its own pause, `jolt`: how far the whole picture jolts, in place of the figures' shake (game.ts Beat "hit").
+   * throws, `holds`: its own pause, `jolt`: how far the whole picture jolts, in place of the figures' shake, `on`: whose body it lands on (game.ts Beat "hit").
    */
-  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, built?: number, ripple = false, way?: 1 | -1, holds?: number, jolt?: number, held = 0, light = false): void {
+  hit(who: FigureId, amount: number, blocked: boolean, by: Weight | null, t: number, dur: number, built?: number, ripple = false, way?: 1 | -1, holds?: number, jolt?: number, held = 0, light = false, on?: FigureId): void {
     const force = built ?? 0;
     const v = this.rigs.get(who);
     const struck = this.strikes.hit(who);
@@ -2383,7 +2383,8 @@ export class Director {
     }
     const by2 = this.struckAt(a, v, t);
     // A shot from another line comes over its victim's front, and a hit nobody threw has none to come from: on the body.
-    const over = v !== undefined && (a === undefined || (!melee(a.throws) && Math.abs(a.feetY - v.feetY) > 0.5 * v.height));
+    // One told to land on another's body comes at that one, and lands at its front.
+    const over = on === undefined && v !== undefined && (a === undefined || (!melee(a.throws) && Math.abs(a.feetY - v.feetY) > 0.5 * v.height));
     // The victim first: the blow is aimed at it as it is drawn on the number's frame. The striker's marks still go
     // under the victim's (`marks`).
     const marks = this.fx.length;
@@ -2396,7 +2397,7 @@ export class Director {
       v.chain = { by: striker, n, until: t + dur + 60 };
       v.took = { t, amount, blocked, by: striker, hs, through, ...(built === undefined ? {} : { force: built }) };
       const heavy = heavyBlow(amount, aw) && !whole;
-      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple, held, light });
+      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, by: by2, over, force, ripple, held, light, on });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (jolt !== undefined) this.quake(t, toward, jolt);
       else if (!whole) {
@@ -2578,7 +2579,7 @@ export class Director {
    * A victim's reaction to a hit: by its class, scaled by the damage, built by blows in a row, larger for a killing
    * blow. `until` holds the knock and the pose for another blow of this attack.
    */
-  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly over?: boolean; readonly force?: number; readonly ripple?: boolean; readonly held?: number; readonly light?: boolean }): void {
+  private react(v: Rig, h: { readonly t: number; readonly amount: number; readonly through: number; readonly hs: number; readonly kill: boolean; readonly n: number; readonly toward: 1 | -1; readonly heavy: boolean; readonly until?: number | null; readonly by?: FigureId | undefined; readonly over?: boolean; readonly force?: number; readonly ripple?: boolean; readonly held?: number; readonly light?: boolean; readonly on?: FigureId | undefined }): void {
     const t = h.t;
     const c = CLASS[v.weight];
     // With another blow coming, the pose holds until it lands (it cuts again there), and so do the knock and lean.
@@ -2663,7 +2664,7 @@ export class Director {
     // What Block held of it is seen beside what got through.
     if ((h.held ?? 0) > 0 && v.looks.blocks === "stands") this.fx.push({ kind: "guard", who: v.who, t0: t, t1: t + GUARDED_MS, high, toward: h.toward, ...by });
     const striker = h.by === undefined ? undefined : this.rigs.get(h.by);
-    this.fx.push({ kind: "impact", who: v.who, t0: t, t1: t + (h.kill ? 260 : 200) + 240 * force, high, size, kill: h.kill, toward: h.toward, force, ...by, ...(striker !== undefined && this.starredAt(striker, t) ? { starred: true as const } : {}) });
+    this.fx.push({ kind: "impact", who: h.on ?? v.who, t0: t, t1: t + (h.kill ? 260 : 200) + 240 * force, high, size, kill: h.kill, toward: h.toward, force, ...by, ...(striker !== undefined && this.starredAt(striker, t) ? { starred: true as const } : {}) });
     if (h.heavy) this.dust(v, t, 1);
   }
 

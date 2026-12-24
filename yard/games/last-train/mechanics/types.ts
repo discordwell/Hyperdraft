@@ -167,6 +167,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
  * - `beside`: its train runs beside yours, and only the carriages on your front places can touch it: `n` of them as the fight
  *   starts, one more for each Highball and one less for a turn without (foe-words/beside.ts; the Devil at his table).
+ *
+ * `bets`: what the Riverboat Queen's word `bet` goes by, which says it, so it wears no badge: her first bet (`hard`: on
+ * Hard), and how far above her last start she starts again once she has won one, more the higher she is.
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -186,6 +189,7 @@ export type FoeData = {
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
   readonly beside?: { readonly n: number };
+  readonly bets?: { readonly first: number; readonly step: number; readonly hard?: number };
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -223,8 +227,10 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  *   the foes on it too. `ash`: n Cinders drop into the ash pan.
  * - `cast`: casts a copy of each carriage that has none. `copies`: one hit of n, and for each copy half of what its carriage
  *   has dealt this turn (foe-words/copies.ts). `serve`: one hit of n for each of your places beside the foe (foe-words/beside.ts).
+ * - `bet`: settles the bet that stands (`FoeData.bets`; n her first): dealt that much damage since her last move she loses as
+ *   much health again and hits nobody, dealt less she hits for it (foe-words/bets.ts).
  */
-export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "serve" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
+export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "crash" | "rob" | "call" | "halve" | "turn" | "ash" | "cast" | "copies" | "serve" | "bet" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
 /** The words on a foe's attack: the car it is aimed at (`beforeBlock` reads it; `hitWords` words it), and `through`, a hit whose rest goes on into the next car behind. */
 export type CarFlag = `car:${FoeCar}`;
@@ -480,6 +486,8 @@ export type TrainState = {
  * - `cows`: the cows that ride with her for good: in the cab as each fight starts.
  * - `done`: what happens once a run and has happened, by the key of what did it (a `lastStand`).
  * - `road`: what the stops between the fights keep of the run (`RoadRun`); absent until one does.
+ * - `byFive`: its money is counted in the small sums of 24 December 2026. A run saved before that has none, and what it
+ *   holds is divided once as it is opened (client/carried.ts).
  */
 export type TrainRun = {
   readonly flatcars: number;
@@ -493,6 +501,7 @@ export type TrainRun = {
   readonly cows?: number;
   readonly done?: readonly string[];
   readonly road?: RoadRun;
+  readonly byFive: true;
 };
 
 /** How long what is owed runs: so many more fights, or what is left of an act, each of them its hard fights alone where it says so; or the whole run. */
@@ -577,11 +586,12 @@ export type RoadRun = {
  *   told before the pan is emptied and its health goes. `casts` (foe; n of them): a foe casts copies of your carriages, and
  *   then `cast` (card, flatcar, foe) for each. `gives` (card, flatcar, foe; n): what a copy adds to the foe's next hit.
  *   `melts` (card, flatcar): a copy goes with its carriage. `beside` (n of them): so many of your places are beside the foe's train now.
+ * - `betMet`, `betMissed` (foe; n the bet): a foe's bet is settled, what it costs her or what she hits for told next.
  * - `closeUp` (flatcar): the place of a boxcar that is gone leaves the train, and each one behind it moves up. Quiet.
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim", "fling"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "closeUp"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "worn", "freeze", "saved", "halve", "turned", "off", "gather", "prick", "stampede", "spared", "bursts", "casts", "cast", "gives", "melts", "beside", "betMet", "betMissed", "closeUp"] as const;
 /** What the road brings to a fight, or takes between them (mechanics/road/; tells.ts says when each is told). */
 export const ROAD_EVENTS = ["pickUp", "standsUp", "answered", "sitsOnIt", "noOne", "collected", "billed"] as const;
 

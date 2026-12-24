@@ -24,8 +24,8 @@
 // - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
 //   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
 //
-// What a notch says without being pointed at: what its pull adds to the turn only ended, in the signs a card in the hand has
-// for the same (ahead.tsx `givesOver`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
+// What a notch says without being pointed at: what its pull gives in all, never less than nothing, in the signs a card in the
+// hand has for the same (ahead.tsx `givesInAll`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
 // himself; and in Wide open's fire, how many carriages it lights. One that can't be paid says it too, dim. With a card held
 // over a place it is said of the turn with the card let go there (ahead.tsx `leverWith`). While the turn plays none of it
 // stands there: it was said of a turn that is over.
@@ -74,7 +74,7 @@ export type NotchFace = {
   readonly shuts: boolean;
   /** What Runaway Boiler burns Daisy for at the end this notch makes. */
   readonly burns: number;
-  /** What the pull adds to the turn only ended (ahead.tsx `givesOver`): none on End turn, and while nothing is forecast. */
+  /** What the pull gives in all (ahead.tsx `givesInAll`): none on End turn, and while nothing is forecast. */
   readonly gives: readonly Given[];
   /** Who falls by it, a sign for each (table.tsx `fellsOf`). */
   readonly fells: readonly string[];
@@ -390,7 +390,7 @@ const Name = (props: { readonly x: number; readonly y: number; readonly size: nu
 /** How wide a digit stands, for each unit of its height. */
 const DIGIT = 0.53;
 /**
- * What a pull adds, about `x` with its digits' foot at `y`: a sign and its number, or two. One alone stands larger. Where
+ * What a pull gives, about `x` with its digits' foot at `y`: a sign and its number, or two. One alone stands larger. Where
  * two are too long for `room` the signs give way first, then the digits. Regression (a player's look, 2026-12-24): signs
  * and digits shrank alike, and two numbers of two digits on Wide open stood 13.6 px wide of type on a desk, 9 on a phone.
  */

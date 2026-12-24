@@ -606,7 +606,7 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, FROM - way, rush, DEPTH, true);
       ground(g);
-      big(g, beside(g));
+      big(g, g.shore > 0 ? g.shore : beside(g));
       if (gorge) gorge.draw(g, rail, gorge.height * scale, nearAt(scale), FROM - .534 * way, rush);
       const travel = g.speed * Math.max(16.67, g.dt);
       const blur = Math.min(4, Math.max(4 * rush, Math.log2(1 + travel / 7.8)));

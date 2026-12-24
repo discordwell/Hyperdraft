@@ -28,7 +28,7 @@ import { DIFFICULTIES, asks, between, changed, choose, firstRun, has, inFight, s
 
 const t = TRAIN_TUNING;
 /** The money, fittings and cards a stop may ask for. */
-const RICH: Run = { money: 200, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
+const RICH: Run = { money: 40, cards: ["steam_hammer", "cowhand", "coal_shovel", "dead_mans_switch"], fittings: ["cab_lantern"] };
 
 const names = (s: GameState): string[] => deckCards(s.run).map((c) => game.content.cards[c.card]!.name);
 const uidOf = (s: GameState, name: string): CardUid => deckCards(s.run).find((c) => game.content.cards[c.card]!.name === name)!.uid;
@@ -201,8 +201,8 @@ function dealWith(key: OfferKey, x: Run = {}): GameState {
 
 describe("what cannot be paid cannot be taken, and says what it would cost", () => {
   it("a choice past her health or her money is shown with what it asks, and is no action", () => {
-    const poor = standing("unknown", { act: 1, stands: "a1-desk", money: 29 });
-    expect(wayOf(poor, "claim")).toMatchObject({ asks: "30 money", can: false });
+    const poor = standing("unknown", { act: 1, stands: "a1-desk", money: 5 });
+    expect(wayOf(poor, "claim")).toMatchObject({ asks: "6 money", can: false });
     expect(legalKeys(poor)).toEqual(["mech:train:road:ask", "mech:train:road:on"]);
     const hurt = standing("find", { act: 1, hp: 8 });
     expect(wayOf(hurt, "under")).toMatchObject({ asks: "8 health", can: false });
@@ -240,7 +240,7 @@ describe("the riders", () => {
     }
   });
 
-  it("at eight carriages a rider brings her help and 15 money, and no carriage", () => {
+  it("at eight carriages a rider brings her help and 3 money, and no carriage", () => {
     const s = standing("pickup", { act: 1, train: { flatcars: t.cap } });
     const [first] = asks(s).ways;
     expect(first!.gives).toContain(`Your train is full, ${t.cap} of ${t.cap}: you get ${t.pickUpAtCap} money instead.`);
@@ -258,7 +258,7 @@ describe("the riders", () => {
     expect(changed(s, choose(s, "top_pen").state)).toEqual({ health: -10, carriages: 1 });
   });
 
-  it("Ezra aboard, every Unknown stop is named on the chart, and answering one pays 15 money, whatever the answer", () => {
+  it("Ezra aboard, every Unknown stop is named on the chart, and answering one pays 3 money, whatever the answer", () => {
     const without = standing("unknown", { act: 3, stands: "a3-camp" });
     const hidden = mapView(game, without.run)!.stops.filter((s) => s.kind === "unknown" && s.been === undefined);
     expect(hidden.length).toBeGreaterThan(0);
@@ -267,7 +267,7 @@ describe("the riders", () => {
     const seen = mapView(game, ezra.run)!.stops.filter((s) => runTrain(ezra).road!.stands![s.id] !== undefined && s.been === undefined);
     expect(seen).toHaveLength(hidden.length);
     for (const s of seen) expect([s.name, s.says]).toEqual(["The Riders' Camp", "Drink it, or Take the horses"]);
-    for (const choice of ["on", "coffee"]) expect(changed(ezra, choose(ezra, choice).state)).toEqual({ money: 15 });
+    for (const choice of ["on", "coffee"]) expect(changed(ezra, choose(ezra, choice).state)).toEqual({ money: 3 });
     // A Wreck is not Unknown.
     const wreck = standing("find", { act: 3, train: { riders: ["ezra"] } });
     expect(changed(wreck, choose(wreck, "on").state)).toEqual({});
@@ -365,10 +365,10 @@ describe("what a rider brings, or a choice owes, in the fight it names", () => {
   });
 
   it("the shovel in the window: the act's fights pay no money, and the next act's do", () => {
-    const s = standing("find", { act: 2, money: 100, train: { owed: { no_wages: { act: 2 } } } });
-    expect(winFight(inFight(s, "a2_gang")).state.run.gold).toBe(100);
-    expect(winFight(inFight(standing("find", { act: 2, money: 100 }), "a2_gang")).state.run.gold).toBeGreaterThan(100);
-    expect(winFight(inFight(standing("find", { act: 3, money: 100, train: { owed: { no_wages: { act: 2 } } } }), "a3_drovers")).state.run.gold).toBeGreaterThan(100);
+    const s = standing("find", { act: 2, money: 20, train: { owed: { no_wages: { act: 2 } } } });
+    expect(winFight(inFight(s, "a2_gang")).state.run.gold).toBe(20);
+    expect(winFight(inFight(standing("find", { act: 2, money: 20 }), "a2_gang")).state.run.gold).toBeGreaterThan(20);
+    expect(winFight(inFight(standing("find", { act: 3, money: 20, train: { owed: { no_wages: { act: 2 } } } }), "a3_drovers")).state.run.gold).toBeGreaterThan(20);
   });
 
   it("the Bum Steer's fight pays a common fitting as well", () => {
@@ -463,10 +463,10 @@ describe("a stop that asks which one", () => {
     const one = choose(at, "it/cab_lantern").state;
     expect(changed(at, one)).toEqual({ fittings: -1, money: lamp });
     const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
-    expect(changed(one, two)).toEqual({ cards: -1, money: Math.floor(cardPrice.rare / 2) });
+    expect(changed(one, two)).toEqual({ cards: -1, money: Math.ceil(cardPrice.rare / 2) });
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
     // Regression (2026-12-24): it bought the cards she started with as well, so a deck of 16 left it as one Headbutt and an Ear
-    // Tag, with 424 money for it, one stop before the Devil. Those go by a removal alone, at its price.
+    // Tag, with 85 money for it, one stop before the Devil. Those go by a removal alone, at its price.
     const kinds = asks(at).ways.filter((w) => w.payload.startsWith("road:it/") && /^\d+$/.test(w.payload.slice("road:it/".length))).map((w) => cardDef(game.content, at.run.deck[Number(w.payload.slice("road:it/".length)) as CardUid]!.card).rarity);
     expect(kinds.length).toBeGreaterThan(0);
     expect(kinds.filter((k) => k === "starter" || k === "special")).toEqual([]);
@@ -563,11 +563,11 @@ describe("the shop buys one card back", () => {
   it("at half its price, one a visit, and buying it ends no visit", () => {
     const s = standing("shop", { act: 1, money: 0, cards: ["dead_mans_switch", "cowhand"] });
     const sells = (x: GameState): string[] => legalKeys(x).filter((k) => k.startsWith("mech:train:road:sell/"));
-    // The rare one and Cowhand. A card she started with is not hers to sell, so not hers to buy: it paid 25 beside a removal at 75.
+    // The rare one and Cowhand. A card she started with is not hers to sell, so not hers to buy: it paid 5 beside a removal at 15.
     expect(sells(s)).toEqual(["Dead Man's Switch", "Cowhand"].map((n) => `mech:train:road:sell/${uidOf(s, n)}`));
     expect(sells(standing("shop", { act: 1, money: 0, cards: [] }))).toEqual([]);
     const sold = take(s, `mech:train:road:sell/${uidOf(s, "Dead Man's Switch")}`);
-    expect(changed(s, sold.state)).toEqual({ money: Math.floor(game.content.economy.cardPrice.rare / 2), cards: -1 });
+    expect(changed(s, sold.state)).toEqual({ money: Math.ceil(game.content.economy.cardPrice.rare / 2), cards: -1 });
     expect([sold.state.screen.screen, sells(sold.state)]).toEqual(["fence", []]);
     // The next shop buys one too.
     const next = standing("shop", { act: 2, train: { road: { sold: runTrain(sold.state).road!.sold! } } });
@@ -659,9 +659,9 @@ describe("a fight that a stop starts or puts on the line", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;
-    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn from now on pays it first.");
+    expect(owes(on)).toContain("You owe the Company Store 30 money, and what you earn from now on pays it first.");
     const won = winFight(inFight(on, "a2_gang")).state;
-    const paid = 150 - (runTrain(won).road!.tab ?? 0);
+    const paid = 30 - (runTrain(won).road!.tab ?? 0);
     expect(paid).toBeGreaterThan(0);
     expect(won.run.gold).toBe(0);
     /** The last row of the act, as the train comes to it owing this much. */
@@ -677,6 +677,6 @@ describe("a fight that a stop starts or puts on the line", () => {
       return mapView(game, y.run)!.stops.filter((z) => z.row === 10).map((z) => [z.kind, z.name] as const);
     };
     expect(lastRow(1000)).toEqual([["fight", expect.stringContaining("The Repossession men, for what you owe the Company Store")]]);
-    expect(lastRow(5).map(([kind]) => kind)).toEqual(["water"]);
+    expect(lastRow(2).map(([kind]) => kind)).toEqual(["water"]);
   });
 });

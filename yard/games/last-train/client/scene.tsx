@@ -68,10 +68,12 @@ export const facesOf = (f: Pick<FoeSpot, "place" | "feet">, hero: number): Stage
  * The figures a layout stands: the train from the engine to the caboose, Daisy riding the engine, then each foe, its
  * weight by its kind, one aboard riding its car.
  */
-export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set(), thrown: LtView["thrown"] = null, beside = l.cars.length): StageFigure[] {
+export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"], sits: ReadonlySet<number> = new Set(), { thrown, burst }: Pick<LtView, "thrown" | "burst"> = { thrown: null, burst: null }, beside = l.cars.length): StageFigure[] {
   const kinds = new Map(foes.map((f) => [f.uid, f.kind]));
   // The Company Town stands with the houses it has left, and nobody stands where the one it threw will come down.
-  const artOf = (f: FoeSpot): string => (thrown?.foe != null && foeRole(kinds.get(f.uid) ?? "") === "town" && isPainted(ART.townLeft.slice("enemy/".length)) ? ART.townLeft : f.art);
+  // Regression (a player's look, 2026-12-24): Old Bessemer burst with a bang and was whole again at once, even as he fell.
+  const now = (f: FoeSpot): string => (thrown?.foe != null && foeRole(kinds.get(f.uid) ?? "") === "town" ? ART.townLeft : burst?.cracked === true && burst.foe === f.uid ? ART.cracked : f.art);
+  const artOf = (f: FoeSpot): string => (isPainted(now(f).slice("enemy/".length)) ? now(f) : f.art);
   return [
     figure(l.engine, "heavy"),
     // A car that sits the next run out is drawn in the dark on the train itself (Drag, a foe on it), not only on its chip
@@ -124,6 +126,8 @@ export type Running = {
   readonly copies?: string;
   /** Who sits at the end of a train of his own beside hers (rail/diner.ts); absent for none. */
   readonly dines?: FigureId;
+  /** What a foe that bets has on her rake, by her figure (rail/pot.ts `Pots`), in JSON; absent for none. */
+  readonly pot?: string;
   /** How the boss comes who is on his way (arrival.ts `Coming.how`); absent for none. */
   readonly comes?: string;
   /** The run is lost here: the fire is out, and she comes to a stand. */
@@ -153,11 +157,11 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view), ...castBy(m.view, input.foes), ...dines(input.foes) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : []))), m.view.thrown, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: [...aboard, ...figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : []))), m.view, input.beside).map((f) => (/^e\d+$/.test(f.id) ? { ...f, ...brought } : f)), ...bills], acting: null, bandTop: l.bandTop, scenery };
 }
 
 /** Where the house on its way will stand (`Running.house`), or nothing. */
@@ -180,8 +184,8 @@ function dines(foes: LayoutInput["foes"]): Pick<Running, "dines"> {
   return by === undefined ? {} : { dines: FIG.foe(by.uid) };
 }
 
-/** What the scenery reads of a fight's Block, its hooks and what is laid (`Running`), each left out where there is none. */
-function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "laid"> {
+/** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */
+function bearing(view: LtView, o: LtObs, newest: LtObs | null): Pick<Running, "block" | "hooked" | "laid" | "pot"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
   const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
@@ -191,8 +195,14 @@ function bearing(view: LtView, o: LtObs): Pick<Running, "block" | "hooked" | "la
       return kinds.length === 0 ? [] : [[FIG.foe(e.uid as number), kinds.map(ART.car)] as const];
     }),
   );
+  const pots = Object.fromEntries(
+    o.fight!.train.bets.map(({ foe, n, chips }) => {
+      const then = newest === o ? undefined : newest?.fight?.train.bets.find((b) => b.foe === foe);
+      return [FIG.foe(foe), { n, chips, ...(then === undefined || then.n === n ? {} : { then: { n: then.n, chips: then.chips } }) }];
+    }),
+  );
   const laid = view.lays.flatMap((l) => (cardKind(o.inner, l.card) === null ? [] : [ART.car(cardKind(o.inner, l.card)!)]));
-  return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}) };
+  return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}), ...(Object.keys(pots).length > 0 ? { pot: JSON.stringify(pots) } : {}) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));

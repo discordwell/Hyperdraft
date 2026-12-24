@@ -1,7 +1,7 @@
 // What stands on a notch of the lever without being pointed at (client/lever.tsx `NotchFace`), read off the drawn page and
-// held to what the engine then does, over whole fights played by the computer player: what the pull adds, against the turn
-// only ended, in damage by the time the player acts again and in Block as the foes act; who falls by it; how many carriages
-// it sets alight. A notch that can't be paid says what it would do, so it is held to the same pull with the energy for it.
+// held to what the engine then does, over whole fights played by the computer player: what the pull gives in all, in damage
+// by the time the player acts again and in Block as the foes act, and never less than nothing; who falls by it; how many
+// carriages it sets alight. A notch that can't be paid says what it would do, so it is held to the same pull with the energy for it.
 // With a card held over a place it says what it says once the card is let go there. And which notch a card pointed at dims:
 // each it would leave too little energy for. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts games/last-train/client/test/notch.test.tsx
@@ -24,7 +24,7 @@ import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
 import { fightStart } from "../../players/record.ts";
 import { done } from "../../test/helpers/ahead.ts";
-import { countWords, givesOver } from "../ahead.tsx";
+import { countWords, givesInAll } from "../ahead.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { NOTCHES } from "../lever.tsx";
@@ -52,7 +52,7 @@ const withEnergy = (inner: GameState, energy: number): GameState => {
 };
 
 type Said = { readonly gives: Readonly<Record<string, string>>; readonly fells: readonly string[]; readonly lights: number | null; readonly poor: boolean; readonly shut: boolean };
-/** The smallest digits of what a notch adds, in px of type, by their height and by their width (a digit is 0.53 of its type wide); null for none. */
+/** The smallest digits of what a notch gives, in px of type, by their height and by their width (a digit is 0.53 of its type wide); null for none. */
 const sizeOf = (face: string): number | null => {
   const k = 1 / Number(/viewBox="0 0 ([\d.]+) /.exec(face)?.[1]);
   const all = [...face.matchAll(/class="gives".*?font-size="([\d.]+)" textLength="([\d.]+)"[^>]*>([^<]*)</g)].map(([, px, long, says]) => k * Math.min(Number(px), Number(long) / says!.length / 0.53));
@@ -102,7 +102,6 @@ describe("what stands on a notch", () => {
         if (enc === null || enc.pending !== null || !keysOf(s).includes("endTurn:")) return;
         const { pulls, end } = client.engine.observe(s).fight!;
         const on = said(s);
-        const ends = done(game, s.inner, "");
         for (const notch of NOTCHES) {
           const where = `${key} turn ${enc.turn} ${notch}`;
           const says = on[notch];
@@ -113,18 +112,18 @@ describe("what stands on a notch", () => {
             expect(says, where).toEqual({ gives: { hit: "0" }, fells: [], lights: null, poor: true, shut: false });
             continue;
           }
-          const d = notch === "end" ? ends : done(game, says.poor ? withEnergy(s.inner, pulls[notch].energy) : s.inner, payloadOf({ lays: [], lever: notch }));
+          const d = notch === "end" ? done(game, s.inner, "") : done(game, says.poor ? withEnergy(s.inner, pulls[notch].energy) : s.inner, payloadOf({ lays: [], lever: notch }));
           const falls = enc.enemies.filter((e) => e.hp > 0 && would.foes[String(e.uid)]!.sure && ["before", "after"].includes(d.felled.get(e.uid as unknown as number) ?? ""));
           expect(says.fells.length, `${where}: who falls`).toBe(falls.length);
           if (key !== "a3_devil") expect(says.fells, `${where}: when`).toEqual(falls.map((e) => (d.felled.get(e.uid as unknown as number) === "before" ? "falls" : "then-falls")));
           met.fells += falls.length;
           if (notch === "end") continue;
-          for (const [sign, k, adds] of [["hit", "damage", d.damage - ends.damage], ["guard", "block", d.by.block - ends.by.block]] as const) {
+          for (const [sign, k, gave] of [["hit", "damage", d.damage], ["guard", "block", Math.max(0, d.by.block - enc.player.block)]] as const) {
             const { n: least, sure } = read(says.gives[sign]);
-            if (sure) expect(`${where} adds ${adds} ${k}`).toBe(`${where} adds ${least} ${k}`);
-            else expect(adds, `${where}: ${k}, at least`).toBeGreaterThanOrEqual(least);
-            if (adds > 0) met[k]++;
-            if (sure && adds !== d.by[k] - ends.by[k]) met.further++;
+            if (sure) expect(`${where} gives ${gave} ${k}`).toBe(`${where} gives ${least} ${k}`);
+            else expect(gave, `${where}: ${k}, at least`).toBeGreaterThanOrEqual(least);
+            if (gave > 0) met[k]++;
+            if (sure && k === "damage" && gave !== d.by.damage) met.further++;
           }
           if (notch === "wide") expect(says.lights, `${where}: sets alight`).toBe(d.lit);
           met.lights += d.lit;
@@ -187,40 +186,49 @@ describe("what stands on a notch", () => {
   });
 
   it("says the same in words where it is pointed at", () => {
-    expect(givesLine([{ glyph: "hit", n: 14, sure: true }, { glyph: "guard", n: 6, sure: true }])).toBe("Adds 14 damage and 6 Block.");
-    expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("Adds no damage.");
-    expect(givesLine([{ glyph: "guard", n: -8, sure: true }])).toBe("Adds \u22128 Block.");
-    expect(givesLine([{ glyph: "hit", n: 14, sure: false }])).toBe("Adds at least 14 damage.");
+    expect(givesLine([{ glyph: "hit", n: 14, sure: true }, { glyph: "guard", n: 6, sure: true }])).toBe("14 damage and 6 Block in all.");
+    expect(givesLine([{ glyph: "hit", n: 0, sure: true }])).toBe("No damage in all.");
+    expect(givesLine([{ glyph: "hit", n: 14, sure: false }, { glyph: "guard", n: 6, sure: false }])).toBe("At least 14 damage and at least 6 Block in all.");
     expect(fellsLine(["falls", "falls", "then"])).toBe(" 2 foes fall before they act. A foe falls and fights on.");
-  });
-
-  // Regression (a player's look, 2026-12-24): "Adds \u22122 damage", true with a Coal Scuttle, which hits for each energy left, and
-  // read as a mistake: nothing said why.
-  it("names what does less for the energy a pull spends, where the pull takes some away", () => {
-    const heads = Array.from({ length: 10 }, () => "headbutt" as const);
-    const after = (relics: readonly FittingKey[]) => {
-      const s = start("a1_gate", heads, 5, relics);
-      const laid = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
-      const { fight } = client.engine.observe(press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!));
-      return givesLine(givesOver(fight!.end!, fight!.pulls.wide.would), fight!.paidByEnergy);
-    };
-    expect(after(["coal_scuttle"])).toBe("Adds \u22122 damage: Coal Scuttle does less with less energy left.");
-    expect(after([])).toBe("Adds 4 damage.");
-    expect(givesLine([{ glyph: "hit", n: 4, sure: true }, { glyph: "draw", n: -4, sure: true }], [{ name: "Coal Scuttle", glyph: "hit" }, { name: "Chew the Cud", glyph: "draw" }])).toBe("Adds 4 damage and \u22124 cards next turn: Chew the Cud does less with less energy left.");
   });
 
   it("holds two things at the most, damage and Block before the rest, and a number not known for sure as so much or more", () => {
     const at = (damage: number, block: number, draw: number, heat: number, sure = true) => {
       const came = { damage, block, draw, energy: 0, heat };
-      return { gains: { on: [{ foes: came, next: came }], sure: { foes: sure, next: sure } } } as never;
+      return { gains: { on: [{ had: { block: 4, heat: 4 }, foes: { ...came, block: 4 + block, heat: 4 + heat }, next: { ...came, block: 4 + block, heat: 4 + heat } }], sure: { foes: sure, next: sure } } } as never;
     };
-    const signs = (...a: Parameters<typeof givesOver>) => givesOver(...a).map((g) => `${g.glyph} ${countWords(g.n, g.sure)}`);
-    expect(signs(at(4, 0, 0, 0), at(18, 6, 2, 3))).toEqual(["hit 14", "guard 6"]);
-    expect(signs(at(4, 0, 0, 0), at(4, 0, 2, 3))).toEqual(["draw 2", "heat 3"]);
-    expect(signs(at(4, 8, 0, 0), at(18, 0, 0, 0))).toEqual(["hit 14", "guard \u22128"]);
-    expect(signs(at(4, 0, 0, 0), at(18, 0, 0, 0, false))).toEqual(["hit ≥14", "guard ?"]);
-    expect(signs(at(4, 0, 0, 0, false), at(18, 0, 0, 0, false))).toEqual(["hit ?", "guard ?"]);
-    expect(signs(at(4, 0, 0, 0), null)).toEqual(["hit 0"]);
+    const signs = (pulled: Parameters<typeof givesInAll>[0]) => givesInAll(pulled).map((g) => `${g.glyph} ${countWords(g.n, g.sure)}`);
+    expect(signs(at(18, 6, 2, 3))).toEqual(["hit 18", "guard 6"]);
+    expect(signs(at(0, 0, 2, 3))).toEqual(["draw 2", "heat 3"]);
+    // Block and Heat it only spends are nothing it gives.
+    expect(signs(at(18, -4, 0, -3))).toEqual(["hit 18"]);
+    expect(signs(at(18, 0, 0, 0, false))).toEqual(["hit ≥18", "guard ?"]);
+    expect(signs(at(0, 0, 0, 0, false))).toEqual(["hit ?", "guard ?"]);
+    expect(signs(null)).toEqual(["hit 0"]);
+  });
+
+  it("says the damage a HIGHBALL deals where the turn only ended would deal more", () => {
+    // Regression (a stranger's look, 2026-12-24): the notch said what the pull adds to END TURN. With the Coal Scuttle, which deals
+    // damage for the energy left over, that was "-4" for a pull that dealt damage, and nothing at all where both deal the same.
+    const fresh = start("a1_rustlers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], 5, ["coal_scuttle"]);
+    const s = press(fresh, keysOf(fresh).find((k) => /^lay:\d+@1$/.test(k))!);
+    const pulled = done(game, s.inner, ":hb").damage;
+    expect(pulled).toBeGreaterThan(0);
+    expect(done(game, s.inner, "").damage).toBeGreaterThan(pulled);
+    expect(said(s).highball.gives).toEqual({ hit: String(pulled) });
+  });
+
+  // Regression (a look, 2026-12-24): with the Herd Bull ("You can't go Wide open.") WIDE OPEN said 0 damage beside a full train.
+  it("has no number on a pull that a rule forbids", () => {
+    const heads = Array.from({ length: 10 }, () => "headbutt" as const);
+    const coupled = (relics: readonly FittingKey[]) => {
+      const s = start("a1_gate", heads, 5, relics);
+      const laid = press(s, keysOf(s).find((k) => /^lay:\d+@1$/.test(k))!);
+      return said(press(laid, keysOf(laid).find((k) => k.startsWith("endTurn"))!));
+    };
+    expect(coupled(["herd_bull"]).wide.gives).toEqual({});
+    expect(coupled(["herd_bull"]).highball.gives["hit"]).toMatch(/^[1-9]/);
+    expect(coupled([]).wide.gives["hit"]).toMatch(/^[1-9]/);
   });
 });
 

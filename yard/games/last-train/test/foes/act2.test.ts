@@ -30,7 +30,7 @@ describe("Act 2's foes", () => {
     wire_stringer: { at: "ahead", hard: ["66", "call 10, hit 7, +1", "hit 9, +2"], regular: ["56", "call 9, hit 6, +1", "hit 8, +2"] },
     fence: { at: "ahead", hard: ["24", "block 4"], regular: ["20", "block 4"] },
     repo_man: { at: "aboard", hard: ["78", "board:third, +1", "again", "car:mine 17, +1", "hit 15, +1"], regular: ["66", "board:third, +1", "again", "car:mine 15, +1", "hit 14, +1"] },
-    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 8, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 8, +1", "hit 14, +1"] },
+    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 1, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 1, +1", "hit 14, +1"] },
     slag_ladle: { at: "ahead", hard: ["60", "light:hardest, hit 8", "hit 15, +1", "light:front, hit 10"], regular: ["51", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"] },
     tuba: { at: "aboard", hard: ["92", "board:rear, hit 8", "again", "hit 17, +1", "car:mine 13, +1"], regular: ["78", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"] },
     drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 9"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"] },
@@ -39,7 +39,7 @@ describe("Act 2's foes", () => {
     auditor: { at: "aboard", hard: ["158", "board:third, hit 15", "again", "bill 3, +1", "block 8, hit 18, +2", "bill 5, +1"], regular: ["134", "board:third, hit 14", "again", "bill 3, +1", "block 8, hit 16, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
-    bessemer: { at: "alongside", hard: ["500", "hit 12, ash 4, +1", "hit 6x2, +1", "hit 16, +1"], regular: ["438", "hit 10, ash 4, +1", "hit 5x2, +1", "hit 14, +1"] },
+    bessemer: { at: "alongside", hard: ["500", "hit 18, ash 4, +2", "hit 9x2, +2", "hit 24, +2"], regular: ["438", "hit 15, ash 4, +2", "hit 8x2, +2", "hit 20, +2"] },
     copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 17, cast, +1", "copies 12, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
     company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
@@ -85,7 +85,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_committee", 1, 2, { whole: "12 on 3", short: "12 on 2", burning: "12 on 4", none: "12" }],
       ["a2_repo", 1, 1, { whole: "climbs onto 3", short: "climbs onto 2", burning: "climbs onto 4", none: "" }],
       ["a2_repo", 1, 2, { whole: "18 on 3", short: "18 on 2", burning: "18 on 4", none: "18" }],
-      ["a2_repo", 0, 1, same("8 money, 12")],
+      ["a2_repo", 0, 1, same("1 money, 12")],
       ["a2_slag", 0, 1, { whole: "lights 1, 8", short: "lights 2, 8", burning: "lights 2, 8", none: "8" }],
       ["a2_slag", 0, 3, { whole: "lights 1, 11", short: "lights 2, 11", burning: "lights 2, 11", none: "11" }],
       ["a2_band", 0, 1, { whole: "climbs onto 5, 8", short: "climbs onto 2, 8", burning: "climbs onto 4, 8", none: "8" }],
@@ -100,7 +100,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_town", 0, 1, { whole: "builds, 13, 13 on 5", short: "builds, 13, 13 on 2", burning: "builds, 13, 13 on 4", none: "builds, 13, 13" }],
       ["a2_town", 0, 3, { whole: "13, 13 on 5", short: "13, 13 on 2", burning: "13, 13 on 4", none: "13, 13" }],
       ["a2_town", 1, 3, same("13")],
-      ["a2_furnace", 0, 2, same("11, 11")],
+      ["a2_furnace", 0, 2, same("15, 15")],
       ["a2_furnace", 0, 5, same("bursts for 80")],
       ["a2_copies", 0, 1, { whole: "casts 5, 20", short: "casts 1, 20", burning: "casts 3, 20", none: "20" }],
       ["a2_copies", 0, 2, same("15")],
@@ -116,10 +116,10 @@ type Turn = { readonly play?: readonly (CardKey | readonly [CardKey, FoeKey])[];
 type Plan = (turn: number, s: GameState) => Turn;
 const many = (c: CardKey, n: number): CardKey[] => Array.from({ length: n }, () => c);
 
-/** A fight on Hard played by a plan with cards of this tier, with 900 health so that none ends early: the health it cost, the turns, and the money kept of 100. */
+/** A fight on Hard played by a plan with cards of this tier, with 900 health so that none ends early: the health it cost, the turns, and the money kept of 20. */
 function played(k: FightKey, deck: readonly CardKey[], plan: Plan, seed: number, tier: number): { readonly lost: number; readonly turns: number; readonly money: number } {
   let s = fightStart(game, { caseId: fight(k), deck: deck.map((c) => ({ card: card(c), tier })), hp: 900, maxHp: 900, flatcars: 5, seed, difficulty: "hard" });
-  s = { ...s, run: { ...s.run, gold: 100 } };
+  s = { ...s, run: { ...s.run, gold: 20 } };
   const go = (key: string): boolean => {
     const l = legalAction(game, s, key);
     const r = l === null ? null : step(game, s, l.action, { events: false });
@@ -127,7 +127,7 @@ function played(k: FightKey, deck: readonly CardKey[], plan: Plan, seed: number,
     s = r.state;
     return true;
   };
-  let money = 100;
+  let money = 20;
   let turns = 0;
   for (; encOf(s) !== null && turns < 30; turns++) {
     money = s.run.gold;
@@ -207,7 +207,7 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
     const deck: CardKey[] = [...many("headbutt", 6), ...many("brace", 5), "steam_hammer", "coal_shovel", "steam_hammer"];
     const guard = (odd: number): Plan => (t) => ({ play: t % 2 === odd ? [...GUARD, ...HIT] : HIT, lay: ["coal_shovel", "steam_hammer"], keep: 1 });
     const kept = (plan: Plan): number => SHUFFLES.reduce((n, seed) => n + played("a2_repo", deck, plan, seed, 1).money, 0) / SHUFFLES.length;
-    expect(kept(guard(1))).toBeGreaterThan(kept(guard(0)) + 4);
+    expect(kept(guard(1))).toBeGreaterThan(kept(guard(0)) + 0.5);
   });
 
   it("The Slag Run: what do you do with the last of a burning carriage? Highball while it does its work twice", () => {

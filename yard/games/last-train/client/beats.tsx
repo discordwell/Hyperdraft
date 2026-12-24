@@ -508,6 +508,15 @@ const isBurnUp = (e: LtEvent | undefined): boolean => e !== undefined && isTrain
 /** Whether an event is part of a carriage's burning up, told before it. */
 const inBurnUp = (e: LtEvent, parent: Block<LtEvent> | undefined): boolean => ofBurnUp(e) && isBurnUp(beside(e, parent).before.find((x) => !ofBurnUp(x)));
 
+/**
+ * The house she runs into, where `e` is told of that: what she takes is seen to land on it. Regression (a player's look,
+ * 2026-12-24): the star burst on her cab, far from the house, which went to pieces at the same moment under her cowcatcher.
+ */
+const intoHouse = (e: LtEvent, parent: Block<LtEvent> | undefined): { readonly on?: FigureId } => {
+  const foe = beside(e, parent).before.find((x): x is Mech => isTrain(x) && x.ev === "crash")?.about?.foe;
+  return foe === undefined ? {} : { on: FIG.foe(foe as number) };
+};
+
 /** Whether a blow told by `e` fells the one it lands on, a foe or Daisy: the health told just after it is gone. */
 const fells = (e: LtEvent, who: FigureId, parent: Block<LtEvent> | undefined): boolean => beside(e, parent).after.slice(0, 4).some((x) => x.e === "hp" && (x as Extract<GameEvent, { e: "hp" }>).after <= 0 && whoOf((x as Extract<GameEvent, { e: "hp" }>).unit) === who);
 
@@ -548,7 +557,7 @@ function soakBeats(e: Soak, parent: Block<LtEvent> | undefined, at: At): readonl
   return [{ beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, ...weightOf(e.n) }, ...(taken ? [torn(e.flatcar), { beat: "card", uid: card, from: ZONE.car(e.flatcar), to: ZONE.discard } as Beat, heard("card.slide")] : []), ...(aboard.length > 0 ? aboard : [{ beat: "hold", ms: SOAK_MS } as Beat])];
 }
 /** What is left of a hit for Daisy, `held` of it by her Block just before. */
-const throughBeats = (e: Through, parent: Block<LtEvent> | undefined, at: At, held = 0): readonly Beat[] => [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, parent)), ...(held > 0 ? { held } : {}) }, ...comesAboard(e, parent, at)];
+const throughBeats = (e: Through, parent: Block<LtEvent> | undefined, at: At, held = 0): readonly Beat[] => [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, ...weightOf(e.n, fells(e, FIG.hero, parent)), ...(held > 0 ? { held } : {}), ...intoHouse(e, parent) }, ...comesAboard(e, parent, at)];
 
 /**
  * A hit of the train on a foe: the blow it is part of lands whole with its first (a hit on every foe is one blow, and was
@@ -667,6 +676,20 @@ function copyBeats(e: Mech, parent: Block<LtEvent> | undefined, hook: number | n
   ];
 }
 
+/** A bet the Riverboat Queen loses, at Normal: how long her chips take over onto her own deck, the first time in a fight and after it, and how long she is seen struck by them. */
+const PAYS_MS = { first: 620, again: 420, seen: 420 } as const;
+/** How long after she says so the hit of a bet she wins is over, and the next chip is heard set down (rail/pot.ts). */
+const RAKES_MS = DRIVES_MS + 480;
+/** How long her chips are in the air this turn. */
+const paysMs = (at: At): number => ((at.view.inner.encounter?.turn ?? 1) <= 1 ? PAYS_MS.first : PAYS_MS.again);
+/** What a bet costs her, told with the health it takes: struck by her own chips. Null for any other loss of health. */
+function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
+  const said = beside(e, parent).before[0];
+  if (said === undefined || !isTrain(said) || said.ev !== "betMet" || e.unit.unit !== "enemy") return null;
+  const [who, falls] = [whoOf(e.unit), e.after <= 0];
+  return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, heard("by.iron", { gain: 1, dip: 8 }), heard("wood.1", { after: 60 }), ...(falls ? [] : [heard("scrip.in", { after: 450, gain: -2 })]), { beat: "hold", ms: falls ? BURST_MS.fells : PAYS_MS.seen }];
+}
+
 /** A train event's own beats (contract.md section 5). `hook`: the foe whose act it is told in, or null. `soaked`: the blow that knocks it loose has just landed on it, and has told its leaving. `inTurn`: told inside the player's turn, where a card laid over a loaded carriage couples from the hand. */
 function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean, soaked: boolean, hook: number | null, at: At): readonly Beat[] {
   const n = flatcarOf(e);
@@ -726,6 +749,16 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       const ms = fedFor(n);
       return [{ beat: "status", who: FIG.foe(hook), glyph: COAL.fed, delta: n, ms }, ...[0, 0.4, 0.8].map((u, i) => heard("fire.catch", { rate: 1 + 0.2 * i, after: Math.round(u * ms), gain: 1, ...(i === 2 ? { dip: 12 } : {}) })), { beat: "hold", ms: ms + BURST_MS.still }];
     }
+    // Her bet is met: the chips on her rake go over onto her own deck, and what they cost her is told as they land (`paidOf`).
+    case "betMet": {
+      if (hook === null) return [];
+      const ms = paysMs(at);
+      if (at.level === "off") return [{ beat: "hold", ms: 200 }];
+      return [{ beat: "scenery", cue: "pays", who: FIG.foe(hook), ms }, heard("by.club", { rate: 1.3, gain: -6 }), heard("card.slide", { after: 60, rate: 0.7 })];
+    }
+    // They go at the train with the hit she then makes, and the next is set down.
+    case "betMissed":
+      return at.level === "off" ? [] : [heard("scrip.in", { after: RAKES_MS, gain: -2 })];
     default:
       return [];
   }
@@ -879,7 +912,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * is thrown as his horse rears.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, copy_works: 2600, devil_table: 2700, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, copy_works: 2600, devil_table: 2700, riverboat_queen: 1500, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 /** What is told after `e` in all of its step. */
 function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEvent[] {
   const all = within[0] === undefined ? [] : flat(within[0]);
@@ -1013,7 +1046,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
         if (past?.e === "through") return throughBeats(past, within.at(-1), at, g.absorbed);
         return g.absorbed > 0 ? [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null }, ...(past === null ? [] : soakBeats(past, within.at(-1), at))] : [];
       }
-      return g.target.unit === "enemy" ? strikes(g, within, at) : [landed(g, fells(g, FIG.hero, within.at(-1))), ...comesAboard(e, within.at(-1), at)];
+      return g.target.unit === "enemy" ? strikes(g, within, at) : [{ ...landed(g, fells(g, FIG.hero, within.at(-1))), ...intoHouse(e, within.at(-1)) }, ...comesAboard(e, within.at(-1), at)];
     }
     case "block":
       return g.delta > 0 ? [{ beat: "guard", who: whoOf(g.unit), amount: g.delta }] : [];
@@ -1021,6 +1054,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
       return [{ beat: "status", who: whoOf(g.unit), glyph: g.status, delta: g.delta, ms: GAINS_MS }];
     case "hp":
       if (burstOf(g, within.at(-1)) !== null) return burstOf(g, within.at(-1))!;
+      if (paidOf(g, within.at(-1)) !== null) return paidOf(g, within.at(-1))!;
       // What a won fight heals is seen and heard with the rest of its pay.
       if (g.cause !== "heal" || g.delta <= 0 || winsIt(null, at)) return [];
       // Between fights the press that heals her has a sound of its own (touch.ts), and her health is heard after it, as the bar counts it.

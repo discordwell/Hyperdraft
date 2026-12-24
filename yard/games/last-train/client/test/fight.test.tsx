@@ -126,7 +126,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0, thrown: null, beside: null };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0, thrown: null, burst: null, beside: null };
 }
 
 /** The game's cards are its tickets, as its page wears them (index.tsx). */
@@ -347,17 +347,6 @@ describe("the fight page", () => {
     expect(button[0]!.text).toContain(String(o.fight!.highballCost));
     expect(button[0]!.attrs["data-action-key"]).toBe(hb ?? undefined);
     expect("disabled" in button[0]!.attrs).toBe(hb === null);
-  });
-
-  it("rings the carriage the forecast activates first", () => {
-    const store = storeOf(coupledAndLaid);
-    const o = store.getSnapshot().model.obs!;
-    const els = elements(drawn(store, boxes[1]!.box));
-    const first = o.fight!.end?.cars[0];
-    const ringed = els.filter((e) => e.attrs["data-next-to-fire"] === "true").map((e) => e.attrs["data-card-zone"]);
-    expect(first).toBeDefined();
-    expect(ringed.length).toBe(1);
-    expect(ringed[0]).toMatch(new RegExp(`^(carriage|lay):${first!.flatcar}$`));
   });
 
   it("lays a picked card by a press on its carriage too", () => {

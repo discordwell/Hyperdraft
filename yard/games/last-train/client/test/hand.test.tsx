@@ -58,7 +58,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: ashOf(s.inner)?.pan ?? 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, thrown: null, beside: null };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: ashOf(s.inner)?.pan ?? 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, thrown: null, burst: null, beside: null };
 }
 
 const client = {
@@ -276,6 +276,57 @@ describe("the signs on a card in the hand", () => {
   it("say what a Cinder costs if it is held, and what it deals where it can be played", () => {
     expect(givesOf(viewAt(game.content.cards[CINDER]!, 0).text)[0]).toEqual({ signs: [{ glyph: "health", text: `−${ASH_TUNING.burn}`, waits: true }], more: false });
     expect(givesOf(cinderWords(undefined, undefined, 1, 4))[0]).toEqual({ signs: [{ glyph: "hit", text: "4" }], more: true });
+  });
+
+  /** The PLAY half of each card of a hand as the page draws it at rest, on a desk or a phone: as `gives`, without the fold. */
+  const atRest = (form: "desk" | "phone", ids: readonly string[], change: (t: TrainState, g: GameState) => void): readonly string[] => {
+    const d = drawnAt("fight-2", form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form, form === "desk" ? "mouse" : "touch", (store) => {
+      const s = structuredClone(frameOf("fight-2").save) as unknown as { inner: GameState };
+      if (s.inner.screen.screen !== "encounter") throw new Error("fight-2 is no fight");
+      const deck = s.inner.run.deck as unknown as Record<number, { uid: number; card: string }>;
+      const like = Object.values(deck)[0]!;
+      const top = Math.max(...Object.values(deck).map((c) => c.uid));
+      s.inner.screen.enc.piles.hand = ids.map((card, i) => {
+        deck[top + 1 + i] = { ...like, uid: top + 1 + i, card };
+        return { uid: (top + 1 + i) as never, paired: false };
+      });
+      change(trainOf(s.inner)!, s.inner);
+      store.loadFixture(s as unknown as LtState);
+      store.settleNow();
+    });
+    const all = elements(d.markup);
+    const inside = (e: El, of: El): boolean => e === of || (e.parent !== null && inside(e.parent, of));
+    return all.filter((e) => "data-ticket" in e.attrs && all.some((x) => "data-hand-card" in x.attrs && inside(e, x))).map((ticket) =>
+      all.find((e) => "data-card-marks" in e.attrs && inside(e, ticket))!.kids.map((sign) => {
+        const says = [...all.filter((e) => e.attrs["data-glyph"] !== undefined && inside(e, sign)).map((e) => e.attrs["data-glyph"]), sign.text].join(" ");
+        return sign.attrs["data-waits"] === undefined ? says : `(${says})`;
+      }).join(", "));
+  };
+
+  // Regression (a stranger's look, 2026-12-24): with two cards coupled a Rivet Gun said 5 and dealt 15, and a Steam Whistle with
+  // no Heat stood at 2 turns of Rattle and 2 cards, in dashes, and gave 1 turn of Rattle.
+  it("say what a card would do played now", () => {
+    for (const form of ["desk", "phone"] as const) {
+      const hand = ["rivet_gun", "steam_whistle", "headbutt"];
+      expect(atRest(form, hand, (t) => { t.heat = 0; }), form).toEqual(["hit 5", form === "desk" ? "shaken 1, (draw 2)" : expect.stringMatching(/^shaken 1/), "hit 6"]);
+      expect(atRest(form, hand, (t, g) => { t.heat = 3; Object.assign(t.turn, { laid: Object.keys(g.run.deck).slice(0, 2).map(Number) }); }), form).toEqual(["hit 5×3", form === "desk" ? "shaken 2, draw 2" : expect.stringMatching(/^shaken 2/), "hit 6"]);
+    }
+  });
+
+  it("add no sign as they follow the turn, and leave to the fold what a number comes from", () => {
+    const now = (id: string, ...does: Parameters<typeof givesOf>[1] & object) => givesOf(words(id), does)[0];
+    expect(now("rivet_gun", { do: "hit", ns: [5] })).toEqual(givesOf(words("rivet_gun"))[0]);
+    expect(now("firebox_blast", { do: "hit", ns: [15] })).toEqual({ signs: [{ glyph: "hit", text: "15" }], more: true });
+    expect(now("firebox_blast")).toEqual({ signs: [{ glyph: "hit", text: "5", waits: true }], more: false });
+    expect(now("wrecking_crane", { do: "hit", ns: [6, 12] })).toEqual({ signs: [{ glyph: "hit", text: "18" }], more: true });
+    expect(now("cow_tipping", { do: "hit", ns: [8] })).toEqual({ signs: [{ glyph: "hit", text: "8" }], more: true });
+    expect(now("clinkers_rake", { do: "hit", ns: [3] })).toEqual({ signs: [{ glyph: "hit", text: "3" }, { glyph: "draw", text: "1", waits: true }], more: false });
+    for (const d of playable) {
+      const half = givesOf(words(String(d.id)))[0];
+      const then = now(String(d.id), { do: "hit", ns: [7, 7] }, { do: "draw", ns: [9] }, { do: "block", ns: [31] });
+      expect(then.signs.map((x) => x.glyph), d.name).toEqual(half.signs.map((x) => x.glyph));
+      expect(then.more && then.signs.some((x) => x.waits), d.name).toBe(false);
+    }
   });
 
   // Two marks that both say "there is more" made the fold stand on nine halves of ten, where it said nothing.

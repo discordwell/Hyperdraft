@@ -1,7 +1,7 @@
 // How an act's boss gets to his place beside the train (arrival.ts has the times; the page's board and his plates go by
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
-// one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back. It is all how
+// one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat, showing off. It is all how
 // he rides about his place (`Carry`), so a press has him there without a jump.
 
 import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
@@ -16,7 +16,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, rides: 0.62, overtakes: 0.16 } as const;
+const SEEN = { train: 0.5, rides: 0.62, overtakes: 0.16, boat: 0.5 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -51,6 +51,10 @@ function left(how: Comer, v: number): number {
     case "overtakes": {
       const u = clamp((v - SEEN.overtakes) / (1 - SEEN.overtakes));
       return (1 - u) ** 1.7 - 0.006 * Math.sin(Math.PI * u ** 4);
+    }
+    case "boat": {
+      const u = clamp((v - SEEN.boat) / (1 - SEEN.boat));
+      return u < 0.6 ? 1 - 1.12 * (1 - (1 - u / 0.6) ** 2.3) : -0.12 * (1 - smooth((u - 0.6) / 0.4));
     }
     default: {
       const u = clamp((v - SEEN.train) / (1 - SEEN.train));

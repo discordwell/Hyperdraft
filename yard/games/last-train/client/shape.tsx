@@ -132,12 +132,9 @@ export type Pull = Exclude<Lever, "end">;
 /**
  * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
  * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
- * for a pull that does nothing, and off a turn.
+ * for a pull that does nothing, and off a turn. `barred`: something she has bolted on forbids it.
  */
-export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null };
-
-/** What gives something for each energy left as the turn ends (Coal Scuttle, Chew the Cud): its name, and the sign of what it gives. A pull spends that energy. */
-export type PaidByEnergy = { readonly name: string; readonly glyph: "hit" | "guard" | "draw" };
+export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null; readonly barred?: true };
 
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {
@@ -161,8 +158,6 @@ export type FightObs = {
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
   /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
   readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
-  /** What gives less where a pull leaves less energy, the cards laid coupled first; absent where nothing does, and with no energy left to spend. */
-  readonly paidByEnergy?: readonly PaidByEnergy[];
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -233,8 +228,10 @@ export type LtView = {
   readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
-  /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go. */
-  readonly thrown: { readonly foe: number | null; readonly up: boolean } | null;
+  /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go, `met` as her train runs into it. */
+  readonly thrown: { readonly foe: number | null; readonly up: boolean; readonly met?: true } | null;
+  /** The furnace that has burst in this fight: its pot is `cracked` from then on, and not yet while it is only about to go. */
+  readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
   /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
   readonly beside: number | null;
 };
@@ -498,6 +495,8 @@ export const ART = {
   foe: (kind: string): string => `enemy/${drawnAs(kind)}`,
   /** The Company Town once its front house has gone: the same machine in the same place, with the two it has left. */
   townLeft: "enemy/company_town_two",
+  /** Old Bessemer once he has burst: the same machine in the same place, his pot cracked and one of its hoops gone. */
+  cracked: "enemy/bessemer_two",
 } as const;
 
 /** Card zones (`data-zone` on a pile's element, `data-card-zone` on a card drawn in it). */
@@ -572,7 +571,7 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside",
   // the turn as it is laid out (ahead.tsx)

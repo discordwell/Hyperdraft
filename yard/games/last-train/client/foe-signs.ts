@@ -34,6 +34,7 @@ export const SIGN_SAYS = {
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
+  bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -63,6 +64,7 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
   call: { glyph: "arrive", number: false },
+  bet: { glyph: "bet", number: true },
 };
 
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */

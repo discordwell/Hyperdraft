@@ -6,11 +6,16 @@
 // words are cut short for either. The owner, 2026-12-23, of every hand: "Words stand there whole or not at all: never
 // three dots."
 //
+// In the hand the signs of its Play half have the numbers it would come to were it played now (`does`), where its words turn
+// on how things stand, and the dashes are left to what it would not give now. A sign there never adds to those the words
+// have, and what the numbers come from is under the fold.
+//
 // With no letters or pictures in it, as sides.ts.
 
 import type { CardMark } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import type { GlyphName } from "./shape.tsx";
+import type { Does } from "../mechanics/train/plays-now.ts";
 import { cardSides } from "./sides.ts";
 
 /**
@@ -121,9 +126,31 @@ function costGives(words: string): Gives {
   const burn = words.match(/burns you for (\d+)/);
   return told(burn === null ? [] : [{ glyph: "health", text: `−${burn[1]}`, waits: true }], says(words));
 }
+/** The sign of each thing a play does that has a number (mechanics/train/plays-now.ts). */
+const DOES: Readonly<Record<Does["do"], GlyphName>> = { hit: "hit", block: "guard", draw: "draw", energy: "energy", heat: "heat", rattle: "shaken", flag: "exposed" };
+/** Its number: hits of one size as so many of them, else what they come to between them. */
+const comesTo = ({ do: kind, ns }: Does): string => (kind === "hit" && ns.length > 1 && ns.every((n) => n === ns[0]) ? `${ns[0]}×${ns.length}` : String(ns.reduce((a, b) => a + b, 0)));
+
+/**
+ * A Play half with its signs as it would be played now. Regression (a stranger's look, 2026-12-24): with two cards coupled a
+ * Rivet Gun said 5 and dealt 15, and a Steam Whistle with no Heat stood at 2 Rattle and 2 cards and gave 1 Rattle.
+ */
+function givesNow(half: Gives, does: readonly Does[]): Gives {
+  const now = new Map<string, string>(does.map((x) => [DOES[x.do], comesTo(x)]));
+  const signs = half.signs.map((s): Sign => {
+    const text = s.glyph === undefined ? undefined : now.get(s.glyph);
+    return text === undefined || (text === s.text && s.waits !== true) ? s : { glyph: s.glyph!, text };
+  });
+  return signs.every((s, i) => s === half.signs[i]) ? half : { ...half, ...told(signs, true) };
+}
+
+/** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. `does`: what it would do played now, for a card in the hand. */
+export function givesOf(words: string, does?: readonly Does[]): readonly [Gives, Gives] {
+  const [play, couple] = givesRead(words);
+  return [does === undefined ? play : givesNow(play, does), couple];
+}
 const READ = new Map<string, readonly [Gives, Gives]>();
-/** What a card gives played, and what its carriage gives coupled; one of a single part gives it played. */
-export function givesOf(words: string): readonly [Gives, Gives] {
+function givesRead(words: string): readonly [Gives, Gives] {
   const had = READ.get(words);
   if (had !== undefined) return had;
   const parts = cardSides(words);

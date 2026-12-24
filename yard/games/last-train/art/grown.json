@@ -1403,6 +1403,31 @@
     "attack": "swinging the lantern as a gang swings a sledgehammer: both fists on the end of its long handle, his whole back turned into the blow, head down and horns foremost, one boot stamped forward; low at screen-left the lantern's iron hood strikes with a hard burst of lemon-white sparks, its glass whole and trailing one broad curved streak of light, and the whistle swings forward on its ring",
     "hit": "knocked back on the heels of his boots, for once bolt upright: head flung back, horns to the sky, forelock on end, eyes round, one arm thrown wide and the lantern swung up behind his shoulder in the other fist; the breath bursts out through his nose in two short jets of pale steam, and the whistle on his ring stands straight out in it and shrills"
    }
+  },
+  "copy_works": {
+   "name": "The Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The Copy Works, the Devil's iron foundry on wheels, which casts a train of its own from any train it runs beside",
+   "look": "A foundry on one short chassis, side-on, as tall as it is long. In front stands one narrow casting house of slate-blue iron plates, twice as tall as wide, under a steep peaked roof with one fat chimney; low in its front gapes a big round furnace mouth with a thick pale steel rim, glowing lemon-white. Behind the house turns one enormous treadmill wheel, nearly as tall as the house. In it walk two thin oxen side by side toward screen-left, one half a head in front: the near one alive, lilac-grey and tired; the other the very same ox cast in pale steel, with rivets for eyes. From the ridge of the roof rises the arm: flat bars crossed in pairs and pinned, three open diamonds one above the other, leaning back toward screen-right over the wheel; its tip holds a long thin pointer and a short fat spout. It is read by its silhouette: a tall house, one great wheel, a zigzag arm high over both. No face. The arm and the eaves are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "rolling along level toward screen-left, the arm folded over the roof with its pointer and spout hanging quite still, both oxen in the middle of the very same step",
+    "attack": "a blow of the arm: it has shot out from the roof, up and toward screen-left, its diamonds pulled long and flat, and its pointer strikes there, high in front of the house, with a hard lemon-white flash; from the spout beside it fly three fat drops of white-hot iron, forward, none lower than the furnace mouth, which blazes wide. House, wheel and oxen stay in the same place",
+    "hit": "the whole foundry rocked back on its great wheel, the small front wheels just off the line, the roof jolted askew on the house and the chimney leaning; the arm has sprung back and folded up crooked over the wheel, one bar loose on its pin, the furnace mouth gone dark; the grey ox has stopped and looks out between the spokes, not at all sorry, while the steel one beside him walks on",
+    "cast": "the arm is out at work and not in this picture: on the ridge of the roof stand only the two short posts and the thick round pin it turns on, with nothing above them; the furnace mouth is wide open and lemon-white, and both oxen lean into the same long step. No arm, no pointer, no spout anywhere. The house, the great wheel and the chassis stay in the same place"
+   }
+  },
+  "riverboat_queen": {
+   "name": "The Riverboat Queen",
+   "like": "machine",
+   "wide": true,
+   "who": "The Riverboat Queen, a gambling paddle steamer that races the train down the river beside the line",
+   "look": "It is read by its silhouette: a long low hull with a high curved bow at screen-left, three white decks stacked on it like a wedding cake, each shorter than the one below, one huge round paddle wheel at the stern at screen-right, and two tall funnels side by side in the middle whose tops flare into great crowns, five points each. From the bow a long boom of pale steel reaches up and out to screen-left and ends in the wide flat head of a croupier's rake, as broad as a door, held level like a tray and quite empty. The foredeck behind the boom is bare and flat, with room for one railway car. At the rail of the top deck, before the funnels, as large as a third of the boat's height and easy to see, stands the Queen who owns it: a grand, stout old lady gambler with a lilac-grey face, a heavy chin, painted lips and sleepy lemon-yellow eyes, under an enormous hat with one ostrich plume, in a raspberry-pink gown with wide shoulders, a fan of five bare white playing cards in one gloved hand. No face on the boat, and no writing on it anywhere. The hull is slate, the decks bone-white with a few big round-topped windows that shine lemon-white, rails, boom and rake pale steel; the paddle wheel, the crowns, the gown and one broad stripe along the hull are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "level on its keel, steaming toward screen-left, the rake held out level and empty; the Queen upright at her rail, her weight on one elbow, looking down over her cards toward screen-left as at somebody who is about to lose",
+    "attack": "she takes the pot: the boom has swung hard over toward screen-left and its rake is tipped right down on its edge, as if it had just swept a table clean, still empty; the bow is dug in and the stern lifted, the paddle wheel throwing a few big drops of pale water behind it; white steam blasts up out of both crowned funnels and streams back; the Queen leans far out over her rail, one gloved arm flung out toward screen-left, her five cards laid open in the other hand, laughing with her mouth wide open, her plume streaming back",
+    "hit": "she has lost: struck from above and from screen-left, the whole boat rocked back on its stern with the bow up, the boom and its empty rake thrown up steeply over the foredeck; the top deck is stove in at its front corner with three broken white planks flying from it, both crowned funnels lean apart, and one crown has jumped off its funnel into the air; the Queen is thrown back with both arms up, her hat knocked off two small horns and a head of white curl papers, her five cards flying"
+   }
   }
  },
  "riders": {
@@ -1512,6 +1537,25 @@
    "look": "Four cows packed close side by side in one small cattle pen, and the pen goes wherever they go. It has no floor: it is only a low square wall of three broad solid boards, one above another, nailed to stout corner posts, and it hangs on the cows' shoulders and comes down to their knees. Over its top board look out four heads close together, and below its lowest board stand a few of their legs. All four have kind, eager faces and big dark eyes; one rests her chin on the top board, and the smallest can only just see over it, so that no more than her eyes and her ears show. They are real cattle drawn in a painted style, with no tags, no clothes and no hands. It is read by its silhouette: a wooden box with cows' heads on top and cows' legs below. One is white, one a pale dun, one a soft grey and the small one slate with a white face; the boards are a pale ash grey with round pale steel nail heads",
    "poses": {
     "idle": "standing still in a row inside their pen, all four heads looking toward screen-left with their ears up, very pleased, as if nobody would notice about the pen"
+   }
+  },
+  "copy_arm": {
+   "name": "The arm of the Copy Works",
+   "like": "train",
+   "wide": true,
+   "who": "The arm of the Copy Works, the arm of the Copy Works, by itself",
+   "look": "Flat iron bars crossed in pairs and pinned where they cross and where they meet, so that they make five open diamonds of the same size in one level row, each as tall as it is long, with nothing at all inside them; one round pin at every joint. At its right end the last two bars meet in one thick round hub, on which it turns. At its left end the first two bars meet in a square block that holds two tools: a long thin pointer, straight out toward screen-left, and right under it a short fat spout hanging down, its lip lemon-white. The bars are deep raspberry pink, a cool bluish pink and never scarlet; pins, hub, block, pointer and spout are pale steel.",
+   "poses": {
+    "idle": "stretched out level from the hub at the right to the pointer at the left, quite still"
+   }
+  },
+  "bet_chip": {
+   "name": "A gambling chip",
+   "like": "machine",
+   "who": "A gambling chip, one gambling chip as big as a cart wheel, the stake of the Riverboat Queen, who bets against the train",
+   "look": "It is read by its silhouette: a thick, plain, round disc, no more. Its edge is deep raspberry pink, a cool bluish pink and never scarlet, with five broad blocks of bone-white let into it at even distances; its top is bone-white with one raspberry-pink ring and, in the middle, one plain pale steel crown of five points. No writing and no number on it. It is made of heavy glossy enamelled iron with a rounded rim, and is worn at two places on its edge.",
+   "poses": {
+    "idle": "lying flat, seen from the side and a little from above, so that its top is a flat wide oval and its thick edge shows all along the front; the same to the left and to the right, so that many of it can be stacked one on another"
    }
   }
  },
@@ -2293,13 +2337,17 @@
    "char.copy_works.cast": "03e66d5a6ced",
    "char.copy_works.hit": "d5fefd9db91d",
    "char.copy_works.idle": "990b5cc0df35",
+   "char.bet_chip.idle": "4029956848d3",
    "char.devil_diner_engine.idle": "dfb8113769a5",
    "char.devil_kitchen.attack": "90ab9edc6ad7",
    "char.devil_kitchen.idle": "77d60eb7029a",
    "char.devil_table.attack": "9f30db7e53cc",
    "char.devil_table.fall": "a50177e054be",
    "char.devil_table.hit": "d7679cde9161",
-   "char.devil_table.idle": "efdad7c8743d"
+   "char.devil_table.idle": "efdad7c8743d",
+   "char.riverboat_queen.attack": "7ef4e3ab5faf",
+   "char.riverboat_queen.hit": "c77eb6e7d379",
+   "char.riverboat_queen.idle": "ddb4890310a8"
   }
  },
  "refused": {}

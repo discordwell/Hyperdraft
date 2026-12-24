@@ -19,13 +19,15 @@ import type { AshState } from "../../mechanics/types.ts";
 import { ASH, at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
-import { shownAhead } from "../ahead.tsx";
+import { givesInAll, shownAhead } from "../ahead.tsx";
+import { aspectOf } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
+import { sceneOf } from "../scene.tsx";
 import { endsOf, enemyPlate } from "../table.tsx";
 import type { Lever, LtState, Model, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { ART, FIG } from "../shape.tsx";
 import { COAL, fedFor } from "../thrown.tsx";
 import { elements } from "./elements.ts";
 import { boxAt } from "./page-at.tsx";
@@ -33,12 +35,14 @@ import { boxAt } from "./page-at.tsx";
 const DESK = boxAt({ w: 1728, h: 934 }, "desk");
 const KEY = { end: "endTurn", highball: "highball", wide: "wide" } as const;
 
-/** Its fight on Hard with `cars` Braces coupled and `pan` Cinders in the pan, a turn in, so that it has their Strength. */
-function furnace(pan: number, cars: number, kind: CardKey = "brace"): LtState {
-  const s = fightStart(game, { caseId: fight("a2_furnace"), deck: Array.from({ length: 24 }, () => ({ card: card(kind), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
+/** Its fight on Hard with `cars` carriages coupled, one kind but for the `second`, and `pan` Cinders in the pan. */
+function furnace(pan: number, cars: number, kind: CardKey = "brace", second: CardKey = kind): LtState {
+  const s = fightStart(game, { caseId: fight("a2_furnace"), deck: Array.from({ length: 24 }, (_, i) => ({ card: card(i === 1 ? second : kind), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const inner = edit(s, (es, t) => {
-    const on = es.enc.piles.unseen.splice(0, cars);
-    es.enc.piles.exhausted.push(...on);
+    const on = Object.values(es.run.deck).slice(0, cars).map((c) => c.uid);
+    const { piles } = es.enc;
+    piles.unseen = [...piles.unseen, ...piles.window, ...piles.hand.map((h) => h.uid)].filter((uid) => !on.includes(uid));
+    Object.assign(piles, { window: [], hand: [], exhausted: [...on] });
     t.cars = Object.fromEntries(on.map((uid, i) => [at(i + 1), uid]));
     t.order = [...on];
     (es.enc.mech![ASH] as unknown as AshState).pan = pan;
@@ -93,10 +97,54 @@ describe("Old Bessemer's signs", () => {
     expect([...seen].sort()).toEqual(["bursts", "hit"]);
   });
 
+  // Regression (a player's look, 2026-12-24): the sign said 1 Strength with the lever at Highball, and he gained 2.
+  it("show the Strength its move leaves it with more of, at each notch", () => {
+    const seen = new Set<number>();
+    for (const [pan, cars] of [[0, 1], [0, 4], [4, 3], [3, 3]] as const) {
+      const s = furnace(pan, cars);
+      for (const notch of ["end", "highball", "wide"] as const) {
+        const key = endsOf(modelOf(s).legal)[KEY[notch]];
+        if (key === null) continue;
+        const events = flat(step(s, key).log as never) as readonly GameEvent[];
+        // What the pan gives it is told as Strength too: its move's comes last of all, after its hits.
+        const landed = events.findLastIndex((e) => e.e === "hit" && e.target.unit === "player");
+        const gained = events.slice(landed).findLast((e) => e.e === "status" && e.unit.unit === "enemy" && e.status === "grit");
+        const sign = signsAt(s, notch).find(([g]) => g === "grit");
+        expect(sign?.[1] ?? 0, `${pan} in the pan, ${cars} carriages, ${notch}`).toBe(landed >= 0 && gained?.e === "status" ? gained.delta : 0);
+        if (sign !== undefined) seen.add(sign[1]!);
+      }
+    }
+    expect([...seen].sort()).toEqual([2, 3]);
+  });
+
   it("count the Cinders it bursts at now: 8, and 12 once it has", () => {
     const s = furnace(8, 0);
     expect(badge(s)).toContain("8");
     expect(badge(step(s, endsOf(modelOf(s).legal).endTurn!).state)).toContain("12");
+  });
+});
+
+describe("the lever's notches before Old Bessemer", () => {
+  const fightIn = (s: LtState) => client.engine.observe(s).fight!;
+  const bar = (s: LtState): number => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.enemies[0]!.hp : 0);
+
+  // Regression (a player's look, 2026-12-24): HIGHBALL said it adds 6 damage, and the bar fell 46 further by the burst it brought.
+  it("say how much its bar falls by the pull, the burst it brings with it", () => {
+    for (const [pan, cars, burst] of [[5, 3, 80], [0, 3, 0], [8, 3, 30]] as const) {
+      const s = furnace(pan, cars, "headbutt");
+      const falls = bar(s) - bar(step(s, endsOf(modelOf(s).legal).highball!).state);
+      expect(falls, `${pan} in the pan`).toBeGreaterThan(burst);
+      expect(givesInAll(fightIn(s).pulls.highball.would)[0], `${pan} in the pan`).toEqual({ glyph: "hit", n: falls, sure: true });
+    }
+  });
+
+  // Regression (a player's look, 2026-12-24): it said 4 Cinders and 3 fell, for a carriage had taken another off the train by then.
+  it("say the Cinders that fall, with a carriage gone from the train before its turn", () => {
+    const s = furnace(0, 4, "brace", "cut_loose");
+    const events = flat(step(s, endsOf(modelOf(s).legal).highball!).log as never) as readonly GameEvent[];
+    const fell = events.find((e) => e.e === "mech" && e.by === ASH && e.ev === "dropped");
+    expect(fell?.e === "mech" ? fell.n : 0).toBe(3);
+    expect(fightIn(s).pulls.highball.cinders).toBe(3);
   });
 });
 
@@ -142,5 +190,32 @@ describe("its burst, played", () => {
       expect((says.b as { ms: number }).ms).toBeGreaterThan(1200);
       expect(falls.at - says.at).toBeGreaterThanOrEqual((says.b as { ms: number }).ms);
     }
+  });
+});
+
+describe("the pot he has burst", () => {
+  /** What he is drawn by as a page of `view` stands. */
+  const drawn = (s: LtState, view = client.engine.present(s)): string | undefined => sceneOf({ ...modelOf(s), view }, DESK, aspectOf)!.figures.find((f) => f.id === FIG.foe(1))?.art;
+
+  // Regression (a player's look, 2026-12-24): he burst with a bang and was whole again at once, even as he fell.
+  it("is cracked from the bang on, for the rest of the fight, and whole again only where the burst is taken back", () => {
+    const s = furnace(8, 0);
+    const r = step(s, endsOf(modelOf(s).legal).endTurn!);
+    expect([drawn(s), drawn(r.state), drawn(step(r.state, endsOf(modelOf(r.state).legal).endTurn!).state), drawn(s)]).toEqual([ART.foe("bessemer"), ART.cracked, ART.cracked, ART.foe("bessemer")]);
+  });
+
+  it("is whole while its fill goes to it, and cracked as it falls by it", () => {
+    const s = furnace(8, 0);
+    if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = 80;
+    const { engine } = client;
+    const told = flat(step(s, endsOf(modelOf(s).legal).endTurn!).log as never) as readonly GameEvent[];
+    const seen: string[] = [];
+    let view = engine.present(s);
+    for (const e of told) {
+      view = engine.fold(view, e as never);
+      if ((e.e === "mech" && e.ev === "bursts") || (e.e === "hp" && e.unit.unit === "enemy")) seen.push(`${e.e} ${view.burst?.cracked}`);
+      if (e.e === "defeated") seen.push(`falls ${view.burst?.cracked}`);
+    }
+    expect(seen).toEqual(["mech false", "hp true", "falls true"]);
   });
 });

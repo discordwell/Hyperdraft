@@ -20,6 +20,7 @@ import { CardAlso, RulesText } from "../../../packages/shell/src/ui/card/Card.ts
 import { RarityCorner, rarityCornerRoom } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
 import { PLATE, SINKS } from "./cardwords.ts";
+import type { PlaysIn } from "./ahead.tsx";
 import type { Gives, Sign } from "./gives.ts";
 import { givesOf, only } from "./gives.ts";
 import { Count } from "./kit.tsx";
@@ -221,6 +222,8 @@ export const HowMany = createContext(1);
 export const HandRests = createContext(false);
 /** The cards of the hand she can couple now, by uid. */
 export const CanCouple = createContext<ReadonlySet<number>>(new Set());
+/** What each card of the hand would do played now, by uid, where its words turn on how things stand (ahead.tsx `playsIn`). */
+export const PlaysNow = createContext<PlaysIn>(new Map());
 
 /** How a painting that begins under its window's upper edge comes up out of the ticket's ground. */
 const SKY = "linear-gradient(transparent, black 16px)";
@@ -335,7 +338,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
     return low && i === 1 ? [3, folded] : [half.price === undefined ? folded : lay + 7, 3];
   };
   // What the lay of one held low over a place leaves her stands at the gauge meanwhile: it needs no price.
-  const read = givesOf(face.text).map((half): Gives => (low ? { signs: half.signs, more: half.more } : half));
+  const does = useContext(PlaysNow).get(face.uid);
+  const read = givesOf(face.text, props.zone === "hand" ? does : undefined).map((half): Gives => (low ? { signs: half.signs, more: half.more } : half));
   const standAt = (px: number): readonly Gives[] => read.map((half, i) => standsIn(half, low && !one ? seen / 2 : seen, px, (g) => beside(g, i)[0] + beside(g, i)[1]));
   // Both halves of a ticket have one size: a little less where one of them would lose a sign for it.
   const losesOne = (px: number): boolean => standAt(px).some((half, i) => half.signs.length < read[i]!.signs.length);

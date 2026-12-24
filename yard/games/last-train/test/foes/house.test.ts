@@ -9,6 +9,7 @@ import { legalAction } from "../../../../packages/core/src/index.ts";
 import { game as PACK } from "../../content/index.ts";
 import { hit, move, word } from "../../content/foes/rows.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
 import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { foeTraitsSay } from "../../mechanics/train/foe-words/table.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
@@ -17,7 +18,7 @@ import { endsAsSaid, encOf, flat, playsAsSaid } from "../helpers/ahead.ts";
 import { fightWith, gameWith, seen } from "../helpers/own-cards.ts";
 import type { Stands, Stood } from "../helpers/own-cards.ts";
 import { gameOfFoes } from "../helpers/own-foes.ts";
-import { foeData, opened } from "../helpers/pack.ts";
+import { opened } from "../helpers/pack.ts";
 import { edit, endTurn, play, trainIn } from "../helpers/train-fixture.ts";
 
 const [TOWN, HOUSE, MODEL] = ["The Company Town", "Company House", "Model T-Bone"];
@@ -266,8 +267,6 @@ describe("room for the house on the line", () => {
 });
 
 describe("the game's own Town", () => {
-  const data = foeData("company_town");
-
   it("pays 50 on Hard and 44 on Regular for its house, whose numbers are the page's words", () => {
     for (const [difficulty, half, house] of [["hard", 280, 50], ["regular", 245, 44]] as const) {
       const s = opened("a2_town", difficulty);
@@ -277,10 +276,8 @@ describe("the game's own Town", () => {
       const after = play(near, card, encOf(near)!.enemies[0]!.uid as number, PACK).state;
       const [town, came] = encOf(after)!.enemies;
       expect([came!.enemy, came!.hp, town!.hp]).toMatchObject([expect.stringContaining("company_house"), house, half + 1 - 6 - house]);
+      // The sentence under its mark at half.
+      expect(foeTraitsSay(foeDataOf(PACK, "company_town" as never, difficulty)!, () => "").join(" ")).toContain(`At half its health it throws one of its houses in front of your train, with ${house} of its own health in it. When your next turn ends you run into it, and it hits you for the health it has left.`);
     }
-  });
-
-  it("says so: the sentence under its mark at half", () => {
-    expect(foeTraitsSay(data, () => "").join(" ")).toContain("At half its health it throws one of its houses in front of your train. When your next turn ends you run into it, and it hits you for the health it has left.");
   });
 });

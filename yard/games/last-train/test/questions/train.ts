@@ -95,7 +95,7 @@ const nextFight: Step = { act: { do: "stop", kind: "fight" } };
 const pickUp: readonly Step[] = [{ act: { do: "stop", kind: "pickup" } }, { act: { do: "hub", id: TRAIN, payload: "road:mabel" } }];
 
 /** The run's train with this many flatcars and a card of the deck (its place in it, from 1) in the Berth on flatcar 2. */
-const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid } } satisfies TrainRun as unknown as Json });
+const berthOn2 = (n: number, uid: number): Readonly<Record<string, Json>> => ({ [TRAIN]: { flatcars: n, backCar: "home", berths: { berth_2: uid }, byFive: true } satisfies TrainRun as unknown as Json });
 
 // ---- the checks --------------------------------------------------------------------------------------------------------
 

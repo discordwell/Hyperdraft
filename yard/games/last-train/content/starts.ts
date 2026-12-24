@@ -102,7 +102,7 @@ export function startRun(game: Game, id: StartId, runSeed: number, difficulty: D
   // Its own cards on both difficulties: Hard's Ear Tag is a run's to carry.
   const run = initialRun(game, { seed: seed(runSeed), difficulty, deck });
   run.act = act;
-  run.mech = { ...run.mech, [TRAIN]: { flatcars: start.flatcars, backCar: "home", berths: {} } satisfies TrainRun as unknown as Json };
+  run.mech = { ...run.mech, [TRAIN]: { flatcars: start.flatcars, backCar: "home", berths: {}, byFive: true } satisfies TrainRun as unknown as Json };
   const map = makeMap(game, run);
   run.map = { ...map, stops: map.stops.map((s) => (s.row === 0 ? { ...s, case: fight(start.fight) } : s)) };
   return { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };

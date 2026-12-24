@@ -1,7 +1,7 @@
 // The train in the run: `run.mech.train` (types.ts `TrainRun`), and its own acts between fights: the First-Class Berth's card,
 // Buck's gift and the back car. What the stops of the line do to it is the road's (mechanics/road/).
 //
-// - `trainRunInit`: `startFlatcars` flatcars, the back car home, no card in a Berth.
+// - `trainRunInit`: `startFlatcars` flatcars, the back car home, no card in a Berth, its money in small sums.
 // - `trainRunClose` (the module's `run.close`): the flatcars carried as they were; the back car home once the case that
 //   closes is the Hangman Express's (`CaseData.bringsBackCar`; promise 23). Under fork F6's `run` and `flatcar` arms, the cards the hook still held as the
 //   engine fell are lost for the run (core `loseForRun`, once the fight has closed; LN360), and under `flatcar` a
@@ -73,7 +73,7 @@ export function berthCards(run: RunState, r: TrainRun | null): readonly { readon
 }
 
 export function trainRunInit(game: Game, run: RunState): TrainRun {
-  return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}) };
+  return { flatcars: trainTuning(game).startFlatcars, backCar: "home", berths: berthsHeld(run, {}), byFive: true };
 }
 
 export function trainRunClose(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {

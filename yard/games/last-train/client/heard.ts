@@ -75,6 +75,8 @@ export const FOES: Readonly<Record<string, Foe>> = {
   milk_train: { ...ENGINE, voice: "voice.milk" },
   hangman: { ...ENGINE, rate: 0.9 },
   hook_car: { voice: "voice.crane", on: "iron", falls: "falls.machine", by: "by.hook" },
+  // Her chips land as a club does, and her boat is of wood.
+  riverboat_queen: { ...ENGINE, on: "wood", rate: 0.82, by: "by.club" },
 
   model_one: MACHINE,
   rail_gang: { ...MAN, rate: 0.94, by: "by.club" },
@@ -142,6 +144,7 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   copy_works: { lies: "goes.house", parts: [["voice.machine", 0, { dip: 14, rate: 0.8 }], ["by.hammer", 460, { rate: 1.1, dip: 6 }], ["fire.catch", 520, { rate: 0.8 }], ["goes.screams", 980, { rate: 0.7, gain: -5 }], ["goes.house", 1450, { rate: 0.86, dip: 16 }], ["goes.ploughs", 2060, { gain: -5 }]] },
   // His carriage rolls back past hers, and her whistle goes after it.
   devil_table: { lies: "train.torn", parts: [["train.brake", 0, { rate: 0.8, dip: 14 }], ["train.clatter", 700, { rate: 0.7, gain: -2 }], ["train.clatter", 1250, { rate: 0.62, gain: -6 }], ["whistle.long", 1500, { dip: 10 }]] },
+  riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 420, { rate: 1.1, dip: 18 }], ["goes.house", 640, { dip: 8 }], ["goes.ploughs", 880], ["falls.machine", 1150, { rate: 0.85, gain: -3 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },
 } satisfies Partial<Record<FoeKey, GoesBy>>;
