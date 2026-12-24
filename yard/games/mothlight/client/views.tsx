@@ -177,16 +177,16 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
   if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
-  const study = page === "service" && o?.screen.view === "study";
+  const study = page === "service" && o?.screen.view === "study", fence = page === "service" && o?.screen.view === "fence";
   // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper. So is the trading boat, and he sits on her rail.
-  const does: Does | null = o === null ? null : stop === "shop" ? (page === "service" && o.screen.view === "fence" ? "sits" : null) : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
+  const does: Does | null = o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
     scenery: {
       [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "),
-      ...(does === null ? {} : { [AT]: `${stop}-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+      ...(does === null ? {} : { [AT]: `${fence ? "shop" : "cove"}-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
     },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,

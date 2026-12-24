@@ -12,7 +12,7 @@ import type { Light, V3 } from "./cove-stuff.ts";
 import { PI, abs, exp, makeLight, makeStuff, min, mix, ramp, sin } from "./cove-stuff.ts";
 import { farOf } from "./shop-far.ts";
 import { FLAME, basket, flamesOf } from "./shop-fire.ts";
-import { deck, gear, hold, rails, rig, sideOf } from "./shop-hull.ts";
+import { deck, gear, hold, laps, rails, rig, sideOf } from "./shop-hull.ts";
 import { halos, holdLamps, lineOf, railLights, smallFlames } from "./shop-line.ts";
 import { PEG, PX, SEAT, WATER, WICKS, on, windowNow } from "./shop-plan.ts";
 import { pipAboard } from "./shop-pip.ts";
@@ -111,7 +111,7 @@ export function makeShop(act: Act): Elsewhere {
   stuff.straw.name = "straw";
   const it: Making = { act, light, lamps, roll: dice(7300 + act), stuff, far, she, wet, onFrame: (move) => { frames.push(move); } };
   let now_: Now, burnt = 0;
-  const pieces: readonly ((it: Making) => void)[] = [sideOf, rails, deck, hold, rig, gear, halos, lineOf, holdLamps, railLights, basket, flamesOf, (m) => smallFlames(m, WICKS, 0.3, (now, i) => now.lamp(5 + i)), keeper, pipAboard, farOf];
+  const pieces: readonly ((it: Making) => void)[] = [sideOf, laps, rails, deck, hold, rig, gear, halos, lineOf, holdLamps, railLights, basket, flamesOf, (m) => smallFlames(m, WICKS, 0.3, (now, i) => now.lamp(5 + i)), keeper, pipAboard, farOf];
   const lit = Array.from({ length: 9 }, () => 0);
   let made = 0, last = -9;
   const spot = new THREE.Vector3(), gaze = new THREE.Vector3();

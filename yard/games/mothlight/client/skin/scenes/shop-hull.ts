@@ -32,8 +32,38 @@ export function sideOf({ wet, stuff }: Making): void {
   });
   // A wale under the rail, and her stem.
   heap.limb({ ...WORN, color: "#5f4538" }, Array.from({ length: 25 }, (_, i) => side(i / 24, 0.115, 0.06)), 0.035, 72, 6);
-  heap.limb({ ...WORN, color: "#6b4f42" }, [on(12, 470, -1.42), on(24, 506, -1.4), on(40, 590, -1.32), on(72, 710, -1.24), on(118, 842, -1.14)], (t) => 0.1 - 0.03 * t, 26, 8);
+  const post = (u: number, by: number, from: V3): Heap => heap.limb({ ...WORN, color: "#6b4f42" }, [from, ...[0.02, 0.25, 0.5, 0.75, 1].map((s) => side(u, s, by))], (t) => 0.085 - 0.03 * t, 26, 8);
+  post(0.0015, 0.01, on(10, 462, -1.36));
+  post(0.998, 0.012, on(1705, 519, -0.62));
   wet.add(heap.mesh(stuff.plain, false));
+}
+
+/** Where the water laps at her: a little foam along her side, that comes and goes. */
+export function laps({ wet, light }: Making): void {
+  const at: number[] = [], q: number[] = [], index: number[] = [], N = 90;
+  times(N + 1, (i) => {
+    const u = i / N, high = side(u, 0)[1], low = side(u, 1)[1], [x, , z] = side(u, high / (high - low), 0.03), [x1, , z1] = side(min(1, u + 0.01), high / (high - low), 0.03), [x0, , z0] = side(max(0, u - 0.01), high / (high - low), 0.03), long = hypot(x1 - x0, z1 - z0);
+    for (const out of [-0.02, 0.19]) at.push(x - ((z1 - z0) / long) * out, 0.012, z + ((x1 - x0) / long) * out);
+    q.push(u * 9.4, 0, u * 9.4, 1);
+    if (i < N) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("q", new THREE.Float32BufferAttribute(q, 2)); g.setIndex(index);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { clock: light.clock, tint: light.moon }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: "attribute vec2 q; varying vec2 p; void main() { p = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: /* glsl */ `uniform float clock; uniform vec3 tint; varying vec2 p;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+      void main() {
+        float reach = .30 + .34 * n(vec2(p.x * 1.6 - clock * .25, clock * .35)) + .16 * n(vec2(p.x * 7., clock * .8));
+        float line = smoothstep(reach + .10, reach, p.y) * smoothstep(reach - .30, reach - .04, p.y), old = smoothstep(.45, .8, n(vec2(p.x * 9. - clock * .2, p.y * 3. + clock * .3))) * smoothstep(reach + .5, reach, p.y) * .4;
+        gl_FragColor = vec4(mix(vec3(.42, .50, .60), tint, .35), min(1., line * .62 + old) * (1. - p.y));
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.renderOrder = 6;
+  wet.add(m);
 }
 
 /** The rail all round her, broad and worn pale by whoever leans on it. */
@@ -59,10 +89,9 @@ export function deck({ she, stuff, roll }: Making): void {
   const heap = new Heap(), BOARDS = 17, z = (i: number): number => mix(-0.02, -2.68, i / BOARDS);
   type Edge = (at: number) => number;
   const laid = (i: number, from: Edge, to: Edge, n: number): void => {
-    const color = new THREE.Color(DECK.color).multiplyScalar(mix(0.84, 1.12, roll())), y = (x: number, at: number): number => deckHigh(x, at) + 0.004 * sin(i * 5.1), across = (u: number, at: number): number => mix(from(at), to(at), u);
-    // Each lies a little over the one before it, whose edge is the dark line between them.
-    heap.sheet({ ...DECK, color }, n, 1, (u, v) => { const at = mix(z(i + 1), z(i), v), x = across(u, at); return [x, y(x, at) + 0.006 * v, at]; }, (x, _y, at) => [x + i * 3.1, at + i, 0.2]);
-    heap.sheet({ color: "#38231d", rough: 1 }, n, 1, (u, v) => { const x = across(u, z(i)); return [x, y(x, z(i)) + mix(0.006, -0.005, v), z(i) + 0.001]; });
+    const color = new THREE.Color(DECK.color).multiplyScalar(mix(0.84, 1.12, roll())), seam = color.clone().multiplyScalar(0.2), y = (x: number, at: number): number => deckHigh(x, at), across = (u: number, at: number): number => mix(from(at), to(at), u);
+    // Dark at both its edges: seen so flat, a gap between two would be a row of dashes.
+    heap.sheet({ ...DECK, color }, n, 3, (u, v) => { const at = mix(z(i + 1), z(i), [0, 0.12, 0.9, 1][Math.round(v * 3)]!), x = across(u, at); return [x, y(x, at), at]; }, (x, _y, at) => [x + i * 3.1, at + i, 0.2], false, (_u, v) => (v < 0.1 || v > 0.9 ? seam : color));
   };
   const bow: Edge = (at) => deckEnds(at)[0] + 0.03, stern: Edge = (at) => deckEnds(at)[1] - 0.03;
   times(BOARDS, (i) => {
@@ -149,7 +178,7 @@ export function gear({ she, stuff }: Making): void {
     heap.limb({ ...ROPE, color: "#a08a66" }, [[b[0], b[1], b[2]], [b[0], b[1] - high * 0.5, b[2]], [b[0], b[1] - high, b[2] - 0.01]], (t) => 0.085 * (0.55 + 0.45 * sin(PI * min(1, 0.12 + t * 0.8))) * (1 + 0.07 * sin(t * 62)), 44, 12);
   }
   // Iron plates over old wounds.
-  for (const [px, s, w, turn] of [[384, 0.9, 0.52, 0.02], [1232, 0.87, 0.6, -0.04]] as const) {
+  for (const [px, s, w, turn] of [[384, 0.79, 0.52, 0.02], [1232, 0.74, 0.6, -0.04]] as const) {
     const [x, y, z] = side((px - 22) / 1680, s, 0.075);
     heap.within([x, y, z], [0.42, 0, turn]).add(new THREE.BoxGeometry(w, 0.19, 0.012), { ...iron, color: "#3d3640", rough: 0.6 });
     for (const [a, b] of [[-0.44, 0.34], [0.44, 0.34], [-0.44, -0.34], [0.44, -0.34], [0, 0.34], [0, -0.34]] as const) heap.ball(iron, [a * w, b * 0.19, 0.01], 0.014, 0.014, 0.01, 6);

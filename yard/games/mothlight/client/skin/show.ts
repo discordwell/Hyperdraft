@@ -586,6 +586,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },
+    /** Says when what was drawn last is on the page: a slow card has it there long after the next frame. */
+    seen(tell: () => void) {
+      const end = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const look = () => {
+        if (end !== null && !gl.isContextLost() && gl.getSyncParameter(end, gl.SYNC_STATUS) !== gl.SIGNALED) { requestAnimationFrame(look); return; }
+        gl.deleteSync(end);
+        requestAnimationFrame(tell);
+      };
+      requestAnimationFrame(look);
+    },
     /** Whether a place asked for (`prepare`) is ready to be gone to. */
     there: (place: Place) => ready.get(place) === "whole",
     /** Whether something of a card is still going out of the sky. */

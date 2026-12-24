@@ -301,6 +301,8 @@ export function Crossing(props: StageProps) {
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
     const stay = makeStay();
+    /** The places that can be stood in. */
+    let here: readonly Place[] = [];
     /** The page's own place, once it can be stood in. */
     const saidNow = (): Said | null => {
       const { [AT]: at, [DOES]: does, [WARMED]: warmed, [PACE]: pace } = latest.current.scene.scenery ?? {};
@@ -345,7 +347,7 @@ export function Crossing(props: StageProps) {
     /** Who has fallen since the fight last stood still. */
     const out = new Set<string>();
     /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
-    let coming: readonly string[] = [], places: readonly Place[] = [], here: readonly Place[] = [], met = false, stepped = 0;
+    let coming: readonly string[] = [], places: readonly Place[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe, coveredAt = NEVER, slept = true;
 
@@ -462,11 +464,11 @@ export function Crossing(props: StageProps) {
         };
       });
       facts = { t: stamp, acting: director.lit(), figures, moving: slept || (ends ?? HOME_MS) < HOME_MS || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
-      if (real && there !== null && !placeDrawn(there.place)) requestAnimationFrame(() => requestAnimationFrame(() => { if (active) drewPlaces(here); }));
+      if (real && there !== null && !placeDrawn(there.place)) show.seen(() => { if (active) drewPlaces(here); });
       if (slept && real) {
         slept = false;
-        // What it drew is on the page a frame after: until then the page's own picture of it stands.
-        requestAnimationFrame(() => requestAnimationFrame(drewSea));
+        // Until what it drew is on the page, the page's own picture of it stands.
+        show.seen(drewSea);
       }
       const ids = director.present(stamp).filter((id) => rises.there(stamp, id));
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }

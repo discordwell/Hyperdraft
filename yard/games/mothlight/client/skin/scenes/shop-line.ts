@@ -76,7 +76,7 @@ export function halos({ she, onFrame }: Making): void {
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: "attribute vec2 corner; attribute float burn; varying vec2 q; varying float much; void main() { q = corner; much = burn; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: /* glsl */ `varying vec2 q; varying float much; void main() { vec2 d = max(abs(q) - vec2(.40, .46), 0.) / vec2(.60, .54); float r = min(1., length(d)); gl_FragColor = vec4(vec3(.50, .20, .045), .42) * pow(1. - r, 2.4) * .40 * much;
+    fragmentShader: /* glsl */ `varying vec2 q; varying float much; void main() { vec2 d = max(abs(q) - vec2(.40, .46), 0.) / vec2(.60, .54); float r = min(1., length(d)); gl_FragColor = vec4(vec3(.50, .20, .045), .42) * pow(1. - r, 2.4) * .33 * much;
       #include <colorspace_fragment>
     }`,
   }));

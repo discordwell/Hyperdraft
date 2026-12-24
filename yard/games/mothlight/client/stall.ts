@@ -64,7 +64,7 @@ export function since(what: Moves): number | null {
   return by?.currentTime == null || now.pace === 0 ? null : (Number(by.currentTime) - (by.effect?.getTiming().delay ?? 0)) / now.pace;
 }
 /** Whether something goes that has an end. */
-export const stallMoves = (): boolean => [...moves.values()].some((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity);
+export const stallMoves = (): boolean => [...moves.values()].some((a) => a.playState !== "finished" && a.playState !== "idle" && a.effect?.getTiming().iterations !== Infinity);
 /** Another page has her now, or another of her kind has come: nothing of the last one's is under way. */
 export function newStall(): void { moves.clear(); pointed = null; }
 

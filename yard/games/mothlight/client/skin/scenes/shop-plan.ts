@@ -14,6 +14,11 @@ export function on(x: number, y: number, z = 0): V3 {
   const k = (EYE.z - z) / EYE.z;
   return [((x - BOAT.w / 2) / PX) * k, EYE.y + ((BOAT.h / 2 - y) / PX - EYE.y) * k - WATER, z];
 }
+/** The place at `z` that is seen at a point of the stage's own glass, over the water. */
+export function behind(x: number, y: number, z: number): V3 {
+  const at = windowNow(), k = (EYE.z - z) / EYE.z;
+  return [(at.x + x / at.k) * k, EYE.y + (at.y + y / at.k - EYE.y) * k - WATER, z];
+}
 /** How long what is `px` long in her picture is at `z`. */
 export const long = (px: number, z = 0): number => ((px / PX) * (EYE.z - z)) / EYE.z;
 
