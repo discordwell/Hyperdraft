@@ -3,6 +3,7 @@
 
 import type { CSSProperties } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { KINGS_DRAWN } from "../content/act3/ways.ts";
 import { KIT_DOES, pieceOf } from "../content/kit.ts";
 import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -110,8 +111,8 @@ export const GOLD_LINE = "Spend it at a stall on cards and keepsakes, or to take
 /** The browser refuses to keep the run: it blocks storage, or has no room left. */
 export const UNKEPT = { title: "Not saving", line: "This browser keeps nothing more of your run. Close the page, and what you do from here on is gone." } as const;
 
-/** What a thing of the kit does in the King's fight (content/kit.ts `KIT_DOES`), by its flag. */
-export const kitDoes = (flag: string): string => {
+/** What a thing of the kit does in the King's fight as he comes at the end of this run (content/kit.ts `KIT_DOES`), by its flag. */
+export const kitDoes = (flag: string, o: Pick<DelveObs, "king">): string => {
   const piece = pieceOf(flag);
-  return piece === null ? "" : KIT_DOES[piece];
+  return piece === null ? "" : KIT_DOES[piece][o.king?.way ?? KINGS_DRAWN[0]];
 };

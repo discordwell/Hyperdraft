@@ -288,7 +288,7 @@ export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string
 
 /** Something with words of its own on the line; on a phone the whole of the line has them (`off`). */
 function Told(props: { readonly words: TipWords; readonly off: boolean; readonly children: ReactNode; readonly style?: CSSProperties; readonly attrs?: object }) {
-  const tip = useTip(props.words, { focusable: false });
+  const tip = useTip(props.words, { focusable: false, page: "t:bar" });
   return <span {...(props.off ? {} : tip)} {...props.attrs} style={props.style}>{props.children}</span>;
 }
 

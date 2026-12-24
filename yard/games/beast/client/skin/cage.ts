@@ -137,7 +137,7 @@ export function openCage(size: Size, bent: CageBent, body: number, bars?: Rods):
   const hx = bw * 0.94 + wide * 0.4, gx = hx + (w - wide * 0.4 - hx) * Math.max(0.12, bent.gate ?? 0);
   return svg(
     size,
-    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + (bars === undefined ? framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) : framed(bw, h, wide, thick, ENDS, bent.bow, rods(bw, h, wide, thick, ENDS, bent.bow, bars))) + tag(bw * 0.5, thick, w, h)}</g>`,
+    `<g data-cage="open">${shadow(bw / 2, h - thick * 0.4, bw * 0.5, thick * 0.8) + (bent.gate === null ? "" : shadow((hx + gx) / 2, h - thick * 0.3, (gx - hx) * 0.55, thick * 0.4) + `<g data-gate="">${swung(hx, gx, h, wide, thick)}</g>`) + (bars === undefined ? framed(bw, h, wide, thick, [0.07, 0.355, 0.645, 0.93], bent.bow) : framed(bw, h, wide, thick, ENDS, bent.bow, rods(bw, h, wide, thick, ENDS, bent.bow, bars))) + (bars?.locked === true ? "" : tag(bw * 0.5, thick, w, h))}</g>`,
     `0 0 ${n(w)} ${n(h)}`,
     "none",
     true,

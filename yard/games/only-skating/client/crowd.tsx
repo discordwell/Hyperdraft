@@ -41,7 +41,7 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
   const { kind, tricks, key } = props.ask;
   const p = props.phone;
   const name = KIND_NAME[kind];
-  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false });
+  const tip = useTip({ title: capitalize(name.many), line: `${tricks === 0 ? `No card of your deck puts ${name.many} on the bar.` : `${crowdCards(tricks)} of your deck ${tricks === 1 ? "puts" : "put"} ${name.many} on the bar.`} ${crowdRule(props.step)}` }, { focusable: false, page: "t:the-crowd" });
   return (
     <ActionButton
       actionKey={key}

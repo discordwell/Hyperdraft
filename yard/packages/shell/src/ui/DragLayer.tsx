@@ -9,6 +9,7 @@ import { useStore } from "../app/context.tsx";
 import type { CardFace, Rect } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { Card } from "./card/Card.tsx";
+import { TURNED } from "./card/flat.ts";
 import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
 import { HELD_TOP, drags, drawnAt } from "./drag.ts";
 
@@ -71,7 +72,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div ref={ghost} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top, zIndex: "var(--z-flight)", pointerEvents: "none", transform: `rotate(${-TILT}deg)`, ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div ref={ghost} {...TURNED} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top, zIndex: "var(--z-flight)", pointerEvents: "none", transform: `rotate(${-TILT}deg)`, ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

@@ -63,7 +63,7 @@ export const isLight = (d: CourseCardData): boolean => d.ops.some((op) => op.op 
 
 /**
  * Whether a card is a wall: it stands with a wall's health (its face says "Wall"), or it feeds the kind `wall`. A4 r2
- * integrator (2026-12-19, LN443, LN448; the A3 r2 true-text C6): Raise the Fold wears "Wall 10" and Pen Them In, which
+ * integrator (2026-12-19, LN443, LN448; the A3 r2 true-text C6): Ring Wall wears "Wall 10" and Pen Them In, which
  * counts "each wall standing on the course", left it out.
  */
 export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
@@ -90,7 +90,7 @@ export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.s
 
 /**
  * How many of `kind` a card counts as at its own metal, `own`, while it stands (S10): the lights it is; its `feedsAs`
- * (absent 1) for the kind it feeds; one for a wall, and one Cairn for a wall under Dovetail Gauge (`alsoCairn`).
+ * (absent 1) for the kind it feeds; one for a wall, and one Cairn for a wall under Cairn Mortar (`alsoCairn`).
  */
 export function feedWeight(c: CourseState, d: CourseCardData, kind: FeedKind, own: Tier): number {
   if (kind === "light") return lightsOf(c, d, own);
@@ -155,7 +155,7 @@ export const isLit = (c: CourseState, data: (card: string) => CourseCardData): b
 
 /** A road's kind as a person says it (round 5; types.ts `FeedKind`): one, and several. */
 // The integrator (2026-12-12; P-mason's join 3, synthesis T4): the Fold and Pen Them In count every wall (Turf Wall,
-// Gate Hurdle and Rampart among them), so the counted word is "wall", not the starter's Drystone Wall alone.
+// Swinging Gate and Rampart among them), so the counted word is "wall", not the starter's Drystone Wall alone.
 export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = { cairn: ["Cairn", "Cairns"], wall: ["wall", "walls"], light: ["light", "lights"] };
 
 /** The thing that reads a count in a Work: what it stands as, for `own`. */
@@ -163,7 +163,7 @@ export type Reader = { readonly built: Built | null };
 
 // ---- L28's kinds: a Cairn, a wall, an edge, a light and a Cracks card ------------------------------------------------
 
-/** The kinds `kinds` counts (Tinker's Kit, L28): a bounded variety count, a limit that stays (the referee's finding 9). */
+/** The kinds `kinds` counts (Bit of Everything, L28): a bounded variety count, a limit that stays (the referee's finding 9). */
 export const VARIETY = ["cairn", "wall", "edge", "light", "cracks"] as const;
 export type Variety = (typeof VARIETY)[number];
 
@@ -418,7 +418,7 @@ export function reachedAtLeaf(at: "next" | "right", thing: Built, len: number): 
 const leafCount = (count: Count, n: number, r: Reading): number => countAtLeaf(r.c, r.data, count, n, r.b);
 
 export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRise"> = {
-  // S11 (Capstone, Read the Stones, Light the Room, Tinker's Kit): the cards it reaches fire higher by its count as it
+  // S11 (Capstone, Read the Stones, Light the Room, Bit of Everything): the cards it reaches fire higher by its count as it
   // fires, as `tier` lifts them, for this Work.
   tierPer: {
     part: "P-counts",
@@ -457,7 +457,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     // It grows with nothing of its own: it doubles the count another card grows with.
     scales: () => [],
   },
-  // S13 (Hold the Split, Brace the Door, Dowsing): Guard of its size for each of its count.
+  // S13 (Crumbling Blows, Brace the Door, Behind the Ore): Guard of its size for each of its count.
   guardPer: {
     part: "P-counts",
     fields: { count: is.counted, size: is.size },
@@ -470,7 +470,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     worth: (op, n, thing, r) => Math.min(sizeAt(r.t, op.size, thing.tier) * leafCount(op.count, n, r), r.b.threat),
     scales: (op) => scaleOf(op.count),
   },
-  // S13 (Stand Behind the Stones): Guard of its size times (base + rise(count)), the count Drive Home's hits rise by.
+  // S13 (Behind the Cairns): Guard of its size times (base + rise(count)), the count Drive Home's hits rise by.
   guardRise: {
     part: "P-counts",
     fields: { count: is.counted, size: is.size, base: is.nat },

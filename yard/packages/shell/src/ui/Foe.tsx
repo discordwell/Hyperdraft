@@ -15,7 +15,7 @@ export function useFoePicture(foe: string | null): { readonly url: string } | "w
   const figure = foe === null ? null : (foes?.key(foe) ?? `enemy/${foe}`);
   const still = useStill(foes?.stills, figure);
   if (still !== "none") return still;
-  const url = figure === null ? null : game.art.figure(figure, "idle");
+  const url = figure === null ? null : (game.art.figure(figure, "idle") ?? game.art.picture(figure));
   return url === null ? null : { url };
 }
 

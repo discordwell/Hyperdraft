@@ -415,13 +415,15 @@ export function withEarlyTitle(html: string, t: EarlyTitle, urlOf: (file: string
 /**
  * A built page whose app is started, and watched until it runs, by `script` (`scriptOf`): a link stands for its tag
  * (src/app/early.ts `startScript`). The app's scripts are named last of all: asked for as the head was read, they took
- * the line from the title itself, 40 KB of page that came in three seconds and not in one (2026-12-23). `next`: what is
- * asked for as soon as the title stands, before them: its letters, which would share the line with it from the head.
+ * the line from the title itself, 40 KB of page that came in three seconds and not in one (2026-12-23). They lie in a
+ * template, which asks for nothing until that script puts them in the page: the title's own pictures come before them.
+ * `next`: what is asked for as soon as the title stands, before both: its letters, which would share the line with it from
+ * the head.
  */
 export function withStart(html: string, script: string, next: readonly string[] = []): string {
   const scripts: string[] = [];
   const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`), ""));
-  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}${scripts.join("")}\n  </body>`);
+  return bare.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}</template>\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */

@@ -5,8 +5,10 @@
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
@@ -42,6 +44,10 @@ ${(Object.keys(BEHIND) as Job[]).map((job) => `[data-still-job="${job}"] .card-w
 
 /** A card's sign as its window wears it over that ground (`STILL_CSS`), by its glyph's name. */
 const signOf = cached(80, (glyph) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="${INK.paper}">${glyphs[glyph as GlyphName].svg}</svg>`)}")`);
+
+/** A raised card's pluses behind its name, wherever that stands off a whole face (the shell's `CardFace.plus`), in the ink every one has (`PLUS_CSS`): a forge's red, for the corner beside it has its rarity's. */
+export const PLUS_CSS = `[data-plus] { color: ${INK.dress}; }`;
+export const Pluses = (props: { readonly of: Pick<CardFace, "upgraded" | "plus">; readonly px?: number }): ReactNode => (plusesOf(props.of) === "" ? null : <span data-plus="true" style={props.px === undefined ? undefined : { fontSize: props.px, lineHeight: 0 }}>{plusesOf(props.of)}</span>);
 
 /** The least a window is cut to by its card's words and still holds a picture, in px. */
 const LEAST = 14;

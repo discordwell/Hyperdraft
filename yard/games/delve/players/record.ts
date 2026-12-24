@@ -129,7 +129,7 @@ export function widthOn(game: Game, t: CourseTuning, card: string): number {
 
 /** The card is a light (Lampstone, Light the Room): the one test of a light (ops/counts.ts `isLight`; A4 r2, LN444). */
 export const holdsLight = (d: CourseCardData | undefined): boolean => d !== undefined && isLight(d);
-/** The card is a wall (Drystone Wall, Raise the Fold). */
+/** The card is a wall (Drystone Wall, Ring Wall). */
 export const isWall = (d: CourseCardData | undefined): boolean => d?.wall !== undefined;
 
 // ---- a fight's start ------------------------------------------------------------------------------------------------
