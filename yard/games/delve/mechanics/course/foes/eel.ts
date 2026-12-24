@@ -34,6 +34,8 @@ export function stretchOf(c: CourseState, laid: WorkDone["laid"]): { readonly fr
 
 export const eel: Foe = {
   says: (hard) => `Its shock runs your row's longest unbroken stretch, ${SHOCK[hard ? 1 : 0]} a block${hard ? ` (${SHOCK_HARDER} in a harder fight)` : ""}.`,
+  // What a block of it costs is the number of its sign in the row of its moves.
+  brief: () => "Its shock runs your row's longest unbroken stretch.",
   more: [
     "A block counts if you laid a card on it this Work or something of yours is on it, a wall that is down too. A wide card counts each of its blocks.",
     "An empty block, a frozen one or a foe's stone breaks the stretch. With nothing laid and nothing standing there is no Shock.",

@@ -82,7 +82,7 @@ describe("the walls' and stones' marks before Work", () => {
     expect(kept).toBeGreaterThan(0);
     const page = render(laid);
     expect(numberOn(page, `data-after-kept="${HERO}"`)).toBe(String(kept));
-    expect(page).toContain(`You start your next turn with ${kept} of it.`);
+    expect(page).toContain(`You start your next turn with ${kept} Guard.`);
     expect(guard(act(laid, KEY.work))).toBe(kept);
     expect(render(bear(["brace"]).s)).not.toContain("data-after-kept");
   });

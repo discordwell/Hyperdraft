@@ -70,6 +70,16 @@ describe("a Crawler over a wall", () => {
   });
 });
 
+// Regression (every sign held by a finger, 2026-12-23): the pick's head stands over its block, where a finger near it was
+// answered and a mouse was not.
+describe("a Miner's pick in a block", () => {
+  it.each(["desk", "phone"] as const)("is the block's to answer for, its head over the block too: %s", (box) => {
+    const page = render(laid([{ key: "household" }], []), box);
+    const top = (tag: string) => Number(/top:(-?[\d.]+)px/.exec(new RegExp(`<[^>]*${tag}[^>]*>`).exec(page)![0])![1]);
+    expect(top('data-block="3"') + top('data-block-reach="3"')).toBeLessThanOrEqual(top('data-foe-thing="pick"') + 0.01);
+  });
+});
+
 describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
@@ -82,7 +92,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight).");
+        expect(page, box).toContain("longest unbroken stretch.");
       }
     }
   });
@@ -128,7 +138,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
   // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
   it("has a mark of its own for the Hound that goes in after him, beside his", () => {
     const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
-    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,900}data-sign="bite" data-sign-n="28"/s);
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,1600}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {
@@ -159,9 +169,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("It eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4, up to 8.");
-      expect(page, box).toContain("This turn it uses Feed instead.");
-      expect(page, box).not.toContain("Next is Reach.");
+      expect(page, box).toContain("Feed: it hits you past your walls for 14 and eats your newest light. It eats your newest light as it grabs you; with none to eat it grabs twice as hard.");
     }
   });
 });

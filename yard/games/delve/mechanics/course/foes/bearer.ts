@@ -29,6 +29,7 @@ const BASH = "Bash";
 
 export const bearer: Foe = {
   says: (hard) => `${SETS} covers the half of your blocks that hurt more, until ${hard ? "his Shove" : "he moves again"}. Cards under it only dig.`,
+  brief: (hard) => `${SETS} covers the half of your blocks that hurt more: cards under it only dig, until ${hard ? "his Shove" : "he moves again"}.`,
   more: [
     "He comes in without his shield up, so your first Work has every block. After that one Work in three is under it, the one before his Bash; on Hard two in three, since he keeps it up through his Bash and lowers it with his Shove. If neither half did more harm, he covers the right one.",
     "What counts is the harm the two halves did in the Work before he sets it, to any foe, by hits or by the Cracks they laid.",

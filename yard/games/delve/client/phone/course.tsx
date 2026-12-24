@@ -41,12 +41,14 @@ function ownClicks(tip: TipProps): TipProps {
 }
 
 /** A card laid on the course on a phone: its picture in its metal's frame, the whole of its cells. */
-export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[]; /** A foe stops it (course.tsx `stoppedOn`). */ readonly stopped?: string | undefined; /** The number the row raises it to (lifts.tsx). */ readonly raised?: Raised | null; readonly style: CSSProperties }) {
+export function PhoneLaid(props: { readonly r: Rect; readonly uid: number; readonly card: CardFaceView & { readonly card: string }; readonly o: Observation; readonly at: number; readonly tip: ReturnType<typeof useTip>; readonly listed: readonly Listed[]; readonly reach: number; /** A foe stops it (course.tsx `stoppedOn`). */ readonly stopped?: string | undefined; /** The number the row raises it to (lifts.tsx). */ readonly raised?: Raised | null; readonly style: CSSProperties }) {
   const { r } = props;
   const glyph = windowGlyph(cardData(playedGame(props.o), props.card.card));
   const g = Math.round(Math.min(r.h, r.w) * 0.62);
   return (
     <ActionButton actionKey={KEY.lift(props.uid)} tip={ownClicks(props.tip)} style={{ ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, zIndex: 2, ...props.style }}>
+      {/* Its chips stand over it and take no press: its own reaches over them, as an empty block's does (as asked, 2026-12-23). */}
+      {props.reach > 0 && <span data-laid-reach={props.uid} aria-hidden="true" style={{ position: "absolute", left: 0, top: -props.reach, width: r.w, height: props.reach }} />}
       <Peekable card={props.card} uid={props.uid} o={props.o} w={r.w} h={r.h} frame={false}>
         <span data-laid-tile={props.uid} data-stopped={props.stopped} {...listsAttrs(props.listed)} data-card-uid={props.uid} data-card-zone={`block:${props.at}`} style={{ position: "relative", display: "grid", placeItems: "center", width: r.w, height: r.h, boxSizing: "border-box", borderRadius: 6, overflow: "hidden", background: "var(--card)", color: "var(--on-card)", border: "3px solid var(--card-frame)", ...cardFrame(props.card.tier) }}>
           <Still card={props.card.card} w={r.w - 6} h={r.h - 6} sign={<Glyph name={glyph} size={g} />} />
