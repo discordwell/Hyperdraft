@@ -49,7 +49,8 @@ the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in 
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
-Act 1's numbers have not moved. Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
+Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 10 every turn from turn 2 and 4 more for each plate that is off (2 and 1 on
+Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 357 before the level, 600 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular).
 
 *A debt's Bailiff* (`mechanics/debt/tuning.ts`) hits from her second turn on, for 2, 12, 13 and 14 in the four acts and a
@@ -83,7 +84,7 @@ the fights won:
 | Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
 
 The Town Clock, fought on 24 December from twelve doors of the same player, takes 11.4 in 3.3 turns where the Pay Wagon takes
-3.9 in 2.8. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
+9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
 alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
 blows, which are shown a turn ahead.
 

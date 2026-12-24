@@ -19,15 +19,30 @@ export const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.reg
 /** What stands on each man for it (content/act1.ts). */
 export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops him, he tears a plate off the Pay Wagon instead: ${plateOf(hard)}.`;
 
+/**
+ * What each plate that is off adds to the Pay Wagon's shot (content/act1.ts has what it hits for with all of them on), since
+ * there was a gun behind it. The number to turn for a harder or a kinder fight.
+ */
+export const GUN = { hard: 4, regular: 1 } as const;
+const gunOf = (hard: boolean): number => (hard ? GUN.hard : GUN.regular);
+/** What stands on the Wagon for it (content/act1.ts). */
+export const gunsSay = (hard: boolean): string => `From turn 2 it fires every turn. There is a gun behind each plate, so every plate that is off makes it hit ${gunOf(hard)} harder.`;
+/** Its guns that lie open and fire with its next shot, and those the men have torn free since, which fire from the one after. */
+const guns = ({ now }: Pick<SpotAt, "now">): { readonly fire: number; readonly free: number } => ({ fire: now.on[0] ?? 0, free: now.on[1] ?? 0 });
+/** The most guns its side has room for on the stage (client/skin/cast.ts). */
+export const GUNS_SHOWN = 10;
+
 /** The plate one of them tears off, by its name on the stage. */
 const TORN = "plate";
 const wagonOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "pay_wagon")[0] ?? null;
 const plates = (heard: readonly SpotHeard[]): readonly SpotHeard[] => heard.filter((h) => h.ev === LINE_EV.spotMoved && h.thing === TORN && h.at === "foes");
 
-/** He takes what he is owed out of the Wagon, and goes. */
-function tears({ es }: SpotAt, uid: number): void {
-  const [wagon, n] = [wagonOf({ es }), plateOf(isHard(es))];
+/** He takes what he is owed out of the Wagon, and goes; the gun behind it lies open. */
+function tears(at: SpotAt, uid: number): void {
+  const { es, now } = at, { fire, free } = guns(at);
+  const [wagon, n] = [wagonOf(at), plateOf(isHard(es))];
   if (wagon !== null) {
+    now.on = [fire, free + 1];
     moved(es, n, 1, () => `He tears a plate off the Pay Wagon: ${n}.`, uid, TORN);
     placeHits(es, wagon, n);
   }
@@ -166,17 +181,20 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
   "a1-boss": {
-    says: (hard) => `Block all of a man's hit, and he tears ${plateOf(hard)} off the Wagon instead.`,
-    rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
-    more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
+    says: (hard) => `Block a man and he tears ${plateOf(hard)} off the Wagon, and its guns hit ${gunOf(hard)} harder.`,
+    rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. There is a gun behind each plate: from turn 2 the Wagon fires every turn, and hits ${gunOf(hard)} harder for each plate that is off. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
+    more: "Each man hits you once and goes home, and only one whose whole hit you Block tears a plate off. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
     boss: "pay_wagon",
     behind: (at, uid) => uid === wagonOf(at) && kindOf(at.es, "unpaid").length > 0,
+    turnStarts: (at) => void (at.now.on = [guns(at).fire + guns(at).free, 0]),
+    // The number over it is the shot it is about to fire: what the men tear free in the same turn fires from the next.
+    attack: (at, uid, as) => (uid === wagonOf(at) ? { ...as, amount: as.amount + guns(at).fire * gunOf(isHard(at.es)) } : null),
     keepsBlock: (at, uid) => uid === wagonOf(at),
     acted: (at, uid, took) => {
       const { es, s, now } = at;
@@ -197,14 +215,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (off.length === 0) return null;
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
-      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
+      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : `, and its guns hit ${off.length * gunOf(isHard(at.es))} harder from your next turn`}.`;
       return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
     at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
-    // How much is left of what the shut doors put up (`n`).
-    things: (at) => ({ plates: platesLeft(at) }),
+    // How much is left of what the shut doors put up (`n`), and the guns that are run out: as the number over it goes up.
+    things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at).fire / GUNS_SHOWN) }),
   },
   // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does.
   "a1-clock": {

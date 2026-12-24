@@ -50,10 +50,11 @@ const rankOf = (def: EnemyDef): Rank => (def.role === "boss" || def.role === "el
 export const REGULAR: ActLevel = { hp: 0.65, hit: 0.5 };
 
 /**
- * The share of that health a foe has again on Regular, where his fight asks more of a small deck than the others' do: the
- * Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the whole of it.
+ * The share of that health and of those hits a foe has again on Regular, where his fight asks more of a small deck than the
+ * others' do: the Town Clock strikes for every turn it stands, past her Block, and three decks of twelve fell to it with the
+ * whole of it; the Pay Wagon fires every turn, at somebody with next to no Block who is there for the first time.
  */
-const GENTLER: Readonly<Record<string, number>> = { town_clock: 0.72 };
+const GENTLER: Readonly<Record<string, Partial<ActLevel>>> = { town_clock: { hp: 0.72 }, pay_wagon: { hp: 0.916, hit: 0.4 } };
 
 const times = (n: number, k: number): number => (n <= 0 ? n : Math.max(1, Math.round(n * k)));
 
@@ -122,7 +123,7 @@ export function levelled(def: EnemyDef, act: 1 | 2 | 3): EnemyDef {
   const own = LEVEL[act][rankOf(def)];
   const at = (share: ActLevel): EnemyDef => scaled(def, { hp: own.hp * share.hp, hit: own.hit * share.hit, block: rankOf(def) === "boss" ? share.hp : 1 });
   const hard = at({ hp: 1, hit: 1 });
-  const regular = at({ ...REGULAR, hp: REGULAR.hp * (GENTLER[def.id] ?? 1) });
+  const regular = at({ hp: REGULAR.hp * (GENTLER[def.id]?.hp ?? 1), hit: REGULAR.hit * (GENTLER[def.id]?.hit ?? 1) });
   const same = (x: unknown, y: unknown): boolean => JSON.stringify(x) === JSON.stringify(y);
   return {
     ...regular,

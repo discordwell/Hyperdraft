@@ -31,7 +31,7 @@ import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { backPay } from "../mechanics/line/spots-bosses.ts";
+import { backPay, gunsSay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
 import { levelled } from "./level.ts";
@@ -141,12 +141,11 @@ const DOORS = 270;
 /** The most men before the Pay Wagon at once, and the next men up: with each of its moves it calls one more than the last time. */
 const MEN = 5;
 const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
-/** Its cannon fires every second turn, and harder each time: the times it does before the last of them repeats. */
-const SHOTS = 9;
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
-  load: move("Load the Gun", null, men(MEN)),
-  shots: Array.from({ length: SHOTS }, (_, i): Move => move("Cannon", "gun", hit(5 + 3 * i), men(Math.min(4 + i, MEN)))),
+  // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
+  first: move("Cannon", "gun", hit(6), men(4)),
+  shot: move("Cannon", "gun", hit(6), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -216,12 +215,12 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
     name: "The Pay Wagon",
-    hp: 256,
-    first: [WAGON.doors, ...WAGON.shots.slice(0, -1).flatMap((shot) => [shot, WAGON.load])],
-    cycle: [WAGON.shots.at(-1)!, WAGON.load],
+    hp: 280,
+    first: [WAGON.doors, WAGON.first],
+    cycle: [WAGON.shot],
     traits: [
       { id: "behind_men", name: "Behind the Queue", says: "You can't land on it while a man stands before it. A landing on the men goes on through them into it." },
-      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires every second turn, and hits 3 more each time." },
+      { id: "gun_crew", name: "Gun Crew", says: gunsSay(false), hardSays: gunsSay(true) },
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
