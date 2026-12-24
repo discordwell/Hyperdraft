@@ -17,16 +17,21 @@ import { HAND_CSS, Inked, Letter, Mini, useCard } from "../hand/Entry.tsx";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
 import { Bare, Named, Penwork, Slip, nameOf } from "./entry.tsx";
-import { usePace } from "./goes.tsx";
+import { usePace, usePays } from "./goes.tsx";
+import { Lively } from "./lively.tsx";
+import { LIVES, PAID } from "./lives.ts";
 import { Marked } from "./marked.tsx";
 import { useHeld } from "./held.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
+import { takesPearls } from "./paying.ts";
 
 export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
 
 const PASK = new URL("./pictures/stall/pask.webp", import.meta.url).href, BOARD = new URL("./pictures/stall/board.webp", import.meta.url).href;
+/** How wide he is for his height. */
+const PASK_SHAPE = 632 / 473;
 const { initial } = MANNER.book;
 
 /** Where all of it stands on the leaf: px of a window of 1728 by 934, and of a phone. `sag`: how far the cord hangs through; `lies`: how high the things on the board are; `most`: the longest a card hangs; `last`: where the last of the cord is, over his head. */
@@ -49,7 +54,7 @@ const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-cl
 /** What the cord does when it is lighter by one: how deep it hangs, for how deep it hung, and how far the others swing on it. */
 const LIGHTER = { ms: 640, hangs: [1, 0.35, 1.3, 0.8, 1.1, 1], swings: [0, 1.5, -1, 0.5, -0.2, 0] } as const;
 
-export function Stall(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; /** How many cards the run has bought here: as one more is, the cord goes up. */ readonly sold: number; /** On a phone: shows one of them large. */ readonly onSee?: (id: string) => void; /** What hangs last on the cord, and whether it still does. */ readonly last?: ReactNode; readonly children?: ReactNode }): ReactNode {
+export function Stall(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; /** How many cards the run has bought here: as one more is, the cord goes up. */ readonly sold: number; /** The pearls that go to him for one of them, while it goes to her. */ readonly paid: number; /** On a phone: shows one of them large. */ readonly onSee?: (id: string) => void; /** What hangs last on the cord, and whether it still does. */ readonly last?: ReactNode; readonly children?: ReactNode }): ReactNode {
   const { box, wares } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), at = phone ? phoneAt(roomOf(box).w) : DESK, of = fieldIn(props.act);
   const px = (n: number): number => Math.round(n * u * 10) / 10, step = at.wide + at.gap, mid = at.x + at.w / 2;
   const seen = roomOf(box).h - COUNTER, more = phone ? Math.max(0, seen + at.lies - at.board) : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
@@ -78,7 +83,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
         <Field of={of} quiet />
         <Border k={at.k * u} of={of} />
       </div>
-      {at.pask !== null && <img className="m-pask" src={PASK} alt="" aria-hidden="true" draggable={false} style={{ left: px(at.pask.x), top: px(board - at.pask.h), height: px(at.pask.h + 4) }} />}
+      {at.pask !== null && <Pask paid={props.paid} w={px((at.pask.h + 4) * PASK_SHAPE)} h={px(at.pask.h + 4)} left={px(at.pask.x)} top={px(board - at.pask.h)} />}
       <div className="m-board" aria-hidden="true" style={{ left: px(at.x + edge), width: px(at.w - 2 * edge), top: px(board), height: px(at.thick), backgroundImage: `url("${BOARD}")` }} />
       <svg className="m-cord" data-sags="" aria-hidden="true" viewBox={`0 0 ${at.x + at.w} 100`} style={{ width: px(at.x + at.w), height: px(100), transformOrigin: `0 ${px(at.cord)}px` }}>
         {[[phone ? 4 : 6.4, INK.iron] as const, [phone ? 2 : 3.4, CORD] as const].map(([w, c]) => <path key={c} d={`M${at.x + edge} ${at.cord}Q${mid} ${at.cord + 2 * at.sag} ${at.x + at.w - edge} ${at.cord}`} fill="none" stroke={c} strokeWidth={w} />)}
@@ -109,6 +114,19 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
   );
 }
 const CORD = "#c9a878";
+
+/** The dealer, with his balance. What she pays drops into the cuirass that hangs on it, and he takes the weight and nods. `paid`: the pearls that go to him now. */
+function Pask(props: { readonly paid: number; readonly w: number; readonly h: number; readonly left: number; readonly top: number }): ReactNode {
+  const { limbs } = LIVES["stall/pask"]!, into = useRef<HTMLElement>(null), [got, setGot] = useState<typeof PAID | null>(null);
+  useLayoutEffect(() => { takesPearls(true); return () => takesPearls(false); }, []);
+  usePays(into, props.paid, () => setGot({ does: Object.fromEntries(Object.entries(PAID.does).map(([id, m]) => [id, { ...m! }])), whole: { ...PAID.whole } }));
+  return (
+    <div className="m-pask" aria-hidden="true" style={{ left: props.left, top: props.top, width: props.w, height: props.h }}>
+      <Lively of="stall/pask" shape={PASK_SHAPE} url={PASK} w={props.w} limbs={limbs!} does={got?.does} whole={got?.whole} />
+      <i ref={into} />
+    </div>
+  );
+}
 
 const paintOf = (w: Ware): "on" | "off" => (w.k === null ? "off" : "on");
 
