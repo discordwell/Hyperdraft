@@ -465,7 +465,7 @@ scene before it, the reward and the story are the ones of every way; his first l
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
-  is there with 2,000 health where he had 4,500. What she had brought loose by then still comes down on her as that turn ends,
+  is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
   with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
   and has the price of it. The second time it is over, and that landing costs her nothing.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
@@ -484,8 +484,8 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
-  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The second number of `hp` is a turn for every
-  deck however small it is, and dear for one that needs two or three turns to build a line.
+  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
+  down and up again, the second how many of his pieces she needs once more.
 
 Counted before he got up again, when he had all his health at once:
 
@@ -500,7 +500,10 @@ Fourteen other decks, another strong player, each at every last fight of an act:
 Floor, 5.4 for the Deep Pool as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
 would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer. At first the
 pieces over her head went back up as well, so the landing that felled him was free, and thirteen of the same decks paid 8.9 in
-3.0 turns, nine of them 6 or less.
+3.0 turns, nine of them 6 or less. With the loose ones falling, 9.5 in 2.9. All that was with 4,500 health and then 2,000: the
+first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
+small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
+pieces again.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by

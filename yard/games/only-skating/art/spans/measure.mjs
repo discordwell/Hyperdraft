@@ -118,7 +118,9 @@ try {
 
 // The idle drawing stands each figure; every other pose is read for its feet alone.
 const idle = Object.fromEntries(Object.entries(spans).filter(([k]) => k.endsWith("|idle")).map(([k, v]) => [k.slice(0, -"|idle".length), v]));
-const cut = Object.keys(idle).filter((id) => idle[id].cut !== "").map((id) => `${id} (${idle[id].cut})`);
+// One who has no final stands as he is cut out for the map, and that picture is trimmed to him: he reaches its edges and is whole.
+const trimmed = (id) => drawn[id].idle.includes("/wiki/");
+const cut = Object.keys(idle).filter((id) => idle[id].cut !== "" && !trimmed(id)).map((id) => `${id} (${idle[id].cut})`);
 if (cut.length > 0) {
   console.log(`FAIL: cut by their boxes, so the stage draws them clipped: ${cut.join(", ")}`);
   process.exit(1);
@@ -139,7 +141,7 @@ const liftsOf = (id) => {
 };
 const canvasOf = (id) => {
   const url = drawn[id].idle;
-  return url.startsWith("data:") ? undefined : webpSize(fileOf(url));
+  return url.startsWith("data:") || trimmed(id) ? undefined : webpSize(fileOf(url));
 };
 const kept = only === null ? [] : readFileSync(join(client, "spans.ts"), "utf8").split("\n").filter((row) => /^  \w+: \{ left/.test(row) && !only.includes(/\w+/.exec(row)[0]));
 const rows = Object.keys(idle)
