@@ -353,7 +353,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "While the Scar Bud holds anything.",
   },
   badBlood: {
-    as: "All your wounds together, and that doubled, as one hurt for each ship, as you bleed. A ship that breaks then does not act any more.",
+    as: "All your wounds together, as one hurt for each ship, as you bleed. A ship that breaks then does not act any more.",
     own: "What ships lose by bleeding, not what they lose by this hand.",
     metal: "The ships lose it before you would bleed. If that breaks the last one, you have won and do not bleed.",
   },

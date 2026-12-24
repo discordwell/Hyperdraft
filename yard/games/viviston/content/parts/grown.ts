@@ -373,17 +373,18 @@ export const midwife = part({
 });
 
 export const badBlood = part({
-  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: { x: 2 },
-  text: "While it holds anything, every ship is hurt by {x:times} as much as you bleed.",
+  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
+  // As much, not twice: at two hull for one blood a wound was left open to end a fight a turn sooner, and that cost eight blood a fight (asked for so, 2026-12-24).
+  text: "While it holds anything, every ship is hurt by as much as you bleed.",
   job: "an open wound as the best weapon you have",
-  on: { bled: (c, a, n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x * n.x, a); } },
+  on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
   own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, you get that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
     name: "Drains Them First", text: "The ships are hurt first. If no ship is left then, you bleed nothing.",
     on: {
       bled: () => {},
-      after: (c, a, n) => {
-        const x = a.on === null ? 0 : c.bleeding() * n.x;
+      after: (c, a) => {
+        const x = a.on === null ? 0 : c.bleeding();
         if (x <= 0) return;
         for (const f of c.s.foes.slice()) c.hurt(f, x, a);
         if (c.s.foes.length === 0) c.win();
@@ -455,7 +456,7 @@ export const tantrum = part({
 export const ticklishBit = part({
   id: "ticklishBit", name: "Startle Reflex", family: "grown", rarity: "rare", looks: "fan", grip: 3, places: 1, n: { ends: 2, more: 1 },
   text: "When it lets go, so does every other hand. As many new hands come, and {more:word} more, and all can act.",
-  job: "all your leavings at once",
+  job: "every hand lets go at once, and new ones come",
   on: {
     letGo: (c, a, n, l: Let) => {
       if (a.on !== null) return;
