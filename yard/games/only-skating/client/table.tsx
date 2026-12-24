@@ -1051,6 +1051,8 @@ function chipOf(p: PartView, i: IntentView, traits = "", spare = 0): IntentChip 
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
+      // A place that holds his hit back for a turn sizes it at none (Lord Alabaster under his collection).
+      if (p.hits === 0) return { glyph: "spares", n: null, times: 1, tip: said("doesn't hit you this turn") };
       return { glyph: hitGlyphOf(flags), n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":
