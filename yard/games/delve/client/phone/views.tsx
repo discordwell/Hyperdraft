@@ -371,6 +371,16 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
   );
 }
 
+/** Where a reward's parts stand on a phone, `gains` marks of what the fight gave among them, and whether she stands beside what is offered. */
+export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
+  const { cards, relics, skip, leave, tiles, rest } = rewardParts(m), kind = rewardKind(o.inner), pairs = cards.some((c) => c.partner !== null);
+  // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
+  const beside = kind === "opening" && !pairs && besideOffer(box, cards.length, relics.length), past = beside ? PAST : 0;
+  const relicChars = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
+  const need = { kind, cards: cards.length, relics: relics.length, gains, waits: kind === "fight" && o.face === undefined && o.atBoss !== undefined, digOn: o.face !== undefined, corner: !beside, next: (o.next ?? null) !== null, skip: (skip ?? leave) !== null, tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, relicChars, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs };
+  return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
+}
+
 /** The reward on a phone: the heading and the next fight's line, the cards (or keepsakes), and the column. */
 export function PhoneReward(props: Props) {
   const m = props.model;
@@ -395,12 +405,9 @@ export function PhoneReward(props: Props) {
   // Who waits with the act's boss (2026-12-22), where dig on does not show him.
   const waits = kind === "fight" && o.face === undefined ? o.atBoss : undefined;
   const ways = skip ?? leave;
-  const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
   const pairs = cards.some((c) => c.partner !== null);
   const forged = forgeLists(tiles, m.raised);
-  // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
-  const beside = kind === "opening" && !pairs && besideOffer(props.box.size, cards.length, relics.length), past = beside ? PAST : 0;
-  const l = movedBy(phoneRewardLayout(phoneRoom(props.box.size, past), { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, corner: !beside, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);
+  const { l, beside } = phoneRewardAt(m, o, props.box.size, gains.length);
   // The first morning's row (pages.tsx `morningLayout`): the heading, the next fight and the two lines share its height.
   const morning = pairs && rectOf(l, "skip")?.y === rectOf(l, "heading")?.y;
   const heading = kind === "opening" ? rewardHeading(o.inner) : null;

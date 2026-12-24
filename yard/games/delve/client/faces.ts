@@ -5,14 +5,17 @@ import type { CardFace, DesignBox } from "../../../packages/shell/src/game.ts";
 import type { FaceAhead, RowAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { laidFace, rowFace } from "./course.tsx";
 import { handFace, handStands } from "./hand.tsx";
-import { phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
+import { phoneTraderLayout } from "./phone/pages.tsx";
+import { phoneRewardAt } from "./phone/views.tsx";
 import { phoneRoom } from "./frame/room.ts";
 import type { DelveObs, Model } from "./shape.tsx";
 import { OWN_UID, WARE_UID, shelvesOf, stallOf } from "./stall.tsx";
 import { cellAt, encounterOf, faceOf, handSlots, layoutOfModel } from "./table.tsx";
 import { deskPair } from "./pair.tsx";
 import { CARD, firstOffer, offeredAt, offeredFace, placesWon, rewardKind, rewardParts, wareFace } from "./views.tsx";
+import { gainedOf } from "./slice.tsx";
 import { fellOn } from "./slabs.tsx";
+import { oreWon } from "./won.tsx";
 
 const none: readonly RowAhead[] = [];
 /** Each by itself: no row of them says what it does on one level. */
@@ -29,14 +32,21 @@ function handOn(there: Model, o: DelveObs, box: DesignBox): readonly RowAhead[] 
   return hand.length === 0 ? none : [{ faces: hand.map((c, i) => handFace(c.face, stands[i]!, 0).rest), level: true }];
 }
 
+/** How many marks of what the fight gave a phone's reward `o` has, come to from the page of `m`. */
+function gainsOn(m: Model, o: DelveObs): number {
+  if (m.obs === null || encounterOf(m.obs.inner) === null) return 0;
+  const got = gainedOf({ before: m.obs, after: o }, {}), healed = o.inner.run.hp > m.obs.inner.run.hp;
+  return (healed ? 1 : 0) + ((got?.gold ?? 0) > 0 ? 1 : 0) + oreWon(got, o.paid ?? null).length + (o.kit === undefined ? 0 : 1);
+}
+
 /** The faces of a reward's cards, in the order they stand there. */
-function rewardOn(there: Model, o: DelveObs, box: DesignBox): readonly RowAhead[] {
+function rewardOn(there: Model, o: DelveObs, box: DesignBox, gains: number): readonly RowAhead[] {
   const { cards, relics } = rewardParts(there), phone = box.form === "phone";
   if (cards.length === 0) return none;
   const won = rewardKind(o.inner) === "fight", pairs = cards.some((c) => c.partner !== null);
   const face = (c: Pick<(typeof cards)[number], "face" | "uid">, at: { readonly w: number; readonly h: number }): FaceAhead => offeredFace(faceOf(c.face, c.uid, o.inner).face, at);
   if (phone) {
-    const l = phoneRewardLayout(box.size, { kind: won ? "fight" : "opening", cards: cards.length, relics: 0, gains: 0, next: false, skip: false, tiles: 0, leftover: 0, relicChars: 0, openingChars: 0, pairs });
+    const { l } = phoneRewardAt(there, o, box.size, gains);
     return apart(cards.flatMap((c) => (l.pair === null || c.partner === null ? [face(c, l.face)] : [face(c, l.pair.front), face(c.partner, l.pair.behind)])));
   }
   const pair = deskPair(box.size.w), offers = won ? placesWon(box.size, fellOn(there), { cards, relics }, o.face !== undefined).offers : null, first = firstOffer(box.size.h);
@@ -48,7 +58,7 @@ export function facesOn(m: Model, o: DelveObs, box: DesignBox): readonly RowAhea
   const phone = box.form === "phone", there = { ...m, obs: o, shown: o };
   if (encounterOf(o.inner) !== null) return phone ? none : handOn(there, o, box);
   const stall = stallOf(o, o.legal);
-  if (stall === null) return rewardOn(there, o, box);
+  if (stall === null) return rewardOn(there, o, box, gainsOn(m, o));
   const at = phone ? phoneTraderLayout(phoneRoom(box.size), { ...shelvesOf(stall), line: "", leftover: stall.rest.length }).face : CARD;
   const face = (card: Parameters<typeof faceOf>[0], uid: number): CardFace => faceOf(card, uid, o.inner).face;
   return apart([...stall.first.map((c) => face(c.slot.card, WARE_UID + c.index)), ...stall.own.map((c) => face(c.slot.card, OWN_UID + c.index))].map((f) => wareFace(f, at)));
