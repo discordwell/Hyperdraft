@@ -30,9 +30,13 @@ export function layersIn(at: HTMLElement): Layers {
   for (const name of LAYERS) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
   return layersOf(at);
 }
+/** Those that were read last: each place on her that a fight asks for looks first whether she is there, many times in one picture. */
+let read: { readonly at: HTMLElement; readonly layers: Layers } | null = null;
 function layersOf(at: HTMLElement): Layers {
-  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, hold, her, front };
+  if (read?.at === at) return read.layers;
+  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement], layers = { water, sheet, hold, her, front };
+  read = { at, layers };
+  return layers;
 }
 /** Those of the page. A component asks for its own (`useSea`), for it may stand in what lies open over the page. */
 export function under(): Layers {

@@ -398,7 +398,7 @@ export class Stage {
   /** Why something did not go where it was put, until the next press; and where the pointer was left after a drop: until it moves it points at nothing. */
   private refusal: (Line & Refusal & { readonly spot?: Spot }) | null = null; /** Since when it stands there. */ private refusedAt = 0; private rested: Spot | null = null;
 
-  private readonly aura: Aura; /** What flies past when a boss breaks. */ private readonly past = new Past();
+  private readonly aura = new Aura(); /** What flies past when a boss breaks. */ private readonly past = new Past();
   private readonly host: HTMLElement;
   private readonly o: Options;
   /** A fight that is gone back to, as its first pictures are drawn (`Options`), and when the first was. */
@@ -409,7 +409,6 @@ export class Stage {
     this.host = host; this.o = o; this.jumped = o.jumps?.() ?? 0; this.returned = o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
-    this.aura = new Aura(() => o.her.canvas());
     this.hulls = makeHulls(host);
     this.arms = o.her.arms(host);
     this.top = canvas("hff-top");
