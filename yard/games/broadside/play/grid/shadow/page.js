@@ -110,7 +110,7 @@ function pulls(t, m) {
   for (const c of m.pulls) { const [x, z] = flat(c); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (!all.has(String([c[0] + a, c[1] + b]))) low.line(a ? [[x + a * S / 2, z - S / 2], [x + a * S / 2, z + S / 2]] : [[x - S / 2, z + b * S / 2], [x + S / 2, z + b * S / 2]], 1.6 * t.scene.unit, INK.hersToo, 0.75, { y: 1 }) }
 }
 function ice(t, rubble, me) {
-  const { low } = t.scene; t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
+  t.scene.mass(t.seen.mass?.at ?? null); if (t.seen.mass) pulls(t, t.seen.mass)
   t.scene.heaps(...rubble, t.seen.wrecks) // blocks of ice and rock, on these cells and nowhere else: ../pieces/ridges.js
 }
 // ---------------------------------------------------------------- her bays, the foes, who comes

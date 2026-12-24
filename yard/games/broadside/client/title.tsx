@@ -53,7 +53,7 @@ ${plate(".sa-title button")}
 .sa-title .sa-go [data-asking],.sa-title .sa-go [data-asking]:hover:not(:disabled){--plate:${INK.himToo};--lit:${INK.himEdge};--seam:${INK.himEdge};color:#fff}
 /* The signs: his ship from above and where he looks, and a hand on a card. */
 .sa-sign .his{fill:${INK.foe}}.sa-sign .his2{fill:${INK.himToo}}.sa-sign .pit{fill:${INK.himDark}}
-.sa-sign .then{fill:${INK.himPane};fill-opacity:.34;stroke:${INK.himEdge};stroke-width:1.5;stroke-dasharray:5 3}
+.sa-sign .then{fill:${INK.foe};fill-opacity:.4;stroke:${INK.foeMark};stroke-width:1.5}
 .sa-sign .card{fill:${INK.craft}}.sa-sign .card2{fill:${INK.escort}}.sa-sign .hers{fill:${INK.hers}}.sa-sign .hers2{fill:${INK.hersSide}}
 .sa-sign .way{fill:none;stroke:${INK.hersMark};stroke-width:2;stroke-dasharray:5 4}.sa-sign .open{fill:${INK.hersMark}}.sa-sign .hand{fill:${INK.herEdge};stroke:${INK.herDark};stroke-width:1.5;stroke-linejoin:round}
 [data-lit] .then{stroke:${INK.him}}[data-lit] .way{stroke:${INK.craft}}[data-lit] .hull{fill:${INK.herToo}}[data-lit] .hull2{fill:${INK.herSide}}

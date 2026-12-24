@@ -11,7 +11,7 @@ export const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 4
 /** the light of what flies at a great ship and of what strikes it: blows.js, hurt.js. `ice`: what a light gives to what lies round it */
 export const COLD = { lamp: '#e2f3ff', drive: '#58b4ff', ice: '#6fb2ff' }, WARM = { lamp: '#ffe0ae', drive: '#ffab52', ice: '#ffd8a4' }
 /** the light of the small ships: what burns in their engines, and what they shoot */
-const OURS = { lamp: INK.fire, drive: INK.hersShot, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foeShot, ice: INK.foeToo }
+const OURS = { lamp: INK.fire, drive: INK.hersShot, ice: INK.star }, THEIRS = { lamp: INK.fire, drive: INK.foeDrive, ice: INK.foeToo }
 // how much it shines by itself: g
 const hue = (g, c, shine = 0) => { g.K = { c: new T.Color(c), r: 0, m: 0, g: shine, d: 0, t: 0 }; return g }
 const SHAPES = shapes(hue), HIS = shapes(hue, PAINT.theirs) // he has the same small ships as she has, in the paint of his side
@@ -35,25 +35,26 @@ const RIM = `vec2 o = n.xz; vec3 to = transpose(mat3(modelMatrix))*uSun;
     to = transpose(mat3(instanceMatrix))*to;
   #endif
   float asks = max(uNow*1.5, uSoon*3.0) + uHalo*1.6, size = length(modelMatrix[0].xyz); p.xz += o/max(length(o), 0.35)*max(mix(0.62, 0.22, uLit), asks*uPixel/size) + uLit*0.55*normalize(to.xz); p.y -= mix(0.6, 0.1, uLit) + 0.5*uHalo;`
-const V = (rim) => `uniform vec3 uSun; uniform float uLit, uNow, uSoon, uHalo, uPixel; varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; ${rim ? RIM : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
+/** on: whoever has a red rim lies so much nearer to the eye than that rim, whole and in the same place, so that it goes round the ship and never fills what is thin on her: a Gunship that can fire in the turn after looked as if all its barrels were red. (Less than the 14 of `seen`, which would draw it a second time.) */
+const V = (rim) => `uniform vec3 uSun; uniform float uLit, uNow, uSoon, uHalo, uPixel; varying vec3 vN, vP, vC; varying float vS; void main(){ vec3 p = position, n = normal; float on = ${rim ? '-12.0*uHalo' : 'step(0.01, max(uNow, uSoon))*6.0'}; ${rim ? RIM : ''} vP = p; vS = ${rim ? '0.0' : 'aMat.z*8.0'}; vC = color;
   #ifdef USE_INSTANCING
     p = (instanceMatrix*vec4(p, 1.0)).xyz; n = mat3(instanceMatrix)*n;
   #endif
   #ifdef USE_INSTANCING_COLOR
     vC *= instanceColor;
   #endif
-  vN = normalize(mat3(modelMatrix)*n); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(p, 1.0); }`
+  vN = normalize(mat3(modelMatrix)*n); vec4 e = viewMatrix*modelMatrix*vec4(p, 1.0); e.xyz *= 1.0 - on/length(e.xyz); gl_Position = projectionMatrix*e; }`
 /** THE PAINT OF HERS, for a ship of his that is taken: uHers says from where on it that goes outward, and how far it has come; its front is hot. His paint has four colors, and each has one of hers in its place (fleet.js) */
 const TAKES = `uniform vec3 uHers; float hers1(){ return uHers.z <= 0.0 ? 9.0 : length(vP.xz - uHers.xy) + 1.6*fract(sin(dot(floor(vP.xz*0.55), vec2(12.9, 78.2)))*43758.5) - uHers.z; }
   vec3 hers2(vec3 c){ return c.g > 0.5 ? ${vec(PAINT.ours.mark)} : c.r > 0.66 ? ${vec(PAINT.ours.deck)} : c.r > 0.3 ? ${vec(PAINT.ours.side)} : ${vec(PAINT.ours.dark)}; }`
 const F = (rim) => `varying vec3 vN, vP, vC; varying float vS; uniform vec3 uSun, uWarm, uTo, uEdge; uniform float uDark, uCut, uGone, uNow, uSoon, uHalo; uniform vec2 uFrom; uniform vec3 uBite; ${FLAT} ${TAKES} ${HEAT}
   float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  void main(){ if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
+  void main(){ ${rim ? 'if(!gl_FrontFacing && uNow + uSoon + uHalo < 0.01) discard; ' : ''}if(uCut*vP.x < -abs(uCut)*(0.9*sin(vP.z*2.1) + 0.6*sin(vP.y*3.0) + 1.6)) discard; // on the other side of the break
     vec3 c; float broken = 0.0, burnt = 1.0; if(uBite.z > 0.0){ float b = length(vP.xz - uBite.xy) + 0.7*sin(vP.x*2.3 + vP.z*1.7) + 0.4*sin(vP.x*5.1 - vP.z*4.3); if(b < uBite.z) discard; burnt = mix(0.22, 1.0, step(uBite.z + 1.3, b)); } // what a hit tore out of it is gone, and black round the hole
     if(uGone > 0.0){ float g = dot(vP.xz, uFrom)/18.0*0.5 + 0.5 + (hash(floor(vP.xz*0.9)) - 0.5)*0.5, k = uGone*1.7 - 0.35; if(g < k) discard; broken = step(g - k, 0.12); }
     ${rim ? `float h1 = hers1(); c = (h1 < 0.0 ? ${vec(PAINT.ours.edge)} : back(uEdge))*(1.0 - 0.7*uDark); c = mix(mix(mix(c, vec3(1.0, 0.184, 0.271), uSoon), vec3(1.0), uNow), ${vec('#04070d')}, uHalo);` : `vec3 N = normalize(vN), C = back(vC); float h1 = hers1(); if(h1 < 0.0) C = hers2(C); c = vS > 6.0 ? C : h1 > 0.0 && h1 < 1.5 ? ${vec(INK.fire)} : tone(C, N, uSun, 1.0); c *= burnt; c = mix(c, c*0.35, uDark); c += (c*0.8 + 0.10)*min(uWarm, vec3(1.0))*(0.45 + 0.55*step(0.2, dot(N, uTo))); c = mix(c, heated(c), uNow);`}
     gl_FragColor = vec4(mix(c, ${vec(INK.fire)}, broken), 1.0); }`
-const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uLit: { value: edge === PAINT.theirs.edge ? 1 : 0 }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uNow: { value: 0 }, uSoon: { value: 0 }, uHalo: { value: 0 }, uPixel: PIXEL, uCut: { value: 0 }, uGone: { value: 0 }, uHers: { value: new T.Vector3() }, uBite: { value: new T.Vector3() } /* over the hull: where, and how far round it */, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
+const skin = (rim, edge = '#000000') => new T.ShaderMaterial({ toneMapped: false, side: rim ? T.DoubleSide : T.FrontSide /* the far side of a rim is seen from within; a mere edge has none (F) */, vertexColors: true, uniforms: { uSun: SUN, uEdge: { value: new T.Color(edge) }, uLit: { value: edge === PAINT.theirs.edge ? 1 : 0 }, uWarm: { value: new T.Color(0, 0, 0) }, uDark: { value: 0 }, uNow: { value: 0 }, uSoon: { value: 0 }, uHalo: { value: 0 }, uPixel: PIXEL, uCut: { value: 0 }, uGone: { value: 0 }, uHers: { value: new T.Vector3() }, uBite: { value: new T.Vector3() } /* over the hull: where, and how far round it */, uFrom: { value: new T.Vector2(1, 0) } /* over the hull, away from whoever did it */, uTo: { value: new T.Vector3(0, 1, 0) } /* in the world, towards it */ }, vertexShader: `attribute vec4 aMat; ${V(rim)}`, fragmentShader: F(rim) })
 const edgeOf = (it) => (it.ours ? PAINT.ours : PAINT.theirs).edge
 const geo = (name, thin, his) => shape(`boat ${name}${his ? ' his' : ''}${thin ? ' rim' : ''}`, (g) => { if (thin) { g.thin = g.rim = true; const tri = g.tri; g.tri = function (...a) { if (!this.rim) tri.apply(this, a) } } (his ? HIS : SHAPES)[name](g) }, 5)
 /** Where she stands before it: its shape in its own light, seen through her. It is drawn only where something at least fourteen units nearer hides it (it was thirty, and who lay under the edge of a bow was half a ship: act 2 by hand, 2026-12-23), so it never lies over the ship itself. */

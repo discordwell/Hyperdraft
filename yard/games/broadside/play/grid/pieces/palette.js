@@ -6,12 +6,11 @@ export const INK = {
   her: '#d5c9b8', herToo: '#66738a', herSide: '#4d5870', herDark: '#10141c', herEdge: '#fff8ea', // the great ship: her pale planes, her blue ones, her walls, what lies in a seam, an edge the sun is on
   hers: '#ece4d6', hersToo: '#a9b4c4', hersSide: '#7d8a9e', hersMark: '#6fb4e6', // what she sends out: paler than she is, so that it is seen before her
   him: '#7b6675', himToo: '#584653', himDark: '#140f19', himEdge: '#c6adbb', // he, the same
-  herPane: '#a9cdf2', himPane: '#a12c26', // where she can be in the next two turns, a pane one sees through; and where he can be
   foe: '#9a8391', foeToo: '#685463', foeMark: '#ecdadd',
   does: '#8ff0c8', harm: '#ff2f45', told: '#ffe39a', // what hers do, and where they can go; what hits her, filled, the strongest thing there is; what is said of the guns
   craft: '#3a78a8', escort: '#2c5d86', ordnance: '#6d7682', order: '#74589e', // her cards, by their trade: what flies is blue, light or deep; what is loaded is steel; what is ordered is violet. None is orange
   bay: '#4d4c49', himBay: '#2c1f27', himWay: '#4a3a41', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay, of one of his, of a lit way on his deck, and the lamps round it; an engine that burns, a shot
-  hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
+  hersShot: '#cfeaff', foeShot: '#ff6b80', foeDrive: '#e6d0d9', // what they fire, never toward orange; and his small engines: a flame is no blow, and nothing of his is red that does her nothing
   coal: '#332e30', coalToo: '#1f1c20', track: '#1c2029', // the dark mass of act 3: its two lit steps, and the dust it has caught
   haul: '#ffdf3d', // the one lamp of a freighter, and of a foundry, which builds them: a yellow that nothing else has, and nothing of the fleet ever, so that one knows them for the same people wherever they are (the lead, 2026-12-24)
   ice: '#64808f', rock: '#746754', // rubble, and what drifts far off. Two steps darker than it was: it outshone the foes in it (the list of 2026-12-23, 16)
