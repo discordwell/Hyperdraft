@@ -232,8 +232,9 @@ function innerName(o: Observation, key: ActionKey): string {
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
       const stop = o.run.map?.stops.find((x) => x.id === a.stop);
       const word = stop === undefined ? "Go on" : (o.run.map?.kinds[stop.kind] ?? stop.kind);
-      const pays = stop === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
-      return stop?.name === undefined ? pays : `${stop.name}. ${pays}`;
+      const says = stop === undefined || stop.says === "" ? null : stop.says;
+      // Its name first and all else after the colon, where UNDO's words end ("before The Thaw").
+      return stop?.name !== undefined ? `${stop.name}: ${word.toLowerCase()}${says === null ? "" : `, ${says}`}` : says === null ? word : `${word}: ${says}`;
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;

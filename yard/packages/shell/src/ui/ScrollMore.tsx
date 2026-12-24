@@ -1,6 +1,6 @@
 // A list that scrolls says so (tidy, 2026-12-06: Study's third row was cut at 900 px high with nothing to say there
 // was more): while more of it is below, a strip under it holds a down chevron, which a press scrolls on by most of a
-// screen; the strip covers nothing (a fade over the cut row dimmed its words under the contrast check). At the end the
+// screen, cards by whole rows; the strip covers nothing (a fade over the cut row dimmed its words under the contrast check). At the end the
 // cue goes and the strip stays, empty, as long as the list overflows the room it would have without it: a strip that
 // went at the end gave the list 44 px more, which cut its scroll back, which brought the strip back. Regression
 // (2026-12-07, gfx:input peek.spec "Study keeps ... its scroll", defect 5, about one load in eight): a look scrolled to its
@@ -169,6 +169,19 @@ function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
   el.style.clipPath = top + foot > 0 ? ax.inset(top > 0 ? top + 1 : 0, foot > 0 ? foot + 1 : 0) : "";
 }
 
+/** Between a list's top and the row of cards a press brings there: what hangs over a card's edge, and how far askew it may lie, stands in it. */
+const OVER_ROW = 10;
+/**
+ * How far a press on the cue takes the list on, in its own px: cards by whole rows, the first that is cut at the foot, or
+ * stands under it, up to the top; anything else, and a row higher than the list, by most of a screen. Regression (played by
+ * a machine at 1440 by 900, 2026-12-24): six rows of three to a screen took three screens, the last row of each shown twice.
+ */
+export function onwards(el: HTMLElement): number {
+  const box = el.getBoundingClientRect(), most = el.clientHeight * 0.8, k = el.offsetHeight > 0 && box.height > 0 ? box.height / el.offsetHeight : 1;
+  const next = Math.min(...[...el.querySelectorAll(".card")].map((c) => c.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom > box.top + el.clientHeight * k + 1).map((r) => (r.top - box.top) / k - OVER_ROW));
+  return Number.isFinite(next) && next > el.clientHeight * 0.1 ? Math.min(next, el.clientHeight) : most;
+}
+
 /**
  * The cue under the scrolling element `list` (its next sibling in a column), while more of it is below. `foot`: on a
  * phone the list gives up its foot at rest so no control stands cut there (`footRoom`; a drawer's list asks it). Not
@@ -291,6 +304,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
           const el = props.list.current;
           if (el === null) return;
           if (whole === undefined) {
+            if (pieces === undefined && !across) return el.scrollBy({ top: onwards(el), behavior: "smooth" });
             const next = pieces === undefined ? null : seenWhole(piecesIn(el, pieces, ax), el[ax.at], el[ax.room]).next;
             return el.scrollBy({ [ax.from]: next === null ? el[ax.room] * 0.8 : next - el[ax.at], behavior: "smooth" });
           }

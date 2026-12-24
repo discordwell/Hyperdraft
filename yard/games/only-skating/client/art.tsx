@@ -6,8 +6,7 @@
 //
 // - `stage.renderer` is the Theatre Codex drew (client/skin/theatre.tsx, LN369): the shell's 3D route, which falls back
 //   to the 2D stage without WebGL2 or with `?nowebgl`. The 2D stage is the fallback the screen checks read: it draws
-//   each figure's vigil final in each pose it was rendered in, and the stand-in's own drawing of a pose where the art run
-//   has none.
+//   each figure's vigil final in each pose it was rendered in, or the one picture he is cut out in for the map.
 // - `art`: every final of `art-runs/yard-only-skating/final/vigil`, by the name the art run gives it, through the shell's
 //   rule (packages/shell/src/art/names.ts `callOf`). Scuff is drawn as `hero`, `player` and `player~<gods>` alike (the
 //   2D stage draws her unblessed finals; the Theatre her changes, shape.tsx `heroArt`). A figure the pack names by an id
@@ -18,14 +17,14 @@
 // Every ink is the skin's; nothing here is a literal colour (the colour lint).
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { game } from "../content/index.ts";
+import { looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
 import { Theatre } from "./skin/site.tsx";
 import { SPANS } from "./spans.ts";
-import { FIGURE_POSES, figureId, posesOf, standIn, standInOrMissing } from "./standins.tsx";
+import { figureId, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
 
@@ -41,13 +40,15 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
-/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them. */
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
 const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
 );
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+/** His head alone, for where he stands small beside a number. */
+export const headOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -75,8 +76,8 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
-  const id = figureId(key);
-  return id === null ? null : (SAME_FIGURE[id] ?? id);
+  const id = figureId(looksLike(key));
+  return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
 /** The poses the art run rendered a figure in, idle first (its `char.<id>.<pose>` finals). */
@@ -118,8 +119,7 @@ const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
 
 /**
  * The poses drawn off the ground (`StageFigure.lifts`, a share of the figure's idle height), by art key: the look renders
- * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab; Velvet's attack
- * and hit, all air in the last fight) stands that far over the idle's feet (spans.ts, measured off the finals by
+ * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab) stands that far over the idle's feet (spans.ts, measured off the finals by
  * art/spans/measure.mjs). The fight's scene passes `LIFTS[art]` for each figure.
  */
 export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.fromEntries(
@@ -131,32 +131,11 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
 /** A stand-in's SVG sized for its box (the shell rasterizes it at that size). */
 const sized = (svg: string, size: Size): string => svg.replace("<svg ", `<svg width="${Math.max(1, Math.round(size.w))}" height="${Math.max(1, Math.round(size.h))}" `);
 
-/** A stand-in figure's drawing at its natural size: twice its view box, so it rasterizes crisp. */
-const NATURAL = 2;
-function figureStandIn(key: string, pose: string): string | null {
-  const svg = standIn(key, pose);
-  if (svg === null) return null;
-  const box = /viewBox="0 0 ([0-9.]+) ([0-9.]+)"/.exec(svg);
-  const w = box === null ? 160 : Number(box[1]);
-  const h = box === null ? 240 : Number(box[2]);
-  return sized(svg, { w: w * NATURAL, h: h * NATURAL });
-}
-
-const drawnFigures = new Map<string, string | null>();
-/** A figure's drawing in a pose: its final, else its stand-in's own drawing of that pose (made once a key and pose). */
+/** A figure's drawing in a pose: its final; for one who was rendered in no pose, himself as he is cut out for the map. A pose he lacks is the stage's (his idle, leaned). */
 function figureUrl(key: string, pose: string): string | null {
   const id = finalIdOf(key);
   if (id === null) return null;
-  const final = FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`];
-  if (final !== undefined) return final;
-  // A figure painted in some poses is drawn in those alone; a pose it lacks is the stage's (its idle, leaned).
-  if (FINALS[`char.${id}.idle`] !== undefined) return null;
-  const at = `${id}|${pose}`;
-  if (!drawnFigures.has(at)) {
-    const svg = figureStandIn(`enemy/${id}`, pose) ?? figureStandIn(id, pose);
-    drawnFigures.set(at, svg === null ? null : svgUrl(svg));
-  }
-  return drawnFigures.get(at) ?? null;
+  return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
 }
 
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
@@ -167,12 +146,12 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // The title's picture of her, by its file's name, is her drawing until it is here.
-    const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
-    // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
-    const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
-    return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
+    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a story's picture, which has no drawing of its own.
+    const none = figureId(key) !== null || ((FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined && standIn(key) === null);
+    return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
+  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
 };
 
 /**
@@ -183,22 +162,23 @@ export const VEILED: Readonly<Record<string, number>> = {};
 export const darkKey = (plate: string): string => plate;
 
 /** The bosses, by their figures' art keys. */
+/** Who was there before her and comes in from nowhere: a tower. */
+const BUILT: ReadonlySet<string> = new Set([ART.foe("town_clock")]);
 const BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.cases).flatMap((c) => (c.tier === "boss" ? c.enemies.map((e) => ART.foe(typeof e === "string" ? e : (e as { readonly enemy: string }).enemy)) : [])));
 
 export const stage: StageTable = {
   // The look's Theatre (LN369, LN527); the 2D stage stays the fallback the screen checks read.
   renderer: Theatre,
-  // Idle first. Scuff: her finals' poses and the 720; a painted foe: its painted poses; a stand-in: its drawings.
+  // Idle first. Scuff: her finals' poses and the 720; a foe: the poses he was rendered in.
   poses: (key) => {
     const id = finalIdOf(key);
     if (id === HERO_ART) return [...paintedPoses(HERO_ART), ...Object.keys(HERO_MORE)];
-    if (id === null) return FIGURE_POSES;
-    const painted = paintedPoses(id);
-    return painted.length > 0 ? painted : posesOf(id);
+    const painted = id === null ? [] : paintedPoses(id);
+    return painted.length > 0 ? painted : ["idle"];
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
-  // A boss comes to a stop that is felt.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  // A boss comes to a stop that is felt; she comes on her board.
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BUILT.has(key) ? { enters: "stands" as const } : BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",
@@ -207,7 +187,7 @@ export const stage: StageTable = {
 /** Each foe, fight and card by its art key (shape.tsx `Look`). */
 export const look: Look = {
   // Every foe is drawn as itself (the art table draws the figure it is: `finalIdOf`).
-  figureArt: (enemy) => ART.foe(enemy),
+  figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
   cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),

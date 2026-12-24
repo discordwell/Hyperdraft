@@ -3,14 +3,13 @@
 // The words are the bible's, so a line mended there reaches the text game and the screen alike. The shell draws it over
 // a new run's first page; the text game prints it before the first fight. T7's story unit owns it (LN282).
 //
-// Each picture's key is the art table's (`panel/<id>`, the final `panel.<id>`): the city is painted (`panel.intro_city`);
-// the shop with the zine and the road as a page of the zine are drawn as stand-ins until their pictures are made.
+// Each picture's key is the art table's (`panel/<id>`, the final `panel.<id>`).
 
 import type { IntroData, IntroLine, IntroScreen } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 
 /** The art key of each of the opening scene's pictures, in order. */
-export const INTRO_PICTURES = ["panel/intro_city", "panel/intro_zine", "panel/intro_road"] as const;
+export const INTRO_PICTURES = ["panel/intro_city", "panel/intro_lift", "panel/intro_road"] as const;
 
 /** A line of the scene as the screen says it: the narrator's own words, or a person's under the name shown over it. */
 function lineOf(by: string, text: string): IntroLine {
@@ -43,6 +42,6 @@ if (screens.length === 0) throw new Error("content/intro.ts: the opening scene h
 // `who` and `doing` are the intro question's right answers, so each says only what the screens' words say.
 export const INTRO: IntroData = {
   who: "Scuff, a skater in a city at war",
-  doing: "setting out to skate the Deep End, the oldest pool there is, on the far side of the war",
+  doing: "setting out to skate the Deep End, the skaters' oldest pool, which Lord Alabaster has got",
   screens: screens as [IntroScreen, ...IntroScreen[]],
 };

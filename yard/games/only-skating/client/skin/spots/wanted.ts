@@ -18,18 +18,18 @@ function poster(c: CanvasRenderingContext2D, r: () => number): void {
   c.strokeStyle = '#6e1f27'; c.lineWidth = 7; for (let i = 0; i<17; i++) { const a = Math.PI*(1.02+i*.06); c.beginPath(); c.moveTo(256+90*Math.cos(a), 420+90*Math.sin(a)); c.lineTo(256+430*Math.cos(a), 420+430*Math.sin(a)); c.save(); c.beginPath(); c.rect(40, 146, 432, 350); c.clip(); c.beginPath(); c.moveTo(256, 440); c.lineTo(256+430*Math.cos(a), 440+430*Math.sin(a)); c.stroke(); c.restore(); }
   const blob = (fill: string, pts: readonly (readonly [number, number])[]) => { c.fillStyle = fill; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); };
   c.save(); c.beginPath(); c.rect(40, 146, 432, 350); c.clip();
-  // Shoulders in a parka, a collar of fur like a dead cat, a neck too long.
-  blob('#23594f', [[70, 500], [96, 430], [190, 396], [330, 392], [430, 432], [452, 500]]);
+  // Shoulders in her coat, a collar of sheepskin like a dead cat, a neck too long.
+  blob('#1f5257', [[70, 500], [96, 430], [190, 396], [330, 392], [430, 432], [452, 500]]);
   blob('#a06c50', [[218, 350], [214, 420], [300, 420], [296, 350]]);
-  blob('#8b8e79', [[120, 440], [142, 404], [168, 418], [186, 388], [212, 412], [240, 396], [262, 418], [292, 392], [318, 414], [344, 388], [372, 416], [398, 408], [404, 446], [330, 462], [250, 470], [176, 460]]);
-  // The head, all jaw; one ear.
-  blob('#b57d5e', [[166, 262], [160, 318], [182, 372], [234, 404], [292, 400], [338, 362], [352, 300], [346, 256]]);
+  blob('#a08f6c', [[120, 440], [142, 404], [168, 418], [186, 388], [212, 412], [240, 396], [262, 418], [292, 392], [318, 414], [344, 388], [372, 416], [398, 408], [404, 446], [330, 462], [250, 470], [176, 460]]);
+  // Hair nobody has ever combed, the head, all jaw, and one ear.
+  blob('#1f1b20', [[156, 420], [122, 396], [140, 362], [106, 334], [134, 300], [108, 262], [142, 236], [130, 196], [176, 192], [190, 156], [232, 172], [262, 148], [298, 170], [342, 160], [350, 196], [394, 206], [376, 244], [410, 274], [380, 306], [408, 342], [376, 368], [392, 412], [340, 398], [326, 300], [186, 300], [178, 404]]);
+  blob('#b57d5e', [[166, 232], [160, 318], [182, 372], [234, 404], [292, 400], [338, 362], [352, 300], [348, 226]]);
   blob('#a06c50', [[346, 282], [374, 272], [380, 306], [350, 326]]);
-  // Hair like string, and the hat.
-  c.strokeStyle = '#17171b'; c.lineWidth = 13; for (const [a, b] of [[164, 130], [180, 158], [340, 392], [352, 370]] as const) { c.beginPath(); c.moveTo(a, 256); c.quadraticCurveTo(b, 330, b+(a<256 ? -8 : 10), 420); c.stroke(); }
-  blob('#2f7466', [[146, 268], [152, 214], [186, 170], [256, 154], [326, 168], [362, 212], [370, 264]]);
-  blob('#23594f', [[138, 262], [140, 286], [374, 282], [376, 256]]);
-  c.strokeStyle = '#17171b'; c.lineWidth = 5; for (let i = 0; i<9; i++) { c.beginPath(); c.moveTo(158+i*26, 264); c.lineTo(160+i*26, 282); c.stroke(); }
+  blob('#1f1b20', [[156, 288], [150, 214], [256, 190], [358, 208], [360, 282], [342, 250], [322, 266], [304, 244], [280, 272], [254, 246], [228, 268], [208, 246], [188, 276], [174, 250]]);
+  // Her goggles, pushed up: he has remembered those.
+  c.strokeStyle = '#6a4a2b'; c.lineWidth = 19; c.beginPath(); c.moveTo(146, 226); c.quadraticCurveTo(254, 196, 366, 218); c.stroke();
+  for (const [x, y] of [[208, 208], [298, 202]] as const) { for (const [fill, q] of [['#17171b', 41], ['#a27a3a', 36], ['#17171b', 26], ['#93a096', 22]] as const) { c.fillStyle = fill; c.beginPath(); c.arc(x, y, q, 0, 7); c.fill(); } c.strokeStyle = '#e2d9bd'; c.lineWidth = 6; c.beginPath(); c.moveTo(x-12, y+4); c.lineTo(x+2, y-13); c.stroke(); }
   // Eyes that never met, one brow for the two of them, a nose from the side, teeth.
   c.fillStyle = '#e2d9bd'; c.beginPath(); c.ellipse(218, 314, 27, 20, .1, 0, 7); c.fill(); c.beginPath(); c.ellipse(298, 306, 19, 15, -.2, 0, 7); c.fill();
   c.fillStyle = '#17171b'; c.beginPath(); c.arc(226, 318, 9, 0, 7); c.fill(); c.beginPath(); c.arc(291, 303, 7, 0, 7); c.fill();

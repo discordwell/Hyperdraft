@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { Press, TipWords, TouchAt } from "../../src/shared/ui/Tip.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, Tips, actsOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
 import { TipLayer } from "../../src/shared/ui/TipLayer.tsx";
+import { nearestOf } from "../../src/shared/ui/TapPad.tsx";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 
@@ -29,6 +30,19 @@ function anchor(tips: Tips, title: string, acts: boolean) {
 
 const at = (x = 100, y = 100, pointerId = 7): TouchAt => ({ pointerId, clientX: x, clientY: y });
 const open = (tips: Tips) => tips.get()?.words.title ?? null;
+
+// Regression (a reader of every sign, 2026-12-24): two small things on a lead's card stood 21 px apart with pads of 44, and
+// the uppermost took the whole of the other.
+describe("a finger between two small things", () => {
+  const box = (left: number, top: number, w = 17, h = 17) => ({ left, top, right: left + w, bottom: top + h });
+  it("means the one it is on, else the one it is nearest to", () => {
+    const row = [box(0, 0), box(21, 0), box(0, 24, 60)];
+    expect([nearestOf(row, 8, 8), nearestOf(row, 29, 8), nearestOf(row, 18, 8), nearestOf(row, 20, 8), nearestOf(row, 50, 19), nearestOf(row, 8, 30)]).toEqual([0, 1, 0, 1, 2, 2]);
+  });
+  it("means the smaller of two it is on, by its middle", () => {
+    expect(nearestOf([box(0, 0, 100, 40), box(70, 10)], 76, 18)).toBe(1);
+  });
+});
 
 describe("a finger on a tooltip's anchor", () => {
   beforeEach(() => vi.useFakeTimers());
