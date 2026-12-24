@@ -136,7 +136,7 @@ describe("P-dread: each word played", () => {
   it("doubleCreepLoose: Look Behind You frightens its thing and doubles the stack on every loose thing, and none in the cage", () => {
     const r = fakeRoom([BIG, BIG, BIG, { nerve: 10, push: 3, fright: 10 }], { inside: [4] });
     playKind(r, "under_bed", 1);
-    playKind(r, "monster_vents", 2);
+    playKind(r, "night_terrors", 2);
     const before = [1, 2, 3, 4].map((uid) => creepOf(r.s, uid));
     const fright = r.fright(1);
     playKind(r, "look_behind", 1);
@@ -559,7 +559,7 @@ describe("P-dread: words and worth", () => {
       flicker: ["Each Chill becomes 3 Fright.", "Each Chill becomes 4 Fright."],
       boo: ["Frighten a thing 6, +2 for each Chill on it.", "Frighten a thing 6, +3 for each Chill on it."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
-      monster_vents: ["Give a thing 3 Chills.", "Give a thing 5 Chills."],
+      monster_vents: ["whatever you did not frighten takes 6 Fright", "whatever you did not frighten takes 9 Fright"],
       under_covers: ["Gain 4 Block, plus half the Chills on loose things.", "plus ¾ of the Chills on loose things"],
       across_hall: ["Copy half its Chills onto the rest.", "Copy ¾ of its Chills"],
       contagious: ["what runs in copies its Chills onto the rest. Give all 1 now.", "what runs in copies 1½ times its Chills onto the rest"],

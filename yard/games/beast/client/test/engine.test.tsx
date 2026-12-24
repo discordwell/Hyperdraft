@@ -326,6 +326,7 @@ function afterPlay(a: Act, was: BeastObs) {
     does: [],
     signs: [],
     typed: {},
+    alone: {},
     hp: a.after.run.hp,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).
@@ -345,8 +346,8 @@ function expectPreviewsKept(s: BeastState): void {
   for (const l of plays) {
     const played = act(s, l.key);
     // What the end of that turn would then do and what would stay in his hand are the turn's own after the play.
-    const { signs, typed, kept } = engine.observe(played.state).turn!;
-    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, kept })]);
+    const { signs, typed, alone, kept } = engine.observe(played.state).turn!;
+    expect([l.key, o.turn!.previews[l.key]]).toEqual([l.key, expect.objectContaining({ ...afterPlay(played, o), signs, typed, alone, kept })]);
   }
 }
 

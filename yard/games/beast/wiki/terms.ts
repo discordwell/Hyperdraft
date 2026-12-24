@@ -199,6 +199,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   creepGrowsNow: { makes: [T.creeped], later: [T.creeped], reads: [T.creeped] },
   doubleTick: { later: [T.fright], reads: [T.creeped] },
   creepLooseByNoise: { makes: [T.creeped], reads: [T.loud] },
+  alone: { later: [T.fright] },
   guest: { makes: [T.guest] },
   blockByHeads: { makes: [T.block], reads: [T.guest] },
   hypeByHeads: { makes: [T.hype], reads: [T.guest] },

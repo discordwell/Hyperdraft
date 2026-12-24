@@ -181,7 +181,7 @@ export const WAITING = {
  * Double Take, Extra! Extra! and Trending, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 135, relics: 62, scalers: 83 } as const;
+const DECIDED = { cards: 135, relics: 62, scalers: 81 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {

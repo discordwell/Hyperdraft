@@ -1759,6 +1759,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   eitherSide: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
+  alone: { glyph: "scare" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
   doubleCreep: { glyph: "creeped", bare: true },
   doubleCreepLoose: { glyph: "creeped", bare: true },

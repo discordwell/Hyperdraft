@@ -140,6 +140,7 @@ const ROWS: readonly Row[] = [
   // The moth holds 4, and 1 more from the card; a scare runs it in, and it copies all of its 5, or one and a half times it.
   { card: "contagious", from: { caged: [0], moth: 6, mothCreep: 4 }, then: ["surprise"], plain: { creep: 1 + 5 }, better: { creep: 1 + 7 } },
   { card: "nightmare_fuel", from: { creep: 3 }, plain: { him: 2, creep: 3 }, better: { him: 2, creep: 6 } },
+  { card: "monster_vents", then: ["door"], plain: { him: 6 }, better: { him: 9 } },
   { card: "double_feature", plain: { him: 1, creep: 1 }, better: { him: 1, creep: 3 } },
   // The Crowd.
   { card: "plus_one", plain: { him: 5 + 1, guest: 1 }, better: { him: 5 + 4 + 1, guest: 1 } },

@@ -57,6 +57,9 @@ import type { Said, Who } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
 
+/** What the log says as the vents reach whoever was left alone (`strikeAlone`); the turn's forecast hears the Fright after it. */
+export const ALONE = "dread:alone";
+
 // ---- the state ---------------------------------------------------------------------------------------------------------
 
 /** A stack's key: the uid of the card that gave it, or `NONE` for one no card gave (a trophy's). */
@@ -239,6 +242,27 @@ function grow(g: Giver, uid: number, by: readonly DreadPower[]): void {
   for (const x of by) give(g, uid, share(creepOf(g.s, uid), x.n), srcOf(x.card));
 }
 
+// ---- whoever was left alone ---------------------------------------------------------------------------------------------
+
+/** Whether anything is down that frightens as his turn ends (foes/forecast.ts reads it). */
+export const strikesAlone = (s: CageState): boolean => (peek(s)?.vents ?? []).length > 0;
+
+/**
+ * Monster in the Vents, as his turn ends: every loose thing no card of his has frightened this turn takes each copy's Fright,
+ * credited to that copy's card, and then what is at its nerve runs in. The door's forecast plays it on its copy too.
+ */
+export function strikeAlone(p: PointCtx): void {
+  const vents = peek(p.s)?.vents ?? [];
+  const alone = vents.length === 0 ? [] : p.kit.loose().filter((th) => p.s.fam?.turn?.scared[key(th.uid)] === undefined);
+  if (alone.length === 0) return;
+  const n = vents.reduce((sum, x) => sum + x.n, 0);
+  for (const { uid } of alone) {
+    p.port.emit(ALONE, n, uid);
+    for (const x of vents) land(p, uid, x.n, srcOf(x.card), true);
+  }
+  p.kit.runIn();
+}
+
 // ---- the words' acts -----------------------------------------------------------------------------------------------------
 
 /** A reader that reads no Creeped Out says so (T5 r8, looker-first-timer F3): on its thing, or on what is loose. */
@@ -343,6 +367,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (ev === "creepGrowsNow") for (const th of reached()) grow(w, th.uid, [down]);
       return;
     }
+    case "alone":
+      (mine(w.s).vents ??= []).push({ card: cardNow(w.port), n: w.n });
+      w.port.emit("power", w.n);
+      return;
     case "doubleTick":
       mine(w.s).doubleTick.push({ card: cardNow(w.port), n: 1 });
       w.port.emit("power", 0);
@@ -367,6 +395,7 @@ const at: Points = {
     delete d.still;
   },
   beforeLoud: (p) => tick(p),
+  turnEnd: (p) => strikeAlone(p),
   // Contagious: a thing that runs in hands its Creeped Out to the room.
   ran: (p) => {
     const d = peek(p.s);
@@ -473,6 +502,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "this fight, Chills frighten once more each turn";
     case "creepLooseByNoise":
       return `give every loose thing Chills for ${shareWord(k)} this turn's Loud`;
+    case "alone":
+      return `this fight, as your turn ends, whatever you did not frighten takes ${q(() => "Fright")}`;
     default:
       return ev;
   }
@@ -533,9 +564,10 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
  * The fight a Dread card or trophy is worth its play on, value.ts `A_FIGHT`'s fight read for Creeped Out: the turns a
  * fight lasts, the things loose when a card lands, the landings a stack given in a fight's middle still meets, the stack
  * a reader meets (Under the Bed's), the doors a fight shuts, the bursts and a thing's hit, and the share of decks that
- * make Creeped Out, the cards of such a deck that give it in a fight, and the things that run in.
+ * make Creeped Out, the cards of such a deck that give it in a fight, and the things that run in. `alone`: the things a turn's cards leave unfrightened;
+ * `push`: what the hardest pusher of a full cage pushes.
  */
-const FIGHT = { turns: 3, loose: 1.5, ticks: 2, stack: 4, doors: 2, hit: 5, makers: 0.5, gives: 3, runIns: 2.5 } as const;
+const FIGHT = { turns: 3, loose: 1.5, ticks: 2, stack: 4, doors: 2, hit: 5, makers: 0.5, gives: 3, runIns: 2.5, alone: 0.75, push: 12 } as const;
 
 /** The landings of `n` given every turn, each adding to the last: 1 + 2 + ... over a fight's turns (Overnight Challenge). */
 const piled = (n: number): number => (n * FIGHT.turns * (FIGHT.turns + 1)) / 2;
@@ -586,6 +618,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(f.stack * f.ticks) * f.loose;
     case "creepLooseByNoise":
       return fright(((k.noise * n) / 100) * f.ticks) * f.loose;
+    case "alone":
+      return fright(n) * f.turns * f.alone;
     default:
       return 0;
   }
@@ -620,6 +654,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   if (loose.length === 0) return 0;
   const haunt = d.haunt.reduce((a, h) => a + h.n, 0);
   const cash = cashHeld(es);
+  const vents = (d.vents ?? []).reduce((a, x) => a + x.n, 0);
   const times = (d.grows ?? []).reduce((a, x) => a * (1 + x.n / 100), 1);
   let v = 0;
   let most = 0;
@@ -630,6 +665,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
     v += FOE_HP * Math.min(lands + share(stack, cash), e.hp);
     const first = (stack + haunt) * (1 + d.doubleTick.length);
     if (first > e.hp) v -= BAR * (first - e.hp) * SHORT;
+    if (s.fam?.turn?.scared[key(e.uid)] === undefined) v += FOE_HP * Math.min(vents, e.hp);
   }
   // Down before anything is Creeped Out, it is worth what it does to a common maker's stack.
   v += FOE_HP * FIGHT.stack * (times - 1);
@@ -763,7 +799,7 @@ export const dread: Family = {
     const d = s.fam?.dread;
     if (d === undefined) return { fight: [], turn: [] };
     const sum = (ps: readonly DreadPower[]): number => ps.reduce((n, p) => n + p.n, 0);
-    const down: readonly (readonly [PoolCardEv, readonly DreadPower[]])[] = [["haunt", d.haunt], ["contagion", d.contagion], ["creepGrows", d.grows ?? []], ["doubleTick", d.doubleTick]];
+    const down: readonly (readonly [PoolCardEv, readonly DreadPower[]])[] = [["haunt", d.haunt], ["contagion", d.contagion], ["creepGrows", d.grows ?? []], ["doubleTick", d.doubleTick], ["alone", d.vents ?? []]];
     return { fight: down.flatMap(([ev, ps]) => (ps.length > 0 ? [say(ev, ev === "doubleTick" ? ps.length : sum(ps))] : [])), turn: [] };
   },
   // Creeped Out, for One More Thing's and Prop Box's list (TT-0.4).

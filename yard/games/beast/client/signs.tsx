@@ -53,6 +53,8 @@ export type SignsProps = {
   readonly block: { readonly now: number; readonly end: number };
   /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
+  /** What Monster in the Vents gives each thing as the turn ends (`aloneNow`). */
+  readonly alone: Readonly<Record<string, number>>;
   /** A card of his by uid, small, for the net that holds it; `w` wide with its picture, for a machine's booth; `out`: as it has come out of that. */
   readonly small: (card: number, booth?: { readonly w: number; readonly out?: true }) => Small | null;
   /** What came out of a machine as the turn ends (`CageTold.made`), and the discard pile it goes to; `still` with motion off. */
@@ -1060,6 +1062,11 @@ export function Signs(props: SignsProps) {
           </Said>,
         ];
       })}
+      {loose.map((t) => {
+        // By its next move, over what a Typewriter types on it where it has that too.
+        const at = { x: Math.max(props.stage.x + 4 * u, t.head.x - 112 * u), y: t.head.y - (props.typed[String(t.x.uid)] === undefined ? 32 : 66) * u, w: 66 * u, h: 32 * u };
+        return <Alone key={`alone-${t.x.uid}`} uid={t.x.uid} n={props.alone[String(t.x.uid)]} at={at} u={u} />;
+      })}
       {props.things.flatMap((t) => {
         if (barks?.to?.includes(t.x.uid) !== true) return [];
         // On the other side of its next move from what is typed on it; over that move where a raised hand or the room's edge leaves no place beside it; and under the typed slip in the cage.
@@ -1223,6 +1230,21 @@ function Net(props: { readonly who: string; readonly cards: readonly Small[]; re
 }
 
 /** What the Typewriter types, on a slip of its paper with the holes down both sides: his noise, once more. */
+/** What Monster in the Vents gives each thing as the turn ends: with the card held played where there is one way to play it, else as the turn stands. */
+export const aloneNow = (held: readonly (PlayPreview | null)[], turn: CageTurn | null): Readonly<Record<string, number>> => (held.length === 1 ? held[0] : turn)?.alone ?? {};
+
+/** The Fright a thing left alone gets as the turn ends, or nothing where it gets none. */
+export function Alone(props: { readonly uid: number; readonly n: number | undefined; readonly at: Rect; readonly u: number }) {
+  const { uid, n, u } = props;
+  if (n === undefined) return null;
+  const tip = { title: `${n} Fright as your turn ends`, line: "Monster in the Vents scares whatever your cards have not frightened this turn." };
+  return (
+    <Said tip={tip} attrs={{ "data-alone-on": String(uid), "data-alone-n": String(n), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+      <Tag faint u={u}><Glyph name="scare" size={18 * u} />{n}</Tag>
+    </Said>
+  );
+}
+
 function TypedSlip(props: { readonly n: number; readonly u: number }) {
   const { n, u } = props;
   const holes: CSSProperties = { width: 5 * u, alignSelf: "stretch", backgroundImage: `radial-gradient(circle at 50% 50%, ${PALETTE.steelDark} 0 ${1.6 * u}px, transparent ${1.9 * u}px)`, backgroundSize: `${5 * u}px ${8 * u}px` };

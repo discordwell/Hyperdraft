@@ -220,6 +220,8 @@ export type PlayPreview = {
   readonly takes: number;
   /** `CageTurn.typed` after the play. */
   readonly typed: Readonly<Record<string, number>>;
+  /** `CageTurn.alone` after the play. */
+  readonly alone: Readonly<Record<string, number>>;
   readonly kept: readonly number[];
   /** Of a card that takes a dare, the ends that would then lose it; of one that has the end pay or give Hype, those that would: each as it would be once the card lies there. Absent where none does. */
   readonly ends?: readonly EndOffer[];
@@ -260,6 +262,8 @@ export type CageTurn = {
   readonly field: { readonly by: number; readonly next: boolean; readonly block: number } | null;
   /** The Fright a Typewriter's noise would give each thing as the turn ends, by uid: his loudest card's, landing once more (foes/typewriter.ts). None without one. */
   readonly typed: Readonly<Record<string, number>>;
+  /** The Fright Monster in the Vents would give each thing as the turn ends, by uid: whatever no card of his has frightened (mechanics/cage/ops/dread.ts `strikeAlone`). None without one. */
+  readonly alone: Readonly<Record<string, number>>;
   /** The cards of his hand that would stay in it as the turn ends (Sticky Note's), by uid; none where the whole hand stays. */
   readonly kept: readonly number[];
   /** What pressing END TURN now does to the Doorman by his own doors: the press's `EndOffer.doors`. */

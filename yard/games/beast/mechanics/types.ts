@@ -358,7 +358,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   other loose thing), `contagion` (power: a stacked thing that runs in gives the room n percent of its stack),
  *   `creepGrows` (power: once its tick has landed, a thing's stack grows n percent), `creepGrowsNow` (and as the card is
  *   played too), `doubleTick` (power: each tick lands once more
- *   for each copy), `creepLooseByNoise` (every loose thing n percent of this turn's Loud).
+ *   for each copy), `creepLooseByNoise` (every loose thing n percent of this turn's Loud), `alone` (power: n Fright as his turn
+ *   ends on every loose thing no card of his has frightened this turn: Monster in the Vents, 2026-12-24).
  * - crowd: Special Guest (`guest` on it: in the cage it counts one more head, and never two), the heads readers
  *   (`blockByHeads`, `hypeByHeads`, `barsByHeads`: n for each head in the cage), `barsOnRun` (power: each runner puts up
  *   n percent of its push as bars), `scareByHeads` (aimed: n for each head in the cage; A3 r2),
@@ -445,7 +446,7 @@ export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop"]);
  */
 export const POWER_EVS: readonly CageCardEv[] = [
   "scaffold", "echo", "wild", "amp",
-  "drawMore", "stream", "hypeTurn", "hypeBlock", "hypeLoud", "hypeMore", "stack", "haunt", "hauntTwo", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "barsOnRun", "barsUp", "giveaway",
+  "drawMore", "stream", "hypeTurn", "hypeBlock", "hypeLoud", "hypeMore", "stack", "haunt", "hauntTwo", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "alone", "barsOnRun", "barsUp", "giveaway",
 ];
 
 /**

@@ -514,7 +514,7 @@ export const PROOFS: Proofs = {
   // ---- cards used up, drawn and thrown out ----------------------------------------------------------------------------
   "used-self": {
     says: "no",
-    shows: "The first Gift Card+ gives 6 Block, and the second 6 and 2 for the first. Lost Episodes with one card given up gives 3 Hype, for that card alone, and 6 with Everything Must Go.",
+    shows: "Lost Episodes with one card given up gives 3 Hype, for that card alone, and 6 with Everything Must Go.",
     plays: [
       { setup: EYES([card("Gift1", "gift_card", true), card("Gift2", "gift_card", true), ...rest(3)]), script: [...plays("Gift1"), now(block(betterBlock("gift_card"))), ...plays("Gift2"), now(block(2 * betterBlock("gift_card") + 2))] },
       { setup: EYES([card("Tape", "bury_tape"), card("Reader", "unboxing"), card("Given", "surprise"), ...rest(3)]), script: [...plays("Tape"), choose("Given"), now(seen("hype", says("bury_tape", "hypeByUsed")), { check: "pile", pile: "exhausted", is: ["Given", "Tape"] })] },
