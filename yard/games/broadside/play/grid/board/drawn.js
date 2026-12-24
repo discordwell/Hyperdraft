@@ -4,6 +4,7 @@ const DART = (cls, k = 1) => p(cls, `M0 ${-9 * k}L${18 * k} 0L0 ${9 * k}L${4 * k
 const CARD = (cls) => p(cls, 'M-8 -12H8V12H-8Z')
 export const DRAWN = {
   hull: p('a', 'M2 8H7V16H2ZM9.5 8H14.5V16H9.5ZM17 8H22V16H17ZM24.500 9L31 16H24.500Z') + p('b', 'M2 16H7V24H2ZM9.5 16H14.5V24H9.5ZM17 16H22V24H17ZM24.500 16H31L24.500 23Z'),
+  torn: '<g fill="none" stroke="var(--a)" stroke-width="3.6"><path d="M12 4.500A12 12 0 0 0 7 25L10.500 22"/><path d="M20 27.500A12 12 0 0 0 25 7L21.500 10"/></g>', // the ring of what she will lose, in two (signs.js, torn)
   steel: p('a', 'M8 7H19V30H8Z') + p('b', 'M8 7L13 2H24L19 7ZM19 7L24 2V25L19 30Z'),
   hour: p('a', 'M6 2H26V6L18 16H14L6 6Z') + p('b', 'M14 16H18L26 26V30H6V26Z'),
   turn: p('a', 'M14 3H24L18 29H8Z'),
@@ -46,6 +47,7 @@ export const DRAWN = {
   jammed: p('a', 'M7 2H25V30H7ZM10 10L13.500 16L10 22L12.500 24.500L16 18.500L19.500 24.500L22 22L18.500 16L22 10L19.500 7.500L16 13.500L12.500 7.500Z'),
   build: at(3, 21, DART('b')) + p('a', 'M20 1H25V6H30V11H25V16H20V11H15V6H20Z'),
   lost: at(7, 16, DART('b', 1.2)) + p('a', 'M4 2L30 26L26 30L1 6Z'),
+  torn: '<g fill="none" stroke="var(--a)" stroke-width="3.6"><path d="M12 4.500A12 12 0 0 0 7 25L10.500 22"/><path d="M20 27.500A12 12 0 0 0 25 7L21.500 10"/></g>', // the ring of what she will lose, in two, as it lies on the board (signs.js, torn)
   tailed: p('b', 'M12 8H22L31 16L22 24H12Z') + p('a', 'M1 10L10 16L1 22L3 16Z'),
   unseen: p('a', 'M7 4H21L26 9V16L19 20V22H13V16L20 13V10H7Z') + p('b', 'M13 25H19V31H13Z'),
   whole: p('a', 'M2 8H22L31 16H2Z') + p('b', 'M2 16H31L22 24H2Z'),

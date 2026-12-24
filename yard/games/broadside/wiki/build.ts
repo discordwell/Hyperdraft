@@ -36,7 +36,9 @@ const lineOf = (p: Page) => (line: string): string => {
   const id = p.kind === "card" ? run.REFITTED[p.id.slice(2)] : undefined, card = id === undefined ? undefined : WORDS.cards[id], from = `${card?.name}, refitted: `, better = card !== undefined && line.startsWith(from) ? marked(p.id.slice(2)) : null;
   return `<p>${better === null ? linked(p, line) : `<b>${named(card!.name)}</b>, refitted: ${better}${esc(line.slice(`${from}${card!.text}`.length))}`}</p>`;
 };
-const tile = (p: Page): string => `<article id="${esc(p.id)}">${p.shelf === "turn" && !way(p) ? "" : `<h3>${esc(p.title)}</h3>`}${p.lines.map(lineOf(p)).join("")}</article>`;
+/** The questions a page answers, under its lines. */
+const asked = (p: Page): string => (p.questions ?? []).map(({ q, a }) => `<p class="q"><b>${esc(q)}</b> ${esc(a)}</p>`).join("");
+const tile = (p: Page): string => `<article id="${esc(p.id)}">${p.shelf === "turn" && !way(p) ? "" : `<h3>${esc(p.title)}</h3>`}${p.lines.map(lineOf(p)).join("")}${asked(p)}</article>`;
 function shelf(id: Shelf): string {
   const pages = PAGES.filter((p) => p.shelf === id);
   return [...new Set(pages.map((p) => p.under))].map((under) => `${under === undefined ? "" : `<h4>${esc(under)}</h4>`}<div class="tiles">${pages.filter((p) => p.under === under).map(tile).join("")}</div>`).join("");
@@ -49,14 +51,14 @@ function ships(): string {
   const rows = Object.keys(CARDS).filter((id) => CARDS[id]!.ship !== undefined && PAGES.some((p) => p.id === `c:${id}`)).flatMap((id) => { const better = run.REFITTED[id]; return [row(id, WORDS.cards[id]!.name), ...(better === undefined || same(id, better) ? [] : [row(better, WORDS.cards[better]!.name)])]; });
   return `<div class="wide"><table><thead><tr><th>Ship</th><th>Orders</th><th>Goes</th><th>Hull</th><th>Hits</th><th>Fuel</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
 }
-/** Every sign with its drawing. */
-const signs = (): string => `<div class="tiles">${SIGNS.map((q) => `<article id="${esc(`g:${q.id}`)}"><h3>${drawn(q.id)}${esc(q.name)}</h3><p>${esc(q.says)}</p></article>`).join("")}</div>`;
+/** Every sign with its drawing, and what is asked about them. */
+const signs = (): string => `<div class="tiles">${SIGNS.map((q) => `<article id="${esc(`g:${q.id}`)}"><h3>${drawn(q.id)}${esc(q.name)}</h3><p>${esc(q.says)}</p></article>`).join("")}${PAGES.filter((p) => p.shelf === "signs").map((p) => `<article id="${esc(p.id)}">${asked(p)}</article>`).join("")}</div>`;
 
 const CSS = `:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b111c;color:#e6ecf6;font:500 16px/1.45 Barlow,"Helvetica Neue",Arial,sans-serif}
 main,header{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,48px)}h1,h2,h3,h4{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;margin:0;line-height:1.1}h1{font-size:clamp(40px,9vw,76px);padding-top:28px}
 nav{position:sticky;top:0;background:#0b111c;border-bottom:1px solid #4a5b78}nav div{max-width:1240px;margin:auto;padding:0 clamp(16px,4vw,48px);display:flex;gap:4px 18px;flex-wrap:wrap}a{color:#dfe9f7;text-decoration:none}a:hover{text-decoration:underline}nav a{padding:10px 0;font-weight:600}@media(max-width:900px){nav div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap}}
 section{padding:28px 0 8px;scroll-margin-top:60px}h2{font-size:34px;margin-bottom:14px}h3{font-size:22px;margin-bottom:6px}h4{font-size:20px;color:#b9c6dc;margin:18px 0 10px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}article{background:#111a29;border:1px solid #4a5b78;border-radius:6px;padding:12px 14px;scroll-margin-top:60px}article p{margin:0 0 6px}article a{text-decoration:underline dotted #7d8ba6;text-underline-offset:3px}#turn .tiles{grid-template-columns:minmax(0,760px)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}article{background:#111a29;border:1px solid #4a5b78;border-radius:6px;padding:12px 14px;scroll-margin-top:60px}article p{margin:0 0 6px}article p.q{margin-top:10px}article p.q b{display:block;font-weight:600}article a{text-decoration:underline dotted #7d8ba6;text-underline-offset:3px}#turn .tiles{grid-template-columns:minmax(0,760px)}
 #signs h3{display:flex;align-items:center;gap:10px}.ic-pic{width:28px;height:28px;flex:none}.ic-pic .a{fill:#fff8ea}.ic-pic .b{fill:#8b98ad}.ic-pic .c{fill:#111a29}.plus{all:unset;color:#8ff0c8;font-weight:700}ins{text-decoration:none;background:#ffe08a;color:#1b1206;border-radius:3px;padding:0 3px}.wide{overflow-x:auto}table{border-collapse:collapse;min-width:460px}th,td{padding:7px 16px 7px 0;border-bottom:1px solid #26344c;text-align:left;font-variant-numeric:tabular-nums}thead th{color:#b9c6dc;font-weight:600}`;
 
 export function html(): string {
