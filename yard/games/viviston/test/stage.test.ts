@@ -2772,7 +2772,7 @@ test("a ship that is dragged past her bays is heard to fall off each rib as its 
 
 test("a stone of the Court is heard to fall or to slide as it does, and to go up again only where it is seen to", async () => {
   const { heftIn, waysIn } = await import("../look/ships.ts"), { sealed } = await import("../look/moves.ts");
-  for (const [kind, by, says] of [["bosun", "order", "seals"], ["lightsOutAtNine", "order", "seals"], ["thankYouForWaiting", "state", "seals"], ["weDontDoThatHere", "state", "seals"], ["monitor", "order", "slides"], ["monitor", "state", "slides"]] as const) {
+  for (const [kind, by, says] of [["bosun", "order", "seals"], ["lightsOutAtNine", "order", "seals"], ["thankYouForWaiting", "state", "seals"], ["weDontDoThatHere", "state", "seals"], ["monitor", "order", "slides"], ["monitor", "state", "slides"], ["wipeYourFeet", "order", "slides"], ["duellist", "state", "slides"], ["oyster", "state", "seals"]] as const) {
     const s = board({ hand: ["palm"], foes: [{ kind, acts: [] }], turn: 2 }), stage = up(1728, 934, false, false), it = stage as unknown as { hulls: unknown; o: { say: (e: Ev) => void } }, heard: Ev[] = []; let now = 1000, landed: { id: string; piece: number; in?: number }[] = [];
     stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set() }); await opens(stage);
     it.hulls = { draw: () => undefined, breaks: () => null, dispose: () => undefined, heft: heftIn, ways: waysIn, landed: () => { const all = landed; landed = []; return all; } }; it.o.say = (e) => { if (e.t === "seals" || e.t === "slides") heard.push(e); };
