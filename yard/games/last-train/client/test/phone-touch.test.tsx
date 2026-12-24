@@ -132,6 +132,34 @@ describe("a card the ground takes as well, dragged off the hand on the desk", ()
         await page.tells("pointercancel", mouse(to.x, to.y, 1300));
       }
   });
+
+  // Regression (a look at the mend above, 2026-12-24): a card let go on the track, 13 or 20 px under an empty carriage, was
+  // played on the ground, 6 times in 8.
+  it("lies on a carriage that takes it, up to 24 px under its wheels too, and is played on the ground further down", () => {
+    let tried = 0;
+    for (const size of [{ w: 1024, h: 768 }, { w: 1440, h: 900 }, DESK])
+      for (const id of FIGHTS) {
+        const { model, box } = drawnAt(id, size, "desk");
+        const l = layoutOfModel(model, box, aspectOf);
+        if (l === null) continue;
+        const on = new Map(flatcarCards(model).flatMap((f) => { const card = f.coupled ?? f.marked; return card === null ? [] : [[f.flatcar, card.name] as const]; }));
+        for (const { uid, free } of grounded(model, l.hand.w)) {
+          const table = stageDrop(l), { w, h } = { w: 236, h: 224 };
+          const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid), ground: true }, on, () => "")]);
+          /** What it is over with the mouse there (drag.ts `startDrag`). */
+          const over = (x: number, y: number): string | null => { const c = middleOf(heldAt({ x, y, grab: { x: w / 2, y: h / 2 }, w, h })); return spotUnder(spots, l.hand, table, c.x, c.y, null, undefined, { x, y }); };
+          for (const c of l.cars.filter((x) => free.includes(x.flatcar))) {
+            const r = carDrop(l, c.flatcar, true);
+            const foot = r.y + r.h;
+            for (const [dx, y] of [[0.5, r.y + r.h * 0.5], [0.06, r.y + r.h * 0.9], [0.94, r.y + r.h * 0.9], [0.5, foot + 13], [0.5, foot + 23]] as const)
+              expect(over(r.x + r.w * dx, y), `${id}, ${size.w}, card ${uid}, the mouse at ${dx}, ${y} of carriage ${c.flatcar}`).toBe(DROP.flatcar(c.flatcar));
+            for (const y of [foot + 26, l.hand.y - 6]) expect(over(r.x + r.w / 2, y), `${id}, ${size.w}, card ${uid}, at ${y} under the train`).toBe(DROP.stage);
+            tried++;
+          }
+        }
+      }
+    expect(tried).toBeGreaterThan(0);
+  });
 });
 
 // The owner, 2026-12-24: the middle of what is held decides where it is, and let go anywhere else it goes home. On a phone a

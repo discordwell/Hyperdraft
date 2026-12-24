@@ -206,6 +206,12 @@ export function stageAim(l: Parameters<typeof stageDrop>[0]): Rect {
  * sky over them is free ground, and what is let go there goes home or is played (the owner, 2026-12-24).
  */
 const SLIP = { desk: 10, phone: 16 } as const;
+/**
+ * And how far under one on the desk, where the open ground would take the card: over the track the wheels stand on. Regression
+ * (a player's look, 2026-12-24): an empty carriage is drawn in the lowest 40 px of its place, so a hand that aims at it is soon
+ * under it, and a Brace let go 13 or 20 px under it was played on the ground, 6 times in 8.
+ */
+const UNDER = 24;
 
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
@@ -232,7 +238,9 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       // good as over the ground. Were it refused there as on the desk, a full train would refuse it over most of the field.
       if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ name: d.name, rect: carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar)), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
+      const takes = held.lays.some((x) => x.flatcar === car.flatcar), own = carDrop(l, car.flatcar, takes);
+      const rect = !phone && takes && held.ground === true ? { ...own, h: own.h + UNDER - near } : own;
+      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
