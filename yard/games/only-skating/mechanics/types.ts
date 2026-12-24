@@ -709,6 +709,8 @@ export const LINE_EV = {
   crumpled: "crumpled",
   /** Her landing fits the room, and whoever was next in stays out (On the Nose); n: how many lots. */
   shut: "shut",
+  /** The golden hand makes tricks of hers better for good (High Five); n: how many. */
+  fixed: "fixed",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */

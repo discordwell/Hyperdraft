@@ -76,12 +76,14 @@ const OLD = "::view-transition-old(root)";
  * and what comes stands still under it; two after one another cross in their own place (story-page.tsx).
  */
 const PASSES_MS = 300;
+/** How a page rides off as one sheet: off at once, and slower as its last edge goes. */
+const SHEET = "cubic-bezier(.3,.35,.4,1)";
 const isPicture = (page: string): boolean => page === "intro" || page.startsWith(`over:${SCENE_OVER}`);
 const ofPicture = (end: "from" | "to"): string => `:is([data-turn-${end}="intro"], [data-turn-${end}^="over:${SCENE_OVER}"])`;
 const elsewhere = (end: "from" | "to"): string => `:not(${["title", "newRun", "run", "intro"].filter((p) => end === "from" || p === "title" || p === "newRun").map((p) => `[data-turn-${end}="${p}"]`).join(", ")}, [data-turn-${end}^="over:"], [data-turn-${end}^="drawer:"])`;
 const passes = `
-html${ofPicture("from")}${elsewhere("to")}${OLD}, html${ofPicture("to")}${elsewhere("from")}${OLD} { animation: skate-passes var(--turn-ms) ${CURVE.ride} both; }
-@keyframes skate-passes { to { translate: -100vw 0; } }
+html${ofPicture("from")}${elsewhere("to")}${OLD}, html${ofPicture("to")}${elsewhere("from")}${OLD} { animation: skate-passes var(--turn-ms) ${SHEET} both; }
+@keyframes skate-passes { to { translate: var(--off, -100vw) 0; } }
 @keyframes skate-slips { from { opacity: 0; translate: -64px 0; } }
 `;
 
@@ -100,6 +102,9 @@ ${within}${OLD} { animation: skate-goes var(--turn-ms) ${CURVE.ride} both; clip-
 ${within} ${PAGE} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; }
 ${within} ${BAR} { animation: skate-comes var(--turn-ms) ${CURVE.ride} both; --from: -40px; }
 ${within}${BACK}${OLD} { --off: 72px; }
+/* Where the ground itself is another, it goes as one sheet, and what stands behind it is uncovered from the side it comes from. */
+${within}:is([data-turn-from="fight"], [data-turn-to="run"])${OLD} { --off: -100vw; animation: skate-passes var(--turn-ms) ${SHEET} both; }
+${within}${BACK}[data-turn-to="run"]${OLD} { --off: 100vw; }
 ${within}${BACK} ${PAGE} { --from: -40px; }
 ${within}${BACK} ${BAR} { --from: 40px; }
 /* The list's picture lies on the live one until the turn is over, or goes with it: in the page's own it would slide off beside it. */
