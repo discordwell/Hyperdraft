@@ -10,7 +10,7 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { SWORD } from "../../skin/hunters.ts";
 import type { BladeAt } from "./boss.ts";
-import { INSIDE, WHISK, heldIn, inFlight, inkedAt, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
+import { INSIDE, WHISK, heldIn, inFlight, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import { lampOf } from "./end.ts";
@@ -22,7 +22,7 @@ import { tipOf } from "./skin-own.ts";
 import { paintPackOver, paintPackUnder, paintPackWater } from "./skin-gloves.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER, inkCloud, sign, strand } from "./skin-paint.ts";
-import { berth, placesOfSix, postOf } from "./stand.ts";
+import { berth, inkedAt, placesOfSix, postOf } from "./stand.ts";
 
 const BOSS = {
   /** The water black round one whose light has gone out, blood in it round one that has risen, ink where he has used it, and white as a sword breaks. */

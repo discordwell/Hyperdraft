@@ -8,16 +8,14 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { idOf } from "../mechanics/fall/data.ts";
 import type { Board } from "./board/board.ts";
-import { inkedAt } from "./board/boss.ts";
 import type { Covered } from "./board/fate.ts";
 import type { Measure } from "./board/measure.ts";
+import { INKED, inkedAt } from "./board/stand.ts";
 import { printedFaceOf } from "./cards.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Model } from "./shape.tsx";
 import { THING, ZONE } from "./shape.tsx";
 
-/** One card's size in his ink, in px. */
-const SIZE = { desk: { w: 132, h: 184 }, phone: { w: 68, h: 80 } } as const;
 /** How long one takes to go under for good, in ms at the common pace. */
 const DROWNS = 620;
 
@@ -30,7 +28,7 @@ export function Inked(props: { readonly m: Pick<Model, "view">; readonly board: 
   const fate = board.hunter?.fate;
   const pile = m.view?.encounter;
   const lie = fate?.word !== "inks" ? [] : fate.lie.filter((c) => pile == null || pile.window.some((uid) => (uid as number) === c.card));
-  const { w, h } = u.phone ? SIZE.phone : SIZE.desk;
+  const { w, h } = INKED[u.phone ? "phone" : "desk"];
   const spot = (i: number): At => ((p) => ({ x: stage.x + p.x * u.k - w / 2, y: stage.y + p.y * u.k - h / 2, w, h }))(inkedAt(board, u, i));
   const first = fate?.word === "inks" ? fate.lie : [];
   const there: readonly Lies[] = lie.map((card) => ({ card, at: spot(first.indexOf(card)) }));
