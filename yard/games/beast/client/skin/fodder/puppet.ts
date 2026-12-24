@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Kit, Point } from '../kit.ts';
 import { Piece } from '../kit.ts';
+import { join } from '../../../../../packages/shell/src/cinema/shared.ts';
 
 // One creature as one skin over bones (2026-12-24): a house on hen's legs, a lizard, a gull. Several of a kind stand in one
 // room, so what they are made of is shaped once and lies on the graphics card once, and each is drawn in a single go; only
@@ -77,7 +78,7 @@ export class Puppet {
     }
     const whole = geometry;
     stage.finish = material => {
-      const mesh = new THREE.SkinnedMesh(whole, material);
+      const mesh = new THREE.SkinnedMesh(join(whole), material);
       // Its bones take it further than it was shaped.
       mesh.frustumCulled = false;
       stage.add(mesh);

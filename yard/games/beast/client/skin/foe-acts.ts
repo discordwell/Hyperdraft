@@ -157,6 +157,12 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
   breaksIn: { ms: 980, aim: "him", at: (t, to) => ({ across: 0.35 * short(to, 0.8, -1.4) * trip(t, 120, L, 520, 980), tip: 0.06 * swell(t, 0, 120, 220) - 0.3 * trip(t, 150, L, 520, 900), attack: trip(t, 100, L, 520, 900) }) },
+  // SCP-3168 has its carpet out of the front door as the next bar goes, and takes it in; SCP-1779 has its mouth open for the coins that come from his
+  // counter, and chews (its `attack` runs below 0 for that); as a door shuts on it, it coughs all of them up; and SCP-3586 swells, and one more is out of it (fodder/; 2026-12-24).
+  eatsBar: { ms: 700, aim: "none", at: (t) => ({ attack: trip(t, 0, L, L + 40, 680) }) },
+  eatsMoney: { ms: 960, aim: "none", at: (t) => ({ attack: -trip(t, 0, 170, L, L + 90) - 0.5 * trip(t, L + 40, L + 100, 700, 940) }) },
+  coughsUp: { ms: 900, aim: "none", at: (t) => ({ down: 1, attack: trip(t, 40, L, 560, 880) }) },
+  brings: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 0, L - 20, L + 60, 700) }) },
   // SCP-3092 stops dead, lets go of what it has and hangs its head (its `attack` below 0 says so to its body, which stays so till it is in the cage);
   // SCP-7598 nods to a card aimed at it, twice, and once it has exploded it shakes itself; and the cat under SCP-4723 ducks as his card goes
   // through the man, who is gone for that long (fodder/; 2026-12-24).

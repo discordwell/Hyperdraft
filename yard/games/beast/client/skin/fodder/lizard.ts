@@ -179,7 +179,7 @@ export const lizard: Build = kit => {
       else if (runs > .2 && k > 0) { const u = ((time - dropped) * 2.6 + k / 6) % 1; b.position.set(4 + 60 * u, max(1, 6 + 16 * u - 40 * u * u), 6 * sin(k * 2.2)); b.rotation.set(12 * u + k, 0, 9 * u); b.scale.setScalar(.8 * min(1, (1 - u) * 5)); }
     });
     // Seen a little from above, so that one sees round what it curls.
-    p.root.rotation.x = .2; p.root.position.y = 5.7 * size; p.root.rotation.y = (still ? 0 : .04 * sin(time * 1.7)) + 1.9 * 0;
+    p.root.rotation.x = .2; p.root.position.y = 5.7 * size; p.root.rotation.y = (still ? 0 : .04 * sin(time * 1.7)) + 2.6 * ease(max(0, -flees), .1, .9);
   });
 };
 const way_ = new THREE.Quaternion();

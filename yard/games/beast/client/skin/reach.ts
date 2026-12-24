@@ -29,6 +29,7 @@ export const FIRST_REACH: Readonly<Record<string, number>> = {
 export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_clerk": 0.372,
   "enemy/beast_a2_copy": 0.702,
+  "enemy/beast_a2_gull": 0.635,
   "enemy/beast_a2_head": 0.142,
   "enemy/beast_a2_lab_rat": 0.177,
   "enemy/beast_a2_masked": 0.279,
@@ -64,7 +65,9 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_gold": 0.401,
   "enemy/beast_grey": 0.089,
   "enemy/beast_guard": 0.438,
+  "enemy/beast_hut": 0.414,
   "enemy/beast_hands": 0.344,
+  "enemy/beast_lizard": 1.121,
   "enemy/beast_moth": 0.187,
   "enemy/beast_old_wing": 0.291,
   "enemy/beast_scp_096": 0.244,

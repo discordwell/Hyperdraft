@@ -379,6 +379,10 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_gorilla: 0.46,
   beast_penguin: 0.5,
   beast_a2_suit: 0.92,
+  // Half a man high to the top of the tallest of the three, as high as a man's knee, and the same bird the page has at 29 cm (houses.ts, lizard.ts, gull.ts).
+  beast_hut: 0.56,
+  beast_lizard: 0.34,
+  beast_a2_gull: 0.48,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
   beast_scp_173: 0.98,
