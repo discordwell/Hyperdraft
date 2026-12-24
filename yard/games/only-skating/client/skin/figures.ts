@@ -1,8 +1,8 @@
 /// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
 // The bodies that come out of files (skin/figures/<body>.glb; bodies.ts says who stands in which), each fetched ahead of
 // the first fight that needs it (sets-ahead.ts) and kept once it is here. What reads such a file is a part of the script
-// of its own, fetched with the first of them. Whoever's body is not here stands as he is drawn in code until it is, and
-// then, once he is at rest, in it (the shell's scene.tsx `Cast.stale`).
+// of its own, fetched with the first of them. Until whoever's body is here his outline stands there (outline.ts), and from
+// then on, between two movements of his, he does (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
 import { BODIES, STRIKES, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
@@ -70,12 +70,35 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   return { ...leaving(kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, away: body.away, grown: body.grown, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: home => heardNow([{ sound: as.foot ?? body.foot, gain: home ? HOME : 0 }]) })), trails: false };
 };
 
-/** Fetches a body's file and what reads it. */
-export async function fetchBody(id: BodyId): Promise<void> {
-  if (here.has(id)) return;
+/** Those on their way now. */
+const under = new Map<BodyId, Promise<void>>();
+/** Fetches a body's file and what reads it, once for whoever asks. */
+export function fetchBody(id: BodyId): Promise<void> {
+  const on = under.get(id);
+  if (on !== undefined || here.has(id)) return on ?? Promise.resolve();
   const url = (small() ? SMALL : FILES)[`./figures/${id}.glb`]!;
-  const kit = await import('../../../../packages/shell/src/cinema/figure/index.ts');
-  here.set(id, { figure: await kit.readFigure(url), kit });
+  const it = import('../../../../packages/shell/src/cinema/figure/index.ts').then(async kit => void here.set(id, { figure: await kit.readFigure(url), kit })).finally(() => under.delete(id));
+  under.set(id, it);
+  return it;
+}
+
+const pause = (ms: number) => new Promise(done => setTimeout(done, ms));
+/** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
+const AGAIN = { first: 1000, most: 15_000 } as const;
+/** A body somebody stands on the stage without: asked for once the line is free of others, and again until it is here. */
+async function fetchUntilHere(id: BodyId): Promise<void> {
+  for (let again: number = AGAIN.first; !here.has(id);) {
+    if (under.size > 0 && !under.has(id)) await Promise.race(under.values()).catch(() => {});
+    else await fetchBody(id).catch(() => pause(again).then(() => { again = Math.min(AGAIN.most, again*2); }));
+  }
+}
+/** How long whoever takes a picture of the stage waits for a body, ms: then it is taken with the outline. */
+const PICTURE_WAITS = 20_000;
+/** What whoever `key` is stands on the stage without while his body is on its way; null for one who has none, or whose is here. */
+export function comes(key: string): Pick<Cast, 'stale' | 'comes'> | null {
+  const row = whoseBody(key);
+  if (row === null || here.has(row.body)) return null;
+  return { stale: () => here.has(row.body), comes: Promise.race([fetchUntilHere(row.body), pause(PICTURE_WAITS)]) };
 }
 
 const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: () => Cast): Cast | null => {
@@ -83,17 +106,11 @@ const standsAmong = (all: ReadonlyMap<BodyId, Filed>) => (key: string, drawn: ()
   return row === null || filed === undefined ? null : standing(row.body, filed)(row, key, drawn);
 };
 const embodies = standsAmong(here);
-/** Stands somebody in his body: null for one who has none, or whose is not here. */
+/** Stands somebody in his body: null for one who has none, or whose is not here (`comes`). */
 export function bodied(key: string, drawn: () => Cast): Cast | null {
   standsIn(here.keys());
   return embodies(key, drawn);
 }
-/** Whether whoever `key` is has a body, and it is here. */
-export const hasBody = (key: string): boolean => {
-  const row = whoseBody(key);
-  return row !== null && here.has(row.body);
-};
-
 /** For the pictures, which are drawn with no stage (sitter.ts): every body there is, fetched. */
 export const fetchEveryBody = (): Promise<unknown> => Promise.all((Object.keys(BODIES) as BodyId[]).map(fetchBody));
 /** Has the body of whoever `key` is go where the joints of `drawn` are at each call, by a clock of its own, s; null for one whose body is not posed by the drawn one, or is not here. */
