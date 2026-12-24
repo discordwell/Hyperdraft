@@ -154,8 +154,8 @@ export const CARDS: Readonly<Record<string, Key>> = {
   quiet: key("common", "music", "hers", 0, [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 1 }], { does: [{ v: "chorus", n: 8, per: "one" }, { v: "quiet" }, { v: "draw", n: 2 }] }),
   tune: key("uncommon", "music", "hers", 1, [{ v: "tune", n: 10, more: 22 }], { does: [{ v: "tune", n: 14, more: 29 }] }, once),
   inyougo: key("uncommon", "seat", "hers", 1, [{ v: "inside", n: 12 }], { does: [{ v: "inside", n: 18 }] }),
-  // Written as the middle seat alone and three times. Whoever has fallen gets on at an end again, and a Shove takes him from there to the seat beside it: by a count of 300 whole
-  // runs with keys taken by chance 43 of 100 were won with it in the deck and 63 without. As it is now 57 and 63 (12-24).
+  // Written as the middle seat alone and three times. Whoever has fallen gets on at an end again, and a Shove takes him from there to the seat beside it: of 120
+  // fights on floor 11, on Hard, with three good keys and this one put to the first ten, none was won, and 1 with a third Brace in its place. As it is now 18 of 100 (12-24).
   bestseat: key("uncommon", "seat", "his", 1, [{ v: "seat", n: 2 }], { cost: 0, does: [{ v: "seat", n: 2 }] }, one),
 
   near: key("rare", "one", "hers", 0, [{ v: "slick" }], { does: [{ v: "slick" }, { v: "draw", n: 1 }] }, one),

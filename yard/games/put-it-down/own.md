@@ -99,7 +99,7 @@ are those that count: where whom it moves will stop, or the seat it asks for (`f
 for this turn and the next, and each key played after it strikes him with its hammer, 12 the first, 24 the second, 36 the third. Any key does, so a cheap one (New Grip, Lullaby, Hum Along) is worth as much as a dear one, and he lies on nobody's
 end meanwhile. What it asks is who sits there: Shove sends somebody three seats inwards, from where he sits as a fight begins that one. The price is no number: nobody else is struck, and he climbs out again.
 Best Seat in the House makes the same seat the one to throw from: a slide that begins there or right beside it counts four times. It was written as that one seat and three times. But whoever has fallen gets on at an end again, a Shove takes him
-from there to the seat beside it, and of 300 whole runs 43 in a hundred were won with it and 63 without; now it is 57 and 63. The two want the same man, and not in the same turn.
+from there to the seat beside it, and of 120 fights on floor 11, with three good keys beside it, none was won; now 18 of 100 are, where a third Brace wins 1, In You Go 7, and To and Fro with Mind Your Heads 37. The two want the same man, and not in the same turn.
 
 **Put Your Back into It** takes the place of Let It Hang in the way of the deep pull: all his strength goes into the pull, a place more for each, and he carries nothing this turn. So his end has to be empty, or stand on a crate.
 
