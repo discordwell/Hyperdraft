@@ -205,7 +205,22 @@ When the plates are what brings it down, both say **Down it goes**.
 - **What she sees as she plays:** the hand goes on and past a little, as a big hand does, the hour changes in its middle, and
   the iron man's hammer goes up. LAND and RIDE ON both have the strike in them, because it comes with both.
 - **Its end:** it goes over like a tree, its hand running, and lies there with its face dark.
-- **To make it harder or easier:** its health, which is how many strikes there are.
+- **There:** 600 health on Hard, the hour through Block. On Regular 281 and half the hour, rounded up.
+- **To make it harder or easier:** its health, which is how many strikes there are; on Hard only up to 600, since the landing
+  that fells it is as a rule far bigger than what it has left.
+
+Counted as built, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+
+| Decks at the door | Town Clock | Turns | Pay Wagon | Turns |
+|---|---|---|---|---|
+| Hard, 12 of the careful player's own | 11.4 (4 to 25, half of them 8 or less) | 3.3 | 3.9 | 2.8 |
+| Hard, 6 of cards taken at random | 9 | 3.3 | 0 | 2.8 |
+| Regular, 12 of a newcomer's | 10 (0 to 29) | 4.5 | 0.6 | 2.4 |
+
+- With 520 health it cost the first twelve 9.9, with 680 no more than with 600. On Regular 390 was too much: three of the
+  twelve ended there, one of them after ten turns. A small deck is hurt by the turns, not by the hour, so its share on Regular
+  is less than the other bosses' (`GENTLER`, `content/level.ts`).
+- Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land on one for its heat to tip it on them all.**
