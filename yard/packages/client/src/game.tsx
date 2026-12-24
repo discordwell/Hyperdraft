@@ -63,6 +63,12 @@ export async function start(root: Root, script: string, pressed: () => Press | n
       url.searchParams.set("variant", name);
       history.replaceState(history.state, "", url);
     },
+    onStart: (name) => {
+      const url = new URL(location.href);
+      if (name === null) url.searchParams.delete("start");
+      else url.searchParams.set("start", name);
+      history.replaceState(history.state, "", url);
+    },
     clock,
     storage,
     strict: import.meta.env.DEV,
@@ -106,7 +112,10 @@ export async function start(root: Root, script: string, pressed: () => Press | n
   if (hooked) (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;
   const early = pressed();
-  if (!beginLeft(store) && early !== null) pressTitle(store, early);
+  // `?start=NAME`: the page opens at a boss's door, and on the title for a name that is none of theirs.
+  const start = params.get("start");
+  const opened = beginLeft(store) || (start !== null && (await import("./run/boss-doors.ts")).openAt(store, start));
+  if (!opened && early !== null) pressTitle(store, early);
   root.render(
     <StoreContext.Provider value={store}>
       <App />
