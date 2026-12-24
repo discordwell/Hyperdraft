@@ -41,7 +41,7 @@ describe("her workbench", () => {
       const { bench, shell } = drawn(form, w, h, save);
       expect(named(bench, "data-setting")).toEqual(named(shell, "data-setting"));
       // The settings' stone is lit and shuts the bench; the title has no stones.
-      expect(named(bench, "data-control")).toEqual([...named(shell, "data-control"), ...(save === null ? [] : ["deck-sign", "map", "rules", "settings-close"])].sort());
+      expect(named(bench, "data-control")).toEqual([...named(shell, "data-control"), ...(save === null ? [] : ["deck", "map", "rules", "settings-close"])].sort());
       for (const title of named(shell, 'role="radiogroup" aria-label')) expect(bench).toContain(`role="radiogroup" aria-label="${title}"`);
       for (const group of bench.split('role="radiogroup"').slice(1)) expect(group.split('role="radiogroup"')[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
       expect(bench).toContain('role="dialog" aria-label="SETTINGS" data-region="drawer-settings"');

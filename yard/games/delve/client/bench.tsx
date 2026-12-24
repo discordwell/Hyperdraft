@@ -175,7 +175,7 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>
         {ways.map((way, i) => <Drawer key={way.id} b={b} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
       </div></div>
-      {framed && <Stones w={box.size.w} phone={phone} open={{ name: "settings", shuts: close }} />}
+      {framed && <div style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}><Stones shuts={close} /></div>}
       <button type="button" {...closes} className="bench-close" style={{ right: framed ? STONE[phone ? "phone" : "desk"].w + 12 : 12 }} data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
   );

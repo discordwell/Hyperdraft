@@ -134,7 +134,7 @@ describe("a phone page as a finger's walk reads it (delve-merge)", () => {
         const inside = (e: El): boolean => e.within.includes(under[0]!.tag);
         // The bar and the figures' columns are under it; the course, the hand and the sheet are not.
         expect(els.some((e) => attr(e.tag, "data-column-of") !== null && inside(e)), `${id} ${s.w}x${s.h} columns`).toBe(true);
-        expect(els.some((e) => attr(e.tag, "data-control") === "deck" && inside(e)), `${id} ${s.w}x${s.h} deck`).toBe(true);
+        expect(els.some((e) => attr(e.tag, "data-control") === "pack" && inside(e)), `${id} ${s.w}x${s.h} deck`).toBe(true);
         for (const live of els.filter((e) => attr(e.tag, "data-region") === "course" || attr(e.tag, "data-tab") !== null || attr(e.tag, "data-region") === "sheet")) expect(inside(live), `${id} ${s.w}x${s.h} ${live.tag.slice(0, 60)}`).toBe(false);
       }
       // A card a tap has picked up opens no sheet, so the whole fight stays in reach (2026-12-23).

@@ -35,7 +35,6 @@ import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
 import { TAKE } from "../taken.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
-import { Stones } from "./corner.tsx";
 import { LAYERS, belt, lip, pack, purse, tin, under, wall, type Rock } from "./draw.ts";
 import { BELT, LIP, STONE, WALL, cornerFoot, pilesEnd } from "./room.ts";
 
@@ -262,7 +261,7 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
 function Pack(props: { readonly n: number; readonly w: number; readonly h: number; readonly phone: boolean; readonly cell: number; readonly open: () => void }) {
   const { n, w, h, phone, cell } = props, tip = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." }), cells = (d: number) => Math.round(d / cell);
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.deck} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
+    <button type="button" {...tip} {...OPENS_ONLY} data-control={CONTROL.pack} aria-label={`Deck, ${n} cards`} onClick={props.open} style={{ all: "unset", position: "absolute", right: phone ? 2 : 6, bottom: 0, width: w, height: h, cursor: "pointer", transformOrigin: "50% 100%" }}>
       <span aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0 }}>
         <Cells of={pack(`${cells(w)}:${cells(h)}:${n}`)} cell={cell} />
       </span>
@@ -288,7 +287,7 @@ function useHung(model: Model, o: DelveObs | null) {
 }
 
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
-export function Frame({ model, send, size, here = false, depthTo = size.h }: FrameProps): ReactNode {
+export function Frame({ model, send, size, depthTo = size.h }: FrameProps): ReactNode {
   const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
@@ -302,7 +301,6 @@ export function Frame({ model, send, size, here = false, depthTo = size.h }: Fra
       <Flights model={model} />
       {won.air}
       <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
-      <Stones w={w} phone={phone} here={here} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />

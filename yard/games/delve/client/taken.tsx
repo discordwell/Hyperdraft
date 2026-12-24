@@ -77,7 +77,7 @@ type Goal = { readonly x: number; readonly y: number; readonly h: number; /** Wh
 
 /** Where what was taken goes: a card into her pack, a keepsake to the next loop on her belt, the first one's past her ore. */
 function goalOf(took: Took): Goal | null {
-  const deck = document.querySelector(`[data-control="${CONTROL.deck}"]`), row = document.querySelector("[data-keepsakes]"), ore = document.querySelector("[data-tin-of-ore]")?.parentElement;
+  const deck = document.querySelector(`[data-control="${CONTROL.pack}"]`), row = document.querySelector("[data-keepsakes]"), ore = document.querySelector("[data-tin-of-ore]")?.parentElement;
   const el = took.relic === null ? deck : (row ?? ore), r = el?.getBoundingClientRect();
   if (el == null || r === undefined) return null;
   return { x: took.relic === null ? r.left + r.width / 2 : r.right + r.height * (el === row ? 0.6 : 1), y: r.top + r.height / 2, h: r.height, answers: took.relic === null ? el : null };

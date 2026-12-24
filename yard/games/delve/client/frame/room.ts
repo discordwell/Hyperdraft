@@ -1,6 +1,7 @@
 // What Delve!'s own frame takes of a page: her belt along the foot, the rock's layers at the right edge with the two loose
 // stones over them, and the stone her cards stand in (2026-12-23, as asked: no strip on top, "her belt" along the foot).
 
+import { CORNER } from "../../../../packages/shell/src/app/corner.ts";
 import type { Size } from "../../../../packages/shell/src/game.ts";
 
 type Form = "desk" | "phone";
@@ -21,10 +22,7 @@ export const PILES = { desk: { w: 78, right: 118 }, phone: { w: 40, right: 74 } 
 /** How much of the belt's right end a fight keeps for the piles and the pack. */
 export const pilesEnd = (form: Form): number => PILES[form].right + 3 * PILES[form].w;
 
-/** The signs in the corner of every page of a run, one stone each, from the top down: "deck, map, wiki, menu" (as asked, 2026-12-24; the same in every game). */
-export const CORNER = ["deck", "map", "rules", "settings"] as const;
-export type Corner = (typeof CORNER)[number];
-/** How far down the page those stones reach. */
+/** How far down the page the corner's stones reach (corner.tsx). */
 export const cornerFoot = (form: Form): number => (form === "phone" ? 1 : 6) + CORNER.length * STONE[form].h;
 /** How wide she and her plate are on a phone's page with things across it: the crusher's own width at the stall (../phone/pages.tsx `TAKE_OUT_W`). */
 export const NARROW = 90;
