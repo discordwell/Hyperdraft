@@ -998,9 +998,9 @@ function comesNearer(m: Model, l: FightLayout): FightLayout {
 export function layoutWith(dress: Dress | null): LayoutOf {
   const lay = laidIn(dress);
   return (m, box) => {
-    const stand = lay(m, box) as FightLayout | null;
+    const home = lay(m, box) as FightLayout | null, stand = home && comesNearer(m, home);
     const he = changing(m), ends = runsTo(m);
-    const l = stand === null || ends === null ? stand && comesNearer(m, stand) : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
+    const l = stand === null || ends === null ? stand : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);

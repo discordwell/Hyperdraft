@@ -1,0 +1,121 @@
+// SCP-1471 on the page (client/from-far.ts; 2026-12-24): it stands as many steps off as it has left, the number over it with
+// a card held is the number that stands once the card is laid, and its last step says what lands before it is taken. From yard/:
+//   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/scp-1471.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { edit, read } from "../../test/helpers/cage-fixture.ts";
+import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
+import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
+import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
+import { HERO, thingFigure } from "../shape.tsx";
+import type { FightLayout } from "../table.tsx";
+import { layoutOf, sceneOf } from "../table.tsx";
+import { turnOf } from "../turn.tsx";
+
+const HAND = ["duck", "put_up_bars", "surprise"] as const;
+/** The fight with it that many steps from him. */
+function from(steps: number, opts: FoeFightOpts & { readonly hp?: number } = {}): FoeFight {
+  const f = foeFight(["scp_1471"], [...HAND], opts);
+  return { ...f, s: edit(f.s, (_es, c) => void (c.foes![f.things[0]!]!.away = steps), f.game) };
+}
+const SIZES = [["a desk", 1728, 934], ["a phone", 844, 390]] as const;
+type Wide = readonly [number, number];
+
+function storeOf(f: FoeFight): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(f.s as Shape["state"]);
+  store.settleNow();
+  return store;
+}
+const boxOf = ([w, h]: Wide) => {
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return b.box;
+};
+/** The fight's page, with a card of the hand held or none. */
+function page(f: FoeFight, size: Wide, held: number | null = null): string {
+  const store = storeOf(f);
+  if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: f.hand[held]! as unknown as number } });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf(size) })));
+}
+/** The signs over its head: each its glyph and its number, and whether it is the hollow dashed one of a blow that comes later. */
+function signs(markup: string, uid: number): readonly string[] {
+  const of = markup.slice(markup.indexOf(`data-intent-of="${thingFigure(uid)}"`)).split("data-intent-of=")[1]!;
+  return [...of.matchAll(/<[a-z][^>]* data-chip-glyph="([a-z]+)" data-chip-n="(\d+)"[^>]*>/gi)].map(([tag, glyph, n]) => `${glyph} ${n}${tag.includes("dashed") ? " later" : ""}`);
+}
+const told = (markup: string, attr: string): readonly string[] => [...markup.matchAll(new RegExp(` ${attr}="([^"]*)"`, "g"))].map((m) => m[1]!);
+const at = (steps: number): readonly string[] => [`hit ${STRIKE}${steps === 1 ? "" : " later"}`, `steps ${steps}`];
+
+describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
+  const size: Wide = [w, h];
+
+  it("says its blow and its steps over its head, one step less over a card held, and that is what stands once the card is laid", () => {
+    for (let steps = FAR; steps > 1; steps--) {
+      const f = from(steps), uid = f.things[0]!;
+      expect(signs(page(f, size), uid), `${steps}`).toEqual(at(steps));
+      for (const card of HAND.keys()) {
+        const target = HAND[card] === "surprise" ? [0] : [];
+        expect(signs(page(f, size, card), uid), `${HAND[card]} at ${steps}`).toEqual(at(steps - 1));
+        expect(signs(page(playIn(f, card, ...target), size), uid), `${HAND[card]} laid at ${steps}`).toEqual(at(steps - 1));
+      }
+    }
+  });
+
+  it("says on its last step what each card and the turn's end bring down on him, less his Block, and that is what lands", () => {
+    const f = from(1), uid = f.things[0]!, hp = f.s.run.hp, ends = STRIKE;
+    expect(signs(page(f, size), uid)).toEqual(at(1));
+    expect([turnOf(f.game, f.s)!.ends[0]!.hits.total, press(f).lost]).toEqual([ends, ends]);
+    const lands = HAND.map((c, i) => hp - playIn(f, i, ...(c === "surprise" ? [0] : [])).s.run.hp);
+    expect(lands[0]).toBeLessThan(STRIKE);
+    expect(lands.slice(1)).toEqual([STRIKE, STRIKE]);
+    expect(told(page(f, size), "data-brings").map(Number)).toEqual(lands);
+    for (const [i, n] of lands.entries()) {
+      const held = page(f, size, i);
+      expect([told(held, "data-strikes"), told(held, "data-strikes-left")]).toEqual([[String(STRIKE)], [String(n)]]);
+      // It is far away again once it has struck.
+      expect(signs(held, uid)).toEqual(at(FAR));
+    }
+    // Block he has already counts too.
+    const g = { ...f, s: edit(f.s, (es) => void (es.enc.player.block = 5), f.game) };
+    expect(told(page(g, size), "data-brings").map(Number)).toEqual(lands.map((n) => n - 5));
+    expect(turnOf(g.game, g.s)!.ends[0]!.hits.total - press(g).lost).toBe(5);
+    expect(told(page(from(2), size), "data-brings")).toEqual([]);
+  });
+
+  it("says so where the blow would end the run", () => {
+    const f = from(1, { hp: 5 });
+    expect(told(page(f, size), "data-brings")).toHaveLength(3);
+    expect(told(page(f, size, 1), "data-strikes")).toEqual([String(STRIKE)]);
+  });
+
+  it("stands nearer and larger with each step, behind him, its plate at its own place, its signs clear of his and of every plate", () => {
+    const seen = Array.from({ length: FAR }, (_x, k) => FAR - k).map((steps) => {
+      const f = from(steps), m = storeOf(f).getSnapshot().model, l = layoutOf(m, boxOf(size)) as FightLayout, scene = sceneOf(m, boxOf(size))!;
+      const him = scene.figures.findIndex((x) => x.id === HERO), id = thingFigure(f.things[0]!), it = scene.figures.findIndex((x) => x.id === id);
+      return { behind: it < him, x: scene.figures[it]!.feet.x, tall: scene.figures[it]!.height, plate: JSON.stringify(l.lines.get(f.things[0]!)), foot: l.stands.get(id)!.intent.y };
+    });
+    expect(seen.map((s) => s.behind)).toEqual(seen.map(() => true));
+    for (const [k, s] of seen.slice(1).entries()) expect([s.x < seen[k]!.x, s.tall > seen[k]!.tall, s.plate], `${FAR - k - 1}`).toEqual([true, true, seen[k]!.plate]);
+    // Its signs stay on the stage.
+    for (const s of seen) expect(s.foot).toBeGreaterThan(20);
+  });
+});
+
+describe("SCP-1471 in the cage", () => {
+  it("has no steps to go", () => {
+    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 });
+    expect(read(f.s, f.game).enc.enemies).toHaveLength(1);
+    expect(page(f, [1728, 934], 0)).not.toContain('data-chip-glyph="steps"');
+  });
+});
