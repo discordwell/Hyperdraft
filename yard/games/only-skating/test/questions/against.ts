@@ -492,7 +492,7 @@ export const PROOFS: Proofs = {
   },
   "one-shot-the-lord": {
     says: "fact",
-    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep Pool he gets up on steps 1 and 2 and stays down on step 3",
+    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",
     run: (a) => {
       const ready = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = Math.max(9, lineIn(game, es.state).spot.trick!.n)));
       let [ups, s] = [0, ready(room("a3-boss"))];
