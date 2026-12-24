@@ -915,7 +915,11 @@ export class Director {
       // scale follows the slots as they slide (app.ts `rowFit`). After a snap the row is already where it ends. A
       // figure still falling keeps its place until it has drained away.
       const shift = Math.abs(r.slot.final() - x);
-      if (this.reduced || this.snapped) r.slot.place(x);
+      if (this.reduced || this.snapped) {
+        r.slot.place(x);
+        // With no motion he stands there at once: one who was beaten there is gone, never lying in him.
+        if (this.reduced) for (const f of this.rigs.values()) if (f.leaveAt !== null && Math.abs(f.slot.at(t) - x) < f.height / 2) f.leaveAt = Math.min(f.leaveAt, t);
+      }
       // A hair's shift (the page laying the row out again for the row's new scale) ends the move under way there, or
       // lands at once: never a new eased slide, which restarted many times a second crept the row for seconds (defect 10).
       else if (shift < HAIR_PX * this.scale() && (!r.slot.still(t) || shift < 0.5)) r.slot.retarget(x);
