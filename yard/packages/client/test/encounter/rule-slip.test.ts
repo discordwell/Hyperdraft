@@ -9,7 +9,7 @@ import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
-import { bareOf, habitsAt, placeWays, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
+import { bareOf, habitsAt, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
@@ -221,7 +221,8 @@ it("five who come in stand side by side on a phone where the men who stand there
   const seen = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   const m = { ...seen, enc: { ...seen.enc, intentsHidden: true } };
   const plan = { staged: true, plan: { actors: m.enc.enemies.map((e) => ({ uid: e.uid, arrival: null, acts: false })) } } as unknown as ScreenPlan;
-  const come = Array.from({ length: 5 }, () => standSpec(m, [], null, 1));
+  // Beside the room's own sign, at the right.
+  const come = [roomSpec(m, m.enc.scene.at!), ...Array.from({ length: 5 }, () => standSpec(m, [], null, 1))];
   const rows = placeWays(m, come, undefined, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - 20, w: s.rowW, h: 20 }));
   expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
   expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
