@@ -7,6 +7,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
+import { TURNS_BY } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { CROSSES, STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
@@ -227,6 +228,8 @@ function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly A
   // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
   // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
   const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  // Who blows at her is heard, two reeds that do not agree, as low as he is wide.
+  if (b.sends === "blare" && at.level !== "off") return [{ sound: "mark.whistled", rate: 0.42, gain: 5, after: 170 }];
   return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
@@ -478,14 +481,17 @@ function rowAt(cue: Cue<GameEvent>, way: "from" | "to"): number {
   return Math.min(7, Math.max(0, row.indexOf(cue.event)));
 }
 
-/** A card's flight: drawn, each of a hand a little higher than the one before; played; or put away, each a little lower. */
-function cardAsk(b: BeatOf<"card">, cue: Cue<GameEvent>): Ask {
-  if (b.to === ZONE.hand) return { sound: "card.draw", rate: 1 + 0.035 * rowAt(cue, "to") };
-  if (b.to === ZONE.line) return { sound: "card.play" };
-  return b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") };
+/** A card's flight: drawn, each of a hand a little higher than the one before, and heard again as it is edge on; played; or put away, each a little lower. */
+function cardAsks(b: BeatOf<"card">, cue: Cue<GameEvent>): readonly Ask[] {
+  if (b.to === ZONE.hand) {
+    const rate = 1 + 0.035 * rowAt(cue, "to");
+    return [{ sound: "card.draw", rate }, ...(b.turns === true ? [{ sound: "card.flip" as const, after: (FLIGHT * TURNS_BY) / 2, rate, gain: -5 }] : [])];
+  }
+  if (b.to === ZONE.line) return [{ sound: "card.play" }];
+  return [b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") }];
 }
 
-/** How long a card is on its way to the line. */
+/** How long a card is on its way: to the line, or out of the pile. */
 const FLIGHT = 200;
 
 /** Whether she rides on here: the turn is over and nothing is landed. She is off as it is pressed, whatever her ride sets going first. */
@@ -543,7 +549,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
         if (b.from !== "floor" && !(at.before?.screen.view !== "encounter" && at.obs?.screen.view === "encounter" && isBoss(at.obs.screen.case.id))) out.push({ sound: "foe.comes.2", gain: -2 });
         break;
       case "card":
-        out.push(cardAsk(b, cue));
+        out.push(...cardAsks(b, cue));
         if (b.to === ZONE.line) {
           const line = lineAt(at.obs), had = lineAt(at.before);
           const now = line !== null && line.tricks > 0 ? line : { tricks: (had?.tricks ?? 0) + 1, times: had?.times ?? 1 };
