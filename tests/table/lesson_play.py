@@ -80,7 +80,7 @@ def sit(game: str, level: str, seed: Optional[int] = None) -> Match:
     """The match a lesson is given in, dealt as the server deals it, with what is done before it begins."""
     rules, lesson = table_game(game), lesson_of(game)
     seed = lesson["seed"] if seed is None else seed
-    you, foe = rules.first_match()
+    you, foe = (lesson["decks"]["you"], lesson["decks"]["foe"]) if "decks" in lesson else rules.first_match()
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     at = mine if mine is not None else 1 - theirs if theirs is not None else seed % 2
     match = Match(f"lesson-{game}-{level}", Setup(game, (you, foe) if at == 0 else (foe, you), at, level, seed))
@@ -105,7 +105,8 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
     """What the lesson says at step ``at`` on this board, and the moves it means by it: none when it says ``later``."""
     want = lesson["steps"][at]
     return next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
-                 if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
+                 if true(one, board) and ("beside" not in one or any(meets(one["beside"], m, [board]) for m in open_moves))
+                 and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
 
 
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0]) -> Optional[str]:

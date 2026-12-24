@@ -7,7 +7,7 @@ from collections import Counter
 from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import as_world
-from src.ai.core.port import Action, Result
+from src.ai.core.port import Action, Decision, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage, turned_up
@@ -345,6 +345,13 @@ class Depths(TableGame):
     def no_undo(self, game: DepthsGame, action: Action) -> str:
         return turned_up(game.sea, next(m for m in C.moves(game.sea) if move_id(m) == action.id))
 
+    def forced(self, game: DepthsGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        """A shot that nobody would answer runs on."""
+        return next(m for m in moves if m.kind == "let") if decision.kind == "block" and _only_thrown_away(game.sea) else None
+
+    def tells(self, move: Action) -> bool:
+        return True
+
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
 
@@ -529,6 +536,17 @@ def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:
         elif way and e["kind"] == "hurt" and e["target"] == way[1]:
             return [*events[:i], {"kind": "run", "source": way[0], "target": way[1]}, *events[i:]]
     return events
+
+
+def _only_thrown_away(sea: Sea) -> bool:
+    """Whether a guard against the shot under way would be nothing but a loss: there is one, it does no damage back, and has less hull
+    than the boat that it would save from a shot which that boat survives. Who covers the Flagship, or keeps its torpedo by it, has a reason."""
+    shooter, target, guards = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target], sea.guards()
+    if len(guards) != 1 or target.is_flag or not sea.seen(shooter):
+        return False
+    guard = guards[0]
+    return (guard is not target and not guard.has("escort") and sea.reach(guard, shooter.depth) == 0
+            and guard.left < target.left and sea.shot_reach(target.depth) < target.left)
 
 
 def _strikes(before: Sea, events: list[dict[str, Any]]) -> list[dict[str, Any]]:

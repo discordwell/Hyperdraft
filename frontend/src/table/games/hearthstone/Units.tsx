@@ -22,7 +22,7 @@ function Over({ what, seed, much, size: [w, h] }: { what: 'frost' | 'cracks'; se
 }
 
 /** Taunt: it stands behind wrought iron. */
-const Iron = () => (
+export const Iron = () => (
   <svg className="hs-iron" viewBox="0 0 176 226" preserveAspectRatio="none" aria-hidden>
     <path d="M0 226V0H22V9Q88 -7 154 9V0H176V226ZM10 220H166V30Q88 -2 10 30Z" />
     {[[8, 7], [168, 7], [5, 76], [171, 76], [5, 152], [171, 152]].map(([x, y]) => <circle key={`${x} ${y}`} cx={x} cy={y} r="3.4" />)}
