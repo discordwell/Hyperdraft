@@ -5,7 +5,7 @@ import { lies } from '../stand.ts';
 import { type Art, type Call, type G, hung, placed } from './call.ts';
 
 /** In the dots of him, seen the other way round, for he points at the right: how large one is, his middle, his finger, and what lies before him on his craft. In an art of his own, so nothing is laid over him and no hand holds him. */
-const HE = { w: 980, h: 658, k: 0.58, mid: [490, 329], finger: [976, 82], craft: [860, 500] } as const;
+const HE = { w: 980, h: 658, k: 0.53, mid: [490, 329], finger: [976, 82], craft: [860, 500] } as const;
 /** The piece, in the pixels of the widest page: at most so long and so broad, how much of it is in her, how it leans. */
 const PIECE = { long: 372, broad: 236, sunk: 0.2, leans: 0.14, thick: 74 } as const;
 /** It stands on end, however it is painted. */
@@ -15,7 +15,7 @@ function stands(g: G, art: Art, name: string, unit: number): void {
 }
 export const hisPiece: Call = {
   pictures: (_box, piece) => ['captain-beaten', piece],
-  desk: { mid: [826, 246], side: [1386, 552], unit: 1, her: lies, words: 420, answers: { sell: { at: [1288, 92, 320], thing: [1296, 226, 240, 316, 0] }, swap: { at: [96, 238, 400] }, learn: { at: [96, 384, 400], thing: [544, 62, 568, 372, 0] } } },
+  desk: { mid: [812, 238], side: [1420, 552], unit: 1, her: lies, words: 420, answers: { sell: { at: [1288, 92, 320], thing: [1320, 226, 240, 316, 0] }, swap: { at: [96, 238, 400] }, learn: { at: [96, 384, 400], thing: [552, 64, 520, 348, 0] } } },
   phone: { mid: [350, 152], side: [600, 258], unit: 0.42, answers: { sell: { at: [572, 46, 220], thing: [560, 120, 104, 134, 0] }, swap: { at: [16, 106, 200] }, learn: { at: [16, 188, 200], thing: [232, 74, 238, 156, 0] } } },
   at({ mid, side, unit, now, piece }, t, moved) {
     const q = comes(0, AT.there, t), at = { x: mid.x - 220 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.7) + 24 * (1 - q)) * unit }, turn = 0.012 * Math.sin(now * 0.43), on = placed(at, turn, HE.k * unit, HE.mid), finger = on(...HE.finger), craft = on(...HE.craft);
