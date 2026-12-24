@@ -99,3 +99,20 @@ describe("Nobody Move", () => {
     expect(pays(down)).not.toContain("eliteRelic");
   });
 });
+
+// Regression (a player, 2026-12-24): "Each lens you spend holds one still" at Lindauer's, where a lens given to the one in
+// the Doorway holds nobody; the Wire Chief hears a key spent on the case, and not one you give to him.
+describe("a room's rule about the symbols you spend", () => {
+  it("says 'on the case' wherever a man there takes a symbol too", () => {
+    const takes = (enemy: string): boolean => {
+      const { pattern } = noir.content.enemies[enemy as never] as { readonly pattern: unknown };
+      return /"answer":\{"symbol":"(?!wild)/.test(JSON.stringify(pattern));
+    };
+    const rules = Object.values(noir.content.cases).flatMap((c) => {
+      const line = (c.mech?.["case"] as { readonly says?: { readonly line: string } } | undefined)?.says?.line ?? "";
+      return /(symbol|lens|key|boot|lips|book)[^.]* spen[dt]/.test(line) && [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].some((s) => takes(s.enemy)) ? [line] : [];
+    });
+    expect(rules.length).toBeGreaterThanOrEqual(2);
+    expect(rules.filter((line) => !line.includes("on the case"))).toEqual([]);
+  });
+});
