@@ -178,6 +178,18 @@ def test_what_is_shown_of_a_fight_is_what_comes():
     assert fights > 50 and wrong == []
 
 
+@pytest.mark.parametrize("holder, taken", [("Deep-Cavern Bat", "hand"), ("Seam Rip", "board")])
+def test_a_card_they_hold_in_exile_says_who_holds_it(holder, taken):
+    """Their Bat took a card, and in the pile it read like any other (2026-12-24)."""
+    lands = ["Swamp", "Swamp", "Plains"]
+    match = table({"board": lands, "hand": [holder]}, {taken: ["Llanowar Elves"]})
+    do(match, f"Cast {holder}")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(l for l in labels(match) if "Llanowar Elves" in l))
+    assert names(match, "foe", "exile") == ["Llanowar Elves"]
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Llanowar Elves")["held_by"] == holder
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")
