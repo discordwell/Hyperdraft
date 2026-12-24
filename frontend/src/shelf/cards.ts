@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The door is the match’s own room', at: '2026-12-24T21:13:46Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Each deck’s strongest creature stands at the door', at: '2026-12-24T19:22:47Z' } },
+    news: { said: 'It asks only when it matters', at: '2026-12-24T22:54:12Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A wrecked door falls in; they begin a turn sooner', at: '2026-12-24T20:51:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'A sign on every program says what it does', at: '2026-12-24T22:28:26Z' } },
+    news: { said: 'The crane runs quietly while you carry a card', at: '2026-12-24T22:45:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'Press one Trader after another and they all attack', at: '2026-12-24T20:56:00Z' } },
 ];
