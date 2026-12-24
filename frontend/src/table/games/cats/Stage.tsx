@@ -106,7 +106,7 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 /** `struck`: the fight on the sill is decided. `awake`: how far the house that won has woken up. `better`: by how much the couch does more for your hand than on the board before, and when it does. */
 export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, awake = 0, better: { by: number; after: number } | 0 = 0, sits: ReadonlySet<string> = new Set()): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = struck || board.phase !== 'answer', stage = stageOf(board, play.table); // before that nobody is seen to have won
-  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over?.won === (who === 'you') ? awake : 0, sits));
+  const out: Spot[] = (['you', 'foe'] as const).flatMap((who) => lying(at, board, zone, find, who, awake && play.table.over && play.table.over.won !== (who === 'foe') ? awake : 0, sits));
   // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
   const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 

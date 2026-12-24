@@ -10,6 +10,7 @@ import rules from './rules.json';
 import { slug } from '../../kit/Inspect';
 import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
+import { endsMs } from './last-count';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
 import { isLast } from './wait';
@@ -93,6 +94,6 @@ export default defineGame<CatsBoard>({
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
   Ending,
-  ends: () => 2200, // a breath, the light goes out, the winners jump
+  ends: endsMs, // it is counted who has won, there is a breath, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });
