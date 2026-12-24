@@ -21,7 +21,7 @@ import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
-import { Barred, fainter } from "./board/crossed.tsx";
+import { Barred } from "./board/crossed.tsx";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeTop, measureOf } from "./board/measure.ts";
@@ -326,7 +326,7 @@ function Often(props: { readonly n: number; readonly works: boolean }) {
   const size = useForm() === "phone" ? 13 : 19;
   return (
     <span data-happens={props.n} data-idle={props.works ? undefined : ""} role="img" aria-label={props.works ? `Happens ${props.n} times` : "Happens again for nothing"} className="display" style={{ position: "absolute", right: "5%", top: "16%", padding: `${Math.round(size * 0.16)}px ${Math.round(size * 0.42)}px`, borderRadius: 99, background: "var(--ink)", color: "var(--game-glow)", border: "2px solid var(--line)", fontSize: size, fontWeight: 800, lineHeight: 1, pointerEvents: "none" }}>
-      <Barred on={!props.works} tilt={42}><span style={{ ...fainter(!props.works), gap: 3 }}><span>×</span><span>{props.n}</span></span></Barred>
+      <Barred on={!props.works} tilt={42}><span style={{ display: "inline-flex", gap: 3, opacity: props.works ? 1 : 0.8 }}><span>×</span><span>{props.n}</span></span></Barred>
     </span>
   );
 }

@@ -41,7 +41,7 @@ export function Barred(props: { readonly on: boolean; readonly tilt?: number; re
   return (
     <span style={{ position: "relative", display: "inline-flex", gap: 6 }}>
       {props.children}
-      <span data-bar="" aria-hidden="true" style={{ position: "absolute", left: -7, right: -7, top: "50%", height: 3.4, marginTop: -1.7, borderRadius: 2, background: "var(--paper)", boxShadow: "0 0 0 1.4px var(--ink)", transformOrigin: props.tilt === undefined ? "0 50%" : "50% 50%", transform: `rotate(${-(props.tilt ?? 7)}deg) scaleX(${props.on ? 1 : 0})`, opacity: props.on ? 1 : 0, transition: `transform ${DRAWN}, opacity .06s linear ${props.on ? "0s" : "calc(.36s * var(--pace, 1))"}`, pointerEvents: "none" }} />
+      <span data-bar="" aria-hidden="true" style={{ position: "absolute", left: -7, right: -7, top: "50%", height: props.tilt === undefined ? 3.4 : 2.4, marginTop: props.tilt === undefined ? -1.7 : -1.2, borderRadius: 2, background: "var(--paper)", boxShadow: "0 0 0 1.4px var(--ink)", transformOrigin: props.tilt === undefined ? "0 50%" : "50% 50%", transform: `rotate(${-(props.tilt ?? 7)}deg) scaleX(${props.on ? 1 : 0})`, opacity: props.on ? 1 : 0, transition: `transform ${DRAWN}, opacity .06s linear ${props.on ? "0s" : "calc(.36s * var(--pace, 1))"}`, pointerEvents: "none" }} />
     </span>
   );
 }

@@ -3,6 +3,7 @@
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish, Kin } from "./board.ts";
+import { slotsBox } from "./ink/skin-arms.ts";
 import type { Measure } from "./measure.ts";
 import { along, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
@@ -42,28 +43,40 @@ export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): numbe
 /** Whether a phone, which has no room for both, writes only what the turn makes of one of hers. */
 export const saysOnlyThen = (m: Measure, f: Pick<Fish, "then" | "order">): boolean => m.phone && f.then !== null && (f.order.kind === "e" || f.order.kind === "w");
 
+/** Where the price of the ink stands under the places in her arms (ink.tsx `InkPrice`): its left end and its rows, in screen pixels. */
+function priceAt(b: Board, m: Measure): { readonly l: number; readonly t: number; readonly b: number } {
+  const [box, size] = [slotsBox(Math.max(1, b.maren.arms), m), Math.round(letter(m, 24, 15))];
+  const t = (box.b - 4) * m.k;
+  return { l: ((box.l + box.r) / 2) * m.k - size * 4, t, b: t + size * 1.42 };
+}
+
 /**
- * Two of hers side by side whose numbers have no room beside each other: how far down those of the left one step, under the
- * other's, in screen pixels. Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
+ * Where the numbers of hers stand off their places, in screen pixels: clear of the edges (`stepAside`) and of the price of the
+ * ink; and of two side by side that have no room beside each other, those of the left one step down under the other's.
+ * Played, 2026-12-24: "16/16 → 18/18" lay over the "4/4 → 10/4" of the one beside it.
  */
-export function stepsUnder(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, number> {
+export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<number, { readonly aside: number; readonly under: number }> {
   const px = letter(m, 20, 13);
   const high = plateH(m) * m.k;
+  const price = priceAt(b, m);
   const all = b.fish.flatMap((f) => {
     const p = pins.get(`plate:${f.fig}`);
     if (p === undefined || p.fade === 0) return [];
     const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0);
-    const wide = plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more;
+    const half = (plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more) / 2;
+    const [x, y] = [p.x * m.k + stepAside(m, p, f), p.y * m.k];
+    // A few pixels: whoever is out at her side stays where it is.
+    const past = x + half + 2 - price.l;
+    const back = f.then !== null && past > 0 && past < px && y + high / 2 > price.t && y - high / 2 < price.b ? past : 0;
     // What its guests give it hangs under its numbers (lent.tsx).
-    const foot = high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1);
-    return [{ f, half: wide / 2, x: p.x * m.k + stepAside(m, p, f), y: p.y * m.k, foot }];
+    return [{ f, half, x: x - back, y, aside: x - back - p.x * m.k, foot: high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1) }];
   });
   type One = (typeof all)[number];
   const over = (a: One, c: One, down = 0): boolean => a !== c && Math.abs(a.x - c.x) < a.half + c.half && Math.abs(a.y + down - c.y) < high;
-  return new Map(all.flatMap((a) => {
+  return new Map(all.map((a) => {
     const beside = all.filter((c) => c.x > a.x && over(a, c));
     const by = Math.max(...beside.map((c) => c.y - a.y + c.foot));
-    return beside.length > 0 && !all.some((c) => over(a, c, by)) ? [[a.f.id, by]] : [];
+    return [a.f.id, { aside: a.aside, under: beside.length > 0 && !all.some((c) => over(a, c, by)) ? by : 0 }];
   }));
 }
 
