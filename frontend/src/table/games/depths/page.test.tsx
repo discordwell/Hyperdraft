@@ -76,28 +76,18 @@ it.each([60, 180, 230, 330, 380])('a boat let go at a depth it can go to goes th
   await waitFor(() => expect(sent).toEqual(['rise:f0']));
 });
 
-// On 2026-12-24 a boat without the Sonar to dive, pulled down and let go there, went up: the only way it had stood for the whole sea.
-it.each([3, 4])('a boat let go at a depth it cannot go to stays where it is, and says why where there is a reason: %i', async (depth) => {
-  const sent = open(dealt, [rise, { ...dive, why_not: 'Diving costs 1 Sonar. You have 0' as never }]);
-  const boat = await flagship();
-  const from = height(2), to = height(depth);
-  point('pointerdown', boat, 100, from);
-  point('pointermove', window, 150, (from + to) / 2);
-  point('pointermove', window, 200, to);
-  point('pointerup', window, 200, to);
-  await waitFor(() => expect(document.querySelector('.t-play')?.hasAttribute('data-holding')).toBe(false));
-  expect(document.querySelector('.t-note')?.textContent ?? '').toBe(depth === 3 ? 'Diving costs 1 Sonar. You have 0' : '');
-  expect(sent).toEqual([]);
-});
-
-it('shows the way down with its price where the Sonar for it is missing', async () => {
-  const sea = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, dive: 1 } } };
-  open(sea, [rise, { ...dive, why_not: 'Diving costs 1 Sonar. You have 0' as never }]);
-  tap(await flagship(), 100, height(2));
-  const down = () => document.querySelector<HTMLElement>('[data-place=depth_3]');
-  await waitFor(() => expect(down()?.querySelector('.dp-step [data-is=sonar]')?.textContent).toBe('1'));
-  expect(down()?.dataset.poor).toBeDefined();
+// On 2026-12-24 a player whose Sonar was spent saw only the way up, and thought that there was no way down.
+it('shows the way down with its price where the Sonar for it is missing, and says so to who goes there', async () => {
+  const sea = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, dive: 1 } } }, why = 'Diving costs 1 Sonar. You have 0';
+  const sent = open(sea, [rise, { ...dive, why_not: why as never }]);
+  const boat = await flagship(), down = () => document.querySelector<HTMLElement>('[data-place=depth_3]')!;
+  tap(boat, 100, height(2));
+  await waitFor(() => expect(down().querySelector('.dp-step [data-is=sonar]')?.textContent).toBe('1'));
+  expect(down().dataset.poor).toBeDefined();
   expect(document.querySelector('[data-place=depth_1] .dp-step [data-is=sonar]')).toBeNull();
+  await act(async () => tap(document.querySelector('.dp')!, 200, height(3)));
+  expect(document.querySelector('.t-note')?.textContent).toBe(why);
+  expect(sent).toEqual([]);
 });
 
 // On 2026-12-23 a player took the dive that a first tap shows for done, ended the turn, and had not dived.

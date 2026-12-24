@@ -10,9 +10,9 @@ from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
-from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
-from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, may_be, play_out, quick_move, redeal, shapes_of
-from src.ai.depths.win import Win, doomed
+from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage, turned_up
+from src.ai.depths.think import END, Effort, Thinker, answered, carry_on, is_now, play_out, quick_move, redeal, shapes_of
+from src.ai.depths.win import Win, could_be, doomed
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
@@ -236,11 +236,9 @@ def tell(board: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _may_be_names(sea: Sea, me: int, id_: str) -> list[str]:
-    """Every card that this dark shape may be for side ``me``."""
-    theirs, shape = sea.sides[1 - me], sea.boats[id_]
-    cards = [h.card for h in theirs.library + theirs.hand] + [b.card for b in shapes_of(sea, 1 - me)]
-    return sorted({c.name for c in cards if may_be(c, shape)})
+def _may_be_names(sea: Sea, id_: str) -> list[str]:
+    """Every card that this dark shape may be."""
+    return sorted(c.name for c in could_be(sea, sea.boats[id_]))
 
 
 def _make_it(sea: Sea, shape: Boat, name: str) -> None:
@@ -335,6 +333,9 @@ class Depths(TableGame):
 
     def heard(self, game: DepthsGame, action: Action) -> str:
         return heard(game.sea, action)
+
+    def no_undo(self, game: DepthsGame, action: Action) -> str:
+        return turned_up(game.sea, next(m for m in C.moves(game.sea) if move_id(m) == action.id))
 
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
@@ -445,7 +446,7 @@ class Depths(TableGame):
             sea = world.sea
             redeal(sea, me, random.Random(n))
             for shape in shapes_of(sea, 1 - me):
-                names = _may_be_names(game.sea, me, shape.id)
+                names = _may_be_names(game.sea, shape.id)
                 most = max(most, len(names))
                 if names:
                     _make_it(sea, shape, names[n % len(names)])
