@@ -82,6 +82,8 @@ const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
 const DESK = { way: 34, tray: 412 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
 const HAND = { way: 6, edge: 8, seller: 92 } as const;
+/** How much is seen of the tray's top, which she stands on. */
+const LEDGE = 22;
 
 /** The first parts in Wheels's tray, one of them hers, and the way past them. */
 export function FirstParts(props: { readonly o: SkateObs; readonly parts: readonly Part[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The kerb's height, under it. */ readonly foot: number }) {
@@ -96,7 +98,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const wide = phone ? w - 2 * at.edge - HAND.seller : Math.min(DESK.most, w - 2 * at.edge);
   const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
   const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
-  const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : top - 28;
+  const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : Math.round(top - her * 0.03);
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
     return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it", free: true };
@@ -112,6 +114,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
             <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
               <Art artKey={ART.home} w={w} h={h} fit="cover" />
               <PageLife on="reward" />
+              {!phone && <div style={{ position: "absolute", left, top: top - LEDGE, width: wide, height: LEDGE + 4, clipPath: `polygon(${LEDGE}px 0, calc(100% - ${LEDGE}px) 0, 100% 100%, 0 100%)`, background: "linear-gradient(color-mix(in srgb, var(--game-iron-edge) 26%, var(--ink)), color-mix(in srgb, var(--game-iron-edge) 58%, var(--ink)))" }} />}
               {/* On a phone she stands at the page's left edge and gives to the right, her cart behind her out of sight. */}
               <WheelsStands page="home" tall={her} mood={mood} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
             </div>

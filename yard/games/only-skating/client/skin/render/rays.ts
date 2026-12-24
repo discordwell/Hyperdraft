@@ -139,7 +139,8 @@ function laidOver(out: Float32Array, [W, H]: readonly [number, number]): Buffer 
     const own = out[i * 5 + 3]!, under = free[i]! > 1e-3 ? dark[i]! / free[i]! * (1 - own) : 0, all = own + under;
     if (all < .004) continue;
     for (let c = 0; c < 3; c++) px[i * 4 + c] = Math.round(Math.min(1, (out[i * 5 + c]! + DARK[c]! * under) / all) * 255);
-    px[i * 4 + 3] = Math.round(Math.min(1, all) * 255);
+    // In 32 steps: a finer edge is not seen, and weighs a third of her.
+    px[i * 4 + 3] = Math.round(Math.round(Math.min(1, all) * 31) / 31 * 255);
   }
   return px;
 }

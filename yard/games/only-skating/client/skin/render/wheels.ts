@@ -54,7 +54,7 @@ const SHOTS: Readonly<Record<string, Shot>> = {
   "person.wheels.shop-worried": { pose: "worried", light: "shop", high: 820, most: 88_000 },
   "person.wheels.won": { pose: "stands", light: "shop", right: true, high: 440, most: 44_000 },
   "person.wheels.won-glad": { pose: "glad", light: "shop", right: true, high: 440, most: 44_000 },
-  "person.mentor": { pose: "stands", light: "shop", high: 480, most: 26_000, close: true },
+  "person.mentor": { pose: "stands", light: "shop", high: 400, most: 28_000, close: true },
 };
 
 const draft = process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "all", ids = asked === "all" ? Object.keys(SHOTS) : asked.split(",");
@@ -72,7 +72,7 @@ for (const id of ids) {
   const view: View = { ...FRAME, middle: [(shot.right ? -1 : 1) * FRAME.middle, FRAME.high / 2 - FRAME.foot, 0] };
   const px = await trace(wheels.root, surfaces, view, shot.close ? { ...light, shade: 0 } : light, size, draft ? 9 : 49);
   const png = join(SHEETS, `${id}.png`), webp = draft ? join(SHEETS, `${id}.webp`) : join(FINAL, shot.close ? "wiki" : "", `${id}.webp`);
-  run("convert", ["-size", size.join("x"), "-depth", "8", "rgba:-", ...(shot.close ? ["-trim", "+repage", "-filter", "Lanczos", "-resize", `${shot.high}x${shot.high}`] : []), png], px);
+  run("convert", ["-size", size.join("x"), "-depth", "8", "rgba:-", ...(shot.close ? ["-trim", "+repage", "-filter", "Lanczos", "-resize", `${shot.high}x${shot.high}`, "-channel", "A", "-level", "3%,97%", "+channel"] : []), png], px);
   let quality = 94, bytes = 0;
   do { quality -= 2; run("ffmpeg", ["-v", "error", "-y", "-i", png, "-c:v", "libwebp", "-quality", String(quality), "-compression_level", "6", webp]); bytes = statSync(webp).size; } while (bytes > shot.most && quality > 50);
   console.log(`${id}: ${(bytes / 1000).toFixed(1)} KB, ${size.join(" x ")}, quality ${quality}, ${((Date.now() - began) / 1000).toFixed(0)} s`);

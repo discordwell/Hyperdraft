@@ -23,7 +23,7 @@ const ANSWERS: Readonly<Record<WheelsPage, readonly WheelsMood[]>> = { home: ["g
 export const wheelsArt = (page: WheelsPage, mood: WheelsMood | null = null): string => `person/wheels/${page}${mood === null ? "" : `-${mood}`}`;
 
 /**
- * Her canvas, the same for every picture of her (skin/render/wheels-page.ts `FRAME`), in heights of hers, soles to crown: how
+ * Her canvas, the same for every picture of her (skin/render/wheels.ts `FRAME`), in heights of hers, soles to crown: how
  * wide and how high it is, how far her soles stand over its foot, where her cart stands her shadow, and how far from its
  * left edge she herself is (from its right on a page she comes to from the left, `won`).
  */
