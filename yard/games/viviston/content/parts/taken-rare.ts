@@ -340,6 +340,7 @@ const sawsLast = (c: C, ids: readonly string[]): void => {
     const x = c.thing(id);
     if (x?.kind !== "wreck" || x.memo["sawn"] === 1 || kept(c, x)) continue;
     c.memo(x, "sawn", 1);
+    c.memo(x, "halves", 1);
     c.pays(x, 2 * Number(x.memo["pays"] ?? 1));
   }
 };

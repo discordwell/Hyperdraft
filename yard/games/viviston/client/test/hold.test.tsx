@@ -21,7 +21,7 @@ import { WrecksPage } from "../pages.tsx";
 import type { Props } from "../parts.tsx";
 import { profiles } from "../streak.ts";
 import { skins } from "../theme.ts";
-import type { RunState } from "../../rules/types.ts";
+import type { KeptWreck, RunState } from "../../rules/types.ts";
 
 // Her body wants a browser, and neither page needs it to say what can be done.
 vi.mock("../ship.ts", async () => ({ KINDS: (await import("../../ship/kinds.ts")).MODELS, body: { high: 0.37, rise: () => 0 } }));
@@ -38,20 +38,20 @@ const game = {
   views: { route: () => ({ view: "run" }), over: () => null },
 } as unknown as GameClient<Shape>;
 
-/** The run that lay in the slot, taken up again. */
-function opened() {
-  const storage = memoryStore(), clock = new ManualClock();
-  writeSlot<Shape>(storage, { v: ENVELOPE_VERSION, game: game.ns, schema: engine.schema, contentHash: old.hash, variant: null, state: old.saves["3 ask wrecks"], profile: profiles.fresh, kept: null, rec: null, undo: null } as Parameters<typeof writeSlot<Shape>>[1]);
+/** The run that lay in the slot, taken up again. `kept`: wrecks she holds besides, that somebody aboard keeps. */
+function opened(kept?: readonly KeptWreck[]) {
+  const storage = memoryStore(), clock = new ManualClock(), was = old.saves["3 ask wrecks"]!, state = kept === undefined ? was : { ...was, asks: was.asks.map((a) => (a.ask === "wrecks" ? { ...a, kept } : a)) };
+  writeSlot<Shape>(storage, { v: ENVELOPE_VERSION, game: game.ns, schema: engine.schema, contentHash: old.hash, variant: null, state, profile: profiles.fresh, kept: null, rec: null, undo: null } as Parameters<typeof writeSlot<Shape>>[1]);
   const store = new Store<Shape>({ game, clock, storage, strict: true, randomSeed: () => 7, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   expect(store.continueRun()).toBe(true);
   const model = () => store.getSnapshot().model;
   /** The page's own offers, and the other wrecks that can be brought up. */
-  const drawn = (Of: ComponentType<Props>, form: "desk" | "phone", w: number, h: number): { readonly keys: readonly string[]; readonly others: number } => {
+  const drawn = (Of: ComponentType<Props>, form: "desk" | "phone", w: number, h: number): { readonly keys: readonly string[]; readonly others: number; readonly html: string } => {
     const r = boxFor({ w, h }, form, true);
     if (!r.ok) throw new Error(`no box at ${w} by ${h}`);
     const html = renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}><Of box={r.box} model={model()} send={(m) => store.send(m)} /></StoreContext.Provider>);
-    return { keys: [...html.matchAll(/data-action-key="([^"]+)"/g)].map((m) => m[1] as string).filter((k) => model().legal.has(k as never)), others: [...html.matchAll(/data-control="wreck-\d+"/g)].length };
+    return { keys: [...html.matchAll(/data-action-key="([^"]+)"/g)].map((m) => m[1] as string).filter((k) => model().legal.has(k as never)), others: [...html.matchAll(/data-control="wreck-\d+"/g)].length, html };
   };
   const act = (key: string): void => { expect(store.send({ kind: "act", key: key as never })).toBeNull(); clock.advance(1000); };
   return { model, drawn, act };
@@ -74,5 +74,16 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("after a figh
     }
     const page = model().obs?.page;
     expect(page !== undefined && "ask" in page && page.ask === "wrecks").toBe(false);
+  });
+
+  // Reported 2026-12-24: which wreck was not paid was not to be seen.
+  it("a wreck that somebody aboard keeps lies where it was, with that face, and cannot be taken", () => {
+    const faces = (html: string): number => html.split('class="hf-photo').length - 1, without = opened().drawn(HeldPage, form, w, h);
+    for (const at of [{}, { at: 2 }]) {
+      const { model, drawn } = opened([{ foe: "greaser", by: "fatoumata", ...at }]), { keys, others, html } = drawn(HeldPage, form, w, h);
+      expect(model().obs?.page).toMatchObject({ kept: [{ foe: "greaser", by: "fatoumata", ...at }] });
+      expect([keys, others]).toEqual([without.keys, without.others]);
+      expect(faces(html)).toBe(faces(without.html) + 1);
+    }
   });
 });

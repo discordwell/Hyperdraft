@@ -22,7 +22,7 @@ export const untouched = (f: Pick<Fight, "turn" | "arms">): boolean => f.turn ==
 export const meets = (f: Pick<Fight, "rank" | "turn" | "arms">): boolean => f.rank === "boss" && untouched(f);
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
-  readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
+  readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number; /** In so many ms it goes up again. */ readonly up?: number;
   readonly wreck?: string | null; readonly kind?: string; /** How large it is drawn, and in `in` ms a hand has shut on it. */ readonly large?: number; /** What is made is a piece of a ship of this kind. */ readonly of?: string; readonly in?: string | number | null; readonly on?: number | string; readonly why?: string; readonly key?: string; readonly act?: string; /** Of a wound that a hand made of a blunt blow: which hand, and how large the blow was. */ readonly soft?: string; readonly whole?: number; /** Which of the acts of whoever did it, by its place among them. */ readonly at?: number; /** The cubicle that something is stowed in. */ readonly rack?: number; /** Where a ship that comes now waited behind the row, by the place it had there. */ readonly behind?: number; /** What she threw comes back with every hand still on it. */ readonly held?: boolean; /** Who gave the order for this blow, if not whoever strikes it. */ readonly order?: string;
   /** A squeeze: what each hand gives to it, one after the other; null: no hand's. */ readonly hands?: readonly (readonly [string | null, number])[];
 };
@@ -86,6 +86,8 @@ export interface Rules {
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */
   keeps(f: Fight): readonly string[];
+  /** What somebody aboard keeps of a fight that is over and paid, and who. */
+  kept(f: Fight): ReadonlyMap<string, string>;
   /** The fight as it is paid if it is over when this turn ends, as things lie. */
   paid(f: Fight): Fight;
   /** How often such a thing is paid: a wreck in The Shy One twice, a bundle for each in it. */
@@ -169,6 +171,8 @@ export interface Rules {
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
   over(f: Fight): "take" | "in" | "lost" | null;
+  /** Whether anything in her hands, or a wreck in a cubicle, is hers if it ends now. */
+  takes(f: Fight): boolean;
 }
 
 /** `light`: what the way out has to do with: hands that can do it, or `slot<hand>`, the place where a hand lets go. */
