@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { PALETTE } from "../skin.tsx";
+import { wantBodies } from "./body/files.ts";
 import { makeCast } from "./cast.ts";
 import { LAMPS } from "./theatre.tsx";
 
@@ -11,18 +12,21 @@ import { LAMPS } from "./theatre.tsx";
 const AT = 2.6;
 /** The face's middle and how much is seen round it, in his heights: his whole head with its points, and his chalk, in a round. */
 const VIEW = { x: -0.268, y: 0.245, h: 0.585 } as const;
+/** The same of the man out of the paintings, round the middle of his face: both halves of it, with the line between them. */
+const MANS = { x: 0, y: 0.02, h: 0.25 } as const;
 /** How far from his middle his arms hang on him (hero.ts), in the rig's own measure. */
 const SHOULDER = 23;
 
 /** His face `side` pixels wide and high, as a JPEG's address; the picture is drawn four times as large and laid down smooth. */
-export function faceShot(side: number, quality: number): string {
+export async function faceShot(side: number, quality: number): Promise<string> {
+  await wantBodies();
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setClearColor(PALETTE.tileLight);
   renderer.setSize(side * 4, side * 4, false);
   const scene = new THREE.Scene();
   light(scene, LAMPS);
-  const { root, animate } = makeCast("hero", true);
+  const { root, animate, face } = makeCast("hero", true);
   animate(0, 0, 0);
   animate(AT, 0, 0);
   // Straight toward us, and without the hand he keeps up beside his head.
@@ -31,9 +35,10 @@ export function faceShot(side: number, quality: number): string {
   suit.parent!.rotation.y = 0;
   for (const part of suit.children) if (Math.abs(Math.abs(part.position.x) - SHOULDER) < 1) part.visible = false;
   scene.add(root);
-  const half = VIEW.h / 2;
+  root.updateMatrixWorld(true);
+  const at = face === undefined ? VIEW : face.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(MANS.x, MANS.y, 0)), half = (face === undefined ? VIEW : MANS).h / 2;
   const camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
-  camera.position.set(VIEW.x, VIEW.y, 20);
+  camera.position.set(at.x, at.y, 20);
   renderer.render(scene, camera);
   const small = Object.assign(document.createElement("canvas"), { width: side, height: side });
   const pen = small.getContext("2d")!;

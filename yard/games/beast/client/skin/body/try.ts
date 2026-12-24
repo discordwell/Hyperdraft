@@ -118,7 +118,9 @@ function one(page: HTMLElement, renderer: THREE.WebGLRenderer, scene: THREE.Scen
     const [w, h] = [innerWidth, innerHeight], half = 0.85;
     renderer.setSize(w, h, false);
     renderer.domElement.style.cssText = `width:${w}px;height:${h}px;display:block`;
-    Object.assign(eye, { left: (-half * w) / h, right: (half * w) / h, top: half + 0.2, bottom: -half + 0.2 });
+    // The picture goes with him, so that he does not run out of it.
+    const middle = across(him) - 0.12;
+    Object.assign(eye, { left: middle - (half * w) / h, right: middle + (half * w) / h, top: half + 0.2, bottom: -half + 0.2 });
     eye.updateProjectionMatrix();
     const hit = Math.max(0, 1 - ((now - hitAt) * so.pace) / 330) ** 2, gone = ((now - began) * so.pace) / ms, k = Math.floor(gone / 1.6), at = gone - k * 1.6;
     let playing: Act | null = null;

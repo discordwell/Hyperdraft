@@ -91,7 +91,7 @@ export function pose(set: Set, card: string, shot: Shot): { readonly face: 1 | -
   him.shades?.(null);
   worn(him.root, null);
   // The beast is on whatever frightens, and the host on all the rest: as in a fight.
-  him.runs?.({ still: shot.kind === "scare" || shot.kind === "dread" ? -1 : 1 });
+  him.runs?.({ still: shot.staged?.line ?? (shot.kind === "scare" || shot.kind === "dread" ? -1 : 1) });
   set.mane.visible = false;
   him.sees?.(NOTHING);
   set.crowd.clear();

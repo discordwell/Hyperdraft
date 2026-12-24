@@ -35,7 +35,7 @@ const TWISTS = 0.55;
 
 type Curl = { readonly name: string; readonly on: string; readonly hand: Side; readonly finger: number; readonly about: THREE.Vector3; readonly most: number };
 type Face = Readonly<Record<string, readonly number[]>>;
-type Says = { readonly curls?: Readonly<Record<string, { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number }>>; readonly faces?: Readonly<Record<string, Face>>; readonly tall?: number };
+type Says = { readonly curls?: Readonly<Record<string, { readonly on: string; readonly about: readonly [number, number, number]; readonly most: number }>>; readonly faces?: Readonly<Record<string, Face>>; readonly tall?: number; /** The tip of its nose from its neck, in the file's own lengths. The line goes through it, and a copy with half the shapes has it elsewhere by a finger. */ readonly nose?: readonly [number, number, number] };
 const saysOf = (scene: THREE.Object3D): Says => { const told = scene.userData as { readonly figure?: Says; readonly kit?: Says }; return told.figure ?? told.kit ?? {}; };
 
 /** How a file stands in the drawn one's lengths: turned `front` degrees about its upright, and so large that its neck is `neck` off the ground, or, where that is not said, all of it `tall` high. */
@@ -111,7 +111,7 @@ export function embodied(figure: Figure, place: THREE.Object3D, sized: Sized): B
   };
 
   // ---- what it measures
-  const face = faceOf(model, place, rest.get("crown")!.at.clone().add(middle)), palmLong = tipOf("fist1").length() * PALM;
+  const told = saysOf(figure.scene).nose, face = told === undefined ? faceOf(model, place, rest.get("crown")!.at.clone().add(middle)) : faceAt(new V(...told).multiplyScalar(size).applyQuaternion(turned), figure.tall * size), palmLong = tipOf("fist1").length() * PALM;
   const measure: Measure = {
     tall: figure.tall * size, hips: at("body").clone(), neck: at("crown").clone(),
     shoulders: [at("sleeve-1").clone(), at("sleeve1").clone()],
@@ -275,5 +275,15 @@ function faceOf(model: THREE.Object3D, place: THREE.Object3D, neck: THREE.Vector
   for (const mesh of meshesOf(model)) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 2) if (holderOf(mesh, i) === "crown") all.push(cornerOf(mesh, i, at).clone().applyMatrix4(into));
   const top = max(...all.map((v) => v.y)), low = min(...all.map((v) => v.y)), high = top - low;
   const nose = all.filter((v) => v.y > low + 0.4 * high && v.y < low + 0.68 * high && abs(v.x - neck.x) < 0.25 * high).reduce((best, v) => (v.z > best.z ? v : best), new V(neck.x, low + high / 2, neck.z));
-  return { nose: nose.clone().sub(neck), mouth: nose.clone().sub(neck).add(new V(0, -0.14 * high, -0.05 * high)) };
+  return faceAt(nose.sub(neck), high / HEAD);
+}
+/** How high a head is, a share of him. */
+const HEAD = 0.15;
+const faceAt = (nose: THREE.Vector3, tall: number): { readonly nose: THREE.Vector3; readonly mouth: THREE.Vector3 } => ({ nose, mouth: nose.clone().add(new V(0, -0.14 * HEAD * tall, -0.05 * HEAD * tall)) });
+/** Where a file's nose is, for its maker to write into it (`nose` above). */
+export function noseOf(figure: Figure): readonly [number, number, number] {
+  figure.scene.updateMatrixWorld(true);
+  const neck = new V(), at = figure.scene.getObjectByName("crown")!;
+  at.getWorldPosition(neck);
+  return faceOf(figure.scene, new THREE.Group(), neck).nose.toArray();
 }
