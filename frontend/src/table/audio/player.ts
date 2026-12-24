@@ -5,7 +5,7 @@
  */
 import { loudness } from './loud';
 import { Synth, seedOf } from './synth';
-import type { Cue, Palette, Room, Voice } from './types';
+import { PASSING, type Cue, type Palette, type Room, type Voice } from './types';
 
 /** The last gain: how loud the greatest blow leaves the page, LUFS over its loudest 0.4 s. Everything else hangs from this one number. */
 export const LOUD = -10.5;
@@ -29,6 +29,8 @@ const FADE_MS = 5;
 /** The same voice again within this is the same one; these come with every card and every place the pointer passes. */
 const ONCE = 0.04;
 const ONCE_PASSING: Record<string, number> = { over: 0.07, aim: 0.11 };
+/** A voice is all but gone after this part of its length: the rest is its tail. */
+const BODY = 0.7;
 /** Theirs is softer, but not by much where it is a blow. */
 const THEIRS = -4, THEIR_BLOW = -1.5, A_BLOW = -5;
 const ROOM_IN = 3, ROOM_OUT = 1.4;
@@ -161,6 +163,8 @@ export class Player {
   private palette: Palette | null = null;
   private wanted: Room[] = [];
   private drawing = false;
+  /** When the last voice that was started has been heard. */
+  private rung = 0;
   /** Asked for before it was drawn. `due`: its moment, by the page's clock. */
   private owed: { cue: Cue; theirs: boolean; due: number; until: number }[] = [];
 
@@ -197,6 +201,11 @@ export class Player {
     const now = performance.now(), due = now + (cue.after ?? 0) * 1000;
     this.owed = [...this.owed.filter((o) => o.until > now), { cue, theirs, due, until: due + (this.last.size ? OWED_MS : OWED_FIRST_MS) }];
     this.ahead(cue.voice);
+  }
+
+  /** Whether something is still to be heard, but for what the pointer makes. */
+  rings(): boolean {
+    return this.ctx.currentTime < this.rung || this.owed.some((o) => o.until > performance.now());
   }
 
   /** It is asked for now or in a moment: it does not wait for its turn to be drawn. */
@@ -246,6 +255,7 @@ export class Player {
       loud.connect(side).connect(this.voices);
     } else loud.connect(this.voices);
     source.start(at);
+    if (!PASSING.has(name)) this.rung = Math.max(this.rung, at + BODY * source.buffer.duration);
     if (voice!.level + gain >= DIP.from) {
       this.dip.gain.setTargetAtTime(gainOf(DIP.by), at, DIP.down);
       this.dip.gain.setTargetAtTime(1, at + DIP.hold, DIP.up);

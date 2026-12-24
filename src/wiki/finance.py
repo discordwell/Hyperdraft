@@ -74,7 +74,8 @@ MANUAL = (
         ("Can a Rate change?", "Some cards change it, for both sides or for one. The flags and the slips change with it."),
         ("Why did I lose Capital at the end of my turn?", "You paid today’s Rate for every Debt you have. The red end of your banner shows it before.",
          "why did i lose capital at the end of my turn", "why do i lose life when i end my turn", "red bit at the bottom of my flag",
-         "what is the red number at my flag", "what is my bill"),
+         "what is the red number at my flag", "what is my bill",
+         "red piece at the end of my yellow flag", "the red end of my banner"),
         ("What are the sun and the clouds for?", "They show the Rate, day by day: what each Debt costs you when you end your turn. Sun is cheap, a storm is dear.",
          "what is the weather for", "sun and rain clouds at the top with numbers", "what happens on a day with a storm", "what are the clouds",
          "the weather"),
@@ -83,15 +84,16 @@ MANUAL = (
         "A Trader with no Health left dies. Every Debt on it falls due at once: {ONE} Capital each, whatever the Rate.",
         "So a Trader that is blown up to the brim hits hard, and is worth bursting.",
     ), (
-        ("What if a Trader goes back to a hand, or is destroyed?", "The same: its Debt falls due.",
+        ("What if a Trader goes back to a hand, or is destroyed?", "Then too you pay {ONE} Capital at once for each Debt on it.",
          "my trader went back to my hand"),
         ("Does damage stay?", "No. What a Trader survives is gone when the turn ends.",
          "do they heal", "does a trader heal", "is it healed", "damaged trader"),
         ("What happens to the gear it wears?", "It goes to the discard with it."),
         ("Why did my Trader die?", "It took as much damage in one turn as its Health, or a card destroyed it. The clock at the top of the table shows it again.",
          "why did my trader die", "my balloon popped", "my trader burst", "both died when they fought", "my trader is gone"),
-        ("Why did I lose Capital when my Trader died?", "It had Debt. When a Trader dies, you pay {ONE} Capital at once for each Debt on it.",
-         "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life"),
+        ("Why did I lose Capital when my Trader died?", "It had Debt. When a Trader dies, you pay {ONE} Capital at once for each Debt on it, and then that Debt is gone.",
+         "my balloon popped and i lost money too", "why did i lose capital", "my trader died and i lost life",
+         "my animal popped do i still owe the money", "do i still owe the debt when my trader dies", "is the debt gone when the trader dies"),
     ), "test_a_death_as_the_wiki_tells_it"),
     ("attack", "Attacking and blocking", (
         "You attack once a turn. Line up as many of your Traders as you like, then attack with all of them together. A Trader can attack from the turn "
@@ -109,14 +111,22 @@ MANUAL = (
          "how do i attack", "how does attacking work", "send my traders", "end turn doesnt work", "hit them"),
         ("Why can’t my Trader attack?", "It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them "
          "together.",
-         "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice"),
-        ("How do I block?", "When they attack, drag one of your Traders onto the attacker. The two hit each other, and your Capital is spared.",
-         "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital"),
+         "why cant my trader attack", "why cant i attack", "why cant my new guy attack", "why cant i attack again i still have one left", "attack twice",
+         "i just bought it and it wont attack"),
+        ("How do I block?", "When they attack, drag one of your Traders onto the attacker: none does it by itself. The two hit each other, and your Capital is spared.",
+         "how do i block", "how do i defend", "stop their attack", "put a trader in the way", "protect my capital",
+         "they walked right past my trader and hit me", "my traders did not stop them", "nobody blocked for me"),
         ("Why can’t my Trader block?", "It attacked in your turn, and is spent until your next one. Or the attacker Slips past, and nobody can block that one. Or the attacker has a "
          "blocker already.",
          "why cant i block", "my trader wont block", "cant block the hummingbird", "blocking does not work"),
         ("Can they attack me directly?", "Yes. They always attack your Capital, and you choose who blocks. You cannot choose to attack one of their Traders either.",
-         "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack"),
+         "can they attack me directly", "can i attack a trader", "attack their trader", "choose whom i attack",
+         "they hit me though i had traders standing there"),
+        ("Why did I lose Capital?", "What nobody blocked hits it. When you end your turn, the bill for your Debt comes off it. A Trader that dies in Debt costs it too, and so does "
+         "drawing from an empty deck. The clock at the top of the table shows which.",
+         "i lost points and nobody attacked me", "my number went down", "why is my flag lower now"),
+        ("What do the two numbers on a Trader mean?", "The black ball is its Attack, what it hits for. The white patch is its Health, how much it can take in one turn before it dies.",
+         "black ball and white patch", "numbers on the balloon animals", "which number is which"),
     ), "test_an_attack_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your Cash fills up: {FIRST_CASH} on your first turn and {ONE} more every turn, up to {CASH_MOST}. You draw a card. Then play cards, borrow, pay back and "
@@ -144,8 +154,10 @@ MANUAL = (
         ("Can I hold a face-down order back?", "No. It springs at the first thing it waits for."),
         ("Can I lay the same one twice?", "Not while the first still lies there."),
         ("Why does a preview say it is not sure?", "Because something is still open: an order of theirs lies face down and may spring, or a card will be drawn."),
-        ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders.",
-         "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for"),
+        ("Why can’t I play this card?", "It costs more Cash than you have: borrow for it, or wait. Or your side is full: {FLOOR} Traders, {FIXTURES} fixtures, {HIDDEN} face-down orders. "
+         "The coin is bright under every card you can pay for.",
+         "why cant i play this card", "3 cash short", "cash short", "cant play my card", "what can i pay for",
+         "the trader in my hand is grey and i cant buy it"),
         ("How many Traders can I have?", "As many as {FLOOR} on your side at the same time.",
          "how many traders can i have", "is there room for more traders"),
         ("What is an order?", "A card that happens once and is gone. A face-down order waits first, and springs in their turn by itself.",
@@ -157,6 +169,8 @@ MANUAL = (
          "they took my trader"),
         ("Why did all my Traders die?", "A card did it. Black Swan kills every Trader with Debt, on both sides, and each side pays for that Debt.",
          "black swan killed everything", "everything died", "all my traders are gone"),
+        ("How do I put gear on a Trader?", "Drag it from your hand onto one of your Traders. Its numbers and its Credit become the Trader’s, for as long as the Trader is there.",
+         "how to put the umbrella on him", "put a hat on my trader", "how do i use gear", "what do i do with a gear card", "equip a trader"),
     ), "test_the_kinds_of_cards_as_the_wiki_tells_it"),
     ("start", "The start and the end", (
         "Both sides have {CAPITAL} Capital and a deck of {DECK} cards. Whoever begins draws {HAND}, the other side {MORE} more. Before the first turn "
@@ -166,11 +180,14 @@ MANUAL = (
         ("What if both reach {ZERO} at once?", "The side with more left wins. If they are even, the one whose turn it is not."),
         ("Is there another way to win?", "No. Every match ends when somebody has no Capital left."),
         ("What is Capital?", "Your life, the number on the big yellow banner. You begin with {CAPITAL}. With nothing left you are out.",
-         "how much life do you start with", "what is the big yellow flag", "yellow flag on the left going down", "my life", "what is my health"),
+         "how much life do you start with", "what is the big yellow flag", "yellow flag on the left going down", "my life", "what is my health",
+         "what happens when my 40 runs out", "do i lose when the yellow flag is at 0"),
         ("Can I get Capital back?", "Only through cards that give it, such as Fat Cat or Landlord.",
          "can i get my life back", "gain capital", "how do i heal"),
         ("Is it bad to go second?", "No. Whoever goes second begins with {MORE} cards more.",
          "is it bad to go second", "is it better to go first"),
+        ("How do I win?", "Bring their Capital from {CAPITAL} to {ZERO}. Attack with your Traders: what nobody blocks comes off it. Their own Debts cost them Capital too, "
+         "and yours cost you."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("signs", "The signs", (
         "Point at a sign, or rest a finger on it, to read what it says at that moment.",

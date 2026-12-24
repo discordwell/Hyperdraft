@@ -25,9 +25,10 @@
   "{pennant:4}": ["Crush, the lowest depth.", "the dark flag with four stripes"],
   "{chart}": ["Cards in a deck, or in a hand.", "the paper with waves", "the card with waves"],
   "{wreck}": ["Boats that have sunk, and orders that are done.", "the sinking ship", "the wreck"],
-  "{reach}": ["The depths this boat can go to.", "the green steps", "the small green lines"]
+  "{reach}": ["The depths this boat can go to.", "the green steps", "the small green lines", "the little green dashes under the cards"]
  },
  "called": {
   "t:the-light": ["the bright water", "the bright part at the top"]
- }
+ },
+ "same": {"mana": "torpedoes", "hp": "hull", "health": "hull", "life": "hull", "ship": "boat", "submarine": "boat", "sub": "boat", "radar": "sonar", "attack": "fire", "shoot": "fire"}
 }

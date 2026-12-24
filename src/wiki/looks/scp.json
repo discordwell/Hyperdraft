@@ -43,7 +43,8 @@
   "{crossed}": ["It does not happen.", "the crossed out fire", "a red line through a sign"]
  },
  "called": {
-  "t:lie": ["trap", "a bluff", "what does lie mean"],
+  "t:lie": ["trap", "a bluff", "what does lie mean", "what does lie mean here", "a trap", "a fake"],
   "t:lock-up": ["score a monster"]
- }
+ },
+ "same": {"mana": "money", "energy": "money", "coins": "money", "cash": "money", "room": "cell", "match": "action", "lamp": "action", "thief": "thieves"}
 }

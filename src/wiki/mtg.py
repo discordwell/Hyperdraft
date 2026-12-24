@@ -88,7 +88,8 @@ MANUAL = (
          "the card with plus and minus lines", "number on the planeswalker", "how do i use a planeswalker"),
         ("Why did my creature leave at the end of the turn?", "You cast it with warp, for the cheaper price beside the moon. Later you may cast it again from exile and keep it.",
          "why did my creature disappear at the end of the turn", "my creature went away", "what is the moon next to the cost", "moon beside the cost",
-         "two costs on a card"),
+         "two costs on a card",
+         "my dragon vanished at the end of my turn"),
     ), "test_the_cards_as_the_wiki_tells_it"),
     ("casting", "Casting and answering", (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "

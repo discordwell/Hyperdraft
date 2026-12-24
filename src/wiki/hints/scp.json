@@ -102,11 +102,15 @@
   },
   {
    "ask": "Which cell should I break into?",
-   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money.",
+   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
    "also": [
     "where should i break in",
     "which cell is best",
-    "which curtain should i open"
+    "which curtain should i open",
+    "the office or a cell",
+    "which room should i go to",
+    "rob the office or the cell first",
+    "should i run the office or a room with a number"
    ]
   },
   {

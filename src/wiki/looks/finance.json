@@ -33,5 +33,6 @@
  },
  "called": {
   "t:spent": ["the trader that looks tired", "the grey trader"]
- }
+ },
+ "same": {"mana": "cash", "energy": "cash", "money": "cash", "hp": "capital", "life": "capital", "loan": "debt", "interest": "rate", "creature": "trader", "monster": "trader", "animal": "trader"}
 }

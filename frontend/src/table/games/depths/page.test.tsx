@@ -172,6 +172,55 @@ it('opens an eye on every shape that a launch may find, in place of the price of
   expect(on().querySelector('.dp-look')).toBeNull();
 });
 
+// On 2026-12-24 a player on a phone touched the large glass that had come over a shadow, in its middle, and it went home with nothing spent: it
+// lies above the shape's own box, and only that box had the second touch. It is the first thing the tutorial asks for.
+it('the glass that lies large over a shape is touched wherever it is, and looks', async () => {
+  const shape = { name: 'Contact 9', kind: 'dark', depth: 3, seen: false, known: false, contact: 9, look: 1, paid: [1, 0] } as Card;
+  const sent = open({ ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape } }, [{ ...move('look', null, 'Look at Contact 9'), id: 'look:t9', targets: ['t9'] as never[] }]);
+  const lies = await waitFor(() => { const el = document.querySelector<HTMLElement>('[data-thing=t9]')!; expect(el.dataset.dark).toBeDefined(); return el; });
+  const box = (el: Element, left: number, top: number, size: number) => { el.getBoundingClientRect = () => ({ left, top, width: size, height: size, right: left + size, bottom: top + size }) as DOMRect; };
+  box(lies, 180, 500, 40);
+  await act(async () => tap(lies, 200, 520));
+  const glass = document.querySelector('.dp-lens')!, water = document.querySelector('.dp')!;
+  box(glass, 140, 420, 120);
+  expect(sent).toEqual([]);
+  await act(async () => tap(water, 200, 480)); // its middle, above the shape
+  await waitFor(() => expect(sent).toEqual(['look:t9']));
+});
+
+// On 2026-12-24 "Put back" stood where one asks what to do next, while a launched Sea Scout waited for the boat she is to find.
+it('asks for the target of what lies in the water already, where the button stands, and Undo takes it up again', async () => {
+  const id = dealt.you.hand[0], shapes = Object.fromEntries(['t8', 't9'].map((t, i) => [t, { name: `Contact ${8 + i}`, kind: 'dark', depth: 3, seen: false, known: false, contact: 8 + i, look: 3 } as Card]));
+  const sea = { ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't8', 't9'] }, cards: { ...dealt.cards, ...shapes, [id]: { ...dealt.cards[id], name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } as Card } };
+  const sent = open(sea, [...['t8', 't9'].map((t) => ({ ...move('launch', id, 'Launch Sea Scout', 'depth_0'), id: `launch:${id}:${t}`, targets: [t] as never[] })), move('end', null, 'End turn')]);
+  const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
+  const big = () => document.querySelector<HTMLElement>('.t-controls .t-end')!;
+  expect(big().textContent).toBe('End turn');
+  await act(async () => tap(card, 100, 700));
+  expect(big().textContent).toBe('Put back');
+  const water = document.querySelector('.dp')!;
+  await act(async () => tap(water, 200, height(0)));
+  await act(async () => tap(water, 200, height(0)));
+  expect(big().textContent).toBe('Find which?');
+  expect(screen.queryByText('Put back')).toBeNull();
+  await act(async () => { fireEvent.click(document.querySelector('.t-controls .t-undo')!); });
+  expect(big().textContent).toBe('End turn');
+  expect(sent).toEqual([]);
+});
+
+/** 2026-12-24: only the words of a Doctrine told what it does each turn: how much of it comes next stood nowhere. */
+it('shows as a number what an order and a boat will do by themselves next, and what it is to a held finger', async () => {
+  const order = (next: Card['next']) => ({ ...dealt.cards[dealt.you.hand[0]], name: 'Black Sea Doctrine', kind: 'standing', next }) as Card, sea = among();
+  sea.cards = { ...sea.cards, o1: order({ hits: 2 }), o2: order({ hits: 1, most: 3 }), d1: { ...sea.cards.d1, next: { power: 1 } } };
+  open({ ...sea, you: { ...sea.you, standing: ['o1'] }, foe: { ...sea.foe, standing: ['o2'] } }, [move('end', null, 'End turn')]);
+  await screen.findByLabelText('Drone');
+  const [mine, foe] = ['o1', 'o2'].map((id) => document.querySelector<HTMLElement>(`[data-thing=${id}] .dp-hits`)!);
+  expect([mine.textContent, foe.textContent]).toEqual(['2', '1–3']);
+  expect(mine.dataset.say).toBe('At the end of your turn: 2 damage to their Flagship, by the boats that are dark now.');
+  expect(foe.dataset.say).toMatch(/^At the end of their turn: 1 to 3 damage to your Flagship/);
+  expect(document.querySelector('[data-thing=d1] .dp-soon')?.textContent).toBe('+1');
+});
+
 // On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
 it('a boat held over a depth has the power and the hull it will have there', async () => {
   const id = dealt.you.hand[0], there = [{ power: 4, left: 3, loaded: true, seen: true }, { power: 2, left: 1, loaded: true, seen: true }, null, null, null];

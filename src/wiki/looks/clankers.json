@@ -11,8 +11,8 @@
   "[ring 8 5]": ["The number in the ring is what will be left.", "the number in a ring", "the number in a white circle next to my life", "the small circle at a number"],
   "[open]": ["This will be left of the workshop if nobody blocks.", "the crossed out shield over a workshop"],
   "[end]": ["This will be left of the workshop when this turn ends.", "the hourglass over a workshop", "the hourglass"],
-  "[back]": ["This will be left in their next turn, if all of them attack and your ready robots block.", "the arrow that turns back over a workshop"],
-  "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the clock number bottom right", "the number at the top of a card"],
+  "[back]": ["This will be left in their next turn, if all of them attack and your ready robots block.", "the arrow that turns back over a workshop", "my own base going down when i want to attack", "a grey number at my own workshop"],
+  "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the clock number bottom right", "the number at the top of a card", "the round clock thing", "the round clock with a number"],
   "[papers 5]": ["So many cards are in that hand.", "the white papers with a number"],
   "[crate 20]": ["So many cards are in that deck.", "the brown box with a number", "the wooden crate"],
   "[hours 3]": ["So many turns until overtime.", "the red alarm clock", "the alarm clock"],
@@ -60,5 +60,6 @@
   "t:outermost": ["the outermost part"],
   "t:yard": ["the strip in the middle", "the junk in the middle", "the parts on the floor", "the scrap heap"],
   "t:workshop": ["the house with a number", "my base"]
- }
+ },
+ "same": {"mana": "compute", "energy": "compute", "life": "workshop", "creature": "robot", "minion": "robot", "mech": "robot", "bot": "robot", "heal": "repair", "tired": "exhausted", "armor": "plating"}
 }
