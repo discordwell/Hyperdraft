@@ -272,7 +272,8 @@ class Hearthstone(TableGame):
                     show("attack", blow, source=mover, targets=list(action.targets), says=None)
             elif not out and at > 0:
                 lands = any(e["what"] == "lands" and str(e["id"]) == mover for e in log[:at])
-                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None)
+                rises = lands and any(str(x.card.id) == mover for x in before.core.sides[me].hearth)  # out of the fire takes longer
+                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None, **({"lasts": 1.25} if rises else {}))
 
         for i, e in enumerate(log):
             what, src = e["what"], str(e["src"]) if e.get("src") else None
