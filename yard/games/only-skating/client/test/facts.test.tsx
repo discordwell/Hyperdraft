@@ -203,14 +203,14 @@ describe("the scripted frames", () => {
     for (const id of ["last", "last-velvet", "last-receiver"]) expect(plateOf(byId(id)), id).toBe(PLATE["last-park"]);
   });
 
-  // T7 r5 integrator: core fights the park on Act 3's map, and the run bar said "ACT 3 The Deep End" over the Last Park.
-  it("name the Last Park's act on the kerb as Act 4", () => {
+  // The act and its place are the map's to say: beside the line they told nobody anything.
+  it("say no act on a fight's kerb", () => {
     const desk = boxFor({ w: 1440, h: 900 });
     if (!desk.ok) throw new Error(desk.reason);
     const actOf = (html: string) => /data-region="act"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
     for (const id of ["last", "last-velvet"]) {
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(byId(id)) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
-      expect(actOf(html), id).toMatch(/^Act 4/);
+      expect(actOf(html), id).toBeUndefined();
     }
   });
 

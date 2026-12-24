@@ -1311,6 +1311,21 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
   return best === null ? null : { x: best.x, y: best.y };
 }
 
+/** The attribute of each of a few things weighed against each other whose words stand on the thing itself and not on the next of them (`placeOn`). */
+export const TIP_ON = "data-tip-on";
+
+/**
+ * Where the tooltip of one that says `TIP_ON` stands: on it, moved aside by the least that leaves the others in sight, and
+ * where it is wider than the room between them, as much over the one as over the other. Regression (played by thumb at 844 by
+ * 390, 2026-12-24): what a held card would be upgraded lay over the whole of the next card, so no two could be compared.
+ */
+export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, others: readonly Box[]): { readonly x: number; readonly y: number } {
+  const held = (x: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, x))), mid = anchor.x + anchor.w / 2;
+  const level = others.filter((o) => o.y < anchor.y + anchor.h && anchor.y < o.y + o.h);
+  const from = Math.max(GAP, ...level.filter((o) => o.x + o.w / 2 < mid).map((o) => o.x + o.w)), to = Math.min(room.w - GAP, ...level.filter((o) => o.x + o.w / 2 > mid).map((o) => o.x));
+  return { x: held(held(mid - tip.w / 2, from, to - tip.w), GAP, room.w - tip.w - GAP), y: held(anchor.y + anchor.h / 2 - tip.h / 2, GAP, room.h - tip.h - GAP) };
+}
+
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
 export const TIP_OVER = "data-tip-over";
 
@@ -1871,7 +1886,9 @@ export function TipLayer() {
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
         const read = store?.skin.tips?.cardWord === "beside" ? (root.el.parentElement?.closest("[data-card]") ?? null) : null;
         const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
-        const p = level ?? off ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
+        const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
+        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
