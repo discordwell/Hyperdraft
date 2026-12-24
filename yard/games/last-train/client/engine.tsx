@@ -28,6 +28,7 @@ import {
   legalAction,
   mechActProblem,
   newRun,
+  bossCase,
   observe,
   payloadsOf,
   playerEvents,
@@ -37,6 +38,7 @@ import {
   statusTableOf,
   step,
   variantsOf,
+  withOpened,
 } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -400,8 +402,8 @@ function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly
 }
 
 /**
- * What the last boss says as he falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
- * comes: on his horse he is only thrown onto the train (`then`), and says nothing yet.
+ * What a boss says as it falls for good, told just before that fall (shape.tsx `WordsEvent`), wherever in the step it
+ * comes: the Devil on his horse is only thrown onto the train (`then`), and says nothing yet; nor does what a boss brought.
  * Regression (a player's look, 2026-12-21): he smiled, tipped his hat and was gone, and the end page stood there within
  * two seconds.
  */
@@ -410,12 +412,15 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   const said = enc === null ? null : lastWordsOf(enc.case.id as string);
   if (enc === null || said === null) return [...entries];
   const kinds = new Map<number, string>(enc.enemies.map((e) => [e.uid as number, String(e.enemy)]));
-  const goesOn = (uid: number): boolean => foeDataOf(game, kinds.get(uid) as never)?.then !== undefined;
+  const nextOf = (kind: string): string | undefined => foeDataOf(game, kind as never)?.then?.foe;
+  const his = new Set<string>();
+  for (let kind: string | undefined = String(game.content.cases[enc.case.id]!.enemies[0]!.enemy); kind !== undefined && !his.has(kind); kind = nextOf(kind)) his.add(kind);
+  const speaks = (uid: number): boolean => ((kind) => his.has(kind) && nextOf(kind) === undefined)(kinds.get(uid) ?? "");
   const walked = (xs: readonly LogEntry[]): LogEntry[] =>
     xs.flatMap((x): LogEntry[] => {
       if ("block" in x) return [{ ...x, children: walked(x.children) }];
       if (x.e === "arrived") kinds.set(x.enemy as number, String(x.def));
-      return x.e === "defeated" && !goesOn(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
+      return x.e === "defeated" && speaks(x.enemy as number) ? [{ e: "words", enemy: x.enemy as number, ...said } as unknown as GameEvent, x] : [x];
     });
   return walked(entries);
 }
@@ -658,7 +663,7 @@ export const engine: Engine<Shape> = {
     const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { count: trainCount(g, run, train), carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -708,11 +713,13 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      // Regression (2026-12-23): what a player had met was dropped here, so after the page was opened again a run could be dealt the boss of the one before it.
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}), ...(Array.isArray(r.opened) ? { opened: r.opened } : {}) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
     afterRun: (p, s) => profileAfterRun(p, s.inner),
+    left: (p, s) => withOpened(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, each card the payload lays is
   // laid on its flatcar, in flatcar order, then the whistle. Every other key is the pack's own.

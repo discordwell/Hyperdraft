@@ -111,12 +111,12 @@ describe("Hell", () => {
   });
 });
 
-// LN220: the three bosses are his, by his names, in his order, and the last is the villain himself.
-describe("the three bosses", () => {
-  it("are the Hangman Express, the Company Town and the Devil Himself", () => {
-    const titles = story.spine.bosses.map((b) => story.scenes.find((s) => s.key === b.scene)!.title);
-    expect(titles).toEqual(["The Hangman Express", "The Company Town", "The Devil Himself"]);
-    expect(story.spine.bosses[2]!.boss).toBe(story.spine.villain);
+// LN220: each act's own boss is his, by his names, in his order, and the last act ends on the villain himself, whichever way he fights.
+describe("the bosses", () => {
+  it("are first the Hangman Express, the Company Town and the Devil Himself, and nobody but the Devil in the last act", () => {
+    const own = [1, 2, 3].map((act) => story.spine.bosses.find((b) => b.act === act)!);
+    expect(own.map((b) => story.scenes.find((s) => s.key === b.scene)!.title)).toEqual(["The Hangman Express", "The Company Town", "The Devil Himself"]);
+    expect(new Set(story.spine.bosses.filter((b) => b.act === 3).map((b) => b.boss))).toEqual(new Set([story.spine.villain]));
   });
 });
 
@@ -153,6 +153,8 @@ describe("the rows a run deals", () => {
     for (const run of runs) {
       const keys = run.scenes.map((s) => s.key);
       const [a, b] = [keys.indexOf(from), keys.indexOf(to)];
+      // A scene about one of an act's bosses plays in the runs that end on that one.
+      if (a < 0 && story.scenes.find((s) => s.key === from)!.boss !== undefined) continue;
       expect(a >= 0 && b > a, `run ${run.seed} shows ${from} before ${to}`).toBe(true);
       for (const s of run.scenes.slice(a + 1, b)) if (test(s)) n.set(s.key, (n.get(s.key) ?? 0) + 1);
     }

@@ -29,6 +29,7 @@ import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { CUT_OUTS, cutOutUrl } from "./cutouts.ts";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
 import { PLATE_FALLS_MS, PLATE_STAYS_MS, ROPES_MS } from "./blow.ts";
@@ -67,6 +68,12 @@ const BESIDE: Readonly<Record<string, string>> = Object.fromEntries(
   }).map(([path, url]) => [path.split("/").slice(-2).join("/").replace(".webp", ""), url]),
 );
 const MENU_CAR = BESIDE["page/menu_car"];
+
+/** The cut-outs of the bosses with no painting yet (cutouts.ts), by the names their paintings will have. */
+const CUTS = Object.entries(CUT_OUTS).filter(([foe]) => FINALS[`char.${foe}.idle`] === undefined).flatMap(([foe, c]) => (["idle", "attack", "hit"] as const).flatMap((pose) => (c[pose] === undefined ? [] : [{ name: `char.${foe}.${pose}`, c, url: cutOutUrl(c, c[pose]) }])));
+const CUT_SIZES: Readonly<Record<string, FinalSize>> = Object.fromEntries(CUTS.map(({ name, c }) => [name, { w: c.w, h: c.h, box: [0, 0, c.w, c.h] }]));
+/** Every picture that goes by a final's name. */
+const FILES: Readonly<Record<string, string>> = { ...FINALS, ...Object.fromEntries(CUTS.map(({ name, url }) => [name, url])) };
 
 /** The finals this client serves, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -115,13 +122,13 @@ export function paintedId(key: string): string | null {
 /** The foes that stand on the line ahead, by the picture each is drawn as. */
 const AHEAD: ReadonlySet<string> = new Set(Object.entries(game.content.enemies).flatMap(([kind, e]) => ((e.mech?.[TRAIN] as FoeData | undefined)?.at === "ahead" ? [drawnAs(kind)] : [])));
 
-/** Whether a figure's idle is painted. */
-export const isPainted = (id: string): boolean => FINALS[`char.${id}.idle`] !== undefined;
+/** Whether a figure's idle is painted, or cut out until it is. */
+export const isPainted = (id: string): boolean => FILES[`char.${id}.idle`] !== undefined;
 /** Whether a card's car has a picture of its own; a junk card's has none. */
 export const hasOwnCar = (kind: string): boolean => isPainted(`car_${kind}`);
 
 /** A picture's sheet and what is on it, as measured (sizes.tsx). */
-export const figureSheet = (id: string, pose: string): FinalSize | null => SIZES[`char.${id}.${pose}`] ?? null;
+export const figureSheet = (id: string, pose: string): FinalSize | null => SIZES[`char.${id}.${pose}`] ?? CUT_SIZES[`char.${id}.${pose}`] ?? null;
 
 /**
  * A figure's picture in a pose: its own final when painted; for a pose that is a card's kind, its attack (a car at work,
@@ -134,7 +141,7 @@ export function figureUrl(key: string, pose: string): string | null {
   if (id === ART.flat) return FLAT_CAR ?? null;
   if (id === ART.menu) return MENU_CAR ?? null;
   const p = poseOf(id, pose);
-  return p === null ? null : (FINALS[`char.${id}.${p}`] ?? null);
+  return p === null ? null : (FILES[`char.${id}.${p}`] ?? null);
 }
 
 /** The pose a figure's picture for a pose is of, by its key. Null: it has no picture. */
@@ -145,7 +152,7 @@ export function drawnPose(key: string, pose: string): string | null {
 
 /** `drawnPose` of a painted id. */
 function poseOf(id: string, pose: string): string | null {
-  const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined;
+  const has = (p: string) => FILES[`char.${id}.${p}`] !== undefined;
   if (has(pose)) return pose;
   if (!has("idle")) return null;
   return CARD_KINDS.has(pose) && has("attack") ? "attack" : "idle";
@@ -422,7 +429,7 @@ const SHEETS = Object.values(import.meta.glob<unknown>("./small.ts", { eager: tr
 
 export const art: ArtTable = {
   ...(SHEETS.length === 0 ? {} : { small: { sheets: SHEETS, address: (name: string) => BESIDE[name] ?? finalUrl(name) } }),
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
+  picture: (key) => FILES[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
   middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,

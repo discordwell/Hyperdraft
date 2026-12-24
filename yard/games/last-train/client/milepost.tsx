@@ -5,7 +5,7 @@
 
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import type { oneOn } from "./chart.tsx";
+import type { Bosses, oneOn } from "./chart.tsx";
 import { waitingAt } from "./chart.tsx";
 import { StopSign } from "./sheet/pictures.tsx";
 
@@ -28,7 +28,7 @@ export function postLay(next: Next, foot: number, phone: boolean): Post {
   return { x: S.x, top: S.top, foot, board, px: S.px, right: Math.ceil(S.x + board + words + 2 * S.pad) };
 }
 
-export function Milepost(props: { readonly next: Next; readonly act: number; readonly at: Post; readonly phone: boolean }) {
+export function Milepost(props: { readonly next: Next; readonly act: number; readonly bosses: Bosses; readonly at: Post; readonly phone: boolean }) {
   const { next, act, at } = props;
   const S = SIZE[props.phone ? "phone" : "desk"];
   const sign = at.board - (props.phone ? 3 : 8);
@@ -40,7 +40,7 @@ export function Milepost(props: { readonly next: Next; readonly act: number; rea
           <span key={s.id} data-next={s.kind} className="display" style={{ display: "flex", alignItems: "center", gap: S.pad / 3, height: at.board, boxSizing: "border-box", padding: `0 ${S.pad}px 0 ${S.pad / 3}px`, borderRadius: 5, background: "var(--game-ink-slate-deep)", border: `${props.phone ? 1.5 : 3}px solid var(--game-ink-plum-deep)`, boxShadow: `inset 0 0 0 ${props.phone ? 1 : 2}px var(--game-ink-steel)`, color: "var(--game-ink-bone)", fontSize: at.px, lineHeight: 1, whiteSpace: "nowrap" }}>
             <span style={{ flex: "none", width: sign, height: sign }}>
               {s.kind === LAST_STOP ? (
-                <Art artKey={waitingAt(act).art} w={sign} h={sign} fit="contain" alt="" />
+                <Art artKey={waitingAt(act, props.bosses).art} w={sign} h={sign} fit="contain" alt="" />
               ) : (
                 <svg viewBox="-42 -68 84 80" style={{ display: "block", width: "100%", height: "100%", overflow: "visible" }}>
                   <StopSign kind={s.kind} foes={s.foes} u={1} />
