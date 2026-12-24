@@ -246,7 +246,7 @@ export function road(toy) {
     s.log = [...s.log, { act: s.act, at: s.at, id, kind, before, left: how === 'lost' ? 0 : left, match: s.match && match, ...(hurt ? { hurt } : {}), ...(how === 'away' ? { away: 1 } : won && v.him?.hull <= 0 ? { broke: 1 } : {}) }]; s.want = {}; s.here = null; s.fight = null; s.match = null
     for (const ship of v.lost ?? []) { s.deck = without(s.deck, ship); s.wrecked = [...s.wrecked, ship] }
     if (how === 'lost') { s.hull = 0; s.place = 'end'; s.end = 'lost'; return }
-    const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, prizes = won ? v.prizes ?? [] : [], steel = pays.steel + TAKEN.steel * prizes.length, brings = { left, steel, jammed, lost: v.lost ?? [], ...(prizes.length ? { prizes } : {}), ...(won ? {} : { away: 1 }), ...(v.him ? { his: [v.him.hull, v.him.hullMax] } : {}) }, die = lots(s, 'won')
+    const jammed = left <= s.of * JAM.at && before > s.of * JAM.at ? JAM.brings : 0, prizes = won ? (v.prizes ?? []).slice(0, TAKEN.ships) : [], steel = pays.steel + TAKEN.steel * prizes.length, brings = { left, steel, jammed, lost: v.lost ?? [], ...(prizes.length ? { prizes } : {}), ...(won ? {} : { away: 1 }), ...(v.him ? { his: [v.him.hull, v.him.hullMax] } : {}) }, die = lots(s, 'won')
     s.hull = left; s.steel += steel; jams(s, jammed)
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }

@@ -276,10 +276,11 @@ test('a run saved while 20 steel bought 3 hull has as much in the steel of today
 test('as many claws of their own as ships were taken, and none where none was', () => {
   for (const prizes of [0, 1, 2]) assert.equal(hung([[false, false, false, true]], { W: 1728, H: 934, k: 1, phone: false, prizes }).won.length, prizes)
 })
-test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
+// (24 December: a captain sends small ships until the last turn. With a steel for each, whoever had him beaten did best to leave him alive.)
+test('the first ship of theirs that is taken brings steel when the fight is won, those after it no more, and nothing when it is lost', () => {
   const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
   const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
-  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 2 * TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + 2 * TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
+  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + TAKEN.steel); assert.equal(two.here.won.steel, FIGHT.steel + TAKEN.steel); assert.deepEqual(two.here.won.prizes, ['flight'])
   const lost = R.stands(s, { ...taken, ended: 0 }, true); assert.equal(lost.end, 'lost'); assert.equal(lost.steel, s.steel)
 })
 test('of a refitted card the page knows what is new and what is gone', () => {
