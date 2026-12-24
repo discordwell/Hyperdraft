@@ -45,6 +45,8 @@ export const SOUNDS = [
   "comes.paws", "comes.heap", "comes.stone", "comes.person",
   // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
   "comes.rug", "comes.legs",
+  // and the Fox Captain's, who does not come: his pistol (client/beats.tsx `SHOTS`)
+  "gun.shot",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",

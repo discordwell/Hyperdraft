@@ -469,6 +469,22 @@ describe("beast's cue table on the cage", () => {
     expect(heard("director")).toEqual(["comes.person", "thing.lunge", "hit.beast"]);
   });
 
+  // Asked for 2026-12-24: he was heard to run up on rubber soles and to land a boot, and he shoots.
+  it("has the Fox Captain fire one shot for Sidearm and three close together for Open Fire, no two at one pitch, through Block too", () => {
+    const f = new Fight(foeFight(["captain"], [], { hp: 200 }).s), fired = new Set<number>();
+    for (let n = 0; n < 6; n++) {
+      const { laid } = f.act("press"), hits = all(laid, "hit").filter(({ b }) => b.who === HERO), shots = all(laid, "sound").filter(({ b }) => b.sound === "gun.shot");
+      if (hits.length === 0) continue;
+      fired.add(shots.length);
+      expect(shots.map(({ c }) => c.seq)).toEqual([...new Set(hits.map(({ c }) => c.seq))]);
+      expect(new Set(shots.map(({ b }) => b.rate)).size).toBe(shots.length);
+      for (const [i, { c }] of shots.entries()) if (i > 0) expect(c.at - shots[i - 1]!.c.at).toBeLessThan(200);
+      const heard = all(laid, "sound").filter(({ b }) => (b.gain ?? 0) > -60).map(({ b }) => b.sound);
+      for (const s of ["comes.person", "lands.person", "thing.lunge"]) expect(heard).not.toContain(s);
+    }
+    expect([...fired].sort()).toEqual([1, 3]);
+  });
+
   // Asked for 2026-12-24: SCP-1471's blow is the heaviest it has, and there is silence right after it.
   it("strikes him with SCP-1471's own blow, by his card and by the turn's end, and the music is gone from there on", () => {
     for (const how of ["Put Up Bars", "press"]) {
