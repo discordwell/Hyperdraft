@@ -2516,7 +2516,8 @@ export class Director {
     const until = landed === null ? (w.shown ?? blow) : landed.t + landed.hs;
     // What it sent off lands while it stands in that: it does not begin to stand in it again there, or its arm was thrown up by the shot twice.
     const stood = landed !== null && w.shown !== undefined && w.shown > w.blow;
-    const thrown = r.thrown === null || t < r.thrown ? 0 : ease.out(Math.min(1, (t - r.thrown) / THROWN_OFF.ms));
+    // Off the Block this blow met, not the one before it: his second lands on her though his first was thrown up from her.
+    const thrown = r.thrown === null || r.thrown < blow || t < r.thrown ? 0 : ease.out(Math.min(1, (t - r.thrown) / THROWN_OFF.ms));
     return { by, went, ...to, gone: at(t) - at(blow), held: until <= blow || stood ? 1 : Math.min(1, (t - blow) / (until - blow)), ...(thrown === 0 ? {} : { off: thrown }) };
   }
 
