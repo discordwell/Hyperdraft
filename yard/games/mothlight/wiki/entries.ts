@@ -278,7 +278,7 @@ export const entries: OwnEntries = {
     acts: content.acts.map((a, i) => ({ name: a.name, ground: `ground/moth_${i + 1}_shore` })),
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights, wrecks and shops.", rare: "The same places, less often.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Pip", pic: "panel/pip" },
-    examples: ["what does Flame do", "a name, a number, a word", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
+    examples: ["what does Flame do", "how do I keep Block", "crab", "why did my lantern go out", "11 damage", "how do I heal"],
   },
   sections: {
     how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/sea" }, words: { pic: "glyph:lantern" },
