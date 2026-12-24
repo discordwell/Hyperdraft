@@ -5,7 +5,7 @@ import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
-import { NOTHING, drawnEarly, hasCome, hasGone, hasLanded, keep, letGo, paintedStill, stillOf } from "./coming.ts";
+import { NOTHING, drawnEarly, hasCome, hasGone, hasLanded, keep, letGo, onceHere, paintedStill, stillOf } from "./coming.ts";
 import { hasSmall, onSmall, smallAddress, smallTurn } from "./small.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
@@ -89,6 +89,24 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
           ? { objectPosition: "-200vw 0" }
           : { backgroundImage: `url("${drawing()}")`, backgroundSize: "100% 100%", backgroundRepeat: "no-repeat", objectPosition: "-200vw 0" },
   };
+}
+
+/**
+ * Whether these pictures are all here; drawn again as the last of them comes. It asks for none: for a page that draws
+ * something of the next one unseen, and is to do so only once that has come (`art/ahead.ts` fetches it), so that what he looks at has the line alone.
+ */
+export function useHere(urls: readonly string[]): boolean {
+  const [, draw] = useState(0);
+  const missing = urls.find((url) => !hasCome(url));
+  useEffect(() => {
+    if (missing === undefined) return;
+    let on = true;
+    onceHere(missing, () => on && draw((n) => n + 1));
+    return () => {
+      on = false;
+    };
+  }, [missing]);
+  return missing === undefined;
 }
 
 /** The shape (width over height) of a painted scene's small copy: an iPhone's window in Safari held on its side, as wide as any but a few. */

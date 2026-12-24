@@ -4,6 +4,9 @@
 
 import type { CSSProperties, ReactElement } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
+import { useHere } from "../../../packages/shell/src/art/use-coming.ts";
 import type { Intro, IntroDrawn } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -40,8 +43,12 @@ function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement
     };
   }, []);
   const { w, h } = windowIn(box);
-  // The next picture is there, unseen, before it is asked for.
-  const drawn = SCREENS.map((s, i) => ({ ...s, i })).filter(({ i }) => i <= at + 1);
+  // The next picture is there, unseen, before it is asked for, once it has come: the shell fetches it behind the one he
+  // looks at. Regression (measured on the owner's line, 2026-12-24): drawn at once the two shared the line, 370 KB, and the
+  // story's first page came three seconds later than it could.
+  const { game } = useStore(), next = SCREENS[at + 1];
+  const last = useHere(next === undefined ? [] : filesOf(game.art, next.picture)) ? at + 1 : at;
+  const drawn = SCREENS.map((s, i) => ({ ...s, i })).filter(({ i }) => i <= last);
   return (
     <div ref={page} className="story" data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
       <div className="story-sky" style={overWindow(box)}>

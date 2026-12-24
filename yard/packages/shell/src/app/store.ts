@@ -239,6 +239,8 @@ export class Store<G extends GameShape> {
   private pastNow: Past;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
+  /** Whether the stage that stands there now has said that it draws, or that it does not (app/whole.ts). */
+  stageSays = false;
   /**
    * A step held at its moment of action (hooks.ts, a frame's `moment:` tag): on a frozen page its moves play on the held
    * clock instead of snapping to their end. Cleared when the next save is loaded.
@@ -489,7 +491,7 @@ export class Store<G extends GameShape> {
   turnedBy: PressAt | null = null;
   /** The box the pages are drawn in (App.tsx), null before the first. */
   box: DesignBox | null = null;
-  /** The page that goes stands there until what the next one needs is here (`GameClient.needs`): a click on it goes nowhere, a key's too. */
+  /** The page that goes stands there until the next one is whole (app/turn.ts): a click goes nowhere, a key's too. */
   waits = false;
 
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
