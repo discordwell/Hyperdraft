@@ -115,13 +115,17 @@ def _signs(paragraphs: list[str]) -> list[dict]:
 
 
 def _kinds(game: str, line: str) -> list[str]:
-    """What the list of cards can be cut down to: the few kinds of a game, out of type lines that say much more
-    (Magic's 100 cards have 49, "Legendary Creature — Orc Wizard")."""
+    """What the list of cards can be cut down to beside its groups: the few kinds of a game, out of type lines that say much
+    more (Magic's 100 cards have 49, "Legendary Creature — Orc Wizard"). What only says a group again is left out."""
     first, *rest = re.split(r" [—·] ", line)
     if game in ("mtg", "draft"):
         return [w for w in first.split() if w not in ("Legendary", "Basic", "Token")]
     if game == "yugioh":
-        return ["Monster" if first.startswith("Level ") else first.split()[-1].capitalize()]
+        return [] if first in ("Spell", "Trap") else [first]
+    if game == "pokemon":
+        return [first, *rest] if first == "Basic" or first.startswith("Stage ") else rest
+    if game == "scp":
+        return rest
     return [first, *rest] if game == "hearthstone" else [first]  # a Beast is a Minion too
 
 

@@ -1,6 +1,6 @@
 /** What the server says happened inside a move (`beats` in `src/table/games/finance.py`), as the frame shows it. */
 import type { Beat, Step, Who } from '../../types';
-import { comesMs, endsIt, FLIES_MS, stringMs } from './blow';
+import { comesMs, endsIt, FLIES_MS, sentMs, stringMs } from './blow';
 import { num, type Card, type FinanceBoard } from './types';
 
 type Raw = Record<string, unknown> & { what?: string; id?: string; seat?: Who; n?: number; by?: string };
@@ -174,7 +174,7 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
         const says = !took.length ? `${sum} Capital ${forDebt}` : paid.length === 1 ? `${sum} Capital to ${named(raw.by)}` : `${sum} Capital: ${[...(debt ? [`${debt} ${forDebt}`] : []), ...took.map((r) => `${-Number(r.n)} to ${named(r.by)}`)].join(', ')}`;
         const { capital, capital_after_bill: left } = board[seat], string = [...falling(at, -1), ...after].filter(dies).length > 1 && !all.some((r) => r.what === 'clash');
         const next = after.some((r) => tolls(r) && r.seat !== seat) ? 0.25 : all[at + after.length + 1]?.ate ? 0.6 : 1; // the other banner is torn right after this one, and who has eaten is waiting to be told of it
-        return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), [`${seat}.capital_after_bill`]: left - sum }, good: false, by: seat, says: `loses ${says}`, lost: sum, ends: endsIt(board, seat, sum), ...(string && { lasts: next }) };
+        return { kind: 'capital', source: seat, targets: [seat], set: { [`${seat}.capital`]: Math.max(0, capital - sum), ...(all[at + after.length + 1] ? { [`${seat}.capital_after_bill`]: left - sum } : { [`${seat}.capital_after_bill`]: step.board[seat].capital_after_bill, tape: step.board.tape }) /* what they owed is no longer in the bill */ }, good: false, by: seat, says: `loses ${says}`, lost: sum, ends: endsIt(board, seat, sum), ...(string && { lasts: next }) };
       }
       const left = board[seat].capital_after_bill;
       const set = { [`${seat}.capital`]: Math.max(0, board[seat].capital + n), ...(raw.why === 'rate' ? { [`${seat}.bill`]: 0 } : { [`${seat}.capital_after_bill`]: left + n }) };
@@ -233,14 +233,17 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     }
     case 'leave': {
       if (!home) return null;
+      /** Debt that nobody has to pay as he goes: it falls off him, and lies there. */
+      const letsGo = (ids: string[]) => ids.flatMap((c) => { const had = num(all.slice(at).find((r) => r.what === 'leave' && r.id === c)?.debt) ?? 0; return had && !debts([c]).length ? [{ id: c, n: had }] : []; });
       const debts = (ids: string[]) => ids.flatMap((c) => { const due = -Number(all.slice(at).find((r) => r.what === 'capital' && r.why === 'due' && r.by === c)?.n ?? 0); return due ? [{ id: c, n: due }] : []; });
       if (raw.to === 'hand') { // all that one card sends back go together; a token and a card that a full hand drops are gone
         const go = all.slice(at).flatMap((r) => (r.what === 'leave' && r.to === 'hand' && board[home].floor.includes(r.id!) ? [r.id!] : []));
         const lost = go.filter((c) => (board.cards[c] as Card).token || SIDES.some((s) => step.board[s].discard.includes(c))), back = go.filter((c) => !lost.includes(c));
         const said = [back.length && `${both(back)} ${back.length > 1 ? 'go' : 'goes'} back to hand`, lost.length && `${both(lost)} ${lost.length > 1 ? 'are' : 'is'} gone`];
-        const owes = debts(go);
-        return { kind: 'home', targets: back, words: home === 'you' ? undefined : 'Back to hand', burst: lost, owes, to: home, lasts: owes.length ? 1.25 : 1, says: line(said.filter(Boolean).join('; ')), set: {
-          [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)),
+        const owes = debts(go), sends = step.kind === 'play' && step.source && !go.includes(step.source) && floors(step.source) ? step.source : undefined; // whose wave it is
+        const water = sends ? 'wave' as const : all.slice(0, at).some((r) => r.what === 'spring') ? 'rises' as const : undefined;
+        return { kind: 'home', targets: back, burst: lost, owes, drops: letsGo(go), sends, water, to: home, lasts: takes(sentMs(go.length, water, owes.length > 0), home === 'you'), says: line(said.filter(Boolean).join('; ')), set: {
+          [`${home}.floor`]: board[home].floor.filter((c) => !go.includes(c)), ...(home === 'foe' && { 'foe.hand_size': board.foe.hand_size + back.length }),
           ...(home === 'you' && { 'you.hand': [...board.you.hand, ...back], ...Object.fromEntries(back.flatMap((c) => (step.board.cards[c] ? [[`cards.${c}`, step.board.cards[c]]] : []))) }), // yours is seen to get there
         } };
       }
@@ -250,7 +253,11 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
       const pair = go.length === 2 && all.some((r) => r.what === 'clash' && go.includes(String(r.attacker)) && go.includes(String(r.blocker)));
       const eats = all.slice(at).flatMap((r) => (r.what === 'grow' && r.ate && floors(r.id) ? [{ id: r.id!, of: r.ate }] : [])); // they swell at every bang, and are told once of all of it
       const lasts = go.length < 2 || pair ? (pay ? 1.25 : 1) + (pair ? 0.14 : 0) : takes(stringMs(go.length), home === 'you' || go.some((c) => board.you.floor.includes(c)));
-      return { kind: 'burst', burst: go, pair, eats, owes: [...owes, ...took], to: home, lasts, says: line(`${both(go)} ${go.length > 1 ? 'die' : 'dies'}`), set: Object.fromEntries(SIDES.map((s) => [`${s}.floor`, board[s].floor.filter((c) => !go.includes(c))])) };
+      const again = go.filter((c) => !(board.cards[c] as Card).token && SIDES.every((s) => ![...step.board[s].discard, ...step.board[s].floor].includes(c))), mine = again.filter((c) => step.board.you.hand.includes(c)); // out of its ashes, into the hand
+      return { kind: 'burst', burst: go, pair, eats, again, owes: [...owes, ...took], drops: letsGo(go), to: home, lasts, says: line(`${both(go)} ${go.length > 1 ? 'die' : 'dies'}`), set: {
+        ...Object.fromEntries(SIDES.map((s) => [`${s}.floor`, board[s].floor.filter((c) => !go.includes(c))])),
+        ...(mine.length > 0 && { 'you.hand': [...board.you.hand, ...mine], ...Object.fromEntries(mine.map((c) => [`cards.${c}`, step.board.cards[c]])) }), ...(again.length > mine.length && { 'foe.hand_size': board.foe.hand_size + again.length - mine.length }),
+      } };
     }
     case 'take':
       if (!home || home === seat) return null;
@@ -268,8 +275,8 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
     case 'insured': { // it is hurt no more, and owes nothing
       const ids = together((r) => r.what === 'insured');
       if (!ids) return null;
-      const set = Object.fromEntries(ids.flatMap((c) => { const now = step.board.cards[c] as Card | undefined, stays = floors(c) && now?.health != null; return stays ? [[`${c}.health`, now.health], [`${c}.debt`, 0], [`${c}.attack`, now.attack]] : []; }));
-      return { kind: 'insured', targets: ids, words: 'Insured', good: true, set, says: line(ids.length > 1 ? `${both(ids)} are insured: they stay, and their Debt is gone` : `${named(id)} is insured: it stays, and its Debt is gone`) };
+      const set = Object.fromEntries(ids.flatMap((c) => { const now = step.board.cards[c] as Card | undefined, stays = floors(c) && now?.health != null; return stays ? [[`${c}.health`, now.health], [`${c}.debt`, 0], [`${c}.attack`, now.attack], [`${c}.gear`, now.gear ?? []]] : []; }));
+      return { kind: 'insured', targets: ids, words: 'Insured', good: true, drops: ids.flatMap((c) => { const had = num((board.cards[c] as Card).debt) ?? 0; return had ? [{ id: c, n: had }] : []; }), set, says: line(ids.length > 1 ? `${both(ids)} are insured: they stay, and their Debt is gone` : `${named(id)} is insured: it stays, and its Debt is gone`) };
     }
     case 'link': return { kind: 'bet', source: id, targets: [String(raw.to)], words: 'Bet', says: line(`${named(id)} bets against ${named(raw.to)}`) };
     case 'rate': return { kind: 'rate', targets: ['tape'], words: `Rate ${n > 0 ? '+' : '−'}${Math.abs(n)}`, says: `The Rate is ${Math.abs(n)} ${n > 0 ? 'higher' : 'lower'}` };

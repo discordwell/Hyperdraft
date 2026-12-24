@@ -7,6 +7,7 @@ import { Face, focusOf } from './Face';
 import { GREAT, clothSize, curtainOf } from './curtain';
 import { POWER } from './lamps';
 import { Sign, type SignName } from './marks';
+import { Pouch } from './Pouch';
 import { doorway, lootAt, onBoard, type Site } from './plan';
 import { CURTAIN, part, shake } from './tempo';
 import { known, placeNumber, sideOf, type Scp } from './types';
@@ -52,7 +53,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const from = useRef(onBoard(s, inside ? doorway(s) : s.house.places[place])).current;
   const before = useRef(board[shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards')].score).current;
   const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', burns = shown.burned.length > 0;
-  const mine = head.good === null ? undefined : sideOf(board, head.good) === 'you' ? 'good' : 'bad';
+  const wayOf = (good: 'guards' | 'thieves') => (sideOf(board, good) === 'you' ? 'good' : 'bad'), mine = head.good === null ? undefined : wayOf(head.good);
 
   useEffect(() => {
     const quiet = still(); // the picture is there at once, and what is heard begins with the tear
@@ -103,14 +104,28 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-tear scp-tear-${side}`}><Cloth power={greatPower(heat)} folds={GREAT.folds} seed={place + 1} small={GREAT.small} /></div>)}
       <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
       {shown.outcome === 'locked' && <><div className="scp-bar scp-bar-t" /><div className="scp-bar scp-bar-b" /></>}
+      {shown.pays > 0 && <Pouch had={shown.had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
       <div className="scp-reveal-words">
         <b className="scp-reveal-name">{card.name}</b>
-        <span className="scp-reveal-what" data-way={mine}>
-          <Sign is={head.sign} not={head.not} />{head.word}
-          {points && <i>+{shown.n}</i>}
-          {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
-        </span>
-        {points && shown.burns > 0 && <span className="scp-reveal-what" data-way={sideOf(board, 'guards') === 'you' ? 'good' : 'bad'}><Sign is="burn" />−{shown.burns}</span>}
+        <div className="scp-reveal-came">
+          <span className="scp-reveal-what" data-way={mine}>
+            <Sign is={head.sign} not={head.not} />{head.word}
+            {points && <i>+{shown.n}</i>}
+            {!points && shown.n > 0 && <i><Sign is="burn" />−{shown.n}</i>}
+            {!points && shown.pays > 0 && <i><Sign is="coin" />−{shown.pays}</i>}
+          </span>
+          {points && (shown.burns > 0 || shown.pays > 0) && (
+            <span className="scp-reveal-what" data-way={wayOf('guards')}>
+              {shown.burns > 0 && <i><Sign is="burn" />−{shown.burns}</i>}
+              {shown.pays > 0 && <i><Sign is="coin" />−{shown.pays}</i>}
+            </span>
+          )}
+          {shown.brings.map(({ side, what, n }) => (
+            <span key={side + what} className="scp-reveal-what" data-way={wayOf(n > 0 ? side : side === 'guards' ? 'thieves' : 'guards')}>
+              <Sign is={side === 'guards' ? 'site' : 'crew'} /><i><Sign is={what === 'money' ? 'coin' : 'card'} />{n > 0 ? '+' : '−'}{Math.abs(n)}</i>
+            </span>
+          ))}
+        </div>
       </div>
       {burns && (
         <div className="scp-ashes">

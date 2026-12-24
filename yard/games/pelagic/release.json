@@ -1,14 +1,14 @@
 {
- "commit": "48ce984910ab46004fc290110e6b092932ef0aa6",
+ "commit": "2aeb0f57b20479978b911cd1a925d3d0770caac4",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T05:01:15Z",
+ "moved": "2026-12-24T07:03:24Z",
  "news": {
-  "said": "Undo all you chose at a stop",
-  "at": "2026-12-24T05:01:15Z"
+  "said": "UNDO goes back to the last boss",
+  "at": "2026-12-24T07:03:24Z"
  }
 }

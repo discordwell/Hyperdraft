@@ -6,11 +6,17 @@ import re
 
 import pytest
 
-from src.table.game import LEVELS
+from src.table.game import GAME_IDS, LEVELS
 from src.table.match import Match
 from tests.table import lesson_play
 
 HELP = "The lesson no longer holds. Look for another deal with `python -m tests.table.lesson_play {game}` and put its seed in lesson.json: {why}"
+
+
+def test_every_game_has_a_tutorial():
+    """The owner, 2026-12-24: "every game should have [...] a tutorial that you can click on". The draft's is no lesson.json
+    (test_draft_tutorial.py)."""
+    assert {*lesson_play.taught(), "draft"} == set(GAME_IDS)
 
 
 @pytest.mark.parametrize("level", LEVELS)

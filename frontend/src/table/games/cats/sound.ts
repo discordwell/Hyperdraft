@@ -115,7 +115,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves' || kind === 'visits') cues.push({ voice: 'scurry', pan, gain: kind === 'visits' ? -3 : 0 });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  if (kind !== 'sick' && kind !== 'counts') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
+  if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push({ voice: 'round', after: 0.1 });
   return cues; // a fight, a cat that comes down, and points that are counted out are said by the scene that shows them (scene.ts)
 }
@@ -265,6 +265,11 @@ export default {
       splash(s, 0, 0.2, 1300, 420, 1, 5);
       s.tone({ type: 'triangle', freq: 240, to: 120, at: 0, dur: 0.12, attack: 0.002, peak: 0.6 });
       struck(s, { at: 0.02, f: 830, ring: 0.18, peak: 0.16, dull: 1.3 });
+    }, 2),
+    // It does something in the other house, or has filled a bowl (`didScene`).
+    did: voice(300, -11, (s) => {
+      chirrup(s, 0, 0.18, 380, 820);
+      bell(s, 0.15, note('A6'), 0.7, 0.2);
     }, 2),
     well: voice(1300, -11, (s) => {
       chirrup(s, 0, 0.2, 420, 610);

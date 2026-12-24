@@ -10,7 +10,7 @@ import { copyOf, fromNow, still } from '../../kit/motion';
 import type { BoardProps } from '../../module';
 import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
-import type { DepthsBeat } from './beats';
+import { swarms, type DepthsBeat } from './beats';
 import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Answer, type Card, type DepthsBoard, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
 import { says } from './losses';
@@ -116,6 +116,8 @@ function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, sho
   return may;
 }
 
+/** The hand reaches up to the boats that lie there, and so their numbers ride on their backs. */
+const LOWEST = 4;
 /** How far forward a torpedo lies that may not be fired this turn. */
 const HELD_BACK = 0.42;
 
@@ -136,7 +138,7 @@ function useSpread(play: P, stage: React.RefObject<Stage>, boats: Berth[], m: Me
       const at = stage.current?.berth(b.id);
       if (!thing || !tags || !at) continue;
       const [w, h] = [tags.offsetWidth, tags.offsetHeight];
-      const own = b.seen === 'hull' ? { x: (b.who === 'you' ? 0.04 : -0.04) * thing.offsetWidth, y: thing.offsetHeight / 2 - h * 0.12 } : { x: 0, y: 0 };
+      const own = b.seen === 'hull' ? { x: (b.who === 'you' ? 0.04 : -0.04) * thing.offsetWidth, y: (thing.offsetHeight / 2 - h * 0.12) * (b.depth === LOWEST ? -1 : 1) } : { x: 0, y: 0 };
       const box = (dx: number, dy: number): Box => ({ x: at.x + own.x + dx, y: at.y + own.y + dy, w: w + 6, h });
       const side = clamp(at.x + own.x, w / 2 + 4, m.W - w / 2 - 4) - at.x - own.x;
       let best = { dx: side, dy: 0, cost: Infinity };
@@ -296,6 +298,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
+    const after = beat && (beat.kind === 'hurt' || (beat.kind === 'run' && beat.lasts! < 1)) && table.coming ? table.steps[table.coming.n + 1] : undefined;
+    if (after && swarms(after, table.coming!)) s.fire(after.source!, after.targets[0], [], true);
     if (up?.width && told.current.raised) s.raise({ who: told.current.raised, at: { x: up.left + up.width / 2, y: up.top + up.height / 2 } });
     const step = table.step;
     if (step && told.current.step !== null && n !== told.current.step && step.kind === 'play' && step.by && step.beats.every((b) => /^(play|draw|charge)$/.test(b.kind))) s.signal(step.by);
@@ -568,7 +572,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   return (
     <Thing
       id={id} className="dp-boat" data-own-way="" data-side={who} data-seen={b.seen} data-dark={dark ? '' : undefined} data-flag={card.flagship ? '' : undefined}
-      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined}
+      data-quiet={quiet ? '' : undefined} data-saved={saved ? '' : undefined} data-told={told ? '' : undefined} data-lensed={lensed ? '' : undefined} data-spot={spot ? '' : undefined} data-usable={usable ? '' : undefined} data-small={b.k < 0.8 ? '' : undefined} data-lowest={b.depth === LOWEST ? '' : undefined}
       style={{ width: w, height: h, zIndex: usable && table.board?.shot ? 19 : spot ? 18 : (mine ? 14 : 12) + (changes ? 4 : 0) }} // who can step in, or be fired at, lies on top
       label={card.name}
     >
@@ -620,7 +624,7 @@ function Ghost({ held, m, stage, lit, again }: { held: Held; m: Metrics; stage: 
       const p = s.where(id);
       return p && { x: p.x - w / 2, y: p.y - h / 2 };
     }}>
-      <Thing id={id} ghost className="dp-boat dp-ghost" style={{ width: w, height: h }}>
+      <Thing id={id} ghost className="dp-boat dp-ghost" data-lowest={held.depth === LOWEST ? '' : undefined} style={{ width: w, height: h }}>
         <span className="dp-tags">
           <Plate is="hull" max={card.hull}>{there?.left ?? card.hull ?? 0}</Plate>
           {card.kind === 'boat' && <Plate is="power" tube={there?.loaded === false ? 'spent' : card.waits ? 'waits' : undefined}>{there?.power ?? card.power ?? 0}</Plate>}

@@ -202,14 +202,4 @@ describe('the door', () => {
     await press('Tutorial');
     await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
   });
-
-  it('shows its pages where a game has no lesson yet', async () => {
-    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: undefined } as typeof small);
-    at('/draft/small');
-    await press('Tutorial');
-    expect(await screen.findByText('Page one')).toBeInTheDocument();
-    await press('Next');
-    await press('Done');
-    expect([screen.queryByText('Page two'), opened()]).toEqual([null, []]);
-  });
 });

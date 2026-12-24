@@ -402,11 +402,13 @@
 "on.Vault Bracer": -1.775,
 "on.Vault Chassis": -1.5,
 "on.Workshop Sprinkler": -4.5,
+"on.Workshop Sprinkler against mirth": 38,
 "power": 1.0,
 "ready": 0.7,
 "robot": 0.8,
 "rooted": -0.55,
 "shut": -0.75,
+"stranded": -28,
 "stuck": -0.45,
 "yard": 0.45
 }
