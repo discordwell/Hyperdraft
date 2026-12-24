@@ -31,10 +31,10 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: no replay's, or its replay was cut
+   * no pile takes it. `turns`: it sets out face down, and how many ms after `goes` it is turned up over (`turnedUp`). `free`: no replay's, or its replay was cut
    * short by the next one: its times are the page's clock's.
    */
-  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
+  | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: number; readonly free?: true }
   /**
    * A number over a plate: it rises and fades, or at motion off (`still`) stands where it is until it goes.
    * `blocked`: what Block took of a blow it stopped, n spent. `force` (a hit's, 0 to 1, less over a phone's small
@@ -151,6 +151,17 @@ export const STAMP_MS = 460;
 const BREATH_MS = 150;
 /** A card whose place moves while it flies has at least this long left to get there (ms at Normal). */
 const TURNS_MS = 90;
+/** How much of its way a card drawn from a pile is turned up over. */
+const TURNS_BY = 0.7;
+
+/**
+ * How far a card that sets out face down is turned up at `t`: 0 its back, 1 its face. By when it set out, whatever its way
+ * has become since. Regression (Pelagic's first ten minutes as film, 2026-12-24): one nearly home lay on its back again as
+ * the next card made the row close up, for its way begins anew there (`resolve`).
+ */
+export function turnedUp(it: { readonly goes: number; readonly turns: number }, t: number): number {
+  return Math.min(1, Math.max(0, (t - it.goes) / Math.max(1, it.turns)));
+}
 
 /** How large a played card is where it acts, beside its size in the hand, and the least it is wide there. */
 const ACTS_AT = { scale: 0.4, least: 40 } as const;
@@ -585,7 +596,7 @@ export class Effects {
         // Drawn nowhere where it starts (a card drawn from a pile): from the pile's zone to its place, once that is drawn.
         const pile = this.locate(zoneOf(b.from));
         if (pile === null) return;
-        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: true } : {}) });
+        this.items.push({ kind: "card", id: this.id("card"), uid: b.uid, keys: null, clone: null, size: pile, goes: t0, lands: null, wait: { at: cardIn(b.uid, b.to), from: pile, t0, dur }, until: t0 + dur, ...(b.turns === true ? { turns: dur * TURNS_BY } : {}) });
         return;
       }
       case "hit":

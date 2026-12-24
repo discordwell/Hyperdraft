@@ -13,8 +13,8 @@ import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { ghost } from "./skin-cloud.ts";
-import { WATER, bubble, crossed, dots, shut } from "./skin-paint.ts";
-import { atTheTop, bites, fishSize, ghostsAt, guardSpot, ruleFoot } from "./stand.ts";
+import { WATER, crossed, fizzing, ready } from "./skin-paint.ts";
+import { atTheTop, bites, fishSize, ghostsAt, ruleFoot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -138,16 +138,6 @@ function skyOf(comes: Board["comes"], m: Measure): Edge {
   return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
 }
 
-/** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
-function alsoGuards(g: G, s: Scene): void {
-  for (const f of s.board.fish) {
-    const way = f.order.kind === "g" || f.order.guards === undefined ? undefined : s.lanes.get(f.order.guards)?.way;
-    const a = s.actor(f.fig);
-    if (way === undefined || a === undefined || s.hand?.id === f.id) continue;
-    dots(g, a, guardSpot(way, 0, 1, s.m), 40, s.clock, C.foam);
-  }
-}
-
 /** The small sharks that are only their lights yet, each turn's in a dark of its own. */
 function lights(g: G, s: Scene): void {
   const by = new Map<string, Far[]>();
@@ -211,26 +201,22 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + (x.late ? x.id : 0));
   g.save();
   g.globalAlpha *= k;
-  if (!x.goes && !x.sleeps) nest(g, w.p, clock);
+  if (!x.goes) nest(g, w.p, clock);
   const size = fishSize(x);
   if (x.goes) {
     doomed(g, x.art, { x: p.x, y: p.y + bob }, { w: size.w * 0.92, h: size.h * 0.92 }, act, clock);
     return g.restore();
   }
   pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1 }, act, x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
-  if (x.sleeps) {
-    // Regression (the lead, 2026-12-22): it hung there with an open eye, was let go in front of a strike, slept, and the strike came through.
-    bubble(g, p.x, p.y + bob, Math.min(Math.max(size.w, size.h) * 0.52, Math.max(m.col * 0.5, p.x - m.left - m.col)), clock, 1);
-    const e = eyeAt(x.art);
-    if (e !== null) shut(g, p.x + e.x * size.w * 0.92, p.y + bob + e.y * size.h * 0.92, Math.max(e.r * size.h * 0.92, 4), 0, 1);
-  }
+  // It can stand guard the turn it comes: its shield says so as it will once it is there.
+  if (x.fresh) fizzing(g, p.x, p.y + bob, size.w * 0.92, size.h * 0.92, s.calm ? 0.3 : clock, 1);
+  if (!x.late && s.board.open.size > 0) ready(g, p.x + size.w * 0.43, p.y + bob + size.h * 0.18, 13.5, C.foam, s.calm ? 0.5 : clock, 1);
   g.restore();
 }
 
 /** Every pale shape there is now, and those that are going: none is there, or gone, from one frame to the next. */
 export function paintPale(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock } = s;
-  alsoGuards(g, s);
   const at = ghostsAt(b as Board, s.spots, m);
   const were = pales.get(s) ?? new Map<string, Pale>();
   pales.set(s, were);

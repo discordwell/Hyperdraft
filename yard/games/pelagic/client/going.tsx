@@ -19,7 +19,7 @@ import { focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.t
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { DeckCard, DeckView } from "../mechanics/fall/home.ts";
 import { lostNow } from "./bar.tsx";
-import { faceOf } from "./cards.tsx";
+import { asItIs, faceOf } from "./cards.tsx";
 import { carriedBack } from "./carried.ts";
 import { DECK_WORDS, Sources, huntsAhead } from "./deck.tsx";
 import type { Side } from "./gathered.tsx";
@@ -320,7 +320,7 @@ function Mine(props: {
   const tip = useCardTip(c.face, { title: says, ...face });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
   return (
-    <span data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-y" : undefined }}>
+    <span {...asItIs(c.face)} data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-y" : undefined }}>
       {k === null ? (
         <UiButton tip={tip} attrs={attrs} label={name} onClick={props.onNo}>{props.children}</UiButton>
       ) : (
