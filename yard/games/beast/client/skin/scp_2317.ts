@@ -11,7 +11,7 @@ import { BEHIND, CRUMB, HIGH, SPRUNG, WAY, type Chains2317, chainsNow } from './
 // and what is fixed to the cage (the locks, the slack under them, the fingers round its posts) stands on the page, over
 // the bars. The blow is a figure of its own (`makeFist`), which the stage draws over the cage (front.ts).
 
-const { sin, cos, PI, min, max, abs, sign, hypot } = Math;
+const { sin, cos, PI, min, max, abs, sign, hypot, sqrt } = Math;
 type Point2 = readonly [x: number, y: number];
 
 const rock = 0xc85441, deep = 0x4d150f, dust = 0xf1ddd2, ridge = coat(0xd98067, 0, .03), crack = coat(0x31100d, 0, 0);
@@ -188,7 +188,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
   all.add(body);
   body.add(neck, head);
   head.position.y = -PIVOT;
-  const skull = new THREE.Group();
+  const skull = new THREE.Group(), bowed = new THREE.Group();
   skull.position.y = PIVOT;
   head.add(skull);
   skull.add(new THREE.Mesh(headRock(), hard.material));
@@ -262,12 +262,13 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
   if (now !== null) {
     root.position.z = -BEHIND;
     const near = (BEHIND - LIGHT) * HIGH * WAY, veil = new THREE.MeshBasicMaterial({ colorWrite: false });
-    for (const [of, part] of [[body, neck], [skull, skull.children[0] as THREE.Mesh]] as const) {
-      const flat = new THREE.Mesh(part.geometry, veil);
-      flat.scale.z = .001;
-      flat.position.z = near;
+    for (const [of, part, turns] of [[body, neck, new THREE.Group()], [head, skull.children[0] as THREE.Mesh, bowed]] as const) {
+      const pressed = new THREE.Group(), flat = new THREE.Mesh(part.geometry, veil);
+      pressed.scale.z = .001;
+      pressed.position.z = near;
       flat.renderOrder = 1;
-      of.add(flat);
+      pressed.add(turns.add(flat));
+      of.add(pressed);
     }
     dim.position.z = near + 4;
     all.add(floor, dim);
@@ -291,8 +292,13 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
     head.rotation.z = -.19 * m.leans + .012 * sin(time * .9) + m.tips;
     head.position.x = 14 * m.leans;
     skull.position.y = PIVOT + 1.1 * sin(time * 1.3);
+    // Over whoever is in there with it, its crown comes forward and its eyes look down.
+    skull.rotation.x = .3 * m.bows;
+    skull.position.z = 46 * m.bows;
+    bowed.position.copy(skull.position);
+    bowed.rotation.copy(skull.rotation);
     for (const [k, { looks, lid, brow }] of eyes.entries()) {
-      looks.position.set(-1.6 * m.glares + 9 * max(0, m.leans) * .5, -1.4 * m.lids, 0);
+      looks.position.set(-1.6 * m.glares + 9 * max(0, m.leans) * .5, -1.4 * m.lids - 2.2 * m.bows, 0);
       lid.rotation.x = -.95 + 1.35 * max(m.lids, max(0, sin(time * .83 + 2)) ** 260) + .22 * m.glares;
       brow.position.y = 3 * m.opens - 4.5 * m.glares - 2 * m.lids;
       brow.position.x = (k === 0 ? 2 : -2) * m.glares;
@@ -306,6 +312,8 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
     head.updateMatrix();
     skull.updateMatrix();
     let n = 0;
+    // Its links are before its brow, bowed too.
+    const before = 82 + 92 * m.bows;
     const put = (x: number, y: number, z: number, angle: number, edge: boolean, big = 1): void => {
       if (n >= chains.instanceMatrix.count) return;
       turnZ.setFromAxisAngle(OUT, angle);
@@ -324,7 +332,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
         const loose = m.slack * 9;
         for (let s = LINK.apart * .5, j = 0; s < long; s += LINK.apart, j++) {
           const k = s / long, bow = loose * sin(k * PI) * (i < 3 ? -1 : 1);
-          put(ring.x + (tx - ring.x) * k + bow + 1.1 * sin(time * 2 + i) * sin(k * PI) * .4, ring.y + (ty - ring.y) * k, 82, hangs, j % 2 === 1);
+          put(ring.x + (tx - ring.x) * k + bow + 1.1 * sin(time * 2 + i) * sin(k * PI) * .4, ring.y + (ty - ring.y) * k, before, hangs, j % 2 === 1);
         }
         continue;
       }
@@ -335,7 +343,7 @@ export function makeGiant(key: string, now: (() => Chains2317 | null) | null): G
         const part = s / long, a = hangs + side * (2.35 * step(.02 + .3 * part, .5 + .32 * part, flown) + .5 * sin(part * 5 - flown * 16) * flown * (1 - flown) * 2);
         x += sin(a) * LINK.apart;
         y -= cos(a) * LINK.apart;
-        put(x, y - 90 * flown * flown * part, 84, a, j % 2 === 1, 1 - gone);
+        put(x, y - 90 * flown * flown * part, before + 2, a, j % 2 === 1, 1 - gone);
       }
     }
     chains.count = n;
@@ -461,7 +469,7 @@ const LIGHT = .5;
 const FOOT = .53;
 
 /** As it comes in: on all its chains. */
-const RESTS: Chains2317 = { off: 0, of: 7, rise: 93, deep: 207, low: 207, strains: false, heaves: null, goes: false };
+const RESTS: Chains2317 = { off: 0, of: 7, rise: 93, deep: 207, low: 207, strains: false, bows: false, heaves: null, goes: false };
 
 /** The dark in the cage: deepest at its foot and at its sides, and none at the rail. */
 function shadeOf(): THREE.BufferGeometry {
@@ -471,29 +479,43 @@ function shadeOf(): THREE.BufferGeometry {
   return g;
 }
 
-/** Its mouth, `open` from 0 to 1: the line it is shut, and as it is torn open dark at the top and red below. */
+/**
+ * Its mouth, `open` from 0 to 1: the line it is shut, and torn open the way into it: walls of its own rock that go back to a
+ * throat with no light in it, in rings as its neck has them, the lower one lit from over it.
+ */
 function mouthOf(inner: THREE.Material, lips: THREE.Material): { readonly root: THREE.Group; readonly open: (k: number) => void } {
-  const root = new THREE.Group(), N = 56, M = 7, HOLE = 10, wide = 79, mid = -17;
+  const root = new THREE.Group(), N = 72, M = 9, HOLE = 26, wide = 79, mid = -17;
   const hole = new THREE.BufferGeometry(), lip = new THREE.BufferGeometry(), at = new Float32Array((N + 1) * (HOLE + 1) * 3), rim = new Float32Array((N + 1) * (M + 1) * 3), out = new Float32Array(rim.length);
-  const tint: number[] = [], polish: number[] = [], index: number[] = [], rimIndex: number[] = [], top = new THREE.Color(0x120305), low = new THREE.Color(0xc21f1c), c = new THREE.Color(), front: number[] = [];
+  const tint: number[] = [], polish: number[] = [], index: number[] = [], rimIndex: number[] = [], faces: number[] = [];
+  const throat = new THREE.Color(0x0b0203), wall = new THREE.Color(0xd23a26), c = new THREE.Color();
   for (let i = 0; i <= N; i++) for (let r = 0; r <= HOLE; r++) {
-    c.copy(top).lerp(low, step(.42, 1.05, r / HOLE));
+    // Where in the mouth this is, from its middle: out to each side, and up. The throat lies a little over that.
+    const t = sin((i / N - .5) * PI), high = sqrt(max(0, 1 - t * t)), y = (1 - 2 * r / HOLE) * high, x = t, d = hypot(x / .62, (y - .16) / .5);
+    const back = step(1.7, .8, d), ring = .5 + .5 * sin(d * 11 + lumps(x * 5, y * 3) * 2.4), rough = .82 + .36 * lumps(x * 11 + 5, y * 6);
+    // The lip over it keeps the light off its roof.
+    c.copy(wall).multiplyScalar((.3 + .62 * step(.1, -1, y)) * (.7 + .3 * ring) * rough).lerp(throat, back);
     tint.push(c.r, c.g, c.b);
-    polish.push(0, .12);
-    front.push(0, 0, 1);
+    polish.push(0, .1);
+    const nx = -x * .3 * (1 - back), ny = (-(y - .16) * .5 + (ring - .5) * .3) * (1 - back), l = hypot(nx, ny, 1);
+    faces.push(nx / l, ny / l, 1 / l);
     if (i < N && r < HOLE) { const a = i * (HOLE + 1) + r, b = a + HOLE + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
   }
   hole.setIndex(index);
   hole.setAttribute('position', new THREE.BufferAttribute(at, 3));
-  hole.setAttribute('normal', new THREE.Float32BufferAttribute(front, 3));
+  hole.setAttribute('normal', new THREE.Float32BufferAttribute(faces, 3));
   hole.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
   hole.setAttribute('coat', new THREE.Float32BufferAttribute(polish, 2));
-  const LIP = new THREE.Color(0xb94c3b);
-  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) if (i < N && j < M) { const a = i * (M + 1) + j, b = a + M + 1; rimIndex.push(a, a + 1, b, b, a + 1, b + 1); }
+  // The lip is the face's own rock, and paler where it has torn.
+  const skin = new THREE.Color(0xb94c3b), torn = new THREE.Color(0xd8705a), lipTint: number[] = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
+    c.copy(skin).lerp(torn, step(.55, .1, j / M) * (.4 + .6 * lumps(i * .7, 3)));
+    lipTint.push(c.r, c.g, c.b);
+    if (i < N && j < M) { const a = i * (M + 1) + j, b = a + M + 1; rimIndex.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
   lip.setIndex(rimIndex);
   lip.setAttribute('position', new THREE.BufferAttribute(rim, 3));
   lip.setAttribute('normal', new THREE.BufferAttribute(out, 3));
-  lip.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: (N + 1) * (M + 1) }, () => [LIP.r, LIP.g, LIP.b]).flat(), 3));
+  lip.setAttribute('color', new THREE.Float32BufferAttribute(lipTint, 3));
   lip.setAttribute('coat', new THREE.Float32BufferAttribute(Array.from({ length: (N + 1) * (M + 1) }, () => [0, .04]).flat(), 2));
   const holes = new THREE.Mesh(hole, inner), rims = new THREE.Mesh(lip, lips);
   holes.frustumCulled = rims.frustumCulled = false;
@@ -502,22 +524,24 @@ function mouthOf(inner: THREE.Material, lips: THREE.Material): { readonly root: 
   const open = (k: number): void => {
     if (abs(k - was) < .002) return;
     was = k;
-    const up = 1 + 24 * k, down = 1.4 + 31 * k, y0 = -110 - 11 * k, w = wide + 6 * k, e = 2.2 + .5 * k;
+    // It tears in the middle first, and its edge is stone: no line of it is straight.
+    const up = 1 + 27 * k, down = 1.4 + 32 * k, y0 = -110 - 10 * k, w = wide + 6 * k, e = 2.2 + .25 * k, tilt = .045 * (1 - .5 * k);
+    const edge = (x: number, over: boolean): number => 4 * k * (lumps(x * .09 + (over ? 40 : 7), over ? 3 : 8) - .5);
     for (let i = 0; i <= N; i++) {
-      const t = sin((i / N - .5) * PI), x = mid + w * t, round = max(0, 1 - abs(t) ** e) ** (1 / e), slant = (x - mid) * .045 * (1 - k);
+      const t = sin((i / N - .5) * PI), x = mid + w * t, round = max(0, 1 - abs(t) ** e) ** (1 / e), slant = (x - mid) * tilt, hi = up * round + edge(x, true) * round, lo = -down * round + edge(x, false) * round;
       for (let r = 0; r <= HOLE; r++) {
-        const y = y0 + slant + up * round - (up + down) * round * r / HOLE, o = (i * (HOLE + 1) + r) * 3;
-        at.set([x, y, faceAt(x, min(150, -y)) + 5.4], o);
+        const y = y0 + slant + hi + (lo - hi) * r / HOLE;
+        at.set([x, y, faceAt(x, min(150, -y)) + 5.4], (i * (HOLE + 1) + r) * 3);
       }
     }
-    // Round it, once about: over it from the left, and back under it.
+    // Round it, once about: over it from the left, and back under it. The lower lip is the heavier.
     for (let i = 0; i <= N; i++) {
-      const a = PI - 2 * PI * i / N, cx = abs(cos(a)) ** (2 / e) * sign(cos(a)), cy = abs(sin(a)) ** (2 / e) * sign(sin(a));
-      const x = mid + (w + 1.5) * cx, y = y0 + (x - mid) * .045 * (1 - k) + (cy > 0 ? up + 1.4 : down + 1.6) * cy, thick = 1.7 + 3.6 * k;
-      const nx = cx / w, ny = cy / (cy > 0 ? up + 4 : down + 4), l = hypot(nx, ny) || 1;
+      const a = PI - 2 * PI * i / N, cx = abs(cos(a)) ** (2 / e) * sign(cos(a)), cy = abs(sin(a)) ** (2 / e) * sign(sin(a)), over = cy > 0;
+      const x = mid + (w + 1.5) * cx, y = y0 + (x - mid) * tilt + (over ? up + 1.4 : down + 1.6) * cy + edge(x, over) * abs(cy), thick = 1.7 + (3 + 2.6 * max(0, -cy) + 1.6 * (lumps(i * .45, 1) - .5)) * k;
+      const nx = cx / w, ny = cy / (over ? up + 4 : down + 4), l = hypot(nx, ny) || 1;
       for (let j = 0; j <= M; j++) {
-        const b = -PI * .1 + PI * 1.2 * j / M, o = (i * (M + 1) + j) * 3, c1 = cos(b), s1 = sin(b);
-        rim.set([x + nx / l * c1 * thick, y + ny / l * c1 * thick, faceAt(x, min(150, -y)) + 3.4 + 1.5 * k + s1 * thick], o);
+        const b = PI * 1.1 - PI * 1.2 * j / M, o = (i * (M + 1) + j) * 3, c1 = cos(b), s1 = sin(b);
+        rim.set([x + nx / l * c1 * thick, y + ny / l * c1 * thick, faceAt(x, min(150, -y)) + 3.4 + 2.2 * k + s1 * thick], o);
         out.set([nx / l * c1, ny / l * c1, s1], o);
       }
     }
@@ -528,12 +552,16 @@ function mouthOf(inner: THREE.Material, lips: THREE.Material): { readonly root: 
 }
 
 /** What it does from moment to moment, out of what the fight says it does. */
-type Moves = { readonly rise: number; readonly leans: number; readonly tips: number; readonly squash: number; readonly lids: number; readonly glares: number; readonly opens: number; readonly slack: number; readonly sprung: { readonly nth: number; readonly at: number } | null };
+type Moves = { readonly rise: number; readonly leans: number; readonly tips: number; readonly squash: number; readonly lids: number; readonly glares: number; readonly bows: number; readonly opens: number; readonly slack: number; readonly sprung: { readonly nth: number; readonly at: number } | null };
 /** How long a chain takes to fly off, how long it strains before that, and how long it is on its way up after, in seconds. */
 const OFF = { flies: .76, waits: .1, up: .26, rings: .5 } as const;
 const PUSHES = 1.1, HITS = 1.05, GOES = 1.0;
+/** Its mouth, once the last chain has flown: how long after that it begins to tear, how long it takes, and how long to shut again, in seconds. */
+const TEARS = { after: .3, takes: .85, shuts: .24 } as const;
+/** How far it has torn at `k` of that: the stone holds, gives, and goes a little too far. */
+const tears = (k: number): number => (k <= 0 ? 0 : k >= 1 ? 1 : k < .3 ? .1 * step(0, .3, k) : .1 + .9 * (1 + 2.4 * ((k - .3) / .7 - 1) ** 3 + 1.4 * ((k - .3) / .7 - 1) ** 2));
 function motionOf(): (time: number, it: Chains2317) => Moves {
-  let last: number | null = null, off = 0, from = 0, to = 0, since = -10, sprung = -10, heaves: Chains2317['heaves'] = null, heaved = -10, went: number | null = null, came: number | null = null, roars = false, open = 0, strain = 0;
+  let last: number | null = null, off = 0, from = 0, to = 0, since = -10, sprung = -10, heaves: Chains2317['heaves'] = null, heaved = -10, went: number | null = null, came: number | null = null, roars = false, open = 0, parted = 0, turned = -10, strain = 0, bow = 0;
   return (time, it) => {
     const still = time === 0, dt = last === null || still ? 0 : min(.1, max(0, time - last));
     if (last === null || still) {
@@ -541,8 +569,10 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
       since = sprung = heaved = -10;
       heaves = it.heaves;
       roars = it.off >= it.of && it.heaves === null;
-      open = Number(roars);
+      open = parted = Number(roars);
+      turned = -10;
       strain = Number(it.strains);
+      bow = Number(it.bows);
       if (last === null && !still) came = time;
       if (still) came = null;
       went = it.goes ? (still ? -10 : time) : null;
@@ -550,7 +580,7 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
     last = still ? null : time;
     if (it.off !== off) {
       // Every chain gone: this once it opens its mouth, until it has pushed.
-      if (it.off > off) { sprung = time; roars = it.off >= it.of; }
+      if (it.off > off) { sprung = time; roars = it.off >= it.of; if (roars) [parted, turned] = [open, time]; }
       off = it.off;
     }
     const rose = (t: number): number => {
@@ -567,13 +597,14 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
     }
     if (it.heaves !== heaves) {
       heaves = it.heaves;
-      if (heaves !== null) { heaved = time; roars = false; }
+      if (heaves !== null) { heaved = time; if (roars) [roars, parted, turned] = [false, open, time]; }
     }
     if (it.goes && went === null) went = time;
     if (!it.goes) went = null;
-    open += (Number(roars) - open) * min(1, dt * 14);
+    open = roars ? parted + (1 - parted) * tears((time - turned - TEARS.after) / TEARS.takes) : parted * (1 - step(0, TEARS.shuts, time - turned));
+    bow += (Number(it.bows) - bow) * min(1, dt * 5);
     strain += (Number(it.strains) - strain) * min(1, dt * 7);
-    if (still) { open = Number(roars); }
+    if (still) open = Number(roars);
     const t = time - since, h = still ? (heaves === null ? 9 : heaves === 'pushes' ? .42 * PUSHES : .45 * HITS) : time - heaved;
     const pushes = heaves !== 'pushes' || h > PUSHES ? 0 : step(.04, .3, h) * (1 - step(.68, PUSHES, h)), hits = heaves !== 'hits' || h > HITS ? 0 : step(0, .16, h) * (1 - step(.6, HITS, h));
     const comes = came === null ? 1 : min(1, (time - came) / .62), rises = 1 - (1 - comes) ** 3;
@@ -583,7 +614,7 @@ function motionOf(): (time: number, it: Chains2317) => Moves {
     return {
       rise: (rise - 14 * pushes + 6 * hits + 2 * sin(time * 47) * pushes) * rises - (1 - rises) * 60 - sinks * (it.deep + 80 + rise),
       leans: .3 * strain * (1 + .1 * sin(time * 31) * strain) + pushes * (1 + .03 * sin(time * 60)) - .32 * hits,
-      tips: .16 * sinks, squash: stops * sin(t * 30), lids: max(shuts, .0), glares: max(pushes, hits, .55 * strain), opens: open, slack: sinks,
+      tips: .16 * sinks, squash: stops * sin(t * 30), lids: max(shuts, .0), glares: max(pushes, hits, .55 * strain), bows: bow, opens: open, slack: sinks,
       sprung: time - sprung < OFF.flies ? { nth: off - 1, at: (time - sprung) / OFF.flies } : null,
     };
   };

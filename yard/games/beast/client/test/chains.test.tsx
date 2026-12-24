@@ -36,7 +36,7 @@ import { BAR_H } from "../phone/rect.tsx";
 import { turnOf } from "../turn.tsx";
 
 const deck = Array.from({ length: 6 }, () => ({ card: "beast_duck", upgraded: false, tier: 0 as const }));
-type Setup = { readonly block?: number; readonly bars?: number; readonly hp?: number; readonly him?: true; readonly off?: number };
+type Setup = { readonly block?: number; readonly bars?: number; readonly hp?: number; readonly him?: true | undefined; readonly off?: number };
 const given = (s: GameState, x: Setup): GameState =>
   edit(s, (es, cage) => {
     es.run.hp = x.hp ?? es.run.maxHp;
@@ -136,15 +136,17 @@ describe("SCP-2317 on the page", () => {
   });
 
   it.each([["a desk", 1728, 934], ["a laptop", 1280, 720], ["a phone", 844, 390], ["the smallest phone", 667, 331]] as const)("stands on the floor of the cage and under the top of the picture, with every chain off too, on %s", (_, w, h) => {
-    for (const off of [0, 1, 4, of]) for (const strains of [false, true]) {
-      const { model } = opened(given(calm, { off, bars: 14 })).getSnapshot(), l = layoutOf(model, box(w, h)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
-      const { it: figure, chains } = huge(x, l.cage, "phone" in l ? BAR_H : l.stage.y, strains, l.stage), size = figure.height * WAY;
+    for (const off of [0, 1, 4, of]) for (const strains of [false, true]) for (const him of [undefined, true] as const) {
+      const { model } = opened(given(calm, { off, bars: 14, him })).getSnapshot(), l = layoutOf(model, box(w, h)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
+      const { it: figure, chains } = huge(x, l.cage, "phone" in l ? BAR_H : l.stage.y, { strains, beside: him === true }, l.stage), size = figure.height * WAY;
       expect(figure.feet.y + l.stage.y).toBeCloseTo(l.cage.y + l.cage.h);
       const giant = makeGiant(figure.art, () => chains);
       giant.root.scale.setScalar(size);
       giant.root.updateMatrixWorld(true);
       const top = figure.feet.y - 0.53 * figure.height - new THREE.Box3().setFromObject(giant.root, true).max.y;
       expect(top, `${off} off`).toBeGreaterThanOrEqual("phone" in l ? BAR_H - l.stage.y - 1 : -1);
+      // Over a cage as high as the Doorman in it, it bows its head.
+      expect(chains.bows, `${off} off`).toBe(him === true && off >= 4);
       expect(chains.rise * (figure.height / HIGH)).toBeGreaterThan(0.2 * l.cage.h);
     }
   });
@@ -152,7 +154,7 @@ describe("SCP-2317 on the page", () => {
   it("reaches out over him from between its bars as it hits, and has no hand out otherwise", () => {
     const { model } = opened(given(calm, { off: 3, bars: 5 })).getSnapshot(), l = layoutOf(model, box(1728, 934)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
     const at = (does: "pushes" | "hits" | null) => {
-      const { hand, chains } = huge(does === null ? x : { ...x, heaves: { does, at: 0 } }, l.cage, l.stage.y, false, l.stage), fist = makeFist(hand.art, () => chains), size = hand.height * WAY;
+      const { hand, chains } = huge(does === null ? x : { ...x, heaves: { does, at: 0 } }, l.cage, l.stage.y, { strains: false, beside: false }, l.stage), fist = makeFist(hand.art, () => chains), size = hand.height * WAY;
       const gone = fist.animate(0, 0, 0);
       fist.root.scale.setScalar(size);
       fist.root.updateMatrixWorld(true);

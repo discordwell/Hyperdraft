@@ -1271,7 +1271,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     figures.push(...fallenFigures(fallenOf(m), l));
     // SCP-2317 stands where the open cage does: before the backdrop, and the hand it hits with over all.
     const inThere = turn?.cage ?? cageOf(o), chained = ownStage() ? chainedNow(m, inThere) : null;
-    const it = chained === null ? null : huge(chained, l.cage, "phone" in l ? PHONE_BAR : l.stage.y, (held ?? inThere)?.door.press === "burst" && m.told?.burst !== true, l.stage);
+    const it = chained === null ? null : huge(chained, l.cage, "phone" in l ? PHONE_BAR : l.stage.y, { strains: (held ?? inThere)?.door.press === "burst" && m.told?.burst !== true, beside: l.things.some((t) => t.stand === "cage") }, l.stage);
     if (it !== null) figures.push(it.it, it.hand);
     // SCP-457 in the Doorman's furnace, from when he is out of his cell with it: where the page lays the arch out (furnace.tsx).
     const lit = ownStage() && l.furnace !== undefined && m.told?.gate !== "changes" ? furnaceNow(m) : null, arch = l.furnace;

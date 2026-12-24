@@ -13,6 +13,8 @@ export type Chains2317 = {
   readonly low: number;
   /** It leans on bars too few for it. */
   readonly strains: boolean;
+  /** The cage is as high as somebody else in it, and it bows its head over them. */
+  readonly bows: boolean;
   /** What it does now (../shape.tsx `heaves`). */
   readonly heaves: "pushes" | "hits" | null;
   /** The last door has shut: it goes back down. */

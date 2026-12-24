@@ -48,30 +48,32 @@ export function chainedSays(x: Chained): TipWords {
 const BODY = 250, RISES = [93, 121, 151, 180, 209, 237, 264, 291] as const;
 /** What stands on its crown, over it. */
 const TOPS = 52;
+/** How far it stands over the rail of a cage that is as high as the Doorman in it, its head bowed: its look, and its mouth, are still over it (asked for so, 2026-12-24). */
+const BOWED = 166;
 const APART = 30;
 const WIDE = 170;
 
 type Stood = { readonly k: number; readonly x: number; readonly y: number; readonly rise: number };
-/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as `top` lets it. */
-function stoodAt(cage: Rect, top: number, off: number): Stood {
+/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as `top` lets it, and somebody `beside` it in there. */
+function stoodAt(cage: Rect, top: number, off: number, beside: boolean): Stood {
   const k = (cage.w * CAGE_BODY) / BODY;
-  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - top) / k - TOPS) };
+  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - top) / k - TOPS, beside ? BOWED : Infinity) };
 }
 
 /** The box of all that is seen of it, the cage's inside with it. */
-export function chainedBox(cage: Rect, top: number, x: Chained): Rect {
-  const s = stoodAt(cage, top, x.foe.chains.off), high = (s.rise + TOPS) * s.k;
+export function chainedBox(cage: Rect, top: number, x: Chained, beside: boolean): Rect {
+  const s = stoodAt(cage, top, x.foe.chains.off, beside), high = (s.rise + TOPS) * s.k;
   return { x: s.x - 153 * s.k, y: s.y - high, w: 306 * s.k, h: high + cage.h };
 }
 
 /** Its figures on the stage, whose own place on the page is `at`, and how they stand: it, and the hand it hits with, which has its feet under all the stage shows. */
-export function huge(x: Chained, cage: Rect, top: number, strains: boolean, at: Rect): { readonly it: StageFigure; readonly hand: StageFigure; readonly chains: Chains2317 } {
-  const { k, x: mid, y, rise } = stoodAt(cage, top, x.foe.chains.off), under = at.y + at.h + 2 * CRUMB * k;
+export function huge(x: Chained, cage: Rect, top: number, is: { readonly strains: boolean; readonly beside: boolean }, at: Rect): { readonly it: StageFigure; readonly hand: StageFigure; readonly chains: Chains2317 } {
+  const { off, of } = x.foe.chains, { k, x: mid, y, rise } = stoodAt(cage, top, off, is.beside), under = at.y + at.h + 2 * CRUMB * k;
   const one = (id: string, art: string, foot: number, height: number): StageFigure => ({ id, art, faces: "left", feet: { x: mid - at.x, y: foot - at.y }, height: height * k, weight: "heavy", kind: "bystander", dark: false });
   return {
     it: one("huge", HUGE_ONE, cage.y + cage.h, HIGH),
     hand: one("huge:hand", HUGE_HAND, under, CRUMB),
-    chains: { off: x.foe.chains.off, of: x.foe.chains.of, rise, deep: cage.h / k, low: (under - y) / k, strains, heaves: x.heaves?.does ?? null, goes: x.goes === true },
+    chains: { off, of, rise, deep: cage.h / k, low: (under - y) / k, strains: is.strains, bows: is.beside && RISES[off]! > BOWED, heaves: x.heaves?.does ?? null, goes: x.goes === true },
   };
 }
 
@@ -100,7 +102,7 @@ export const RISE_MS = 620;
  */
 export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; readonly strains: boolean; readonly beside: boolean }) {
   const { cage, top, x } = props, moves = useMoves();
-  const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off), rise = x.goes === true ? -BODY : stands;
+  const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off, props.beside), rise = x.goes === true ? -BODY : stands;
   const up = RISES.at(-1)! + TOPS + 20, down = cage.h / k - 6;
   const [over, round] = [useId(), useId()];
   const goes = moves ? { transition: `transform ${RISE_MS}ms cubic-bezier(.3, 1.5, .5, 1)` } : {};
@@ -219,10 +221,10 @@ function useFallen(off: number): number {
  * comes; and its fingers round the posts, but for the hand it is hitting with. `bow`: how far the bars are bent
  * (door.tsx). With no 3D the chains over the rail are here too.
  */
-export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly bow: number }) {
+export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
   const { cage, top, x, theatre, bow } = props, moves = useMoves();
   const { off, of, each } = x.foe.chains;
-  const { k, x: mid, y, rise } = stoodAt(cage, top, off);
+  const { k, x: mid, y, rise } = stoodAt(cage, top, off, props.beside);
   const fell = useFallen(off);
   const spot = (i: number): number => (SPRUNG[i]! - 3) * APART;
   const up = RISES.at(-1)! + 20, down = 60;
@@ -288,8 +290,8 @@ const HOLDS_CSS = `@keyframes beast-lock-springs { 0% { transform: rotate(0deg) 
 @keyframes beast-grips { from { opacity: 0; transform: scale(.7); } }`;
 
 /** Where all of it is pointed at, but for the cage under it, which says the same (fight.tsx `OpenCage`). */
-export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly top: number }) {
-  const box = chainedBox(props.cage, props.top, props.x);
+export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly top: number; readonly beside: boolean }) {
+  const box = chainedBox(props.cage, props.top, props.x, props.beside);
   const tip = useSaid(chainedSays(props.x), { focusable: false });
   return <div {...tip} data-chained={String(props.x.uid)} role="img" aria-label={props.x.name} style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: props.cage.y - box.y, zIndex: 1 }} />;
 }
