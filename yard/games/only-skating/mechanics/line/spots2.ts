@@ -104,7 +104,7 @@ const LETTERS = 3;
 const HE_LEAVES = 40;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket. */
-const held = (hard: boolean): number => (hard ? 5 : 3);
+export const heldAt = (hard: boolean): number => (hard ? 5 : 3);
 /**
  * What a ride with the line as it is drags him for, half of what it would land on him for; the health he loses by it, and
  * what he bites her for: a tenth of that health, so never more than a tenth of what he has. Null with nobody's hand on her,
@@ -166,14 +166,14 @@ function level(es: EncSim, s: LineState): boolean {
 
 export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-first-scouts": {
-    says: (h) => `Landing costs ${held(h)} health. Ride on: he takes half the damage, and bites you.`,
-    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${held(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
+    says: (h) => `Landing costs ${heldAt(h)} health. Ride on: he takes half the damage, and bites you.`,
+    rule: (h) => `A Greedygut has hold of you from the start. While he has, a landing costs you ${heldAt(h)} health, unless it wins the fight. Or ride on: you don't have to tear loose of him, and you keep the line. He takes half of what your line would have landed on him for. As you drag him he bites you for a ${h ? "tenth" : "twentieth"} of the health he loses by it, though it fells him, and Block doesn't stop the bite. If he still stands he does what he shows. The next one has hold of you as he steps in, and does nothing else that turn.`,
     more: (h) => `You needn't tear loose of him, and you keep the line. The bite is a ${h ? "tenth" : "twentieth"} of the health he loses and goes past Block, and then he does what he shows.`,
     name: "Drag him",
     thing: "furrow",
     sign: (h, at) => {
       const by = at === null ? null : drag(at);
-      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(held(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
+      return figure(by === null ? null : by.bite, [by === null ? { does: "strikes", n: HALF } : strikes(by.loses), costs(heldAt(h))], { bad: by !== null && by.bite > 0, rests: at !== null && grabber(at.es, at.s) === null });
     },
     pays: [],
     allFight: true,
@@ -189,7 +189,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       placeCostsHer(at, did.costs!);
       placeHits(at.es, did.foe!, did.takes!.n);
     },
-    landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: held(isHard(es)), says: `With him on your jacket: you lose ${held(isHard(es))} health.` }),
+    landCosts: ({ es, s }) => (grabber(es, s) === null ? null : { n: heldAt(isHard(es)), says: `With him on your jacket: you lose ${heldAt(isHard(es))} health.` }),
     opens: ({ es, s }) => lineEnemyOp.apply(es, s, "grab", 1, theirs(es)[0] as EnemyUid),
     arrives: takesHold,
   },

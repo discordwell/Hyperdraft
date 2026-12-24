@@ -60,12 +60,13 @@ function countedOf(took: readonly Took[], more: string): readonly string[] {
   const many = (n: number, one: string, two: string): readonly string[] => (n === 0 ? [] : [`${n}${more} ${n === 1 ? one : two}`]);
   return [...many(falls, "falls", "fall"), ...many(gone, "is gone", "are gone"), ...many(hit.length, `takes ${all[0]}`, same ? `take ${all[0]} each` : `take ${all.reduce((a, b) => a + b, 0)} in all`)];
 }
-/** What it does to them in one sentence, or "" where it does nothing. */
-function doesLine(e: Pick<End, "foe" | "took">, name: Names, his: number | null): string {
+/** What it does to them, and the debts it lets go, in one sentence, or "" where it does nothing. */
+function doesLine(e: Pick<End, "foe" | "took" | "gone">, name: Names, his: number | null): string {
   const own = e.foe !== null && his !== null, others = own ? e.took.filter((t) => t.uid !== e.foe) : e.took;
   const names = others.map((t) => name(t.uid)), one = own ? name(e.foe!) : null, apart = others.length <= BY_NAME && new Set(names).size === names.length;
   const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? others.map((t) => takesOf(t, (uid) => (name(uid) === one ? "another" : name(uid)))) : countedOf(others, own ? " more" : " of them"))];
-  return said.length === 0 ? "" : `${capitalize(andList(said))}.`;
+  const does = said.length === 0 ? "" : capitalize(andList(said)), gone = e.gone ?? "";
+  return does === "" ? gone : gone === "" ? `${does}.` : `${does}, and ${gone.charAt(0).toLowerCase()}${gone.slice(1)}`;
 }
 
 // ---- what it costs her ---------------------------------------------------------------------------------------------------------
@@ -110,8 +111,8 @@ const both = (...said: readonly string[]): string => said.filter((s) => s !== ""
 /** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
 export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), afterLine(e, hp));
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
-export const rideLine = (e: Pick<End, "after" | "bill" | "rides" | "took"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string =>
-  both(doesLine({ foe: null, took: e.took }, name, null) || (e.after === null ? "" : (e.rides?.more[0] ?? covers ?? "")), afterLine(e, hp));
+export const rideLine = (e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string =>
+  both(doesLine({ ...e, foe: null }, name, null) || (e.after === null ? "" : (e.rides?.more[0] ?? covers ?? "")), afterLine(e, hp));
 
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Pick<End, "cards">) => string } = {
