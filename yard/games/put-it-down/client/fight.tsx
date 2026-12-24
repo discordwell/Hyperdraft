@@ -17,7 +17,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import type { Observation } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
-import { over } from "../fight/beam.ts";
+import { ENDS, over } from "../fight/beam.ts";
 import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
@@ -30,7 +30,7 @@ import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
-import { INK } from "./skin.tsx";
+import { HUE, INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, key, uidOf, useWhole } from "./parts.tsx";
@@ -138,7 +138,8 @@ export function FightPage(props: Props) {
   const now = !m.shell.busy && m.legal.size > 0;
   const { asks, first } = useLastPress(held, look, m.local.up);
   const on = useForm() === "phone" ? phoneFight({ w, h }) : null;
-  const whole = useWhole(shown === null ? 0 : shown.fight.reach[0] + shown.fight.reach[1], shown?.ev ?? null);
+  /** The rungs of each end, by which each is lost by itself. As one number they lost a run with 7 on the page (a stranger, 12-23). */
+  const has = [useWhole(shown?.fight.reach[0] ?? 0, shown?.ev ?? null), useWhole(shown?.fight.reach[1] ?? 0, shown?.ev ?? null)] as const;
   /** The end whose rungs are laid out for a thumb. */
   const [laid, setLaid] = useState<End | null>(null);
   useEffect(() => setLaid(null), [m.shell.busy, held]);
@@ -173,8 +174,6 @@ export function FightPage(props: Props) {
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
   const lost = f.down !== null || (then !== null && then.end.down !== null);
-  const has = whole;
-  const left = then === null || lost ? has : then.end.reach[0] + then.end.reach[1];
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -194,7 +193,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 6 : 4, fontSize: on === null ? "var(--fs-lg)" : 17, color: left < has && !lost ? "var(--hot)" : undefined }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <><Glyph name="health" size={18} />{left < has ? `${has} \u2192 ${left}` : has}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : then !== null && over(then.end) === "won" ? <Glyph name="home" size={28} /> : <>{ENDS.map((e) => ((had, will) => <span key={e} data-rungs-of={e} style={{ display: "inline-flex", alignItems: "center", gap: 5, color: will < had ? "var(--hot)" : undefined }}><span aria-hidden="true" style={{ display: "grid", gap: 3 }}>{[0, 1, 2].map((i) => <span key={i} style={{ width: on === null ? 15 : 12, height: 3, borderRadius: 2, background: HUE[e] }} />)}</span>{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[e], then?.end.reach[e] ?? has[e]))}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>

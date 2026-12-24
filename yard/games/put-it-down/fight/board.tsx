@@ -19,8 +19,8 @@ import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, hasten, hold
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
-import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, heldBy, inLift, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
-import { door, inHand, readKey } from "./door.ts";
+import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TIRE, TOP, heldBy, inLift, isLevel, isThing, kindOf, over as overOf, slope, turnOver } from "./beam.ts";
+import { type Opens, door, inHand, opensWith, readKey } from "./door.ts";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, meansOf, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
@@ -157,7 +157,7 @@ const Room = ({ fit, w, h }: { readonly fit: Fit; readonly w: number; readonly h
 const larger = (fit: Fit, origin: string): { readonly transform?: string; readonly transformOrigin?: string } => (fit.q === 1 ? {} : { transform: `scale(${fit.q})`, transformOrigin: origin });
 
 /** What the landing says: a sign and its number, on a small plate. What it means is said where one points at it. */
-const Plate = (props: { readonly hot?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : INK.lacquer, fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
+const Plate = (props: { readonly hot?: boolean; /** It is the next turn's: dashed, as the piano that will be. */ readonly ahead?: boolean; readonly mark: object; readonly children: ReactNode }) => <span className="display" {...props.mark} style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 32, padding: "1px 11px", boxSizing: "border-box", borderRadius: 8, background: props.hot === true ? "var(--hot)" : INK.ivory, color: props.hot === true ? INK.ivory : props.ahead === true ? "var(--hot)" : INK.lacquer, ...(props.ahead === true ? { border: "3px dashed var(--hot)", padding: "0 8px" } : {}), fontSize: 22, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.children}</span>;
 
 /** An end goes no higher though the hand does: so much strength is missing, or none, and its next rung is broken. */
 type Stuck = { readonly e: End; readonly lacks: number };
@@ -174,12 +174,13 @@ const Stops = ({ l, h, stuck, fit }: { readonly l: Lay; readonly h: number; read
 );
 
 /** What weighs on an end, over the strength there to hold it. A weight nobody holds is red. */
-function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** It would touch the floor. */ readonly down: boolean; /** The sailor ties it when the turn is over. */ readonly ties: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; readonly fit: Fit }) {
-  const { l, e, weigh, f, down, ties, owes, fit } = props;
+function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["weigh"]; readonly f: Fight; /** It would touch the floor. */ readonly down: boolean; /** The sailor ties it when the turn is over. */ readonly ties: boolean; /** How much less strength there will be next turn, or more, under 0. */ readonly owes: number; /** What the next turn opens with; null where nobody asks. */ readonly next: Opens | null; readonly fit: Fit }) {
+  const { l, e, weigh, f, down, ties, owes, next, fit } = props;
+  const short = next === null || down ? 0 : next.short[e];
   const heavy = weigh?.heavy[e] ?? 0, tied = f.tied === e;
   const held = weigh?.held[e] ?? f.arms[e];
   const full = f.rules[e === 0 ? "his" : "hers"]!;
-  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? `It is tied. It moves neither up nor down until the turn is over, whatever weighs on it, and nobody has to hold it.` : `${f.laid[e] ? "It lies on the floor for this turn: lift it before you end the turn, or the run is lost. " : ""}${heavy} will weigh on it and ${held} strength is there to hold it.${heavy > held ? (down ? ` It sinks ${heavy - held} and touches the floor: it is put down, and the run is lost.` : f.just.soft > 0 ? ` It sinks ${heavy - held}. No rung breaks this turn.` : ` It sinks ${heavy - held}, and its top ${heavy - held === 1 ? "rung breaks" : `${heavy - held} rungs break`}: that is health.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${e === 0 ? "he" : "she"} has ${Math.max(0, full - owes)} strength.`}` });
+  const tip = useTip({ title: e === 0 ? "His end" : "Her end", line: tied ? `It is tied. It moves neither up nor down until the turn is over, whatever weighs on it, and nobody has to hold it.` : `${f.laid[e] ? "It lies on the floor for this turn: lift it before you end the turn, or the run is lost. " : ""}${heavy} will weigh on it and ${held} strength is there to hold it.${heavy > held ? (down ? ` It sinks ${heavy - held} and touches the floor: it is put down, and the run is lost.` : f.just.soft > 0 ? ` It sinks ${heavy - held}. No rung breaks this turn.` : ` It sinks ${heavy - held}, and its top ${heavy - held === 1 ? "rung breaks" : `${heavy - held} rungs break`}: that is health.`) : ""}${ties ? " When the turn is over the sailor ties it." : ""}${owes === 0 ? "" : ` Next turn ${e === 0 ? "he" : "she"} has ${Math.max(0, full - owes)} strength.`}${short === 0 ? "" : ` The next turn opens with ${short} more weight here than ${e === 0 ? "he" : "she"} can hold with all the strength there is${next!.down[e] ? ", and that puts it down" : ""}. Throw somebody off, or raise this end first.`}` });
   const one = (key: string, mark: object, style: object) => <span key={key} {...mark} style={{ width: 20, height: 20, boxSizing: "border-box", ...style }} />;
   const w = 26 * Math.max(heavy, held, full) + 8;
   // What of hers is his: he holds her end too.
@@ -193,6 +194,7 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
       {tied && <Plate mark={{ "data-is-tied": e }}><Glyph name="ties" size={24} /></Plate>}
       {!tied && (heavy > held || down) && <Plate hot mark={{ "data-sinks": e }}>{f.laid[e] || down ? <Glyph name="putdown" size={34} /> : <><Glyph name={f.just.soft > 0 ? "down" : "health"} size={22} />{`\u2212${heavy - held}`}</>}</Plate>}
       {owes !== 0 && <Plate mark={{ "data-owes": e }}><Glyph name="next" size={22} /><span style={{ display: "flex", gap: 4 }}>{Array.from({ length: Math.max(full, full - owes) }, (_, i) => <span key={i} style={{ width: 14, height: 14, boxSizing: "border-box", borderRadius: "50%", border: `2px solid ${HUE[e]}`, background: i < full - owes ? HUE[e] : "transparent", opacity: i < full - owes ? 1 : 0.4 }} />)}</span></Plate>}
+      {short > 0 && <Plate ahead mark={{ "data-opens": e }}><Glyph name="next" size={22} />{next!.down[e] ? <Glyph name="putdown" size={30} /> : <><Glyph name="health" size={20} />{`\u2212${short}`}</>}</Plate>}
       {ties && <Plate mark={{ "data-ties": e }}><Glyph name="next" size={22} /><Glyph name="ties" size={24} /></Plate>}
       </span>
       <span data-weights="" style={{ display: "flex", gap: 6, justifyContent: e === 0 ? "flex-start" : "flex-end" }}>{Array.from({ length: heavy }, (_, i) => one(`w${i}`, i < held || tied ? {} : { "data-red": `${e}-${i - held}` }, { background: i < held || tied ? INK.lacquer : "var(--hot)", borderRadius: 3, ...(i < held || tied ? {} : { outline: `2px solid ${INK.ivory}` }) }))}</span>
@@ -326,6 +328,14 @@ function Level(props: { readonly l: Lay; readonly f: Fight; /** A key asks for l
   );
 }
 
+/** The turn before the piano grows heavier, and the turn it has: nobody noticed it, and it cost a stranger a run (12-23). Under the middle of the piano, for it is both ends'. */
+function Tires({ l, f, fit }: { readonly l: Lay; readonly f: Fight; readonly fit: Fit }) {
+  const now = f.turn > 1 && (f.turn - 1) % TIRE === 0, next = f.turn % TIRE === 0;
+  const tip = useTip({ title: "The piano grows heavier", line: `${now ? "From this turn on" : "From the next turn on"} it weighs 1 more at each end. It does so every ${TIRE} turns: their arms tire.` });
+  if (!now && !next) return null;
+  return <span {...tip} data-tires={now ? "now" : "next"} role="img" aria-label={`1 more weight at each end ${now ? "from this turn on" : "from the next turn on"}`} style={{ position: "absolute", left: (l.x[0] + l.x[1]) / 2, top: l.floor + 41, transform: `translateX(-50%)${fit.q === 1 ? "" : ` scale(${fit.q})`}`, transformOrigin: "50% 100%", pointerEvents: "auto", zIndex: 1 }}><Plate mark={{}}>{!now && <Glyph name="next" size={22} />}<span style={{ width: 18, height: 18, borderRadius: 3, background: INK.lacquer }} />+1</Plate></span>;
+}
+
 /** How far down the painted landing its floor begins, and how wide it is for its height. */
 const GROUND = { from: 0.7, wide: 16 / 9 } as const;
 /** The landing as it is painted, set so that its floor begins where theirs does; under it the floor goes on. */
@@ -432,6 +442,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
     },
     onClick: () => void (tapped.current === e && phone?.opens(e)),
   });
+  const ahead = then === null || f.lesson || end.down !== null || overOf(end) !== null ? null : opensWith(end);
   const landing = <Landing l={l} w={props.rect.w + 2 * props.rect.x} />;
   const small = phone === undefined ? null : ({ position: "absolute", left: 0, top: 0, width: phone.page.w, height: phone.page.h, transform: `scale(${fit.k})`, transformOrigin: "0 0", pointerEvents: "none" } as const);
   return (
@@ -456,7 +467,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && end.tied !== null && end.down === null && <Rope l={l} e={end.tied} h={end.h[end.tied]} next />}
       <Level l={l} f={now} asked={now.lid.includes("bowl") || now.stay.near > 0 || now.stay.tune > 0 || now.just.quiet > 0 || now.who.some((w) => w.plays > 0) || inHand(f, "play", "quiet", "tune", "near")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} counts={(h, gone) => (then !== null && gone && (now.stay.worn > 0 || inHand(f, "worn"))) || (then !== null && inHand(f, "play") && isLevel(now) && h > Math.max(...now.h))} />)}
-      {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} ties={then !== null && end.tied === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
+      {then !== null && f.lesson !== true && <Tires l={l} f={now} fit={fit} />}
+      {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} ties={then !== null && end.tied === e} owes={(then === null ? f : end).owe[e]} next={ahead} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, spot) => Math.abs(to.x - spot.x) + Math.abs(to.y - spot.y) > BODY / 2 && <Pale key={w.uid} w={x} spot={to} />)(spotOf(l, soon, x), spotOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {/* In the lift whoever is taller stands behind. */}

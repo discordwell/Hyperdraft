@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, clone, crack, crateAt, go, health, isLevel, isThing, leave, loadOf, middle, mount, onIt, other, over, people, plan, prop, put, signOf, slide, slope, still, tell, tip, turnOver } from "./beam.ts";
+import { type Body, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, clone, crack, crateAt, go, health, isLevel, isThing, leave, loadOf, middle, mount, onIt, other, over, people, plan, prop, put, signOf, slide, slope, still, tell, tip, turnOver, heldBy } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
 import { KINDS, TRIPS } from "./foes.ts";
 
@@ -47,6 +47,19 @@ function fresh(f: Fight): void {
   f.hold = [0, 0];
   f.shut = [false, false];
   f.just = { ...NO_JUST };
+}
+/** What a turn opens with, by end: weight that all the strength there is can't hold, and whether that alone puts it down. */
+export type Opens = { readonly short: readonly [number, number]; readonly down: readonly [boolean, boolean] };
+/**
+ * The turn after this one as it will open, by what stands on the piano when this one is over (`end`): nobody's plans, which nobody knows yet. Regression
+ * (12-23): an end let down for nothing looked clean, and the next turn opened with 6 weight against 4 strength, which cost a stranger the run.
+ */
+export function opensWith(end: Fight): Opens {
+  const f = clone(end);
+  f.turn++;
+  fresh(f);
+  const load = loadOf(f), short = ENDS.map((e) => (f.tied === e ? 0 : Math.max(0, load[e] - heldBy(f, e)))) as [number, number];
+  return { short, down: [short[0] > 0 && f.h[0] - short[0] <= f.floor[0], short[1] > 0 && f.h[1] - short[1] <= f.floor[1]] };
 }
 function begin(f: Fight): void {
   f.turn++;
