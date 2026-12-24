@@ -26,6 +26,7 @@ import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
 import { litNow } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
+import type { LitThing } from "../lit-thing.ts";
 import { standsAt } from "../lit.ts";
 import { pagesNow, reachedNow, subscribePages } from "../pages.ts";
 import { stoodBack } from "../room.ts";
@@ -54,6 +55,15 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
   const faces = face === null ? [] : [face, ...against(face, game.upgradesOf?.(face, store.getSnapshot().model) ?? [])];
   known.set(id, faces);
   return faces;
+}
+
+/**
+ * Which of its faces a card on the page has, 0 as found. Regression (Delve!, 2026-12-24): a game may count its tiers from 1 (core
+ * `Tuning.starterTier`), and the list of what stands on the page had each card of the hand a level higher than it was.
+ */
+export function stepAmong(faces: readonly Pick<CardFace, "tier">[], has: NonNullable<LitThing["face"]>): number {
+  const at = has.tier === undefined ? -1 : faces.findIndex((f) => f.tier === has.tier);
+  return at >= 0 ? at : (has.tier ?? (has.upgraded ? 1 : 0));
 }
 
 /** A card's height for its width of 1, as the shell's pages offer it. */
@@ -174,7 +184,10 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
   // What was lit as it opened stands for as long as it is open; the entries may have come after it.
-  const things = useMemo(() => litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)), [w]);
+  const things = useMemo(() => {
+    const faced = (t: LitThing): LitThing => (t.face === undefined || !t.to.startsWith("c:") ? t : { ...t, face: { ...t.face, tier: stepAmong(facesOf(store, t.to.slice(2)), t.face) } });
+    return litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)).map(faced);
+  }, [w]);
   const lit = useMemo(
     (): LitPage => ({
       things,

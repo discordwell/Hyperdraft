@@ -21,7 +21,7 @@ const LIT: LitPage = { things: [], stands: () => [], at: { x: 0, y: 0, k: 1 }, f
 const wikiOf = (e: Partial<Entries>) => madeOf({ ...noEntries({ id: "tiny", title: "Tiny" }), ...e });
 const drawn = (e: Partial<Entries>, page: ReactNode): string => {
   const w = wikiOf(e), box = { w: 1440, h: 900 };
-  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
+  return renderToStaticMarkup(<FrameContext.Provider value={{ w, draw, place: placeFrom(w, null), page: null, go: () => {}, close: () => {}, form: "desk", box, leaf: box.w, hard: false, reached: ALL_SEEN, home: "" }}>{page}</FrameContext.Provider>);
 };
 const words = (html: string): string => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const squid = (act: number): FoeEntry => ({ id: `squid_${act}`, name: "Squid", act, role: "plain", health: { regular: "20" }, rule: `It strikes in water ${act}.`, fights: [] });
