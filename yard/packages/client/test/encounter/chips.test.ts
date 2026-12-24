@@ -90,7 +90,7 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
 // another in one row, his 3x1 in letters 11 px high.
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
-  const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
+  const at = (own: number, tail: number, w: number, lids: readonly { x: number; y: number; w: number; h: number }[] = []) => rowFit({ own, tail, line: 37, high: 80 }, 6, { x: 400, w, foot: 200 }, 24, lids);
   // Dutch's men have 179 each: "+1" is 78 wide and what your hit makes of it 96 to 108.
   expect(at(78, 108, 179)).toEqual({ lines: 2, natural: 108, k: 1, from: 400 });
   expect(at(72, 96, 179)).toEqual({ lines: 2, natural: 96, k: 1, from: 400 });
