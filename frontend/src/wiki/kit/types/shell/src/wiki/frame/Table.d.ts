@@ -1,14 +1,10 @@
 import type { LitThing, Stands } from "../lit-thing.ts";
 import type { LitPage } from "./state.ts";
 type Box = Stands;
-type Flat = {
-    readonly x: number;
-    readonly y: number;
-    readonly w: number;
-    readonly h: number;
-};
+type Flat = Omit<Stands, "seam" | "signs">;
 export declare const readingOrder: (at: readonly (Box | null)[]) => readonly number[];
 export declare function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, again: boolean, bare: readonly string[] | undefined): string | null;
+export declare const namedAs: (t: Pick<LitThing, "to" | "kind" | "who">, i: number) => string;
 export type Name = {
     readonly w: number;
     readonly h: number;

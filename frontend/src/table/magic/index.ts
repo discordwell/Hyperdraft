@@ -19,5 +19,5 @@ export { Under } from './under';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { Out } from './rip';
 export { CROSS, Undone, comesToNothing } from './countered';
-export { buriedIn, cardAt, COLOURS, drawn, has, outOfIt, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
+export { buriedIn, cardAt, COLOURS, drawn, has, outOfIt, sure, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
 import './magic.css';

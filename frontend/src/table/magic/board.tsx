@@ -109,9 +109,9 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
         <Painting art={art} width={250} focus="50% 28%" />
         <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
         <Signs card={card} waits={fresh} />
-        {card?.power !== undefined && (
+        {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
-            <span data-way={more(card.power, p)}>{ghost ? card.power : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card.toughness, t)}>{ghost ? card.toughness : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
+            <span data-way={more(card?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
           </span>
         )}
         {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}

@@ -60,3 +60,10 @@ it('the last line says whose workshop came down', () => {
   expect(causeOf(clankers, over(false), did, page)).toBe('Subroutine Core did 38 damage to your workshop');
   expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });
+
+// The workshop was still flying about when the container of the last page hung over it already: nobody was left there whose fall would have taken time (a critic, 2026-12-24).
+it('waits for the last page until the workshop lies, also where the loser has no robots', () => {
+  const ends = (robots: string[]) => clankers.ends!([{ n: 0, board: { you: { workshop: 0, robots }, foe: { workshop: 9, robots: ['x'] } } }] as unknown as Step<Clankers>[]);
+  expect(ends([])).toBe(1200);
+  expect(ends(['a', 'b', 'c'])).toBeGreaterThan(ends(['a']));
+});
