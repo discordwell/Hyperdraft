@@ -1,14 +1,14 @@
 {
- "commit": "77366d44b365e8192fc6f0bb71f46940bda0bb39",
+ "commit": "b79fe3558e9eee121a871baf9a9c59ee3bbcbabb",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-24T04:53:24Z",
+ "moved": "2026-12-24T11:06:38Z",
  "news": {
-  "said": "New bosses: SCP-2006, SCP-1471",
-  "at": "2026-12-24T04:53:24Z"
+  "said": "A whole new wiki: press W",
+  "at": "2026-12-24T11:06:38Z"
  }
 }

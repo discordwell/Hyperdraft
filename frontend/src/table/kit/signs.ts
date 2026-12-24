@@ -58,11 +58,11 @@ const holds = (plate: Element, el: Element): boolean => [...plate.querySelectorA
 /** The words that carry what is said. */
 const wordsOf = (s: string): string[] => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !/^(it|this|that|the|an?)$/.test(w));
 const sentencesOf = (s: string): string[] => s.match(/[^.!?\n]+[.!?]*\s*/g) ?? [];
-/** One sentence of what is told says it too, in whatever order. */
-export const saidIn = (what: string, told: string): boolean => sentencesOf(told).some((one) => {
-  const there = new Set(wordsOf(one));
-  return wordsOf(what).every((w) => there.has(w));
-});
+/** What is told says it too, each sentence of it in one of its own, in whatever order. */
+export const saidIn = (what: string, told: string): boolean => {
+  const there = sentencesOf(told).map((one) => new Set(wordsOf(one)));
+  return sentencesOf(what).every((one) => there.some((has) => wordsOf(one).every((w) => has.has(w))));
+};
 const counted = (s: string): string => s.replace(/\b1 cards\b/g, '1 card');
 /** The one number (or picture with a name) that stands on a plate. */
 const numberIn = (plate: Element): string => {
@@ -90,6 +90,11 @@ export function tellOf(el: Element): { name: string; text: string } {
   while (rest.length && !numbersOf(rest[0]).length && saidIn(rest[0], name)) rest.shift(); // "Their money. It pays for cards", of "Their money 1"
   return rest.length ? { name: '', text: `${numberFirst(name, rest.join(''), (plate ?? el).textContent ?? '')}${rest.join('').trim()}` } : { name: counted(name), text: '' };
 }
+
+/** A game says so when another view stands there from now on, as SCP's corridor does for its house. What was read of the last one goes, and nothing
+ *  opens again before the mouse has moved on purpose: a hand that has just pressed a cell was pointing at the door behind it, and its sign lay over
+ *  what was to be decided there (2026-12-24). A game that never says it notices nothing. */
+export const newView = (board: Element | null): void => void board?.dispatchEvent(new CustomEvent('t-view', { bubbles: true }));
 
 export interface Card { id: string; at: HTMLElement }
 /** What is told at a point: a sign, or the card whose plate, number or picture is drawn there (`on`: that). */

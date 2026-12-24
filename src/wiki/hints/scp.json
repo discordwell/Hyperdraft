@@ -77,5 +77,85 @@
   "redrite": "Once a turn they may burn two cards to walk through any closed door. Set two or three doors before a monster.",
   "wreckers": "The first door they break each turn is gone for good. Set a cheap wall last, so that it stands outside, and close it: then they usually break it first.",
   "serpent": "They can look at a laid card every turn, so few lies fool them for long. Rely on doors."
- }
+ },
+ "asks": [
+  {
+   "ask": "Guards or thieves for the first match?",
+   "answer": "The thieves, as in the tutorial: they choose where to break in, and see at once what it brings. The guards must plan ahead and mislead.",
+   "also": [
+    "is it better to play guards or thieves",
+    "which side should i play",
+    "guards or thieves first time",
+    "which side is easier",
+    "easiest deck",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "When should I break in?",
+   "answer": "Early in your turn, while the guards still have few doors, and with more cards in your hand than a lie there would burn. If you hold too few, draw first.",
+   "also": [
+    "is it safe to break in",
+    "when do i break in",
+    "should i break in now"
+   ]
+  },
+  {
+   "ask": "Which cell should I break into?",
+   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money.",
+   "also": [
+    "where should i break in",
+    "which cell is best",
+    "which curtain should i open",
+    "the office or a cell",
+    "which room should i go to"
+   ]
+  },
+  {
+   "ask": "When should I turn back?",
+   "answer": "When a lie there would burn more cards than you hold, or when the next door costs money you need for the cell you want.",
+   "also": [
+    "turn back or go on",
+    "should i go on or turn back"
+   ]
+  },
+  {
+   "ask": "How do I fool the thieves?",
+   "answer": "Lay a lie, put heat on it and doors before it, as you would for a monster. Thieves who open it burn a card, and one more for each heat.",
+   "also": [
+    "how do i bluff",
+    "trick the thieves",
+    "how do i make them open a lie",
+    "what is a good lie"
+   ]
+  },
+  {
+   "ask": "What should I lay in the cells?",
+   "answer": "Monsters you can heat and lock up in your next turn, and lies you can spare beside them. One to three cells are enough, because you can rarely pay for doors before four.",
+   "also": [
+    "what do i put in the cells",
+    "what should i lay",
+    "which card goes in a cell"
+   ]
+  },
+  {
+   "ask": "How do the guards stop the thieves?",
+   "answer": "With doors you have the money to close, and with hot lies: thieves with few cards in hand cannot risk opening one.",
+   "also": [
+    "how do the guards stop me",
+    "how do i stop the thieves",
+    "how do i defend",
+    "protect my monster"
+   ]
+  },
+  {
+   "ask": "How many cards should I keep?",
+   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it. Against the Night Shift and the Black Files end your turn with four.",
+   "also": [
+    "how many cards should i keep",
+    "keep cards in hand",
+    "how many cards do i need"
+   ]
+  }
+ ]
 }

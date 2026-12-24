@@ -4,6 +4,7 @@
     <shelf>/live.json                       which version of each game is live: {"games": [row, ...]}
     <shelf>/<id>/<version>/version.json     that build's row, and the SHA-256 of each of its files
     <shelf>/<id>/<version>/build/           the build
+    <shelf>/<id>/<version>/differences/     its page and scripts as differences from those of versions before it (differences.py)
     <shelf>/.incoming/                      copies on their way in, named by nothing
 
 ``src/server/shelf.py`` serves what live.json names. A row is what the front door lists of a game; in live.json it also
@@ -230,14 +231,16 @@ def put(games: list[dict], row: dict) -> list[dict]:
 
 
 def save(shelf: Path, games: list[dict]) -> None:
-    """Names ``games`` live, then deletes the versions nothing names any more."""
+    """Names ``games`` live, then deletes the versions nothing names any more, and the differences of all but the last two."""
     at = now()
     kept = [{**g, "was": [w for i, w in enumerate(g["was"]) if i == 0 or at - datetime.fromisoformat(w["until"]) < KEEP]} for g in games]
     write(shelf / "live.json", {"games": kept})
     keep = {folder(shelf, v) for g in kept for v in (g, *g["was"])}
+    asked = {folder(shelf, v) for g in kept for v in (g, *g["was"][:1])}
     for path in shelf.glob("*/*"):
-        if ID.fullmatch(path.parent.name) and VERSION.fullmatch(path.name) and path not in keep:
-            shutil.rmtree(path, ignore_errors=True)
+        if ID.fullmatch(path.parent.name) and VERSION.fullmatch(path.name) and path not in asked:
+            # What a browser was told to keep of it stays known (differences.py): told.json is not in this folder.
+            shutil.rmtree(path / "differences" / "made" if path in keep else path, ignore_errors=True)
     for path in (shelf / ".incoming").glob("*"):
         if at.timestamp() - path.stat().st_mtime > STALE_COPY.total_seconds():
             shutil.rmtree(path, ignore_errors=True)

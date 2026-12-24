@@ -13,7 +13,7 @@ import type { Move, Page, Step } from '../../types';
 import { SIGNS } from './art';
 import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
-import { meets, soonOf } from './beats';
+import { armored, meets, soonOf } from './beats';
 import minecraft from './index';
 import { placesOf } from './scene/places';
 import { bedPieces } from './scene/stage';
@@ -205,6 +205,30 @@ it('a Bed that breaks is gone up to as the blow begins, and the world stands sti
     expect(all.map((b) => b.drives ?? null)).toEqual(all.map((_, i) => (walled && i === 2 ? 'g' : null))); // past what stood in the way, into the Bed
     expect(told.beats[last - 1] * 1300).toBeGreaterThan(600);
     expect((told.inside[last - 1].board as McBoard)[who].bed).toBeNull();
+  }
+});
+
+it('whoever falls for good is gone up to as the blow begins, falls when the world has stood still, and is heard to fall then; who wakes in a Bed has none of it', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  for (const by of ['foe', 'you'] as const) for (const wakes of [false, true]) {
+    const who = by === 'foe' ? 'you' as const : 'foe' as const;
+    const before: McBoard = {
+      ...world, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, [by]: { ...l[by], mobs: ['g'] } } : l)), cards: { ...world.cards, g: { ...golem, side: by } },
+      [who]: { ...world[who], health: 2, bed: wakes ? world[who].bed : null },
+    };
+    const after: McBoard = { ...before, [who]: { ...before[who], health: wakes ? 10 : 0, bed: null } };
+    const beats = [{ is: 'strike', id: 'g', target: 'base', n: 5 }, { is: 'player', side: who, n: 5, left: 0 }, ...(wakes ? [{ is: 'wake', side: who, now: 10 }] : [])];
+    const step = { ...page.steps[0], n: 1, by, kind: 'strike', source: 'g', board: after, beats };
+    const told = tellingOf([{ ...page.steps[0], board: before }, step] as unknown as Step[], 1, minecraft as never, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    const [strikes, met] = told.inside.map(({ beat }) => beat);
+    expect([strikes.ends, met.ends, !!met.last]).toEqual(wakes ? [undefined, undefined, false] : [who, who, true]);
+    if (wakes) continue;
+    const heard = sound.hears({ is: 'beat', step: step as never, beat: met, before, after, theirs: by === 'foe', usual: [] })!;
+    expect(heard.map((c) => c.voice)).toEqual([by === 'foe' ? 'hurt' : 'slam', 'last']);
+    const still = (heard[1].after ?? 0) * 1000, lasts = told.beats[1] * 1300;
+    expect(still).toBeGreaterThan(400);
+    expect(lasts - still).toBeGreaterThan(800); // time to fall and lie there
+    expect(lasts).toBeLessThan(1500);
   }
 });
 
@@ -460,4 +484,31 @@ it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has cor
       fireEvent.keyDown(window, { key: 'Escape' });
     }
   }
+});
+
+// A strike of 3 at the Miner in Diamond Armor took nothing, and only the heart that had not moved said so afterwards (2026-12-24).
+it('knows whose armor takes its share of a strike of yours, and that of nobody who is not struck', () => {
+  const dressed = { ...world.foe, armor: 3 }, mob = { name: 'Iron Golem', kind: 'folk' as const, side: 'foe' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const wall: McBoard = { ...world, foe: dressed, you: { ...world.you, armor: 2, meets: { walks: [null, 7, null], climbs: Array(3).fill(null) } }, cards: { ...world.cards, g: mob } };
+  const hit = (more: Partial<Move>, then: McBoard = wall) => { const { you, foe } = armored(wall, move('h', { kind: 'hit', source: 'p1', ...more }), then); return [you && 'you', foe && 'foe'].filter(Boolean); };
+  expect(hit({ targets: ['p2'] })).toEqual(['foe']);
+  expect(hit({ placement: 'base0' })).toEqual(['foe']);
+  expect(hit({ placement: 'base1' })).toEqual([]); // it falls on the piece that stands there
+  expect(hit({ placement: 'base1' }, { ...wall, foe: { ...dressed, health: 18 } })).toEqual(['foe']); // and goes on to them
+  expect(hit({ targets: ['g'] })).toEqual(['you']); // it strikes back
+  expect(hit({ kind: 'play', targets: ['p2'] })).toEqual([]);
+});
+
+// From turn 5 to 9 four of five cards wanted redstone, and where it comes from stood small over the cave and nowhere else (2026-12-24).
+it('lights the place that gives what the card one looks at still lacks', async () => {
+  const blaze = { name: 'Blaze', kind: 'monster' as const, cost: { iron: 1, redstone: 1 }, attack: 3, health: 3, comes: 'dark' as const, keywords: [], says: '', text: '' };
+  const digs = [{ wood: 2 }, { stone: 2, iron: 1 }, { iron: 1, redstone: 1 }];
+  const board: McBoard = { ...world, lanes: world.lanes.map((l, n) => ({ ...l, you: { ...l.you, gives: digs[n] }, foe: { ...l.foe, gives: digs[n] } })), you: { ...world.you, hand: ['z'], hand_size: 1 }, cards: { ...world.cards, z: blaze } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }], moves: [...page.moves, move('no:z', { kind: 'play', source: 'z', why_not: 'You need 1 redstone more' })] });
+  const lit = () => [...document.querySelectorAll('.mc-gives[data-sought]')].map((e) => [e.closest('[data-place^=ground]')?.getAttribute('data-place'), ...[...e.querySelectorAll('.mc-sought')].map((bit) => bit.getAttribute('alt'))]);
+  expect(lit()).toEqual([]);
+  const card = document.querySelector('[data-thing="z"]')!;
+  document.elementFromPoint = () => card;
+  for (const type of ['pointerdown', 'pointerup']) fireEvent(card, new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1 }));
+  await waitFor(() => expect(lit()).toEqual([['ground2', 'redstone']]));
 });

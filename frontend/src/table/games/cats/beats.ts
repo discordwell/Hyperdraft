@@ -7,13 +7,17 @@ import type { CatsBoard, PlaceName, Trick, Who } from './types';
 
 const HOUSE: Record<Who, string> = { you: 'your', foe: 'their' };
 
+/** A cat that does something in the house it does not lie in, and at which place there. */
+export interface Work { cat: string; side: Who; place: PlaceName }
 /** A beat with the names of the cats and places in it, for the board to draw. */
-export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains };
+export type CatBeat = Beat & { cat?: string | null; /** Whose doing it is that it goes, and what that one does to it: "drives". */ sent_by?: string; does?: string; side?: Who; place?: PlaceName; to_side?: Who; to_place?: PlaceName; points?: number; home?: { cat: string } | null; gains?: Gains; works?: readonly Work[] };
 
 /** The room in this window. */
 export const roomNow = (): Layout => { const { w, h } = windowBox(); return layoutOf(w, h); };
 /** So long after who brings her a friend comes running, ms. */
 const BESIDE_MS = 300;
+/** Whoever has made a bowl too full is looked at so long before anybody is sick; and they are, before it costs anything: until it has come (`splat`). */
+const FILLS_MS = 340, SICK_MS = 800;
 /** Where a friend who is brought comes from: out of your basket, or from behind their hedge. */
 export const friendFrom = (who: Who, { basket, ears, hedge }: Layout) => (who === 'you' ? { x: basket.x, y: basket.y - basket.w * 0.3 } : { x: ears.x, y: hedge.y + hedge.h });
 /** How long a friend runs until she lies there: the way is as long as the room. */
@@ -41,7 +45,7 @@ export function whyWon(trick: Pick<Trick, 'why' | 'winner' | 'by' | 'lead' | 'an
   return best ? board.cards[best]?.text ?? '' : '';
 }
 
-/** How a beat of the server is shown. The one thing that is a scene stays longest: somebody is sick. */
+/** How a beat of the server is shown. */
 export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Step<CatsBoard>): CatBeat | null {
   const b = raw as CatBeat, name = (id: unknown) => step.board.cards[id as string]?.name ?? board.cards[id as string]?.name ?? 'Somebody';
   const cat = name(b.cat), sent = b.sent_by && b.sent_by !== b.cat ? `${name(b.sent_by)} ${b.does} ${cat}` : null, house = HOUSE[b.side ?? 'you'], walked = (l: CatBeat, winner: unknown) => l.kind === 'lies' && !!winner && l.side !== winner; // it lost, and was not taken
@@ -56,9 +60,9 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     while (step.beats[i - 1 - nth]?.kind === b.kind) nth++;
     return Math.max(least, lastsFor(ms, theirs && !onYou, nth));
   };
-  /** Who brings a friend is hardly on his way when she comes running after him; and whoever brings what is counted out then is down before that, as is who sends others off next. */
+  /** Who brings a friend is hardly on his way when she comes running after him; and whoever brings what is counted out then is down before that, as is who sends others off next, or has filled a bowl. */
   const sends = !!b.cat && next?.sent_by === b.cat && next.cat !== b.cat;
-  const during = (lasts: number) => (next?.kind === 'visits' ? forMs(BESIDE_MS, 0) : next?.kind === 'counts' || sends ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
+  const during = (lasts: number) => (next?.kind === 'visits' ? forMs(BESIDE_MS, 0) : next?.kind === 'counts' || next?.kind === 'fills' || sends ? forMs(landsMs(b, board.trick, roomNow()) + 60) : lasts);
   switch (b.kind) {
     case 'leads': return theirs ? { ...b, acts: true, down: true, lasts: 2, says: undefined } : null; // yours is the step itself
     case 'meets': return { ...bare, acts: theirs, down: true, lasts: theirs ? 1.7 : 1.15, says: undefined }; // as long as it is on its way: when it is down, they fight
@@ -74,10 +78,11 @@ export function beatOf(raw: Record<string, unknown>, board: CatsBoard, step: Ste
     case 'returns': return { ...b, lasts: 1.1, says: `${cat} goes back to ${house} hand` };
     case 'visits': return { ...b, lasts: forMs(landsMs(b, null, roomNow()) + 60) + last, says: `${cat} comes along to ${house} ${b.place}` };
     case 'points': return { ...b, lasts: 1.1, says: `${b.points} points for ${name(b.cat)}` };
-    case 'counts': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null }; // the numbers say it, and the cats
+    case 'counts': case 'falls': return { ...b, lasts: forMs(countMs(Math.max(...Object.values(b.gains ?? {}).map((cats) => cats.length)))) + last, says: null }; // the numbers say it, and the cats
     case 'picks': return { ...b, lasts: 0.8, says: `${cat} picks the ${b.place}` };
     case 'again': return { ...b, lasts: 0.9, says: `${cat}: once more` };
-    case 'sick': return { ...b, lasts: 3, says: `Everybody at ${house} bowl is sick` };
+    case 'fills': return { ...b, lasts: forMs(FILLS_MS), says: null };
+    case 'sick': return { ...b, lasts: forMs(SICK_MS), says: `Everybody at ${house} bowl is sick` };
     case 'well': return { ...b, lasts: 1.4, says: `Nobody is sick at ${house} bowl any more` };
     case 'draws': return { ...b, lasts: 1, says: `${b.cats} cats more for ${house} hand` };
     default: return null;

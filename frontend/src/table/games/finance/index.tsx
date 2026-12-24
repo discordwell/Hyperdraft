@@ -10,6 +10,7 @@ import TERMS from './terms.json';
 import { BillScreen, BorrowScreen, Door, DeckBalloon } from './Screens';
 import { Slip } from './signs';
 import { withSigns } from './Told';
+import { anchorSlug } from '../../../wiki/anchors';
 import type { Beat } from '../../types';
 import { num, type Card, type FinanceBoard } from './types';
 import { endMove, endWord, tell } from './words';
@@ -51,6 +52,7 @@ export default defineGame<FinanceBoard>({
   says: (card, where) => (where === 'table' ? [] : card.kind === 'trader' || card.kind === 'order' ? ['name', 'line', 'text'] : ['name', 'text']),
   about: (card, _, board) => ({
     line: card.kind && card.kind !== 'trader' && !card.face_down ? KINDS[card.kind] : undefined,
+    wiki: card.face_down ? undefined : `card-${anchorSlug(card.name)}`,
     text: card.face_down ? 'It springs by itself, in your turn, when what is written on it happens.' : toReader(card),
     now: card.face_down ? undefined : [
       card.due_if_it_dies ? `If it dies ${card.side === 'foe' ? 'they' : 'you'} pay ${card.due_if_it_dies}.` : null,
@@ -75,16 +77,22 @@ export default defineGame<FinanceBoard>({
   /** The answer to an attack is one movement with the blow: who blocks swings in, and it falls. */
   goesOn: ({ kind }, last) => (/^(fight|block|unblock)$/.test(last.kind) && /^(block|done)$/.test(kind)) || undefined,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
-  yourMove: (board) => (board.phase === 'block' ? 'They attack' : 'Your turn'),
+  yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  // "Take one": the cards lie there open, and Undo puts back the one that was taken. Where something new was turned up by it a finger points it out first.
+  atOnce: (move, _board, touch) => move.kind === 'pick' && !(touch && move.chance),
   pickWord: (move) => ({ block: 'Step in', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];
-    if (last) blowUp(last.board.you.capital > 0 && (last.board.foe.capital <= 0 || last.by === 'foe'));
-    return last?.label === 'conceded' ? 1900 : 2700;
+    if (!last) return 1500;
+    const { you, foe } = last.board, won = you.capital > 0 && (foe.capital <= 0 || last.by === 'foe');
+    blowUp(won);
+    // As long as there is something to see: Traders that fly off, or only the banner until it is down (2026-12-24); given up, all of it goes at once.
+    const fly = last.label === 'conceded' ? 0 : (won ? foe : you).floor.length;
+    return fly ? Math.min(2700, (won ? 1800 : 2300) + 90 * (fly - 1)) : 1500; // theirs have less far to go to the roofs than yours
   },
   Ending,
   modeName: (move) => (move.kind === 'borrow' || move.kind === 'repay' ? <span className="fi-way" role="img" aria-label={`${move.kind === 'borrow' ? 'Borrow' : 'Pay back'} ${move.x}`}><Slip>{move.x}</Slip></span> : move.kind === 'use' ? 'Use it' : move.kind === 'play' ? wayWord(move.label) : undefined),

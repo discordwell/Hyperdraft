@@ -163,16 +163,18 @@ def real(mine, theirs, shuffle, **more) -> C.Game:
     return position(mine, theirs, deck=decks[0], foe_deck=decks[1], foe_hand=("Nest Ball", "Iono"), **more)
 
 
-@pytest.mark.parametrize("shuffle", (0, 5, 6))
-def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes(shuffle):
+def test_a_hurt_one_that_would_fall_goes_back_for_a_fresh_one_that_strikes():
     """Charizard ex with 130 HP left struck and stood there for Phantom Dive's 200, a fresh one with its Energy behind it: two Prize cards.
-    And the turn ended with an Energy in the hand."""
-    g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
-             [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
-             hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
-    hurt = g.seats[0].active
-    kinds = [m[0] for m in turn(g)]
-    assert g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds, kinds
+    And the turn ended with an Energy in the hand. Eight shuffles, as one alone turns with a single card of either list: without the plans it is none."""
+    seen = []
+    for shuffle in range(8):
+        g = real([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
+                 [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], shuffle,
+                 hand=("Boss's Orders", "Fire Energy", "Iono", "Ultra Ball"), prizes=(3, 5), turn=9)
+        hurt = g.seats[0].active
+        kinds = [m[0] for m in turn(g)]
+        seen.append(g.seats[0].active is not hurt and kinds[-1] == "attack" and "energy" in kinds)
+    assert sum(seen) >= 4, seen
 
 
 def test_it_aims_at_nothing_an_ability_holds_off():

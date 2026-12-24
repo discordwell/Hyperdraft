@@ -6,10 +6,10 @@
   "steps": [
     { "say": "Drag a land onto the table, because lands pay for your cards.", "do": { "kind": "land" } },
     { "say": "Drag Hired Claw onto the table, and your land pays for it.", "do": { "kind": "cast", "card": "Hired Claw" }, "or": [{ "kind": "cast", "card": ["Burnout Bashtronaut", "Hexing Squelcher", "Sunspine Lynx"] }] },
-    { "say": "It can attack from your next turn on, so end your turn.", "do": { "kind": "end" }, "if": { "you.land_drop": false } },
+    { "say": "It can attack from your next turn on, so end your turn.", "do": { "kind": "end" }, "if": { "you.land_drop": false, "you.creatures.length": 1 } },
     { "say": "Press Attack, and they choose whether one of theirs blocks it.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1, "combat.could.length": 1 },
       "else": [
-        { "say": "Press Attack, and it hits their life, because nobody can block.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1 } },
+        { "say": "Press Attack, and it hits their life, because nobody can block.", "do": { "kind": "attack" }, "if": { "combat.lanes.0.through": 1 } },
         { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
         { "say": "Drag your creature to the middle, and it is ready to attack.", "do": { "kind": "send" } }
       ] },

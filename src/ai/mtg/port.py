@@ -20,7 +20,7 @@ The cursor (``state._mtg_port``), JSON values only:
     first, regular   this combat's first strikers and regular-damage creatures
     mull      the mulligan: {"order": seats, "i": whose, "taken": mulligans, "dealt": bool,
               "bottom": how many of the kept hand's cards are being chosen for the bottom, or 0}
-    seen      per seat, the cards a choice showed it: [[object id, zone key]]; redeal pins them
+    seen      per seat, the cards a choice showed it: [[object id, zone key, place]]; redeal pins them
     people    the seats people play, each with when it is asked (``stops.py``); their port is ``hand.py``
     script    None, or (``play_out``, on a copy) this combat's declarations: nobody is asked, and play stops after it
 
@@ -380,12 +380,12 @@ def _segment_step(game: Any) -> bool:
             _attacks_declared(game, [])
         elif active and cm._get_legal_attackers(active) and not game.is_game_over():
             tm._set_step(Step.DECLARE_ATTACKERS)
-            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game):
-                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in person["placed"]])
+            kept = placed(game, active) if person is not None else []
+            if person is not None and person["going"] == "attack" and person["scene"] == stops.scene(game) and kept == person["placed"]:
+                _attacks_declared(game, [AttackDeclaration(a, t) for a, t in kept])
             else:
                 if person is not None:
-                    can, at = cm._get_legal_attackers(active), _defenders_of(game, active)
-                    person.update(going=None, placed=[p for p in person["placed"] if p[0] in can and p[1] in at])
+                    person.update(going=None, placed=kept)
                 _decide(cur, active, "attack")
         else:
             _attacks_declared(game, [])
@@ -400,7 +400,7 @@ def _segment_step(game: Any) -> bool:
         elif defender is not None and (pairs := _block_pairs(game, defender)) and not game.is_game_over():
             tm._set_step(Step.DECLARE_BLOCKERS)
             if person is not None:
-                kept = [p for p in person["placed"] if tuple(p) in pairs]
+                kept = placed(game, defender)
                 decls = [BlockDeclaration(b, a) for b, a in kept]
                 sure = person["going"] == "block" and kept == person["placed"]
                 person.update(placed=kept, going=None)
@@ -588,6 +588,19 @@ def _block_pairs(game: Any, defender: str) -> list[tuple[str, str]]:
     attackers = _relevant_attackers(game, defender)
     return [(b, a) for b in cm._get_legal_blockers(defender) for a in attackers
             if cm._block_refusal(b, a, defender) is None]
+
+
+def placed(game: Any, seat: str) -> list[list[str]]:
+    """The attackers or blockers the person at ``seat`` has put forward and could still declare: a spell beside them may
+    have killed or tapped one, or taken away what it was sent at."""
+    at = _cursor(game)["people"][seat]["placed"]
+    if not at:
+        return at
+    if game.turn_manager.active_player == seat:
+        can, aims = game.combat_manager._get_legal_attackers(seat), _defenders_of(game, seat)
+        return [p for p in at if p[0] in can and p[1] in aims]
+    pairs = _block_pairs(game, seat)
+    return [p for p in at if tuple(p) in pairs]
 
 
 # ---------------------------------------------------------------------------
@@ -1333,6 +1346,46 @@ def known(game: Any, seat: str) -> list[list]:
     return out
 
 
+def _following(game: Any, chooser: str, answer: str) -> Callable[[], None]:
+    """To be called once the move is made: a card that was seen in a library is still known when those above it are drawn
+    or laid in another order, and no longer once the library is shuffled, wherever it lies then. What ``chooser``'s
+    ``answer`` put on top of the shuffled library is known."""
+    state = game.state
+    was = {key: list(state.zones[key].objects) for key in {e[1] for entries in _cursor(game)["seen"].values() for e in entries} if key.startswith("library_")}
+    if not was:
+        return lambda: None
+    dice = getattr(state, "_rng", None)
+    rolled = dice and dice.getstate()
+
+    def follow() -> None:
+        now = {key: state.zones[key].objects for key in was}
+        dice = getattr(state, "_rng", None)
+        mixed = {key for key in was if (dice and dice.getstate()) != rolled and _mixed(was[key], now[key])}
+        named = selection(answer) if answer.startswith("choose:") else []
+        seen = _cursor(game)["seen"]
+        for seat, entries in seen.items():
+            still: list[list] = []
+            for oid, key, place in entries:
+                if key in was and was[key][place:place + 1] == [oid]:       # or it was seen as this move was made, and lies where it was seen
+                    if key in mixed or oid not in now[key]:
+                        continue
+                    place = now[key].index(oid)
+                if [oid, key, place] not in still:
+                    still.append([oid, key, place])
+            seen[seat] = still
+        for key in mixed:
+            if key == f"library_{chooser}" and now[key] and now[key][0] in named:
+                _note(game, chooser, now[key][:1])
+    return follow
+
+
+def _mixed(was: list[str], now: list[str]) -> bool:
+    """Whether dice that were rolled have laid these cards in another order; of a few it is taken to be so, for they may lie as they lay."""
+    still, there = set(now), set(was)
+    left = [i for i in was if i in still]
+    return len(left) < 7 or left != [i for i in now if i in there]
+
+
 def _forget_moved(game: Any) -> None:
     """Drop from ``seen`` what is no longer where it was seen, before chance puts it back there."""
     seen = _cursor(game)["seen"]
@@ -1438,6 +1491,7 @@ class MTGPort:
         apply = {"main": _apply_priority, "respond": _apply_priority, "attack": _apply_attack,
                  "block": _apply_block, "choice": _apply_choice, "target": _apply_choice,
                  "mulligan": _apply_mulligan}[d.kind]
+        follow = _following(game, d.seat, a.id)
         ok, reason = apply(game, d, a.id, listed) if apply is _apply_priority else apply(game, d, a.id)
         if not ok:
             return Result(False, reason or "refused")
@@ -1447,6 +1501,7 @@ class MTGPort:
         for e in game.state.event_log[before:]:
             if e.type == EventType.LOOK_AT_HAND:
                 _note(game, e.payload["player"], game.state.zones[f"hand_{e.payload['target']}"].objects)
+        follow()
         if cur["rush"] is None:
             _forget_moved(game)
         return Result(True, "", tuple(e.type.name for e in game.state.event_log[before:]))

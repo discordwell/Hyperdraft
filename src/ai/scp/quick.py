@@ -144,7 +144,8 @@ def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int
     if place == OFFICE:
         share = worth_office(s, chance)
         lose = heat * p["card"] + (40 if heat > hand else 0)
-        return p["office"] * share * 2 - (1 - share) * lose
+        won = p["office"] * 2 + (p["store"] * out_of_store(s, p) if share and p.get("store") else 0.0)
+        return share * won - (1 - share) * lose
     cell = s.cells[place]
     takes = 0 if called else s.lie_takes(-1, cell.heat + heat)
     paid = s.bought_off(takes)
@@ -160,6 +161,19 @@ def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int
     elif left <= 4:  # by how many of the monsters it may be would win the match, not by whether their average would
         win += 12 * p["last"] * (float(worth >= left) if cell.card in s.seen else enough_for(s, left))
     return chance * win + (1 - chance) * (.4 * cell.heat - lose + (cell.heat * p["money"] if called else 0))
+
+
+def out_of_store(s: Site, p: dict) -> float:
+    """What a monster out of the office is worth to the thieves. One in a cell the guards were about to lock up as well: here they lose
+    what they could have laid some day, a third of that."""
+    left = TARGET[THIEVES] - s.score[THIEVES]
+    there = s.hand[GUARDS] if s.watch[THIEVES] else [c for zone in (s.deck[GUARDS], s.hand[GUARDS], [x.card for x in s.cells if x.card >= 0]) for c in zone
+                                                    if c not in s.seen]
+    worths = [s.cards[c].worth for c in there if s.cards[c].kind == MONSTER]
+    if not worths:
+        return 0.0
+    mean = sum(worths) / len(worths)
+    return mean * (p["point"] * _urgent(s, THIEVES) + p["deny"] / 3 * _urgent(s, GUARDS)) + 12 * sum(w >= left for w in worths) / len(worths)
 
 
 def enough_for(s: Site, left: int) -> float:

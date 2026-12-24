@@ -72,5 +72,80 @@
   "silent": "[Black Sea Doctrine] hurts your Flagship every turn for each of their dark boats, and no guard stops it. So find and sink boats early, the most expensive shape first: a [Phantom] grows while it is dark. Some boats fire and stay dark, and you must look before you can guard: keep 2 or 3 Sonar for that. A shape for 1 Torpedo may be a [Magnetic Mine]: move your Flagship away from its depth.",
   "carrier": "Sink [Light Carrier] first, because it brings a new [Drone] every turn. Fire at Drones only with shots left over: each lost one gives them a Torpedo. Drones cannot guard, so few boats protect their Flagship.",
   "deep": "With [Crush-Depth Doctrine] each of their dives does 1 damage to your Flagship, and no guard stops it, so do not wait. [Flagship Leviathan] repairs 2 hull with each dive: hit it with everything in one turn. [Charge Pattern] does 4 damage to all your boats at one depth below the Surface, dark ones too, so spread them over two."
- }
+ },
+ "asks": [
+  {
+   "ask": "Which depth is best?",
+   "answer": "Just below the light: there they must pay to find a boat, and it can still dive. Close to what you want to hit, because distance weakens a shot.",
+   "also": [
+    "which depth is best",
+    "where do i put my boat",
+    "how deep should i launch"
+   ]
+  },
+  {
+   "ask": "Where should my Flagship lie?",
+   "answer": "Below the light, one depth above the lowest it can reach, so that it can still dive when they find it. Keep loaded boats near it to guard.",
+   "also": [
+    "how deep should i put my flagship",
+    "where do i put my flagship",
+    "protect the big ship"
+   ]
+  },
+  {
+   "ask": "Which boat should take the hit?",
+   "answer": "One that lives through it, or that is worth less than what they aim at. Let a small shot through when a bigger one can still come.",
+   "also": [
+    "which boat should take the hit",
+    "let the shot hit or step in",
+    "should i guard"
+   ]
+  },
+  {
+   "ask": "Should I fire or stay hidden?",
+   "answer": "Fire when the hit is worth being seen. Then dive in the same turn, and the boat is dark again.",
+   "also": [
+    "should i shoot or stay hidden",
+    "when should i attack",
+    "when should i fire"
+   ]
+  },
+  {
+   "ask": "What should I spend Sonar on?",
+   "answer": "On finding a boat that you can hit this turn. Keep 1 to dive with a boat they have found.",
+   "also": [
+    "what should i spend sonar on",
+    "save sonar"
+   ]
+  },
+  {
+   "ask": "How do I do more damage?",
+   "answer": "Fire from the same depth, with several boats at one target in the same turn. Boats with Pack come last: each shot before makes them stronger.",
+   "also": [
+    "how to do more damage",
+    "hit harder",
+    "more damage"
+   ]
+  },
+  {
+   "ask": "How do I sink their Flagship?",
+   "answer": "Find it only when several of your boats can fire at it in the same turn. Before that, sink the boats that guard it.",
+   "also": [
+    "how do i sink the big one with 25",
+    "how do i beat their flagship",
+    "kill the big ship"
+   ]
+  },
+  {
+   "ask": "Which fleet is good to begin with?",
+   "answer": "Wolfpack, the fleet of the tutorial: find one boat, then fire several of yours at it in one turn.",
+   "also": [
+    "which deck should i play first",
+    "which fleet should i start with",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck is easiest"
+   ]
+  }
+ ]
 }

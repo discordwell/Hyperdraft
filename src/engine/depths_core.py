@@ -76,6 +76,7 @@ class Card:
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
     worth: float = 0.0
     art: str = ""
+    n: int = 0  # the number in its words
     idle: Optional[Callable[["Sea", int], str]] = None  # why playing it now would do nothing at all, or ""
 
     def __post_init__(self) -> None:
@@ -326,14 +327,15 @@ class Sea:
 
     # ------------------------------------------------------------------ what happens
     def tell(self, kind: str, **more: Any) -> None:
-        if self.events is not None:
+        """Nothing is told once a Flagship is down, nor done (``happen``, ``hurt``, ``sink``), whatever still stands in line."""
+        if self.events is not None and self.winner is None:
             self.events.append({"kind": kind, **more})
 
     def happen(self, moment: str, boat: Boat, *more: Any) -> None:
         """A boat's own effect at this moment, if it has one: launch, start, end, fire, hit flagship, kill, sunk,
         found, finds, visitor (an enemy boat came to its depth), loss (another of its side was sunk), dive, rise."""
         effect = boat.card.on.get(moment)
-        if effect is not None:
+        if effect is not None and self.winner is None:
             if "secret" not in boat.card.keys:
                 boat.known = True  # it did what only this card does
             effect(self, boat, *more)
@@ -356,7 +358,7 @@ class Sea:
     def hurt(self, boat: Boat, n: int, cause: str = "", shot: bool = False, out_of: Optional[Boat] = None) -> None:
         """``cause`` is the card that did it, for the words at the end of a match; a shot names its boat, and is told of
         by the torpedo already. ``out_of``: the boat that the blow comes out of, where it is one boat's."""
-        if n <= 0 or boat.id not in self.boats:
+        if n <= 0 or boat.id not in self.boats or self.winner is not None:
             return
         boat.damage += n
         self.tell("hurt", target=boat.id, n=n, **({} if shot else {"by": cause, "out_of": out_of and out_of.id}))
@@ -370,13 +372,12 @@ class Sea:
             self.tell("mend", target=boat.id, n=n)
 
     def sink(self, boat: Boat, cause: str = "") -> None:
-        if boat.id not in self.boats:
+        if boat.id not in self.boats or self.winner is not None:
             return
         boat.known = True
         self.tell("sunk", target=boat.id, card=boat.card.name)
         if boat.is_flag:
-            if self.winner is None:
-                self.winner, self.cause = 1 - boat.side, cause
+            self.winner, self.cause = 1 - boat.side, cause
             return
         self.take_out(boat)
         if "token" not in boat.card.keys:
@@ -492,7 +493,7 @@ class Sea:
                 self.happen(moment, boat)
         for held in list(self.sides[side].standing):
             effect = held.card.on.get(moment)
-            if effect is not None:
+            if effect is not None and self.winner is None:
                 effect(self, side)
 
     def _end(self) -> None:

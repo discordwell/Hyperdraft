@@ -1,5 +1,6 @@
 /** The packs going round: tear one open, take two, hand on the rest, and watch what comes from the other side. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { isAside } from '../../../aside';
 import { MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
 import { say } from '../../../audio';
@@ -90,7 +91,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
   useEffect(() => {
     if (watch) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
+      if (isAside() || (e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
       e.preventDefault();
       if (sealed) open();
       else void pass();
@@ -122,7 +123,7 @@ export function Pick({ run, does, show, coming, onSkip }: PartProps<Picking>) {
         <PeopleDefs />
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} meant={!!told} /> : <Pack run={run} taken={taken} phone={phone} told={leaving ? null : told} />}
-        <Mine run={run} taken={taken} phone={phone} sealed={sealed}>
+        <Mine run={run} taken={taken} phone={phone} sealed={sealed} meant={!!told?.pile && !leaving}>
           {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" data-meant={told?.go && !leaving ? '' : undefined} disabled={!ready && !sealed} onClick={() => { if (stands()) return sealed ? open() : void pass(); }}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
@@ -166,12 +167,12 @@ const Way = ({ to }: { to: 'left' | 'right' | 'up' | 'down' }) => <svg className
 function Who({ one, run, sealed, flip }: { one: Seat; run: Picking; sealed: boolean; flip?: boolean }) {
   const next = run.passing === 'left' ? 1 : 3, on = run.pack.length > run.take;
   const theirs = sealed ? `${one.name}’s pack is still shut.` : `${one.name} holds a pack of ${some(run.pack.length, 'card')}.${!on ? '' : one.seat === next ? ` Your pack goes to ${one.name} next.` : one.seat === 4 - next ? ' It comes to you next.' : ''}`;
-  const mostly = coloursOf(one.colours);
+  const mostly = coloursOf(one.colours), two = Math.ceil(one.taken / 2);
   return (
     <div className="dr-who" data-seat={one.seat} data-say={`${one.name} has taken ${some(one.taken, 'card')}${mostly && `, most of them ${mostly}`}.`}>
       <span className="dr-bust"><Person name={one.name} flip={flip} /></span>
       <span className="dr-who-is"><b>{one.name}</b><span>{[...one.colours].map((c) => <Pip key={c} of={c} />)}</span>
-        <span className="dr-who-pile" aria-hidden>{Array.from({ length: Math.ceil(one.taken / 2) }, (_, i) => <i key={i} />)}</span>
+        <span className="dr-who-pile" style={{ '--of': two } as CSSProperties} aria-hidden>{Array.from({ length: two }, (_, i) => <i key={i} />)}</span>
       </span>
       <span key={run.picks.made} className="dr-packet" data-packet={one.seat} aria-hidden data-say={theirs}>{sealed ? <Booster nth={run.round} /> : <><Back /><b>{run.pack.length}</b></>}</span>
     </div>
@@ -326,13 +327,13 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
 }
 
 /** What is yours so far, in front of you, with the card you hold over it already in its place. */
-function Mine({ run, taken, phone, sealed, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; children: React.ReactNode }) {
+function Mine({ run, taken, phone, sealed, meant, children }: { run: Picking; taken: string[]; phone: boolean; sealed: boolean; meant: boolean; children: React.ReactNode }) {
   const carried = useCarried();
   const { names, over } = useHeld(run, taken);
   const { plan } = run;
   const near = run.around[2];
   return (
-    <div className="dr-mine" data-drop="mine" data-over={carried?.over === 'mine' ? '' : undefined}>
+    <div className="dr-mine" data-drop="mine" data-meant={meant ? '' : undefined} data-over={carried?.over === 'mine' ? '' : undefined}>
       <Slices names={names} cards={run.cards} fresh={taken} ghost={over} across={!phone} />
       {plan && <p className="dr-plan" aria-label={plan.name} data-say={`What most of your cards would make together. ${plan.line}`}><Tag>{[...plan.colours].map((c) => <Pip key={c} of={c} />)} {plan.name}</Tag></p>}
       {phone && <div className="dr-heads">{run.around.map((one, k) => <Who key={one.seat} one={one} run={run} sealed={sealed} flip={k === 0} />)}<Way to={run.passing} /></div>}

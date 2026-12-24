@@ -48,7 +48,7 @@ describe('where a lesson stands', () => {
   it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
     const told: Lesson = {
       ...LESSON, else: [{ say: 'Ring it.', do: { kind: 'play' } }],
-      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', turn: 2 } }] }],
+      steps: [{ say: 'It is late.', do: { kind: 'burn' }, if: { turn: 3 }, else: [{ say: 'The imp is there.', do: { kind: 'burn' }, if: { 'foe.front': 'imp', 'you.hand.0': 'log', turn: 2 } }] }],
     };
     const said = (turn: number) => follow(told, [{ ...deal, board: board(turn) }], [BURN, RING, END]).say;
     expect([1, 2, 3, 4].map(said)).toEqual(['Ring it.', 'The imp is there.', 'It is late.', 'It is late.']);
@@ -57,6 +57,18 @@ describe('where a lesson stands', () => {
     const told: Lesson = { ...LESSON, steps: [{ say: 'Save the bell and end your turn.', do: { kind: 'end_turn' }, beside: { kind: 'play', card: 'Bell' } }] };
     expect(follow(told, [deal], [RING, END])).toMatchObject({ say: 'Save the bell and end your turn.', moves: [END] });
     expect(follow(told, [deal], [{ ...RING, why_not: 'Not now' }, END]).say).toBe('Not this turn.');
+  });
+  // Nine Fires said "Now play it on a minion of yours" and "It needs a minion" when nobody knew any more what "it" was (2026-12-24).
+  it('names the one card it means, and knows the card the step before was done with', () => {
+    const told: Lesson = {
+      ...LESSON,
+      steps: [{ say: 'Take {card} up.', do: { kind: 'take' } }, { say: 'Now play {card}.', do: { kind: 'play', card: 'it' }, else: [{ say: 'Play {card} first.', do: { kind: 'play' } }] }],
+    };
+    const TAKE = move('take', 'take', 'log'), OTHER = move('other', 'take', 'bell'), LOG = move('log', 'play', 'log'), taken = step(1, 'you', TAKE);
+    expect(follow(told, [deal], [TAKE, OTHER, END])).toMatchObject({ say: 'Take Log up.', moves: [TAKE] });
+    expect(follow(told, [deal, taken], [RING, LOG, END])).toMatchObject({ done: 1, say: 'Now play Log.', moves: [LOG] });
+    expect(follow(told, [deal, taken], [RING, END])).toMatchObject({ done: 1, say: 'Play Bell first.', moves: [RING] });
+    expect(follow(told, [deal, taken, step(2, 'you', LOG)], [END])).toMatchObject({ done: 2, over: true });
   });
   // SCP waits for the first lie: whoever breaks in and finds a monster has done what it says, though it goes on saying it.
   it('waits for what comes of a move, and does not end meanwhile', () => {
@@ -71,6 +83,14 @@ describe('where a lesson stands', () => {
     const ends = [1, 2, 3].map((n) => step(n, 'you', END, n + 1));
     expect(follow(LESSON, [deal, ...ends.slice(0, 2)], [BURN, END]).over).toBe(false);
     expect(follow(LESSON, [deal, ...ends], [BURN, END]).over).toBe(true);
+  });
+  // Magic's was gone after one "End turn": the hand that was kept for you and what you do in their turn counted as turns of yours (2026-12-24).
+  it('counts neither what was made for you nor what you do in their turn', () => {
+    const KEEP = move('keep', 'keep'), PASS = move('pass', 'pass'), kept: Lesson = { ...LESSON, before: [{ kind: 'keep' }] };
+    const on = (n: number, by: Step['by'], did: Move, turn: number, active: Board['active']): Step => ({ ...step(n, by, did), board: { ...board(turn), active } });
+    const two = [{ ...deal, board: { ...board(0), active: 'you' as const } }, on(1, 'you', KEEP, 1, 'you'), on(2, 'you', END, 2, 'foe'), on(3, 'you', PASS, 3, 'you'), on(4, 'you', END, 4, 'foe'), on(5, 'you', PASS, 5, 'you')];
+    expect(follow(kept, two, [BURN, END])).toMatchObject({ done: 0, over: false, say: 'Burn a card.' });
+    expect(follow(kept, [...two, on(6, 'you', END, 6, 'foe')], [BURN, END]).over).toBe(true);
   });
 });
 
@@ -139,6 +159,20 @@ describe('the lesson in a match', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     await waitFor(() => expect(lesson()).toHaveTextContent('Not this turn.'));
     await waitFor(() => expect(lit('Bell')).toBe('use'));
+  });
+
+  // "You cannot pay any back today, so end your turn" stood over their attack (Finance, Clankers, 2026-12-24).
+  it('has no line of your turn over theirs, nor over a question it does not know', async () => {
+    const theirs = { ...step(2, 'foe', RING, 2), board: { ...board(2), active: 'foe' as const } };
+    after = page([step(1, 'you', RING), theirs], [], { turn: 'foe' });
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    const bell = screen.getAllByLabelText('Bell')[0];
+    act(() => bell.focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(lesson()).toHaveTextContent('Now it is their turn.'), { timeout: 4000 });
+    expect(follow(LESSON, [step(0, null), theirs], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ say: 'Answer this as you like.', moves: [] });
   });
 
   it('is gone for good with one press of Skip', async () => {

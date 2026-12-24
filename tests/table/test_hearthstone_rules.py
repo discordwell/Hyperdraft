@@ -37,6 +37,8 @@ def test_the_hearth_as_the_wiki_tells_it():
     assert s.mana == 3, "a stone gives its mana at once"
     was = CARDS["old_river"].cost
     assert g.cost(me, s.hearth[0].card) == was, "not cheaper before the next turn"
+    hold(game, me, "ember_mountain")
+    assert not [m for m in g.legal() if m.kind in ("burn", "take")], "one card a turn, in or out"
     g.do(END), g.do(END)
     assert g.cost(me, s.hearth[0].card) == was - CARDS["old_river"].mellow and s.mana == FIRE + 2
     s.mana -= 1  # some of it is spent
@@ -59,6 +61,8 @@ def test_the_hearth_as_the_wiki_tells_it():
     assert len(s.hearth) == HEARTH_MAX and s.grave[-1].id == moon
     assert g.sides[foe].life == LIFE - 2, "its Ember happens all the same"
     assert not s.tended
+    hold(game, me, *["old_river"] * HAND_MAX)
+    assert refused(game, f"take:{s.hearth[0].card.id}") == "Your hand is full"
 
 
 def test_what_burned_cards_do_as_the_wiki_tells_it():
@@ -143,6 +147,11 @@ def test_playing_cards_as_the_wiki_tells_it():
         assert ids(game.core.sides[me].board) == [card], f"{key} comes with nothing to aim at"
     game, me, foe = table("Mage", "Mage")
     g = game.core
+    [dear] = hold(game, me, "red_sky_dragon")
+    assert refused(game, f"play:{dear}").startswith("Costs ")
+    rich(game, me)
+    g.do(Move("power", g.sides[me].power_id, g.sides[foe].hero_id))
+    assert g.power_refusal(me) == "Once a turn"
     rich(game, me)
     [spark, more] = hold(game, me, "moon_spark", "sky_dancer")
     assert refused(game, f"play:{spark}") == "Nothing to use it on"
@@ -174,6 +183,10 @@ def test_fighting_as_the_wiki_tells_it():
         g.do(Move("attack", g.sides[me].hero_id, theirs))
     g.heal(mine, 99), g.heal(g.sides[me].hero_id, 99)
     assert g.minion(mine)[1].hp == hp and g.sides[me].life == LIFE
+    g.hit(mine, 1)
+    g.do(END), g.do(END)
+    assert g.minion(mine)[1].hp == hp - 1, "damage stays"
+    g.heal(mine, 1)
     g.sides[foe].hero_atk = 5
     g.minion(mine)[1].swings = 0
     g.sides[foe].board.clear()

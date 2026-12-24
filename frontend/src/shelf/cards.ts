@@ -23,38 +23,38 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'A held charm says whether you play or feed it', at: '2026-12-24T06:08:27Z' } },
+    news: { said: 'Ask the wiki how to win a fight', at: '2026-12-24T11:32:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Hard sends a hurt Pokémon back in time', at: '2026-12-24T05:52:58Z' } },
+    news: { said: 'A fairer fight against Dragapult', at: '2026-12-24T11:59:10Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Choose one: you see both forms', at: '2026-12-24T06:05:00Z' } },
+    news: { said: 'The Tutorial: a match you can win', at: '2026-12-24T12:00:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'A tutorial shows you your first two turns', at: '2026-12-24T06:07:52Z' } },
+    news: { said: 'Ask the wiki why a creature cannot attack', at: '2026-12-24T10:57:30Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'The tutorial takes you through your first pack', at: '2026-12-24T05:55:11Z' } },
+    news: { said: 'Ask the wiki why the pack changed', at: '2026-12-24T11:42:49Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
+    news: { said: 'A question has a button for yes', at: '2026-12-24T11:38:23Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Aim a spell: its target shows what it does', at: '2026-12-24T06:17:48Z' } },
+    news: { said: 'Aim at armor and see what it stops', at: '2026-12-24T11:54:15Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
-    news: { said: 'See how many cats yours beats', at: '2026-12-24T02:35:26Z' } },
+    news: { said: 'Ask the wiki why a cat of yours lost', at: '2026-12-24T11:06:57Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Ships throw their depth charges now', at: '2026-12-24T07:55:00Z' } },
+    news: { said: 'Orders show the damage they do next', at: '2026-12-24T11:38:23Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The first match has a trap in it now', at: '2026-12-24T03:36:07Z' } },
+    news: { said: 'See which of your cards a monster burns', at: '2026-12-24T11:19:04Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'A part says why it does not fit', at: '2026-12-24T02:21:28Z' } },
+    news: { said: 'A shield marks who can block for you', at: '2026-12-24T11:40:08Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
-    news: { said: 'Attack: half the way is enough', at: '2026-12-24T03:11:26Z' } },
+    news: { said: 'Carry the pump to a Trader to borrow', at: '2026-12-24T11:38:24Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Their card keeps moving while you read it', at: '2026-12-23T18:55:41Z' };
+const SHARED: News = { said: 'Ask the wiki what a sign on the table means', at: '2026-12-24T10:44:00Z' };
 const place = (g: CardGame) => (ORDER.indexOf(g.id) + 1 || Infinity); // one that is not in the list yet comes last
 export const CARD_GAMES: readonly CardGame[] = [...GAMES].sort((a, b) => place(a) - place(b) || 0)
   .map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
