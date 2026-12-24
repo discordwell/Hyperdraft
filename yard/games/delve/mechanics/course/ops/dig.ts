@@ -125,7 +125,6 @@ export function packOre(x: FireCtx, n: number, about: About): void {
 function take(x: FireCtx, got: number, along: boolean): void {
   const { c, port } = x;
   if (got <= 0) return;
-  if (x.b >= 0) port.foesAsk?.swings({ card: x.s.uid, block: x.b, width: x.s.width });
   const past = (dug: number): number => Math.max(0, dug - c.seam.start);
   const before = c.dug;
   c.seam.ore -= got;

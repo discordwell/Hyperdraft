@@ -162,7 +162,9 @@ describe("what a person wrote of the foes", () => {
     // One card thrown, or two turns of it on the train: as it couples, and in the two passes after.
     const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
     expect(thrown).toBe(coupled * 3);
-    expect(bare(e.how!.turn.at(-1)!.text)).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
+    const step = (sign: string): string => bare(e.how!.turn.find((s) => s.shows?.[0] === `glyph:${sign}`)!.text);
+    expect(step("highball")).toMatch(/^For 1 energy .*for every carriage that worked.*comes back when you shuffle.*burns you for 2/);
+    expect(step("fire")).toMatch(/^For 3 energy/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
     expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);

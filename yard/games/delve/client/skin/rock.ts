@@ -10,8 +10,7 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
-import { remainsOf } from "./remains.ts";
-import { APART, BY_HER, lastOfIt } from "./tor.ts";
+import { APART, BY_HER, lastOfIt, remains } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
 /** A place in the room, in its cells from its left and its top. */
@@ -125,7 +124,9 @@ const SUNK = 2;
 export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number };
 const bodies = cached(8, key => {
   const [art, tall] = JSON.parse(key) as [string, number], k = Math.max(1, Math.round(tall))/tallOf(art);
-  return remainsOf(art, k) ?? modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k).raster;
+  if (plain(art) === APART) return remains(String(k));
+  const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
+  return s.raster;
 });
 /** How wide about its middle and how high up from its feet one lies, in cells: its picture's own, with no empty rim. */
 export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number } {

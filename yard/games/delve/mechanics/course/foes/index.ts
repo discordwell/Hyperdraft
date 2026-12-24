@@ -16,8 +16,6 @@ import { atPoint } from "../keepsakes.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
-import { adder } from "./adder.ts";
-import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
@@ -48,7 +46,6 @@ import { stowe } from "./stowe.ts";
 import { tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
-import { toad } from "./toad.ts";
 import { toll } from "./toll.ts";
 import { veined } from "./veined.ts";
 import { watch } from "./watch.ts";
@@ -56,8 +53,6 @@ import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
 export const FOES: { readonly [key: string]: Foe } = {
-  adder,
-  badger,
   bear,
   bearer,
   climber,
@@ -88,7 +83,6 @@ export const FOES: { readonly [key: string]: Foe } = {
   delver2: kingsDelver,
   thaw,
   thief,
-  toad,
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
@@ -218,10 +212,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
   const e = enemyByUid(es, foe as EnemyUid) ?? was;
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
   const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, was === null ? e.statuses : null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
-  /** The attacks of the move it shows, or of another of its own, before its statuses; what a piece of the kit takes out of it is out. */
-  const blows = (move?: ActionId): { readonly amount: number; readonly times: number }[] => {
+  /** The attacks of the move it shows, before its statuses; what a piece of the kit takes out of it is out. */
+  const blows = (): { readonly amount: number; readonly times: number }[] => {
     if (e === null || e.intent === null) return [];
-    const { effect } = actionDef(patternOf(es, e), move ?? e.intent.action, es.run.difficulty);
+    const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
     const made = (ops: Effect): Effect => ops.flatMap((op) => (op.op === "if" && op.cond.cond === "flag" ? made(es.run.flags.includes(op.cond.flag) === op.cond.set ? op.then : op.else) : [op]));
     return made(effect).flatMap((op) => {
       if (op.op !== "attack") return [];
@@ -288,15 +282,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       const n = losesOf(es, onto, e.maxHp);
       if (n > 0) dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, n, false);
     },
-    blast: (it, her) => {
-      if (e === null || enemyByUid(es, e.uid) === null) return;
-      dealHit(es, by.source, null, { unit: "enemy", uid: e.uid }, it, false);
-      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false);
-      // One more foe she has felled, as the Work counts them.
-      else if (es.enc.phase === "player") c.fallen = (c.fallen ?? 0) + 1;
-    },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
-    wouldLand: (move, more) => (e === null ? 0 : blows(moveIdOf(es.game, e.enemy, move)).reduce((sum, b) => sum + lands(b.amount + more) * b.times, 0)),
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
@@ -444,14 +430,6 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       const c = state();
       if (c !== null) each(es, c, "passed", (hook, x) => (x.move === null ? undefined : hook(x, block)));
     },
-    swings: (at) => {
-      const c = state();
-      if (c !== null) each(es, c, "swings", (hook, x) => hook(x, at));
-    },
-    lights: (at) => {
-      const c = state();
-      if (c !== null) each(es, c, "lights", (hook, x) => hook(x, at));
-    },
     broke: (stones, card, spent) => {
       for (const s of stones) {
         const a = on(s.foe);
@@ -470,10 +448,6 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     most: (foe, hit) => {
       const a = on(foe);
       return a?.foe.most?.(a.x, hit) ?? Infinity;
-    },
-    pieces: (foe, from, to, every) => {
-      const a = on(foe);
-      return a?.foe.pieces?.(a.x, from, to, every) ?? null;
     },
     landed: (foe, hit, dealt) => {
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
@@ -543,16 +517,14 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
 }
 
 /** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, the health they have left that is as good as gone, and the health each can still get up. */
-export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly owes: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
   let blows = 0;
-  let owes = 0;
   let spent = 0;
   const raises: { by: EnemyState; health: number }[] = [];
   each(es, c, "blows", (hook, x) => void (blows += hook(x)));
-  each(es, c, "owes", (hook, x) => void (owes += hook(x)));
   each(es, c, "spent", (hook, x) => void (spent += hook(x)));
   each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
-  return { blows, owes, spent, raises };
+  return { blows, spent, raises };
 }
 
 /** The Works each thing on the course has before a foe that stands has it down (`Foe.works`); null where no foe does so. */

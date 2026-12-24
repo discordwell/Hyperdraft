@@ -14,7 +14,6 @@ import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
-import { askLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { DIFFICULTY_NAME } from "../../../../packages/shell/src/session/past.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useComing } from "../../../../packages/shell/src/art/use-coming.ts";
@@ -29,7 +28,6 @@ import { useSea } from "../sea.tsx";
 import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
-import { passLesson } from "../lesson/page.tsx";
 import { harbourStyle, stillStyle } from "../skin/harbour.ts";
 import type { Start } from "../skin/starts.ts";
 import { startPicture } from "../skin/starts.ts";
@@ -131,7 +129,6 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
     if (gives !== null && performance.now() - asked.current < NO_ANSWER_MS) return;
     // Somebody offered deals takes one, or none, on the first page of the run.
     if (difficulty === "hard" && offered(store)) return send({ kind: "newRunPage" });
-    passLesson(store);
     send({ kind: "newRun", difficulty, variant: null });
   };
   const board = (difficulty: Difficulty, line: string) => <Board start={difficulty} name={DIFFICULTY_NAME[difficulty]} line={line} control={`new-${difficulty}`} lit={asks === null ? lit.includes(difficulty) : asks === difficulty} asks={asks === difficulty ? gives : null} on={start(difficulty)} />;
@@ -139,7 +136,7 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
     <div ref={boards} className="starts" data-asking={asks ?? undefined}>
       {board("regular", difficultyLine(store.game.words, "regular"))}
       {board("hard", store.game.words.hard ?? HARD_LINE)}
-      <Board start="tutorial" name="Tutorial" line="Three short fights that show how to play." control="lesson" lit={asks === null && lit.includes("tutorial")} on={() => askLesson(store)} />
+      <Board start="tutorial" name="Tutorial" line="Three short fights that show how to play." control="lesson" lit={asks === null && lit.includes("tutorial")} on={() => store.openTutorial()} />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "..
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
-import { coursePort, ownName } from "../mechanics/course/port.ts";
+import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
@@ -49,7 +49,8 @@ export const takes = (game: Game, inner: GameState, row: readonly Laid[]): boole
 
 /** A card of the run by its name, as the hand shows it. */
 function cardName(game: Game, inner: GameState, uid: number): string {
-  return inner.run.deck[uid as keyof GameState["run"]["deck"]] === undefined ? "a card" : ownName(game, inner.run.deck, uid);
+  const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
+  return id === undefined ? "a card" : (game.content.cards[id]?.name ?? id);
 }
 
 /** Said when the pack refuses a row and gives no words of its own; the course always gives some. */
@@ -139,7 +140,7 @@ type Forecast = ReturnType<typeof forecastWork>;
  */
 export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }) });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe });
   return out;
 }
 
