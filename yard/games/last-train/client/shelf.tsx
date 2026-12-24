@@ -61,7 +61,7 @@ const Drawn = (props: { readonly children: ReactNode; readonly className?: strin
 );
 
 /** One of her cards, as the hand holds it: what it costs, its painting over the stub, and the two wheels of the carriage it becomes. */
-function Ticket(props: { readonly x: number; readonly y: number; readonly w: number; readonly turn: number; readonly stock: string; readonly card?: string }) {
+function Ticket(props: { readonly x: number; readonly y: number; readonly w: number; readonly turn: number; readonly stock: string; readonly card?: string; /** Its cost lies behind another card. */ readonly behind?: true }) {
   const { x, y, w } = props, url = props.card === undefined ? null : art.picture(`card/${props.card}`);
   return (
     <span className="lt-ticket" style={{ left: pc(x / BOX.w), top: pc(y / BOX.h), width: pc(w / BOX.w), height: pc((w * 1.4) / BOX.h), transform: `rotate(${props.turn}deg)`, background: props.stock }}>
@@ -69,7 +69,7 @@ function Ticket(props: { readonly x: number; readonly y: number; readonly w: num
       <svg viewBox="0 0 30 42" fill="none" stroke={INK.plum}>
         <path d="M0 26H30" strokeWidth="1.2" strokeDasharray="2 1.2" />
         <path d="M5.2 36.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0M20.2 36.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0" strokeWidth="1.4" />
-        <circle cx="7.5" cy="7.5" r="4.6" fill={INK.lemon} strokeWidth="1.3" />
+        {props.behind === undefined && <circle cx="7.5" cy="7.5" r="4.6" fill={INK.lemon} strokeWidth="1.3" />}
         <rect x=".6" y=".6" width="28.8" height="40.8" rx="2.4" stroke={INK.bone} strokeWidth="2.2" />
       </svg>
     </span>
@@ -130,7 +130,7 @@ const RunSheet = (props: { readonly at: string }) => (
   </Drawn>
 );
 
-/** The light of the lantern Clinker has up on the coal. */
+/** The light of the lantern Clinker has up on the coal, behind his horns: low while its section is not the one that is open. */
 const Glow = <span className="lt-glow" />;
 
 /** What every word of the game stands between, as the title's cars are lettered. */
@@ -166,13 +166,13 @@ export const SHELF: Readonly<Record<string, Vehicle>> = {
     load: [
       FLAT,
       { id: "left", drawn: <Ticket x={14} y={2} w={27} turn={-13} stock={STOCK.jade} /> },
-      { id: "right", drawn: <Ticket x={40} y={2} w={27} turn={13} stock={STOCK.lemon} /> },
+      { id: "right", drawn: <Ticket x={40} y={2} w={27} turn={13} stock={STOCK.lemon} behind /> },
       { id: "middle", drawn: <Ticket x={25.5} y={-4} w={30} turn={0} stock={STOCK.azure} card="cow_tipping" /> },
     ],
     small: [
       FLAT,
       { id: "left", drawn: <Ticket x={13} y={5} w={27} turn={-13} stock={STOCK.jade} /> },
-      { id: "right", drawn: <Ticket x={41} y={5} w={27} turn={13} stock={STOCK.lemon} /> },
+      { id: "right", drawn: <Ticket x={41} y={5} w={27} turn={13} stock={STOCK.lemon} behind /> },
       { id: "middle", drawn: <Ticket x={25.5} y={1} w={30} turn={0} stock={STOCK.azure} card="cow_tipping" /> },
     ],
   },
@@ -187,7 +187,7 @@ export const SHELF: Readonly<Record<string, Vehicle>> = {
     load: [{ id: "glow", drawn: Glow }, { of: CLINKER, x: 10, w: 48, foot: 37, top: 0.62, turned: true }, { of: LANTERN, x: 55, w: 18, foot: 35 }, COAL],
     small: [{ id: "glow", drawn: Glow }, { of: CLINKER, x: 2, w: 56, foot: 39, top: 0.56, turned: true }, { of: LANTERN, x: 57, w: 20, foot: 36 }, COAL],
   },
-  plan: { load: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(0 0)" /> }], small: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(-7.6 -6.1) scale(1.2)" /> }], coupled: { to: 40 } },
+  plan: { load: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(0 0)" /> }], small: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(-7.6 -6.1) scale(1.2)" /> }], coupled: { to: 0 } },
 };
 
 /** The names the wiki asks for them by (wiki/entries.ts `sections`, `drawn`). */
@@ -223,7 +223,7 @@ export const shelfCss = (ink: { readonly ties: string; readonly night: string })
 .wk .wk-tab { overflow-x: clip; }
 .wk .wk-tab .wk-pic:has(> .lt-shelf) { filter: none; }
 .wk .lt-shelf, .wk .lt-shelf svg, .wk .lt-load { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.wk .lt-load { filter: saturate(.85) brightness(.92) drop-shadow(0 0 1.2px color-mix(in srgb, var(--w-ink) 60%, transparent)); }
+.wk .lt-load { filter: saturate(.72) brightness(.9) drop-shadow(0 0 1.2px color-mix(in srgb, var(--w-ink) 60%, transparent)); }
 .wk .lt-put { position: absolute; overflow: hidden; }
 .wk .lt-sky { position: absolute; inset: -9% -100% ${pc(1 - RAIL / BOX.h)}; background: linear-gradient(transparent 12%, ${INK.plumLight}6B); }
 .wk .lt-bar { stroke: ${INK.slate}; stroke-width: 2; }
@@ -233,7 +233,8 @@ export const shelfCss = (ink: { readonly ties: string; readonly night: string })
 .wk .lt-shelf text { font-family: var(--font-display); font-weight: 900; }
 .wk .lt-ticket { position: absolute; transform-origin: 50% 100%; border-radius: 9% / 6.5%; box-shadow: 0 0 0 .8px ${INK.plum}; overflow: hidden; }
 .wk .lt-ticket > span { position: absolute; inset: 0 0 38%; }
-.wk .lt-glow { position: absolute; left: 12%; top: -22%; width: 90%; height: 92%; background: radial-gradient(closest-side, ${INK.lemon}B8, ${INK.lemon}66 40%, transparent); }
+.wk .lt-glow { position: absolute; left: 12%; top: -22%; width: 90%; height: 92%; background: radial-gradient(closest-side, ${INK.lemon}B8, ${INK.lemon}66 40%, transparent); opacity: .8; }
+.wk .wk-on .lt-glow { opacity: 1; }
 .wk .wk-on .lt-sky { background: radial-gradient(38% 100% at 50% 100%, ${ink.night}, color-mix(in srgb, ${ink.night} 45%, ${INK.plumLight}) 50%, transparent); }
 .wk .wk-on .lt-load { filter: none; }
 .wk .wk-on :is(.lt-bar, .lt-steel) { stroke: ${INK.steel}; }
