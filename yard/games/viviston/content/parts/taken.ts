@@ -415,11 +415,12 @@ export const bigLoudOne = part({
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    hurls: (c, a, _n, id, to, own) => {
+    hurls: (c, a, _n, id, to) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      c.grow(x, (c.s.now.flung ?? 0) - own, a.id);
+      // All that was thrown this turn, itself with all that makes its throw harder.
+      c.grow(x, (c.s.now.flung ?? 0) - x.n, a.id);
       c.loft(x, to);
       return true;
     },
