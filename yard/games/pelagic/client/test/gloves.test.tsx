@@ -16,7 +16,7 @@ import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
-import type { PgState, Shape } from "../shape.tsx";
+import type { FallPayload, PgState, Shape } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
 import { NO_DRAFT } from "../turn.tsx";
 import { DESK, modelOf } from "./told.ts";
@@ -56,7 +56,7 @@ describe("a hunter that a card fells", () => {
 });
 
 /** The page with Gloves on his last 2 health and hers told this: YOU WIN's price or null, and the box of END TURN. */
-function winning(form: "desk" | "phone", orders: (ids: readonly number[]) => PgState["draft"]["orders"], stung = 0) {
+function winning(form: "desk" | "phone", orders: (ids: readonly number[]) => FallPayload["orders"], stung = 0) {
   const water = new Water({ hunt: "boss-1b", floor: ["rockfish", "wreckfish"], health: 2, stung });
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
