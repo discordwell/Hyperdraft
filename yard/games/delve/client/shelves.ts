@@ -28,5 +28,4 @@ export const shelvesCss = (): string => `
 [data-shelves] > *::after { content: ""; position: absolute; z-index: -1; left: -4px; right: -4px; top: 100%; height: ${SHELF}px; pointer-events: none; background: ${shelf("")} 0 0 / auto 100% repeat-x; }
 [data-shelves] { isolation: isolate; }
 ${[1, 2, 3, 4, 5, 6].map((n) => `[data-shelves="${n}"] > :nth-child(${n}n + 1)::after { left: calc(-1 * var(--shelf-out)); }
-[data-shelves="${n}"] > :is(:nth-child(${n}n), :last-child)::after { right: calc(-1 * var(--shelf-out)); }`).join("
-")}`;
+[data-shelves="${n}"] > :is(:nth-child(${n}n), :last-child)::after { right: calc(-1 * var(--shelf-out)); }`).join("\n")}`;
