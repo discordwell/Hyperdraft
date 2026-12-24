@@ -273,11 +273,17 @@ export class StageApp {
     this.told.tell(this.present(t));
   }
 
+  /** Whether the game's own drawing moves at `level`: neither with the motion off nor on a frozen page. */
+  private moves(level: MotionLevel): boolean {
+    return level !== "off" && !this.deps.frozen;
+  }
+
   /** The scene, handed to the game's own drawing. */
   private placeScenery(): void {
     const s = this.scene;
     if (this.scenery === null || s === null) return;
-    for (const p of this.scenery.place(s, { left: -this.bleed.left, right: s.rect.w + this.bleed.right, height: s.rect.h })) void this.track(p).catch(() => {});
+    const now = { t: this.driver.time.now(), moving: this.moves(this.deps.level()) };
+    for (const p of this.scenery.place(s, { left: -this.bleed.left, right: s.rect.w + this.bleed.right, height: s.rect.h }, now)) void this.track(p).catch(() => {});
     this.dirty = true;
   }
 
@@ -485,7 +491,7 @@ export class StageApp {
     const t = this.driver.time.now();
     const level = this.deps.level();
     const moving = this.driver.director.moving(t);
-    const still = level === "off" || this.deps.frozen;
+    const still = !this.moves(level);
     this.rolling = this.scenery !== null && !still;
     if (!this.dirty && !moving && still) return;
     const started = performance.now();
