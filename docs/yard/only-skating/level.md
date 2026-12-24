@@ -44,7 +44,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
 The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
-the Deep Pool are `DEEP`, Suet's pots are `POT` (a landing
+the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in The Collection are `COLLECTION`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
