@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -12,8 +13,10 @@ from src.engine import draft_core as D
 from src.engine.draft_run import PACKS, SEATS, SIZE, TAKE
 from src.wiki import draft as wiki
 from src.wiki.checks import proof_faults
+from src.table.games._draft_board import HIDDEN, MARKS
 from tests.client import client_source
 from tests.draft.scene import Scene
+from tests.magic_signs import drawn, marked_as_words, told, words
 
 BOLT, BEAR = "Lightning Bolt", "Vorstclaw"      # three damage; a 7/7 with no words
 
@@ -200,6 +203,19 @@ def test_winning_as_the_wiki_tells_it():
     s = Scene(hand=[BOLT], colours="R")
     s.g.life[:] = [0, 0]
     assert D.state_based(s.g) and s.g.over == -1
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the match can draw stands in the chapter, and no other; and what it says of the numbers is so."""
+    book = wiki.build()
+    has = {HIDDEN.get(word, word) for c in D.CARDS.values() for word in c.kw} | MARKS | {"regenerate", "goes back"}
+    printed = "\n".join(c.text.lower() for c in D.CARDS.values())
+    here = {word for word in words() if word in has or re.search(rf"\b{word}\b", printed)}
+    assert {"shadow", "double strike"} <= here and "ward" not in here
+    assert told(book) == drawn("draft", here)
+    assert not marked_as_words(book)
+    assert Scene(mine=["Attended Knight"]).size("Attended Knight") == (2, 2)
+    assert Scene(mine=["Attended Knight+1"]).size("Attended Knight") == (3, 3), "its counters are in its numbers"
 
 
 def test_the_words_as_the_wiki_tells_them():

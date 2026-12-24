@@ -168,6 +168,55 @@ it.each(['mouse', 'touch'])('an attack that was pressed strikes whom is pressed 
   await waitFor(() => expect(sent).toEqual(['attack|0']));
 });
 
+// It was shown to its end, and the big button said "End turn": pressed, it threw the attack away (2026-12-24).
+describe.each(['mouse', 'touch'])('with a %s, an attack that was pressed', (by) => {
+  const word = 'Use Photon Blaster', plates = () => document.querySelectorAll<HTMLElement>('.pk-front[data-who=you] .pk-strike');
+  /** Miraidon ex with a second attack that it can make. */
+  const two = () => {
+    const { board, moves } = recorded.fight, id = board.you.active, cards = board.cards as unknown as Record<string, { attacks: object[] }>, attack = moves.find((m) => m.kind === 'attack')!;
+    return sit('fight', { board: { cards: { ...cards, [id]: { ...cards[id], attacks: [...cards[id].attacks, { ...cards[id].attacks[0], name: 'Tackle' }] } } }, moves: [...moves, { ...attack, id: 'attack|1', label: 'Tackle: 20 damage to Munkidori (110 → 90)' }] });
+  };
+
+  it('is made by the big button, whatever the pointer passes on the way there', async () => {
+    await two();
+    press(plates()[0], by);
+    const use = await screen.findByText(word);
+    fireEvent.pointerLeave(plates()[0], { pointerType: by });
+    fireEvent.pointerEnter(plates()[1], { pointerType: by });
+    fireEvent.pointerLeave(plates()[1], { pointerType: by });
+    fireEvent(use, new PointerEvent('pointerdown', { bubbles: true, pointerType: by }));
+    fireEvent.blur(plates()[0]);
+    expect(use.isConnected).toBe(true);
+    fireEvent.click(use);
+    fireEvent.click(document.querySelector('.t-controls .t-end[data-move=end]')!); // the second press of a double click
+    await waitFor(() => expect(sent).toEqual(['attack|0']));
+    await later(100);
+    expect(sent).toEqual(['attack|0']);
+  });
+
+  it('is let be by a press elsewhere, and by Escape', async () => {
+    await two();
+    for (const away of [() => press(document.querySelector('.pk-prizes')!, by), () => fireEvent.keyDown(window, { key: 'Escape' })]) {
+      press(plates()[0], by);
+      await screen.findByText(word);
+      away();
+      await waitFor(() => expect(screen.queryByText(word)).toBeNull());
+    }
+    press(plates()[0], by);
+    press(plates()[1], by);
+    await screen.findByText('Use Tackle');
+    expect(screen.queryByText(word)).toBeNull();
+    expect(sent).toEqual([]);
+  });
+});
+
+it('a mouse that passes an attack does not change the big button', async () => {
+  const { mine } = await sit('fight');
+  fireEvent.pointerEnter(mine.querySelector('.pk-strike')!, { pointerType: 'mouse' });
+  await waitFor(() => expect(mine.querySelector('.pk-strike[data-aimed]')).toBeTruthy());
+  expect(document.querySelector('.pk-use')).toBeNull();
+});
+
 it('an attack that does nothing says 0 and why, and nobody is sent into it', async () => {
   const { mine } = await sit('wall');
   expect(mine.querySelector('.pk-force')!.textContent).toBe('0');

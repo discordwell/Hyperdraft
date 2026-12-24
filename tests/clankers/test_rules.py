@@ -499,3 +499,28 @@ def test_programs_cost_one_more_across_from_a_vault_chassis_that_is_ready(s):
     assert C.price(s, 0, salvo) == salvo.cost + 1 and C.price(s, 0, gun, host) == gun.cost and C.price(s, 1, salvo) == salvo.cost
     one.ready = other.ready = False
     assert C.price(s, 0, salvo) == salvo.cost
+
+
+def test_a_part_held_over_a_robot_it_cannot_go_on_is_told_why(s):
+    """A gun that takes two mounts fell back from a full robot without a word (a critic, 2026-12-24)."""
+    full, nearly, empty = stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer", "Joybuzzer"), stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer"), stand(s, 0, "Heavy Assembly")
+    assert [C.free_mounts(r) for r in (full, nearly)] == [0, 1]
+    lone = stand(s, 0, "Tickle-Saw")
+    gun, shot = give(s, 0, "Apex Coilgun"), C.Piece(C.new_id(s), C.card("Modular Railgun"))
+    s.yard.append(shot)
+    why, can = dict(C.refused(s)), C.moves(s)
+    assert ("weld", gun, empty.id) in can
+    assert why[("weld", gun, full.id)] == why[("yard", shot.id, full.id)] == why[("climb", lone.id, full.id)] == "No mount free"
+    assert why[("weld", gun, nearly.id)] == "It takes 2 mounts, and 1 is free"
+    assert why[("weld", gun, lone.id)] == "Nothing can be welded on a drone"
+    assert {m[2] for m in (*why, *can) if m[:2] == ("weld", gun) and len(m) > 2} == {r.id for r in s.seats[0].floor}, "each robot takes it or says why not"
+    assert not set(why) & set(can) and all(C.label(s, m) for m in why)
+
+
+def test_a_program_that_finds_nothing_says_what_is_missing(s):
+    """Forge Stoke said "Nothing to run it on" of an empty yard (a critic, 2026-12-24)."""
+    programs = [c for c in C.catalog().values() if c.kind == C.PROGRAM and c.needs]
+    held = {c.name: give(s, 0, c.name) for c in programs}
+    why = {name: dict(C.refused(s)).get(("run", x)) for name, x in held.items()}
+    assert why["Forge Stoke"] == "No part lies in the yard" and why["Hammer-On"] == "No robot of yours has a part"
+    assert all(why.values()), why

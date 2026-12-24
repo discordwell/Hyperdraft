@@ -250,7 +250,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             continue
         name = _capital(named(sea, boat, me))
         if boat.side == me and boat.card.kind == C.BOAT:
-            if boat.fresh:
+            if boat.fresh and not (boat.has("quick") and boat.loaded):
                 why = "Launched this turn. It fires and moves from your next turn on, and can guard before that"
             elif not boat.loaded:
                 why = "Its torpedo is gone until your next turn"

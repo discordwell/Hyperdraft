@@ -114,6 +114,18 @@ describe('the lesson in a match', () => {
     expect([lit('Fox'), lit('Bell')]).toEqual(['use', undefined]);
   });
 
+  // "End your turn" with every card dark said that nothing else could be done; it could (Minecraft, 2026-12-24).
+  it('leaves what can still be used its light when it says to end the turn', async () => {
+    after = page([step(1, 'you', BURN)], [RING, END]);
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    act(() => screen.getAllByLabelText('Log')[0].focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(lesson()).toHaveTextContent('Not this turn.'));
+    await waitFor(() => expect(lit('Bell')).toBe('use'));
+  });
+
   it('is gone for good with one press of Skip', async () => {
     const seen = at('/play/m1');
     fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));

@@ -51,6 +51,7 @@
 .clk-end[data-phone] .clk-end-plate { grid-template-columns: 1fr; gap: 4px; padding: 6px 20px 2px; text-align: center; }
 .clk-end[data-phone] .clk-end-why { justify-items: center; gap: 3px; }
 .clk-end[data-phone] .clk-end-why > p:first-child { font-size: 18px; }
+.clk-end[data-phone] .t-record { justify-content: center; font-size: 14px; }
 .clk-end[data-phone] .clk-end-ways > span + span { gap: 34px; }
 .clk-end[data-phone] .clk-end-ways > span + span > button { min-height: 44px; font-size: 15px; }
 .clk-end[data-phone] .clk-end-switch { padding: 5px; border-radius: 13px; }
