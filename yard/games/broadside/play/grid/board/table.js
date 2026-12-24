@@ -760,14 +760,14 @@ export function mountTable(root, toy, words = {}, given = {}) {
   hand.addEventListener('pointerdown', (e) => {
     const c = e.pointerType === 'touch' ? touches(e.clientX) ?? e.target.closest('.card') : e.target.closest('.card'); if (!c || c.classList.contains('fixed') || e.button > 0) return
     e.preventDefault(); whose = home = null; if (gaze !== null) look3(null); if (e.pointerType === 'touch') point(null)
-    const r = c.getBoundingClientRect(); drag = { uid: c.dataset.uid, el: c, x: e.clientX, y: e.clientY, dx: Math.max(0, Math.min(r.width, e.clientX - r.x)), dy: Math.max(0, Math.min(r.height, e.clientY - r.y)), w: r.width, moved: false, was: lifted === c.dataset.uid, id: e.pointerId }; root.setPointerCapture(e.pointerId); raise()
+    const r = c.getBoundingClientRect(); drag = { uid: c.dataset.uid, el: c, x: e.clientX, y: e.clientY, dx: Math.max(0, Math.min(r.width, e.clientX - r.x)), dy: Math.max(0, Math.min(r.height, e.clientY - r.y)), w: r.width, top: (c.querySelector('.wall') ?? c).getBoundingClientRect().top, moved: false, was: lifted === c.dataset.uid, id: e.pointerId }; root.setPointerCapture(e.pointerId); raise()
   })
   root.addEventListener('pointermove', (e) => {
     if (road?.atlas && !drag) return // the map lies over the board, and what was picked stays as it is
     if (drag && e.pointerId === drag.id) {
       if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; drag.moved = true; lifted = null; if (!drag.ship) { drag.el.classList.remove('up'); { const of = drag.el.querySelector('.thing'), box = of.getBoundingClientRect() /* what is carried is the thing itself, or the sign of an order, and its lift stays */; ghost.innerHTML = `<div class="card lift ${drag.el.className.match(/ship|tube|mount|plate/)?.[0]}" data-thing="${drag.el.dataset.thing}">${of.outerHTML}</div>`; drag.w = box.width; drag.dx = box.width / 2; drag.dy = box.height * 0.62 } ghost.style.width = `${drag.w}px`; for (const [k, v] of [['gx', drag.dx], ['gy', drag.dy]]) ghost.style.setProperty(`--${k}`, `${v}px`); leans(0); ghost.classList.add('on'); drag.el.classList.add('away') } raise(); draw() }
-      const t = under(e.clientX, e.clientY); names(e, t); if (drag.ship) { sc.leads(drag.uid, [e.clientX, e.clientY], ship(drag.uid).cell); onto = t?.on ?? null; look(t?.key ?? null); return tell(t?.key ? null : t?.why ? t : shutTo(ship(drag.uid), e.clientX, e.clientY)) }
-      ghost.style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - (phone ? drag.dy + 70 : drag.dy)}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
+      const [x, y] = hangs(e), t = placeOf(e); if (drag.ship) { sc.leads(drag.uid, [e.clientX, e.clientY], ship(drag.uid).cell); onto = t?.on ?? null; look(t?.key ?? null); return tell(t?.key ? null : t?.why ? t : shutTo(ship(drag.uid), e.clientX, e.clientY)) }
+      ghost.style.transform = `translate(${x - drag.dx}px,${y - drag.dy}px)`; ghost.classList.toggle('over', !!(t?.key || t?.pick)); leans(e.movementX, t); look(t?.key ?? null); tell(t); return onGlass()
     }
     if (lifted && !busy && e.pointerType !== 'touch') { if (!e.target.closest('.tb-left')) { const t = under(e.clientX, e.clientY); onto = t?.on ?? null; look(t?.key ?? null); tell(t) } return }
     if (!busy && e.pointerType !== 'touch') { const k = e.target.closest?.('.tag [data-key]:not(:disabled)')?.dataset.key ?? null; if (k) { if (focus !== k) { focus = k; about() /* the box of whom one pointed at before stood on beside the button of another (act 1 by hand, 2026-12-23) */ } look(k); return } if (peek && !e.target.closest('.tb-left')) look(null) }
@@ -794,20 +794,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
     let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } }
     if ((!best || best === 'me') && (!drawn || drawn === 'me')) { const c = bayAt(x, y); if (c && c.holds) return `bay:${c.bay}` } if (best) return best; if (drawn) return drawn; const [u, v] = sc.cellUnder(x, y, 8), rock = [...(V.rubble ?? []), ...plated(V)].find((c) => Math.abs(c[0] - u) <= 0.5 && Math.abs(c[1] - v) <= 0.5); if (!rock) return V.mass?.cells.some((c) => Math.abs(c[0] - u) <= 0.5 && Math.abs(c[1] - v) <= 0.5) ? 'mass' : null; if (focus !== 'rubble') stones = rock; return 'rubble' }
-  /** A finger covers the place it is on: that place is named over it, on the card or over the ship that is carried. The place itself stays under the finger, for her bays lie closer together on a phone than a finger is thick. */
   let upright = null; /** The card leans the way it is moved and stands up again when the hand rests. Over a place it is small and beside it, on the inner side of a bay, so that one sees what the place does before it is let go. */
   function leans(by, t = null) {
     const set = (k, v) => ghost.style.setProperty(`--${k}`, v), on = !!(t?.key || t?.pick); clearTimeout(upright); set('lean', `${Math.max(-13, Math.min(13, by * 1.1)).toFixed(1)}deg`); upright = setTimeout(() => set('lean', '0deg'), 70); set('small', on ? 0.5 : 1)
     if (!on || !drag) { set('sx', '0px'); set('sy', '0px'); return } const [, y] = t.cells ? sc.px(mid(t.cells), t.own ? sc.UP : 0) : [0, 0], h = ghost.offsetHeight, below = !phone && t.own && y < sc.px(sc.flat(V.me.at), sc.UP)[1] - 4
-    set('sy', phone ? '0px' /* it is carried over the finger as it is */ : `${(below ? drag.dy * 0.5 + 34 : -((h - drag.dy) * 0.5 + 30)).toFixed(0)}px`); set('sx', '0px')
-  }
-  function names(e, t) {
-    if (drag.ship || e.pointerType !== 'touch') return // a ship lies there already, and one sees it
-    ghost.dataset.to = t?.key ? ((legal.find((k) => k.key === t.key) ?? sending(t.key))?.undo ?? '').split(', ').slice(1).join(', ').replace(/^sent$/, '') : ''
+    set('sy', `${(below ? drag.dy * 0.5 + 34 : -((h - drag.dy) * 0.5 + (phone ? 16 : 30))).toFixed(0)}px`); set('sx', '0px')
   }
   /** The word at what is carried can be read wherever it is carried: it ends where the glass ends, and where it would lie over the bar it hangs below. It lies on no sign: what a place does is read beside its name (the phone, 2026-12-23: "to the Captain, stern" lay on the −4). */
   function onGlass() {
-    if (!ghost.dataset.why && !ghost.dataset.to) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), high = parseFloat(w.height) + 2 * parseFloat(w.paddingTop) + 6, half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2, low = r.y - high < top.offsetHeight, y = low ? r.bottom : r.y - high, glass = (u) => Math.max(half, Math.min(innerWidth - half, u))
+    if (!ghost.dataset.why) return; const r = ghost.getBoundingClientRect(), w = getComputedStyle(ghost, '::before'), high = parseFloat(w.height) + 2 * parseFloat(w.paddingTop) + 6, half = (parseFloat(w.width) + 2 * parseFloat(w.paddingLeft)) / 2 + 6, x = r.x + r.width / 2, low = r.y - high < top.offsetHeight, y = low ? r.bottom : r.y - high, glass = (u) => Math.max(half, Math.min(innerWidth - half, u))
     let at = glass(x); const signs = [...tags.children].filter((e) => !e.matches('.fly, .aim')).map((e) => e.getBoundingClientRect()).filter((q) => q.width && q.top < y + high && q.bottom > y), on = (u) => signs.filter((q) => q.left < u + half - 4 && q.right > u - half + 4)
     if (on(at).length) { const free = on(at).flatMap((q) => [q.right + half - 2, q.left - half + 2]).filter((u) => glass(u) === u && !on(u).length).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); at = free[0] ?? at }
     ghost.style.setProperty('--in', `${Math.round(at - x)}px`); ghost.classList.toggle('low', low)
@@ -817,10 +812,14 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function points(x, y) { const id = !(phone ? ready(x, y).length : oneOf(x, y)) /* with the mouse a sign that is seen there is what is told, also a hair beside a ship (act 2 by hand, 2026-12-23) */ && options.taps?.(api, x, y) || whoAt(x, y), side = options.flank?.(api, x, y, id) ?? null; point(side ? 'him' : id, side) }
   /** A card is taken up or put down again; a grey one is taken up too, for its words, and says that it does not go. */
   const picked = (c) => { if (lifted && c?.classList.contains('off')) hit.balks(c); else sc.sound(lifted ? 'lifted' : 'pressed') }
+  /** Where the middle of what is carried is, and that decides the place. A finger has a card over itself, so that it hides neither the card nor the place: it rises as the finger leaves the hand. (2026-12-24, the order "What is picked up shows every place that takes it": "The thing's own middle decides the place". It hung over a foe, and the finger laid it in a bay.) */
+  const RISES = 70, hangs = (e) => [e.clientX, e.clientY - (e.pointerType === 'touch' && !drag.ship ? Math.max(0, Math.min(RISES, drag.top - e.clientY)) : 0)]
+  /** The place it is over. Within the hand there is none: some lie under the cards, and a slip there is no order. */
+  const placeOf = (e) => (e.clientY >= drag.top ? null : under(...hangs(e)))
   const drop = (e) => {
     if (!drag || e.pointerId !== drag.id) return
-    const d = drag, held = d.moved && e.type === 'pointerup', on = held ? under(e.clientX, e.clientY) : null, back = d.ship && same(ship(d.uid)?.cell ?? [], sc.cellUnder(e.clientX, e.clientY).map(Math.round)), lost = held && !on && !back && e.clientY < hand.getBoundingClientRect().top - 10 // dropped where no place is
-    ghost.dataset.to = ''; if (d.ship) { nay = null; drag = null; sc.drops(!!on?.key); if (on?.key) { peek = null; press(on.key); return } peek = null; lifted = d.was || d.moved ? null : d.uid; if (!on?.why && !lost) sc.sound(lifted ? 'lifted' : 'pressed'); if (lost) nowhere(e.clientX, e.clientY, d.uid); else if (on?.why) stays(on); cost(); way(); draw(); return }
+    const d = drag, held = d.moved && e.type === 'pointerup', on = held ? placeOf(e) : null, back = d.ship && same(ship(d.uid)?.cell ?? [], sc.cellUnder(e.clientX, e.clientY).map(Math.round)), lost = held && !on && !back && e.clientY < hand.getBoundingClientRect().top - 10 // dropped where no place is
+    if (d.ship) { nay = null; drag = null; sc.drops(!!on?.key); if (on?.key) { peek = null; press(on.key); return } peek = null; lifted = d.was || d.moved ? null : d.uid; if (!on?.why && !lost) sc.sound(lifted ? 'lifted' : 'pressed'); if (lost) nowhere(e.clientX, e.clientY, d.uid); else if (on?.why) stays(on); cost(); way(); draw(); return }
     const hung = (ghost.querySelector('.thing') ?? ghost).getBoundingClientRect(), t = on; no = null; drag = null; ghost.classList.remove('on', 'over'); d.el.classList.remove('away')
     if (t?.why) stays(t)
     else if (t?.pick) return choose(t.pick, d.uid)
@@ -831,7 +830,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop)
   /** What is held is put down again: a card goes home. Escape does it, and the other button of the mouse, while it is carried too. (The list of 2026-12-23, 7: "Escape does nothing.") */
   function lets() {
-    const d = drag; if (!d && !lifted) return false; sc.drops(); if (d) { if (root.hasPointerCapture(d.id)) root.releasePointerCapture(d.id); const hung = (ghost.querySelector('.thing') ?? ghost).getBoundingClientRect(); ghost.dataset.to = ghost.dataset.why = ''; ghost.classList.remove('on', 'over'); d.el?.classList.remove('away'); if (d.moved && d.el) { over = null; home = d.uid; hit.back(d.el, hung) } }
+    const d = drag; if (!d && !lifted) return false; sc.drops(); if (d) { if (root.hasPointerCapture(d.id)) root.releasePointerCapture(d.id); const hung = (ghost.querySelector('.thing') ?? ghost).getBoundingClientRect(); ghost.dataset.why = ''; ghost.classList.remove('on', 'over'); d.el?.classList.remove('away'); if (d.moved && d.el) { over = null; home = d.uid; hit.back(d.el, hung) } }
     drag = no = nay = null; puts(); sc.sound('pressed'); return true
   }
   // While the left button carries a card the page gets no mousedown of the other one: the press shows in a pointermove that has it down, and in the contextmenu, which a finger that rests on a card gives as well. (A film of 2026-12-23: "Right click while a card is carried does nothing.")

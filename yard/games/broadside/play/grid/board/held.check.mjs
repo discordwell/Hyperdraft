@@ -412,6 +412,19 @@ const CASES = {
       return { n, wrong } }, { s, kind: phone ? 'touch' : 'mouse' }); if (r.wrong.length) return `board ${i + 1}: ${r.wrong.length} of ${JSON.stringify(r.n)}: ${r.wrong.slice(0, 5).join('; ')}`; for (const k in n) n[k] += r.n[k] }
     if (phone) await page.close(); return Object.values(n).every((q) => q > 1) || `too few were tried: ${JSON.stringify(n)}`
   }])),
+  // (2026-12-24, the order "What is picked up shows every place that takes it": "The thing's own middle decides the place, never the spot at which it was taken". On a phone a Gun was seen over a foe, and the finger below it laid it in the port bow bay.)
+  'what a finger carries goes where it is seen to hang, whatever part of the card was touched, and a slip in the hand lays nothing': async (page) => {
+    await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 })
+    const s = board([['gunboat', 10, 2, 1, {}], ['chaser', 3, 9, 0, {}]], { hand: ['gun', 'grapple', 'mine'] }), r = await page.evaluate(async (s) => {
+      const t = window.table, sc = t.scene, tb = document.querySelector('.tb'), ghost = document.querySelector('.tb-ghost'), w = (ms) => new Promise((go) => setTimeout(go, ms)), send = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: 'touch' })), wrong = []; let n = 0
+      const hangs = () => { const q = ghost.getBoundingClientRect(), of = (k) => parseFloat(ghost.style.getPropertyValue(k)); return [q.x + of('--gx'), q.y + of('--gy')] } // the middle of the thing, as it is drawn over no place
+      t.begin(s); await w(300); for (let k = 0; k < 60 && !sc.still; k++) await w(100); const was = t.state
+      for (const { uid, id } of t.seen.hand) for (const part of [0.1, 0.5, 0.9]) {
+        const card = document.querySelector(`.tb-hand .card[data-uid="${uid}"]`), q = card.querySelector('.wall').getBoundingClientRect(), from = [q.x + q.width * part, Math.min(innerHeight - 3, q.y + 14)]; send(card, 'pointerdown', ...from); send(tb, 'pointermove', from[0], from[1] - 10); if (t.over) wrong.push(`${id}: a slip of 10 points lies on ${t.over}`)
+        for (let y = 60; y < q.y; y += 13) for (let x = 180; x < 700; x += 17) { send(tb, 'pointermove', x, y); const at = hangs(), of = t.under(...at)?.key ?? null; n++; if (t.over !== of) wrong.push(`${id}, the finger at ${x}, ${y}: it hangs at ${at.map(Math.round)}, over ${of}, and would go to ${t.over}`) }
+        send(tb, 'pointermove', ...from); send(tb, 'pointerup', ...from); await w(30); if (t.state !== was) return { n, wrong: [`${id} went back to the hand and was laid`] }; if (t.held) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(20) }
+      } return { n, wrong } }, s); await page.close(); return r.wrong.length ? `${r.wrong.length} of ${r.n}: ${r.wrong.slice(0, 3).join('; ')}` : r.n > 1000 || `only ${r.n} points`
+  },
   // "x2" beside a ship was half a button and half a label, and moved away from under the pointer (a player who won five stops, 2026-12-23)
   'all of the "×2" beside a ship is the button': async (page) => {
     for (const part of [0.1, 0.9]) { await page.evaluate((s) => window.table.begin(s), full[2]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && document.querySelector('.tag [data-key^="twice:"]'))
