@@ -3,6 +3,7 @@
 // The same decks and deals under two dials: a difference is the dial's.
 //
 //   node games/moult/players/bouts.ts save --pilots knows,keen --seeds 1-60 --tiers boss,elite > before.jsonl
+//   node games/moult/players/bouts.ts save --from starts.jsonl --tiers boss > doors.jsonl      from runs as they stood when an act began (acts.ts save)
 //   node games/moult/players/bouts.ts play --from before.jsonl --cases a2_nine,a2_robber --dial number_nine.hp=400 > bouts.jsonl
 //   node games/moult/players/bouts.ts read bouts.jsonl
 //
@@ -31,6 +32,7 @@ const [part, of] = flag("part", "-1/1").split("/").map(Number) as [number, numbe
 const say = (x: Before | Bout): void => void process.stdout.write(`${JSON.stringify(x)}\n`);
 const still = (): number => 0;
 const HERS = JSON.stringify(PLAYER);
+const lines = <T>(file: string): T[] => readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as T);
 
 type Told = { readonly e: string; readonly ev?: string; readonly n?: number; readonly told?: string; readonly unit?: unknown; readonly status?: string; readonly delta?: number };
 /** Everything that happened, in order, each with the label of the card, relic or turn it happened in. */
@@ -54,13 +56,13 @@ if (mode !== "read" && part < 0) {
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), mode!, ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
 } else if (mode === "save") {
   dial(game, flag("dial", ""));
-  const [from, to] = flag("seeds", "1-40").split("-").map(Number) as [number, number];
+  const [from, to] = flag("seeds", "1-40").split("-").map(Number) as [number, number], starts = flag("from", "") === "" ? null : lines<{ readonly seed: number; readonly state: GameState }>(flag("from", ""));
   const tiers = flag("tiers", "boss").split(","), acts = flag("acts", "1,2,3").split(",").map(Number);
   let i = 0;
-  for (let n = from; n <= to; n++) for (const pilot of flag("pilots", "knows,keen").split(",")) {
+  for (const { seed: n, state: start } of starts ?? Array.from({ length: to - from + 1 }, (_, k) => ({ seed: from + k, state: null }))) for (const pilot of flag("pilots", "knows,keen").split(",")) {
     if (i++ % of !== part) continue;
     const p = PILOTS[pilot]!();
-    let state = newRun(game, { seed: seed(n), difficulty: "hard" });
+    let state: GameState = start ?? newRun(game, { seed: seed(n), difficulty: "hard" });
     for (let guard = 0; guard < 6000 && state.screen.screen !== "over"; guard++) {
       const went = on(p, state);
       if (went === null) break;
@@ -74,7 +76,7 @@ if (mode !== "read" && part < 0) {
   }
 } else if (mode === "play") {
   const dials = flag("dial", "").split(";"), gives = flag("give", "").split(";"), cases = flag("cases", "own").split(","), deals = Number(flag("deals", "1"));
-  const befores = readFileSync(flag("from", ""), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Before);
+  const befores = lines<Before>(flag("from", ""));
   const until = performance.now() + Number(flag("minutes", "5")) * 60_000;
   const [d, k] = [Number(flag("only", "-1")), part];
   // One dial to a process: a dial cannot be taken back.

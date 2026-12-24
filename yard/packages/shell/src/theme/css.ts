@@ -162,6 +162,7 @@ body {
 #root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
+input, textarea { font-family: inherit; }
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
@@ -184,9 +185,9 @@ button:disabled:not(:has([data-card])) { opacity: 0.45; }
 :where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 :where([data-start-line] > *) { grid-area: 1 / 1; }
 :where([data-start-line="asks"]) { min-height: 2.5em; }
-/* The one to press: ringed as what is picked is, in the page's own ink. */
-:where(button[data-lit]) { background: var(--paper); color: var(--on-paper); }
-:where(button[data-asking]) { background: var(--hot); color: var(--on-hot); }
+/* The one to press, and the one that asks: over a button's own ground, under any rule of the game's. */
+button:where([data-lit]) { background: var(--paper); color: var(--on-paper); }
+button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 :where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
@@ -245,6 +246,15 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
+/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
+:where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
+:where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+:where([data-region="why-lost"]) :where(p) { margin: 0; text-wrap: pretty; }
+:where([data-region="why-lost"]) > :where(div) > :where(p + p) { margin-top: 6px; }
+:where([data-region="why-lost"]) > :where(button) { flex: none; }
+:where([data-why-lost="thinking"]) { flex: none; width: 100%; font-size: var(--fs-sm); }
+:where([data-why-lost="thinking"]) > :where(progress) { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: var(--on-paper); }
+:where([data-region="why-lost"][data-form="phone"]) { min-height: 0; padding: 8px 12px; line-height: 1.3; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {
   display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;

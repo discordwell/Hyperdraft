@@ -6,10 +6,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
+import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import { startsHere } from "../src/app/starts.ts";
@@ -21,6 +21,9 @@ import { memoryStore, readSettings, writeLast, writePast, writeSettings } from "
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 import { tiny } from "./fixture/game.tsx";
 
+// Who watches the script it starts is tested by itself (lost.test.ts).
+vi.mock("../src/app/lost.ts", () => ({ watchScript: () => {} }));
+
 /** Games whose title draws only in a browser: they open on the waiting page (node/waiting.ts). */
 const IN_A_BROWSER = ["broadside"];
 
@@ -31,10 +34,22 @@ const NUMBER = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g;
 /** Markup with what stands in for its pictures and the marks of his last runs out of it, and how far a move that goes by the clock has got: a drawing is stretched to its place, and the marks are not shown. */
 const bare = (html: string): string => html.replace(/data:image\/(?:svg\+xml|webp)[^&"]*/g, "").replace(/animation-delay:-?[\d.]+m?s/g, "").replace(/\ue001\d+\ue002/g, "").replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
 
+/** What would ask the network for something: an address that is neither a drawing's mark, nor written out in the page itself, nor a place in it. */
+const ASKS = /\bsrc="(?!data:)|url\((?!(?:&quot;|["'])?(?:\ue001|data:|#))|<link\b|@import/;
+
 describe("the title before the script", () => {
-  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
+  // Regression (2026-12-24): a title that brings its own letters written out in its rules was taken for one that asks for them.
+  it("asks the network for nothing where its pictures and letters are written out in it", () => {
+    for (const asks of ['<img src="./a.webp">', "url(./a.woff2)", 'url("https://a.b/c.woff2")', "url(&quot;./a.webp&quot;)", '<link rel="preload">', '@import "a.css"']) expect(asks, asks).toMatch(ASKS);
+    for (const none of ['<img src="data:image/webp;base64,UklG">', 'src: url("data:font/woff2;base64,d09G") format("woff2")', "url(data:font/woff2;base64,d09G)", "url(&quot;\ue0014\ue002&quot;)", 'url("\ue0014\ue002")', "fill:url(#ink)"]) expect(none, none).not.toMatch(ASKS);
+  });
+
+  // A whole client is loaded, and drawn some hundreds of times: 5 to 20 s with the machine to itself, and over a minute beside other work.
+  it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", { timeout: 240_000 }, async (id) => {
     const m = readManifest(id);
     const { client, other, sheets } = await clientForEarly(m);
+    // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
+    expect(client.art?.part?.now().it ?? null).toBeNull();
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
@@ -72,7 +87,7 @@ describe("the title before the script", () => {
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.fromEntries(Object.entries(titles.stills).map(([url, n]) => [url, titles.drawings[n]]))).toEqual(Object.fromEntries(pictures.map((name, i) => [`./assets/${i}.webp`, stills[name]])));
     // It asks the network for nothing: the script's own files are on the same line.
-    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
+    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(ASKS);
   });
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
@@ -138,6 +153,20 @@ describe("the title before the script", () => {
     // Laid out another way at one of the four sizes round it: the nearest size's, whole.
     expect(at(190, 58)).toBe('<b style="left:30px"/>');
     expect(at(110, 58)).toBe('<i style="left:0px;top:4px"/>');
+  });
+});
+
+describe("a title's numbers, as the page has them written", () => {
+  const grid = { w: [712, 750, 844, 932], h: [300, 340, 390, 430] };
+  const each = (of: (w: number, h: number) => number) => grid.h.flatMap((h) => grid.w.map((w) => rounded(of(w, h))));
+
+  it("are shares of the window and of one another where they follow it, and themselves where nothing says them", () => {
+    const d = (w: number, h: number) => Math.min(w / 844, h / 390);
+    const rows = [each((w, h) => 460 * d(w, h)), each((w) => w - 204), each((w, h) => h - 88 - 32.5 * d(w, h)), each((w, h) => w / 2 - 0.3 * h + 7 * d(w, h)), each((w, h) => (w * h) % 97), each((w, h) => 0.052 * d(w, h))];
+    const told = toldOf(rows, grid);
+    expect(told.map((t) => ("by" in t ? t.of : null))).toEqual([null, [], [0], [0], null, [0]]);
+    const read = rowsOf(told, grid);
+    for (const [n, row] of rows.entries()) for (const [i, x] of row.entries()) expect(Math.abs(read[n]![i]! - x), `row ${n} at size ${i}`).toBeLessThanOrEqual(Math.min(0.05, 0.002 * Math.max(...row.map(Math.abs))));
   });
 });
 
@@ -250,12 +279,15 @@ describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page with a title or without, seen or not; what it has started so far, and its first picture. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean }) {
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean }) {
     vi.useFakeTimers();
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
-    vi.stubGlobal("document", { hidden: o.hidden ?? false, querySelector: () => link, createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    let read = () => {};
+    let come = !(o.reading ?? false);
+    vi.stubGlobal("addEventListener", (_name: string, then: () => void) => (read = () => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), then())));
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? link : null), createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
@@ -263,8 +295,16 @@ describe("the app's script", () => {
       observe() {}
     });
     startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
-    return { started, painted: (name: string) => painted(name) };
+    return { started, painted: (name: string) => painted(name), read: () => read() };
   }
+
+  it("waits for the page's last line, where its link stands", () => {
+    const { started, painted, read } = page({ title: true, reading: true });
+    expect(started).toEqual([]);
+    read();
+    painted("first-contentful-paint");
+    expect(started).toEqual(["a.js"]);
+  });
 
   it("starts once the title is seen, and once only", () => {
     const { started, painted } = page({ title: true });
@@ -312,9 +352,18 @@ describe("the page it is written into", () => {
   });
 
   it("starts the app's script itself, fetched meanwhile", async () => {
-    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, () => null);
-    expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
+    const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script>\n<link rel="modulepreload" crossorigin href="./assets/engine-1.js"></head>'), t, () => null);
+    const lettered = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
+    expect([...lettered.matchAll(/<link rel="([a-z]+)"/g)].map((m) => m[1])).toEqual(["preload", "modulepreload"]);
+    // After the title: nothing is asked for that would take the line from it.
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
+    expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
+  });
+
+  it("starts the script of a page without a title too, and watches it", async () => {
+    const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js">\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {

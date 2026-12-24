@@ -29,6 +29,7 @@ import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
 import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
 import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
@@ -177,6 +178,22 @@ const NIGHT = { comes: 240, turns: 1200 } as const;
 /** How long a case's picture with nothing said over it holds before it goes on. */
 const FOUND_MS = 2600;
 
+/**
+ * A lead the close hands on: the face it has on the map, a plus at its corner for one more, and its name. Regression (a
+ * player's first half hour, 2026-12-23): "Mrs. Abernathy goes in" beside a shouting man was read as his name.
+ */
+function HandedLead(props: { readonly lead: string; readonly title: string; readonly shown: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.title, line: "A new lead. Look for this face on the map.", page: "t:lead" });
+  return (
+    <div {...(props.shown ? tip : {})} className="handed" data-lead-on={props.lead} data-shown={props.shown ? "true" : "coming"}>
+      <span className="drop-slot">{props.shown && props.children}{props.shown && <b className="one-more" aria-hidden="true">+</b>}</span>
+      <span className="lead-name display" style={{ visibility: props.shown ? "visible" : "hidden" }}>
+        {props.title}
+      </span>
+    </div>
+  );
+}
+
 /** `left`: he has gone on, and it fades over the page he has come to. */
 export function Close(props: { readonly frame: Frame; readonly left?: boolean }) {
   const store = useStore();
@@ -187,7 +204,8 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const dayOff = toldDayOff(snap.journal);
   const how = scene?.lines ?? [];
   const total = typedLength(how);
-  const typing = useTyping(total, scene, reduced);
+  // Typed twice as fast as Augie speaks in Room 9, every other letter is heard.
+  const typing = useTyping(total, scene, reduced, { on: (nth) => nth % 2 === 0 && how.join(" ")[nth] !== " " && sound("key") });
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
   // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
   const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
@@ -254,12 +272,9 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
     leadsOn.length === 0
       ? null
       : leadsOn.map((l) => (
-          <div key={l.lead} className="handed" data-lead-on={l.lead} data-shown={done ? "true" : "coming"}>
-            <span className="drop-slot">{done && l.pin !== null && <Face art={l.pin} act={act} className="drop" />}</span>
-            <span className="lead-name display" style={{ visibility: done ? "visible" : "hidden" }}>
-              {l.title}
-            </span>
-          </div>
+          <HandedLead key={l.lead} lead={l.lead} title={l.title} shown={done}>
+            {l.pin !== null && <Face art={l.pin} act={act} className="drop" />}
+          </HandedLead>
         ));
   return (
     <div

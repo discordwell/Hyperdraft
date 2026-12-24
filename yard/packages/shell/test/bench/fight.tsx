@@ -120,7 +120,7 @@ export function Fight(props: Props) {
   const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
-      <RunBar style={{ ...at(l.bar) }} left={<><BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} /><HeldThings /></>} right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />} variant={null} />
+      <RunBar style={{ ...at(l.bar) }} left={<><BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} /><HeldThings /></>} variant={null} />
       <Plate plate={heroPlate(o.inner, enc, v, hp)} name="You" rect={placed(HERO).plate} />
       {enemies.map((e) => {
         const spot = placed(enemyId(e.uid));

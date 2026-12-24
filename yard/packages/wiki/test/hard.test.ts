@@ -79,7 +79,7 @@ describe("the page a run is planned from", () => {
 
   it("says who comes in there alone in the game's own words, or counts the fights that bring one or two", () => {
     expect(plan.hard!.filter((l) => /more comes? in/.test(l))).toEqual(["Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens."]);
-    for (const [game, who] of [[delve, "one more foe"], [beast, "one to two more foes"]] as const) {
+    for (const [game, who] of [[delve, "one to two more foes"], [beast, "one to two more foes"]] as const) {
       const fights = Object.values(game.content.cases), some = fights.filter((c) => c.hardWaves !== undefined);
       expect(onHard(game, fights.map((c) => c.id))).toContain(`${some.length} of the ${fights.length} fights bring in ${who}, as each fight's own page says.`);
     }
@@ -95,10 +95,10 @@ describe("the page a run is planned from", () => {
     const grown = Object.values(delve.content.enemies).filter((e) => foeHealth(delve, e).hard !== null);
     expect(Number(n)).toBe(grown.length);
     expect(Number(all)).toBeGreaterThan(grown.length);
-    // Where the setting's own table alone adds to the big ones, their share is said once: the Beast without the nerve its
+    // Where the setting's own table alone adds to the big ones, their share is said once: the Beast without the Fright its
     // own foes gain there since 2026-12-23.
     const table = { ...beast, content: { ...beast.content, enemies: Object.fromEntries(Object.entries(beast.content.enemies).map(([id, { hardBaseHp: _, ...e }]) => [id, e])) } } as unknown as Game;
-    expect(onHard(table, Object.values(table.content.cases).map((c) => c.id)).join(" ")).toContain("Bosses and the big foe of each Hard fight have a tenth more nerve. No other foe has more.");
+    expect(onHard(table, Object.values(table.content.cases).map((c) => c.id)).join(" ")).toContain("Bosses and the big foe of each Hard fight have a tenth more Fright to break. No other foe has more.");
   });
 
   it("says of a game on a lead board what comes to the board there, and never that its map is the same", () => {

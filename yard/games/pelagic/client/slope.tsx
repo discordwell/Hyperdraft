@@ -15,8 +15,9 @@ import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
 import { DRAWINGS, type Drawings } from "./later.tsx";
+import { cornerRoom } from "./frame.ts";
 import { SeaKey, SeaMap, currentsOf, livesOf, thread } from "./map.tsx";
-import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
+import { type Point, along, bent, chartOf, highOf, waitsAt } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
 import { fewByFew, inTurn, picturesIn } from "./ready.ts";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
@@ -45,7 +46,7 @@ const KEY_H = 56;
 /** How far round her the dark is thinner there. */
 const SEEN = { desk: 600, phone: 320 } as const;
 /** How wide Maren is on the slope. */
-const HER_W = { desk: 118, phone: 84 } as const;
+export const HER_W = { desk: 118, phone: 84 } as const;
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -100,8 +101,8 @@ export const Maren = memo(function Maren(props: { readonly act: number; readonly
   return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!, props.lost) }} />;
 });
 
-/** A run that ended there: who beat her, her gang, and the places on the page that are something else's. */
-type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[] };
+/** A run that ended there: who beat her, her gang, the places on the page that are something else's, and what a press on her or on one of hers does. */
+type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[]; readonly onOpen: () => void };
 
 /**
  * How deep the dead whale has sunk, of the slope's height, with her at `row` (-1 before the first): always deeper than she
@@ -172,13 +173,13 @@ export function waysTo(map: MapFacts, from: readonly string[], to: string): read
  * choice is the first thing seen. `ended`: she was beaten where she stands: all is dark but the way she took and who is at
  * the end of it (hers.tsx `Fell`), and nothing on it is open.
  */
-export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
-  const { map, open, act, rect, inside, ended } = props;
+export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly act: number; readonly foot: string; readonly rect: Rect; readonly inside: Rect; readonly level: MotionLevel; /** It lies over another page: the ways on are the map's own to say, and none is taken from it. */ readonly looked?: boolean; /** How much of her arms is without strength (bar.tsx `lostNow`). */ readonly lost?: number; readonly ended?: Ended; /** Her health, on her: how it is drawn about her middle. */ readonly plate?: (at: Point) => ReactNode }) {
+  const { map, open, act, rect, inside, ended, looked = false } = props;
   const box = useRef<HTMLDivElement>(null);
   const { it } = useLater(DRAWINGS);
   const said = useSyncExternalStore(comes.subscribe, comes.now, comes.now);
   // What is said of the slope that comes is not for one a run ended on, which goes as it stood.
-  const how = ended === undefined ? said : null;
+  const how = ended === undefined && !looked ? said : null;
   const [come, setCome] = useState<object | null>(null);
   const coming = how !== null && how !== come;
   useEffect(() => {
@@ -192,7 +193,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const { scrolls, laid, w, h, high } = laying(map, rect, inside, ended !== undefined);
   const chart = useMemo(() => chartOf(map, act, { w, h }, laid), [map, act, w, h, laid]);
   // What is open is shut again as soon as one is pressed, while this page is still seen; where she may go from is the map's to say.
-  const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : Object.keys(open);
+  const next = map.at === null ? map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id) : looked ? (map.next ?? []) : Object.keys(open);
   const [pressed, setPressed] = useState<string | null>(null);
   usePlacesReady(map.stops.filter((s) => next.includes(s.id) && PLACES.includes(s.kind)).map((s) => ART.stop(`${s.kind}-${act}`)), rect.w, rect.h, props.level, props.lost ?? 0);
   const focus = next.join(" ") || (map.at ?? "");
@@ -214,10 +215,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
   const alive = props.level !== "off" && !frozen && it !== null;
   const hers = scrolls ? HER_W.phone : HER_W.desk;
-  // Before the act's first stop she hangs between the first two open to her, or beside the only one.
-  const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
   const stop = map.at === null ? null : chart.at(map.at);
-  const her = stop !== null ? (ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) }) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  const waits = useMemo(() => (map.at === null && next.length > 0 ? waitsAt(map, chart, next, hers) : null), [map, chart, hers]);
+  const her = stop === null ? waits : ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) };
   // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
   const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
@@ -227,6 +227,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const lit = useMemo(() => [...first.map((id) => bent(her!, chart.at(id))), ...ways.map(([p, q]) => chart.way(p, q))], [pointed, chart, map, focus]);
   /** She goes down the current to the one pressed (turns.ts), in the window's px. */
   const pressing = (e: MouseEvent): void => {
+    if (looked) return;
     const id = (e.target as Element).closest<HTMLElement>('[data-stop-been="next"]')?.dataset["stop"] ?? null;
     setPressed(id);
     const on = box.current?.querySelector<HTMLElement>("[data-sea-map]");
@@ -277,7 +278,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
-        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: 16 }} />}
+        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: cornerRoom(false).foot + 12 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}
@@ -302,20 +303,6 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   ) : (
     <div ref={box} {...attrs} style={{ ...at(rect), overflow: "hidden" }}>
       {page}
-    </div>
-  );
-}
-
-/** The act's slope narrow, in a drawer over any page: looked at, and nothing taken from it but a course to plan. */
-export function NarrowSlope(props: { readonly map: MapFacts; readonly act: number; readonly foot: string | undefined; readonly w: number; /** As the `Slope`'s. */ readonly lost: number; readonly alive: boolean }) {
-  const { map, act, w } = props, h = highOf("drawer"), chart = useMemo(() => chartOf(map, act, { w, h }, "drawer"), [map, act, w, h]);
-  const { it } = useLater(DRAWINGS), her = map.at === null ? null : chart.at(map.at), hers = 62;
-  return (
-    <div style={{ position: "relative", marginInline: "auto", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
-      <Art artKey={ART.slope(act, props.foot)} w={w} h={h} />
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: 0.26 }} />
-      <SeaMap map={map} act={act} chart={chart} open={{}} next={map.next ?? []} alive={props.alive && it !== null} her={her} />
-      {her !== null && it !== null && <div aria-hidden="true" style={{ position: "absolute", left: her.x - hers / 2, top: her.y - (hers * it.HER.h) / it.HER.w / 2, width: hers, height: (hers * it.HER.h) / it.HER.w, pointerEvents: "none" }}><Maren act={act} w={hers} lost={props.lost} /></div>}
     </div>
   );
 }

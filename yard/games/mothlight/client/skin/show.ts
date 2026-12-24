@@ -8,13 +8,16 @@ import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { answerToLight } from "./dusk.ts";
+import { seenAt } from "./eye.ts";
+import type { Does } from "./light.ts";
 import { burnOf, givenAt, lingers, reachOf } from "./light.ts";
 import type { Frame, Glow, Render, Ring } from "./night.ts";
 import { HORIZON, makeNight } from "./night.ts";
 import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
-import type { Place } from "./places.ts";
+import type { Doing, Guest, Place } from "./places.ts";
+import { DOING } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
@@ -68,6 +71,10 @@ export type Lights = {
   readonly silk?: Silk | null;
   /** Another place the fight goes on in, and how far on the way there it is: 0 not yet, 1 all dark, 2 there (places.ts). */
   readonly within?: { readonly place: Place; readonly way: number } | null;
+  /** In a page's own place: what Pip does there. */
+  readonly doing?: Doing;
+  /** The last page of a run won: how long it has been there, in ms, how much of the picture from its top the page leaves free, and where the water lay before it came. */
+  readonly home?: { readonly ms: number; readonly free: number; readonly water: number } | null;
 };
 
 /** What the blows under way do to the light, the sea and the sky: filled afresh each frame (strikes.ts). */
@@ -127,6 +134,9 @@ function actor(art: string, edge: THREE.IUniform<number>) {
   return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, lifted: foe?.lifted ?? (() => 0), wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
+type Point = { readonly x: number; readonly y: number };
+/** The marks of a place (places.ts) as they are seen. */
+export type MarksSeen = Readonly<Record<"pip" | "lamp" | "gives" | "from", Point>> & { readonly [K in "burns" | "flame"]?: Point } & { readonly takes?: Readonly<Record<string, Point>> };
 export type Show = ReturnType<typeof makeShow>;
 /** How long one frame goes on asking what is compiled, in ms. */
 const ASKS_MS = 6;
@@ -139,6 +149,9 @@ const ASKS_MS = 6;
 export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number, asleep = false) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
+  // Only a page's place has a light that throws them (scenes/).
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   let asked = false;
   const render: Render = (what, by) => { if (asleep) { renderer.compile(what, by); asked = true; } else renderer.render(what, by); };
   let night = makeNight(act, beacons);
@@ -161,7 +174,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   /** Whether something sent to be compiled is still to be asked for, and whether the blows' own colours were sent. */
   let sent = false, inked = false;
   /** The places built ahead, and how far each is on, as with the bodies. */
-  const ready = new Map<Place, "built" | "sent" | "whole">();
+  const ready = new Map<Place, "growing" | "built" | "sent" | "whole">();
+  /** What of the place being made ready has not been drawn yet: it is handed to the screen a part at a time, and till then is in a layer nobody sees. */
+  let unseen: THREE.Mesh[] = [];
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
   /** The sky as the last frame had it, and whether something of a card is still going out of it. */
@@ -174,7 +189,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     act = to;
     if (width > 0) night.size(width, height);
     // Another place the old one held goes with it.
-    for (const place of ready.keys()) { const { gate } = was.build(place); scene.remove(gate); release(gate); }
+    for (const place of ready.keys()) { const { gate } = was.build(place); if (gate !== undefined) { scene.remove(gate); release(gate); } }
     ready.clear();
     // The new one is drawn with the old one's programs, so the old goes last.
     renderer.compile(night.scene, night.camera);
@@ -200,9 +215,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   }
 
   /** A point of the sea, `out` toward you from the line the figures stand on, as it is seen on the glass; and how large. */
-  function onWater(x: number, out: number, ground: number, sway: number): readonly [x: number, y: number, k: number] {
+  function onWater(x: number, out: number, ground: number, eye: number): readonly [x: number, y: number, k: number] {
     const k = 5 / (5 - out);
-    return [sway + (x - sway) * k, HORIZON + (ground - HORIZON) * k, k];
+    return [x * k, eye + (ground - eye) * k, k];
   }
 
   /** Has what draws `o` compiled, as the water's mirror has it and as the screen has it. */
@@ -246,12 +261,48 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return true;
   }
 
+  /** One step toward having `place` ready to be gone to: a piece of it, its colours sent to be compiled, all of it drawn once where nobody sees it. */
+  function settle(place: Place) {
+    const step = ready.get(place), it = night.build(place), { gate } = it;
+    if (step === undefined) {
+      if (gate !== undefined) { scene.add(gate); gate.visible = false; }
+      ready.set(place, "growing");
+      return;
+    }
+    if (step === "growing") {
+      if (it.grow?.() !== true) ready.set(place, "built");
+      return;
+    }
+    // As it will stand: in its own light, with the shore's put away.
+    const was = night.place();
+    night.go(place);
+    if (step === "built") {
+      for (const target of [nowhere, null]) { renderer.setRenderTarget(target); renderer.compile(night.scene, night.camera); }
+      renderer.setRenderTarget(null);
+      if (gate === undefined) {
+        marked();
+        sent = true;
+        it.root.traverse((o) => { if ("geometry" in o) { o.layers.set(1); unseen.push(o as THREE.Mesh); } });
+      } else send(gate);
+    } else {
+      for (let n = 0; unseen.length > 0 && n < 36000;) { const o = unseen.pop()!; o.layers.set(0); n += o.geometry.getAttribute("position").count; }
+      renderer.setRenderTarget(nowhere);
+      night.draw(render);
+      renderer.setRenderTarget(null);
+    }
+    night.go(was);
+    const whole = step === "sent" && unseen.length === 0;
+    if (whole && place !== was) it.rests?.();
+    ready.set(place, whole ? "whole" : "sent");
+  }
+
   /**
-   * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once, and the
-   * blows' colours before the first blow; the last of its steps let go of whoever is not among them. All the steps at once, as a boss came back in its next shape, held the page
-   * still for seconds on a slow machine. False: nothing left.
+   * One step toward having everyone in `arts` whole before they come, an art as often as it can come at once, the place
+   * they stand in and `places`, the pages' own that can come, and the blows' colours before the first blow; then it lets
+   * go of whoever is not among them, and last it makes ready the place that comes `after` them all. All the steps at once,
+   * as a boss came back in its next shape, held the page still for seconds on a slow machine. False: nothing left.
    */
-  function prepare(arts: readonly string[]): boolean {
+  function prepare(arts: readonly string[], places: readonly Place[] = [], after: Place | null = null): boolean {
     if (sent) {
       if (compiled()) sent = false;
       return true;
@@ -262,29 +313,17 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       inked = true;
       return true;
     }
-    const place = placeOf(arts);
-    if (place !== null && ready.get(place) !== "whole") {
-      const step = ready.get(place);
-      if (step === undefined) {
-        scene.add(night.build(place).gate);
-        night.build(place).gate.visible = false;
-        ready.set(place, "built");
-        return true;
-      }
-      // As it will stand: in its own light, with the shore's put away.
-      const was = night.place(), { gate } = night.build(place);
-      night.go(place);
-      if (step === "built") {
-        for (const target of [nowhere, null]) { renderer.setRenderTarget(target); renderer.compile(night.scene, night.camera); }
-        renderer.setRenderTarget(null);
-        send(gate);
-      } else {
-        renderer.setRenderTarget(nowhere);
-        night.draw(render);
-        renderer.setRenderTarget(null);
-      }
-      night.go(was);
-      ready.set(place, step === "built" ? "sent" : "whole");
+    const theirs = placeOf(arts), wanted = theirs === null ? places : [theirs, ...places], place = wanted.find((p) => ready.get(p) !== "whole");
+    if (place !== undefined) {
+      settle(place);
+      return true;
+    }
+    // A page's place is let go once Pip has left it and cannot come to it next.
+    for (const p of ready.keys()) if (!wanted.includes(p) && night.build(p).hosts !== undefined) {
+      if (p === night.place()) night.go(null);
+      const root = night.drop(p);
+      if (root !== null) release(root as THREE.Group);
+      ready.delete(p);
       return true;
     }
     const next = spare.find((s) => s.step !== "whole");
@@ -293,7 +332,11 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       if (need === undefined) {
         // Those of the stops Pip did not go to are let go, one at a time, once all who are wanted are there.
         const idle = spare.findIndex((s, i) => spare.slice(0, i + 1).filter((x) => x.a.art === s.a.art).length > arts.filter((art) => art === s.a.art).length);
-        if (idle < 0) return false;
+        if (idle < 0) {
+          if (after === null || ready.get(after) === "whole") return false;
+          settle(after);
+          return true;
+        }
         release(spare.splice(idle, 1)[0]!.a.group);
         return true;
       }
@@ -319,9 +362,23 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     return true;
   }
 
+  /** A place, all of it: one that was not made ready is put together now. */
+  function whole(place: Place) {
+    const it = night.build(place);
+    while (it.grow?.() === true);
+    return it;
+  }
+
   /** `strike` puts down the blows under way, once the figures have their places; `spots` is where they are. */
   function draw(stands: readonly Stand[], ground: number, l: Lights, strike: (pen: Pen, spots: Spots, sky: Weather) => void) {
     const { time, flame, caught, alive } = l;
+    const within = l.within ?? null, inside = within !== null && within.way >= 1, host = inside ? night.build(within.place).hosts ?? null : null;
+    let guest: Guest | null = null;
+    // He may still be high over it, on his way from the page before: the water is not.
+    if (host !== null) ground = host.water + Math.max(-0.3, Math.min(0.3, ground - host.water)) * (1 - (l.doing ?? DOING).comes);
+    // On the last page of a run won the water lies elsewhere than at Pip's feet: he stands on a rock over it.
+    const hero = stands.find((s) => s.art === "hero"), end = l.home == null || hero === undefined ? null : whole("home").comes!({ ...l.home, time, half, feet: { x: hero.x, y: ground + 0.09 } });
+    const water = end?.ground ?? ground, eye = end?.view.eye ?? HORIZON;
     const here = new Set(stands.map((s) => s.id));
     for (const [id, a] of cast) if (!here.has(id)) {
       release(a.group);
@@ -345,6 +402,11 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         cast.set(s.id, a);
       }
       const { group } = a, shown = Math.sqrt(Math.max(0, s.alpha));
+      if (host !== null) {
+        group.visible = false;
+        if (a.pip !== null) guest = { x: s.x, y: s.y, size: s.size, face: s.sx < 0 ? -1 : 1, worn: s.tells?.worn ?? 0, shown };
+        continue;
+      }
       group.visible = s.alpha > 0.01;
       const under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
       a.sinks = a.wades || s.sunk > 0 || under !== 0;
@@ -354,6 +416,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
+      a.pip?.lift(end?.lifts ?? 0);
       a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
@@ -417,7 +480,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       // What drifts in its light, low over the water and seen only as far as the light goes: higher up it would pass for stars.
       for (let i = 0; i < 90; i++) {
         const f = i * 33.113, mx = x + ((((i * 0.618034) % 1) * 2 - 1) * 4.6) + 0.17 * Math.sin(f + time), high = (i * 0.613 + time * (0.05 + (i % 5) * 0.016)) % 1.9, my = high + ground - 0.1;
-        const near = 1 - Math.hypot(mx - x, my - y) / Math.max(0.01, reach * 1.05);
+        const near = 1 - Math.hypot(mx - x, my - y) / Math.max(0.01, reach * (end === null ? 1.05 : 0.5));
         if (near > 0) air.put("dot", mx, my, 0.035 + 0.018 * (i % 3), 0.035 + 0.018 * (i % 3), 0, GOLD, Math.min(1, near * 1.6) * Math.min(1, (1.9 - high) * 2) * 0.8 * Math.min(1, burn), 1, 0, i % 2 ? -1.5 : 2.3);
       }
       // One light on the water for every fight the lantern was carried through.
@@ -425,7 +488,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       for (let i = 0; i < lights; i++) {
         const mine = (i === Math.ceil(l.afloat) - 1 ? l.newest : 1) * alive;
         const [dx, out] = AFLOAT[i]!;
-        const [fx, fy, k] = onWater(x - 0.42 + dx + 0.05 * Math.sin(time * 0.5 + i * 2), out + 0.06 * Math.sin(time * 0.37 + i), ground, 0);
+        const [fx, fy, k] = onWater(x - 0.42 + dx + 0.05 * Math.sin(time * 0.5 + i * 2), out + 0.06 * Math.sin(time * 0.37 + i), water, eye);
         const y0 = fy + 0.012 * Math.sin(time * 1.3 + i * 1.7) * k, s = k * (0.8 + 0.12 * Math.sin(time * 7 + i * 3));
         // A beacon takes them: each goes up to its lamp, drawn out as it flies.
         if (l.given >= 0) {
@@ -444,6 +507,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         float.put("flame", fx, y0 + 0.075 * k, 0.055 * k, 0.11 * s, 0, PALE, mine, 0.4, time * 0.7 + i);
       }
     }
+    if (lamp !== null && end !== null) night.build("home").drifts?.(air, lamp, time);
     // What is set to come hangs in the sky until it does.
     for (let i = 0; i < Math.min(5, l.waiting); i++) {
       const wx = -0.32 + i * 0.36, wy = 1.62 + 0.1 * Math.sin(i * 2.3), beat = 0.82 + 0.18 * Math.sin(time * 2.1 + i);
@@ -453,9 +517,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const pip = spots.find((s) => !s.foe);
     if (pip !== undefined) shell.draw(l.silk ?? null, pip, lamp ?? pip, burn, time);
     // The last beacon lit is the end of the night.
-    const within = l.within ?? null, inside = within !== null && within.way >= 1;
-    const sky: Weather = { calm: 0, blood: 0, dawn: act === 3 && !inside ? 0.6 * l.beacon.beam : 0, dark: l.dark, glows: [], rings: [], knock: 0 };
-    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, beacon: night.lampAt(half), ground, half, time }, sky);
+    const sky: Weather = { calm: 0, blood: 0, dawn: end?.dawn ?? (act === 3 && !inside ? 0.6 * l.beacon.beam : 0), dark: l.dark, glows: [], rings: [], knock: 0 };
+    strike(air, { list: spots, lamp: lamp ?? { x: -2.4, y: 0 }, beacon: night.lampAt(half), ground: water, half, time }, sky);
     fading = false;
     for (const k of ["calm", "blood", "dawn", "dark"] as const) {
       const now = sky[k];
@@ -467,10 +530,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     air.end();
     float.end();
 
-    const glows: Glow[] = [{ x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn, color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes];
+    const glows: Glow[] = [host !== null ? host.glow() : { x: lamp?.x ?? 0, y: lamp?.y ?? 0, z: 0.55, reach: Math.max(0.05, reach * 1.15), power: burn * (end?.pool ?? 1), color: WARMTH.clone().lerp(HOT, Math.min(1, caught * 0.5 + flash)) }, ...blows.slice(0, 2), ...eyes, ...(end?.glows ?? [])];
     const sway = 0.09 * Math.sin(time * 0.13);
     night.set({
-      place: inside ? within.place : null, time, half, ground, sway, glows, foes, rings: sky.rings.slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
+      place: end !== null ? "home" : inside ? within.place : null, ...(l.doing === undefined ? {} : { doing: l.doing }), guest, ...(end === null ? {} : { view: end.view }), time, half, ground: water, sway, glows, foes, rings: [...(host?.rings?.() ?? []), ...sky.rings].slice(-4), beacon: l.beacon, cover: l.cover, near: l.near, calm: sky.calm, blood: sky.blood, dawn: sky.dawn, dark: sky.dark,
       catching: { x: lamp?.x ?? 0, z: 0.3, r: Math.max(0, l.catching) / 145, power: l.catching < 0 ? 0 : Math.max(0, 1 - l.catching / 1500) },
     });
     const seen = (inside ? 1 : 1 - 0.9 * l.cover) * (1 - sky.dark), above = night.skies();
@@ -493,14 +556,16 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     }
     camera.position.set(-sky.knock, sky.knock * 0.4, 10);
 
-    const gate = within === null ? null : night.build(within.place).gate;
-    if (gate !== null) {
+    const gate = within === null ? undefined : night.build(within.place).gate;
+    if (gate !== undefined) {
       if (gate.parent === null) scene.add(gate);
       gate.visible = false;
     }
-    night.reflect(renderer, ground, render, () => {
+    night.reflect(renderer, water, render, () => {
+      const hides = end?.hides ?? 0;
+      if (hides === 1) return;
       stage.scale.y = -1;
-      stage.position.y = ground * 2;
+      stage.position.y = water * 2 - 5 * hides;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(-1, ground);
       air.mirror(true);
       shell.mirror(true);
@@ -511,7 +576,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       stage.position.y = 0;
       for (const { line, sinks } of cast.values()) if (sinks) line?.set(1, -ground);
     });
-    if (within !== null) night.build(within.place).pass(within.way, half, lamp, time);
+    if (within !== null) night.build(within.place).pass?.(within.way, half, lamp, time);
     renderer.setClearColor(0x000000, 1);
     renderer.clear();
     night.draw(render);
@@ -523,9 +588,32 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 
   return {
     size, sail, draw, prepare, half: () => half,
+    /** The places that are all there. */
+    places: (): readonly Place[] => [...ready].flatMap(([p, step]) => (step === "whole" ? [p] : [])),
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },
+    /** Says when what was drawn last is on the page: a slow card has it there long after the next frame. */
+    seen(tell: () => void) {
+      const end = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const look = () => {
+        if (end !== null && !gl.isContextLost() && gl.getSyncParameter(end, gl.SYNC_STATUS) !== gl.SIGNALED) { requestAnimationFrame(look); return; }
+        gl.deleteSync(end);
+        requestAnimationFrame(tell);
+      };
+      requestAnimationFrame(look);
+    },
+    /** Whether a place asked for (`prepare`) is ready to be gone to. */
+    there: (place: Place) => ready.get(place) === "whole",
+    /** Where Pip is in a place of a page's own, on the glass; and where what an answer does goes to and comes from. */
+    seat: (place: Place, half: number, does: Does) => night.build(place).hosts!.seat(half, does),
+    marks: (): MarksSeen | null => {
+      const place = night.place(), it = place === null ? null : night.build(place), all = it?.hosts?.marks?.(), eye = it?.eye?.({ time: 0, half });
+      if (all === undefined || eye === undefined) return null;
+      const on = (at: THREE.Vector3) => { const { x, y } = seenAt(eye, at); return { x, y }; };
+      return { pip: on(all.pip), lamp: on(all.lamp), gives: on(all.gives), from: on(all.from), ...(all.burns === undefined ? {} : { burns: on(all.burns) }), ...(all.flame === undefined ? {} : { flame: on(all.flame) }), ...(all.takes === undefined ? {} : { takes: Object.fromEntries(Object.entries(all.takes).map(([id, p]) => [id, on(p)])) }) };
+    },
     /** Whether something of a card is still going out of the sky. */
     fading: () => fading,
     /** As the shell's own scene answers (cinema/scene.tsx): a figure's moves, how far it was drawn from its place, its height. */

@@ -14,7 +14,7 @@ import { ART } from "./shape.tsx";
 import { slamOf } from "./skin/foe-bodies.ts";
 
 /** What one pays, then two in one cell. */
-const PRICES = [1, 2].map((heads) => cellPay({ heads, classes: [] }, false));
+const PRICES = [1, 2].map((heads) => cellPay({ heads }));
 /** The tag's height on the picture, as a share of it. */
 const TAG_H = 0.13;
 

@@ -114,6 +114,7 @@ export const hints: Hints = {
     delve_thaw: "Every block that hits it is frozen next turn, so hit it from few blocks. Walls, Guard and Cracks freeze nothing.",
     delve_ringstone: "The stone you hit goes to the back. Use hits on every foe, which move none, or cards that hit the last foe: that one stays where it is.",
     delve_tor: "Set a wall before your first hit, or it snaps back at each one. When it is about to Batter, lay Guard: that blow breaks walls twice as fast.",
+    delve_adder: "Lay a weak card under the tail and your hardest under the neck, and leave no block empty: each piece that falls is one bite less.",
     // foes/badger.ts: a hit or any noise wakes him, and he strikes that same turn.
     delve_badger: "Once he digs in, lay a wall and your heaviest hits in one turn: the first hit or noise wakes him, and he strikes back that same turn. Don't wait long for them, because he heals each turn he sleeps.",
     // ---- Act 2
@@ -126,6 +127,7 @@ export const hints: Hints = {
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
+    delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",

@@ -193,6 +193,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
 
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
+/** The top of the picture from her side on; as far as an order that hangs there (`PhoneSheet`), if one does. */
+export const skyOf = (size: DesignBox["size"], order: boolean): Rect => (({ hero, foes }) => ({ x: hero.x - 4, y: hero.y - 2, w: (order ? foes.x - 20 : foes.x + foes.w) - hero.x + 4, h: hero.h }))(partsOf(size));
 /** The three places for jars, side by side. */
 export const phoneJars = (rack: Rect): readonly Rect[] => [0, 1, 2].map((i) => ({ x: Math.round(rack.x + 1 + (i * (rack.w - 2)) / 3), y: rack.y + 1, w: Math.floor((rack.w - 6) / 3), h: rack.h - 2 }));
 
@@ -271,7 +273,7 @@ ${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !importan
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
-${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)) { display: none; }
+${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [data-region="shell"] > span > span:has(+ .display > [data-range]), ${F} [data-region="shell"] [data-range] ~ [data-most] { display: none !important; }
 ${F} [data-control="moult"] { padding: 2px 8px !important; }
 ${F} [data-control="moult"] .display { font-size: 21px !important; }
 ${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
@@ -282,7 +284,7 @@ ${F} [data-region="band"] > .col > span:first-child > span:last-child { align-se
 ${F} [data-region="band"] > .col > span:not(:first-child) { font-size: 18px !important; }
 ${F} [data-region="band"] > .col [data-glyph], ${F} [data-region="band"] > .col svg { width: 18px !important; height: 18px !important; }
 ${F} [data-region="band"] > .row { right: ${EDGE}px !important; bottom: ${EDGE}px !important; width: ${p.end.w}px; height: ${p.end.h}px; flex-direction: ${p.upright ? "row" : "column"}; align-items: stretch !important; gap: 6px !important; }
-${F} [data-region="band"] > .row > button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
+${F} [data-region="band"] > .row button { min-width: 0 !important; min-height: ${TAP}px !important; flex: 1; font-size: 18px !important; padding: 2px 4px !important; }
 ${F} [data-region="band"] > .row > [data-control="undo"] { flex: 0 0 ${p.upright ? 78 : TAP}px !important; flex-direction: row !important; gap: 6px !important; font-size: 15px !important; }
 /* What it costs her and its name, two lines clear of the button's own frame. */
 ${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control="end-turn"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
@@ -299,8 +301,6 @@ ${F} [data-region="orders"] { left: ${p.foes.x - (p.upright ? 0 : 16)}px !import
 ${F} [data-region="orders"] > span:first-child { font-size: 17px !important; }
 ${F} [data-region="orders"] > span:not(:first-child) { font-size: 13px !important; margin: 0 !important; }
 ${F} [data-region="says"] { font-size: 16px !important; max-width: 210px !important; padding: 5px 11px 7px !important; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] { left: ${p.hero.x}px !important; top: ${p.hero.y}px !important; width: ${p.hero.w}px; box-sizing: border-box; max-height: ${props.box.size.h - p.hero.y - EDGE}px !important; --fs-sm: 14px; --lh-body: 1.22; }
-[data-form="phone"]:has([data-region="fight"]) #yard-tip[data-tip-open="Moult"] :is([data-tip-wiki], [data-tip-terms]) { display: none !important; }
 `}</style>
   );
 }

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { placeTip } from "../src/ui/Tip.tsx";
-import { guidePlace, seenIn, waitsFor } from "../src/wiki/Tutorial.tsx";
+import { guidePlace, mayStay, seenIn, waitsFor } from "../src/wiki/Tutorial.tsx";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -91,6 +91,17 @@ describe("the guide's place", () => {
     const p = guidePlace(whole, { w: 356, h: 64 }, table, [whole, line, end]);
     expect(p.y + 64).toBeLessThanOrEqual(line.y);
     expect(Math.abs(p.x + 178 - (whole.x + whole.w / 2))).toBeLessThan(40);
+  });
+
+  // Regression (filmed, 2026-12-23): as a card was taken up the guide stood in up to four places within a second.
+  it("stays where it was put for the whole step, unless that is on what it points at now or on more of what it speaks about", () => {
+    const put = at({ x: 300, y: 60 }), thing = { x: 520, y: 40, w: 100, h: 120 };
+    const stays = (t: Box, about: readonly Box[] = [thing], on = 0): boolean => mayStay(put, t, room, about, on);
+    for (const t of [...hand, thing, fire]) expect(stays(t), JSON.stringify(t)).toBe(true);
+    expect(stays({ x: 480, y: 40, w: 100, h: 120 })).toBe(false);
+    const comes = { x: 460, y: 40, w: 100, h: 120 };
+    expect(stays(hand[1]!, [comes])).toBe(false);
+    expect(stays(hand[1]!, [comes], 40 * 60), "it lay there from the first").toBe(true);
   });
 
   it("stands where it is while cards in the air make another place the best one for a moment, and goes there once it stays the best", () => {

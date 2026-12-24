@@ -29,6 +29,8 @@ import type { Solid } from "./left.ts";
 import { leaves } from "./left.ts";
 import { live } from "./live.ts";
 import { givenBy } from "./blows.ts";
+import { goneBy } from "./onward.ts";
+import { slide } from "./slides.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
 import { drawSea, learnSea, readySea, sea3d } from "./sea.ts";
@@ -48,6 +50,15 @@ function gives(el: HTMLDivElement | null, give: Pt): void {
   const far = Math.max(Math.abs(give.x) / Math.max(1, el.clientWidth), Math.abs(give.y) / Math.max(1, el.clientHeight));
   const says = far < 0.0002 ? "" : `translate(${give.x.toFixed(2)}px, ${give.y.toFixed(2)}px) scale(${(1 + 2 * far).toFixed(4)})`;
   if (el.style.transform !== says) el.style.transform = says;
+}
+
+/** The sea as it is drawn now, as a picture that stands still. Only right after it is drawn: a canvas of the GPU's is empty by the next frame. */
+function stillOf({ canvas }: { readonly canvas: HTMLCanvasElement }): HTMLElement {
+  const still = document.createElement("canvas");
+  Object.assign(still, { width: canvas.width, height: canvas.height });
+  Object.assign(still.style, fill);
+  still.getContext("2d")?.drawImage(canvas, 0, 0);
+  return still;
 }
 
 /** The dark a boss comes out of, over the place and under all that swims in it: it falls from the side the boss comes from, and leaves by the side its light comes from. Only moved and thinned, never drawn again. */
@@ -131,6 +142,9 @@ export function WaterStage(props: StageProps) {
     const c3 = drawn?.animals.canvas ?? flat.current!;
     const { clock, replay } = latest.current;
     const time = new StageClock(clock, replay);
+    // As she swims on into the next water of the lesson, what is under and behind her goes by.
+    const seen = (): HTMLElement | null => (place === null ? null : sea.current);
+    const goes = [slide(seen, () => stillOf(place!)), slide(() => live.floor, (el) => el.cloneNode(true) as HTMLElement)];
     let on = true;
     let at = time.now();
     let real = clock.now();
@@ -139,6 +153,7 @@ export function WaterStage(props: StageProps) {
     let seaAt = 0;
     let renders = 0;
     let told: Scene | null = null;
+    let way: Scene["way"] = null;
     let present = "";
     let facts: StageProbe = { t: 0, acting: null, figures: [], moving: false, renders: 0 };
 
@@ -186,11 +201,14 @@ export function WaterStage(props: StageProps) {
       animals.size(w, h, ratio);
       if (place !== null) {
         const sized = place.size(w, h, Math.min(ratio, 1.25));
-        if (sized || clock.now() - drifted > DRIFT_MS) {
+        // On the way it is the picture that moves, and it is the same at both ends of it.
+        if (sized || (s.way === null ? clock.now() - drifted > DRIFT_MS : s.way !== way)) {
           place.draw((seaAt = s.calm ? 0 : now / 1000));
           drifted = clock.now();
         }
       }
+      way = s.way;
+      for (const x of goes) x.to(way, goneBy(s));
       const k = (c2.height / h) * s.m.k;
       const q = s.calm ? 0 : s.mood.quake;
       const dx = q * Math.sin(s.clock * 71) * 7;
@@ -271,6 +289,7 @@ export function WaterStage(props: StageProps) {
     c3.addEventListener("webglcontextlost", lost);
     return () => {
       on = false;
+      for (const x of goes) x.end();
       c3.removeEventListener("webglcontextlost", lost);
       off();
       live.onStage(null);

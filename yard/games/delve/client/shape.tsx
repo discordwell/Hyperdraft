@@ -104,12 +104,12 @@ export type AtNext = { readonly who: ArrivalView; readonly stops: readonly strin
 export type MapHeads = Readonly<Record<string, Waiting>>;
 
 /**
- * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
- * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
- * would then wait with the act's boss (`boss`), beside him who waits now, and his health after each press to come (`steps`).
+ * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
+ * often she has dug on here and still may, who goes ahead for it (`wait`), and who would then wait with the act's boss
+ * (`boss`), beside him who waits now.
  * `last`: the choice on the page is its last, and with it she leaves the face.
  */
-export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "loud" | "wait" | "more" | "made" | "left" | "steps" | "own"> & Pick<AtBoss, "boss" | "grew">;
+export type OpenFace = { readonly last?: true } & Pick<DigOn, "ore" | "metal" | "wait" | "more" | "made" | "left" | "own"> & Pick<AtBoss, "boss" | "grew">;
 
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
@@ -819,7 +819,7 @@ export const GLYPHS = [
   // the belt and piles
   "health", "gold", "ore", "deck", "hand", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
-  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "arrive", "asleep", "flee", "act", "unread", "waits",
+  "hit", "guard", "rise", "ravenous", "reach", "behind", "batter", "stretch", "snap", "snap-past", "arrive", "asleep", "flee", "act", "unread", "waits",
   // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
   // grit and bleeding for a scripted frame only)
   "cracks", "grit", "exposed", "shaken", "bleeding",
@@ -834,9 +834,13 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on",
+  "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas",
+  // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
+  "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "hit-later",
+  // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
+  "blast",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",

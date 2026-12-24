@@ -123,6 +123,8 @@ export function answers(press: Press): void {
     await page.goto("index.html");
     await begin(page, { press: (at) => by(page, at) });
     await expect.poll(() => begun(page), { timeout: 30_000 }).not.toBeNull();
+    const says = await page.evaluate(() => Object.keys(localStorage).some((k) => /^yard\..+\.save$/.test(k) && "at" in (JSON.parse(localStorage.getItem(k)!) as object)));
+    test.skip(!says, "the game has no words for where a run stands");
     const come = await held(page);
     const place = page.locator('[data-control="continue"] [data-region="goes-on"]');
     await expect(place).toBeVisible();

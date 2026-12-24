@@ -7,17 +7,17 @@
 // A card's act is its operations, in order: `aimed` first on a card aimed at a thing (13.1), then what it does, then its
 // Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
 // runs there (types.ts `CageCardEv`). Core's `block` and `topdeck` are the chassis's; a card's draw is the cage's
-// `draw`, so the cage counts the cards drawn this turn after the deal (Previously On); everything else is the cage's
+// `draw`, so the cage counts the cards drawn this turn after the deal (Extra! Extra!); everything else is the cage's
 // (`{ op: "mech", id: "cage", ev, n }`) or the dare's (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells
 // the cage it was taken with its own `dared` operation (13.3). The card's words are the cage's (`cardText`,
 // `cage/words.ts`), never written here.
 //
-// A reader with a floor is two operations, the floor and the reader (The Unboxing: `scare` 6, then `scareByHype` 3), so
+// A reader with a floor is two operations, the floor and the reader (Worth the Hype: `scare` 6, then `scareByHype` 3), so
 // each number has one meaning.
 //
 // The better face (Ruth's page, the chassis's tier 1) raises a card's first number by about a half (`up`: half again,
 // at least one more). A card whose only number is its Loud is quieter by one at its better face, but a card that is
-// noise (Hello, Everybody!, Lights Out, Encore, You Won a House! aside) is louder by two. A power's better face, a
+// noise (Hello, Everybody!, Scream in the Dark, Encore, You Won a House! aside) is louder by two. A power's better face, a
 // doubler's and the owner's example are A3's to write; here a power is quieter by one, Double Up puts up 3 bars before
 // it doubles, and A Hundred Days draws a card (T5 r5 triage F4: no better face is its base).
 //

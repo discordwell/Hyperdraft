@@ -5,13 +5,19 @@
 import { p } from "../skin/palette.ts";
 
 const PAGE = `[data-region="wiki"] > [role="dialog"]`;
-const LINK = `${PAGE} [data-wiki-body] [data-wiki-link^="c:"]`;
+/**
+ * A card with its face, which has its name as a label; one that is only named, under SEE, is a button as every other page
+ * there. Asked of the link itself, and not `:has([data-card])`: with that every card that came anywhere had its whole page
+ * styled anew (test/raised.test.tsx).
+ */
+const FACED = `[data-wiki-link^="c:"][aria-label]`;
+const LINK = `${PAGE} [data-wiki-body] ${FACED}`;
 /** A card's words where cards are listed, in px, on a phone too (the owner, 2026-12-23: read without pointing). */
 const WORDS = 16;
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 
-/** Her keepsakes, all of them on a phone, and the map over another page: on the same paper, a scrap of it at the page's side. */
-const DRAWER = `:is([data-region="drawer-keepsakes"], [data-region="drawer-map"])`;
+/** Her keepsakes, all of them on a phone: on the same paper, a scrap of it at the page's side. */
+const DRAWER = `[data-region="drawer-keepsakes"]`;
 const DRAWER_SHEET = `
 ${DRAWER} { --line: ${p.ink}; background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; top: 14px !important; right: 14px !important; bottom: 14px !important; font-family: var(--font-card); }
 [data-form="phone"] ${DRAWER} { top: 4px !important; right: 4px !important; bottom: 4px !important; border-width: 3px !important; border-radius: 16px; }
@@ -28,6 +34,8 @@ export const RULES_SHEET = `
 ${PAGE} { background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; font-family: var(--font-card); padding: 16px 6px 0 24px !important; gap: 12px !important; }
 [data-form="desk"] ${PAGE} { top: 14px !important; right: 14px !important; bottom: 14px !important; width: min(540px, calc(100% - 28px)) !important; }
 [data-form="desk"] ${PAGE}[aria-label="Plan a run"] { width: min(1240px, calc(100% - 28px)) !important; padding-right: 20px !important; }
+[data-form="desk"] ${PAGE}[data-wiki-from="index"] { width: min(1120px, calc(100% - 28px)) !important; }
+[data-form="desk"] ${PAGE}[data-wiki-from="index"] [data-wiki-ask] { position: absolute; top: 18px; left: 210px; width: 400px; }
 [data-form="phone"] ${PAGE} { padding: 8px 4px 0 14px !important; gap: 6px !important; border-radius: 16px; border-width: 3px !important; }
 ${PAGE} > .row, [data-form="desk"] ${PAGE} [data-wiki-ask] { padding-right: 14px; }
 [data-form="phone"] ${PAGE} > .row { padding-right: 6px; }
@@ -35,7 +43,7 @@ ${PAGE} :is(h2, h3) { font-family: var(--font-display); color: ${p.ink}; }
 [data-form="desk"] ${PAGE} h2 { font-size: 34px !important; line-height: 1.1; }
 [data-form="desk"] ${PAGE} h3 { font-size: 22px !important; line-height: 1.2; }
 [data-form="desk"] ${PAGE} article > h3 { font-size: 30px !important; }
-${PAGE} button:not(.wiki-row, .kw-link, [data-wiki-link^="c:"]) { color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 99px; font-family: var(--font-display); box-shadow: none; }
+${PAGE} button:not(.wiki-row, .kw-link, [data-lore-cell], :where(${FACED})) { color: ${p.ink}; background: none; border: 2.4px solid ${p.ink}; border-radius: 99px; font-family: var(--font-display); box-shadow: none; }
 ${PAGE} button:focus-visible { outline: 3px solid ${p.ink}; outline-offset: 2px; }
 ${PAGE} :is([data-wiki-close], [data-wiki-back]) { width: 46px; height: 46px; padding: 0 !important; font-size: 20px; }
 ${PAGE} button[type="submit"] { background: ${p.ink}; color: ${p.paper}; }
@@ -57,6 +65,19 @@ ${LINK} .card-bar { grid-area: name; padding-right: 54px !important; }
 ${LINK} .card-bar > .display { font-size: 19px !important; }
 ${LINK} .card-bar [data-card-name] { max-height: none !important; }
 ${LINK} .card-text { grid-area: words; display: block !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; font-size: ${WORDS}px !important; line-height: 1.26 !important; text-align: left !important; }
+/* The drawers of its front (lore.tsx), and their empty places, each as large as what comes into it (lore/style.ts). */
+[data-lore-tabs] { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 12px; background: ${p.paper}; }
+[data-lore-tabs] > button { padding: 4px 18px; font-size: 18px; }
+[data-lore-tabs] > button[aria-selected="true"] { background: ${p.ink} !important; color: ${p.paper} !important; }
+[data-form="phone"] [data-lore-tabs] { gap: 6px; padding-bottom: 8px; }
+[data-form="phone"] [data-lore-tabs] > button { padding: 2px 13px; font-size: 15px; }
+[data-lore-places] { display: flex; flex-wrap: wrap; gap: 22px 30px; padding: 34px 14px 0; }
+[data-lore-places] > i { width: 61px; height: 56px; border-radius: 14px; background: ${faint(12)}; }
+[data-lore="hunters"] [data-lore-places] { gap: 34px 16px; padding-left: 4px; }
+[data-lore="hunters"] [data-lore-places] > i { width: 192px; height: 122px; }
+:is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] { gap: 48px 50px; padding-left: 27px; }
+:is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] > i { width: 80px; height: 80px; border-radius: 50%; }
+[data-form="phone"] [data-lore="hunters"] [data-lore-places] > i { width: 138px; height: 92px; }
 @media (hover: hover) {
 ${PAGE} button:not(.kw-link):hover { background: ${p.leaf}; color: ${p.ink}; }
 ${LINK}:hover { background: none; }

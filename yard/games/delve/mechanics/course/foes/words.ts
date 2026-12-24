@@ -51,7 +51,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "sticks":
       return `${at} sticks in ${foe}.`;
     case "splits":
-      return `${foe} splits.`;
+      return `${foe} splits and gives every card back.`;
     case "rolls":
       return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
     case "treads":
@@ -78,6 +78,16 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} takes ${at}.`;
     case "eats":
       return `${foe} eats ${at}'s light.`;
+    case "spreads":
+      return `${foe}'s gas spreads over ${at}.`;
+    case "burns":
+      return `${s.by === undefined ? "A light" : thing(s.by)} burns ${foe}'s gas off ${at}.`;
+    case "sparks":
+      return `${at} sets off ${foe}'s gas: ${n} at you and ${2 * n} at it.`;
+    case "looms":
+      return `${foe}'s gas can spread no further. It goes off by itself next turn: ${n} at you and ${2 * n} at ${foe}.`;
+    case "blows":
+      return `${foe}'s gas reaches you and goes off: ${n} at you and ${2 * n} at it.`;
     case "stretch":
       return `${foe}'s shock runs ${at}${for_}.`;
     case "opens":
@@ -101,6 +111,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return s.by === undefined ? `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.` : `What ${thing(s.by)} can't hold of ${foe}'s blow comes up at you${for_}, past your Guard.`;
     case "holds":
       return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${s.n === undefined ? "" : `${s.n} of `}${foe}'s blow off you.`;
+    case "piece":
+      return n === 0 ? `${foe} loses its piece over ${at}.` : `${foe}'s piece over ${at} has ${n} health left.`;
     case "beds":
       return `${foe} digs in and falls asleep.`;
     case "up":

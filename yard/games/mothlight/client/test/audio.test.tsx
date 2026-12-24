@@ -182,6 +182,18 @@ describe("a run's sounds", () => {
     expect(turn(1).flat()).toEqual([]);
   });
 
+  // From a film: "no sound is marked" as the White Horse turns, "and the halved blow looks like any other" (2026-12-24).
+  it("the White Horse's tide is heard to turn, and a blow the wave takes half of has a dull knock in it", () => {
+    let state = newRun(game, { seed: seed(3), difficulty: "regular", deck: Array.from({ length: 12 }, () => ({ card: cardKey("beam"), upgraded: false })) });
+    startEncounter({ game, state, log: createLog(false) }, { caseId: Object.values(game.content.cases).find((c) => c.name === "The Tide Race")!.id, soured: false, street: null });
+    const does = (key: string): readonly string[] => {
+      const s = act(state, engine.legal(engine.observe(state)).find((l) => l.key.startsWith(key))!.key)!;
+      state = s.to;
+      return sounds(s).filter((x) => x === "tide.turns" || x === "blow.held");
+    };
+    expect(["play:", "endTurn:", "play:", "endTurn:", "play:"].map(does)).toEqual([["blow.held"], ["tide.turns"], [], ["tide.turns"], ["blow.held"]]);
+  });
+
   it("what wants to be alone is let ring to its end before a tune begins", () => {
     const alone = [...steps, ...felled].flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
     expect(alone.map((h) => h.sound)).toContain("keeper.falls");

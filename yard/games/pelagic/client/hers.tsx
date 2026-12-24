@@ -1,15 +1,18 @@
 // Where a run ends (briefs/frame.md, 2026-12-23: "Her own come down the way to where she fell and stay by her: they are what
 // the deck was"). Lost: she lies at the end of the way she took, who beat her hangs beside her, and the whole gang of her
 // deck comes down that way, one after another, and stays round her (`Fell`, drawn on the slope by slope.tsx). Won: they come
-// home to her in the same way (ended.tsx). Nothing waits for any of it, and with no motion all are there at once.
+// home to her in the same way (ended.tsx). Nothing waits for any of it, and with no motion all are there at once. A press on
+// her or on any of them opens THE GANG (gang.tsx).
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Point, Rect, Size } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { FoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { cardOf } from "../mechanics/fall/data.ts";
+import { DRAWERS } from "./drawers.ts";
+import { called } from "./meant.ts";
 import type { PgObs } from "./shape.tsx";
 import { ART, THING } from "./shape.tsx";
 
@@ -19,7 +22,7 @@ export type Beater = { readonly foe: string; readonly name: string };
 export type Own = { readonly card: string; readonly name: string };
 
 /** Her gang as a run ended with it: every follower of her deck, each as often as she had it. */
-export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, name: c.name }] : []));
+export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.flatMap((c) => (cardOf(game, c.card)?.kind === "follower" ? [{ card: c.card as string, name: called(c) }] : []));
 
 type Form = "desk" | "phone";
 /** How large one of hers is drawn and the room it keeps, how large she is, and how large who beat her is and how far off it hangs. */
@@ -59,6 +62,9 @@ const DRESS = `
 [data-gang-of-hers="alive"] [data-by="join"] { animation: hers-join var(--swim) var(--late) cubic-bezier(.3,0,.3,1) backwards; }
 [data-gang-of-hers="alive"] [data-by="turn"] { animation: hers-turn var(--swim) var(--late) step-end backwards; }
 [data-gang-of-hers="alive"] [data-by="hang"] { animation: hers-hang 3400ms var(--beat) ease-in-out infinite alternate; }
+[data-gang-of-hers] [data-by="join"], [data-region="ending"] [data-control="gang"] > * { transition: scale 160ms; }
+:is([data-gang-of-hers]:hover, [data-control="gang"]:is(:hover, :focus-visible) ~ [data-gang-of-hers]) [data-by="join"], [data-region="ending"] [data-control="gang"]:is(:hover, :focus-visible) > * { scale: 1.12; }
+[data-region="ending"] [data-control="gang"]:hover:not(:focus-visible) { outline: none; }
 [data-fell="alive"] [data-by="sway"] { animation: hers-sway 5200ms ease-in-out infinite alternate; }
 [data-fell="alive"] [data-region="beat-by"] { animation: hers-loom 700ms var(--comes) cubic-bezier(.16,.8,.3,1) backwards; }
 [data-fell="alive"] [data-region="beat-by"] > * { animation: hers-float 4200ms ease-in-out infinite alternate; }
@@ -88,7 +94,7 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
   const { at, end, i } = props;
   const k = 0.88 + ((i * 53) % 25) / 100;
   const w = Math.round(props.one.w * k), h = Math.round(props.one.h * k);
-  const tip = useTip({ title: props.name, line: "" }, { page: THING.card(props.card) });
+  const tip = useTip({ title: props.name, line: "" }, { page: THING.card(props.card), acts: true, focusable: false });
   const vars = { "--late": `${props.late}ms`, "--swim": `${props.swim}ms`, "--dx": `${end.x - at.x}px`, "--dy": `${end.y - at.y}px`, "--beat": `${-610 * i}ms` } as CSSProperties;
   return (
     <span {...tip} role="img" aria-label={props.name} style={{ position: "absolute", left: at.x - w / 2, top: at.y - h / 2, width: w, height: h, ...vars }}>
@@ -99,21 +105,34 @@ function One(props: Own & { readonly at: Point; readonly end: Point; readonly fa
               <Art artKey={ART.crew(props.card)} w={w} h={h} fit="contain" />
             </span>
           </span>
+          {/* One practised has its + here too (the owner, 2026-12-24: mechanics/fall/say.ts `withPlus`). */}
+          {props.name.endsWith("+") && <span aria-hidden="true" className="display" style={{ position: "absolute", right: 0, top: -6, fontSize: 22, lineHeight: 1, color: "var(--game-glow)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink)" }}>+</span>}
         </span>
       </span>
     </span>
   );
 }
 
+/** She herself, who opens THE GANG for the keys and a screen reader too; it stands before `Gang`, which stirs as she is pointed at. */
+export function Her(props: { readonly at: Rect; readonly onOpen: () => void; readonly children?: ReactNode }) {
+  const { x, y, w, h } = props.at;
+  const tip = useTip({ title: DRAWERS.gang, line: "Who went down with you, and how often each was cast." });
+  return (
+    <button type="button" {...tip} data-control="gang" aria-label={DRAWERS.gang} onClick={props.onOpen} style={{ position: "absolute", left: x, top: y, width: w, height: h, padding: 0, border: 0, borderRadius: "50%", background: "none", boxShadow: "none" }}>
+      {props.children}
+    </button>
+  );
+}
+
 /** Her gang, come down `road` to its end one after another from `from` ms on, each to its place in `places`, turned to `her`. `legs`: how many stops long it is, where it winds between them. */
-export function Gang(props: { readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly legs?: number; readonly places: readonly Point[]; readonly her: Point; readonly one: Size; readonly from: number; readonly still: boolean }) {
+export function Gang(props: { readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly legs?: number; readonly places: readonly Point[]; readonly her: Point; readonly one: Size; readonly from: number; readonly still: boolean; readonly onOpen: () => void }) {
   const { road, places, her } = props;
   const end = road.at(-1);
   if (end === undefined) return null;
   const swim = Math.min(SWIM.most, SWIM.least + SWIM.leg * (props.legs ?? road.length - 1));
   const apart = Math.min(APART, LAST_AFTER / Math.max(1, places.length));
   return (
-    <div data-gang-of-hers={props.still ? "still" : "alive"} role="group" aria-label="Your followers">
+    <div data-gang-of-hers={props.still ? "still" : "alive"} role="group" aria-label="Your followers" onClick={props.onOpen} style={{ cursor: "pointer" }}>
       <style>{DRESS + (props.still ? "" : swum(road))}</style>
       {places.map((at, i) => {
         const own = props.gang[i]!;
@@ -144,7 +163,7 @@ export const lowEnough = (form: Form): number => SIZE[form].her * 0.36;
  * She at the end of `road`, who beat her beside her, and her gang, which comes as that road `winds`. `view`: what is seen of the page, in the px of `road`;
  * `keep`: the places on it, from its upper left corner, that are something else's. The road lights from `from` for `lights` ms.
  */
-export function Fell(props: { readonly by: Beater | null; readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly winds: readonly Point[]; readonly act: number; readonly view: Rect; readonly keep: readonly Rect[]; readonly form: Form; readonly from: number; readonly lights: number; readonly still: boolean }) {
+export function Fell(props: { readonly by: Beater | null; readonly gang: readonly Own[]; readonly road: readonly Point[]; readonly winds: readonly Point[]; readonly act: number; readonly view: Rect; readonly keep: readonly Rect[]; readonly form: Form; readonly from: number; readonly lights: number; readonly still: boolean; readonly onOpen: () => void }) {
   const { by, road, view, form } = props;
   const her = props.winds.at(-1);
   if (her === undefined || road.length === 0) return null;
@@ -164,13 +183,13 @@ export function Fell(props: { readonly by: Beater | null; readonly gang: readonl
   const first = road[0]!;
   return (
     <div data-fell={props.still ? "" : "alive"} style={{ position: "absolute", left: 0, top: 0, zIndex: 3, ["--comes" as string]: `${props.from + props.lights - 60}ms` }}>
-      <div aria-hidden="true" style={{ position: "absolute", left: her.x - wide / 2, top: her.y - wide / 2, width: wide, height: wide }}>
+      <Her at={{ x: her.x - wide / 2, y: her.y - wide / 2, w: wide, h: wide }} onOpen={props.onOpen}>
         <div data-by="sway">
           <Art artKey={ART.fell(props.act)} w={wide} h={wide} fit="contain" />
         </div>
-      </div>
+      </Her>
       {by !== null && <BeatBy {...by} size={beater} at={hangs} right={right} />}
-      <Gang gang={props.gang} road={[{ x: first.x - 60, y: Math.min(first.y - 120, view.y - 60) }, ...props.winds]} legs={road.length} places={placesRound(props.gang.length, her, form, free)} her={her} one={one} from={props.from + 240} still={props.still} />
+      <Gang gang={props.gang} road={[{ x: first.x - 60, y: Math.min(first.y - 120, view.y - 60) }, ...props.winds]} legs={road.length} places={placesRound(props.gang.length, her, form, free)} her={her} one={one} from={props.from + 240} still={props.still} onOpen={props.onOpen} />
     </div>
   );
 }

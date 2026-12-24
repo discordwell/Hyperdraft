@@ -201,8 +201,8 @@ function laid(map: MapFacts, seed: number, g: Ground): Lie & { readonly over: nu
 // ---- the map in its box ---------------------------------------------------------------------------------------------------
 
 type Size = { readonly w: number; readonly h: number };
-/** Where a map is laid: over a desk's whole page, down a phone's, or in the drawer's narrow column. */
-export type Laid = "desk" | "phone" | "drawer";
+/** Where a map is laid: over a desk's whole page, or down a phone's. */
+export type Laid = "desk" | "phone";
 
 /** The boss in a slope's drawing `w` by `h`: his middle and how far his dark reaches. */
 const bossIn = ({ w, h }: Size): Ground["boss"] => {
@@ -214,7 +214,6 @@ const ground = (w: number, h: number, more: Omit<Ground, "w" | "h" | "boss">): G
 const GROUNDS: Readonly<Record<Laid, Ground>> = {
   desk: ground(1728, 900, { picture: { w: 100, h: 69 }, clear: [0.7, 0.74], apart: [1.4, 1.9], from: 66, to: 640, low: 750, sides: [[160, 1230], [300, 1090]] }),
   phone: ground(820, 900, { picture: { w: 88, h: 62 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 60, to: 644, low: 730, sides: [[112, 770], [112, 520]] }),
-  drawer: ground(320, 880, { picture: { w: 76, h: 54 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 40, to: 640, low: 716, sides: [[38, 282], [38, 236]] }),
 };
 /** How high a map is drawn that scrolls. */
 export const highOf = (laid: Laid): number => GROUNDS[laid].h;
@@ -236,4 +235,25 @@ export function chartOf(map: MapFacts, act: number, box: Size, laid: Laid): Char
       return last.has(b) ? [p, q, { x: r.x + 0.6 * off.x, y: r.y + 0.6 * off.y }, { x: s.x + off.x, y: s.y + off.y }] : [p, q, r, s];
     },
   };
+}
+
+/** How much of two boxes lies on each other, each by its middle, in px of area. */
+const shared = (p: Point, a: Size, q: Point, b: Size): number => Math.max(0, (a.w + b.w) / 2 - Math.abs(p.x - q.x)) * Math.max(0, (a.h + b.h) / 2 - Math.abs(p.y - q.y));
+
+/**
+ * Where she waits before an act's first stop, `wide` px wide: by the stops she may go to and over none of them, clear of
+ * those further down where there is room. Regression (the lead, 2026-12-23): she hung in the middle between the first two,
+ * and where they lay 108 px apart she and her health hid both.
+ */
+export function waitsAt(map: MapFacts, chart: Chart, first: readonly string[], wide: number): Point {
+  const near = first.map(chart.at), others = map.stops.filter((s) => !first.includes(s.id)).map((s) => chart.at(s.id));
+  const her = { w: wide, h: 0.9 * wide };
+  const y = Math.max(0.45 * wide, Math.min(...near.map((p) => p.y)) - 6);
+  const from = Math.max(0.07 * chart.w + wide / 2, Math.min(...near.map((p) => p.x)) - 1.5 * wide), to = Math.min(chart.w - wide / 2, Math.max(...near.map((p) => p.x)) + 1.5 * wide);
+  const cost = (x: number): number => {
+    const over = (ps: readonly Point[]): number => ps.reduce((n, p) => n + shared({ x, y }, her, p, chart.picture), 0);
+    return 4 * over(near) + over(others) + near.reduce((n, p) => n + Math.abs(p.x - x), 0) / near.length;
+  };
+  const places = Array.from({ length: Math.max(1, Math.floor((to - from) / 4) + 1) }, (_, i) => from + 4 * i);
+  return { x: places.reduce((best, x) => (cost(x) < cost(best) ? x : best)), y };
 }

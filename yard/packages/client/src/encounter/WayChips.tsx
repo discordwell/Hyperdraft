@@ -12,6 +12,9 @@
 //   that wave (their rims lit, stage/actors.ts), else over the way in it comes
 //   by, else at the picture's right edge. No words and no count of turns; its
 //   tooltip and its accessible name say it.
+// - Who comes in as soon as nobody is left standing (rule 180), at the same way in, from the moment one blow can do it:
+//   one man is left, or the card in her hand fells them all. A wave whose tell stands is told already. Regression (a
+//   player on Hard, 2026-12-23: "I beat the last man, felt clever, and three fresh ones stood there at once").
 // - An enemy the end of your turn brings in (core's endTurnPlan), just in
 //   (rule 54): he sits the coming enemy turn out, so his row leads with the
 //   just-in mark and shows his move for the turn after, over his waiting figure
@@ -27,14 +30,15 @@
 // as they land after the staged spend, and the tell the wave the spend leaves
 // due (the coal chute blocked brings 3 where nothing spent brings 2).
 
-import type { IntentView, PlanActor, StopView } from "@yard/core";
+import type { ArrivalView, EncounterView, IfClearedView, IntentView, PlanActor, StopView, TellView } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Snapshot } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { intentChips, tellChips } from "./chips.ts";
+import { fallChips, intentChips, tellChips } from "./chips.ts";
 import { StopLater } from "./AnswerSlot.tsx";
 import { Ahead, ChipRow } from "./IntentChips.tsx";
 import { patternTip } from "./Pattern.tsx";
@@ -42,12 +46,32 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalW, doorAheadW, placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalW, doorAheadW, doorFallW, placeWays, roomSpec, standSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
   return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+}
+
+/** Who a door brings, for the checks: "ragpicker:2 goon:1". */
+export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
+
+const tellOf = (snap: Snapshot, enc: EncounterView): TellView | null => (snap.stage !== null ? snap.stage.tell : enc.scene.tell);
+
+/**
+ * Who comes in as soon as nobody is left standing, from the moment one blow can do it: the last one stands alone, or the
+ * card being played names nobody and fells everybody (`all`). Null where nobody comes, where that wave's tell stands at
+ * the door already, where a staged spend says better what is to come, and while the blow in her hand says it on the bar
+ * of the one it fells (`clears`, EnemyPlate's ClearTag).
+ */
+export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | null, clears: ReadonlyMap<number, IfClearedView>, all: IfClearedView | null): IfClearedView | null {
+  const { enemies } = m.pv;
+  // The end of the turn fells the last of them too, where the room itself hurts them.
+  const none = plan !== null && enemies.length > 0 && enemies.every((e) => (plan.plan.foes[e.uid]?.hp ?? 0) <= 0);
+  const then = all ?? (enemies.length === 1 || none ? m.enc.ifCleared : null);
+  if (then === null || clears.size > 0 || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
+  return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 
 /** The Scene's move as the screen draws it now: the plan's once settled, else the replay's, else the observation's. */
@@ -100,7 +124,7 @@ type Row = {
   readonly first?: IntentView;
 };
 
-export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
+export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, plan } = props;
@@ -116,7 +140,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
   // that wave in now (its chips then stand over its figures).
-  const shown = snap.stage !== null ? snap.stage.tell : enc.scene.tell;
+  const shown = tellOf(snap, enc);
   const goneNow = shown !== null && plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null && a.arrival.wave === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
@@ -125,7 +149,14 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const ctx = { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) };
     const chips = tellChips(tell, ctx);
     const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
-    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, ...(first === undefined ? [] : [doorAheadW(m.layout.phone === true ? 0 : intentChips(first, ctx).length)])), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
+    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, ...(first === undefined ? [] : [doorAheadW(m.layout.phone === true ? 0 : intentChips(first, ctx).length)])), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
+  }
+
+  const { falls } = props;
+  if (falls !== null) {
+    const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === falls.wave?.i);
+    const chips = fallChips(falls, m.pv.enemies.length === 1 ? (enc.enemies.find((e) => e.uid === m.pv.enemies[0]!.uid)?.enemy ?? null) : null);
+    rows.push({ key: "falls", spec: standSpec(m, waiting, falls.wave?.from ?? null, Math.max(...falls.comes.map((a) => enemyShare(store.game.content, a.enemy))), doorFallW), chips, row: { "aria-label": chips[0]!.tip.title, "data-falls": falls.text, "data-door-brings": whoComes(falls.comes) } });
   }
 
   if (plan !== null) {

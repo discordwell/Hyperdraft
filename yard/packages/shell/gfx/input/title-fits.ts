@@ -49,6 +49,9 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
         return out;
       });
       expect(await cutNow(), `at ${size.width} by ${size.height}`).toEqual([]);
+      // Regression (2026-12-24): on the shell's own title the button to press looked like every other. A game's own title draws it its own way.
+      const grounds = (lit: boolean) => page.evaluate((lit) => [...document.querySelectorAll('[data-region="starts"] button')].filter((el) => el.hasAttribute("data-lit") === lit).map((el) => getComputedStyle(el).backgroundColor), lit);
+      for (const ground of await grounds(true)) expect(await grounds(false), "the one to press has a ground of its own").not.toContain(ground);
       // 2026-12-24, the owner's rule for every title: a button that asks about the saved run asks in its own place, and nothing moves.
       const stands = () => page.evaluate(() => [...document.querySelectorAll('[data-region="app"] :is(button, h1)')].map((el) => [el.getAttribute("data-control"), ...(({ x, y, width, height }) => [x, y, width, height])(el.getBoundingClientRect())]));
       for (const way of ["regular", "hard"] as const) {
@@ -57,7 +60,8 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
         const before = await stands();
         await press(button);
         await expect(button).toHaveAttribute("data-asking", "");
-        expect(await stands(), `${way} asks at ${size.width} by ${size.height}`).toEqual(before);
+        // The button comes up again from the press by itself.
+        await expect.poll(stands, { message: `${way} asks at ${size.width} by ${size.height}` }).toEqual(before);
         expect(await cutNow(), `${way} asks at ${size.width} by ${size.height}`).toEqual([]);
         await page.keyboard.press("Escape");
         await expect(button).not.toHaveAttribute("data-asking", "");

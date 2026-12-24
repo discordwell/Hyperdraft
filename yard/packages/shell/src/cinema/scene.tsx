@@ -4,14 +4,15 @@ import { useDesignBox } from "../app/box.ts";
 import { lived } from "../app/held.ts";
 import type { Rect, StageScene } from "../game.ts";
 import type { Form } from "../layout/screens.ts";
-import type { Act, Told } from "../stage/director.ts";
+import type { Act, Gait, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
-import { type Easel, easel } from "./easel.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
-import { holdShaders } from "./shaders.ts";
+import { rehearsal } from "./rehearsal.ts";
+import { askAll, holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -49,6 +50,18 @@ export interface Cast {
    * at does (2026-12-23, as asked: it "looks straight into the lens, once", and never after the pointer).
    */
   lens?(held:number): void;
+  /** It goes on legs of its own: the shell leaves out its bob and its lean on the way, and tells it of its strides and its blow (`Told`). */
+  readonly gait?:Gait;
+  /** How far before its middle its blow ends as it lands, in the units it is built in: it stops that far short of whom it strikes. `using`: what it strikes with, where the game has said (game.ts Beat "attack" `with`). Absent: reckoned from its height. */
+  reach?(using:string|null):number;
+  /** `false`: its blows trail no light and none grows behind it for them. Absent: they do. */
+  readonly trails?:false;
+  /**
+   * Where its Block takes a blow, before its middle and up from it, in its heights: a small light there, an arc turned
+   * to the blow and sparks off it to the sides, and none of a blow's light on the figure; a blow Block held in part has
+   * both. Absent: the blow's own light, in the guard's colour.
+   */
+  readonly ward?:readonly [before:number,up:number];
 }
 
 /** One shot this frame, in the units the cast stands in: the stage five high, right and up from its middle. */
@@ -72,6 +85,8 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
+  /** One thing of each kind its figures bring in later (a blow's star, its sparks): never seen, and drawn once beforehand (rehearsal.ts), so that the first of them holds no fight up. */
+  makeAhead?():THREE.Object3D;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
@@ -250,16 +265,25 @@ function actor(key: string, style: Cinema) {
   const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
+  const ward = model.ward ? warded(model.ward,map,lit) : null;
+  if (ward) group.add(ward.root);
   const darken = dimmer(model.root);
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
+    // One on legs of its own leaves no streak of light where it goes, only where it strikes.
+    if (model.gait && !told?.swing && !told?.shoots) attack = 0;
     if (light !== lastLight) {
       darken(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
     const [across,up] = moves.animate(time,attack,bend,act,away,told);
+    if (model.trails === false) attack = 0;
+    if (ward) {
+      ward.draw(across,up,guard,alpha);
+      guard = 0;
+    }
     // Its light goes with it; its shadow stays on the ground under it, thinner the higher it is.
     halo.position.set(across,up,-.55);
     const aloft = 1 / (1 + Math.max(0,up));
@@ -304,7 +328,47 @@ function actor(key: string, style: Cinema) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+  return { group, root: model.root, gait: model.gait, reach: model.reach, muzzle: model.muzzle, animate, lens, sees, key, becomes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1 };
+}
+
+/** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
+const WARD = { arc: 1.2, wide: .75, sparks: 22 } as const;
+
+/** What is seen where Block takes a blow (`Cast.ward`): `draw` it for a figure standing `across` and `up` from its place, `power` 1 as it lands to 0. */
+function warded([before,high]: NonNullable<Cast["ward"]>, map: THREE.Texture, lit: object) {
+  const root = new THREE.Group();
+  root.position.z = .62;
+  const spot = new THREE.Sprite(new THREE.SpriteMaterial({map, color:0xf4f1e2, transparent:true, depthWrite:false, ...lit}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(WARD.wide,WARD.wide+.03,40,1,-WARD.arc/2,WARD.arc), new THREE.MeshBasicMaterial({color:0xcfe6ea, transparent:true, depthWrite:false, side:THREE.DoubleSide, ...lit}));
+  const lines = new THREE.BufferGeometry(), ends = new THREE.BufferAttribute(new Float32Array(WARD.sparks*6),3);
+  lines.setAttribute("position",ends);
+  const sparks = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({color:0xffd9a0, transparent:true, depthWrite:false, ...lit}));
+  sparks.frustumCulled = false;
+  root.add(spot,arc,sparks);
+  root.visible = false;
+  function draw(across:number, up:number, power:number, alpha:number) {
+    root.visible = power > 0;
+    if (!root.visible) return;
+    root.position.x = across + before;
+    root.position.y = up + high;
+    const gone = 1 - power;
+    spot.scale.setScalar(.34 + .3 * gone);
+    spot.material.opacity = power * power * alpha;
+    arc.position.x = -WARD.wide;
+    arc.scale.setScalar(1 + .12 * gone);
+    arc.material.opacity = .85 * power * alpha;
+    sparks.material.opacity = Math.min(1,1.6 * power) * alpha;
+    for (let i = 0; i < WARD.sparks; i++) {
+      // Along the board, up it and down it, and a little back at him.
+      const side = i % 2 ? 1 : -1, wild = Math.sin(i*73.1), far = (.16 + .5 * Math.abs(Math.sin(i*31.7))) * Math.sqrt(gone + .02);
+      const x = far * (.18 + .5 * Math.abs(wild)), y = side * far * (.9 - .3 * wild) - .35 * gone * gone, long = .05 + .07 * power;
+      const l = Math.hypot(x,y) || 1;
+      ends.setXYZ(2*i,x,y,0);
+      ends.setXYZ(2*i+1,x + long*x/l,y + long*y/l,0);
+    }
+    ends.needsUpdate = true;
+  }
+  return { root, draw };
 }
 
 /** The light the cast stands in: a cool rim from behind, the key from over the left, and the sky's. */
@@ -339,8 +403,14 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
+  const ahead = title ? undefined : style.makeAhead?.();
+  if (ahead) {
+    ahead.visible = false;
+    actors.add(ahead);
+  }
+  const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -353,10 +423,12 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
-    renderer.setSize(width,height,false);
+    // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
@@ -385,17 +457,25 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
-    seen.add(id);
+  /** Whether something stands here whose shaders have not been asked for. */
+  let unasked = true;
+  /** The figure standing as `id`, built where there is none of that `key` yet. */
+  function figureOf(id:string, key:string) {
     let figure = cast.get(id);
     if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure?.key !== key) {
+    if (figure === undefined || figure.key !== key) {
       if (figure) release(figure.group);
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
-      if (act !== null && !figure.plays(act.name)) act = null;
+      unasked = true;
     }
+    return figure;
+  }
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
+    seen.add(id);
+    const had = cast.get(id), figure = figureOf(id,key);
+    if (figure !== had && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
     figure.alpha = Math.min(1,alpha);
@@ -432,6 +512,9 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     cast.delete(was);
     cast.set(id,figure);
   }
+  const gait = (id:string, key:string) => (cast.get(id) ?? figureOf(id,key)).gait ?? null;
+  /** How far before its middle the blow of the figure standing as `id` ends, in the units it is built in, or null where it does not say. */
+  const reach = (id:string, key:string, using:string|null) => (cast.get(id) ?? figureOf(id,key)).reach?.(using) ?? null;
   /** Has the figure standing as `id` look into the lens, or no more (`actor`'s `lens`). */
   function lens(id:string, on:boolean, ms:number) {
     cast.get(id)?.lens(on,ms);
@@ -488,7 +571,13 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    if (unasked) {
+      unasked = false;
+      askAll(renderer,[sky,seaCamera],[actors,camera]);
+      unseen?.cast();
+    }
     drawFront();
+    unseen?.next();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
@@ -506,12 +595,15 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,reach,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
     release(sky);
-    if (on === canvas) renderer.dispose();
+    if (on !== canvas) return;
+    renderer.dispose();
+    // Off the page it would keep its picture until the browser clears up, and on a phone that is much (measured 2026-12-23).
+    canvas.width = canvas.height = 1;
   }};
 }
 

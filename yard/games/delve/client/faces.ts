@@ -4,7 +4,7 @@
 import type { CardFace, DesignBox } from "../../../packages/shell/src/game.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { laidFace, rowFace } from "./course.tsx";
-import { handFace, handReads, handStands, raisedWidth, upAnew } from "./hand.tsx";
+import { handBlocks, handFace, handReads, handStands, raisedWidth, upAnew } from "./hand.tsx";
 import { phoneTraderLayout } from "./phone/pages.tsx";
 import { phoneRewardAt } from "./phone/views.tsx";
 import { phoneRoom } from "./frame/room.ts";
@@ -22,12 +22,13 @@ const none: readonly FaceAhead[] = [];
 /** The hand of a turn's page `o` on a desk, each card from its place there: as it stands in the row, and as it comes up under the pointer where that is another face (hand.tsx `HandCard`). A phone's is tabs (phone/hand.tsx). */
 function handOn(there: Model, o: DelveObs, box: DesignBox): { readonly rests: readonly FaceAhead[]; readonly ups: readonly FaceAhead[] } {
   const l = layoutOfModel(there, box), laid = new Set(o.row.map((x) => x.uid)), widths = o.turn?.widths ?? {};
-  const hand = (encounterOf(o.inner)?.hand ?? []).flatMap((c) => {
+  const whole = encounterOf(o.inner)?.hand ?? [];
+  const hand = whole.flatMap((c) => {
     const uid = c.uid as unknown as number;
     return laid.has(uid) ? [] : [{ face: faceOf(c, uid, o.inner, widths[uid], undefined, o.turn?.counted[uid]).face, takes: widths[uid] ?? 1 }];
   });
   const spots = handSlots(l, hand.map((c) => c.takes)), stands = handStands(spots, null, l.hand.w);
-  const reads = handReads(l, hand.reduce((n, c) => n + c.takes, 0));
+  const reads = handReads(l, handBlocks(whole, widths));
   const ups = hand.flatMap(({ face }, i) => {
     const { wide } = handStands(spots, i, l.hand.w, undefined, raisedWidth(face, spots[i]!, true, reads))[i]!;
     return upAnew(stands[i]!, wide) ? [handFace(face, stands[i]!, wide, reads).up] : [];

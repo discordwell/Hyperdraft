@@ -49,14 +49,14 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   }
   if (o.kind === "g") {
     if (o.guards === undefined) return shown.every((x) => x.flags.includes("squeeze")) ? `No strike is shown for ${who} to guard.` : `Say which strike ${who} guards: ${shown.filter((x) => !x.flags.includes("squeeze")).map((x) => strikeName(x.ref, es)).join(", or ")}.`;
-    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tapped this round.`;
+    if (f.tapped && !canStillGuard(es, s, f)) return `${who} is tired this round.`;
     return lastTurn(es, s, f) ? `${who} leaves as this turn ends, before the hunt strikes.` : null;
   }
   if (o.guards !== undefined && lastTurn(es, s, f)) return `${who} leaves as this turn ends, before the hunt strikes.`;
   if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
   if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
-  return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
+  return f.tapped ? `${who} is tired this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
 
 /**
@@ -339,13 +339,14 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
   };
   // Those that do the same are said together: "Salp 6 and Salp 7 strike". Guards meet a strike one after another, in the
   // order she put them there: "Salp 6, then Moray 9 guard the hunter's strike".
-  const same = new Map<string, { readonly o: Order; readonly who: string[] }>();
+  // Strikers strike in the order they are said, so two with another striker between them are said apart.
+  const same: { readonly o: Order; readonly who: string[] }[] = [];
   for (const o of inPlace(p.orders)) {
-    const key = `${o.kind}>${o.guards ?? ""}`;
-    if (!same.has(key)) same.set(key, { o, who: [] });
-    same.get(key)!.who.push(who(o.follower));
+    const last = same.findLast((x) => x.o.kind === o.kind && (o.kind !== "g" || x.o.guards === o.guards));
+    if (last !== undefined && last.o.guards === o.guards) last.who.push(who(o.follower));
+    else same.push({ o, who: [who(o.follower)] });
   }
-  const orders = [...same.values()].map(({ o, who: all }) => {
+  const orders = same.map(({ o, who: all }) => {
     const n = all.length > 1 ? 1 : 0;
     const guards = o.guards === undefined ? "" : `${o.kind === "g" ? "" : ` and ${VERB.g[n]}`} ${strikeName(o.guards, fight)}`;
     const each = o.guards !== undefined ? all.join(", then ") : n === 0 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;

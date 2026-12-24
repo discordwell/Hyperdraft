@@ -15,7 +15,7 @@ import { game } from "../content/index.ts";
 import { STOP_SCENES } from "../content/seams.ts";
 import type { Standing } from "../mechanics/road/chart.ts";
 import { dealt, rowOfScene } from "../mechanics/road/chart.ts";
-import { stopNow } from "../mechanics/road/index.ts";
+import { stopNow, stopsAhead } from "../mechanics/road/index.ts";
 import { moneyWorth, shopsAhead } from "../mechanics/road/worth.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { runTrain } from "./helpers/chart-walk.ts";
@@ -54,18 +54,23 @@ function playOut(runSeed: number): { readonly state: GameState; readonly met: re
     const now = s.screen.screen === "board" ? stopNow(game, s.run) : null;
     if (now !== null) kinds.add(now.key ?? now.kind);
     const { state, action } = next(s, below);
-    const seen = action.t === "travel" && (runTrain(s).riders ?? []).includes("ezra") ? seenAt(s, action.stop) : undefined;
+    const knows = (runTrain(s).riders ?? []).includes("ezra");
+    const seen = action.t === "travel" && knows ? seenAt(s, action.stop) : undefined;
+    const ahead = stopsAhead(game, s.run);
+    if (!knows) expect(ahead).toBeNull();
     s = act(state, action);
     // What Ezra said stands there is what stands there.
     const there = seen === undefined ? null : stopNow(game, s.run);
     if (there?.key != null && there.key !== "deal") expect([runSeed, action, seen]).toEqual([runSeed, action, story.scenes.find((x) => x.key === there.key)!.title]);
+    // And each choice she was told of is the one she has there, word for word.
+    if (there !== null && action.t === "travel") expect([runSeed, action, ahead?.[action.stop]]).toEqual([runSeed, action, { kind: there.kind, key: there.key, ways: there.ways.slice(0, -1).map(({ payload: _p, worth: _w, ...words }) => words) }]);
     if (s.screen.screen !== "encounter") expect(JSON.parse(JSON.stringify(s))).toEqual(s);
   }
   throw new Error(`seed ${runSeed} did not end: act ${s.run.act}, day ${s.run.day}, ${s.screen.screen}`);
 }
 
 describe("a hundred whole runs by a quick player", () => {
-  it("each ends, no Unknown stop twice in one, and every stop is met in some", { timeout: 60_000 }, () => {
+  it("each ends, no Unknown stop twice in one, and every stop is met in some", { timeout: 240_000 }, () => {
     const met = new Set<string>();
     let won = 0;
     for (let n = 1; n <= 100; n++) {

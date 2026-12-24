@@ -176,7 +176,7 @@ describe("when a run is read", () => {
     log(t.from, "r-notime-0001", T0, { ended: true, startedAt: "../../../../aaaa" });
     log(t.from, "r-number-0001", T0, { ended: true, commit: 12345678 as unknown as string });
     await new Watch(t.options).look();
-    expect(readdirSync(t.out).filter((f) => f.endsWith(".md"))).toEqual(["20260102-1100--out-Done-r-forged-0.md", "index.md"]);
+    expect(readdirSync(t.out).filter((f) => f.endsWith(".md"))).toEqual(["20260102-1100--out-Done-r-forged-0.md", "index.md", "turns.md"]);
     expect(readdirSync(t.dir).sort()).toEqual(["logs", "pages"]);
     expect(readFileSync(join(t.out, "index.md"), "utf8").match(/^#/gm)).toHaveLength(1);
   });
@@ -187,6 +187,25 @@ describe("when a run is read", () => {
     await new Watch(t.options).look();
     expect(t.read).toEqual([]);
     expect(t.page("r-nobuild-01")).toContain("names no commit");
+  });
+});
+
+describe("turn by turn", () => {
+  const turns = { turns: [{ act: 1, fight: null, nth: 1, turn: 1, ms: 4000, back: 2, left: null, moved: false }], again: [] };
+  const line = (out: string, run: string): string => readFileSync(join(out, "turns.md"), "utf8").split("\n").find((l) => l.includes(run.slice(0, 10)))!.split(") | ")[1]!;
+
+  it("a game with rules of its own has a page of its turns, a run that could not be replayed what its log tells, and turns.md a line of each", async () => {
+    const own = { run: "r-own-000001", game: "stub", title: "Stub", commit: SERVED, seed: 1, difficulty: "regular", tuning: null, startedAt: null, result: "won", actions: 3, playedMs: 4000, undos: 2, problems: [], turns } as const;
+    const t = setUp({ beside: ["strongest"], readOn: (commit, runs, _w, onRead) => (runs.forEach((f) => onRead(f, f.log.header.runId === own.run ? { own, commit } : { why: "its build is gone" })), Promise.resolve()) });
+    log(t.from, own.run, T0, { ended: true });
+    log(t.from, "r-lost-00001", T0, { ended: true });
+    await t.finish(new Watch(t.options));
+    expect(t.page(own.run)).toMatch(/^# Stub, Regular: won\n[^]*Nothing they could do changed anything for a foe: 1 turn\./);
+    // No test player can begin where such a run began.
+    expect(t.played).toEqual([]);
+    expect(t.page("r-lost-00001")).toMatch(/could not be replayed[^]*## Turn by turn\n\n- 3 turns, half of them longer than 1 s\. Told from the log alone/);
+    expect(line(t.out, own.run)).toBe("1 | 4 s | 2 | 0 |  | 1 | 0 |");
+    expect(line(t.out, "r-lost-00001")).toBe("3 | 1 s | 0 | 0 |  |  | 0 |");
   });
 });
 
@@ -312,9 +331,11 @@ describe("the command", () => {
     expect(text).toContain(` ${n} actions in `);
     expect(text).toMatch(/\| 1, 1 \| [^|]+ \| \d+ to \d+ of \d+/);
     expect(text).toContain("## The longest pauses before a choice");
+    // It lies in the build's copy with the reader, and is asked of the game's own rules there.
+    expect(text).toMatch(/## Turn by turn\n\n- \d+ turns, half of them longer than [^]*Ended with a card in hand that could still be played: [^]*Nothing they could do changed anything for a foe: /);
     // The plain player met the run's first fight too, from the very same start; one that is no player says so in a line.
     expect(text).toContain("| Act, day | Fight | Health | Turns | Time | Lost by --bot greedy |");
-    expect(text).toMatch(/\| 1, 1 \|[^\n]*\| \d+(, lost)? \|\n/);
+    expect(text).toMatch(/\| 1, 1 \|[^\n]*\| \d+(, lost)?( \(\d+ turns?, \d+ quiet\))? \|\n/);
     expect(text).toMatch(/\| --bot greedy \| (won|lost in Act \d to )/);
     expect(text).not.toContain("not from the same start");
     expect(text).toMatch(/- nobody: did not play it \([^\n]*nobody[^\n]*\)/);

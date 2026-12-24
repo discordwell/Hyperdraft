@@ -6,13 +6,13 @@
 // The numbers are the shell's to count (packages/shell/src/ui/numbers.ts); what stands here is the order they go in and
 // the shield's own moves. Nothing moves at Instant or with motion off (lively.ts), and Fast takes half as long.
 
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { FigureId, PlateModel } from "../../../packages/shell/src/game.ts";
 import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { BLOCK_TIP } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { BlockShield, HpNumbers, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { BlockShield, HpNumbers, usePlateText, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { usePace } from "./lively.ts";
@@ -114,7 +114,25 @@ function useStamped({ figure, statuses }: PlateModel): void {
   });
 }
 
-function PlateHealth(props: { readonly plate: PlateModel; readonly u: number }) {
+/**
+ * Her health with what her next turn finds of it right behind it, as large as it is: "70 → 51/70" (2026-12-24, as asked, after
+ * a stranger who lost 19 and trusted her own sum over the small "→ 51": "The number that says how a turn ends is the most
+ * important one on the page"). `next` is that number (fight.tsx `NextHealth`), null where there is none; `whole`: with the
+ * most she has after it, which her bar and her words say where the plate has no room.
+ */
+export type NextOn = { readonly next: ReactNode; readonly whole: boolean };
+function HpWithNext(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number } & NextOn) {
+  const { figure, u } = props, fs = usePlateText();
+  return (
+    <span className="display" style={{ display: "inline-flex", alignItems: "baseline", fontSize: fs(22 * u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${u}px ${4 * u}px`, borderRadius: 4 * u }}>
+      <span data-value-of={valueField.hp(figure)}>{props.hp}</span>
+      {props.next}
+      {props.whole && <span data-value-of={valueField.maxHp(figure)} style={{ fontSize: fs(Math.max(12, 14 * u)) }}>/{props.max}</span>}
+    </span>
+  );
+}
+
+function PlateHealth(props: { readonly plate: PlateModel; readonly u: number; readonly on?: NextOn }) {
   const { figure, hp, maxHp, block } = props.plate, { u } = props, pace = usePace();
   const [was, setWas] = useState(block), [gone, setGone] = useState(false), [answers, setAnswers] = useState(false), stood = useRef(false);
   if (was !== block) {
@@ -133,11 +151,11 @@ function PlateHealth(props: { readonly plate: PlateModel; readonly u: number }) 
     <>
       {block > 0 ? <Shield figure={figure} n={block} u={u} comes={stood.current} /> : gone ? <ShieldGone u={u} done={() => setGone(false)} /> : null}
       <span data-value-waits={answers ? "" : undefined} style={{ display: "contents" }}>
-        <HpNumbers figure={figure} hp={hp} max={maxHp} u={u} />
+        {props.on === undefined ? <HpNumbers figure={figure} hp={hp} max={maxHp} u={u} /> : <HpWithNext figure={figure} hp={hp} max={maxHp} u={u} {...props.on} />}
       </span>
     </>
   );
 }
 
-/** A plate of the fight's, whose shield and health move (`Plate` draws the rest as it is). */
-export const moving = (plate: PlateModel, u = 1): PlateModel => ({ ...plate, block: 0, instead: { drawn: <PlateHealth plate={plate} u={u} />, said: `health ${plate.hp} of ${plate.maxHp}`, bar: true } });
+/** A plate of the fight's, whose shield and health move (`Plate` draws the rest as it is). `on`: what stands right behind the health, hers alone. */
+export const moving = (plate: PlateModel, u = 1, on?: NextOn): PlateModel => ({ ...plate, block: 0, instead: { drawn: <PlateHealth plate={plate} u={u} {...(on === undefined ? {} : { on })} />, said: `health ${plate.hp} of ${plate.maxHp}`, bar: true } });

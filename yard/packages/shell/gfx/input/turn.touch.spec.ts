@@ -23,8 +23,10 @@ test("the page that goes is seen over the one that comes, which takes a press at
     page.evaluate(() => {
       const root = document.documentElement;
       const { turnFrom, turnTo } = root.dataset;
-      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it.
-      const goes = document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it,
+      // for the whole page or for the parts of it that go by themselves (the one that goes longest).
+      const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+      const goes = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
       return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, gone: goes === undefined ? null : (goes.effect!.getComputedTiming().progress ?? 0), idle: (window as unknown as Win).__yard.idle() };
     });
   const press = async (what: string) => {
@@ -32,7 +34,7 @@ test("the page that goes is seen over the one that comes, which takes a press at
     await tap(f, { x: at.x + at.width / 2, y: at.y + at.height / 2 });
   };
   /** What stands on the page that came, which a press on it changes. */
-  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null, document.querySelectorAll("[data-setting]").length].join());
+  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.body.getAttribute("data-page-over"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen"), document.querySelectorAll("[data-setting]").length].join());
   await press(FIRST_PRESS);
   await expect.poll(async () => (await now()).turn).toMatch(/^title > ./);
   await expect.poll(async () => ((n) => n.kind !== "title" && (n.gone ?? 0) > 0.05)(await now())).toBe(true);
@@ -46,7 +48,7 @@ test("the page that goes is seen over the one that comes, which takes a press at
     await press(way);
     break;
   }
-  await expect.poll(stands, { message: "the page that came took the press" }).not.toBe(came);
+  await expect.poll(stands, { message: "the page that came took the press", timeout: 20_000 }).not.toBe(came);
   await expect.poll(async () => ((n) => n.turn === null && n.idle)(await now()), { timeout: 30_000, message: "the turn is over" }).toBe(true);
 });
 
@@ -60,15 +62,20 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   const left = await page.evaluate(async (first) => {
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
-    const fade = () => document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+    const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+    const fade = () => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
     root.style.setProperty("--turn-ms", "300ms", "important");
     document.querySelector<HTMLElement>(first)!.click();
     while (document.body.getAttribute("data-page-kind") === "title") await frame();
     const until = performance.now() + 500;
     while (performance.now() < until);
-    // What is left of it on the first frames that are seen.
-    for (let i = 0; i < 3; i++) await frame();
-    return 300 - Number(fade()?.currentTime ?? 300);
+    // What is left of it on the first frames that are seen, at the most: on a slow machine it can be over by the third.
+    let most = 0;
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      most = Math.max(most, 300 - Number(fade()?.currentTime ?? 300));
+    }
+    return most;
   }, FIRST_PRESS);
   expect(left, "ms of the fade still to come").toBeGreaterThan(150);
 });
@@ -102,4 +109,71 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
   expect(saw.held.kind).not.toBe("title");
   expect(saw.gone, "its rule taken away").toBe(0);
   expect(saw.after, "and it does not begin again").toBe(0);
+});
+
+// A press made while the page that goes is still on the glass (src/ui/kept-press.ts). Asked by a game's lead, 2026-12-23:
+// a quick player's press on START, made before the page with START on it was there, was lost. The browser is made slow to
+// take its picture, which is when that page stands there; the page that comes is the game's own: its introduction, or the
+// new-run page of one that still has it.
+test("a press made while the page turns is a press of the page that comes, and the second of two quick ones is not", async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    // Every title here is a new browser's, with no run to ask about.
+    if (location.protocol.startsWith("http")) localStorage.clear();
+    if (typeof document.startViewTransition !== "function") return;
+    const begin = document.startViewTransition.bind(document) as (change: () => void) => ViewTransition;
+    document.startViewTransition = ((change: () => void) => {
+      const t = new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)).then(() => begin(change));
+      const part = (name: "updateCallbackDone" | "ready" | "finished") => t.then((x) => x[name]);
+      return { updateCallbackDone: part("updateCallbackDone"), ready: part("ready"), finished: part("finished"), skipTransition: () => void t.then((x) => x.skipTransition()) };
+    }) as typeof document.startViewTransition;
+  });
+  const title = async () => {
+    await page.goto("index.html?hooks=1");
+    await page.waitForFunction(() => "__yard" in window);
+    await page.evaluate(() => (window as unknown as Win).__yard.ready());
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  };
+  const kind = () => page.evaluate(() => document.body.getAttribute("data-page-kind"));
+  const middle = async (what: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(what).first().boundingBox())!);
+  /** What a press on the page that comes changes. */
+  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.querySelectorAll("[data-region=intro]").length, document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen")].join());
+  await title();
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  const f = await finger(page, browserName);
+  const goes = await middle(FIRST_PRESS);
+  await tap(f, goes);
+  await expect.poll(kind).not.toBe("title");
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  const on = page.locator('[data-control="start"], [data-region="intro"] [data-move-on]');
+  test.skip((await on.count()) === 0, "the page that comes has no way on that a quick player knows");
+  const came = await stands(), start = await middle('[data-control="start"], [data-region="intro"] [data-move-on]');
+  await title();
+  test.skip(Math.hypot(start.x - goes.x, start.y - goes.y) <= 24, "START comes to stand where the press that turns the page is made");
+  // What stands there on the title is put out of sight, or the press would be that control's.
+  const bare = () =>
+    page.evaluate((p) => {
+      const sheet = document.head.appendChild(document.createElement("style"));
+      for (let on: Element | null | undefined; (on = document.elementFromPoint(p.x, p.y)?.closest("button, a[href], [role=button], [data-action-key]")) != null; ) {
+        const name = on.getAttribute("data-control");
+        if (name === null || sheet.textContent.includes(name)) throw new Error(`a control with no name of its own at START's place: ${on.outerHTML.slice(0, 80)}`);
+        sheet.textContent += `body[data-page-kind="title"] [data-control="${name}"] { visibility: hidden }`;
+      }
+    }, start);
+  // Long enough for two taps on a slow machine too.
+  const SLOW_MS = 1500;
+  const slow = (ms: number) => page.evaluate((ms) => void ((window as unknown as { slow: number }).slow = ms), ms);
+  await slow(SLOW_MS);
+  await tap(f, goes);
+  await tap(f, { x: goes.x + 6, y: goes.y + 4 });
+  expect(await kind()).toBe("title");
+  await expect.poll(kind).not.toBe("title");
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  expect(await stands(), "the second of two").toBe(came);
+  await title();
+  await bare();
+  await slow(SLOW_MS);
+  await tap(f, goes);
+  await tap(f, start);
+  expect(await kind(), "made on the page that goes").toBe("title");
+  await expect.poll(async () => ((now) => !now.startsWith("title") && now !== came)(await stands()), { message: "the way on has it", timeout: 20_000 }).toBe(true);
 });
