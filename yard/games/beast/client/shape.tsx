@@ -455,6 +455,8 @@ export type CageTold = {
   readonly behind?: number;
   /** How many chains have come off SCP-2317 since the step began (chained.tsx; 2026-12-24): each falls, and it rises, as that is heard. */
   readonly loosened?: number;
+  /** What SCP-2317 does as that is told, and when: it pushes on bars that hold, or comes through them; until its next chain comes off. */
+  readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number };
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
@@ -756,6 +758,8 @@ export const GLYPHS = [
   "mend",
   // a thing that holds some of his cards
   "net",
+  // 2026-12-24: a card a thing has seen before (SCP-2006)
+  "seen",
   // 2026-12-24: an antimemetic field, as the next card costs one of his hand and as it costs none
   "takes", "takesNone",
   // 2026-12-24: the steps SCP-1471 still has to go, a card each
@@ -832,6 +836,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   leaves: "raised",
   winds: "winds",
   windsLong: "winds",
+  learns: "seen",
   chainOff: "chain",
   leans: "cut",
   breaksIn: "hit",

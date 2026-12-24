@@ -5,7 +5,6 @@
 // Only in the desk's map drawer does it stand, the first row at the foot: a strip at the page's side holds the whole act,
 // and the cards he chooses between stay in sight beside it (2026-12-24, asked for so).
 
-import type { Game } from "../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
 
@@ -58,21 +57,19 @@ export function stripPlanGeometry(rows: number, room: Size): PlanGeometry {
 }
 
 /** A stop's room on the sheet, from the sheet's corner: `hit`, what a press takes. */
-export type Room = { readonly id: string; readonly box: Rect; readonly hit: Rect; readonly cx: number; readonly cy: number; readonly wide: boolean };
+export type Room = { readonly id: string; readonly box: Rect; readonly hit: Rect; readonly cx: number; readonly cy: number };
 
 /** The sheet: its paper where the page has it, each stop's room, and how large its lines are drawn (1 on a phone). */
 export type Sheet = { readonly stands: boolean; readonly paper: Rect; readonly pitch: Point; readonly unit: number; readonly rooms: ReadonlyMap<string, Room> };
 
-/** A named room alone in its row takes this many places of it (the coordinator's choice, 2026-12-19). */
-const WIDE = 3.4;
 /** The width a room is drawn at where the plan's lines are 1 px to the unit. */
 const UNIT_W = 42;
 
 /** The rows a plan has, and never fewer than an act's. */
 export const rowsOf = (map: Pick<MapFacts, "stops">): number => Math.max(PLAN_ROWS, ...map.stops.map((s) => (s.row ?? 0) + 1));
 
-/** Every stop's room. A room the plan names (content `StopKindDef.named`: the middle room, the last guard post) standing alone in its row reaches along it. */
-export function sheetOf(map: MapFacts, geo: PlanGeometry, g: Game): Sheet {
+/** Every stop's room, each of one size: one alone in its row that reached along it read as a wall across the act (2026-12-24). */
+export function sheetOf(map: MapFacts, geo: PlanGeometry): Sheet {
   const { paper } = geo, stands = geo.stands === true;
   const on = (r: Rect): Rect => ({ ...r, x: r.x - paper.x, y: r.y - paper.y });
   const rows = new Map<number, MapStopFacts[]>();
@@ -81,13 +78,8 @@ export function sheetOf(map: MapFacts, geo: PlanGeometry, g: Game): Sheet {
   for (const [row, stops] of rows) {
     const cols = columnsOf(stops.length);
     [...stops].sort((a, b) => (a.col ?? 0) - (b.col ?? 0)).forEach((s, i) => {
-      const wide = stops.length === 1 && g.content.map?.kinds[s.kind]?.named === true;
-      const small = on(geo.drawnAt(row, cols[i]!)), press = on(geo.at(row, cols[i]!));
-      const w = wide && stands ? Math.round(WIDE * geo.pitch.x) : small.w;
-      const h = wide && !stands ? Math.round(Math.min(paper.h, WIDE * geo.pitch.y)) : small.h;
-      const cx = small.x + small.w / 2, cy = small.y + small.h / 2;
-      const box = { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
-      rooms.set(s.id, { id: s.id, box, hit: !wide ? press : stands ? box : { ...press, y: box.y, h: Math.max(press.h, h) }, cx, cy, wide });
+      const box = on(geo.drawnAt(row, cols[i]!));
+      rooms.set(s.id, { id: s.id, box, hit: on(geo.at(row, cols[i]!)), cx: box.x + box.w / 2, cy: box.y + box.h / 2 });
     });
   }
   return { stands, paper, pitch: geo.pitch, unit: Math.max(1, geo.drawn.w / UNIT_W), rooms };

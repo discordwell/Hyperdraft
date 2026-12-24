@@ -128,13 +128,13 @@ describe("his sign on a run's maps", () => {
     const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
     const last = map.stops.find((s) => s.row === rows - 1)!;
     const clear = (at: Rect, geometry: PlanGeometry, phone: boolean, where: string): void => {
-      const sheet = sheetOf(map, geometry, game), on = (r: Rect): Rect => ({ ...r, x: r.x + sheet.paper.x, y: r.y + sheet.paper.y });
+      const sheet = sheetOf(map, geometry), on = (r: Rect): Rect => ({ ...r, x: r.x + sheet.paper.x, y: r.y + sheet.paper.y });
       for (const room of sheet.rooms.values()) expect(meet(at, on(room.box)), `${where}, ${room.id}`).toBe(false);
       expect(meet(at, on(bossPageOf(sheet, sheet.rooms.get(last.id)!, "The Counting Man", phone))), where).toBe(false);
     };
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }]) {
       const { plan, geometry } = phoneRunLayout(size, { bar: barNeedsOf(obs), rows, perRow, rested: false });
-      const at = placeOnPlan(map, geometry, game)!;
+      const at = placeOnPlan(map, geometry)!;
       expect(inside(at, plan)).toBe(true);
       expect(at.h, `at ${size.w}`).toBeGreaterThan(60);
       clear(at, geometry, true, `a phone of ${size.w}`);

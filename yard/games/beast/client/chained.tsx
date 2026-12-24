@@ -17,7 +17,7 @@ import type { CageThing, CageView, Model } from "./shape.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { PALETTE } from "./skin/palette.ts";
 
-export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
+export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
 
 /** Who stands in the cage on chains, or null. */
 export const chainedIn = (cage: Pick<CageView, "things"> | null): Chained | null => (cage?.things.find((x): x is Chained => x.foe?.chains !== undefined) ?? null);
@@ -28,8 +28,8 @@ export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<
   if (x === null || (m.shown?.turn ?? null) === null) return x;
   const stood = m.shown!.turn!.cage.things.some((t) => t.uid === x.uid), now = Math.min(of, (stood ? off : 0) + (m.told?.loosened ?? 0));
   // The door that shuts the Doorman in is the one it goes back behind.
-  const goes = stood && m.told?.shut !== undefined;
-  return now === off && !goes ? x : { ...x, push: now * each, ...(goes ? { goes } : {}), foe: { ...x.foe, chains: { off: now, of, each } } };
+  const goes = stood && m.told?.shut !== undefined, heaves = m.told?.heaves;
+  return now === off && !goes && heaves === undefined ? x : { ...x, push: now * each, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each } } };
 }
 
 /** What it says when pointed at. */

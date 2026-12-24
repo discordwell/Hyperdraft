@@ -39,12 +39,10 @@ export const BAR_ITEM = {
   map: TAP,
   rules: TAP,
   settings: TAP,
-  /** The battery and its nub. */
+  /** His health: its number and its battery. */
   health: 160,
 } as const;
 export const BAR_GAP = 4;
-/** The battery's nub, at its right. */
-export const NUB = 9;
 
 /** What stands there at the moment. */
 export type BarNeeds = {

@@ -184,6 +184,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   chain: { svg: line("M9 2.6h6a2.6 2.6 0 0 1 2.6 2.6v3.4a2.6 2.6 0 0 1-2.6 2.6H9a2.6 2.6 0 0 1-2.6-2.6V5.2A2.6 2.6 0 0 1 9 2.6Z", 2.6) + line("M9.4 8.4L7 16.6a2.7 2.7 0 0 0 1.9 3.3l4 1.2a2.7 2.7 0 0 0 3.3-1.9l.5-1.7", 2.6), title: "One chain comes off" },
   lost: { svg: solid(FIST) + line("M3.4 3.4l17.2 17.2", 4.4, PALETTE.paper) + line("M3.4 3.4l17.2 17.2", 2.2), title: "Skips its move" },
   // A4 r3 (LN715): Derealizing, a figure going to dashes.
+  // An eye half shut: it is not frightened by what it has seen before.
+  seen: { svg: line("M2.2 10.4h19.6", 2.6) + line("M2.8 11.4c2.5 4.6 5.6 6.8 9.2 6.8s6.7-2.2 9.2-6.8", 2) + solid("M7.6 10.8h8.8a4.4 4.4 0 0 1-8.8 0Z"), title: "It has seen this card before" },
   // The same fist, hollow: what is written beside it comes a turn from now, and its chip is dashed as all is that is not yet
   // (2026-12-23; it was an hourglass, and read as a count of turns).
   winds: { svg: line(FIST, 1.9) + line(FINGERS, 1.4), title: "Hits next turn" },

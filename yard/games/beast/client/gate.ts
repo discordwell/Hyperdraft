@@ -1,8 +1,8 @@
 // A way to set out at the last fight (2026-12-23, asked for so): the page of `?variant=gate` lays out three decks
 // (content/gate-decks.ts), and a press on one stands him before the Front Gate with it, on Hard, with 66 of his 70
-// health; `gate-chains` and `gate-fire` do so before the other two ways the Doorman fights there, and `boss-939` before
-// SCP-939 at the end of Act 1 and `boss-1471` before SCP-1471 at the end of Act 2, with decks that came to that act's end
-// (2026-12-24). It is
+// health; `gate-chains` and `gate-fire` do so before the other two ways the Doorman fights there, `boss-939` and
+// `boss-2006` before the other two bosses of Act 1, and `boss-1471` before the other of Act 2, with decks that came to
+// that act's end (2026-12-24). It is
 // one of the shell's starts (`Engine.starts`): for looking and trying, it counts in no row of wins, it is written nowhere,
 // and the run he has under way stays as he left it. A reload opens the same start again.
 
@@ -39,6 +39,7 @@ export const LAST_FIGHTS: Readonly<Record<LastFight, Stand>> = {
   chains: gateBy("chains", "gate-chains"),
   fire: gateBy("fire", "gate-fire"),
   boss_939: bossBy(ACT_ONE.act.act, "boss_939", "boss-939", ACT_ONE_DECKS.boss_939),
+  boss_2006: bossBy(ACT_ONE.act.act, "boss_2006", "boss-2006", ACT_ONE_DECKS.boss_2006),
   boss_1471: bossBy(ACT_TWO.act.act, "a2_boss_1471", "boss-1471", ACT_TWO_DECKS.boss_1471),
 };
 const FIGHTS = Object.keys(LAST_FIGHTS) as readonly LastFight[];
