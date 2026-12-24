@@ -46,7 +46,7 @@ export function FoesPage() {
                     {g.foes.map(({ id, n }) => {
                       const f = entry(w, "e", id)!, hidden = shut(w.at.get(`e:${id}`));
                       const size = TALL[form][f.role];
-                      const beside = hidden === null ? apart.get(`e:${id}`) : undefined;
+                      const beside = hidden === null ? (apart.get(`e:${id}`) ?? f.beside) : undefined;
                       const drawn = (name: string) => (
                         <>
                           <Pic pic={`e:${id}`} w={size} h={size} alt={hidden === null ? f.name : ""} />
@@ -101,7 +101,8 @@ const MOST_TURNS = 8;
 function Track(props: { readonly rows: readonly FightRow[]; readonly me: string }) {
   const { w, hard, form } = useFrame();
   const { say } = w.e;
-  const lines = linesOf(props.rows, hard);
+  // Whose page it is stands first: what it does on a turn is what one came to see.
+  const lines = [...linesOf(props.rows, hard)].sort((a, b) => Number(b.row.foe === props.me) - Number(a.row.foe === props.me));
   const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map((l) => l.course.turns.length + (l.row.from ?? 1) - 1)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
   const sum = turns.map((t) => lines.reduce((s, l) => ({ takes: s.takes + (turnAt(l, t)?.takes ?? 0), other: s.other + (turnAt(l, t)?.takesOther ?? 0) }), { takes: 0, other: 0 }));
@@ -228,8 +229,9 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
   const [way, setWay] = useState(0);
   if (f === null) return null;
   const fights = f.fights.flatMap((id) => w.fights.get(id) ?? []);
-  // The fight one stands in is the one one asks about.
-  const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights[0] ?? null;
+  // The fight one stands in is the one one asks about; else the first that it is in from its first turn.
+  const opens = (x: FightEntry): boolean => x.rows.some((r) => r.foe === f.id && r.when === undefined && (r.from ?? 1) === 1);
+  const fight = fights.find((x) => x.id === chosen) ?? fights.find((x) => x.id === props.lit.fight?.id) ?? fights.find(opens) ?? fights[0] ?? null;
   const ways = fight === null ? [] : openings(fight), rows: readonly FightRow[] = ways[Math.min(way, ways.length - 1)] ?? (f.alone === undefined ? [] : [{ foe: f.id, ...f.alone }]);
   const others = [...new Set(rows.map((r) => r.foe))].filter((id) => id !== f.id).flatMap((id) => entry(w, "e", id) ?? []);
   const twins = rows.filter((r) => r.foe === f.id).length;
@@ -266,7 +268,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               </span>
               <span>
                 Act {f.act}
-                {fight !== null && `, ${fight.name}`}
+                {f.beside !== undefined && `, ${f.beside}`}
+                {fight !== null && fight.name !== f.name && `, ${fight.name}`}
                 {fight?.where !== undefined && `, ${fight.where}`}
               </span>
               <Copy />
@@ -284,7 +287,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
       </div>
       <section>
         <div className="wk-trh">
-          <h2>Turn by turn</h2>
+          <h2>{rows.length === 0 ? "How the fight goes" : "Turn by turn"}</h2>
           {fights.length > 1 && (
             <div className="wk-switch wk-switch-low" role="group" aria-label="Which fight">
               {fights.slice(0, 4).map((x) => (
@@ -304,7 +307,7 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               ))}
             </div>
           )}
-          <HardSwitch />
+          {rows.length > 0 && <HardSwitch />}
         </div>
         {told !== null && (
           <p className="wk-big">

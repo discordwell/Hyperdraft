@@ -13,9 +13,9 @@ type Kind = { readonly id: string; readonly name: string; readonly own: readonly
 
 const KINDS: readonly Kind[] = [
   // Energy held back, the lights it keeps, and Flame: what gives either, and what hits many times with it.
-  { id: "wick", name: "the Wick", own: glowCards, also: ["cupped", "keeper", "anchor", "mirror", "feed", "kiln", "cinders", "letters", "salt", "spines", "sting", "sluice", "tonight", "swoop", "stream", "updraft", "echo", "round"] },
+  { id: "wick", name: "the Wick", own: glowCards, also: ["cupped", "keeper", "anchor", "mirror", "feed", "kiln", "cinders", "letters", "salt", "spines", "sting", "sluice", "tonight", "swoop", "stream", "updraft", "echo", "round", "owe"] },
   // Block that hits back: whatever makes a lot of it at once.
-  { id: "wall", name: "the Wall", own: guardCards, also: ["trim", "leftlight", "moult", "boat", "drift", "shells", "mooring", "still", "foam", "third", "sandbar"] },
+  { id: "wall", name: "the Wall", own: guardCards, also: ["trim", "leftlight", "blowout", "moult", "boat", "drift", "shells", "mooring", "still", "foam", "third", "sandbar"] },
   // Cards burned, and what counts them.
   { id: "ash", name: "the Ash", own: ashCards, also: ["wisp", "everlamp", "soundings", "openjar", "dance", "swarm", "chorus"] },
   // Bleeding and the other marks.
@@ -23,7 +23,7 @@ const KINDS: readonly Kind[] = [
   // What is set for next turn, and what counts it.
   { id: "tide", name: "the Tide", own: tideCards, also: ["vigil", "raft", "twins", "chorus", "elmo"] },
   // Many plays in a turn: what is free, what draws, and what counts plays.
-  { id: "wings", name: "the Wings", own: wingCards, also: ["wisp", "match", "ends", "spray", "kindling", "tinder", "ashmoths", "boats", "barb", "sparkle", "red", "comet"] },
+  { id: "wings", name: "the Wings", own: wingCards, also: ["wisp", "match", "ends", "spray", "kindling", "tinder", "ashmoths", "boats", "barb", "sparkle", "red", "comet", "drink"] },
 ];
 
 export const DECK_KINDS: readonly DeckKind[] = KINDS.map(({ id, name, own, also }) => ({ id, name, cards: [...own.map((c) => c.id), ...also.map(cardKey)] }));
@@ -51,6 +51,10 @@ const HALVES: readonly (readonly [readonly string[], readonly string[]])[] = [
   [["red"], ["ashmoths", "openjar", "swarm", "round", "spines"]],
   // Flame that comes each turn, and what makes Block of it.
   [["tonight", "highwater"], ["anchor"]],
+  // Flame drunk for energy and lent for one turn, and what brings it back twice.
+  [["drink"], ["highwater"]],
+  // Energy doubled, and what doubles that again or spends it all in one blow.
+  [["owe"], ["twins", "sluice"]],
 ];
 const HELD = HALVES.map((pair) => pair.map((half) => new Set(half.map(cardKey))));
 /** Whether this card is the other half of a pair of which the deck has one. */

@@ -150,8 +150,9 @@ export const pictured = (was: Pictured, next: Stood, ms: number): Pictured => (w
  * until it is there, and the first over the window's own ground.
  * Regression (2026-12-23, an introduction filmed): the window came in anew with every picture, so the page under the scene,
  * the first fight, shone through between each two of them.
+ * A game that draws a scene as a page of its own stands them in that page (Only Skating's story-page.tsx).
  */
-function Pictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
+export function ScenePictures(props: { readonly picture: string | null; readonly over: ReactNode; readonly size: Size; readonly turn: SceneTurn | undefined }) {
   const next: Stood = { n: props.turn?.n ?? 0, picture: props.picture, over: props.over };
   const [was, setWas] = useState<Pictured>({ now: next, under: null });
   const shown = pictured(was, next, props.turn?.ms ?? 0);
@@ -202,7 +203,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}
     >
       <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
+        <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       {props.oneRow === true ? (
         <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
@@ -250,7 +251,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
       <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
-        <Pictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
+        <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
         <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", ...comes(props.turn) }}>

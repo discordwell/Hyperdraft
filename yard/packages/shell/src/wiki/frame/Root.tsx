@@ -346,6 +346,11 @@ export function WikiRoot(props: WikiRootProps) {
     }
     if (nav.looking()) return e.key.length === 1 ? e.preventDefault() : undefined;
     const typed = at === input.current;
+    // The key that opened it shuts it, where it begins no question: W does begin one ("what does…").
+    if (e.key === "?" && line === "" && (typed || at?.closest("select, input, textarea") == null)) {
+      e.preventDefault();
+      return nav.close();
+    }
     if (!typed && at?.closest("select, input, textarea") != null) return;
     // Back a page, where nothing is typed that it could take a letter from.
     if (e.key === "Backspace" && !lists && !e.repeat && (!typed || line === "")) {

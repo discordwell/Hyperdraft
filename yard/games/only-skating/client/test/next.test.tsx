@@ -61,6 +61,9 @@ describe("the pictures that come next", () => {
     const list = nextPictures(runOn(2, ["ollie"]));
     expect(at(list, ART.card("ollie"))).toBe(KERB_PIECES.length);
     expect(at(list, "scene.a2-close")).toBeLessThan(at(list, "scene.a3-open"));
+    // A seam plays one act's closing and the next one's opening, page after page: no card a win may offer comes between them.
+    const offered = Object.values(game.content.cards).filter((c) => c.rarity === "common" && String(c.id) !== "ollie").map((c) => art.picture(ART.card(String(c.id)))).filter((u) => u !== null);
+    expect(at(list, "scene.a3-open")).toBeLessThan(Math.min(...offered.map((u) => list.indexOf(u))));
     expect(at(list, "scene.a3-close")).toBeLessThan(at(list, "scene.a1-home"));
   });
 
