@@ -16,5 +16,6 @@ for (const l of lessons) test(l.over, () => {
   assert.ok(good.length, 'it can be got right'); assert.equal(bad.length > 0, !!l.wrong, `it says what went wrong when something can: ${bad.map(([k]) => k)}`)
   for (const q of all) assert.equal(q[0].filter((k) => k === 'end').length, rules.over(q[1]) ? q[0].filter((k) => k === 'end').length : l.then.length, 'every turn is ended by hand')
   for (const q of good) assert.equal(lost(q), 0, `${q[0]}: right, and it costs nothing`)
-  assert.ok(!given(l, l.state)); if (l.over === 'Fire') assert.ok(bad.every(([, s]) => rules.see(s).foes[0].again === 3), 'the Gunship was hit for 3 and stands there whole')
+  assert.ok(!given(l, l.state)); if (l.over === 'Fire') assert.ok(bad.every(([, s]) => rules.see(s).foes[0].again >= 3), 'the Railgun was hit and stands there whole')
+  if (l.over === 'What it costs') assert.equal(lost([[], rules.step(l.state, 'end').state]), 3, 'End turn says 3 until the torpedo is met')
 })

@@ -12,8 +12,8 @@ import { TUNING } from "../moult.ts";
 /** Said of every foe that draws a blow back. */
 export const STAYS_DRAWN = "The blow it was winding up still comes.";
 /** Words on a beast's hit: it goes past Shell; it is the fall, which is as deep as the Shell she wears; it is the bang after the fist; no
- *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her. */
-export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside";
+ *  cast of hers takes it; it comes beside what the foe is really doing, which is no attack: it can still smell her; it never misses, and no cast and no limb takes it. */
+export const PAST = "past", FALL = "fall", BANG = "bang", OVER = "over", ASIDE = "aside", SURE = "sure";
 
 /** The part of a move that is the ball getting to her (wood.ts `ball`). */
 export const BALL = "ball";
@@ -28,6 +28,8 @@ export type Own = {
   at: EnemyUid | null;
   /** It is in the middle of its move; the turn it last made one in, which may be hers (Get It Over With). */
   moving?: true; moved?: number;
+  /** Its next hit is one that finds her (loy.ts `knows`). */
+  sure?: true;
   /** What no hit takes it below this turn, for one whose health goes by steps. */
   stop?: number;
 };

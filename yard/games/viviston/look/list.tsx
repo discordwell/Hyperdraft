@@ -1,7 +1,7 @@
 // Whatever of hers is asked about or looked at, all of it is read at once: the number, the name and all of its words, over the hand that has it. What is pointed at stands large at the foot, always in one place that covers
 // nobody, today's words at the left and tomorrow's beside them, and she raises that one hand (asked for so by the owner, 2026-12-23). Of the many hands nothing is seen but the hands: her arms are her own hide, and no rows of them stand there.
 import type { CSSProperties, ReactNode, RefObject } from 'react';
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CardOffer } from '../rules/types.ts';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { Does, Grip } from '../client/card.tsx';
@@ -52,10 +52,10 @@ export function inHand(one: Item): Pick<InHand, 'id' | 'whole' | 'looks' | 'find
   return { id: one.id, whole, src, looks: src === null ? null : <img src={src} alt="" draggable={false} data-round={by?.round === true} />, find: one.is === 'part' ? one.card.id : null, pictures: one.is === 'person' ? [] : picturesOf({ whole, src }) };
 }
 
-/** Where all of them stand. */
-export function useListed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly { readonly items: readonly Item[]; readonly round?: true }[], bar: number): Listed {
-  const all = groups.map((g): Group => ({ cells: g.items.map((one) => ({ ...written(one), broad: broad(one) })), ...(g.round === true ? { round: true } : {}) })), { w, h } = box.size;
-  return useMemo(() => listed(box, all, bar), [w, h, box.form, bar, JSON.stringify(all)]);
+/** Where all of them stand, and who is told how high the title over them is. */
+export function useListed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly { readonly items: readonly Item[]; readonly round?: true }[], bar: number): Listed & { readonly asked: (px: number) => void } {
+  const all = groups.map((g): Group => ({ cells: g.items.map((one) => ({ ...written(one), broad: broad(one) })), ...(g.round === true ? { round: true } : {}) })), { w, h } = box.size, [says, asked] = useState(0);
+  return useMemo(() => ({ ...listed(box, all, bar, says), asked }), [w, h, box.form, bar, says, JSON.stringify(all)]);
 }
 
 /** How wide its picture is for its height. */
@@ -141,5 +141,9 @@ export function Place({ at, all, phone, children }: { readonly at: Area; readonl
     </div>
   );
 }
-/** What is asked, in one line over all of them. */
-export const Title = ({ at, title, under }: { readonly at: Area; readonly title: string; readonly under?: ReactNode }) => <header className="lk-title" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}><h1><Signed>{title}</Signed></h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
+/** What is asked, in one line over all of them. `high`: is told how high it stands there, whenever that changes. */
+export function Title({ at, title, under, high }: { readonly at: Area; readonly title: string; readonly under?: ReactNode; readonly high?: (px: number) => void }) {
+  const own = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { const el = own.current; if (el === null || high === undefined) return; const tell = (): void => high(el.offsetHeight), eye = new ResizeObserver(tell); tell(); eye.observe(el); return () => eye.disconnect(); }, [high]);
+  return <header ref={own} className="lk-title" style={{ left: at.x, top: at.y, width: at.w }}><h1><Signed>{title}</Signed></h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
+}

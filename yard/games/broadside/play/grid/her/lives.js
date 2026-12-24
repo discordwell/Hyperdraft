@@ -5,7 +5,7 @@
 // He is a ship like her: all of it is his as well.
 import * as T from 'three'
 import { bars } from '../pieces/hulls.js'
-import { INK } from '../pieces/palette.js'
+import { INK, rgb } from '../pieces/palette.js'
 import { clamp, smooth } from './look.js'
 import { shown, voice } from './voice.js'
 
@@ -37,6 +37,57 @@ function rows(p) {
 }
 const bar = (p, x, y, w, h, d, c, z = 0) => { if (lamps.count >= MOST) return; lamps.setMatrixAt(lamps.count, tile.makeScale(w, h, d).setPosition(x, y, z).premultiply(p.sway.matrixWorld)); lamps.setColorAt(lamps.count++, ink.set(c)) }
 
+// Cold Start's outer hull is one baked mesh while he sleeps. Once the sixth
+// bay wakes, split that mesh into six broad chunks so the shell can leave in
+// separate, weighty pieces while the ordinary red frame is revealed beneath.
+const BREAK_STEP = 0.24, BREAK_SPAN = 0.78, BREAK_OUT = 92
+function shellPieces(source) {
+  const g = source.index ? source.toNonIndexed() : source, pos = g.attributes.position, groups = Array.from({ length: 6 }, () => [])
+  for (let i = 0; i < pos.count; i += 3) {
+    const x = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, z = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3
+    const row = x < -62 ? 0 : x < 56 ? 1 : 2, side = z < 0 ? 0 : 1
+    groups[row * 2 + side].push(i, i + 1, i + 2)
+  }
+  return groups.map((ids) => {
+    const out = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(g.attributes)) {
+      const values = new a.array.constructor(ids.length * a.itemSize)
+      ids.forEach((at, i) => values.set(a.array.subarray(at * a.itemSize, (at + 1) * a.itemSize), i * a.itemSize))
+      out.setAttribute(name, new T.BufferAttribute(values, a.itemSize, a.normalized))
+    }
+    out.computeBoundingSphere(); return out
+  })
+}
+function lineOf(c) { return new T.Vector3(...rgb(c)) }
+function line(p, c) {
+  for (const m of [p.hull.material, p.part]) m?.uniforms?.uLine?.value?.copy(lineOf(c))
+}
+function clearShell(p) {
+  for (const q of p.coldBreak?.pieces ?? []) { q.removeFromParent(); q.geometry.dispose() }
+  p.coldBreak = null
+}
+function resetCold(p) {
+  clearShell(p); p.coldAwake = false; p.hull.geometry = p.coldBare ?? p.bare; p.uni.uCold.value = 1; line(p, p.build.edge)
+}
+function wakeCold(p, clock) {
+  const source = p.coldBare ?? p.bare; if (!source || !p.build.awake) return
+  p.coldBare = source; clearShell(p); const pieces = shellPieces(source).map((geo) => { const q = new T.Mesh(geo, p.hull.material); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; p.sway.add(q); return q })
+  p.hull.geometry = p.build.awake; p.coldAwake = true; p.coldBreak = { t0: clock, pieces }
+}
+function breakCold(p, clock) {
+  const q = p.coldBreak; if (!q) return
+  const t = clock - q.t0
+  q.pieces.forEach((m, i) => {
+    const start = i * BREAK_STEP, u = clamp((t - start) / BREAK_SPAN), e = smooth(0, 1, u), side = i % 2 ? 1 : -1, row = Math.floor(i / 2)
+    if (u <= 0) return
+    m.position.set((row - 1) * 8 * e, 20 * e * (1 - e), side * BREAK_OUT * e)
+    m.rotation.set(side * 0.38 * e, (row - 1) * 0.18 * e, -side * 0.22 * e)
+    if (u >= 1) m.visible = false
+  })
+  if (t < BREAK_STEP * 5 + BREAK_SPAN) return
+  clearShell(p); p.uni.uCold.value = 0; line(p, INK.himEdge)
+}
+
 /** The bands that lie across it where its walls are shut for good: [x, z, y], a piece every ACROSS. Each lies where its back is barest near its wall, and goes over what is left there in one line. */
 const ACROSS = 7, ASIDE = [0, -5, 5, -10, 10, -15, 15, -20, 20]
 function bands(p) {
@@ -67,6 +118,13 @@ export function frame(ships, clock, light) {
   lamps.count = 0
   for (const p of ships) {
     if (!p.whole || !p.parent) continue; const n = left(p), at = rows(p), long = p.lamps.step, w = long - Math.min(2.6, long * 0.28), dies = p.stall != null
+    if (p.build.cold) {
+      const sleeping = p.bays.some((b) => b.shut > 0)
+      if (p.coldAwake && sleeping) resetCold(p)
+      else if (!p.coldAwake && !sleeping) wakeCold(p, clock)
+      breakCold(p, clock)
+      if (!p.coldAwake) continue
+    }
     p.shown ??= n; if (p.shown < n) p.shown = n; if (p.shown > n && !dies && clock - (p.wentOut ?? -9) > EACH) { p.shown--; p.wentOut = clock; p.flared = p.shown }
     at.forEach(([x, y], i) => {
       const f = p.flared === i ? 1 - (clock - p.wentOut) / 0.18 : 0, lit = dies ? i < p.shown && clock - p.stall < 0.15 + Math.abs(x - (p.met?.x ?? 0)) / 260 : i < p.shown; if (p.end && !p.hull.visible) return

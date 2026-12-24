@@ -189,3 +189,8 @@ export const handOf = (f: Fight, id: string | null | undefined): Hand | undefine
 export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && a.acted && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
 export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;
+/** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
+export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
+  const all = rules.ends(f).events.flatMap((e) => (goesIn(e) && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
+  return all.sort((a, b) => b.n - a.n)[0] ?? null;
+}

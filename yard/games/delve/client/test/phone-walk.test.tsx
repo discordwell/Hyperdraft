@@ -126,7 +126,7 @@ describe("a phone page as a finger's walk reads it (delve-merge)", () => {
   // figures' columns and their plates were presses under it no finger reached.
   it("makes what a card's sheet covers on the fight inert while it is open, the course and the hand live", () => {
     for (const s of SIZES) {
-      for (const id of ["fight-aim", "fight-peek"]) {
+      for (const id of ["fight-peek"]) {
         const els = elements(onPhone(id, s));
         const under = els.filter((e) => attr(e.tag, "data-under-sheet") !== null);
         expect(under.length, `${id} ${s.w}x${s.h}`).toBe(1);
@@ -134,17 +134,20 @@ describe("a phone page as a finger's walk reads it (delve-merge)", () => {
         const inside = (e: El): boolean => e.within.includes(under[0]!.tag);
         // The bar and the figures' columns are under it; the course, the hand and the sheet are not.
         expect(els.some((e) => attr(e.tag, "data-column-of") !== null && inside(e)), `${id} ${s.w}x${s.h} columns`).toBe(true);
-        expect(els.some((e) => attr(e.tag, "data-control") === "deck" && inside(e)), `${id} ${s.w}x${s.h} deck`).toBe(true);
+        expect(els.some((e) => attr(e.tag, "data-control") === "pack" && inside(e)), `${id} ${s.w}x${s.h} deck`).toBe(true);
         for (const live of els.filter((e) => attr(e.tag, "data-region") === "course" || attr(e.tag, "data-tab") !== null || attr(e.tag, "data-region") === "sheet")) expect(inside(live), `${id} ${s.w}x${s.h} ${live.tag.slice(0, 60)}`).toBe(false);
       }
-      const rest = elements(onPhone("fight", s)).filter((e) => attr(e.tag, "data-under-sheet") !== null);
-      expect(rest.length).toBe(1);
-      expect(rest[0]!.tag).not.toContain(" inert=");
+      // A card a tap has picked up opens no sheet, so the whole fight stays in reach (2026-12-23).
+      for (const id of ["fight", "fight-aim"]) {
+        const rest = elements(onPhone(id, s)).filter((e) => attr(e.tag, "data-under-sheet") !== null);
+        expect(rest.length, id).toBe(1);
+        expect(rest[0]!.tag, id).not.toContain(" inert=");
+      }
     }
   });
 
   it("stands a hold's words clear of the sheet's face", () => {
-    const sheet = elements(onPhone("fight-aim", { w: 844, h: 390 })).find((e) => attr(e.tag, "data-sheet-face") !== null);
+    const sheet = elements(onPhone("fight-peek", { w: 844, h: 390 })).find((e) => attr(e.tag, "data-sheet-face") !== null);
     expect(sheet?.tag).toContain('data-tip-clear=""');
   });
 });

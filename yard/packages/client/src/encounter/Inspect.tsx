@@ -39,6 +39,9 @@ function Definitions(props: { readonly list: readonly string[] }) {
   );
 }
 
+/** A phone's panel, in px: its least and its most width. */
+const HELD = { least: 248, most: 320 } as const;
+
 /**
  * The panel stands in the wider of the stage's two clear columns (between Augie and the enemies, or behind Augie),
  * under the Scene's chips, so it hides neither the case band, the Scene's chips, Augie nor the enemy being read. An
@@ -55,6 +58,15 @@ export function placeOf(m: EncounterModel, down: "plates" | "hand") {
   const behind = { ...l.asides.behind, w: Math.min(l.asides.behind.w, l.augie.feet.x - 0.25 * l.augie.height - l.asides.behind.x) };
   const b = behind.w > l.asides.ahead.w ? behind : l.asides.ahead;
   const top = l.scene.y + l.scene.h + 8;
+  // A phone's columns are 124 px wide at the least, and its panel's head holds two buttons a tap wide beside the name: it
+  // is as wide as they need, over the detective if it must, never over a foe, and reaches down to the hand.
+  // Regression (a reader with a phone, 2026-12-24): WIKI and the close mark lay on the name of whoever was held, and his
+  // pattern was cut off at the panel's foot.
+  if (l.phone === true) {
+    const width = Math.max(HELD.least, Math.min(HELD.most, b.w));
+    const left = b === behind ? b.x : Math.max(l.asides.behind.x, b.x + b.w - width);
+    return { left, top, right: "auto", width, maxHeight: l.hand.y + (down === "hand" ? l.hand.h : -4) - top } as const;
+  }
   const floor = down === "plates" ? Math.min(l.playerPlate.y, ...l.enemyPlates.map((p) => p.y)) - 8 : l.hand.y + l.hand.h;
   return { left: b.x, top, right: "auto", width: Math.min(360, b.w), maxHeight: Math.max(120, floor - top) } as const;
 }

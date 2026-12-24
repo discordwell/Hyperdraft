@@ -95,9 +95,8 @@ export const coached: Coached<Shape> = {
       at: (s) => (s.model.aim === null ? AIMED_CARD : ""),
       done: (s, from) => things(s.obs).some((x) => x.fright > 1 + (things(from).find((y) => y.uid === x.uid)?.fright ?? 0)) || caged(s.obs) > 0,
       missed: turned,
-      teaches: ["free"],
     },
-    { id: "fill", says: () => FILL, at: AIMED_CARD, done: (s) => caged(s.obs) > 0, missed: turned, teaches: ["run"] },
+    { id: "fill", says: () => FILL, at: AIMED_CARD, done: (s) => caged(s.obs) > 0, missed: turned },
     {
       id: "loud",
       // A card for the whole room is picked up as any other: where it goes is said once.
@@ -105,7 +104,6 @@ export const coached: Coached<Shape> = {
       at: (s) => (held(s, "hello") ? "" : cardOf(s, "hello", CAGE)),
       done: shouted,
       missed: turned,
-      teaches: ["noise"],
     },
     {
       id: "bars",
@@ -120,7 +118,7 @@ export const coached: Coached<Shape> = {
       done: (s) => caged(s.obs) > 0 && cageOf(s.obs)!.door.short <= 0,
       missed: turned,
     },
-    { id: "door", says: () => "End the turn. The door shuts it in.", at: END_TURN, done: (s, from) => cells(s.obs) > cells(from), missed: turned, teaches: ["door"] },
+    { id: "door", says: () => "End the turn. The door shuts it in.", at: END_TURN, done: (s, from) => cells(s.obs) > cells(from), missed: turned },
     {
       id: "both",
       begins: secondTurn,

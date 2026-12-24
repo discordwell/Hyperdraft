@@ -72,7 +72,8 @@ export function Title({ box, model, send }: Props) {
   const notice = import.meta.env.SSR ? save.kind === "none" : store.recordNotice;
   const { w, h } = box.size;
   // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
-  const held = save.kind === "ok" && store.lastStep()?.ended == null, elsewhere = save.kind === "stale";
+  // One that was won is over: the title before the script knows no more of it than that.
+  const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale";
   const { kept, by } = useMemo(() => {
     const device = held || elsewhere ? store.deviceStore() : null;
     const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));

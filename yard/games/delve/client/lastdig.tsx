@@ -19,8 +19,9 @@ import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
 import type { Dug, Frame, Hollow, Stop } from "./skin/lastdig.ts";
-import { ACTS, ROWS, lastDig, seatOf } from "./skin/lastdig.ts";
+import { ACTS, ROWS, edgeOf, homeOf, lastDig, seatOf, unitOf } from "./skin/lastdig.ts";
 import { playedGame } from "./table.tsx";
+import { LIP } from "./frame/room.ts";
 
 // ---- the run's way as the picture has it -----------------------------------------------------------------------------
 
@@ -82,8 +83,8 @@ export function hollowWords(o: DelveObs, s: DugStop): TipWords {
 
 // ---- the page's room -------------------------------------------------------------------------------------------------
 
-/** The page under the bar, in design px: how much of its top is sky, for the words, and of its foot closed rock, for the ways on. */
-export type DigRoom = Size & { readonly sky: number; readonly foot: number };
+/** The page over her belt, in design px: how much of its top is sky, for the words, of its foot closed rock, for the ways on, and of its left, for her plate. */
+export type DigRoom = Size & { readonly sky: number; readonly foot: number; readonly left: number };
 
 /** The deals under a won run on Hard, how tall they are laid, and the rock left over them for the last gallery's floor. */
 export const DEALS_H = { desk: 276, phone: 140 } as const;
@@ -97,11 +98,11 @@ const LEAST = 26;
  * Where the page has its words, its picture and its ways on; null where the deals leave the picture no room. A run that
  * ended in its first act, the most common of all, has more sky and one tall gallery.
  */
-export function digRoom({ w, h }: Size, form: Form, reached: number, deals: boolean, won = true): DigRoom | null {
-  const foot = WAYS_H[form] + (deals ? DEALS_H[form] + OVER_DEALS[form] : 0);
+export function digRoom({ w, h }: Size, left: number, form: Form, reached: number, deals: boolean, won = true): DigRoom | null {
+  const foot = LIP[form] + WAYS_H[form] + (deals ? DEALS_H[form] + OVER_DEALS[form] : 0);
   // Over a lost run her house stands larger: its dark windows are what the way up comes to (climb.tsx).
   const sky = form === "phone" ? (deals ? 50 : !won ? 98 : reached === 0 ? 84 : 70) : deals ? 132 : Math.round(h * (!won ? 0.31 : reached === 0 ? 0.26 : 0.2));
-  return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot };
+  return (h - foot - sky) / ACTS < LEAST ? null : { w, h, sky, foot, left };
 }
 
 /** The picture's rows of cells, about. */
@@ -110,11 +111,11 @@ const CELLS = { desk: 440, phone: 346 } as const;
 /** The picture's own measure on a page: its frame in cells, and a cell in design px. */
 export function digFrame(room: DigRoom, form: Form, px: number, reached: number): { readonly frame: Frame; readonly cell: number } {
   const cell = cellOf(room.h, px, CELLS[form]), of = (n: number) => Math.round(n / cell);
-  return { cell, frame: { w: Math.ceil(room.w / cell), h: Math.ceil(room.h / cell), sky: of(room.sky), foot: of(room.foot), reached } };
+  return { cell, frame: { w: Math.ceil(room.w / cell), h: Math.ceil(room.h / cell), sky: of(room.sky), foot: of(room.foot), left: Math.max(0, of(room.left) - edgeOf(Math.ceil(room.w / cell))), reached } };
 }
 
 /** Where the sky is clear of the house and the lamp by it, from the page's left, in design px (skin/lastdig.ts stands them by the sky's height). */
-export const clearOf = ({ frame, cell }: ReturnType<typeof digFrame>): number => (frame.w * 0.04 + 12 + 66 * Math.max(1, Math.round(frame.sky / 48))) * cell;
+export const clearOf = ({ frame, cell }: ReturnType<typeof digFrame>): number => Math.max(homeOf(frame) + 66 * unitOf(frame), edgeOf(frame.w) + frame.left + 32) * cell;
 
 /** The largest size, in px, at which `words` stand on one line in so much room: the display face's capitals are this wide at most. */
 const CAPITAL = 0.66;

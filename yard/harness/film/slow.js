@@ -37,6 +37,10 @@
   Object.defineProperty(Animation.prototype, 'startTime', { ...began, get() { return moves.has(this) ? stood - origin - (this.currentTime ?? 0) / this.playbackRate : began.get.call(this) } })
   Animation.prototype.pause = function film$pause() { moves.delete(this); return pause.call(this) }
   const film$hold = () => { for (const a of document.getAnimations()) if (state.call(a) === 'running' && a.timeline === document.timeline) { pause.call(a); moves.add(a) } }
+  // What begins between two pictures (a hand's press, a pointer over a button, an answer that came) waits at its beginning too: it is held before the
+  // browser has drawn it once. It ran on by itself while the next picture was taken, 0.6 s on a slow machine, and stood there at its end.
+  let watches = 0
+  const film$watch = () => { if (stood !== null) { film$hold(); watches = frame(film$watch) } }
   // By as much as the clock has gone since they were last moved: a script that waits makes it go on too.
   let moved = 0
   const film$move = (to) => {
@@ -50,7 +54,7 @@
   }
   window.__filmClock = {
     later, state: () => ({ lag, stood }),
-    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real); film$hold(); moved = stood },
+    hold: (at) => { stood = Math.max(at, film$now()); held = new Map(); for (const t of timers.values()) drop(t.real); moved = stood; unframe(watches); film$watch() },
     /** To `at`: what is due until then, each at its own time and with what it leads to, and then one frame. The time it is then. */
     to: async (at) => {
       if (stood === null) return

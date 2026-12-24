@@ -75,7 +75,7 @@ describe("a room with more to come", () => {
   });
 
   // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
-  it("says when one who comes in next turn does, and shows what it first hits for by an hourglass", () => {
+  it("says when one who comes in next turn does, and shows what it first hits for by a hollow fist", () => {
     const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
     for (const page of [drawn("a2_meeting", 1728, 934, undefined, "hard"), drawn("a2_meeting", 712, 300, "phone", "hard")]) {
       expect(page).toContain("Next: ");

@@ -12,6 +12,7 @@ import { askFor, packGame, writeAsk } from "../bin/ask.ts";
 import { wikiFrom } from "../bin/which-game.ts";
 import type { AskFile } from "../src/ask.ts";
 import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import type { GameTerms } from "../src/registry.ts";
 import { OTHER_WORDS, pagesAt } from "../src/registry.ts";
 import { moveDoes } from "../src/said.ts";
 import { terms } from "../../../harness/scaffold/wiki/terms.ts";
@@ -82,6 +83,26 @@ describe("the ask file of a game the shell draws", () => {
     const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
     expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+  });
+
+  // Regression (2026-12-23): each of Delve!'s card pages began with the card at level 0, where no card of a run ever is.
+  it("begins a card's page at the game's starting tier", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const from1 = { ...pack, content: { ...pack.content, tuning: { ...pack.content.tuning, starterTier: 1 } } };
+    const lines = (g: typeof pack) => shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === "c:scaffold_guard")!.text.split("\n").filter((l) => l.startsWith("Scaffold Guard"));
+    expect([lines(pack).length, lines(from1).length]).toEqual([2, 1]);
+    expect(lines(from1)[0]).toContain("Gain 8 Block.");
+  });
+
+  it("titles a rule's page as the game says, and by its id where it says nothing", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const titles = (t: GameTerms) => shellAskFile(pack, "stub", m.title, t).pages.filter((p) => p.kind === "rule").map((p) => [p.id, p.title] as const);
+    const [first, ...rest] = titles(terms);
+    const id = first![0].slice("u:".length);
+    expect(titles({ ...terms, ruleTitles: { [id]: "In plain words" } })).toEqual([[first![0], "In plain words"], ...rest]);
+    expect(() => titles({ ...terms, ruleTitles: { "case.none": "Nothing" } })).toThrow("case.none");
   });
 
   // Regression (2026-12-22): the Beast's Grey Man has a card discarded for every second one played, which his hover and the
@@ -232,6 +253,16 @@ describe("the ask file of a game the shell draws", () => {
 
   // Regression (the reading of Harrow's answers, 2026-12-22): the site's ask called every game's relics trophies, since the
   // file said only that a page is of that kind.
+  // The Beast's text builder, 2026-12-24: its rules' ids hold words its screen no longer uses ("Nerve"), and they were titles.
+  it("titles a rule by its own title, where it has one, and otherwise by the last part of its id", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const { mechanics } = pack.rules;
+    const named = { ...pack, rules: { ...pack.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, rules: mechanics.defining.rules.map((r) => (r.id === "case.spend" ? { ...r, title: "Paying for a card" } : r)) } } } };
+    const title = (g: typeof pack): string => shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === "u:case.spend")!.title;
+    expect([title(pack), title(named)]).toEqual(["Spend", "Paying for a card"]);
+  });
+
   it("says what its game calls a relic, for one and for many", async () => {
     const m = readManifest("stub");
     const pack = await packGame(m);

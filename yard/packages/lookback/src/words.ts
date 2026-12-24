@@ -8,6 +8,7 @@ import type { GameShape, StateOf } from "../../shell/src/engine.ts";
 import type { Fought } from "../../shell/src/lookback/kept.ts";
 import { cardLabel, observe } from "../../core/src/index.ts";
 import type { Change, Said } from "./changes.ts";
+import { cardOf } from "./changes.ts";
 import type { Rules } from "./fight.ts";
 import { fightOn, packOf } from "./fight.ts";
 
@@ -52,9 +53,18 @@ export function didOf(name: string): Did {
   return past === undefined ? { do: `choose "${name}"`, did: `chose "${name}"`, done: `chosen "${name}"` } : { do: verb + rest, did: past[0] + rest, done: past[1] + rest };
 }
 
-const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
-/** The same with what is there more than once said once, and how often. */
-const eachOnce = (xs: readonly string[], often: (x: string, n: number) => string): string => listed([...new Set(xs)].map((x) => often(x, xs.filter((y) => y === x).length)));
+const listed = (xs: readonly string[], and = " and "): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}${and}${xs.at(-1)!}`);
+/** Each of them once, with how often it is there. */
+const eachOnce = <T>(xs: readonly T[], of: (x: T) => string = String): readonly { readonly x: T; readonly n: number }[] =>
+  xs.filter((x, i) => xs.findIndex((y) => of(y) === of(x)) === i).map((x) => ({ x, n: xs.filter((y) => of(y) === of(x)).length }));
+
+const NUMBERS = ["no", "one", "two", "three", "four", "five"];
+/** Cards of one name: "two Cocoons", and "two copies of Rivet Gun" where a plain s would not do: a name of several words, one with a sign after it, and an ending that takes another. `both`: two that were just named. */
+export function cardsNamed(n: number, name: string, both = false): string {
+  if (n === 1) return name;
+  const many = both && n === 2 ? "both" : (NUMBERS[n] ?? String(n));
+  return /^\p{L}+$/u.test(name) && !/([fosxyz]|fe|ch|sh|man)$/i.test(name) ? `${many} ${name}s` : `${many} copies of ${name}`;
+}
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** How often a fight played on from a place was won. */
@@ -98,15 +108,33 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     return c === undefined ? "a card" : cardLabel(c);
   };
   const played = (n: number): string => `The game played on from there ${times(n)}, with the cards to come shuffled anew each time`;
-  const all = (steps: readonly Said<G>[], form: keyof Did): string => eachOnce(steps.map((x) => step(x)[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`));
-  const cards = (c: Change<G>): string => eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid)), (x, n) => (n === 1 ? x : `${n === 2 ? "two" : n} of ${x}`));
+  /** The card a step is about, as the page names it, or null. */
+  const cardIn = (x: Said<G>): string | null => {
+    const uid = cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action);
+    return uid === null ? null : card(x.on, uid);
+  };
+  /**
+   * Steps in a row: one done with several cards of a name is said once, and so is a verb that goes on ("played both Cocoons,
+   * and Keelhaul on Barnacle"; the comma keeps what follows a card from the ones before it).
+   */
+  const all = (steps: readonly Said<G>[], form: keyof Did, both = false): string => {
+    const told = eachOnce(steps.map((x) => ({ says: step(x)[form], name: cardIn(x) })), (x) => x.says).map(({ x: { says, name }, n }) => {
+      const cards = name !== null && says.includes(name) ? cardsNamed(n, name, both) : null;
+      return { says: n === 1 ? says : cards === null ? `${says} ${times(n)}` : says.replace(name!, () => cards), bare: cards !== null && says.endsWith(name!) };
+    });
+    const verb = (says: string): string => says.slice(0, says.indexOf(" ") + 1);
+    const goesOn = told.map(({ says }, i) => i > 0 && verb(says) !== "" && verb(says) === verb(told[i - 1]!.says));
+    return listed(told.map(({ says }, i) => (goesOn[i] ? says.slice(verb(says).length) : says)), goesOn.includes(true) && !told.every((x) => x.bare) ? ", and " : " and ");
+  };
+  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid) => card(c.now[0]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
 
-  /** What was done: "Turn 2. You played X on the clerk." */
-  const what = (turn: number, c: Change<G>): string => {
-    if (c.kind === "order") return `Turn ${turn}. The cards were right, but not their order.`;
-    if (c.was.length > SAID_MOST) return `Turn ${turn}. It was the turn as a whole, and no one card in it.`;
-    if (c.was.length > 0) return `Turn ${turn}. You ${all(c.was, "did")}.`;
-    return c.about.length > 0 ? `Turn ${turn}. You kept ${cards(c)} in your hand.` : `Turn ${turn}. You did not ${all(c.now, "do")}.`;
+  /** What was done: "Turn 2. You played X on the clerk." Of two turns it is the first one's: "Turn 2 or turn 5. In turn 2 you played ...". */
+  const what = ([turn, or]: readonly number[], c: Change<G>): string => {
+    const [at, the, it, you] = or === undefined ? [`Turn ${turn}.`, "The", "It", "You"] : [`Turn ${turn} or turn ${or}. In turn ${turn}`, "the", "it", "you"];
+    if (c.kind === "order") return `${at} ${the} cards were right, but not their order.`;
+    if (c.was.length > SAID_MOST) return `${at} ${it} was the turn as a whole, and no one card in it.`;
+    if (c.was.length > 0) return `${at} ${you} ${all(c.was, "did")}.`;
+    return c.about.length > 0 ? `${at} ${you} kept ${cards(c)} in your hand.` : `${at} ${you} did not ${all(c.now, "do")}.`;
   };
   /** What would have done it, and what that turn would have come to. */
   const other = (c: Change<G>, came: string | null, justNamed = true): string => {
@@ -115,8 +143,10 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     // The card that was just named is "it".
     const named = justNamed && c.now.length === 1 && c.about.length === 1 && (c.kind === "other" || c.kind === "more") ? card(c.now[0]!.on, c.about[0]!) : null;
     const it = (x: string): string => (named === null ? x : x.replace(named, "it"));
+    // Cards kept in the hand were just counted.
+    const both = c.was.length === 0 && c.about.length > 0;
     const instead = c.was.length === 0 ? "" : " instead";
-    return came === null ? `It would have been better to ${it(all(c.now, "do"))}${instead}.` : `Had you ${it(all(c.now, "done"))}${instead}, ${came}.`;
+    return came === null ? `It would have been better to ${it(all(c.now, "do", both))}${instead}.` : `Had you ${it(all(c.now, "done", both))}${instead}, ${came}.`;
   };
 
   return {
@@ -124,11 +154,20 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     /** The fight from its start could be won: said while the rest is still looked for. */
     couldWin: (from: number, whole: boolean, c: Count): string => `This fight could still be won ${whole ? "when it began" : `at turn ${from}`}. ${played(c.of)}, and won ${won(c)}.`,
     turned: (turn: number, before: Count, after: Count | null): string => `Turn ${turn} decided this fight. From where it began the game wins ${count(before)}${after === null ? "" : `, from where it ended ${count(after)}`}.`,
-    found: (turn: number, c: Change<G>, came: string | null, was: Count, now: Count): readonly string[] => [what(turn, c), other(c, came), `${played(was.of)}. Your way it won ${won(was)}, the other way ${now.won}.`],
-    began: (from: number, whole: boolean, c: Count): string => `This fight was lost ${whole ? "when it began" : `by turn ${from}, the first the game still has`}. ${played(c.of)}, and won ${won(c)}.`,
-    /** The deciding turn was played well enough: what came after it was not in his hands. */
-    luck: (c: Count): string => `It was not what you did in it, but what came after: done your way, with other cards to come, the game still wins ${count(c)}.`,
-    none: "Nothing you did in it stands out: no one thing done otherwise wins much more often.",
+    /** Two turns lost it, the first of them named first; `before` and `after`: from where the one began, and where the other ended. */
+    turnedBoth: ([one, two]: readonly number[], before: Count, after: Count | null): string => `Turn ${one} or turn ${two} decided this fight. From where turn ${one} began the game wins ${count(before)}${after === null ? "" : `, from where turn ${two} ended ${count(after)}`}.`,
+    found: (named: readonly number[], c: Change<G>, came: string | null, was: Count, now: Count): readonly string[] => [what(named, c), other(c, came), `${played(was.of)}. Your way it won ${won(was)}, the other way ${now.won}.`],
+    began: (from: number, whole: boolean, c: Count): string => `This fight was ${c.won === 0 ? "lost" : "as good as lost"} ${whole ? "when it began" : `by turn ${from}, the first the game still has`}. ${played(c.of)}, and won ${won(c)}.`,
+    /**
+     * The deciding turn was played well enough: `own` won his way from there, `game` the player's own way, about as many of
+     * each. Where few of them won "still wins" would read against itself, and both are said. `mid`: from a place within the turn, where
+     * something new had come to light.
+     */
+    luck: (own: Count, game: Count, mid: boolean): string =>
+      own.won * 2 >= own.of
+        ? `It was not what you did in it, but what came after: done your way, with other cards to come, the game still wins ${count(own)}.`
+        : `What you did in it cost you little: played on ${mid ? "from the middle of it" : "from its start"} with other cards to come, your way wins ${count(own)}, the game's own way ${count(game)}.`,
+    none: (turns: number): string => `Nothing you did in ${turns > 1 ? "them" : "it"} stands out: no one thing done otherwise wins much more often.`,
     cost: (f: Fought): string => `On the way here ${f.name} cost you the most: ${f.cost} health.`,
     /** The last turn, where something in the hand would have carried him through it. */
     last: (short: number | null, c: Change<G>): string => {
@@ -136,7 +175,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
       return short === null ? `Your last turn could have been lived through, ${how}.` : `In your last turn you were ${short} health short: ${how}, you would have lived through it.`;
     },
     /** "Show me": what its two ways are called, and what stands beside them, each read by itself. */
-    ways: (turn: number, c: Change<G>, came: string | null) => [{ over: "AS YOU PLAYED IT", says: what(turn, c) }, { over: "THE OTHER WAY", says: other(c, came, false) }] as const,
+    ways: (turn: number, c: Change<G>, came: string | null) => [{ over: "AS YOU PLAYED IT", says: what([turn], c) }, { over: "THE OTHER WAY", says: other(c, came, false) }] as const,
   };
 }
 export type Lines<G extends GameShape> = ReturnType<typeof lines<G>>;

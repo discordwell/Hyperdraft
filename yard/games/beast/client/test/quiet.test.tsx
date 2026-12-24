@@ -29,7 +29,7 @@ describe("the quiet before a boss", () => {
       expect(beats.filter((b) => b.beat === "sound").map((b) => b.lands)).toEqual([q.tape + q.still]);
       expect(Math.abs(PATCHES[q.sound].ms - q.tape), "it stops as the name comes").toBeLessThan(60);
     }
-    const stills = Object.values(QUIETS).map((q) => q.still);
+    const stills = [...new Map(Object.values(QUIETS).map((q) => [q.name, q.still])).values()];
     expect(new Set(stills).size).toBe(stills.length);
     expect(stills).not.toContain(600);
   });

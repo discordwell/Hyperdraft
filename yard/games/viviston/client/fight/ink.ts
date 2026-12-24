@@ -9,6 +9,9 @@ export const C = {
   hurt: "#ff5b45", wound: "#b3122c", good: "#a9ecc6",
 } as const;
 
+/** The one light of all that takes what is carried: a bay, a cubicle, a ship, and on every other page as well. `bright` and `edge`: where a blow comes down (asked for so, 2026-12-24). */
+export const TAKES = { fill: "rgba(255,226,190,.09)", bright: "rgba(255,226,190,.2)", line: "rgba(255,226,190,.55)", edge: "rgba(255,226,190,.95)" } as const;
+
 const SERIF = '"Averia Serif", Georgia, serif', SANS = '"Averia Sans", "Trebuchet MS", sans-serif', ORDER = '"Bodoni", "Bodoni 72", Didot, serif';
 export type Face = "serif" | "sans" | "order";
 const FACE: Readonly<Record<Face, string>> = { serif: SERIF, sans: SANS, order: ORDER };

@@ -34,8 +34,8 @@ export type LoyRule =
   | { readonly is: "runs" }
   | { readonly is: "copies"; readonly on: string; readonly times: number }
   | { readonly is: "mended" }
-  /** A hit of his that misses is struck again, once (moult.ts `missesOf`). */
-  | { readonly is: "again" }
+  /** The first hit of each move of Loy's comes to her whatever she has for it but Shell (moult.ts `findsHer`). */
+  | { readonly is: "knows" }
   /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). */
   | { readonly is: "follows" }
   /** Loy puts a card into her hand each turn, by which she hands over Shell for energy, so many times a turn; on turn `on` Loy has it all on (`dressed`). */
@@ -243,7 +243,7 @@ export const LOY: Table<LoyRule> = {
       const { loy } = a.s.beasts, next = loy === null ? undefined : loy.shells[loy.at];
       if (next === undefined) return [];
       // Four of five who played him by hand ran into the quarter, and nothing on him said so (2026-12-23).
-      // He does not smell her: he sees a shell lying there, and comes past the Stag-Horn Shell Puller and Squid Ink, which say that nobody smells it.
+      // He does not smell her: he sees a shell lying there, and comes past the Horn of the Stag and Squid Ink, which say that nobody smells it.
       const always = [
         left(a),
         notBelow(a, `No hit takes it below ${quarterOf(a.e)}: no shell begins with less than a quarter of its health.`),
@@ -270,8 +270,9 @@ export const LOY: Table<LoyRule> = {
     turn: (a) => void (a.mine.done = false),
     marks: (a) => (a.mine.done ? [] : [{ id: "half", name: "First hit", says: "Not hit yet this turn." }]),
   },
-  // 2026-12-23, the lead: whoever lives by misses won this fight without being asked anything. A shell takes his hits as before.
-  again: { words: { name: "Hits again", says: () => "When a hit of Loy's misses, Loy hits again, once." } },
+  // Hand players, 2026-12-24: five of five beat Loy on Hard with 51 to 72 health left. Every blow of Loy's met a miss, a limb or a cast. The first of a
+  // move's hits asks for Shell, and no more than that one: whoever lives by misses gains none at all, and has the rest of the blow to live by.
+  knows: { words: { name: "Knows you", says: () => "Loy's first hit each turn cannot miss, and no limb or old shell takes it for you." } },
   // n: her attacks this turn; more: her other cards. A jar is none.
   follows: {
     words: {
@@ -376,7 +377,7 @@ export const LOY_DEEDS = {
   dons: { says: (n) => `gains ${n} Shell`, now: (a, n) => n * a.mine.more, does: (a, now) => plates(a.es, a.e, now, "follows") },
   runs: { says: () => "pulls on the next shell" },
   takes_cast: { says: (n) => (n > 0 ? "pulls on your old shell" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
-  // 2026-12-23, the lead's words.
-  sits: { says: () => "He has nothing left." },
-  goes: { says: () => "Loy leaves as you end your turn." },
+  // Two of four who had beaten Loy did not know what to expect then, and held a card back or waited a turn (hand players, 2026-12-24).
+  sits: { says: () => "Loy is beaten and will not strike again. Next turn you can kill Loy, or let Loy go" },
+  goes: { says: () => "Any hit kills Loy. End your turn without one and Loy goes" },
 } satisfies Record<string, DeedOf>;

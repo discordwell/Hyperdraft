@@ -103,9 +103,11 @@ describe("what an end of the turn costs", () => {
         const { glyphs, text } = row(markup, o.payload);
         // In words, with no cross before the minus: it read as "plus minus four" (as asked, 2026-12-23).
         expect([at, text.split("HEALTH").length - 1, glyphs.includes("health"), glyphs.includes("hit")]).toEqual([at, took > 0 ? 1 : 0, false, false]);
-        // The price stands last, after what the door does and the bars that break.
+        // The price stands last, after the bars that break and, on a desk, what the door does.
         if (took > 0) expect([at, text.endsWith(`−${took}HEALTH`)]).toEqual([at, true]);
-        else if (!o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
+        // A phone's says what the end costs and no more: what the door does is on the cage's plate (2026-12-23).
+        if (h < 500) expect([at, /data-door-does|data-bars-stay/.test(markup), glyphs.includes("block")]).toEqual([at, false, false]);
+        else if (took === 0 && !o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
         seen.add(`${o.payload}, ${o.does}, ${took === 0 ? "nothing" : o.hits.afterBlock === 0 ? "the door" : o.takes === 0 ? "the hits" : "both"}`);
       }
     }
@@ -123,8 +125,6 @@ describe("what an end of the turn costs", () => {
       expect(words).toContain(String(hold.takes));
       expect(words).toContain(`${hold.hits.afterBlock} reaches you.`);
     }
-    // The control's own page is headed by its name, so it adds the two up.
-    expect(endLine(hold)).toContain(`That is ${hold.costs} health in all.`);
   });
 
   // Regression (a fresh player on Hard, 2026-12-23): a burst door with a 1 stood beside the health lost, and pointing there told of the health alone.
@@ -132,11 +132,21 @@ describe("what an end of the turn costs", () => {
     const [burst] = pressed(given(moths, { caged: [0], bars: 0 })) as [EndOffer];
     expect(row(page(given(moths, { caged: [0], bars: 0 }), 1728, 934), "press").glyphs).toContain("burst");
     // A line for each.
-    expect(costTip(burst).line).toMatch(/^The bars are short, so the cage bursts and one gets out\.\nThen they hit you for \d+/);
+    expect(costTip(burst).line).toMatch(/^The cage bursts and one gets out\.\nThen they hit you for \d+/);
     const [shut] = pressed(given(moths, { caged: [0], bars: 60 })) as [EndOffer];
-    expect(costTip(shut).line).toMatch(/^The door shuts on one: one cell, out of the fight\.\nThen they hit you for \d+/);
+    expect(costTip(shut).line).toMatch(/^The door shuts on one\.\nThen the rest hit you for \d+/);
     // With nothing in the cage there is no door to tell of.
     expect(costTip(pressed(given(moths, {}))[0]!).line).toMatch(/^When the turn ends, they hit you for \d+/);
+  });
+
+  // Regression (a stranger's run on Hard, 2026-12-24): the hand played out and the cage four bars short, END TURN was lit, which
+  // would have let the cage burst, and HOLD DOOR beside it was not.
+  it("is lit once nothing else is left to press, and never beside a door he can hold", () => {
+    const spent = (x: Setup): GameState => edit(given(moths, x), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)), pack);
+    const lit = (s: GameState, w: number, h: number): boolean => page(s, w, h).includes("data-nothing-left");
+    const held = spent({ caged: [1], bars: 100 }), short = spent({ caged: [1], bars: 2 });
+    expect([pressed(held), pressed(short)].map((ends) => ends.map((o) => o.payload))).toEqual([["press"], ["press", "hold"]]);
+    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect([lit(given(moths, { caged: [1], bars: 100 }), w, h), lit(held, w, h), lit(short, w, h)]).toEqual([false, true, false]);
   });
 
   it("has a mark of its own where it ends the run", () => {

@@ -2,7 +2,7 @@
 // health than any fight takes, who only ends their turn, and the signs over each foe are read as the game's own page
 // draws them (`Reader`).
 
-import type { Difficulty, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
+import type { Action, Difficulty, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
 import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
@@ -45,6 +45,25 @@ function idleName(game: Game, s: GameState, uid: number): string | undefined {
   return e === undefined ? undefined : game.content.enemies[e.enemy]?.pattern.actions.find((a) => a.id === e.intent?.action)?.name;
 }
 
+/** What stands in place of a move where a foe is there from the first and still sits the first turn out, and its page has no sign for that. */
+const SITS_OUT = "Just came in";
+
+/** How many choices a game may put before a turn can be ended. */
+const CHOICES = 6;
+/** The state in which a turn can be ended, and what ends it: a choice the game asks for first is made, whichever stands first. Null where the fight is over. */
+function endable(g: Game, state: GameState): { readonly s: GameState; readonly end: Action } | null {
+  let s = state;
+  for (let i = 0; i <= CHOICES && s.screen.screen === "encounter"; i++) {
+    const all = legalActions(g, s);
+    const end = all.find((a) => a.action.t === "endTurn");
+    if (end !== undefined) return { s, end: end.action };
+    const r = all[0] === undefined ? null : step(g, s, all[0].action);
+    if (r === null || !r.ok) return null;
+    s = r.state;
+  }
+  return null;
+}
+
 /** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them. */
 export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS): Played[] {
   const g = toughened(game);
@@ -53,8 +72,9 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
   let s = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
   const met = new Map<number, { foe: string; from: number; turns: Turn[] }>();
   for (let t = 1; t <= turns; t++) {
-    if (s.screen.screen !== "encounter") break;
-    const shown = read.unhidden(s);
+    const at = endable(g, s);
+    if (at === null) break;
+    const shown = read.unhidden(at.s);
     const o = observe(g, shown);
     // A fight that ends of itself as this turn does: nobody in it acts any more.
     if (o.screen.view !== "encounter" || o.screen.enemies.some((e) => e.intent?.nothing === "closes")) break;
@@ -65,11 +85,10 @@ export function playFight(game: Game, caseId: string, difficulty: Difficulty, re
       const was = met.get(uid) ?? { foe: e.enemy as string, from: t, turns: [] };
       met.set(uid, was);
       while (was.turns.length < t - was.from) was.turns.push({ signs: [] });
-      was.turns.push(turnOf(e.justIn === true ? undefined : (e.intent?.name ?? idleName(g, shown, uid)), read.signs(shown, uid) ?? []));
+      const signs = read.signs(shown, uid) ?? [];
+      was.turns.push(turnOf(e.justIn === true ? (signs.length === 0 ? SITS_OUT : undefined) : (e.intent?.name ?? idleName(g, shown, uid)), signs));
     }
-    const end = legalActions(g, s).find((a) => a.action.t === "endTurn");
-    if (end === undefined) break;
-    const r = step(g, s, end.action);
+    const r = step(g, at.s, at.end);
     if (!r.ok) break;
     s = r.state;
   }

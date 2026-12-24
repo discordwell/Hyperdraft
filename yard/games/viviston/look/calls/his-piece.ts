@@ -2,7 +2,7 @@
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import { lies } from '../stand.ts';
-import { type Art, type Call, type G, hung, placed } from './call.ts';
+import { type Art, type Call, type G, hung, placed, shines } from './call.ts';
 
 /** In the dots of him, seen the other way round, for he points at the right: how large one is, his middle, his finger, and what lies before him on his craft. In an art of his own, so nothing is laid over him and no hand holds him. */
 const HE = { w: 980, h: 658, k: 0.53, mid: [490, 329], finger: [976, 82], craft: [860, 500] } as const;
@@ -21,7 +21,7 @@ export const hisPiece: Call = {
     const q = comes(0, AT.there, t), at = { x: mid.x - 220 * (1 - q) * unit, y: mid.y + (5 * Math.sin(now * 0.7) + 24 * (1 - q)) * unit }, turn = 0.012 * Math.sin(now * 0.43), on = placed(at, turn, HE.k * unit, HE.mid), finger = on(...HE.finger), craft = on(...HE.craft);
     // Where a hand has it: the middle of what of it stands out of her.
     const top = { x: side.x + 24 * unit, y: side.y - 150 * unit }, pulled = moved !== null && moved.id !== 'learn' ? { x: moved.at.x - top.x, y: moved.at.y - top.y } : null, takes = { takes: 'thing', from: top, r: PIECE.thick * unit, ms: 820, rests: 420, heavy: 150, heard: 'flesh' } as const;
-    const it = (g: G, art: Art, near: (id: string) => number): void => { g.save(); g.filter = `brightness(${(mix(0.3, 1, soft(0, 500, t)) * (1 + 0.25 * Math.max(near('sell'), near('swap'), 0.6 * near('learn')))).toFixed(2)})`; g.translate(side.x + (pulled?.x ?? 0), side.y + (pulled?.y ?? 0)); stands(g, art, piece, unit); g.restore(); };
+    const it = (g: G, art: Art, near: (id: string) => number): void => { g.save(); shines(g, mix(0.3, 1, soft(0, 500, t)) * (1 + 0.25 * Math.max(near('sell'), near('swap'), 0.6 * near('learn')))); g.translate(side.x + (pulled?.x ?? 0), side.y + (pulled?.y ?? 0)); stands(g, art, piece, unit); g.restore(); };
     return {
       hands: [],
       deeds: { sell: { ...takes, to: { x: finger.x + 96 * unit, y: finger.y + 60 * unit } }, swap: { ...takes, to: { x: craft.x + 150 * unit, y: craft.y - 20 * unit } }, learn: { takes: 'hand', to: { x: top.x - 120 * unit, y: top.y + 30 * unit }, ms: 640, rests: 620 } },

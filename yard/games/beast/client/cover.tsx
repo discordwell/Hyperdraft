@@ -264,7 +264,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
-  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / (GATE_WORDS.title.length * LETTER))}px)`;
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / (GATE_WORDS.title(atGate ?? "queue").length * LETTER))}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -282,8 +282,8 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
       {asks ? (
         <HowHardCard {...props} card={card} width={cardW} high={high} titleSize={titleSize} />
-      ) : atGate ? (
-        <GateCard paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(false))} />
+      ) : atGate !== null ? (
+        <GateCard at={atGate} paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" className="col" style={phone === null ? { ...card, minHeight: high + chalkRoom } : card}>
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>

@@ -67,7 +67,10 @@ export const linksOf = (text: Marked): Address[] => [...new Set([...text.matchAl
 export type Waits = { readonly act?: number; readonly met?: readonly string[]; readonly secret?: true; readonly unsaid?: true };
 
 /** How far the player has come, over all their runs on this device. */
-export type Reached = { readonly act: number; readonly met: ReadonlySet<string> };
+export type Reached = { readonly act: number; /** The foes met. */ readonly met: { has(id: string): boolean } };
+
+/** As far as anybody can come: for a client without runs, where nothing is still ahead. */
+export const ALL_SEEN: Reached = { act: Infinity, met: { has: () => true } };
 
 /** Whether an entry is open by what the player has seen. */
 export const isOpen = (w: Waits | undefined, at: Reached): boolean =>
@@ -92,7 +95,14 @@ type Entry = {
 export type Side = { /** "Play", "Couple": as the game says it. */ readonly side?: string; readonly text: Marked; readonly cost?: string };
 
 /** A card as found, and as it becomes: two tiers in most games, one where nothing can be bettered, more where it can be twice. */
-export type Tier = { readonly name?: string; readonly cost?: string; readonly text: readonly Side[] };
+export type Tier = {
+  readonly name?: string;
+  /** As it stands on the card: "2", or words and signs of the game's own ("2 Torpedoes", "{1}{B}"). */
+  readonly cost?: string;
+  /** The cost as one number, where it is no plain number itself: the list of cards is sorted and cut down by it. */
+  readonly worth?: number;
+  readonly text: readonly Side[];
+};
 
 /** Things that belong together, under a line that says why: "It makes Heat. These use it:". */
 export type Row = { readonly head: string; readonly with: readonly Address[] };
@@ -272,6 +282,8 @@ export type WordEntry = Entry & {
   readonly group?: string;
   /** One of those that are needed first: 1 is the first of them. */
   readonly first?: number;
+  /** The thing whose picture shows best what it means: a card, a foe, a relic, an event or a stop, never another word. */
+  readonly shows?: Address;
 };
 
 export type DeckEntry = Entry & { readonly line: string; readonly text?: readonly Marked[]; readonly cards: readonly { readonly id: string; readonly n: number }[]; readonly pic?: Pic };
@@ -281,7 +293,7 @@ export type PageEntry = Entry & { readonly text: readonly Marked[] };
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
 
 /** A sign that stands on the page, without its number: the list of signs says them all. */
-export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address };
+export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address; /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */ readonly under?: string };
 
 /** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
 export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };
@@ -360,6 +372,8 @@ export type Entries = {
   readonly wordGroups: readonly { readonly id: string; readonly name: string }[];
   readonly signs: readonly SignEntry[];
   readonly pages: readonly PageEntry[];
+  /** Addresses that lead to another entry, each with that entry's: a page of the game's own that an event or a stop tells. Whoever opens the first is shown the second. */
+  readonly moved: Readonly<Partial<Record<Address, Address>>>;
   readonly asks: readonly Ask[];
   readonly plans: readonly Plan[];
   readonly mistakes: readonly Mistake[];
@@ -368,7 +382,7 @@ export type Entries = {
 /** A game's wiki with nothing in it yet. */
 export const noEntries = (game: Entries["game"]): Entries => ({
   v: ENTRIES_V, game, say: {}, sections: {}, how: null, cards: [], groups: [], decks: [], foes: [], fights: [], aims: {}, relics: [], events: [], eventKinds: [],
-  stops: [], words: [], wordGroups: [], signs: [], pages: [], asks: [], plans: [], mistakes: [],
+  stops: [], words: [], wordGroups: [], signs: [], pages: [], moved: {}, asks: [], plans: [], mistakes: [],
 });
 
 /** The file as it was read: what is missing in it is empty. Null where it is no such file, or a newer one than this page knows. */
@@ -451,6 +465,7 @@ export function entryFaults(e: Entries): string[] {
       if (x === undefined) continue;
       leads(where, linksOf(x));
       if (/\[\[|\]\]/.test(bare(x))) out.push(`${where}: a link in it is broken: ${x.slice(0, 60)}`);
+      for (const r of runs(x)) if (r.text === r.to) out.push(`${where}: reads out the address ${r.to}`);
     }
   };
   const words = (where: string, ids: readonly string[] | undefined): void => leads(where, (ids ?? []).map((id) => `t:${id}`));
@@ -493,10 +508,16 @@ export function entryFaults(e: Entries): string[] {
   for (const s of e.stops) { texts(`s:${s.id}`, ...(s.text ?? [])); words(`s:${s.id}`, s.word === undefined ? [] : [s.word]); }
   for (const w of e.words) {
     texts(`t:${w.id}`, w.short, ...(w.exact ?? []), ...(w.later ?? []));
+    if (w.shows !== undefined && !/^[cervs]:/.test(w.shows)) out.push(`t:${w.id}: is shown by ${w.shows}, which has no picture of its own`);
+    leads(`t:${w.id}`, w.shows === undefined ? [] : [w.shows]);
     if (w.plain !== undefined && w.plain.length > PLAIN_MOST) out.push(`t:${w.id}: its plain words take ${w.plain.length} letters, more than two sentences`);
   }
   for (const d of e.decks) { texts(`d:${d.id}`, ...(d.text ?? [])); leads(`d:${d.id}`, d.cards.map((c) => `c:${c.id}`)); }
   for (const p of e.pages) texts(`u:${p.id}`, ...p.text);
+  for (const [was, to] of Object.entries(e.moved)) {
+    leads(`${was}, moved`, to === undefined ? [] : [to]);
+    if (at.has(was)) out.push(`${was}: stands there and is said to have moved`);
+  }
   for (const s of e.signs) if (s.to !== undefined) leads(`sign ${s.sign}`, [s.to]);
   const asked = new Set<string>();
   for (const a of e.asks) {

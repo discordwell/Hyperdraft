@@ -128,7 +128,7 @@ export const hints: Hints = {
     antlion: "Hit it hardest when you are far down, where your hits do most. Then moult on the turn it shows its Jaws. You are back at the top and it only flings sand.",
     slater: "Break its Shell before each turn in which it sheds a half, because only what is left of it turns into Might. Leave no old shell lying when it sheds the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
-    stag: "Moult on the turn it Throws you, because without Shell the fall takes nothing. Don't moult the turn before, while it gets its horns under you. Then put on all the Shell you can for the next turn, when it comes down on you.",
+    stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
     wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: "Have enough Shell on that its bites do not reach your health, and moult while you still have a limb to spare. A moult also gives back every limb it has taken.",
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",

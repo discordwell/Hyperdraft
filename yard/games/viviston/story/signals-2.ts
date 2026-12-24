@@ -47,7 +47,7 @@ export const NEW_TALES = {
   },
   thief: {
     acts: [1],
-    picture: "One of your hands, half shut, and in it a clock, a flag and somebody's supper.",
+    picture: "One of your hands, and on it three containers, a door, a captain's chair, a clock and somebody's supper.",
     says: ["One of your hands has been stealing from other ships while you slept.", "You have found what it took."],
     choices: [
       { id: "keep", label: "Keep it; one of the owners strikes you", price: [{ v: "hurt", n: 6 }], gain: [{ v: "containers", n: 3 }] },
@@ -56,7 +56,7 @@ export const NEW_TALES = {
   },
   twoIntoOne: {
     acts: [1, 2, 3],
-    picture: "A surgeon in an army coat between two of your hands, holding their wrists together.",
+    picture: "A surgeon in an army coat between two of your hands, one palm against each.",
     says: ["An army surgeon has found out how to make one hand out of two.", "He is looking for somebody with hands to spare."],
     choices: [
       { id: "fuse", label: "Let him make one out of two", price: [{ v: "days", n: 2 }, { v: "hurt", n: 6 }], gain: [{ v: "fuse" }] },
@@ -101,7 +101,7 @@ export const NEW_TALES = {
   },
   dummy: {
     acts: [1, 2],
-    picture: "You, as large as you are and quite flat on one side, turning slowly with nobody in it.",
+    picture: "You once more, as large as you are, all in folds, with a hatch open behind the head.",
     says: ["Viviston has set a dummy of you adrift, all hide and gas, for the siege to strike at.", "It is cold, so nobody has fallen for it."],
     choices: [
       { id: "warm", label: "Pump it full of your warm blood", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
@@ -130,7 +130,7 @@ export const NEW_TALES = {
   wantsOff: {
     acts: [2, 3],
     needs: "person",
-    picture: "A small pod with six seats behind one window, five of them taken.",
+    picture: "A small pod with six seats behind one window, and one of them empty.",
     says: ["A pod on its way to Viviston has one seat left.", "Whoever came aboard you first asks to have it."],
     choices: [
       { id: "mirror", label: "Let them go and work a mirror", price: [{ v: "off" }], gain: [{ v: "lights", n: 9 }] },
@@ -156,13 +156,13 @@ export const NEW_TALES = {
   },
   beforeCargo: {
     inside: "before",
-    picture: "The open container, full to the top, every seal on it still good.",
+    picture: "The open container, full to the top, a green dot on every package.",
     says: ["It is full.", "All she had for Viviston is still good."],
     choices: [{ id: "take", label: "Take it the rest of the way", must: true, price: [], gain: [{ v: "containers", n: 4 }] }],
   },
   trial: {
     acts: [3],
-    picture: "A ship of the Court with its long table turned to you, and at the end of it a chair as large as a house.",
+    picture: "A wall of the Court with a door and three cells, and one of your hands in the middle cell.",
     says: ["The Court has tried your strongest hand, and not the rest of you, for holding its ships.", "It is to work for them for five days, for pay."],
     choices: [
       { id: "serve", label: "Let it serve the five days", price: [{ v: "away", days: 5, whose: "strongest" }], gain: [{ v: "brings", gives: [[{ v: "containers", n: 5 }]] }] },
@@ -171,13 +171,13 @@ export const NEW_TALES = {
   },
   trialWon: {
     inside: "trial",
-    picture: "Three weapons on the long table, each with a label tied to it.",
+    picture: "The three cells shut, and a light in each.",
     says: ["The hand is cleared.", "The Court pays for its mistake with a weapon."],
     choices: [{ id: "take", label: "Choose one", must: true, price: [], gain: [{ v: "parts", family: "taken", rarity: "rare" }] }],
   },
   trialLost: {
     inside: "trial",
-    picture: "The large chair, and your hand in it with its fingers folded.",
+    picture: "The cells, and the one your hand is in half shut already.",
     says: ["The sentence stands, and is longer now.", "It is eight days, without pay."],
     choices: [{ id: "hand", label: "Hand it over", must: true, price: [{ v: "away", days: 8, whose: "strongest" }], gain: [] }],
   },
@@ -192,7 +192,7 @@ export const NEW_TALES = {
   },
   sunk: {
     acts: [3],
-    picture: "A long printed list of ships, and yours on it, crossed out with a ruler.",
+    picture: "A wall of stone slabs with a ship cut into each, and yours crossed out.",
     says: ["On the lists of the Court you have already been sunk.", "Nobody has claimed the reward for it."],
     choices: [
       { id: "claim", label: "Leave a cubicle as proof; claim the reward", price: [{ v: "racks", n: -1 }], gain: [{ v: "containers", n: 5 }] },

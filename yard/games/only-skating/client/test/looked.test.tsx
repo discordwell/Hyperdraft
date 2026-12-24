@@ -45,18 +45,20 @@ import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight.ts";
+import { FINAL_NAMES, art, look } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { rideLines, sumWords } from "../line.tsx";
+import { rideLines } from "../bill-words.ts";
+import { sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
 import { saidAt } from "../slice.tsx";
-import { sceneSpeakers, standIn } from "../standins.tsx";
+import { HITS } from "../foe-signs.ts";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { viewsOf } from "../laid.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
@@ -248,11 +250,12 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    const lines = rideLines(ride, s.run.hp);
+    const lines = rideLines(ride, s.run.hp, read(game, s).enc.player.block);
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    expect(t.inner.match(/−/g)).toHaveLength(1);
+    // The price, and on the fall's own sign the energy her next turn is short of.
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(2);
   });
 });
 
@@ -296,7 +299,7 @@ describe("a foe's intent", () => {
     expect(first).toEqual(WAITS_CHIP);
     expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
     expect(rest.length).toBe(base().intent!.parts.length);
-    for (const c of rest) expect(c.tip.startsWith(JUST_IN)).toBe(true);
+    for (const c of rest) expect(c.tip.startsWith(HITS.has(c.glyph) ? `Next turn it hits for ${c.n}.` : JUST_IN), c.tip).toBe(true);
     for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
       expect(c.tip.startsWith(JUST_IN)).toBe(false);
@@ -468,14 +471,12 @@ describe("the pages between fights", () => {
 // ---- the pictures -----------------------------------------------------------------------------------------------------------
 
 describe("the stand-in pictures", () => {
-  // Rules 5, screen 7, first-timer 9: every scene's picture was the skyline and Scuff alone.
-  it("draw who speaks in a scene beside Scuff, and never the dark gods", () => {
-    expect(sceneSpeakers("a1-home")).toEqual(["mentor", "villain"]);
-    expect(sceneSpeakers("a1-mid")).toEqual(["lord"]);
-    const nested = (svg: string | null) => (svg ?? "").match(/<svg x="/g)?.length ?? 0;
-    expect(nested(standIn("scene/a1-home", "idle"))).toBe(2);
-    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(1);
-    expect(nested(standIn("panel/intro_zine", "idle"))).toBe(1);
+  // Regression (2026-12-24, the new bodies): on a slow line the introduction, a scene and a card had the old drawn Scuff and whoever spoke
+  // with her in them until the picture was here, which had them as they are now.
+  it("have nobody in them: whose picture is on its way has an empty place", () => {
+    const size = { w: 400, h: 225 }, empty = (key: string) => !/<(path|polygon|circle|rect|g)\b/.test(art.standIn(key)(size));
+    for (const key of ["hero", "player~spin", "mentor", "villain", ...Object.keys(game.content.enemies).map(look.figureArt)]) expect(empty(key), key).toBe(true);
+    for (const name of FINAL_NAMES.filter((n) => /^(scene|panel|char)\./.test(n))) expect(empty(name.replaceAll(".", "/")), name).toBe(true);
   });
 
   // Screen 9: Marble and Bell-Metal Bearings were one picture, offered side by side.

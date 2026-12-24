@@ -22,6 +22,7 @@ import { layOf } from "./aboard-lay.ts";
 import { url } from "./art.ts";
 import { useCarry } from "./carry.tsx";
 import { shotOf } from "./people.ts";
+import { Lit } from "./lit.tsx";
 import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import type { Goes } from "./scene.tsx";
@@ -61,8 +62,8 @@ export function AskedPage(props: Props) {
   return page === null || obs === null ? null : <Asked {...props} page={page} />;
 }
 function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
-  const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey);
-  const ones = useOnes(who), { laid, stand, foot, edge, narrow, back } = layOf(box, ones, barOf(box), refuse), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null), soon = useRef<ReturnType<typeof setTimeout>>(undefined), [taken, takes] = useState<string | null>(null);
+  const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey), under = ABOARD.under(from, who.length, refuse);
+  const ones = useOnes(who), { laid, stand, foot, edge, narrow, back } = layOf(box, ones, barOf(box), refuse, under), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null), soon = useRef<ReturnType<typeof setTimeout>>(undefined), [taken, takes] = useState<string | null>(null);
   const onScreen = (t: Sized): Sized => ({ x: t.x * k + box.offset.x, y: t.y * k + box.offset.y, w: t.w * k, h: t.h * k });
   /** On the screen: her side, or what is seen of her back, and below her the words that nobody comes. */
   const where = (): Readonly<Record<Goal, Sized>> | null => { const on = onHer(); return on === null ? null : { side: back !== null ? onScreen(back) : { ...on.side, /* however small she is, there is room for a finger */ w: Math.max(on.side.w, 200 * k), h: Math.max(on.side.h, 90 * k) }, gone: onScreen({ x: foot.x + (foot.stacks ? 0 : box.form === "phone" ? 96 : 130), y: h * 0.94 - foot.up, w: w * 0.3, h: h * 0.07 }) }; };
@@ -118,13 +119,15 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
             </button>
           );
         })}
+        {/* Where whoever is up can go: into her, or away again (asked for so, 2026-12-24). */}
+        {now !== null && taken === null && <Lit up box={box} all={(refuse ? GOALS : GOALS.slice(0, 1)).map((g) => ({ key: g, at: () => { const at = where()?.[g] ?? null; return at === null || g === "side" ? at : /* as far as it is let go of there */ { ...at, y: at.y + 0.14 * at.h, h: 1.72 * at.h }; }, hot: goal === g }))} />}
         <Places all={refuse ? GOALS : GOALS.slice(0, 1)} where={where} box={box} lifted={now !== null} goal={goal} shows={(g) => (g === "side" ? looked !== null && goal !== "gone" : now !== null)} says={{ side: null, gone: null }}>
           {(g) => <span {...place(g)}>{(g === "side" ? who : [""]).map((id) => <ActionButton key={id} actionKey={g === "side" ? `yes:${id}` : "nobody"} className="hf-put" control={g === "side" ? "yes" : "sinks"} tip={null} attrs={now !== null && (g === "gone" || id === now) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Places>
         {who.map((id, i) => { const at = laid[i]!.answer; return at !== undefined && <span key={id} className="hf-comes" style={at}>{answer(id)}</span>; })}
         <div className="hf-nobody" style={{ left: foot.x, "--up": `${foot.up}px` } as CSSProperties} {...(foot.stacks ? { "data-stacks": "" } : {})} {...(goal === "gone" ? { "data-hot": "" } : {})}>
           {(who.length === 1 || refuse) && <span className="hf-answers">{who.length === 1 && answer(who[0]!)}{refuse && <Choice k="nobody" className="hf-plain" control="nobody">{ABOARD.nobody.act}</Choice>}</span>}
-          <p>{ABOARD.under(from, who.length, refuse)}</p>
+          <p style={{ width: "max-content", maxWidth: foot.wide }}>{under}</p>
         </div>
       </div>
     </Page>

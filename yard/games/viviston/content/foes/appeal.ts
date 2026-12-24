@@ -14,10 +14,12 @@ export const backAs = (id: string, kind: Pick<FoeKind, "act">, great: boolean): 
 /** Whether a ship is one that it let out. */
 const again = (f: SeenFoe): boolean => f.memo["blood"] !== undefined;
 const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
+/** How many of them there still are, let out or not. */
+const left = (c: C): number => (c.s.comes ?? []).length + out(c).length;
 
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
+  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
   text: "Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
@@ -26,14 +28,15 @@ export const appeal = foe({
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i, n.harder); },
     // It mended them at first, and a new one came every third turn: each was caught as it came and broken alone, and three fights of four cost nothing (measured 2026-12-24).
     guards: (c, f, _n, other) => again(other) && !c.caught(f),
-    hurts: (_c, _f, _n, x, by) => (by === "appeal" ? x : 0),
+    // As many as there are of them, whatever a hand on it adds to a hurt: under a Flaying Edge it broke with the first of them, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
+    hurts: (c, f, _n, _x, by) => (by === "appeal" ? f.hull - left(c) : 0),
     weight: (_c, _f, n) => n.weighs,
     // Half of what one of them took is hers again, and with the last of them it breaks.
     anyBroke: (c, f, _n, what) => {
       if (what.kind !== "foe" || what.id === f.id) return;
-      const blood = Number(f.memo[what.id] ?? 0), left = (c.s.comes ?? []).length + out(c).length;
+      const blood = Number(f.memo[what.id] ?? 0);
       if (blood > 0) c.heal(repays(blood));
-      if (left < f.hull) c.hurt(f, f.hull - left, "appeal");
+      if (left(c) < f.hull) c.hurt(f, f.hull - left(c), "appeal");
     },
     turn: (c, f) => { for (const g of out(c)) if (f.memo[g.id] === undefined) c.memo(f, g.id, Number(g.memo["blood"])); },
   },

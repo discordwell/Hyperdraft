@@ -1,12 +1,12 @@
-// The lesson on the page (run/teach): a new player's NEW RUN comes by it once and somebody who has played never meets it;
-// each position says what to do, then what came of it, with AGAIN after a wrong turn and SKIP until the last is played;
-// and the last case closed leads to the page that asks how hard, as every NEW RUN does.
+// The tutorial on the page (run/teach): it opens where it is asked for and nowhere by itself; each position says what to
+// do, then what came of it, with AGAIN after a wrong turn and LEAVE until the last is played; and taken to its end or left,
+// it leads to the title, or back to the run it was asked for in.
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { actionKey, spendAction } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { pressTitle } from "../../src/run/Title.tsx";
-import { again, leave, lessonNow, lessonsOwed, next, startLessons } from "../../src/run/teach/course.ts";
+import { again, leave, lessonNow, next, startLessons } from "../../src/run/teach/course.ts";
 import { knows } from "../../src/run/hub/teaching.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
@@ -34,27 +34,27 @@ const has = (markup: string, control: string) => tagsWith(markup, { "data-contro
 
 beforeAll(assets);
 
-describe("the lesson is offered", () => {
-  it("once, by the first NEW RUN of a browser that has never played", () => {
-    const { store, storage } = page();
-    pressTitle(store, "new-run");
-    expect(store.getSnapshot().mode).toBe("guided");
-    leave(store);
-    expect(store.getSnapshot().screen).toBe("newRun");
-    // The next time, and on the next page of the same browser.
-    for (const p of [store, page(storage).store]) {
-      p.toTitle();
-      pressTitle(p, "new-run");
-      expect(p.getSnapshot().screen).toBe("newRun");
+describe("the tutorial", () => {
+  it("never opens by itself: the first run of a browser that has never played begins with the run", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const { store } = page();
+      pressTitle(store, difficulty);
+      expect(store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
+      expect(store.getSnapshot().obs!.run.difficulty).toBe(difficulty);
     }
   });
 
-  it("never unasked to somebody who has played", () => {
+  it("has its name on it and a way out from its first moment, which leads to the title with REGULAR lit", () => {
     const { store, storage } = page();
-    store.newRun("regular", { seed: 7 });
-    store.toTitle();
-    expect(lessonsOwed(store.getSnapshot())).toBe(false);
-    expect(lessonsOwed(page(storage).store.getSnapshot())).toBe(false);
+    pressTitle(store, "tutorial");
+    const markup = render(store);
+    expect(markup).toContain("TUTORIAL");
+    expect(has(markup, "lesson-skip")).toBe(1);
+    leave(store);
+    for (const s of [store, page(storage).store]) {
+      expect(s.getSnapshot().screen).toBe("title");
+      expect(tagsWith(render(s), { "data-first": "" }).map((t) => /data-control="([^"]+)"/.exec(t)![1])).toEqual(["regular"]);
+    }
   });
 });
 
@@ -119,15 +119,14 @@ describe("the end of the lesson", () => {
     }
   };
 
-  it("is the case closing on the board, and its NEW RUN asks how hard, once, and tells the prologue once", () => {
+  it("is the case closing on the board, then the title, and the first run after it tells the prologue once", () => {
     const p = page();
-    startLessons(p.store, "newRun");
+    startLessons(p.store, "title");
     through(p);
     const markup = render(p.store);
-    expect([has(markup, "lesson-skip"), has(markup, "lesson-next"), has(markup, "lesson-title")]).toEqual([0, 1, 1]);
-    expect(markup).toContain(">NEW RUN<");
+    expect([has(markup, "lesson-skip"), has(markup, "lesson-next"), has(markup, "lesson-title")]).toEqual([0, 1, 0]);
     next(p.store);
-    expect(p.store.getSnapshot().screen).toBe("newRun");
+    expect(p.store.getSnapshot().screen).toBe("title");
     const opening = () => {
       const beats: string[] = [];
       for (let i = 0; i < 12 && p.store.getSnapshot().prologue !== null; i++) {
@@ -156,8 +155,7 @@ describe("the end of the lesson", () => {
     startLessons(p.store, "title");
     through(p);
     next(p.store);
-    expect(p.store.getSnapshot().screen).toBe("newRun");
-    p.store.toTitle();
+    expect(p.store.getSnapshot()).toMatchObject({ screen: "title", save: { kind: "ok" } });
     startLessons(p.store, "run");
     through(p);
     expect(render(p.store)).toContain(">BACK TO THE RUN<");

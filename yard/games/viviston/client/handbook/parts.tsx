@@ -19,7 +19,7 @@ import { Grain } from "../card.tsx";
 import { faceOf } from "../face.ts";
 import { Steps } from "../steps/draw.tsx";
 import { steps } from "../steps/play.ts";
-import { Answers, Chance, Changed, FormerNow, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, StopSign } from "./bits.tsx";
+import { Asked, Answers, Chance, Changed, FormerNow, HersNow, Leaf, OnNow, PartArt, Say, To, Weighs, bare, StopSign } from "./bits.tsx";
 
 const { numbers, cards } = book;
 const ALL = PART_IDS;
@@ -164,6 +164,7 @@ export function PartPage({ id }: { readonly id: string }) {
       <header><h1>{nameOf(id)}</h1><p><OnNow id={id} />{c.rarity === "burden" ? PARTS_SAY.made : `${PARTS_SAY.rarity[c.rarity]}. ${PARTS_SAY.family[c.family]}`}</p>{was !== null && <p>{PARTS_SAY.former(was)}</p>}</header>
       <div className="hb-first"><div className="hb-three">{ways.map((way) => <figure key={`${way}`}><Leaf id={id} way={way} w={300} linked /><figcaption>{PARTS_SAY.as[`${way}`]}<OnNow id={id} way={way} /></figcaption><Steps frames={steps(id, way)} /></figure>)}{ways.length === 1 && <p>{PARTS_SAY.same}</p>}</div></div>
       <Exactly id={id} />
+      <Asked of={`c:${id}`} inFight />
       {c.rarity !== "burden" && <Sources id={id} />}
     </article>
   );

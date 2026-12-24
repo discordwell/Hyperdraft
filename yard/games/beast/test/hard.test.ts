@@ -11,6 +11,7 @@ import { ACT_TWO_PIECES, foeId as officeId } from "../content/act2/index.ts";
 import { HARD_PUSH, hardBlowOf } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { caseDataOf } from "../mechanics/cage/data.ts";
 import { hardBlowIn } from "../mechanics/cage/port.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageObserve } from "../mechanics/cage/words.ts";
@@ -78,7 +79,7 @@ describe("the push on Hard", () => {
   it("is harder in each fight of Acts 2 and 3 but the front gate's, on whatever pushes at all", () => {
     for (const p of [...ACT_ONE_PIECES, ...LATER].filter((x) => x.kind !== "probe")) {
       const { act } = game.content.cases[pieceCaseId(p)]!;
-      const more = p.oneHand !== undefined || p.key === "a3_gate" ? 0 : HARD_PUSH[act - 1]!;
+      const more = p.oneHand !== undefined || caseDataOf(game, pieceCaseId(p)).gate !== undefined ? 0 : HARD_PUSH[act - 1]!;
       expect(pushes(p.key, "hard"), p.key).toEqual(pushes(p.key, "regular").map((n) => (n === 0 ? 0 : n + more)));
     }
   });

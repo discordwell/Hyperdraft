@@ -37,7 +37,7 @@ export const REST: Body = {
   x: 0, y: 0, yaw: 0, twist: 0, look: 0, lean: 0, nod: 0, roll: 0,
   fx: 0, fy: 0, ft: 0, bx: 0, by: 0, bt: 0,
   hx: 10, hy: 12.5, hz: -5.5, ta: 0, tz: 0,
-  gx: -7, gy: 12, gz: -1, ga: 0, haft: 0, hs: -3,
+  gx: -6, gy: 12, gz: -1, ga: 0, haft: 0, hs: -3,
   s1: -84, s2: -12, bag: 0, shut: 0, lamp: 0,
 };
 export const CHANNELS = Object.keys(REST) as readonly Channel[];
@@ -84,6 +84,9 @@ function along(m: Model, a: V3, b: V3, depth: V3, build: (length: number) => voi
   const y = unit(less(a, b)), x = unit(cross(y, depth));
   m.turn({ o: a, axes: [x, y, unit(cross(x, y))] }, () => build(Math.hypot(...less(a, b))));
 }
+
+/** The way a thing hangs from her, in the plane of the stage: 0 straight down, -90 straight behind her. */
+const fall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
 
 /** Her middle in the model: she is built facing the viewer, ten cells wide, and faces the foe at the model's left. */
 const MID = 5, DEEP = 3.5, HIP = 11, NECK = 20;
@@ -137,34 +140,38 @@ export function wren(m: Model, p: Body, hands: Hands, only?: "arms") {
         b(I.ash, 6,21,6, 9,4,5, "weave");
         b(I.peat, 9,21,6, 2,4,5);
       });
-      b(I.coat, 0,10,0, 10,10,7, "weave");
-      b(I.peat, 0,12,-1, 10,2,9, "hide");
-      b(I.crown, 3,12,-2, 3,2,1, "steel");
+      b(I.coat, .5,12,0, 9,7.5,6.6, "weave");
+      b(I.coat, -.6,9.2,-.7, 11.2,3,8.4, "weave", 1);
+      b(I.peat, 0,12,-.6, 10,1.8,7.8, "hide");
+      b(I.crown, 3,12,-1.4, 3,2,1, "steel");
       for (const y of [15,18]) b(I.brass, 4,y,-1, 1,1,1, "steel");
-      b(I.scarf, -1,18,-1, 12,3,9, "weave");
+      b(I.scarf, -1,17,-1, 12,2,9, "weave");
     }));
     if (only === undefined) {
       // The scarf flies in the plane of the stage whichever way she faces.
-      const knot = at(trunk, 4,9,2);
-      const fall = (angle: number): V3 => [Math.sin(-angle*rad), -Math.cos(angle*rad), 0];
-      const fold = plus(knot, fall(p.s1), 8), tip = plus(fold, fall(p.s2), 5);
+      const knot = at(trunk, 4,6.5,2);
+      const fold = plus(knot, fall(p.s1+30), 8), tip = plus(fold, fall(p.s2), 5);
       along(m, knot, fold, [0,0,1], n => b(I.scarf, -1.5,-n-1,-1.5, 3,n+1,3, "weave"));
       along(m, fold, tip, [0,0,1], n => b(I.scarf, -1,-n,-1.5, 2,n+1,3, "weave", -1));
 
       // Head.
-      m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
+      const skull: Frame = { o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) };
+      m.turn(skull, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
+      // Her braid hangs by its own weight: half of what throws the scarf swings it, and where she lies it lies along her.
+      const lies = Math.abs(Math.sin(p.roll*rad)), swung = (rest: number, by: number) => (rest+by*.45)*(1-lies)-6*lies;
+      braid(m, at(skull, NAPE[0]-MID,NAPE[1],NAPE[2]-DEEP), swung(HANGS[0], p.s1-REST.s1), swung(HANGS[1], p.s2-REST.s2), 4*Math.max(0, Math.sin(p.look*rad)));
     }
 
     // Arms: the tool's hand first, then the other on its haft or by itself.
     const grip: V3 = [MID-p.x-p.hx, p.y+p.hy, DEEP+p.hz];
     const arm = (side: number, hand: V3) => {
-      const shoulder = at(trunk, side < 0 ? -6 : 7, 8, 0);
+      const shoulder = at(trunk, side < 0 ? -6 : 6.4, 7.4, 0);
       const hint = plus([0,-1,0], low[2], .7);
       const { knee: elbow, end } = bend(shoulder, hand, ARM, plus(hint, trunk.axes[0], side*.6), 1.12);
-      along(m, shoulder, elbow, trunk.axes[2], n => b(I.coat, -2,-n-1,-2.5, 4,n+2.4,5, "weave"));
+      along(m, shoulder, elbow, trunk.axes[2], n => b(I.coat, -1.7,-n-1,-2.3, 3.4,n+2.4,4.6, "weave"));
       along(m, elbow, end, trunk.axes[2], n => {
-        b(I.coat, -2,-n+2,-2, 4,n-1,4, "weave");
-        b(I.ash, -2.3,-n+1.6,-2.3, 4.6,1,4.6, "steel");
+        b(I.coat, -1.6,-n+2,-1.8, 3.2,n-1,3.6, "weave");
+        b(I.ash, -2,-n+1.6,-2.1, 4,1,4.2, "steel");
       });
       return end;
     };
@@ -182,24 +189,55 @@ export function wren(m: Model, p: Body, hands: Hands, only?: "arms") {
   });
 }
 
-/** Her head as her standing picture has it (cast.ts `miner`), its foot at y 0. */
-function face(m: Model, shut: boolean, lamp: number) {
+/**
+ * Her head, its foot at y 0: in her standing picture (cast.ts) and in every pose of hers.
+ *
+ * 2026-12-23, as asked. Regression (the first stranger who played, 2026-12-23): she was taken for a man. What stood under
+ * her nose was wide, dark and out from her face, a moustache's shape; her chin was in her scarf; her hair was one box.
+ * Her mouth lies flat on her face, low and small and of a warm red-brown, with her chin seen under it.
+ */
+export function face(m: Model, shut: boolean, lamp: number) {
   const b = m.add.bind(m);
-  b(I.hair, -1,0,0, 11,11,8, "hide");
-  b(I.skin, 0,0,-1, 8,8,2, "hide");
-  b(I.hair, -1,7,-2, 5,2,2, "hide");
-  b(I.hair, 6,6,-2, 3,3,2, "hide");
-  b(I.hair, 8,1,-1, 2,6,3, "hide");
-  b(I.wood, -1,9,-1, 11,1,11, "grain");
-  b(I.brass, 1,8,-2, 5,4,3, "steel");
+  b(I.braid, -1,1,1, 11,8,7, "hide");
+  b(I.skin, 0,0,-1, 9,9,3, "hide");
+  // Her hair is parted over her brow and falls to her jaw at both sides.
+  b(I.braid, -1,3,-1, 1,6,4, "hide");
+  b(I.braid, 0,7,-2, 3,1,2, "hide");
+  b(I.braid, 5,7,-2, 5,1,2, "hide");
+  b(I.braid, 8,1,-2, 3,7,4, "hide");
+  // Her helmet: its crown, the brim out over her brow, and the lamp on it.
+  b(I.hair, -1,9,-1, 11,2,9, "hide");
+  b(I.wood, -1,8,-2, 11,1,12, "grain");
+  b(I.brass, 1,8,-2.4, 5,4,3.4, "steel");
   b(lamp > .75 ? I.slateDeep : lamp > .25 ? I.gold : I.lamp, 2,9,-3, 3,2,1, "glass", lamp > .25 && lamp <= .75 ? -4 : 0);
-  b(I.gold, 10,3,1, 1,2,2, "steel");
   for (const x of [0,5]) {
-    if (shut) b(I.key, x,4,-3, 3,1,1);
+    if (shut) b(I.key, x,4,-1.3, 3,1,1);
     else {
-      b(I.eye, x,3,-2, 3,2,1);
-      b(I.key, x,3,-3, 2,2,1);
+      b(I.eye, x,3.4,-1.1, 3,3,1);
+      b(I.key, x,3.4,-1.3, 2,3,1);
     }
   }
-  b(I.furDeep, 2,1,-2, 2,1,1);
+  b(I.lips, 3,.9,-1.1, 2,1,1);
+}
+
+/** Where her braid comes out under the helmet, told as `face` is. */
+export const NAPE: V3 = [10.5,4,2.5];
+/** How the two lengths of her braid hang where she stands, as `fall` tells it. */
+export const HANGS = [-62, -10] as const;
+/**
+ * Her braid from `nape`, its two lengths hanging at `a` and `b` as the scarf's do. Each plait of it stands out on the other side
+ * from the one before, and it blows clear of her shoulder: so it is a braid in black too (2026-12-23, as asked). `near`: how
+ * far each length comes toward the viewer, over the pack of one who faces the foe.
+ */
+export function braid(m: Model, nape: V3, a: number, b: number, near = 0) {
+  const on = (from: V3, angle: number, length: number): V3 => plus(plus(from, fall(angle), length), [0,0,-near]);
+  const bend = on(nape, a, 6), plaits = (from: number, to: number) => {
+    for (let k = from; k < to; k++) m.add(I.braid, (k%2 ? .7 : -.7)-1.8+k*.1,-3*(k-from)-3,-1.5, 3.6-k*.2,3,3, "hide", k%2 ? -2 : 2);
+  };
+  along(m, nape, bend, [0,0,1], () => plaits(0,2));
+  along(m, bend, on(bend, b, 11.5), [0,0,1], () => {
+    plaits(2,5);
+    m.add(I.scarf, -1.3,-10,-1.5, 2.6,1,3, "weave");
+    m.add(I.braid, -1.1,-12.5,-1.2, 2.2,2.5,2.4, "hide", -1);
+  });
 }

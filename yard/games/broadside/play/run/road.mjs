@@ -197,7 +197,7 @@ export function road(toy) {
     }
     if (kind === 'quiet') {
       const done = w.does ?? [], t = does(s) /* what is wrenched off her when she turns comes after the watches, and none of them can mend it */, left = QUIET.watches - watches(done), more = (d) => add(d, { does: [...done, d] })
-      if (left >= QUIET.mend.watches && t.hull < t.of) more('mend')
+      if (left >= QUIET.mend.watches && t.hull < t.of && count(done, 'mend') < QUIET.mend.times) more('mend')
       if (left >= QUIET.strip.watches) for (const id of new Set(t.deck.filter(isShip))) more(`strip:${id}`)
       if (left >= QUIET.clear.watches && t.deck.includes(JAMMED)) more('clear')
       if (left >= QUIET.refit.watches) for (const id of refits(t)) more(`refit:${id}`)
@@ -250,7 +250,7 @@ export function road(toy) {
     s.hull = left; s.steel += steel; jams(s, jammed)
     if (kind === 'end') {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
-      s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
+      s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * (s.hard === 'hard' ? END.mends : REGULAR.mends))); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
     const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : leaves(s, die, id, pays, Math.max(0, before - left))
     if (lies.one && !lies.one.parts.length) { mend(s, lies.one.crew); delete lies.one } // with no part to weigh it against, hands for nothing are no choice

@@ -6,6 +6,7 @@ import type { GameAudio, GameClient, Route, ShellState } from "../src/game.ts";
 import { ASKS_MS, HOLD_MS, LATEST_MS, TURN_MS, installTurns, standing, turnOf } from "../src/app/turn.ts";
 import type { TurnWorld } from "../src/app/turn.ts";
 import { BrowserClock } from "../src/stage/clock.ts";
+import { createReplayer } from "../src/stage/timeline.ts";
 import { INERT_MS, Store } from "../src/app/store.ts";
 import { installAudio } from "../src/audio/install.ts";
 import { RecordingWorld } from "../node/audio-world.ts";
@@ -25,8 +26,9 @@ function owed(): { readonly promise: Promise<void>; readonly keep: () => void; r
 }
 
 /** A store whose pages turn by hand: `picture()` is the browser with its picture taken, `gone()` with the picture gone. */
-function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean } = {}) {
-  const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game } });
+function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean; readonly replayer?: typeof fakeReplayer } = {}) {
+  // Its new-run page is a page of its own beside the title, which is all these turns ask of one. What is taken back is drawn as the page draws it (main.tsx `undone`).
+  const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game, views: { ...tiny.views, newRun: () => null, ...game.views } }, undone: (draw) => atOnce(draw), ...(opts.replayer === undefined ? {} : { replayer: opts.replayer }) });
   store.setSettings({ motion: "full" });
   const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
   const dressed: (string | null)[] = [];
@@ -133,6 +135,23 @@ describe("a turn of the page", () => {
     expect([t.on(), t.store.turning, t.begun.length, t.drawn]).toEqual(["newRun", null, 0, ["newRun"]]);
     t.store.toTitle();
     expect([t.on(), t.store.turning, t.begun.length]).toEqual(["newRun", "goes", 1]);
+  });
+
+  // Regression (2026-12-24, a player's look): a card taken, and UNDO while the map it led to still came: the map went by its own turn.
+  it("is none of the game's when a choice is taken back, a replay that still runs or not", async () => {
+    const views = { ...tiny.views, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
+    for (const runs of [true, false]) {
+      const t = turning({ views }, { replayer: createReplayer });
+      t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture" }));
+      expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
+      expect([t.on(), t.begun.length]).toEqual(["reward", 1]);
+      await t.picture();
+      await t.gone();
+      if (!runs) t.store.settleNow();
+      expect([t.on(), t.store.getSnapshot().shell.busy]).toEqual(["run", runs]);
+      expect(t.store.undo()).toBe(true);
+      expect([t.on(), t.store.turning, t.begun.length], runs ? "in a replay" : "after it, by the shell's own plain turn back").toEqual(runs ? ["reward", null, 1] : ["run", "goes", 2]);
+    }
   });
 
   it("gives way to the next one made under its picture, and is over when the browser gives it up", async () => {

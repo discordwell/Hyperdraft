@@ -8,7 +8,7 @@ import {
   needsTarget, opsIn, playCard, playCost, pushEffect, resume, runEffect, runFoeActed, runFoeActs, showMove, staticsOf, statusTableOf, targetsOf, toHandOrDiscard, touchable, triggersOn,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
-import { ASIDE, FALL, PAST } from "./beasts/own.ts";
+import { ASIDE, FALL, PAST, SURE } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
@@ -29,7 +29,7 @@ export type Fight = {
   old: number; oldShed: number;
   /** The Shell that made 1 Might in the last moult, where that was a tight one (`tightPer`): what comes to it after is paid as it was. */
   tightShed?: number | null;
-  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Have It Both Ways), and what is lent (Borrowed Breastplate). */
+  /** Of the Shell on her, how much gives no Might for the rest of this turn: what has paid once (Skin and All), and what is lent (Borrowed Cuirass). */
   idle: number;
   /** A foe has sprayed her this turn: of what she wears as it ends nothing is old in the next. */
   wet: boolean;
@@ -64,7 +64,7 @@ export type Fight = {
   again: number; twice: number;
   /** The next card, attack or not, happens so many times more. What a blow that lands more than once came to when it was first worked out. */
   anyAgain: number; size: number;
-  /** For each New Claws in play, how many attacks yet to come hit once more since she moulted. */
+  /** For each Milk Claws in play, how many attacks yet to come hit once more since she moulted. */
   milk: number[];
   /** Attacks played Soft this turn; how many times the card being played lands. */
   softAttacks: number; swings: number;
@@ -113,7 +113,7 @@ export type Fight = {
   putOff: CardUid | null;
   /** Foes shut in a cast, the Shell it has left, and whether she may hit them. */
   shut: { readonly foe: EnemyUid; hp: number; readonly of: number; readonly open: boolean }[];
-  /** Cards still to be played by Play Them All, and how many times each. */
+  /** Cards still to be played by Clear the Slab, and how many times each. */
   slab: { readonly cards: CardUid[]; readonly times: number; readonly lies: readonly CardUid[] } | null; slabbed: CardUid | null;
   queue: Event[]; reacting: boolean; now: Event | null;
 };
@@ -351,7 +351,7 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
 /** What lets her moult as often as she likes, by the health it asks for each past the turn's own. */
 const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(es).flatMap((side) => side.splits ?? [])];
 /** The turn's own moults she has left, and what the next one costs her: energy, and health once those are gone. Without a
- *  price a turn need not end: Comes Off Easy beside Spare Shell (2026-12-23, test/endless.test.ts). */
+ *  price a turn need not end: Already Split beside Spare Shell (2026-12-23, test/endless.test.ts). */
 const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...oftens(es)));
@@ -434,13 +434,13 @@ const willDo = (es: EncSim, s: Fight, card: CardUid, foe: EnemyUid): boolean => 
 /** The attacks in what a foe is about to do, as things stand. */
 const attacksOf = (es: EncSim, effect: Effect, ctx: EffectCtx): Extract<Op, { readonly op: "attack" }>[] =>
   effect.flatMap((op) => (op.op === "if" ? attacksOf(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx) : op.op === "attack" ? [attackNow(es, op, ctx)] : []));
-/** How often one hit of this foe's has to miss her before it is over: twice where it hits again (beasts/loy.ts `again`). */
-function missesOf(es: EncSim, foe: EnemyUid): number {
-  const e = enemyByUid(es, foe), of = e === null || e === undefined ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
-  return of?.rules?.some((r) => r.is === "again") === true ? 2 : 1;
-}
-/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. */
-function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies): number[] {
+/** Whether the first hit of this foe's move is one that nothing but her Shell stops (beasts/loy.ts `knows`). */
+export const findsHer = (es: EncSim, foe: EnemyUid): boolean => {
+  const e = enemyByUid(es, foe), of = e === null ? undefined : (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules?: readonly { readonly is: string }[] } | undefined);
+  return of?.rules?.some((r) => r.is === "knows") === true;
+};
+/** What will come at her as this turn ends, hit by hit: what is turned aside does not, the hurdle halves it, and the next hits that miss are none. `foes`: were these all of them. `past`: without those that no cast in front of her stops. */
+function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.enemies, past = false): number[] {
   const f = hitFactors(es.game.content.tuning);
   let { slip } = s;
   return foes.flatMap((e) => {
@@ -450,9 +450,10 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
     return attacksOf(es, actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect, ctx).flatMap((op) => {
       const hit = computeHit(foeDeals(es, ctx.source, evalAmount(es, op.amount, ctx)), e.statuses, es.enc.player.statuses, isAttack(ctx.source, "attack"), f, statusTableOf(es.game));
       return Array.from({ length: Math.max(0, evalAmount(es, op.times, ctx)) }, () => (s.wedge === 1 ? Math.floor(hit / 2) : hit));
-    }).filter(() => {
-      const needs = missesOf(es, e.uid), misses = slip >= needs;
-      slip = Math.max(0, slip - needs);
+    }).filter((_, i) => {
+      if (i === 0 && findsHer(es, e.uid)) return !past;
+      const misses = slip > 0;
+      slip = Math.max(0, slip - 1);
       return !misses;
     });
   });
@@ -461,7 +462,7 @@ function hitsAtHer(es: EncSim, s: Fight, foes: readonly EnemyState[] = es.enc.en
 /** The hurdle halves what the foes do as her turn ends now. */
 const hurdled = (es: EncSim, s: Fight): boolean => soft(es) && s.wedge === 0 && holdsRule(es, "wedge");
 /** What of this foe's blow meets the cast in front of her, were her turn to end as things stand. */
-export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e]).reduce((n, hit) => n + hit, 0);
+export const atCast = (es: EncSim, s: Fight, e: EnemyState): number => hitsAtHer(es, hurdled(es, s) ? { ...s, wedge: 1 } : s, [e], true).reduce((n, hit) => n + hit, 0);
 
 /** A shell with `hp` Shell in it stands in front of her, with what stands there already. */
 function standUp(es: EncSim, s: Fight, hp: number, says: string): void {
@@ -517,7 +518,7 @@ const barelyNow = (es: EncSim): number => (soft(es) && es.enc.player.statuses.gr
 /** A foe's hit that nothing before her has stopped: what of it is over her Shell takes a limb, or no more than so much, or waits. */
 export function arrives(es: EncSim, s: Fight, hit: IncomingHit, pass: number, amount: number): HitAnswer {
   const block = !s.chin && !hit.flags.includes(FALL), stops = block && !hit.flags.includes(PAST) ? es.enc.player.block : 0;
-  if (pass > stops && s.better > 0 && limbsOf(s) > 1) {
+  if (pass > stops && s.better > 0 && limbsOf(s) > 1 && !hit.flags.includes(SURE)) {
     s.better -= 1;
     loseLimb(es, s, hit.source.src === "enemy" ? hit.source.enemy : null);
     return { pass: 0, block, amount };
@@ -920,7 +921,7 @@ export function asHeld<T>(es: EncSim, pull: () => T): T {
   turnState.attacksPlayed = Math.max(1, attacksPlayed ?? 0);
   try { return pull(); } finally { if (attacksPlayed === undefined) delete turnState.attacksPlayed; else turnState.attacksPlayed = attacksPlayed; }
 }
-/** Plays the next of the cards Play Them All has taken up, each at the first foe it can be aimed at. */
+/** Plays the next of the cards Clear the Slab has taken up, each at the first foe it can be aimed at. */
 function nextOfSlab(es: EncSim, s: Fight): void {
   while (s.slab !== null) {
     const uid = s.slab.cards.shift();
@@ -1104,20 +1105,20 @@ const mechanic: Mechanic<Fight & Json> = {
       if (to !== undefined) return { pass: hit.amount, block: true, to };
     }
     const amount = s.wedge === 1 ? Math.floor(hit.amount / 2) : hit.amount;
-    for (let left = from === null ? 1 : missesOf(es, from); s.slip > 0; ) {
+    const sure = hit.flags.includes(SURE);
+    if (sure && (s.slip > 0 || s.stand !== null || s.decoys.length > 0 || s.better > 0)) emitMech(es, MOULT, "knows", amount, () => "Loy knows where to hit you.", foe);
+    if (s.slip > 0 && !sure) {
       s.slip -= 1;
       emitMech(es, MOULT, "missed", amount, () => "It misses.", foe);
       later(es, s, "missed", amount, foe);
-      left -= 1;
-      if (left === 0) return { pass: 0, block: true, amount: 0 };
-      emitMech(es, MOULT, "again", amount, () => "It hits again.", foe);
+      return { pass: 0, block: true, amount: 0 };
     }
-    const pass = onCast(es, s, amount);
-    if (pass > 0 && s.decoys.length > 0 && whyStuck(es, s) === null) {
+    const pass = sure ? amount : onCast(es, s, amount);
+    if (pass > 0 && s.decoys.length > 0 && !sure && whyStuck(es, s) === null) {
       const falls = s.decoys.shift() === 2;
       const shed = es.enc.player.block;
       climbs(es, "moult");
-      emitMech(es, MOULT, "decoy", pass, () => "It has hold of an empty shell.", foe);
+      emitMech(es, MOULT, "decoy", pass, () => "It has hold of your old shell.", foe);
       if (!falls || from === null) DOES.chip(es, s, pass, SELF);
       else {
         castGone(es, s);

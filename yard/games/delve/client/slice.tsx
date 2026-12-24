@@ -13,7 +13,7 @@ import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { DelveEvent, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Shape, Spent } from "./shape.tsx";
+import type { DelveEvent, DelveObs, Fell, Gained, GivenNow, HintId, Local, Opening, PaidNow, Raised, Shape, Spent } from "./shape.tsx";
 import { HINT_IDS, actWord } from "./shape.tsx";
 import { tookOff } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
@@ -58,6 +58,9 @@ function fellRead(raw: unknown): Fell | null {
   const { enemy, i, of } = raw as { readonly enemy?: unknown; readonly i?: unknown; readonly of?: unknown };
   return typeof enemy === "string" && Object.hasOwn(game.content.enemies, enemy) && Number.isInteger(i) && Number.isInteger(of) && (i as number) >= 0 && (of as number) > (i as number) && (of as number) < 9 ? { enemy, i: i as number, of: of as number } : null;
 }
+
+/** What the forge raised on the kind of page that stands there; null on any other. */
+const raisedOn = (raised: Raised | null, page: DelveObs | null): Raised | null => (raised !== null && raised.on === page?.inner.screen.view ? raised : null);
 
 /** Every event of a step's log, depth first. */
 const events = (log: Committed<Shape>["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
@@ -116,7 +119,7 @@ export function healedOf(step: Pick<Committed<Shape>, "before" | "after" | "show
 /**
  * What a fight's end put in the run, kept while its reward stands and through the step that leaves it (`healedOf`), so the reward can draw it: the gold, and the ore by
  * metal, each the step's own change (G2 r1 p1, looker-rules 5, looker-first-timer F9: the reward said the heal, and the
- * fight's 15 gold and the ore it dug went into the bar with no word). Null off a reward, and when it put in nothing.
+ * fight's 15 gold and the ore it dug went onto the bar of then with no word). Null off a reward, and when it put in nothing.
  */
 export function gainedOf(step: Pick<Committed<Shape>, "before" | "after">, local: Pick<Local, "gained">): Gained | null {
   if (leavesReward(step)) return local.gained ?? null;
@@ -205,7 +208,7 @@ export const slice: Slice<Shape> = {
     view: i.view,
     legal: i.legal,
     aim: i.local.aim,
-    raised: i.local.raised,
+    raised: raisedOn(i.local.raised, i.shown ?? i.obs),
     opening: i.local.opening,
     linePassed: i.local.linePassed ?? null,
     healed: i.local.healed ?? 0,
@@ -285,16 +288,19 @@ export const slice: Slice<Shape> = {
     const offers = forgeOffers(step.before, step.before.legal);
     const offer = offers.find((f) => f.key === step.key);
     const forged = offer?.card ?? null;
-    const places = forged === null ? [] : forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), local.raised?.places));
+    const made = raisedOn(local.raised, step.before);
+    const places = forged === null ? [] : forgePlaces(forgeStands(step.before, forgeTiles(step.before, step.before.legal), made?.places));
     const opened = openingOf(step);
     const night = nightOf(step);
-    // What was raised keeps its place while the forge it was raised at stands: past a dig on and a keepsake taken too.
-    const same = step.before.inner.screen.view === "reward" && step.after.inner.screen.view === "reward";
+    // What was raised keeps its place while the forge it was raised at stands: past a dig on and a keepsake taken too, and
+    // while the card she takes flies from the page. Regression (a run filmed 2026-12-23): with too little ore left for
+    // another raise, every tile on the ledge went in one frame as the card was taken.
+    const same = step.before.inner.screen.view === "reward" && (step.after.inner.screen.view === "reward" || leavesReward(step));
     // A raise paid for on the page after a night leaves that page standing.
     const stays = forged !== null && step.after.inner.screen.view === "board";
     return {
       aim: null,
-      raised: forged === null ? (same ? local.raised : null) : { uid: forged.uid as unknown as number, tier: offer!.to, places, opened: local.raised?.opened ?? places.length, paid: offer!.ore === null ? null : { metal: offer!.ore.metal, n: offer!.ore.n } },
+      raised: forged === null ? (same ? made : null) : { on: step.before.inner.screen.view, uid: forged.uid as unknown as number, tier: offer!.to, places, opened: made?.opened ?? places.length, paid: offer!.ore === null ? null : { metal: offer!.ore.metal, n: offer!.ore.n } },
       opening: opened === null ? null : { ...opened, n: (local.opening?.n ?? 0) + 1 },
       // A4 carry (2026-12-19; ADDENDUM 10 item 6a): a line the stage held as the player acted is passed, a lay among the
       // acts, so it goes at the first action and stays gone (fight.tsx `StageLine` lets it go after a few seconds too).

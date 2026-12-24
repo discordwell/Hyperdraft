@@ -20,7 +20,7 @@ const PAGES = ([[1728, 934], [1440, 900], [1024, 768]] as const).map(([w, h]) =>
 /** Hands of 5, 8, 10, 12 and 16 cards, all of one block and of one, two and three. */
 const HANDS = [5, 8, 10, 12, 16].flatMap((n) => [Array<number>(n).fill(1), Array.from({ length: n }, (_, i) => [1, 2, 1, 1, 3][i % 5]!)]);
 /** From where to where a card is drawn. */
-const drawn = (s: Stand) => ({ from: s.place.x + s.by.x, to: s.place.x + s.by.x + s.place.w * s.k });
+const drawn = (s: Stand) => ({ from: s.place.x + s.by.x, to: s.place.x + s.by.x + (s.wide / handFull(s.place).w) * s.place.w * s.k });
 
 for (const { name, l } of PAGES)
   describe(`the hand at ${name}`, () => {
@@ -36,12 +36,17 @@ for (const { name, l } of PAGES)
       }
     });
 
-    it("raises a card whole over all of its place, larger, and over no word of another", () => {
+    // The second time with a card that comes up wider, for its words (test/face-room.test.tsx): the others go aside by as much more.
+    it.each([["as wide as in the row", 0], ["half as wide again", 1.5]])("raises a card whole over all of its place, larger, and over no word of another, %s", (_, more) => {
       for (const takes of HANDS) {
         const slots = handSlots(l, takes);
         for (const up of takes.keys()) {
-          const stands = handStands(slots, up, l.hand.w), own = stands[up]!, { from, to } = drawn(own), on = `${up} of ${takes}`;
+          if (more > 0 && takes[up] !== 1) continue;
+          const wide = Math.round(handFull(slots[up]!).w * more), stands = handStands(slots, up, l.hand.w, undefined, wide), own = stands[up]!, { from, to } = drawn(own), on = `${up} of ${takes}`;
           expect(own.k, on).toBeCloseTo(HAND_RAISES, 5);
+          // As much wider as it is taller, but in a row with no room for that, and always as wide as its words need.
+          expect(own.wide, on).toBeGreaterThanOrEqual(wide);
+          expect(Math.abs(to - from - own.place.w * HAND_RAISES) < 2 || to - from >= own.place.w - 1, on).toBe(true);
           // Over the others and over the ground at their feet (`HandFeet`), and the others under both.
           expect(stands.map((s, i) => handCardBox(s, { z: i + 1, raised: i === up, rise: 0, order: null }).zIndex), on).toEqual(takes.map((_, i) => (i === up ? "calc(var(--z-live) + 1)" : i + 1)));
           expect(from <= own.place.x && to >= own.place.x + own.seen, `${on} is under the pointer that raised it`).toBe(true);
@@ -50,9 +55,9 @@ for (const { name, l } of PAGES)
             if (i === up) return;
             const left = s.place.x + s.by.x, next = i + 1 === up ? from : i + 1 < stands.length ? stands[i + 1]!.place.x + stands[i + 1]!.by.x : Infinity;
             if (i > up) expect(left, `${i} clear of ${on}`).toBeGreaterThanOrEqual(to - 1);
-            // A row down to its cards' names has no room of its own left, and they give a little.
+            // A row down to its cards' names has no room of its own left, and they give a little; and a full one for a wider card, all alike.
             const crowded = Math.min(...stands.map((t) => t.seen)) <= HAND_NAMED + 1;
-            expect(Math.min(s.place.w, next - left), `${i} beside ${on}`).toBeGreaterThanOrEqual(crowded ? s.seen * 0.7 : s.seen - 2);
+            expect(Math.min(s.place.w, next - left), `${i} beside ${on}`).toBeGreaterThanOrEqual(crowded ? s.seen * 0.7 : more > 0 ? s.seen * 0.9 : s.seen - 2);
           });
         }
       }

@@ -2,8 +2,9 @@
 // `entries: OwnEntries`. All of it may be left out, and everything is said by the id of what it is about, so nothing the
 // rules know is written here a second time. Tips on play stand beside it, in `games/<id>/wiki/hints.ts` (hints.ts).
 //
-// Every line may link: `[Name]` by the name on a card's, a relic's or a foe's face, `[[t:heat|steam]]` by an address. The
-// words and names of the game are found in it by themselves.
+// Every line may link. The words and names of the game are found in it by themselves. `[c:coal_shovel]` says the name on a
+// card's, a relic's, a foe's or an event's face and links to it, so a new name needs no line changed; `[Name]` links by that
+// name, and `[[t:heat|steam]]` says what one likes.
 //
 // Browser-safe: it imports types only.
 
@@ -21,6 +22,8 @@ export type OwnFoe = {
   /** What it has its eye on, by the ids of `aims`, beside what its signs say (`aimOf`). */
   readonly aims?: readonly string[];
   readonly asks?: readonly string[];
+  /** No table of its turns in any fight: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
+  readonly turns?: false;
 };
 
 export type OwnEntries = {
@@ -30,6 +33,8 @@ export type OwnEntries = {
 
   /** A word said to somebody who knows none of the others: one or two sentences, by the word's id. */
   readonly plain?: Readonly<Record<string, string>>;
+  /** By a word's id, the thing whose picture says best what it means: a card, a foe, a relic, an event or a stop. One that still waits is not shown with a word that does not. */
+  readonly shows?: Readonly<Record<string, Address>>;
   /** The words that are needed first, in their order. */
   readonly first?: readonly string[];
   /** The words as they are listed, each group in its order. */
@@ -59,6 +64,8 @@ export type OwnEntries = {
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
+  /** What a renamed thing was called until lately, by its address: whoever types the old name finds it (`looks`), and no page says it. It can go again after a month. */
+  readonly once?: Readonly<Partial<Record<Address, string>>>;
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;
   readonly beside?: Readonly<Partial<Record<Address, string>>>;
 
@@ -69,6 +76,8 @@ export type OwnEntries = {
   readonly aimOf?: (sign: { readonly sign: string; readonly at?: string }) => string | undefined;
   /** The lines of a foe's rules that tell what waits behind a press of its own: a second life. */
   readonly later?: (line: string, foe: string) => boolean;
+  /** Where a line of a foe's rules stands, if not among them: at the head of its page (`told`), or nowhere, for the table of its turns shows it (`tabled`). */
+  readonly lineIs?: (line: string, foe: string) => "told" | "tabled" | undefined;
   /** A fight's state as it stands with nothing that hides what a foe does next (smoke over it), which the tables of turns are read from. */
   readonly unhidden?: (state: GameState) => GameState;
   /** Foes whose name is not said before they have stood there, beside those that another comes back as (`PackWikiData.comesBack`). */

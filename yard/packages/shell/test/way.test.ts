@@ -168,6 +168,46 @@ describe("on Regular", () => {
     expect(allBack(again)).toEqual(seen.slice(0, -1).reverse());
   });
 
+  // Regression (2026-12-24): told by the run's record, a run that is not recorded was said to go back to its first step.
+  it("says why it ends where it does, recorded or not, and over a reload", () => {
+    const said = (p: Page, does: readonly string[] = []) => {
+      for (const k of does) expect(p.store.press(k)).toBeNull(), p.store.settleNow();
+      expect(p.store.openWay(null)).toBe(true);
+      const { ends } = p.store.wayList()!.list;
+      p.store.closeWay();
+      const again = page({ storage: p.storage });
+      expect(again.store.continueRun() && again.store.openWay(null)).toBe(true);
+      expect(again.store.wayList()!.list.ends).toBe(ends);
+      return ends;
+    };
+    for (const records of [true, false]) {
+      const run = (difficulty: "regular" | "hard", boss: number | null = null) => {
+        const p = page({ boss });
+        p.runlog.setEnabled(records);
+        p.store.newRun(difficulty, { seed: 2 });
+        return p;
+      };
+      expect(said(run("regular"), ["draw"])).toBe("The run began here.");
+      const past = run("regular", 0);
+      play(past, 2, (o) => o.page === "reward");
+      expect(past.store.nothingToUndo()).toBe("boss");
+      expect(said(past, ["take:hit"])).toBe("The last boss stays beaten: this is as far back as you can go.");
+      const hard = run("hard");
+      play(hard, 2, (o) => o.page === "reward");
+      expect(said(hard, ["take:hit"])).toBe("What came before showed you something new: it stands.");
+    }
+    // A save of before it was kept.
+    const p = page(), key = storageKey(p.game.ns, "save");
+    p.store.newRun("regular", { seed: 2 });
+    expect(p.store.press("draw")).toBeNull();
+    const { begins, ...old } = JSON.parse(p.storage.getItem(key)!) as { begins?: string };
+    expect(begins).toBe("run");
+    p.storage.setItem(key, JSON.stringify(old));
+    const again = page({ storage: p.storage });
+    expect(again.store.continueRun() && again.store.openWay(null)).toBe(true);
+    expect(again.store.wayList()!.list.ends).toBe("This is as far back as you can go.");
+  });
+
   it("keeps the way forward until something else is done, and the same step done again is nothing else", () => {
     const p = page();
     p.store.newRun("regular", { seed: 3 });

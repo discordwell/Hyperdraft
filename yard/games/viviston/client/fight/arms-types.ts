@@ -83,6 +83,8 @@ export type Reach = {
   readonly close?: number;
   /** It lies flat on something that is over her, and pushes. */
   readonly pushes?: boolean;
+  /** All of its arm is seen before what the page draws, and not only from its elbow on. */
+  readonly whole?: true;
   /** Its palm is towards us and not its back. */
   readonly palmOut?: boolean;
   /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */

@@ -32,6 +32,7 @@ import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
 import { byHand } from "../ui/kept-press.ts";
+import { notBegun, seenFirst } from "../ui/seen-first.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 /** What stands on the glass: the page, and what lies over it. */
@@ -63,11 +64,11 @@ export function turnOf(game: Pick<GameClient<GameShape>, "turn">, from: Stands, 
 
 /**
  * The turn to a page one goes back to (game.ts `ShellState.jump`): a short plain fade, which no game's sheet dresses. A door
- * that opens or a train that leaves is what the step did, and the step is taken back.
+ * that opens or a train that leaves is what the step did, and the step is taken back. Within a page, as from turn to turn, it is a cut.
  */
-export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, speed: Speed): ReturnType<typeof turnOf> => {
+export const backTurn = (game: Pick<GameClient<GameShape>, "turn">, from: Stands, to: Stands, speed: Speed): ReturnType<typeof turnOf> => {
   const ms = TURN_MS.over * speedFactor[speed];
-  return game.turn === false || ms === 0 ? null : { from: "back", to: "back", ms };
+  return game.turn === false || from.page === to.page || ms === 0 ? null : { from: "back", to: "back", ms };
 };
 
 /** What the browser does for a turn. */
@@ -94,13 +95,7 @@ export type TurnWorld = {
  */
 async function onTheGlass(ready: Promise<unknown>): Promise<void> {
   await ready;
-  // What goes round for ever is no part of a turn, and may be a sheet's to stop.
-  const moves = document.getAnimations().filter((a) => a.startTime === null && a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity);
-  for (const a of moves) a.pause();
-  // It is drawn in the first frame, and seen as the second begins.
-  await new Promise((seen) => requestAnimationFrame(() => requestAnimationFrame(seen)));
-  // One whose rule has gone meanwhile, as where the next turn has begun, is cancelled: playing that would start it anew.
-  for (const a of moves) if (a.playState !== "idle") a.play();
+  await new Promise<void>((began) => void seenFirst(notBegun(), began));
 }
 
 /** The browser's own, or null where it has no such thing. */
@@ -286,7 +281,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     // What lies over a page is something to read meanwhile.
     const here = !other || next.stands.over !== null || listeners.size === 0 || clock.frozen() ? null : (needs?.(next.stands.page, next.snap.obs) ?? null);
     if (here !== null) return wait(here);
-    const how = world === null || cuts || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, settings.speed) : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
+    const how = world === null || listeners.size === 0 || clock.frozen() || world.hidden() || levelOf(settings.motion) === "off" ? null : jumps ? backTurn(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed) : cuts ? null : turnOf(store.game as unknown as GameClient<GameShape>, shown.stands, next.stands, settings.speed);
     if (how !== null) return turn(how);
     shown = next;
     tell();
@@ -294,7 +289,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   }
   store.subscribe(changed);
   store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
-  return (change) => {
+  const atOnce = (change: () => void): void => {
     cuts = true;
     try {
       change();
@@ -302,4 +297,14 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       cuts = false;
     }
   };
+  // Going back is no turn of the game's, from its first change on: a replay that still runs ends first, which tells of the
+  // page gone back to before it is drawn (Regression, 2026-12-24: UNDO just after the map had come turned it away as if he
+  // went on from it). The page gone back to comes by `backTurn` alone.
+  const undo = store.undo.bind(store);
+  store.undo = () => {
+    let went = false;
+    atOnce(() => (went = undo()));
+    return went;
+  };
+  return atOnce;
 }

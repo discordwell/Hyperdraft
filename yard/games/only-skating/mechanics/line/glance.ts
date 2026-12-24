@@ -10,7 +10,7 @@ import { DEBT, KINDS } from "../types.ts";
 import type { Her } from "./data.ts";
 import { LATER_PAYS } from "./effects.ts";
 import { PRINTED, cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
-import { energyLeft, worn, wornFx } from "./stale.ts";
+import { worn, wornFx } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** What a card can take: what she loses by it, and the last two, what comes to her with it: a Bailiff as for a debt, and a card of junk. */
@@ -46,8 +46,8 @@ export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = PRI
   let more = face.keywords.length > 0 || cardFxOf(card) !== null || line?.reader !== undefined;
   for (const o of face.effect) {
     if (o.op === "block" && typeof o.amount === "number") block += worn(o.amount, share);
-    else if (o.op === "draw" && typeof o.n === "number") draw += o.n;
-    else if (o.op === "gainEnergy" && typeof o.n === "number") energy += energyLeft(o.n, share);
+    else if (o.op === "draw" && typeof o.n === "number") draw += worn(o.n, share);
+    else if (o.op === "gainEnergy" && typeof o.n === "number") energy += worn(o.n, share);
     else if (!(o.op === "mech" && o.ev === "trick")) more = true;
   }
   const fx = line?.fx ?? wornFx(cardFxOf(card)?.fx ?? [[], []], share);

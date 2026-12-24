@@ -88,6 +88,24 @@ export function buildsFilesBeside(folders: readonly string[]): string[] {
   return [...out];
 }
 
+/**
+ * The build the site served a game with that content on, the newest where there are several, or null. A page the browser had kept, or that
+ * was opened as a build moved, trusts no `build.json` beside it and records no commit (packages/shell `main.tsx`), but it knows its content.
+ */
+export function servedAs(files: readonly string[], game: string, contentHash: string): string | null {
+  let last: string | null = null;
+  for (const f of files)
+    for (const line of readFileSync(f, "utf8").split("\n")) {
+      try {
+        const b = JSON.parse(line) as { game?: unknown; commit?: unknown; contentHash?: unknown };
+        if (b.game === game && b.contentHash === contentHash && typeof b.commit === "string" && b.commit !== "") last = b.commit.toLowerCase();
+      } catch {
+        // An empty line, or one cut short, names no build.
+      }
+    }
+  return last;
+}
+
 /** The commits the builds.jsonl files name (each line's `commit`, as a run's header names its build), or null with no file. */
 export function servedBuilds(files: readonly string[]): string[] | null {
   if (files.length === 0) return null;

@@ -44,7 +44,7 @@ function cast(s: GameState, k: KindKey, target: number | null) {
   const r = step(game, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${k} was refused`);
   const after = observe(game, r.state);
-  const obs = (x: typeof o, t: CageTurn | null): BeastObs => ({ ...x, turn: t, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+  const obs = (x: typeof o, t: CageTurn | null): BeastObs => ({ ...x, turn: t, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
   const table = statusTableOf(game);
   const fold = (v: ReturnType<typeof playerView>, e: BeastEvent) => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], table);
   const shown = playerEvents(r.events as readonly EventBlock[], o, after) as readonly EventBlock[] as Log<BeastEvent>;
@@ -57,7 +57,7 @@ const popsOn = (laid: ReturnType<typeof cast>["laid"], uid: number) =>
   laid.flatMap((c) => c.beats.filter((b): b is Extract<Beat, { readonly beat: "hit" }> => b.beat === "hit" && b.who === thingFigure(uid)).map((b) => ({ n: b.amount, at: c.at })));
 
 /** Each thing's numbers after a play; its next move's sign is engine.test.tsx's to hold. */
-const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, ...x }]) => [k, x]));
+const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.entries(things).map(([k, { move: _move, titles: _titles, ...x }]) => [k, x]));
 
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {
@@ -88,10 +88,10 @@ describe("three hits are seen as three", () => {
 
   // The nine cards rebuilt (2026-12-22): each sign on the face stands for a clause of it, the better one's own among them.
   it.each([
-    ["take_cover", [["block", "7", null]], [["block", "7", null], ["block", "½×", "block"]]],
+    ["take_cover", [["block", "7", null]], [["block", "11", null]]],
     ["wait_for_it", [["hype", "2×", "deck"], ["block", "3×", "deck"], ["box", "", null]], [["hype", "3×", "deck"], ["block", "4×", "deck"], ["box", "", null]]],
     ["lean_on_it", [["block", "1×", "played"], ["bars", "1×", "played"]], [["block", "1×", "played"], ["bars", "1×", "played"], ["played", "2×", "quiet"]]],
-    ["cage_match", [["bars", "6", null], ["block", "", null]], [["bars", "6", null], ["block", "", null]]],
+    ["cage_match", [["bars", "6", null], ["push", "", null]], [["bars", "9", null], ["push", "", null]]],
     ["check_locks", [["draw", "1×", "cell"], ["bars", "3×", "draw"]], [["draw", "1×", "cell"], ["bars", "5×", "draw"]]],
     ["tally_marks", [["bars", "6", null], ["bars", "1/5", "cell"]], [["bars", "6", null], ["bars", "1/5", "cell"], ["bars", "", "cell"]]],
     ["there_there", [["calm", "", null]], [["calm", "", null], ["push", "½×", null]]],

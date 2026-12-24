@@ -1,7 +1,7 @@
-// What the hard setting does, said from the pack where a run begins: in one line under HARD
-// (`UNDER`), and at more length in its tooltip (game.ts `GameWords.hard`; ask T7-hard-healing). Each part is read off what the engine does on Hard: core puts the pack's junk card in the starter
-// (run/new-run.ts), and a fight or a heal changes only where the pack's Hard numbers say so (run/difficulty.ts,
-// engine/intents.ts). Regular's line says the other side of the same numbers, for a player choosing her first run.
+// What the hard setting does, said from the pack in the tooltips of the title's HARD and REGULAR (game.ts
+// `GameWords.hard`, `.regular`; ask T7-hard-healing). Each part is read off what the engine does on Hard: core puts the
+// pack's junk card in the starter (run/new-run.ts), and a fight or a heal changes only where the pack's Hard numbers say
+// so (run/difficulty.ts, engine/intents.ts). Regular's line says the other side of the same numbers.
 
 import type { Content } from "../../../packages/core/src/index.ts";
 
@@ -33,7 +33,7 @@ function softer(c: HardPack): string | null {
 /** REGULAR's tooltip: how its foes are beside Hard's, or null where they are the same. */
 export function regularLine(c: HardPack): string | null {
   const foes = softer(c);
-  return foes === null ? null : `${foes} than on Hard. Start here.`;
+  return foes === null ? null : `${foes} than on Hard.`;
 }
 
 /** HARD's tooltip: what Hard changes, in the order a run meets it. */
@@ -49,15 +49,4 @@ export function hardLine(c: HardPack): string {
   // The cold read (T7 r1 fixer, 2026-12-15): "Pebble" and "never leaves" did not read cold; it is a card, and it stays.
   const stays = junk.type === "junk" && junk.leaves === "never" ? "It does nothing and can't be removed." : "It does nothing.";
   return [harder, `You start with a ${junk.name} card in your deck.`, stays].filter((s) => s !== null).join(" ");
-}
-
-/** Each setting's one line under its button, read without pointing at anything: what Hard changes, in the order a run meets it, and how Regular's foes are beside Hard's. */
-export function underIt(c: HardPack): { readonly regular: string; readonly hard: string } {
-  const { afterFights, betweenActs } = healsLess(c);
-  const where = [...(afterFights ? ["after fights"] : []), ...(betweenActs ? ["between acts"] : [])].join(" and ");
-  const junk = c.cards[c.hardJunk];
-  if (junk === undefined) throw new Error(`hard.ts: the pack has no card ${String(c.hardJunk)}, its Hard junk`);
-  const says = [...(fightsChange(c) ? ["harder fights"] : []), ...(where === "" ? [] : [`less healing ${where}`]), `a ${junk.name} ${junk.type === "junk" && junk.leaves === "never" ? "stuck in" : "in"} your deck`];
-  const line = says.length > 2 ? `${says.slice(0, -1).join(", ")}, and ${says.at(-1)!}` : says.join(" and ");
-  return { regular: `${softer(c) ?? "The same fights"}.`, hard: `${line[0]!.toUpperCase()}${line.slice(1)}.` };
 }

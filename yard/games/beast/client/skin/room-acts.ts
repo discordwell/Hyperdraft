@@ -3,9 +3,9 @@
 // it legs first and lands at the end of the line, and the star closes behind the last. No three here: the beats read the
 // lengths too.
 
-import type { FoeAct } from "./foe-acts.ts";
+import type { Aimed, FoeAct } from "./foe-acts.ts";
 import { UNFOLDS } from "../room-door.ts";
-import { ease, type FoePose, leap, swell } from "./foe-pose.ts";
+import { ease, type FoePose, leap, swell, trip } from "./foe-pose.ts";
 
 const { sin, max, min } = Math;
 
@@ -34,7 +34,35 @@ export const unfoldsAt = (out: number) => ({ core: ease(out, 0, 0.3), finger: (i
  * The Grey Man's coming in (../lamps.tsx), in ms at Normal: when the lamps go out, when they stutter, how long each time, when
  * they stay on, and when the fight goes on. Two stutters lie half a second apart, so there are never more than three flashes in a second.
  */
-export const ALL_ALONG = { out: 300, first: 950, second: 1450, third: 2000, blink: 150, ends: 2500 } as const;
+export const ALL_ALONG = { out: 300, first: 950, second: 1450, third: 2000, blink: 180, ends: 2500 } as const;
+
+/**
+ * The Grey Man's field takes a card (../palm.tsx; 2026-12-23, asked for so: he lifts his hand, the card goes grey, crosses to
+ * his palm and is wiped out there), in ms at Normal: when it is grey in the hand, in his palm, wiped, and gone.
+ */
+export const PALM = { grey: 150, there: 360, wipes: 400, gone: 700 } as const;
+
+/** With his palm on the face of whom he goes for, his arm all out. */
+const palmOn = (to: Aimed | null): FoePose => ({ attack: 1, across: to === null ? -2 : to.across - Math.sign(to.across) * PALM_ON.short, up: PALM_ON.up });
+
+/**
+ * How short a light between two darks may be (asked for so, 2026-12-23: "a light between two darks stays on at least 120 ms at
+ * Normal or does not come on at all"), in ms at Normal.
+ */
+export const LIT_AT_LEAST = 120;
+/**
+ * The Grey Man's first blow (his-lights.tsx; 2026-12-23, asked for so: no walk, the lamps out, the palm on the Beast's face, one
+ * contact), in ms at Normal: when the lamps are back, when the blow lands, and the second dark, in which he is put back.
+ */
+export const LAYS = { on: 460, hit: 720, off: 1180, ends: 1420 } as const;
+/**
+ * Wipe It Clean, his strongest (his-lights.tsx; 2026-12-23, asked for so: the lamps sink from the start of the turn it comes in,
+ * the hum stops, he stands nearer, and the blow lands in the dark), in ms at Normal: the lamps are out while he comes nearer,
+ * up to where they stay by `sunk`; at his act the blow lands `hit` in; and they stay out `back` longer while he goes to his place.
+ */
+export const WIPES = { out: 620, sunk: 980, hit: 620, home: 900, back: 460, up: 420 } as const;
+/** How far short of whom he lays his palm on he stands, and how much higher than on the floor, in his heights. */
+const PALM_ON = { short: 0.56, up: 0 } as const;
 
 export const ROOM_ACTS = {
   // He stands at the far door, then halfway, then in his place; he is moved in the dark, and stands quite still in the light.
@@ -46,6 +74,15 @@ export const ROOM_ACTS = {
       return { tall: near.tall, wide: near.tall, up: near.up, across: near.across * (to?.across ?? -1.6) };
     },
   },
+  // His hand comes half out to the card where he stands, and goes back when it is wiped out.
+  palms: { ms: 860, aim: "none", at: (t): FoePose => ({ attack: 0.34 * trip(t, 0, 160, PALM.gone - 40, 860) }) },
+  // He is moved in the dark and only there: the lamps show him with his palm on the Beast's face, and then in his place again.
+  laysHand: {
+    ms: LAYS.ends + 60, aim: "him",
+    at: (t, to): FoePose => (t < LAYS.on - 60 || t >= LAYS.off + 60 ? {} : palmOn(to)),
+  },
+  // Nobody sees him come or go: only the blow is seen, by its number.
+  wipesClean: { ms: WIPES.home + 60, aim: "him", at: (t, to): FoePose => (t < 200 || t >= WIPES.home ? {} : palmOn(to)) },
   // SCP-3125 unfolds out of its core where it stays, one finger after another (scp_3125.ts `unfoldsAt`).
   unfolds: { ms: UNFOLDS, aim: "none", at: (t): FoePose => ({ comes: t }) },
   // Ruth runs in from the room's edge with the laptop in her arms, hops on the stool, puts it down and opens it. Her desk stands still.

@@ -8,6 +8,7 @@ import { observe } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { fitting } from "../../content/keys.ts";
+import { CARD_CSS } from "../cardwords.ts";
 import { rowWith } from "../come.ts";
 import client from "../index.tsx";
 import { landLay } from "../land.tsx";
@@ -20,7 +21,7 @@ import { phoneLeverPlace } from "../phone/fight.tsx";
 import { TAP } from "../phone/rect.tsx";
 import type { Model } from "../shape.tsx";
 import { wayKeys, wayOn } from "../way.tsx";
-import { FITTINGS, PHONES, boxAt, drawnAt, frameOf } from "./page-at.tsx";
+import { FITTINGS, PHONES, attr, boxAt, drawnAt, frameOf, tagsWith } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [{ w: 1920, h: 1080 }, { w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1280, h: 720 }, { w: 1024, h: 768 }];
 const BOXES = [...DESKS.map((s) => [`${s.w}x${s.h}`, boxAt(s, "desk")] as const), ...PHONES.map((s) => [`phone ${s.w}x${s.h}`, boxAt(s)] as const)];
@@ -74,6 +75,22 @@ describe("what is offered", () => {
         if (things(l).length > 2 && l.fittings.length > 0) expect(l.side, where).toBeNull();
         else expect(l.side!.y + l.side!.px, where).toBeLessThanOrEqual(box.size.h);
       }
+  });
+});
+
+describe("the mark of a card's rarity", () => {
+  // Regression (a player's look, 2026-12-24): the name's strip, drawn over the whole head of the card, took the pointer,
+  // and the diamond said what taking the card does.
+  it("has its own words under the mouse, and nothing drawn over it takes the pointer", () => {
+    const { markup } = drawnAt("reward", { w: 1728, h: 934 }, "desk");
+    const marks = tagsWith(markup, { "data-rarity-mark": null });
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) {
+      expect(attr(m, "data-tip")).toMatch(/^(Uncommon|Rare)$/);
+      const over = markup.slice(markup.indexOf(m) + m.length).match(/<span data-head=""[^>]*>/)![0];
+      expect(over).not.toContain("pointer-events");
+    }
+    expect(/\[data-head\] \{([^}]*)\}/.exec(CARD_CSS)![1]).toContain("pointer-events: none");
   });
 });
 

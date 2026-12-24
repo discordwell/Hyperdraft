@@ -21,7 +21,7 @@ import { PILOTS } from "./run.ts";
 
 type Deck = { readonly cards: string; readonly relics: string; /** Hard fights won since she has the Trophy Cord. */ readonly hard: number; /** A run as it stood when each act began, in place of the rest. */ readonly runs?: Record<number, GameState["run"]> };
 const DECKS: Record<string, Deck> = {
-  // Round the pieces two decks stood on that won whole runs on Hard, the rest filled in, and one thought out round the Bed to Grow Strong In.
+  // Round the pieces two decks stood on that won whole runs on Hard, the rest filled in, and one thought out round the Camp Bed.
   cuirass: { cards: "crusher+,eyes+,plate+,plate+,plate,plate,cut+,cut,straps,brace+,rap+,four+,under+,slip,topple+,spall,tryon,wait", relics: "wedge,cuirass,steel,stone,gauge,peg,moss,horn,hinge,shirt", hard: 0 },
   cord: { cards: "pickin+,four+,four,crusher+,rap+,cut+,cut,cut,first+,same+,swing+,arm,nut,dead,plate,split,eyes,wait", relics: "wedge,cord,aniseed,rasp,trap,steel,peg,shirt,couple,oil", hard: 5 },
   bed: { cards: "straps,plate+,plate+,plate,plate,buckram,eyes,brace+,crusher+,four+,four,rap+,cut,spall+,twogrew,paper,isthat,swing", relics: "wedge,bed,aniseed,steel,stone,peg,blanket,moss,couple,oil", hard: 0 },

@@ -70,7 +70,7 @@ describe("F2: a digger with no room before the face is not called too low a tier
   it("F2: a Mattock with no room and a wood Pick too low a tier are each said for what they lack", () => {
     const s0 = fightOf("pack", ["mattock", ["pick", 0], "wall", "brace", "brace", "brace"]);
     const s = edit(s0, (es, c) => raise(es, c, deckOf(s0, "wall")[0]!, 2, { health: 8 }));
-    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the last block; no other digging card in your hand is a high enough level for bluesilver.");
+    expect(seamLine(s)).toContain("Mattock needs blocks 3 and 4 free to reach the last block; no other digging card in your hand is a high enough level for bluesilver ore.");
   });
 });
 

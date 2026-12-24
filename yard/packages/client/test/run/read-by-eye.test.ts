@@ -290,7 +290,7 @@ describe("an elite's reward", () => {
 
 describe("Study", () => {
   // The lead, 2026-12-22, for a player whose one press upgraded the card beside the one he meant.
-  it("shows equal cards once with their count, the upgrade marked on each; a press picks one up large beside what it is now, and only the second upgrades it", async () => {
+  it("shows equal cards once with their count, each as it is; a press picks one up large beside what it becomes, the change marked, and only the second upgrades it", async () => {
     await assets();
     const { store, obs } = at("study", (o) => o.screen.view === "study");
     if (obs.screen.view !== "study") throw new Error("not in Study");
@@ -301,7 +301,9 @@ describe("Study", () => {
     const slots = markup.slice(0, markup.indexOf('data-region="beside"')).split('class="study-slot"').slice(1);
     const shown = slots.map((one) => {
       const uid = keys.find((l) => one.includes(`data-pick-up="${l.key.replace(/"/g, "&quot;")}"`))!.action.card;
-      expect(/data-up="(new|cost|symbol)"/.test(one), `${uid}: its change is marked`).toBe(true);
+      // Regression (2026-12-24): the list drew each card as it would be, so a plain Duck stood there as DUCK+ before anything was done.
+      const now = obs.run.deck.find((c) => c.uid === uid)!;
+      expect([/data-up="/.test(one), one.includes("data-plus")], `${uid}: it stands as it is`).toEqual([false, now.tierMark.plus > 0]);
       const [says, all] = [said.get(uid)!, [...said.values()].filter((x) => x === said.get(uid)).length];
       expect(tagsWith(one, { "data-many": String(all) }), `${uid}: how many it stands for`).toHaveLength(all > 1 ? 1 : 0);
       return says;
@@ -312,7 +314,9 @@ describe("Study", () => {
     expect(store.getSnapshot().obs).toEqual(obs);
     const up = render(store);
     expect(tagsWith(up, { "data-region": "picked-up" })).toHaveLength(1);
-    expect(tagsWith(up.slice(up.indexOf('data-region="picked-up"')), { "data-action-key": first })).toHaveLength(1);
+    const picked = up.slice(up.indexOf('data-region="picked-up"'));
+    expect(tagsWith(picked, { "data-action-key": first })).toHaveLength(1);
+    expect(/data-up="(new|cost|symbol)"/.test(picked), "what it becomes is marked").toBe(true);
     store.cancel();
     expect(render(store)).not.toContain('data-region="picked-up"');
   });

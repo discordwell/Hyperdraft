@@ -56,6 +56,8 @@ export type ActTwoFoe = {
    * foe's every number is as the player meets it, and nothing resizes it or grows it (hard.ts `Num`).
    */
   readonly hp: Num;
+  /** The acts it is met in, where it is not this one alone. */
+  readonly acts?: readonly (2 | 3)[];
   /** A night thing: the caves' dark makes it Ravenous while it stands unlit (story 5.3). */
   readonly night: boolean;
   readonly role: "regular" | "elite" | "boss";
@@ -126,7 +128,8 @@ export const FOES_TWO = {
   // 2026-12-22 (the foes' round): on both his moves he drops a stone on each block she left empty (course/foes/hod.ts).
   // 2026-12-22 (the first turn): he shores up first, then tips the hod on two turns running. Tipped first, beside the
   // Watch's Strike and spear, it cost health in 6 first hands of 40 on Hard, whatever was laid.
-  hod: { name: "Hod-carrier", hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
+  // 2026-12-23: he carries for the King's Great Digger too (content/act3/fights.ts, The Low Gallery), as he is here.
+  hod: { name: "Hod-carrier", acts: [2, 3], hp: [50, 57], night: false, role: "regular", moves: [move("Shore Up", null, shore("watch", 10)), move("Tip the Hod", "earth", batter([9, 14]))], order: [0, 1, 1] },
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
@@ -223,7 +226,7 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
   return {
     id: foeIdTwo(key),
     name: f.name,
-    acts: [2],
+    acts: f.acts ?? [2],
     role: f.role,
     hp: Math.round(onEither(f.hp, "regular") * size.hp),
     ...(typeof f.hp === "number" ? {} : { hardBaseHp: hardBase(f.role, f.hp[1]) }),

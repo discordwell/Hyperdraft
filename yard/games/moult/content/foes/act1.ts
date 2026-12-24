@@ -103,8 +103,9 @@ export const beasts1: EnemyDef[] = [
       move("shoulders", "Shoulders you", "club", strikes(14)), move("under", "Gets its horns under you", null, winds()),
       move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(15, 2)),
     ],
+    put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(18)),
-    rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 4 },
+    rules: [{ is: "throws", casts: true }], grows: { shoulders: 5, lands: 3, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",

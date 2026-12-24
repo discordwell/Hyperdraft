@@ -79,7 +79,7 @@ async function plays(page: Page, back: boolean): Promise<readonly string[]> {
   const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(VIEWS[page] as never, { box: { form: "desk", size: { w: 1665, h: 900 }, scale: 1, offset: { x: 0, y: 0 } }, model, send: () => undefined })));
   if (html.includes('data-past="false"')) played.add("not all of it is there");
   // Undo is pressed once more than there was something to undo, as one does who holds it down.
-  if (back) for (const f of presses) f({ ctrlKey: true });
+  if (back) for (const f of presses) f({ key: "z" });
   for (const f of effects.splice(0)) f();
   if (numbers.get()?.containers !== obs.containers) played.add("its numbers run");
   for (let i = 0; i < 60; i++) { now += 50; vi.advanceTimersByTime(50); for (const f of frames.splice(0)) f(now); for (let k = 0; k < 9; k++) await Promise.resolve(); }

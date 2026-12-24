@@ -23,7 +23,7 @@ export const opening = (): number => (back ? 0 : pace());
 /** For so long after its first picture, `since`, what such a page draws by itself is put where it goes and does not go there: she and her places may come a picture or two later. */
 export const settles = (since: number): boolean => back && performance.now() - since < 400;
 /** Undo itself, by its key or its button, ends nothing: one presses it once more than there is something to undo. */
-const undoes = (e: PointerEvent | KeyboardEvent): boolean => e.ctrlKey || e.metaKey || (e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null);
+const undoes = (e: PointerEvent | KeyboardEvent): boolean => e.ctrlKey || e.metaKey || ("key" in e && e.key.toLowerCase() === "z") || (e.target instanceof Element && e.target.closest('[data-control="undo"]') !== null);
 if (typeof window !== "undefined") for (const press of ["pointerdown", "keydown"] as const) addEventListener(press, (e) => { if (!undoes(e)) back = false; }, true);
 
 /** She goes from page to page herself (`leave.ts`): the shell's picture of the last page, laid over the next, would show her twice. Only over a drawer she lies still. */

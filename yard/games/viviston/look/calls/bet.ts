@@ -3,7 +3,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
-import { bowed, type Call, hung, placed } from './call.ts';
+import { bowed, type Call, hung, placed, shines } from './call.ts';
 
 /** In dots of the ship: its middle, where a hand has its bow, half as thick as it is there, where a container is set down on it, and its two engines. */
 const RAIDER = { k: 0.7, mid: [594, 112], hold: [236, 120], thick: 46, deck: [640, 52], fires: [[1168, 80], [1168, 125]], high: 60, turn: 0.07 } as const;
@@ -32,7 +32,7 @@ export const bet: Call = {
             const way = g.createLinearGradient(fx, 0, fx + 1.7 * long, 0); way.addColorStop(0, `rgba(255,150,86,${(0.5 * q).toFixed(3)})`); way.addColorStop(1, 'rgba(140,60,130,0)'); g.fillStyle = way; g.beginPath(); g.moveTo(fx, fy - high * 0.42); g.lineTo(fx + 1.7 * long, fy); g.lineTo(fx, fy + high * 0.42); g.closePath(); g.fill();
             g.drawImage(fire, fx - 6, fy - high / 2, long, high);
           });
-          g.filter = `brightness(${(dark * (1 + more)).toFixed(2)})`; for (const name of ['ship-1', 'beak-1', 'jaw-1']) g.drawImage(art(name), 0, 0); g.filter = 'none';
+          shines(g, dark * (1 + more)); for (const name of ['ship-1', 'beak-1', 'jaw-1']) g.drawImage(art(name), 0, 0); g.filter = 'none';
         });
       },
     };

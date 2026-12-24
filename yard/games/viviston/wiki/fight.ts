@@ -20,7 +20,7 @@ export const BEGIN_MORE = {
   seen: [], tired: [], rested: [],
   unseen: ["They show nothing, either. What is on its way still lands."],
   wounded: [`It is at ${RIBS[LAW.middle]}, and bleeds when the first turn ends, like any other.`],
-  weak: [`Its grip is ${LAW.thin === 2 ? "twice" : `${LAW.thin} times`} as much, for squeezing and for catching, until it lets go. After that no other hand has this.`, "Of several ships it is the one with the most hull."],
+  weak: [`Its grip is ${LAW.thin === 2 ? "twice" : `${LAW.thin} times`} as much, for squeezing and for catching, until it lets go. After that no other hand has this.`, "It is the ship at the way out itself, whoever stands beside it. No hand can grab the Capstan, so there it is the chain. Of the ships of the Muster it is the first."],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** What she can do in a turn, and then what happens when it is over, in the order in which it happens. */

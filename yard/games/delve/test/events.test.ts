@@ -289,7 +289,7 @@ describe("each choice does what its words say", () => {
     };
     // Starters raised high are passed over, and her best is left her.
     const deck = [card("pick", 4, 1), card("brace", 3, 2), card("guide", 3, 3), card("cairn", 2, 4), card("hone", 1, 5)];
-    expect(given(holding(...deck))).toEqual({ said: "your bluesilver Cairn for a rare keepsake", gone: [4], got: ["rare"] });
+    expect(given(holding(...deck))).toEqual({ said: "your level 2 Cairn for a rare keepsake", gone: [4], got: ["rare"] });
     expect(given(holding(deck[0]!, deck[4]!))).toMatchObject({ gone: [5] });
     // With nothing but starters there is no swap, and his price in gold stands.
     const bare = holding(deck[0]!, deck[1]!);

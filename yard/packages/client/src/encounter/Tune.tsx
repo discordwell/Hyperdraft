@@ -31,13 +31,21 @@ export function tuneAt(l: Where): number {
 /** What the door at the right keeps for its own sign, in parts of the screen's u. */
 const DOOR = 230;
 
-/** Where the sign hangs, for whatever finds a place of its own beside it (the rule's slip, Says.tsx); null where no band plays. */
+/**
+ * Where the sign hangs, for whatever finds a place of its own beside it (the rule's slip, Says.tsx); null where no band
+ * plays, and on a phone, where there is no room for both: the slip lies over the sign's end until his first press.
+ */
 export function tuneBox(m: EncounterModel): Rect | null {
   const l = m.layout;
-  if ((m.enc.mech?.["case"] as CaseView | undefined)?.now?.["tune" as never] === undefined) return null;
-  if (l.phone === true) return { x: l.backdrop.x + l.backdrop.w * 0.2 - 84, y: l.stage.y, w: 168, h: 40 };
+  if (l.phone === true || (m.enc.mech?.["case"] as CaseView | undefined)?.now?.["tune" as never] === undefined) return null;
   return { x: tuneAt(l) - TUNE_HALF * l.u, y: topOf(l), w: 2 * TUNE_HALF * l.u, h: TALL * l.u };
 }
+
+/** Where the sign's middle is on a phone, from the page's left edge, and half its width there. */
+const PHONE = { at: 84, half: 82 } as const;
+
+/** Where the sign ends on a phone: the rule's own sign hangs right of it. Regression (2026-12-24): it lay on what the band plays next. */
+export const tuneEnd = (m: EncounterModel): number => (m.layout.phone === true && (m.enc.mech?.["case"] as CaseView | undefined)?.now?.["tune" as never] !== undefined ? m.layout.backdrop.x + PHONE.at + PHONE.half : 0);
 
 type TuneNow = { readonly tune: CardSym; readonly next: readonly CardSym[] };
 
@@ -49,7 +57,7 @@ export function Tune(props: { readonly m: EncounterModel; readonly reduced: bool
   const phone = l.phone === true;
   const big = (phone ? 26 : 50) * (phone ? 1 : l.u);
   return (
-    <div data-region="tune" style={{ position: "absolute", left: phone ? l.backdrop.x + l.backdrop.w * 0.2 : tuneAt(l), transform: "translateX(-50%)", top: phone ? l.stage.y : topOf(l), pointerEvents: "none", zIndex: 1 }}>
+    <div data-region="tune" style={{ position: "absolute", left: phone ? l.backdrop.x + PHONE.at : tuneAt(l), transform: "translateX(-50%)", top: phone ? l.stage.y : topOf(l), pointerEvents: "none", zIndex: 1 }}>
       <span {...tip} key={props.m.enc.turn} role="note" className="enc-tune" style={{ pointerEvents: "auto", fontSize: big * 0.62 }} aria-label={`The band plays ${now.tune}, which counts twice this turn; next ${now.next!.join(", then ")}.`}>
         <svg width={big * 0.6} height={big * 0.6} viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d="M8.6 3.6 L20.4 1.4 V16.6 A3.7 3 0 1 1 18 13.8 V6.8 L11 8.1 V19 A3.7 3 0 1 1 8.6 16.2 Z" />

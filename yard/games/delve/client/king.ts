@@ -1,11 +1,14 @@
 // A way to set out at the last fight (2026-12-23, asked for so): the page of `?variant=king` lays out three packs
-// (content/king-decks.ts), and a press on one stands her before The King's hall with it, on Hard. It is one of the shell's
-// starts (`Engine.starts`): for looking and trying, it counts in no row of wins, it is written nowhere, and the run she has
-// under way stays as it was. A reload opens the same start again.
+// (content/king-decks.ts), and a press on one stands her before The King's hall with it, on Hard. He waits there behind his
+// men; at `?variant=king-house` and `?variant=king-gold` he comes the other two ways (content/act3/ways.ts), to the same
+// packs. It is one of the shell's starts (`Engine.starts`): for looking and trying, it counts in no row of wins, it is
+// written nowhere, and the run she has under way stays as it was. A reload opens the same start again.
 
 import type { FlagId, GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, cardId, createLog, dealOnEntry, ensureMap, flagId, newRun, relicId, seed } from "../../../packages/core/src/index.ts";
 import { act3FightId } from "../content/act3/fights.ts";
+import type { KingComes, KingsWay } from "../content/act3/ways.ts";
+import { KING_COMES } from "../content/act3/ways.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import type { KingDeck } from "../content/king-decks.ts";
@@ -13,11 +16,13 @@ import { KING_DECKS } from "../content/king-decks.ts";
 import { KIT } from "../content/kit.ts";
 import type { DelveObs, DelveState } from "./shape.tsx";
 
-/** The name the page goes by in its address: `?variant=king`. */
-export const KING_PAGE = "king";
-export const kingStart = (d: KingDeck): string => `${KING_PAGE}-${d.id}`;
+/** The name the page of a way he comes goes by in its address: `?variant=king`, `?variant=king-house`. */
+export const kingPage = (way: KingsWay): string => (way === "men" ? "king" : `king-${way}`);
+export const kingStart = (d: KingDeck, way: KingsWay): string => `${kingPage(way)}-${d.id}`;
 /** The flag a run from here is known by, whatever page it comes to. No fight and no picture reads it. */
-const markOf = (d: KingDeck): FlagId => flagId(`delve_from_king_${d.id}`);
+const markOf = (d: KingDeck, way: KingsWay): FlagId => flagId(`delve_from_${kingStart(d, way).replaceAll("-", "_")}`);
+/** Every start there is. */
+const STARTS = KING_COMES.flatMap((comes) => KING_DECKS.map((deck) => ({ comes, deck, name: kingStart(deck, comes.way) })));
 
 export const packName = (d: KingDeck): string => DECK_KINDS.find((k) => k.id === d.kind)!.name;
 
@@ -39,10 +44,11 @@ function wayOf(map: Pick<MapState, "stops">, fought: ReadonlySet<string>): reado
   return better(map.stops.filter((s) => s.row === first).map((s) => best.get(s.id)!)).way;
 }
 
-/** Hard, the last act, the bunk behind her and The King's hall the one way on, with this pack. */
-export function beforeKing(n: number, d: KingDeck): DelveState {
+/** Hard, the last act, the bunk behind her and The King's hall the one way on, with this pack; he comes as `comes` has it. */
+export function beforeKing(n: number, d: KingDeck, comes: KingComes): DelveState {
   const deck = d.cards.map(cardOf).map((c) => ({ card: cardId(c.id), upgraded: false, tier: c.tier }));
-  const inner: GameState = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: d.keepsakes.map((k) => relicId(`delve_${k}`)), flags: [markOf(d), ...d.kit.map((p) => KIT[p])] });
+  const began = newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck, relics: d.keepsakes.map((k) => relicId(`delve_${k}`)), flags: [markOf(d, comes.way), ...d.kit.map((p) => KIT[p])] });
+  const inner: GameState = { ...began, run: { ...began.run, deal: { last: [], ...began.run.deal, places: { ...began.run.deal?.places, 3: { ...began.run.deal?.places[3], boss: comes.fight } } } } };
   const run = inner.run;
   run.act = 3;
   run.hp = d.health;
@@ -64,16 +70,18 @@ export function beforeKing(n: number, d: KingDeck): DelveState {
 }
 
 /** The game's starts at the last fight, by the names the page's address says (`?start=king-walls`). */
-export const KING_STARTS: Readonly<Record<string, (n: number) => DelveState>> = Object.fromEntries(KING_DECKS.map((d) => [kingStart(d), (n: number) => beforeKing(n, d)]));
+export const KING_STARTS: Readonly<Record<string, (n: number) => DelveState>> = Object.fromEntries(STARTS.map(({ name, deck, comes }) => [name, (n: number) => beforeKing(n, deck, comes)]));
 
 /** The start a run came from, by its name, or null for every other run. */
 export function kingStartOf(o: DelveObs | null): string | null {
-  const d = o === null ? undefined : KING_DECKS.find((x) => o.inner.run.flags.some((f) => (f as string) === (markOf(x) as string)));
-  return d === undefined ? null : kingStart(d);
+  return o === null ? null : (STARTS.find((s) => o.inner.run.flags.some((f) => (f as string) === (markOf(s.deck, s.comes.way) as string)))?.name ?? null);
 }
 
-/** Whether this page was opened at the last fight's own address, and the way off it to the game's own title. */
-export const kingAsked = (): boolean => typeof location !== "undefined" && new URLSearchParams(location.search).get("variant") === KING_PAGE;
+/** The way he comes on the page this address opens, or null at every other address; and the way off it to the game's own title. */
+export function kingAsked(): KingsWay | null {
+  const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("variant");
+  return KING_COMES.find((k) => kingPage(k.way) === asked)?.way ?? null;
+}
 export function leaveKing(): void {
   const url = new URL(location.href);
   url.searchParams.delete("variant");

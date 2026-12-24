@@ -3,7 +3,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
-import { bowed, type Call, hung } from './call.ts';
+import { bowed, type Call, hung, shines } from './call.ts';
 
 /** In the dots of the picture: how large it is and how large one of them is; where her hand has it, the middle of its upper edge; and of the new arm its hand and where that arm comes out. */
 const BOX = { w: 960, h: 444, k: 0.6, top: [470, 47], hand: [566, 404], arm: [784, 212] } as const;
@@ -23,7 +23,7 @@ export const sprout: Call = {
       } }],
       draw(g, art, web, near) {
         const at = web(0); if (at === null) return;
-        g.filter = `brightness(${(mix(0.6, 1, go) * (1 + 0.16 * Math.max(near('grow'), near('eat')))).toFixed(2)})`; hung(g, at, at.turn + 0.01 * Math.sin(now * 0.8) + 0.02 * pulls, k, BOX.top, () => g.drawImage(art('sprout'), 0, 0)); g.filter = 'none';
+        shines(g, mix(0.6, 1, go) * (1 + 0.16 * Math.max(near('grow'), near('eat')))); hung(g, at, at.turn + 0.01 * Math.sin(now * 0.8) + 0.02 * pulls, k, BOX.top, () => g.drawImage(art('sprout'), 0, 0)); g.filter = 'none';
       },
     };
   },

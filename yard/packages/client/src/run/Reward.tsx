@@ -27,7 +27,7 @@ import { closedAt } from "../shared/layout/closed.ts";
 import { receiptHead } from "../shared/assets/next.ts";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { newOn } from "../shared/wiki/pages.ts";
 import { useTerms } from "../shared/wiki/terms.ts";
 import { Find } from "../shared/ui/card/rarity.tsx";
@@ -36,6 +36,7 @@ import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { SymbolName } from "../shared/theme/symbols.ts";
+import { grantMark } from "../shared/theme/symbols.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { skin } from "../shared/theme/skin.ts";
@@ -280,7 +281,7 @@ const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipC
 function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
   const deck = useSnap().obs?.run.deck ?? [];
   useTerms();
-  const tip = useTip({ ...cardWords(props.face), title: `Take ${props.face.name}`, only: newOn(props.face, deck) });
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, deck) });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <Clip className="offer-clip" />
@@ -382,7 +383,7 @@ function ThingOffer(props: { readonly taken: boolean; readonly thing: ThingView;
     case "gold":
       return <PlainOffer {...row} sym="coin" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
     case "deck":
-      return <PlainOffer {...row} sym="folder" name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
+      return <PlainOffer {...row} sym={grantMark({ grant: "deck", does: t.does, n: t.n }).sym} name={thingSaid(t, wordsOf(game))} text="" width={width} actionKey={key} />;
   }
 }
 

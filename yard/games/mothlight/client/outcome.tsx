@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { useRef } from "react";
 import type { EncounterView, GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
@@ -124,13 +125,21 @@ function leftBy(state: GameState): Outcome["won"] {
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
-/** What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to Pip with a plus). */
-export function Loss({ at, over = 0, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number } & Partial<Taken>) {
+/** How large what a play would do to one is, about: a line of numbers. */
+const SAID = { w: 120, h: 33 } as const;
+
+/**
+ * What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to
+ * Pip with a plus). While the arrow of an aimed card is on that one it stands beside the arrow's point.
+ */
+export function Loss({ at, over = 0, arrow = null, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null } & Partial<Taken>) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useBesideArrow(ref, arrow !== null, { size: SAID, wide: arrow ?? 0 });
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
   const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
   if (words === "" && left === null && gets.length === 0) return null;
   return (
-    <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
+    <span ref={ref} data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over - SAID.h / 2, transform: "translate(-50%, -50%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
       {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}

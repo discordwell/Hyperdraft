@@ -107,32 +107,32 @@ const ROWS: readonly Row[] = [
   { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 3, creep: 2 } },
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 4 + 2 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
-  { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 * 2 }, better: { him: 1, cells: 1, health: 70 - 3 } },
+  { card: "final_round", from: { caged: [0], bars: 1 }, plain: { him: 1, cells: 1, health: 70 - 3 }, better: { him: 1, cells: 1, health: 70 - 1 } },
   // The Show.
-  { card: "thumbnail", from: { hype: 5 }, plain: { him: 5 + 1, block: 5, camera: 1, hype: 5 + 1 }, better: { him: 5 + 1, block: 5, camera: 2, hype: 5 + 2 } },
+  { card: "thumbnail", from: { hype: 5 }, plain: { him: 6 + 1, camera: 1, hype: 5 + 1 }, better: { him: 6 + 1, camera: 2, hype: 5 + 2 } },
   { card: "unboxing", from: { hype: 5 }, plain: { him: 6 + 3 * 5 + 1 }, better: { him: 6 + 4 * 5 + 1 } },
   { card: "crowd_barrier", from: { hype: 5 }, plain: { bars: 6 + 2 * 5, him: 1 }, better: { bars: 6 + 3 * 5, him: 1 } },
   { card: "cool_down", from: { hype: 5 }, plain: { block: 5 + 3 * 5, hype: 0 }, better: { block: 5 + 4 * 5, hype: 0 } },
   // Half again of 4 + 3, rounded down.
-  { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 5, hype: 2 + 7, panic: 0, bars: 0 }, better: { block: 5, hype: 2 + 10, panic: 0, bars: 0 } },
+  { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 0, hype: 4 + 7, panic: 0 }, better: { block: 0, hype: 4 + 10, panic: 0 } },
   { card: "like_sub", from: { caged: [0] }, plain: { camera: 1, hype: 2, panic: 2 }, better: { camera: 1, hype: 2 + 2, panic: 2 } },
   { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
   { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
-  { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 1, him: 0 }, better: { hype: 1 + 9, hand: 2, him: 0 } },
-  // The turn's start gives the better face's 1 with nothing On Camera, and 1 for the On Camera on the Counting Man.
-  { card: "live_stream", then: ["door"], plain: { hype: 2 }, better: { hype: 2 + 1 } },
+  { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 0, him: 0 }, better: { hype: 1 + 9, hand: 1, him: 0 } },
+  // The turn's start gives 1 for each of the three loose, and the better face's 1 beside them (2026-12-24: for each On Camera).
+  { card: "live_stream", then: ["door"], plain: { hype: 2 + 3 }, better: { hype: 2 + 1 + 3 } },
   { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },
   { card: "go_viral", from: { hype: 5 }, plain: { hype: 10, him: 4 }, better: { hype: 14, him: 4 } },
   { card: "crowd_wild", from: { caged: [0, 0], bars: 20 }, then: ["door"], plain: { hype: 2 + 2 * 2, cells: 1 }, better: { hype: 2 + 3 * 2, cells: 1 } },
   { card: "big_reveal", from: { hype: 5 }, plain: { him: 4 + 3 * 5, hype: 0 }, better: { him: 4 + 4 * 5, hype: 0 } },
-  { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 8, him: 1, hand: 1 } },
-  // Like and Subscribe's Loud reaches three things On Camera, so its card pays Hype three times, and the 1 more comes once.
+  { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 5, him: 1, hand: 2 } },
+  // Like and Subscribe's Loud reaches three things that give Hype, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
   { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 3, him: 2 + 2 + 3 + 1 }, better: { hype: 3 + 4, him: 2 + 3 + 4 + 1 } },
   // The Volume.
-  { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 4 * 4 }, better: { him: 3 + 5 * 4 } },
-  { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 3 * 4 }, better: { bars: 6 + 4 * 4 } },
-  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 2 * 5 }, better: { him: 3 * 1 + 3 * 5, noise: 3 * 5 } },
+  { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 3 * 4 }, better: { him: 3 + 4 * 4 } },
+  { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 2 * 4 }, better: { bars: 6 + 3 * 4 } },
+  { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 1 + 5 }, better: { him: 3 * 1 + 3 * 5, noise: 1 + 5 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", from: { creep: 3 }, plain: { him: 5 + 1, creep: 6 }, better: { him: 9 + 1, creep: 6 } },
@@ -163,12 +163,12 @@ const ROWS: readonly Row[] = [
   { card: "clear_shelves", plain: { used: 2, block: 8 }, better: { used: 3, block: 8 } },
   { card: "bars_house", from: { used: 3 }, plain: { bars: 6 + 3 * 3 }, better: { bars: 6 + 5 * 3 } },
   { card: "giveaway", then: ["free_samples"], plain: { him: 2 + 3 * 2 }, better: { him: 2 + 4 * 2 } },
-  { card: "bury_tape", from: { used: 3 }, plain: { hype: 2 * 3 }, better: { hype: 3 * 3 } },
+  { card: "bury_tape", from: { used: 3 }, plain: { hype: 3 * 4, hand: 3 }, better: { hype: 4 * 4, hand: 3 } },
   { card: "gift_card", from: { used: 3 }, plain: { block: 6, hand: 1, used: 4 }, better: { block: 6 + 2 * 3, hand: 1, used: 4 } },
-  // It gives away the four spare cards, draws as many or one more, and is as loud as that.
-  { card: "jumble_sale", plain: { used: 4, hand: 4, him: 4, noise: 4 }, better: { used: 4, hand: 5, him: 4, noise: 4 } },
-  { card: "quiet_set", from: { caged: [8] }, then: ["lights_out", "lights_out"], plain: { panic: 5, him: 5, hand: 2 }, better: { panic: 0, him: 0, hand: 2 } },
-  { card: "knitted", plain: { him: 1, creep: 3, guest: 1 }, better: { him: 1, creep: 3 + 2, guest: 1 } },
+  // It gives away the four spare cards, and draws as many or one more.
+  { card: "jumble_sale", plain: { used: 4, hand: 4, him: 3, noise: 3 }, better: { used: 4, hand: 5, him: 3, noise: 3 } },
+  { card: "quiet_set", from: { caged: [8] }, then: ["lights_out", "lights_out"], plain: { panic: 5, him: 5, hand: 1 }, better: { panic: 0, him: 0, hand: 1 } },
+  { card: "knitted", plain: { him: 1, creep: 3, guest: 1 }, better: { him: 1, creep: 6, guest: 1 } },
 ];
 
 /** Cards of the hand a give-away takes, beside the row's own. */

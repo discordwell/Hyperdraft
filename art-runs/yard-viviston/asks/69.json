@@ -1,0 +1,11 @@
+[
+ {
+  "out": "../in/look/who-sentry.png",
+  "size": "1024x1536",
+  "prompt": "The same turned and carved wooden figure as in the reference, by the same hand: same warm wood with its grain, same paint rubbed off at the edges, same coarse woollen blankets in wine red and pale blue-grey wound round and round, same olive plate on the shoulder, same small open tin of food with a spoon held in one hand, the same light and the same view from the front, the whole figure in the picture. With one change: this is a grown soldier of about fifty-five, with the same brown skin, and nobody can take him for a child. The head is small for the body, as a grown man's is, about a seventh of his height; broad heavy shoulders under the blankets, a thick neck, a long heavy jaw, a large nose, deep lines from nose to mouth, a full grey moustache that hangs over his lip, bushy grey brows, grey hair cropped short and thin at the temples, a two days' beard. He is asleep on his feet: eyes shut, chin sunk toward the chest, mouth a little open under the moustache, big worn hands. Tired, kind, a little comical, never cute. One figure alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, no lettering, its whole outline well inside the picture.",
+  "transparent": true,
+  "refs": [
+   "../in/look/who-sentry.png"
+  ]
+ }
+]

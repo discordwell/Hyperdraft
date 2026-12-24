@@ -12,8 +12,10 @@ import { paintMassed } from './massed.ts';
 import { BREAKS, BURSTS, COUGHS, DRIFTS, holds, leaks, type Parting, parts, shovedAt, SINKS } from './parting.ts';
 import { forPage, isBeaten, isPainted, kinOf, type P, picturesOf, type Ship, shipOf } from './ships.ts';
 
-/** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. `all`: it stands for all of them, where they come as one. */
-export const smallShip = (kind: string, n: number, all = false): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : all && s.gang !== undefined ? [url(s.gang.page)] : forPage(s).toReversed().map(url); };
+/** The pictures of the ship that will be met as the `n`th of its fight, one over the other, for where it is shown small; null for one that is not painted in this look. `all`: it stands for all of them, where they come as one. `afar`: it is seen on the map. */
+export const smallShip = (kind: string, n: number, all = false, afar = false): readonly string[] | null => { const s = shipOf(kind, n); return s === null ? null : afar && s.far !== undefined ? [url(s.far)] : all && s.gang !== undefined ? [url(s.gang.page)] : forPage(s).toReversed().map(url); };
+/** Whether that is a stretch of something that has no ends. */
+export const endless = (kind: string): boolean => shipOf(kind, 0)?.far !== undefined;
 /** How the bow hangs by itself. How large what is left of a ship is, against the ship: all of it crushed, or its bow alone. */
 const TURN = -0.24, CRUSHED = 0.64, BOW = 0.86, /** Seconds in which a ship comes out of another one. */ OUT = 0.6, /** How far round the root of its tine that lies under the plates of the bow. */ UNDER = 130;
 const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };

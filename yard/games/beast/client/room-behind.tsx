@@ -16,7 +16,8 @@ import { gameAt } from "./acts.ts";
 import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
-import { windowIn, type Dress } from "./dress.tsx";
+import { wholePicture } from "./corners.ts";
+import type { Dress } from "./dress.tsx";
 import { FROZEN } from "./end-screen.tsx";
 import { CellOver, DrawnBox, cageNow, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -55,6 +56,9 @@ export function wonModel(m: Model): Model | null {
   return won == null || won.view === null || (at?.view === "reward" && at.opening === true) ? null : { ...m, ...won, aim: null, cuts: [] };
 }
 
+/** Whether this is the first page after a fight just won, its pay still being told. */
+export const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
+
 /** What the stage stands on a page (`Views.stage`): the fight, and quiet under what it pays the room it was won in. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): CagedScene | null {
   if (page === "fight") return sceneOf(m, box);
@@ -66,7 +70,7 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   // The fight's last picture, with what he does in it for having won (2026-12-23, as asked), stands quite still behind what it pays
   // (end-screen.tsx); behind a card made better for it, those caught breathe.
   // Its floor goes on under him to the window's foot (2026-12-23, as asked: he stands on something).
-  const at = windowIn(box);
+  const at = wholePicture(box);
   const below = page === "reward" && ownStage() ? Math.max(0, at.y + at.h - scene.rect.y - scene.rect.h) : 0;
   return { ...scene, won: wonAct(lastDoor(pageObs(won)), pageObs(m)), ...(below > 0 ? { below } : {}), quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }

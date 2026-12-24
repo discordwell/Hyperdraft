@@ -67,6 +67,8 @@ export const LINE_TUNING: LineTuning = {
     plateBlock: 10,
     bloodPer: 3,
     stickerCoin: 25,
+    // A throw at a shop is 75 coin and 25 more each time. At 30, a throw after every fight of Act 1 is the part she could have had there.
+    keyCoin: 30,
     stickerEnergy: 2,
     boltsTimes: 2,
     timesMost: 6,

@@ -34,7 +34,7 @@ import { TAP_WHOLE, focusQuietly, tips, useTip } from "../Tip.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
-import { RAISED } from "./lay.ts";
+import { RAISED, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -998,7 +998,7 @@ export function Hand(props: HandProps) {
       )}
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
-      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
+      {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(reachOf(row, stand))} />}
       {hintOver !== null && (!ownLook || beside) && (
         <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>

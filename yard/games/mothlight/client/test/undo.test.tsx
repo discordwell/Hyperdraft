@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty } from "../../../../packages/core/src/index.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../engine.tsx";
+import { stoodAt } from "../../../../packages/shell/src/session/stood.ts";
+import { undoLine } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { placesAhead } from "../ahead.ts";
 import client from "../index.tsx";
 
@@ -83,4 +85,16 @@ it("the place Undo leads back into stays ready till Pip sails", () => {
   const s = reach("regular", (x) => at("fence")(x)), shop = `shop-${s.obs().run.act}`;
   press(s, /^leaveFence/);
   expect(placesAhead(s.obs())).toContain(shop);
+});
+
+it("Undo says where it leads in the game's own words", () => {
+  const says = (s: Session<Shape>): string => undoLine({ to: stoodAt(client, s.undoTo()!), before: s.undoName()! }, "yet");
+  const cove = reach("regular", (x) => at("board")(x) && keys(x).includes("offDuty:study"));
+  press(cove, /^offDuty:study/);
+  expect(says(cove)).toBe("Back to the cove: before Practise.");
+  const shop = reach("regular", at("fence"));
+  // The stop one sailed from was a fight, and it said "Back to Harbour Seal: before Go to the Shop." (2026-12-24)
+  expect(says(shop)).toMatch(/^Back to the map: before Go to the Shop/);
+  press(shop, /^leaveFence/);
+  expect(says(shop)).toBe("Back to the shop: before Leave the shop.");
 });

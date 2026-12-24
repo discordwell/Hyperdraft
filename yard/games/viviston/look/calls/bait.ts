@@ -4,7 +4,7 @@ import { comes, mix, soft } from '../../client/signals/scene.ts';
 import { ICONS } from '../icons.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
-import { type Call, type Deed, type G, hung, type Lay } from './call.ts';
+import { type Call, type Deed, type G, hung, type Lay, shines } from './call.ts';
 
 /** Two containers, one on the other, for two is what she gets; in the pixels of the widest page; from one stack to the next; and so far a stack is pulled down to her. */
 const STACK = { wide: 158, high: 69, up: 2, next: 208, down: 162 } as const, WIDE = STACK.wide, TALL = STACK.high * STACK.up;
@@ -37,10 +37,10 @@ function row(out: number, pull: string | null, takes: string | null): Call {
       return {
         hands: [], deeds,
         draw(g, art, _web, near) {
-          const lit = (more: number): string => `brightness(${(mix(0.14, 1, soft(0, 620, t)) * (1 + more)).toFixed(2)})`, middle: P = [0, 0];
+          const lit = (more: number): void => shines(g, mix(0.14, 1, soft(0, 620, t)) * (1 + more)), middle: P = [0, 0];
           for (let i = 0; i < ALL; i++) {
             const is = i < out ? 'out' : i === out && pull !== null ? 'next' : 'rest', at = is === 'next' && pulled !== null ? { x: pulled.at.x, y: pulled.at.y + (TALL / 2) * unit } : { x: mid.x + (xOf(i) + (out === 0 ? 260 * (1 - q) : 0)) * unit, y: mid.y + (is === 'out' ? STACK.down * unit : sways(i)) };
-            g.filter = lit(is === 'next' ? 0.25 * near(pull!) : is === 'out' && takes !== null ? 0.25 * near(takes) : 0);
+            lit(is === 'next' ? 0.25 * near(pull!) : is === 'out' && takes !== null ? 0.25 * near(takes) : 0);
             hung(g, at, is === 'out' ? 0 : 0.012 * Math.sin(now * 0.4 + i), unit, middle, () => drawn(g, art, i));
           }
           g.filter = 'none';

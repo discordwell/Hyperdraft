@@ -17,9 +17,9 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
-import { sleeperWords } from "../den.tsx";
+import { HEALTH_W, healthRight, sleeperWords } from "../den.tsx";
 import { type DenLook, den, hasHead } from "../skin/den.ts";
-import { courseOf, layoutOfModel, sceneOf } from "../table.tsx";
+import { blockAt, courseOf, layoutOfModel, sceneOf } from "../table.tsx";
 import { type Row, foeFight } from "../../test/helpers/foe-fight.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -88,7 +88,7 @@ describe("who stands in front on the page and who is struck as the front foe are
 
 describe("who has grown by the noise of the act's earlier fights", () => {
   // 2026-12-22, a first player: he had 16, 21 and 26 health in three fights of an act, and nothing on him said why.
-  it("wears a notch for each level, and its words say what they gave him", () => {
+  it("wears a notch for each level, and its words say what he wakes with", () => {
     const f = foeFight([{ key: "stone" }], ["brace"], { meadow: true, sleeps: true });
     const now = (level0: number) => {
       const s = cloneState(f.s);
@@ -97,23 +97,41 @@ describe("who has grown by the noise of the act's earlier fights", () => {
       return engine.observe({ inner: s, row: [] }).turn!.noise!;
     };
     expect([now(0).carried, now(0).grown, now(2).carried]).toEqual([0, null, 2]);
-    const more = now(2).next!.hp - now(0).next!.hp;
-    expect(more).toBeGreaterThan(0);
-    expect(sleeperWords(now(2)).line).toContain(`, with ${now(2).next!.hp} health and each hit 4 harder. The noise of your earlier fights in this act gives it ${more} more health and 4 more on each hit.`);
+    expect(now(2).next!.hp).toBeGreaterThan(now(0).next!.hp);
+    expect(sleeperWords(now(2)).line).toContain(`: ${now(2).next!.hp} health, each hit 4 harder.`);
     expect(new Set([0, 1, 2, 3].map((grown) => cells(at("delve_wolf", { grown })))).size).toBe(4);
   });
 });
 
 describe("one who sleeps there and one on his way", () => {
   // Regression (2026-12-23, a first-time player on Wolves at the Door): "two marks for coming wolves both said 16; only hover tells them apart."
-  it("wear signs of their own from the first turn, and the one on his way says in how many turns he comes", () => {
+  // As asked (2026-12-23): each has his health by the heart, the one that he sleeps after it, the other his turn over it.
+  it("each have their health by the heart, and the one says that he sleeps and the other, over it, in how many turns he comes", () => {
     const inner = encounterState(game, { caseId: fightId(1), difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ inner, row: [] });
-    const page = pageOf(store), signs = (from: string) => /data-glyph="(\w+)"/.exec(page.slice(page.indexOf(from)))?.[1];
-    expect([signs('data-den="delve_wolf"'), signs("data-waiting=")]).toEqual(["asleep", "arrive"]);
-    expect(page).toMatch(/data-turns="1"[^>]*>1 turn</);
+    const page = pageOf(store), chip = (from: string) => page.slice(page.indexOf(from));
+    expect(chip('data-den="delve_wolf"')).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span>16<\/span><span[^>]*><svg[^>]*data-glyph="asleep"/);
+    expect(chip("data-waiting=")).toMatch(/^[^]*?data-glyph="health"[^]*?<\/svg><span[^>]*>16<\/span>[^]*?data-turns="1"[^>]*>1 turn</);
+  });
+});
+
+describe("the seam's ore beside him on a phone", () => {
+  // Regression (2026-12-23, at 667 by 331): with the heart before it his health lay over the number of the ore.
+  it("is in sight, his health standing out of his hollow toward Work", () => {
+    const fights = Object.values(game.content.cases).filter((c) => (c.mech![NOISE] as unknown as NoiseCaseData).sends !== undefined);
+    for (const size of [{ w: 667, h: 331 }, { w: 750, h: 340 }, { w: 844, h: 390 }])
+      for (const c of fights) {
+        const s = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck: Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+        const b = boxFor(size, "phone");
+        if (!b.ok) throw new Error("no box");
+        const l = layoutOfModel(modelOf({ inner: s, row: [] }), b.box), course = engine.observe({ inner: s, row: [] }).turn!.course, last = blockAt(l.course, course.len - 1);
+        // The ore's mark stands over the middle of its block: a glyph, and 8 px a figure.
+        const ore = last.x + last.w / 2 + 14 + 4 * String(course.seam.ore).length, right = l.den.x + l.den.w - healthRight(l);
+        expect(right - HEALTH_W, `${c.id} at ${size.w}, beside the ore`).toBeGreaterThanOrEqual(ore);
+        expect(right, `${c.id} at ${size.w}, beside Work`).toBeLessThan(l.work.x);
+      }
   });
 });
 

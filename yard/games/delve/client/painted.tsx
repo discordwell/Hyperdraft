@@ -130,7 +130,7 @@ export function Painted(props: { readonly region: string; readonly w: number; re
 }
 
 /** A small picture already drawn, each cell of it `cell` design px, and what lives in it. */
-export function Cells(props: { readonly of: Raster; readonly cell: number; readonly flip?: boolean }) {
+export function Cells(props: { readonly of: Raster; readonly cell: number }) {
   const { of, cell } = props, canvas = useRef<HTMLCanvasElement>(null);
   const lively = useLively();
   useLayoutEffect(() => {
@@ -139,5 +139,5 @@ export function Cells(props: { readonly of: Raster; readonly cell: number; reado
     ctx.clearRect(0, 0, of.w, of.h);
     return live(ctx, of, 0, lively);
   }, [of, lively]);
-  return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated", transform: props.flip ? "scaleX(-1)" : undefined }} />;
+  return <canvas ref={canvas} width={of.w} height={of.h} style={{ display: "block", width: of.w * cell, height: of.h * cell, imageRendering: "pixelated" }} />;
 }

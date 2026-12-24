@@ -7,7 +7,7 @@ import { createServer } from "vite";
 import { describe, expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
 import { homeScreen } from "../node/home-screen.ts";
-import { ICON_SIZES, MANIFEST_FILE, drawIcon, encodePng, homeScreenFiles, homeScreenTags, iconFile, initialOf, rgbOf, shortNameOf, webManifest } from "../node/icons.ts";
+import { ICON_SIZES, MANIFEST_FILE, drawIcon, encodeCells, encodePng, homeScreenFiles, homeScreenTags, iconFile, initialOf, rgbOf, shortNameOf, webManifest } from "../node/icons.ts";
 
 /** A PNG read back: its size and its RGB pixels (8-bit RGB, filter 0 rows, as encodePng writes them). */
 function decode(png: Uint8Array): { readonly w: number; readonly h: number; at(x: number, y: number): readonly [number, number, number] } {
@@ -42,6 +42,14 @@ describe("the home screen's files", () => {
     const p = decode(encodePng(2, 3, rgb));
     expect([p.w, p.h]).toEqual([2, 3]);
     expect(p.at(1, 2)).toEqual([150, 160, 170]);
+  });
+
+  it("encodes a picture in cells with a list of its inks, and as RGB past the 256 it holds", () => {
+    const cells = Array.from({ length: 300 }, (_, i) => `#${(i * 257).toString(16).padStart(6, "0")}`), few = cells.map((_, i) => cells[i % 7]!);
+    const all = decode(encodeCells(20, 15, cells)), some = Buffer.from(encodeCells(20, 15, few)), inks = some.indexOf("PLTE") + 4, bytes = some.indexOf("IDAT") + 4;
+    expect(all.at(7, 14)).toEqual(rgbOf(cells[14 * 20 + 7]!, [0, 0, 0]));
+    const raw = inflateSync(some.subarray(bytes, bytes + some.readUInt32BE(bytes - 8))), ink = inks + 3 * raw[14 * 21 + 1 + 7]!;
+    expect([...some.subarray(ink, ink + 3)]).toEqual([...rgbOf(few[14 * 20 + 7]!, [0, 0, 0])]);
   });
 
   it("draws each icon full-bleed in the skin's ground, a paper disc ringed in its hot ink, the initial in its ink", () => {

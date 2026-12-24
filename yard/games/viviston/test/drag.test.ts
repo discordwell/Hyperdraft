@@ -219,6 +219,23 @@ test("that a full hand can go over to something else is said once, when no empty
   expect(known("full")).toBe(false);
 });
 
+// A wreck stayed in the hand, and the blow went in beside it (asked for so, 2026-12-24).
+test("a wreck in a hand is said to take what comes to an open bay, by a line once and by itself whenever it is pointed at", async () => {
+  vi.resetModules();
+  const { line, learnt } = await import("../client/fight/teach.ts");
+  for (const what of ["fling", "full", "half", "slips", "caught", "wound", "cover", "drifts"]) learnt(what);
+  const taken = (n: number, more: object = {}) => step(K, board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], things: [{ kind: "wreck", of: "picket", n: 12 }], turn: 1, ...more }), "grab:a0:k2").state as unknown as Fight;
+  const f = taken(23), k = f.arms[0]!.on!, set = step(K, f as never, `put:${k}:1`).state as unknown as Fight;
+  expect(line(f, rules, null)).toEqual({ what: "wreck covers", at: "w1", text: "This blow is 23. The wreck you hold takes 12 of it in front of its bay." });
+  expect(rules.tell(f, k)!.now).toContain("In front of the bay that is hit it takes 12 of the 23.");
+  expect(rules.tell(taken(9), k)!.now).toContain("it takes all of the 9.");
+  expect(rules.tell(f, k)!.now).not.toContain("A hand can take it.");
+  // Where nothing comes, it can stand there all the same; and set down it is not said again.
+  expect(rules.tell(taken(9, { foes: [{ kind: "picket", acts: [] }] }), k)!.now).toContain("It can stand in front of a bay.");
+  expect(line(set, rules, null)?.what).not.toBe("wreck covers");
+  expect(line(f, rules, null)?.what).not.toBe("wreck covers");
+});
+
 test("where a shot comes to an open rib, a container is said to stop it, once", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;

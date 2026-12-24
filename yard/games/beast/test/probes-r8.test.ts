@@ -84,7 +84,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
   // almost every turn (LN139, LN297).
   it("finding 1: Party Popper reads a big card, and the starter's Surprise! only as a fight's first", () => {
     // A3 r1 (B8, TT-0.3): every card of Loud 3 or more draws, worded from its data; since 2026-12-23 a fight's first loud card too.
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Each fight's first card with Loud draws a card, and so does every card of Loud 3 or more.");
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Each fight's first Loud card draws a card. So does every card of Loud 3 or more.");
     const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise", "surprise"]), "surprise");
     expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual(["Party Popper: you draw a card."]);
     expect(playKind(surprise.state, "surprise").lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
@@ -121,7 +121,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 2;
     });
-    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
+    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
     expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
@@ -146,13 +146,13 @@ describe("T5 r8: the defects this round's lookers found", () => {
   });
 
   // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used. It counts
-  // each kind of "mark" since the cards round (2026-12-22), a word the wiki holds, whose tip names every kind there is.
-  it("F8: Never Seen Anything Like It counts by a word whose tip names every kind it counts", () => {
+  // each kind of "mark" since the cards round (2026-12-22), a word the wiki holds, whose page names every kind there is.
+  it("F8: Never Seen Anything Like It counts by a word whose page names every kind it counts", () => {
     const text = pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("never_seen")]!, 0) ?? "";
     expect(text).toContain("for each kind of mark on it");
     expect(text).not.toContain("status");
-    const tip = terms.terms.find((t) => t.id === T.mark)!.short;
-    for (const kind of statusNames()) expect(tip, kind).toContain(kind);
+    const page = terms.terms.find((t) => t.id === T.mark)!.page!.join(" ");
+    for (const kind of statusNames()) expect(page, kind).toContain(kind);
   });
 
   // Looker-screen S11: one step said "No card in your deck reads Hype yet." twice.
@@ -161,19 +161,14 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(lines.filter((l) => l.includes("No card in your deck reads Hype yet."))).toHaveLength(1);
   });
 
-  // Looker-screen S4: Mixed Bag doubled a cell's pay, and the reason the line gave did not add up to the pay.
-  it("S4: a pay Mixed Bag doubles names it", () => {
-    // The Drain: two Drain Hands (Euclid) and a Safe thing, one cell of three of two classes: 9, once more for the second
-    // class (A3 r1, the fixer's F1), 18.
-    const pay = (relics: readonly TrophyKey[]): string => {
-      const s = ed(packFight(STARTER, { fight: "drain", relics }), (es, c) => {
-        for (const e of es.enc.enemies) putIn(es, c, e.uid);
-        c.bars = 60;
-      });
-      return told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))!;
-    };
-    expect(pay(["mixed_bag"])).toBe("Your cells pay 18 prize money: each pays the square of its head count, and Mixed Bag pays a cell once more for each class past the first.");
-    expect(pay([])).toBe("Your cells pay 9 prize money: each pays the square of its head count.");
+  // Looker-screen S4: the reason the line gave did not add up to the pay.
+  it("S4: the line of a pay says how it came to that", () => {
+    // The Drain: two Drain Hands and a third thing, one cell of three.
+    const s = ed(packFight(STARTER, { fight: "drain" }), (es, c) => {
+      for (const e of es.enc.enemies) putIn(es, c, e.uid);
+      c.bars = 60;
+    });
+    expect(told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))).toBe("Your cells pay 9 prize money: each pays the square of how many are in it.");
   });
 
   // Looker-screen S5: Slam the Door on a short cage shut nothing, and nothing said so.

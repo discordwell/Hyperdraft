@@ -25,7 +25,7 @@ import { BLESSINGS } from "../../mechanics/types.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
 import { tricksFor } from "../../test/helpers/spots.ts";
 import client from "../index.tsx";
-import { runsOnTo } from "../line.tsx";
+import { leftsOf } from "../costs.ts";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
@@ -165,14 +165,14 @@ describe("an end of the turn that is pointed at", () => {
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
       }
-      const hp = new Map((o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => [e.uid as number, e.hp]));
+      const foes = (o.screen.view === "encounter" ? o.screen.enemies : []).map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
       for (const end of turn?.ends ?? []) {
         if (end.kind !== "land" || end.wins) continue;
         const then = engine.observe(after(state, end.key as string)).screen;
-        for (const [uid, n] of runsOnTo(end, (x) => hp.get(x)!)) {
+        for (const [uid, { leaves: n }] of leftsOf(turn, null, end.key as string, foes)) {
+          if (uid === end.foe) continue;
           const t = end.took.find((x) => x.uid === uid)!;
           if (then.view !== "encounter" || t.up !== undefined) continue;
-          expect(uid, `${id}: ${end.key}`).not.toBe(end.foe);
           expect(then.enemies.find((e) => (e.uid as number) === uid)?.hp ?? 0, `${id}: ${end.key} on ${uid}`).toBe(n + (n === 0 ? 0 : (t.healed ?? 0)));
           ranOn++;
         }
@@ -266,7 +266,10 @@ async function page(state: GameState, phone: boolean, card: number | null, motio
 
 /** The numbers a page writes, by the name the page gives each; `would`: with what stands in the place of each. */
 const written = (html: string) =>
-  new Map([...html.matchAll(/data-value-of="([^"]+)"[^>]*>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => [m[1]!, { is: m[2]!, would: m[3] }]));
+  new Map([...html.matchAll(/data-value-of="([^"]+)"([^>]*)>([^<]*)<\/span>(?:<span aria-hidden="true" data-would="([^"]*)")?/g)].map((m) => {
+    const over = /data-would="([^"]*)"/.exec(m[2]!)?.[1];
+    return [m[1]!, { is: over === undefined ? m[3]! : null, would: over ?? m[4] }];
+  }));
 
 /** The numbers a card's play can change that the page writes one by one. */
 const CARD_CHANGES = (name: string): boolean => [valueField.hp(FIG.hero), VALUE.energy, VALUE.draw, VALUE.line, VALUE.linePlain, VALUE.grip, VALUE.held, VALUE.sand, VALUE.landsThing].includes(name as never) || /^(bar|lands):/.test(name);
@@ -286,7 +289,7 @@ describe.each([
         const comes = written(await page(after(state, p!.key), phone, null));
         for (const [name, { is, would }] of written(looked)) {
           // A count of nothing isn't on the kerb until a card would add to it.
-          expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? "0");
+          if (is !== null) expect(is, `${id}: ${p!.key}: ${name} is true still`).toBe(rest.get(name)?.is ?? "0");
           const then = comes.get(name)?.is;
           // On a phone the sum is one cell, told in one piece.
           if (!CARD_CHANGES(name) || then === undefined || would === UNSURE || (phone && (name === VALUE.line || name === VALUE.linePlain))) continue;
@@ -303,9 +306,9 @@ describe.each([
     if (weak.screen.screen !== "encounter") throw new Error("no fight");
     weak.screen.enc.enemies[0]!.hp = 1;
     const ollie = weak.screen.enc.piles.hand.map((c) => c.uid as number).at(-1)!;
-    const marks = (html: string) => [...html.matchAll(/data-would-fall="(\w+)"/g)].map((m) => m[1]);
+    const marks = (html: string) => [...html.matchAll(/data-scrape="(\d+)" data-falls=""/g)].map((m) => m[1]);
     expect(marks(await page(weak, phone, null))).toEqual([]);
-    expect(marks(await page(weak, phone, ollie))).toEqual(["true"]);
+    expect(marks(await page(weak, phone, ollie))).toEqual(["0"]);
   });
 
   // Regression (2026-12-23, four fresh players): the first card of a line said nothing over any foe, and the Block it gives

@@ -2,13 +2,15 @@
 // deck killed whole rooms on turn one and wrote that Hard gets too easy from there (2026-12-23). The sign at the edge says how many and when.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
-import { createLog, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import type { EventBlock, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { createLog, newRun, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { RoomData } from "../../mechanics/beasts.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
+import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
+import { enemyId, standing } from "../table.tsx";
 
 const rooms = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
 /** The stop from which it is another. */
@@ -82,6 +84,31 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
     for (const early of [met(room, from(room) - 1), met(room, 12, "regular")]) {
       expect(sign(early)).toBeNull();
       expect(isOver(early)).toBe(true);
+    }
+  });
+
+  it("who strikes as they come is told with the blow a turn before, dead or alive the rest", () => {
+    for (const kills of [false, true]) {
+      let state = met(room, from(room));
+      for (let turn = 1; turn < last; turn++) state = does(state, "endTurn");
+      if (kills) state = clears(state);
+      const { blows } = sign(state)!, before = enc(state).enemies.map((e) => e.uid), { incoming } = engine.observe(state).screen as unknown as { incoming: { bySource: readonly { actor: number | null; total: number }[] } };
+      const theirs = incoming.bySource.filter((x) => x.actor !== null && !before.includes(x.actor as never)).reduce((n, x) => n + x.total, 0);
+      expect(blows.reduce((n, b) => n + b.n * b.times, 0)).toBe(theirs);
+      if ((game.content.cases[room as never]!.mech![MOULT] as RoomData).late!.strikes !== true) expect(blows).toEqual([]);
+    }
+  });
+
+  it("who strikes as they come stands there as they do it, and the blow is seen to be theirs", () => {
+    // The Headsman was seen to make the Courser's blow: the Courser walked on once the turn had been told (filmed 2026-12-24).
+    const state = met(room, from(room)), { comers } = sign(state)!, before = engine.observe(state), then = step(game, state, can(state, "endTurn")!.action);
+    if (!then.ok || before.screen.view !== "encounter") throw new Error("refused");
+    const turn = then.events.flatMap((x): readonly (EventBlock | GameEvent)[] => ("children" in x ? [x, ...x.children] : [])).find((x): x is EventBlock => "children" in x && x.block === "enemyTurn")!, acts = turn.children.filter((x): x is EventBlock => "children" in x && x.block === "enemyAct");
+    const row = [...before.screen.enemies, ...comers].map((e) => ({ uid: e.uid }));
+    expect(standing(before.screen, { enemies: row } as never).map((e) => e.uid)).toEqual(row.map((e) => e.uid));
+    for (const [k, comer] of comers.entries()) {
+      const beats = cues.beats({ t: "block", edge: "start", block: acts[before.screen.enemies.length + k]!, within: [turn] } as never, { before, obs: engine.observe(then.state), level: "full", view: { encounter: { enemies: row } } } as never);
+      expect(beats).toEqual([{ beat: "turn", who: enemyId(comer.uid) }, expect.objectContaining({ beat: "own", who: enemyId(comer.uid), move: expect.stringContaining(`act:${comer.enemy}/${comer.move}/`) })]);
     }
   });
 

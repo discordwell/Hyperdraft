@@ -21,6 +21,8 @@ export const OPENINGS = 2;
 
 /** Everyone who may be an act's boss, the one it lists first. */
 export const bossesOf = (act: ActDef): readonly BossDef[] => [act.boss, ...(act.others?.bosses ?? [])];
+/** Those of them a new run is dealt one of. */
+export const drawnBossesOf = (act: ActDef): readonly BossDef[] => bossesOf(act).filter((b) => b.undrawn !== true);
 export const midpointsOf = (act: ActDef): readonly LeadId[] => [act.midpoint, ...(act.others?.midpoints ?? [])];
 export const lateCasesOf = (act: ActDef): readonly CaseId[] => (act.lateCase === undefined ? [] : [act.lateCase, ...(act.others?.lateCases ?? [])]);
 /** Every case a boss is played as, whatever the flags choose. */
@@ -34,7 +36,7 @@ export function casesOfLead(game: Game, id: LeadId): readonly CaseId[] {
 /** Every case a run of the game can deal, in any act. */
 export function casesDealt(game: Game): readonly CaseId[] {
   const leads = (Object.keys(game.content.leads) as LeadId[]).flatMap((id) => casesOfLead(game, id));
-  const placed = game.content.acts.flatMap((a) => [...a.coldOpens, ...lateCasesOf(a), ...bossesOf(a).flatMap(casesOfBoss)]);
+  const placed = game.content.acts.flatMap((a) => [...a.coldOpens, ...lateCasesOf(a), ...drawnBossesOf(a).flatMap(casesOfBoss)]);
   return [...new Set([...leads, ...placed])];
 }
 
@@ -53,7 +55,7 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
   const places: Partial<Record<ActNo, DealtPlaces>> = {};
   for (const act of game.content.acts) {
     const top = <T>(place: string, all: readonly T[], casesOf: (x: T) => readonly CaseId[]): T | undefined => (all.length < 2 ? undefined : pile(setup.seed, act.act, place, all, casesOf, met)[0]);
-    const boss = top("boss", bossesOf(act), casesOfBoss)?.fallback;
+    const boss = top("boss", drawnBossesOf(act), casesOfBoss)?.fallback;
     const midpoint = top("midpoint", midpointsOf(act), (l) => casesOfLead(game, l));
     const late = top("late", lateCasesOf(act), (c) => [c]);
     // An act offers up to Hard's number of elites (leads.ts actElites): with more listed, the pile says which, and in what order.

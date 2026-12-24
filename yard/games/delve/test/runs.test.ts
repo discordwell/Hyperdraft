@@ -235,7 +235,7 @@ describe("the health each card's fire took off foes, and the noise heard", () =>
   it("the card a fire is about: its uid where the line names one, else the card name its words say, the longest name first", () => {
     const line = (told?: string, about?: { card: number }) => mech("fired", 1, told, about) as Parameters<typeof firedKind>[2];
     expect(firedKind(pack, run, line("Block 2: Drystone Wall activates, a level higher, at bluesilver."))).toBe("wall");
-    expect(firedKind(pack, run, line("Beside the course: Light the Room activates."))).toBe("lightroom");
+    expect(firedKind(pack, run, line("Beside the blocks: Light the Room activates."))).toBe("lightroom");
     expect(firedKind(pack, run, line("Block 1: Pick activates.", { card: drive }))).toBe("drive");
     expect(firedKind(pack, run, line("Something activates."))).toBe(OTHER);
   });

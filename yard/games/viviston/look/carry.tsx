@@ -21,7 +21,7 @@ export type Places<G extends string> = {
   lifts(id: string): Spot;
   /** So far up it goes along where no words are over it. */
   readonly roof?: number;
-  held(goal: G): Spot | null;
+  held(goal: G, id: string): Spot | null;
   /** It is let go of there. */
   put(id: string, goal: G): void;
 };
@@ -107,7 +107,7 @@ export function useCarry<G extends string>(places: Places<G>) {
     /** For a place: a key that comes to it holds the thing there. */
     place: (goal: G) => ({
       onFocus: (e: FocusEvent<HTMLElement>): void => {
-        const { carried, places } = now.current, spot = places.held(goal);
+        const { carried, places } = now.current, spot = carried === null ? null : places.held(goal, carried.id);
         if (carried?.by !== "keys" || spot === null || !e.target.matches(PUT)) return;
         at.current = spot;
         carry({ ...carried, goal });

@@ -35,18 +35,32 @@ function rulesApart({ game, rules, wiki }: Pick<EntriesFrom, "game" | "rules" | 
   };
 }
 
-export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup[], cards: readonly CardEntry[]): WordEntry[] {
+/**
+ * The thing whose picture says best what a word means, where nobody wrote it: of the cards that make it the one that
+ * speaks of the fewest words beside it, the commonest first. Only for a word that a question stands on.
+ */
+function purest(t: GameTerm, cards: readonly CardEntry[]): Address | undefined {
+  const makes = new Set(t.makes.flatMap((r) => (r.kind === "card" ? [r.id] : [])));
+  const best = cards.filter((c) => makes.has(c.id)).map((c, i) => ({ c, i, n: c.words?.length ?? 0 })).sort((a, b) => a.n - b.n || a.i - b.i)[0];
+  return best === undefined ? undefined : `c:${best.c.id}`;
+}
+
+/** `waits`: whether a thing is told only behind a press. */
+export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup[], cards: readonly CardEntry[], waits: (to: Address) => boolean): WordEntry[] {
   const { terms, own, draws, wiki, game } = from;
   const apart = rulesApart(from), ends = new Set(wiki.own.held?.terms ?? []), last = Math.max(...game.content.acts.map((a) => a.act));
   const groups = new Map(listed.flatMap((g) => g.words.map((w) => [w, g.id] as const)));
   const firsts = own.first ?? mostSpoken(cards);
+  const asked = new Set([...Object.keys(terms.questions ?? {}).map((page) => own.questionsOn?.[page as Address] ?? page), ...(own.questions ?? []).map((q) => q.on)]);
   return terms.terms.map((t): WordEntry => {
     const to = `t:${t.id}` as Address;
     const [plain, group] = [own.plain?.[t.id], groups.get(t.id)];
     // A word whose own name is one of the page's signs is drawn by it.
     const sign = own.wordSigns?.[t.id] ?? t.glyph ?? (draws?.(`glyph:${t.id}`) === true ? t.id : undefined);
     const first = firsts.indexOf(t.id) + 1;
+    const thing = own.shows === undefined ? (asked.has(to) ? purest(t, cards) : undefined) : own.shows[t.id];
+    const shows = thing !== undefined && waits(thing) && !ends.has(t.id) ? undefined : thing;
     const { open: exact, later } = apart(t.page.filter((x) => x !== t.short));
-    return { id: t.id, name: t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }) };
+    return { id: t.id, name: t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }), ...(shows === undefined ? {} : { shows }) };
   });
 }

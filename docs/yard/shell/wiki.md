@@ -12,14 +12,18 @@ foes are never written twice.
 | `plan.ts` | Turns the page to plan a run from on. A game on core exports `own`, what its pack leaves out (`{}` where that is nothing). A game with rules of its own exports `plan`, whole |
 | `hints.ts` | What the game's people tell a player beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe ([below](#hints)) |
 
+The wiki inside the game is drawn from one file made of all this, `wiki/entries.json`, once the folder has an `entries.ts`:
+[wiki-entries.md](wiki-entries.md).
+
 Leave one out and the rest stands. Delete `plan.ts` and the page and its button are gone.
 
 In the client: `terms`, and `wiki` for what the pages draw with the game's own parts (`WikiParts`: a card's face, why an action
-is refused, which page a tooltip's title leads to). `tutorial` is the first fight's guide: a few steps, each a few words beside
-the thing to touch. It runs once, can be skipped at any step, and Settings can ask for it again.
+is refused, which page a tooltip's title leads to). `tutorial` is a few steps, each a few words beside
+the thing to touch, for a game whose Tutorial is one whole fight.
 
-A game has one first lesson, of three kinds (`lessonOf` in `src/game.ts`; a game with two does not start). They share the
-device's mark, SKIP and Settings' row. They are kept apart, for the kit to make one of: each leads in its own way.
+A game has one Tutorial, of four kinds (`lessonOf` in `src/game.ts`; a game with two of the first three does not start). All open by a
+press on the title or in Settings, never by themselves, and are left at any moment ([starts.md](starts.md)). They are kept apart, for the
+kit to make one of: each leads in its own way.
 
 - `lesson` (`src/lesson/`): the kit's. Positions of the fight with only the step's orders open, and a heading, a sentence
   and Next in the run bar's place. `harness/ground/client/lesson.ts` is one of three steps.
@@ -28,13 +32,14 @@ device's mark, SKIP and Settings' row. They are kept apart, for the kit to make 
 - `coached` (`src/wiki/Coached.tsx`): steps on one fight that goes on from step to step, each done by doing it, with an end
   of its own. The Beast's: `games/beast/client/lesson.ts`.
 - `boards`: small boards, one for each step.
+- `guided`, or `tutorial` alone (`src/wiki/Tutorial.tsx`): the first fight of a run that is the same for everybody, with the steps of
+  `tutorial` beside it. A game that says the steps itself gives `guided: { msg }`, which its slice hears as the fight opens (Last Train),
+  or `guided: { own: true }`, where the way out is its own too (Moult).
 
-`boards` is what somebody new plays before a first run (`src/app/Boards.tsx`): up to about six small boards, each one thing
-to do, said in at most eight words and done by doing it. A board is a state of the game's own engine (`Engine.starts`), so
-the real page, cards and rules play it. The next board opens when the step's `came` says true, the same one again when it
-says false, and after two wrong tries `at` rings the whole move. It opens over the run just begun, which waits in its slot,
-once in a browser nobody has played in. SKIP ends it at any moment and Settings opens it again. Nothing in it is saved or
-counted. `?start=<board>` opens one by its name. Delve! has one: `games/delve/content/lesson.ts` and `client/lesson.ts`.
+`boards` (`src/app/Boards.tsx`): up to about six small boards, each one thing to do, said in at most eight words and done by
+doing it. A board is a state of the game's own engine (`Engine.starts`), so the real page, cards and rules play it. The next
+board opens when the step's `came` says true, the same one again when it says false, and after two wrong tries `at` rings the
+whole move. Nothing in it is saved or counted. `?start=<board>` opens one by its name. Delve! has one: `games/delve/content/lesson.ts` and `client/lesson.ts`.
 
 ## Hints
 

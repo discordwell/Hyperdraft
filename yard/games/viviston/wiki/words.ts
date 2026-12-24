@@ -47,6 +47,7 @@ export const BOOK = {
   page: "Open its page",
   signs: "The signs on this page", whole: "The whole wiki", take: "Take",
   tutorial: "Tutorial",
+  asked: "Questions",
 } as const;
 
 export const PARTS_SAY = {
@@ -283,33 +284,10 @@ export const HANDS_BY = (c: number, u: number, r: number): string => `A common p
 
 /** How many kinds of arm the way out shows (`ARMS` in rules/run.ts). */
 export const ARMS_SHOWN = 3;
-/** Which hand an arm from a boss has in it: an answer below, and on the pages of the arms that do something for that hand. */
+/** Which hand an arm from a boss has in it: an answer in questions.ts, and on the pages of the arms that do something for that hand. */
 export const WHICH_HAND = "Hands that come fill the arms you set out with first. Then you can choose: an empty hand that has not acted moves into it for nothing, and changes places with the one there, if that is empty and has not acted either.";
 
 /** The words on a press that shows what would give something away. */
 export const PRESS = { show: (what: string): string => `Show ${what}`, hide: (what: string): string => `Hide ${what}` } as const;
-
-/** What a player argues about, by the rule it stands with. test/wiki.test.ts plays each answer. */
-export const QUESTIONS = {
-  arm: [{ id: "which-hand", q: "Which hand is in an arm I chose at a way out? Can I say?", a: WHICH_HAND, also: ["seat move swap special davit boss"] }],
-  blood: [{ id: "die-outside", q: "Can I die outside a fight?", a: "No. Whatever happens there, 1 blood is left.", also: ["event kill dark lights"] }, { id: "over-full", q: "Can I heal past my most?", a: "No. What is left over is lost.", also: ["overheal max"] }],
-  rack: [{ id: "no-room", q: "A part joins and no cubicle is empty. What happens?", a: "You choose what is cut loose for it: a container, or a part that joined you before.", also: ["full cubicles replace swap"] }, { id: "all-parts", q: "What if every cubicle holds a part?", a: "Then one of them is cut loose for the new one, and you choose which. The parts you set out with cannot go.", also: ["full cubicles no containers"] }, { id: "starter-frees", q: "Does a part I set out with leave an empty cubicle when I leave it at a dock?", a: "No. It never had one.", also: ["remove starter"] }],
-  container: [{ id: "lost-box", q: "I take on more containers than I have room for. Do they wait?", a: "No. What finds no empty cubicle is lost.", also: ["overflow"] }],
-  wreck: [{ id: "one-fate", q: "Can I cut a part out of a wreck and eat the rest?", a: "No. One thing for each wreck.", also: ["both graft eat strip"] }],
-  further: [{ id: "twice", q: "Can a part be made better twice?", a: "No. Once, one way, unless somebody aboard says otherwise. Then it has both upgrades at once: all that both say, the higher grip and the smaller space.", also: ["upgrade again"] }],
-  "open-water": [{ id: "sail-past", q: "Can I pass a stop without making it?", a: "No. The way there stops at the first one you have not made.", also: ["skip a stop"] }, { id: "come-back", q: "Can I come back to a dock or to the drift?", a: "No. Once you leave, it is open space.", also: ["return shop"] }],
-  day: [{ id: "look-free", q: "Does looking into the drift cost a day?", a: "Only what you do there does. You can leave again at once.", also: ["rest cost"] }, { id: "more-each", q: "Does the second thing in the same drift cost more?", a: "Yes. 1 day, then 2, then 3.", also: ["heal twice"] }],
-  light: [{ id: "city-fires", q: "How hard does the city burn it in the last fight?", a: "For 1 with each light, at the end of every turn. It burns the last ship itself, whatever else is there. If nothing hurts that one, it burns the ship with the most hull.", also: ["damage city guns fire per turn"] }, { id: "dark-days", q: "What happens when the last light is out?", a: "You go on, and each day costs blood instead.", also: ["zero lights"] }, { id: "lit-again", q: "Are the containers gone that light the lights again?", a: "No. They stay aboard, and can still be thrown in the last fight.", also: ["containers last stop relight"] }],
-  grab: [{ id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is limp.", also: ["move switch swap change release full"] }],
-  squeeze: [{ id: "breaks-first", q: "A ship breaks as the turn ends. Does it still strike?", a: "No. The hands work before the ships act.", also: ["dies before it shoots order"] }],
-  caught: [{ id: "last-grip", q: "A hand with 1 grip left is what catches a ship. Does the ship act this turn?", a: "No. Hands lose grip after the ships have acted.", also: ["tire order last turn"] }, { id: "squeeze-only", q: "A hand squeezes for more than its grip, or more than once a turn. Does it catch better for it?", a: "No. It catches with the number that stands on the hand, and only once. A card that makes a hand catch better says \"grip\" and not only \"squeeze\".", also: ["multiply times damage catch slow crush spur"] }],
-  wound: [{ id: "held-wound", q: "Does a wound bleed while a hand is on it?", a: "Yes, by what the hand has left of it.", also: ["bleed held closed"] }],
-  shot: [{ id: "too-small", q: "What stands at the bay is smaller than the blow. What then?", a: "It breaks, and the rest of the blow goes on into you.", also: ["overkill block pierce spill"] }],
-  throw: [{ id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown ship survives"] }, { id: "others-on-it", q: "Two hands hold the same container and one throws it. And the other?", a: "It has let go too, and is limp.", also: ["both hands throw"] }],
-  bleed: [{ id: "both-out", q: "The last ship breaks and my blood runs out as the same turn ends. Have I won?", a: "Yes. You have 1 blood left.", also: ["draw tie die win"] }],
-  scrape: [{ id: "caught-scrapes", q: "Does a caught ship still burn me?", a: "Yes, one of the few that burn at all. Its line says \"caught or not\", and it goes on until that ship breaks. A fruit that is picked burns no more.", also: ["graze blood held or not"] }],
-  pays: [{ id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] }],
-  aboard: [{ id: "ask-twice", q: "I leave somebody in an escape pod. Can I meet them later?", a: "No. Nobody asks twice.", also: ["see again person refuse"] }, { id: "say-no", q: "Do I have to take whoever I free?", a: "No. You can say no to anybody, and it costs nothing more.", also: ["refuse person nobody prisoner"] }],
-} as const satisfies Readonly<Record<string, readonly { readonly id: string; readonly q: string; readonly a: string; readonly also: readonly string[] }[]>>;
 
 export const words = { s, list, range, share };

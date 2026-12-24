@@ -513,7 +513,8 @@ const boards = (c: C, a: Hand, from: { readonly id: string; readonly of: string;
 };
 const signs = (c: C, a: Hand, f: SeenFoe): void => {
   const pull = c.pullOf(f);
-  if (f.hull <= 0 || f.hull >= pull || pull >= NEVER) return;
+  // A number that is no hull says nothing of how near it is to breaking: Appeal became a hand, and whoever it still had to let out never came (found by reading, 2026-12-24).
+  if (f.hull <= 0 || f.hull >= pull || pull >= NEVER || !c.hulled(f)) return;
   c.drops(f);
   c.leave(f);
   boards(c, a, { id: f.id, of: f.kind, grip: pull, most: f.most });
