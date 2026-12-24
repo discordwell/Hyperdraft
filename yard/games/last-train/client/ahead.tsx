@@ -248,7 +248,7 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
   ];
 }
 
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
+const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "As your next turn starts" };
 
 /**
  * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
@@ -522,7 +522,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = ({ at, back }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? ", and its card comes back to your hand" : ""}. Until then it activates ${often(times)} each time.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd

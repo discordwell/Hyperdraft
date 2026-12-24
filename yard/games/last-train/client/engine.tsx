@@ -77,6 +77,7 @@ import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { TRIAL } from "./trying.ts";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -123,7 +124,7 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   if (!onTurn(s) || pulls(g, s, lever)) return null;
   const why = payloadsOf(g).problem(quiet(g, s), payloadOf({ lays: [], lever }));
   if (why !== null) return sentence(why);
-  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
+  return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet.";
 }
 
 /** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
@@ -614,7 +615,7 @@ function cardName(o: Observation, uid: number): string {
 
 function nameOf(o: LtObs, key: ActionKey): string {
   const k = readKey(key);
-  if (k !== null && k.t === "lay") return `Lay ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
+  if (k !== null && k.t === "lay") return `Couple ${cardName(o.inner, k.card)} on carriage ${k.flatcar}`;
   if (k !== null) return `Take ${cardName(o.inner, k.card)} back`;
   if (o.start?.at === "door") return `Open ${game.content.cases[fight(STARTS[o.start.id].fight)]!.name}`;
   if (key.startsWith(END) && parsePayload(key.slice(END.length)) !== null) return payloadsOf(game).name(key.slice(END.length), (uid: CardUid) => cardName(o.inner, uid as number));
@@ -736,7 +737,10 @@ export const engine: Engine<Shape> = {
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   variants: VARIANTS,
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), seam: [] }),
-  starts,
+  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  get starts() {
+    return { ...starts, ...TRIAL.now().it?.BOSS_STARTS };
+  },
   variantOf: (s) => s.inner.run.tuning ?? null,
   observe: (s) => {
     const g = played(s.inner);

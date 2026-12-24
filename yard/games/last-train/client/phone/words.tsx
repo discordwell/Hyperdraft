@@ -12,7 +12,7 @@ export const FREE_FLATCAR_LINE = {
 
 /** A free flatcar's tooltip line for the hand that plays. */
 export function freeFlatcarLine(kind: InputKind): string {
-  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples when you end the turn, then activates by itself as each turn starts.`;
+  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card activates as you end the turn, then every turn.`;
 }
 
 /** A marked card's way back to the hand. */
@@ -28,18 +28,16 @@ export const CHOOSE_LINE = { tap: "Tap it to choose it.", press: "Press it to ch
  * now (words.tsx `owesLine`), which its own words do not say. `known`: he has played cards before, and is told no more how.
  */
 export const heldTabLine = (text: string, can: boolean, kind: InputKind, owes = "", known = false): string =>
-  [kind === "touch" ? "" : text, owes, !can ? "It can't be played or laid now." : known ? "" : "Tap it, then where it goes, or slide it there."].filter((x) => x !== "").join(" ");
+  [kind === "touch" ? "" : text, owes, !can ? "It can't be played or coupled now." : known ? "" : "Tap it, then where it goes, or slide it there."].filter((x) => x !== "").join(" ");
 
 /**
  * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on
  * its foe or the open ground) and laid (the same onto a free flatcar), and once it is picked up, where to tap.
  */
-export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean; /** Where it can be laid: "an empty carriage"; `any`, a loaded one too (Swing Coupling). */ readonly place: string; readonly any: boolean }, couples: string, highball: string): string {
-  if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
+export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean; /** Where it can be coupled: "an empty carriage", or any with Swing Coupling. */ readonly place: string }, more: string): string {
+  if (p.plays === 0 && p.lays === 0) return "It can't be played or coupled now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
-  const there = p.any ? "a carriage" : p.place;
-  if (p.aimed) return `Now tap ${at ?? there}${at !== null && p.lays > 0 ? ` or ${there}` : ""}, or tap the card again to put it back.`;
-  const play = at === null ? "" : `Tap it, then ${at}, to play it, or slide it there.`;
-  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then ${p.place}, or slide it there: ${couples}` : ` Or put it on ${p.place} the same way: ${couples}`;
-  return `${play}${lay}${highball}`;
+  if (p.aimed) return `Now tap ${at ?? p.place}${at !== null && p.lays > 0 ? ` or ${p.place}` : ""}, or tap the card again to put it back.`;
+  const ways = [...(at === null ? [] : [`${at} to play it`]), ...(p.lays === 0 ? [] : [`${p.place} to couple it`])];
+  return `Tap it, then ${ways.join(", or ")}.${more}`;
 }
