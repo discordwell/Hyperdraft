@@ -71,6 +71,8 @@ export interface Layout {
   tag: number;
   basket: { x: number; y: number; w: number };
   tools: Area;
+  /** The end of a match (last-count.ts): the heads of the houses on the sill (their feet), how large they are, and how high the plate is that each has before it; beside them, on the lawn, stands who won. */
+  tally: Record<Who, { x: number; y: number }> & { u: number; plate: number; words: Area };
 }
 
 const scaled = (v: unknown, s: number, key = ''): unknown =>
@@ -150,6 +152,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
     tools: { x: X(1388), y: H - 138, w: 316, h: 126 },
+    tally: { foe: { x: X(776), y: 424 + more * 0.45 }, you: { x: X(980), y: 424 + more * 0.45 }, u: 1.95, plate: 74, words: { x: X(152), y: 310, w: 510, h: 102 + more * 0.45 } },
   };
 }
 
@@ -169,13 +172,13 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 152, y: 452 + top + room * 0.5, w: 232 },
       beam: [[134, floor], [262, floor], [384, 590 + more], [196, 590 + more]],
       beamFrom: 0.56,
-      bowl: { x: 83, y: 552 + top + room * 0.8, w: 84 },
+      bowl: { x: 92, y: 552 + top + room * 0.8, w: 84 },
       head: { x: 40, y: 396 + top + room * 0.3, u: headU }, // on a short phone smaller: its ears stay clear of the signs under their cat (`marks`)
       shelf: { x: 40, y: 396 + top + room * 0.3, w: 70 },
       score: { x: 109, y: 372 + top + room * 0.3, h: 42 },
       next: [80, 351 + top + room * 0.3],
       rule: { x: 6, y: 404 + top + room * 0.3, w: 140, h: 40 },
-      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 83, y: 541 + top + room * 0.8 } },
+      signs: { couch: { x: 268, y: 441 + top + room * 0.5 }, sunbeam: { x: 371, y: 467 + top + room * 0.5 + Math.min(0, more) * 0.17 }, bowl: { x: 92, y: 541 + top + room * 0.8 } },
       sign: 25,
       touch: {
         couch: { x: 148, y: 326 + top + room * 0.4, w: 240, h: 132 },
@@ -214,6 +217,7 @@ function small(H: number): Omit<Layout, 's'> {
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },
+    tally: { foe: { x: 231, y: sill - 1 }, you: { x: 321, y: sill - 1 }, u: 1.02, plate: 38, words: { x: 18, y: 160, w: 160, h: sill - 166 } },
   };
 }
 
@@ -269,13 +273,14 @@ export function seats(at: HouseAt, place: PlaceName, ids: string[], keys: (id: s
     });
   }
   const { x, y, w } = at.bowl, u = at.u * (n <= 4 ? 0.86 : n <= 7 ? 0.74 : 0.6);
-  const ring: [number, number, PoseName, boolean][] = [
-    [-0.86, 0.12, 'eat', false], [0.86, 0.12, 'eat', true], [-0.42, -0.3, 'eatfront', false], [0.42, -0.3, 'eatfront', true],
-    [-0.36, 0.34, 'eat', false], [0.42, 0.36, 'eat', true], [-1.15, -0.22, 'eat', false], [1.15, -0.22, 'eat', true],
-    [0, -0.36, 'eatfront', false], [-1.08, 0.42, 'loaf', false], [1.08, 0.42, 'loaf', true],
+  // The two before it lie beside the row that says how full it is, not under it.
+  const ring: [number, number, PoseName][] = [
+    [-0.86, 0.12, 'eat'], [0.86, 0.12, 'eat'], [-0.42, -0.3, 'eatfront'], [0.42, -0.3, 'eatfront'],
+    [-0.5, 0.46, 'eat'], [0.54, 0.48, 'eat'], [-1.15, -0.22, 'eat'], [1.15, -0.22, 'eat'],
+    [0, -0.36, 'eatfront'], [-1.08, 0.42, 'loaf'], [1.08, 0.42, 'loaf'],
   ];
   return ids.map((id, i) => {
-    const [dx, dy, p, flip] = ring[i % ring.length], out = 1 + Math.floor(i / ring.length) * 0.3;
+    const [dx, dy, p] = ring[i % ring.length], flip = dx < 0 /* its head is at the bowl: painted, it looks to the left */, out = 1 + Math.floor(i / ring.length) * 0.3;
     return { x: x + dx * w * out, y: y + dy * w * 0.62, u, flip, pose: sick ? (['belly', 'sprawl', 'curl'] as const)[(sum(keys(id)) + i) % 3] : p };
   });
 }

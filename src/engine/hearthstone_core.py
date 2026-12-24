@@ -99,6 +99,8 @@ class Option:
     play: Callable
     target: str = ""
     target_if: Optional[Callable] = None
+    gives: tuple[int, int, int] = (0, 0, 0)  # Attack, Health and keywords the minion that is played has more in this form
+    calls: str = ""  # the minion it brings
 
 
 CARDS: dict[str, Def] = {}
@@ -137,6 +139,7 @@ class Stone(NamedTuple):
 
     card: Card
     down: bool = False  # face down: a trap that has not sprung
+    past: tuple[str, ...] = ()  # the traps that would have sprung since it was laid: it is none of them (kept in a match, not in a search)
 
     @property
     def id(self) -> int:
@@ -414,6 +417,8 @@ class Game:
                 if stone.down:
                     if d.trap is not None and d.trap[0] == event and self.active != me and not self.over:
                         self._spring(me, stone, d, seat, info)
+                    if self.log is not None:
+                        self._lies_still(me, stone.card.id, event, seat, info)
                 elif d.glow is not None and event in d.glow:
                     d.glow[event](self, me, stone, seat, info)
             if side.weapon is not None:
@@ -431,6 +436,18 @@ class Game:
         self.note("trap", card=stone.card.id, seat=me)
         d.trap[1](self, me, stone, seat, info, False)
         self.settle()
+
+    def _lies_still(self, me: int, id: int, event: str, seat: int, info: dict[str, Any]) -> None:
+        """What the other side may conclude from a stone that is face down still after ``event``: it is no trap that would have sprung."""
+        hearth = self.sides[me].hearth
+        at = next((i for i, s in enumerate(hearth) if s.card.id == id and s.down), None)
+        if at is None or self.active == me or self.over:
+            return
+        stone = hearth[at]
+        not_these = tuple(d.key for d in CARDS.values() if d.trap is not None and d.trap[0] == event and d.key not in stone.past
+                          and d.trap[1](self, me, stone, seat, info, True))
+        if not_these:
+            hearth[at] = stone._replace(past=stone.past + not_these)
 
     # ── the verbs cards use ──────────────────────────────────────────────────
     def hit(self, target: int, n: int, src: int = 0, me: int = -1, spell: bool = False, lifesteal: bool = False,
@@ -667,7 +684,7 @@ class Game:
         for i, stone in enumerate(hearth):
             card, d = stone.card, CARDS[stone.card.key]
             if card.less < d.cost and only in (0, card.id):
-                hearth[i] = Stone(card._replace(less=min(card.less + (d.mellow if n is None else n), d.cost)), stone.down)
+                hearth[i] = stone._replace(card=card._replace(less=min(card.less + (d.mellow if n is None else n), d.cost)))
 
     def melt(self, seat: int, id: int) -> Optional[Card]:
         """A stone of ``seat``'s is gone: its card goes to the graveyard."""
@@ -1305,4 +1322,8 @@ _NUMBER = re.compile(r"\{(\d+)\}")
 
 def words(d: Def, bonus: int = 0, across: bool = False) -> str:
     """The card's text with its spell damage as it is now: ``{3}`` reads 3 plus the bonus. ``across``: as the other side reads it."""
-    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), across and d.across or d.text)
+    return boosted(across and d.across or d.text, bonus)
+
+
+def boosted(text: str, bonus: int) -> str:
+    return _NUMBER.sub(lambda m: str(int(m.group(1)) + bonus), text)

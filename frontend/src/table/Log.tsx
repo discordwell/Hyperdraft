@@ -17,15 +17,18 @@ export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
   return who === 'you' && !page.watch ? 'You' : page.decks[who].name;
 }
 
-/** "plays a card" as said to the one who does it: "play a card". */
+/** What else one does in the same line; other words that end so after an "and" are things. */
+const ALSO = /(?<= and )(burns|deals|destroys|does|draws|feeds|finds|gains|gets|goes|has|heals|is|leaves|loses|plays|puts|returns|steals|takes|wins)\b/g;
+/** "plays a card and draws one" as said to the one who does it: "play a card and draw one". */
 export function toYou(said: string): string {
-  return said.replace(/^\w+/, (verb) => {
+  const yours = (verb: string) => {
     const odd: Record<string, string> = { has: 'have', is: 'are', does: 'do', goes: 'go' };
     if (odd[verb]) return odd[verb];
     if (/[^aeiou]ies$/.test(verb)) return verb.slice(0, -3) + 'y';
     if (/(ss|sh|ch|x|zz)es$/.test(verb)) return verb.slice(0, -2);
     return /[^s]s$/.test(verb) ? verb.slice(0, -1) : verb;
-  });
+  };
+  return said.replace(/^\w+/, yours).replace(ALSO, yours);
 }
 
 /** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */

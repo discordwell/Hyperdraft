@@ -1,0 +1,28 @@
+{
+  "asks": {
+    "win": {"q": "How do I win?", "also": ["how to win", "how do you win this", "what is the goal", "what is the aim of the game", "victory objective point of the game", "when does the match end", "when have I lost", "how do I lose", "do I have to destroy everything", "what must I destroy to win", "do I win when they are at 0", "how many points to win", "what happens when my life runs out", "do I have to beat all of them or only the big one", "do I have to sink them all", "do I have to kill all of them to win"]},
+    "start": {"q": "How does a match begin?", "also": ["mulligan", "starting hand", "opening hand first hand new hand", "redraw my hand", "who goes first who begins", "how many cards do I start with", "setup"]},
+    "turn": {"q": "What can I do in my turn?", "also": ["what do I do in my turn", "how does a turn go", "turn order phases", "where do I begin first steps", "how to play rules", "what can I play", "end turn", "end my turn"]},
+    "attack": {"q": "How do I attack?", "also": ["how to attack", "how does attacking work", "how do I hit the other side"]},
+    "block": {"q": "How do I block?", "also": ["how to block", "how does blocking work", "how do I defend", "how do I defend myself", "how do I stop their attack"]},
+    "cannot": {"q": "Why can't it attack?", "also": ["why can't I attack", "why won't it attack", "my creature does not attack"]},
+    "pay": {"q": "Why can't I play this card?", "also": ["what can I pay for", "which cards can I play now", "why can't I pay for this", "it won't let me play my card", "I can't play anything"]},
+    "undo": {"q": "Can I take a move back?", "a": "Yes, with Undo on the table, as many moves as you like. It ends at a move that showed you something hidden, such as a card you drew, and at the last thing the other side did.", "also": ["undo", "take back a move", "I made a mistake wrong card misclick"]},
+    "happened": {"q": "What just happened?", "a": "The clock at the top of the table opens a list of every move of this match, theirs and yours. Press one to see it again.", "also": ["what did they do", "I missed what they did", "what did the other side play", "see the last move again", "history log of moves"]},
+    "read": {"q": "How do I find out what something does?", "a": "Rest the mouse on it, or a finger, and it says what it is and what it does. On the table this wiki was opened from you can point at it too.", "also": ["what does this card do", "what is this icon", "how do I read a card", "explain this sign symbol", "make a card bigger", "what do the tiny pictures mean", "how to see what the small pictures mean"]}
+  },
+  "games": {
+    "cats": {"win": ["round", 0, 2], "start": ["hand", 0], "turn": ["round", 0, 1], "attack": "How do I win a round?", "block": "How do I block?", "cannot": "Can my cats attack?", "pay": "Which cat can I play?"},
+    "clankers": {"win": "How do I win?", "start": ["turn", 0], "turn": ["turn", 1, 2], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my robot attack?", "pay": "Why can’t I play this card?"},
+    "depths": {"win": ["winning", 0], "start": ["start", 0], "turn": ["turn", 0, 1], "attack": "How do I fire?", "block": "How do I guard?", "cannot": "Why can’t I fire at it?", "pay": "Why can’t I play this card?"},
+    "draft": {"win": ["winning", 0], "start": ["start", 0, 1], "turn": ["turn", 0], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my creature attack?", "pay": "Why can’t I play this card?"},
+    "finance": {"win": "How do I win?", "start": ["start", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my Trader attack?", "pay": "Why can’t I play this card?"},
+    "hearthstone": {"win": ["winning", 0], "start": ["start", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't my minion attack?", "pay": "Why can't I play this card?"},
+    "kindling": {"win": "How do I win?", "start": ["turn", 0], "turn": ["turn", 1, 2], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't I attack?", "pay": "Why can't I play this card?"},
+    "minecraft": {"win": "How do I win?", "start": ["turn", 0], "turn": ["turn", 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't my mob attack?", "pay": "Why can't I play this card?"},
+    "mtg": {"win": ["winning", 0], "start": ["start", 0, 1], "turn": ["turn", 0], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my creature attack?", "pay": "Why can’t I play this card?"},
+    "pokemon": {"win": ["winning", 0, 1], "start": ["beginning", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t I attack?", "pay": "Why can’t I play this card?"},
+    "scp": {"win": ["game", 1, 2], "start": "What do I start with?", "turn": "How does a turn go?", "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can't I break into this cell?", "pay": "Why can't I play this card?"},
+    "yugioh": {"win": ["end", 1], "start": ["end", 0], "turn": ["turn", 0, 1], "attack": "How do I attack?", "block": "How do I block?", "cannot": "Why can’t my monster attack?", "pay": "Why can’t I play this card?"}
+  }
+}

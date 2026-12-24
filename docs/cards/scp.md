@@ -35,7 +35,7 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The guards:** which cell gets a monster and which a lie, how hot to make each, and which door to pay for when somebody stands before it. Heat locks a monster up sooner. On a lie it burns more, and it looks the same.
 
-**The thieves:** which cell is worth opening. A hot card that has waited a night is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
+**The thieves:** which cell is worth opening. A hot card that has waited a round is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
 
 ## The decks
 

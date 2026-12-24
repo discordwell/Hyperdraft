@@ -18,7 +18,7 @@ from src.engine import draft_run as R
 from src.engine.draft_core import CARDS, Card
 from src.table.games._draft_board import picture
 
-from . import render, schema
+from . import magic_asks, render, schema
 
 _WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 _RULES = "tests/draft/test_wiki.py::"
@@ -44,9 +44,32 @@ MANUAL = (
         ("Can the same card be there twice?", "No. There are {CARDS} different cards, one of each, and {DEALT} of them are in the packs of a draft."),
         ("Do I see a pack again?", "Yes, the first ones. When it is back, {SEEN} cards are gone, and the page shows which the others took."),
         ("What do I know of the others?", "How many cards they hold and, once the first packs are empty, the two colours most of theirs are."),
-        ("How many colours should I take?", "Two. With three you will too often hold a card and not the land for it."),
+        ("How many colours should I take?", "Two. With three you will too often hold a card and not the land for it.",
+         "how many colors should i play", "one colour or two", "three colours"),
         ("What should I look for?", "Something to do with two mana, ways to kill a creature, and creatures. Then for what your two colours do together: "
          "the ready decks below show it for every pair."),
+        ("What is a draft?", "{SEATS} players open packs, take cards from them and pass the rest on. Each builds a deck from what they took, and then you play the others, one "
+         "after another.",
+         "what do i do here", "what is drafting", "how does the draft work",
+         "never done a draft"),
+        ("How many cards do I take?", "Always {TAKE} from a pack, until it is empty: press those you want, then the button. After {PACKS} packs each you have {POOL} cards.",
+         "how many cards do i pick", "why can i only take two cards", "take more than two", "how many packs are there", "how long does the draft take",
+         "pressed a card and it says one more", "why must i take another one", "one more button",
+         "the take two button does nothing", "i cant press take two"),
+        ("Can I change my pick?", "Until you pass the pack on. After that what you took stays yours, and what you left is gone.",
+         "cant change my pick anymore", "put a card back", "i took the wrong card"),
+        ("Where did the other cards go?", "The others took them while the pack went round. When a pack comes back, the page shows which.",
+         "where did my card go in the pack", "the good card i saw is gone from the pack", "what did the others take", "can i see what the others took",
+         "the card i wanted is gone now"),
+        ("What do the arrows between the people mean?", "They show to whom you hand the pack. They turn with every new pack.",
+         "arrows between the people", "which way do the packs go", "pass left or right"),
+        ("Why did all the cards change?", "You took your {TAKE} cards, and the pack went on to your neighbour. What lies there now is the pack that your other neighbour has handed you.",
+         "all the cards are different now", "the cards changed after i picked", "these are not the same cards"),
+        ("What is the yellow label with the colours?", "What most of your cards would make together: a kind of deck, such as Evolve. Rest the mouse on it, or a finger, and it says how it is played.",
+         "what does evolve mean next to my cards", "the yellow label at the bottom", "the name with three colours", "what does it say my deck is"),
+        ("What are the landscapes at the top while I pick?", "The colours you have taken so far. The more cards you take of a colour, the more of the windows show its country, and the small card there says "
+         "how many you have.",
+         "pictures of the sea and trees at the top", "the row of little pictures", "the landscapes between the people"),
     ), "test_the_packs_as_the_wiki_tells_it"),
     ("deck", "Your deck", (
         "A deck has at least {LEAST} cards. The usual is {SPELLS} of those you took and {LANDS} lands, and one like that is laid out for you.",
@@ -54,26 +77,59 @@ MANUAL = (
     ), (
         ("May it have more than {LEAST}?", "Yes. But then you draw your best cards less often."),
         ("May I change it between two matches?", "Yes."),
+        ("How do I build my deck?", "One is laid out for you already: play it, or touch a card to put it in or out. Two colours, {SPELLS} cards and {LANDS} lands.",
+         "how do i make a deck", "change my deck", "can i change my deck", "should i just use the deck it made", "is the deck good",
+         "swap a card in my deck for one at the side", "put in a card from the side"),
+        ("How many cards must a deck have?", "At least {LEAST}, with the lands. The usual is {SPELLS} cards and {LANDS} lands.",
+         "how many cards in the deck", "how many lands do i need", "how many lands should i have", "how big is a deck",
+         "are 19 lands too many", "too many lands in my deck", "how many lands for 40 cards"),
+        ("Why can’t I press Play?", "Your deck has too few cards. Put some in, or give it more lands, until there are {LEAST}.",
+         "play button is grey", "cant start the match", "play does not work",
+         "cant start with my deck"),
+        ("How do I add lands to my deck?", "With the plus and the minus under each colour. They cost nothing. Until you do, the lands follow the colours of your cards by themselves.",
+         "how do i get more lands in my deck", "lands changed when i added a card", "plus and minus under the windows", "more lands of one colour",
+         "more forests and less islands"),
+        ("Why are some of my cards not in the deck?", "You took {POOL}, and a deck needs only about {SPELLS} of them, in two colours. Touch one to put it in.",
+         "some of my cards are not in the deck why", "unused cards", "cards left over", "sideboard",
+         "it left out half of my cards"),
+        ("What does the magic wand do?", "It lays out the best deck of your cards in two colours, with its lands. Undo brings yours back.",
+         "magic wand icon", "the wand", "build the deck for me"),
+        ("What do the circles with numbers over the cards mean?", "What the cards under them cost. The number beside a circle says how many of your cards cost that.",
+         "circles with 1 2 3 4 over the cards", "numbers over the piles", "the piles of cards"),
     ), "test_the_deck_as_the_wiki_tells_it"),
     ("matches", "Three matches", (
         "You play {FIRST}, {SECOND} and {THIRD} once each, and they play each other. Whoever stands nearest to you is next.",
         "Win, and you take a card out of the deck you beat. It starts your next match in your hand: an eighth card, and the other side sees it. The others do the same when they win.",
         "After three matches the draft is over, and what stays is your record.",
     ), (
-        ("Does it stay?", "It starts every match from then on, until you win another. Then the older one is yours to put into your deck."),
+        ("Does it stay?", "It starts every match from then on, until you win another. Then the older one is yours to put into your deck.",
+         "opponent has 8 cards at the start", "why do they have eight cards", "the card with plus one", "plus 1 with a hand of cards",
+         "an extra card at the start"),
         ("What if I send that hand back?", "You keep the eighth card."),
         ("Do they lose the card I take?", "No, you take a copy. Whoever beats you does the same, and you keep yours."),
-        ("What if I lose one?", "You play on."),
+        ("What if I lose one?", "You play on.",
+         "i lost a match is the draft over", "i lost the first match"),
         ("And after the last match?", "No card. There is no match left to play it in."),
         ("Do I have to take a card?", "No."),
         ("Can I stop in the middle?", "At any point. The draft waits for you on its door."),
         ("What if a match ends with no winner?", "It counts as lost."),
+        ("Who are {FIRST}, {SECOND} and {THIRD}?", "The three who draft with you. The computer plays them, and you meet each of them once.",
+         "who are ada bruno and cleo", "who do i play against", "are the others real people"),
+        ("Do I keep my cards for the next draft?", "No. Every draft starts with new packs.",
+         "do i keep my cards for next time", "collect cards", "keep my deck", "start again"),
+        ("Can I play without drafting?", "Yes: on the draft’s first page, choose a deck that is ready.",
+         "can i play a deck without drafting", "skip the draft", "ready deck", "play at once"),
+        ("How do I get a card of the deck I beat?", "Win a match, and right after it you take one card out of their deck. It starts your next match in your hand. After the last match there is none to"
+         " take.",
+         "i won how do i get one of their cards", "i beat ada where is my card", "when do i get the card"),
     ), "test_the_three_matches_as_the_wiki_tells_it"),
     ("start", "How a match begins", (
         "Each side has {LIFE} life and {HAND} cards. Chance says who begins, and that player does not draw on the first turn.",
         "Don’t like your hand? Shuffle it in and draw {HAND} new ones. For each time you did, you put a card of your choice under your library.",
     ), (
-        ("Which hand should I keep?", "One with three or four lands and something to play by the third turn."),
+        ("Which hand should I keep?", "One with three or four lands and something to play by the third turn.",
+         "should i keep my hand", "should i keep this hand", "is my hand good"),
+        *magic_asks.START,
     ), "test_the_start_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your tapped cards stand up again, and you draw a card. Then lay a land, cast what you can pay for, attack once, and cast more if you like.",
@@ -82,8 +138,11 @@ MANUAL = (
         "One land a turn, no more.",
     ), (
         ("Does mana last until the next turn?", "No. A land you did not use is only ready again."),
-        ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it."),
-        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}."),
+        ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it.",
+         "play creatures before or after attacking", "cast first or attack first"),
+        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}.",
+         "how many cards can i hold", "had to throw cards away", "hand limit"),
+        *magic_asks.LANDS,
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("casting", "Casting and answering", (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
@@ -96,6 +155,9 @@ MANUAL = (
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
+        *magic_asks.CASTING,
+        ("Why can’t I play my counterspell?", "It answers a spell, so it can be played only while theirs is waiting to happen. Keep the lands for it unused: you are asked when they cast one.",
+         "a card that counters a spell wont play", "counter target creature spell wont play", "cant cast exclude", "when can i counter something"),
     ), "test_casting_as_the_wiki_tells_it"),
     ("fight", "The fight", (
         "Drag creatures to the middle to attack. They tap, and always go for the player, never for a creature. A creature cannot attack in the turn "
@@ -110,6 +172,7 @@ MANUAL = (
         ("What does it mean that a creature is tapped?", "It lies on its side: it has been used. It stands up when its owner’s next turn begins."),
         ("Can a creature that just came block?", "Yes."),
         ("Do I see how it will end?", "Yes: who falls and both lives after it, before you agree. A card they play in answer can still change it."),
+        *magic_asks.FIGHT,
     ), "test_the_fight_as_the_wiki_tells_it"),
     ("cards", "Where cards go", (
         "What has died, been used up or been thrown away goes to its owner’s graveyard. Some cards bring things back from there. Exiled cards are out of "
@@ -120,12 +183,17 @@ MANUAL = (
          "when it enters, it does again."),
         ("What if I have the same legendary creature twice?", "The older one goes to the graveyard."),
         ("What becomes of an aura when its creature dies?", "It goes to the graveyard too. Equipment stays on the table."),
+        *magic_asks.CARDS,
+        ("Why did my creature get bigger?", "Its card says when, or another card gave it something. With evolve it gets a counter each time a larger creature comes to your side. Counters "
+         "stay, and what lasts until end of turn does not.",
+         "my creature grew by itself", "my creature got bigger when i played another one", "why does it have a plus one now"),
     ), "test_where_cards_go_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Bring the other side from {LIFE} life to {ZERO}. Whoever has to draw a card and has none left loses too.",
     ), (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
+        *magic_asks.WINNING,
     ), "test_winning_as_the_wiki_tells_it"),
     # Drawn by `frontend/src/table/games/draft/manual.tsx`, which has every sign of the match by its name.
     ("signs", "The signs of a match", (
@@ -140,15 +208,20 @@ MANUAL = (
         "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isFirstStrike}}first strike, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, "
         "{{isLifelink}}lifelink, {{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, "
         "{{isShadow}}shadow, {{isDefender}}defender, {{isProwess}}prowess, {{isEvolve}}evolve, {{isRegenerate}}regenerate.",
-        "How it stands: {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
+        "How it stands: {{snail}}it came this turn and cannot attack yet, {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
         "{{isCantBeBlockedByPowerOrLess}}nobody with power {TWO} or less can block it, {{isStaysTapped}}it will not stand up next turn, "
         "{{isGoesBack}}it is only borrowed, {{isEvoked}}it leaves once it has done its thing.",
-        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{perhaps}}It may die: that depends on what "
+        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{gone}}It is exiled. {{perhaps}}It may die: that depends on what "
         "is still to be chosen. {{takes:{ONE}}}It takes so much damage and lives.",
         "On a card: {{tick}}it is chosen, {{crossed}}the spell is countered.",
     ), (
-        ("Why is the skull on a mana sign?", "There it is black mana. Behind the arrow at a player’s life it means that nothing is left."),
+        ("Why is the skull on a mana sign?", "There it is black mana. Behind the arrow at a player’s life it means that nothing is left.",
+         "what does the skull mean", "the skull"),
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+        ("What are the windows with landscapes?", "Your lands. With the window open a land has mana for you, with the blind down it has been used this turn.",
+         "what are the little windows with landscapes", "what are the windows", "why is the blind down", "the blinds"),
+        ("What do the dice show?", "The blue die is your life, the red one theirs. At nothing a player has lost.",
+         "what are the dice", "blue dice with 20", "red dice", "where do i see my life", "how much life do i have"),
     ), "test_the_signs_as_the_wiki_tells_it"),
 )
 

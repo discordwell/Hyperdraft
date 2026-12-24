@@ -65,5 +65,16 @@
   "Sparkbot": "wakes",
   "Tungsten Walker": "price -1",
   "Whirring Initiate": "card"
+ },
+ "machines": {
+  "Workshop Sprinkler": "water 4"
+ },
+ "again": {
+  "Diagnostic Sweep": "lock",
+  "Garbage Collector": "takes",
+  "Heuristic Loop": "card 1",
+  "Reroute Power": "surge +2",
+  "Scrap Salvo": "hit 5",
+  "Subroutine Cascade": "hit 1"
  }
 }

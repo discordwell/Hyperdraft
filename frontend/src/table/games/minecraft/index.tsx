@@ -4,7 +4,7 @@ import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, goesOn, tell } from './beats';
-import { MOBS, STUFFS, bare, type Kind, type McBoard, type McCard } from './board';
+import { MOBS, STUFFS, bare, dies, type Kind, type McBoard, type McCard } from './board';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import { isPhone, isSmall } from './scene/places';
@@ -133,11 +133,14 @@ export default defineGame<McBoard>({
     { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
     { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
+  // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
+  atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
+  yesWord: () => 'Copy it', // a Skinwalker, where only one mob stands
   beat,
   goesOn,
   lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to)),
+  dies,
 });

@@ -21,7 +21,7 @@ export const TERMS: Readonly<Record<string, string>> = {
   Supporter: 'One a turn, and none on the very first turn.',
   Stadium: 'The place, for both sides, until another is played. One a turn.',
   'Basic Pokémon': 'Can be put on your Bench from the hand.',
-  'Rule Box': 'The words at the foot of a Pokémon ex or a Radiant Pokémon.',
+  'Rule Box': 'Pokémon ex and Radiant Pokémon have one. No other Pokémon has.',
   ex: 'When it is Knocked Out, the other side takes two Prize cards.',
   Tera: 'Takes no damage from attacks while it is on the Bench.',
   'ACE SPEC': 'A deck holds only one of these.',

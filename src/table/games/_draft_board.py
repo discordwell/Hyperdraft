@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from typing import Any, Optional
+from statistics import fmean as mean
+from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.draft import combat
 from src.ai.draft.port import SEAT_INDEX, SEATS, DraftGame, on_table, still_placed, way_words, ways
+from src.ai.draft.value import value
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 from src.table.game import Happening
+from src.table.games._as_cast import as_cast, bullets
 from src.table.games._blows import blows
 
 STEP = {"mulligan": "mulligan", "untap": "upkeep", "draw": "draw", "main1": "main1", "to combat": "main1", "combat": "begin",
@@ -19,7 +22,8 @@ FIGHTING = ("attacked", "blocks", "blocked", "damage", "end of combat")
 MARKS = frozenset({"must attack", "stays tapped", "evoked"})
 BEGINS = ("They begin. You draw a card on your first turn.", "You begin, and draw no card on that turn.")
 HIDDEN = {"too big for power 2": "can't be blocked by power 2 or less", "unblockable": "can't be blocked", "cannot block": "can't block"}
-ENDINGS = 24        # as many ways an open choice can go are played out for a preview of a fight
+ENDINGS = 24        # as many ways the open choices can go are played out for a preview of a fight
+DEALS = 4           # and where cards nobody has seen come into it, each in so many deals of them
 
 
 def picture(card: D.Card, kind: str = "art") -> str:
@@ -28,6 +32,9 @@ def picture(card: D.Card, kind: str = "art") -> str:
 
 
 def board(game: DraftGame, seat: str) -> dict[str, Any]:
+    fought = game
+    if game.g.over is not None:
+        game, _ = buried(game)      # who died of the last fight does not stand there on the last page
     g, me = game.g, SEAT_INDEX[seat]
     cards: dict[str, Any] = {}
     here = D.moves(g) if g.ask is not None and g.ask.seat == me and g.ask.kind in ("main", "respond") else []
@@ -40,8 +47,8 @@ def board(game: DraftGame, seat: str) -> dict[str, Any]:
     out = {
         "turn": max(1, g.turn), "active": "you" if g.active == me else "foe", "step": STEP[g.step],
         "you": side(game, me, me, show), "foe": side(game, 1 - me, me, show),
-        "stack": [item(g, it, me, show) for it in reversed(g.stack)],
-        "combat": fight(game, me, show), "ask": ask(game, me, show),
+        "stack": [item(g, it, me, show, cards) for it in reversed(g.stack)],
+        "combat": foreseen(fought, me, show) or fight(fought, me, show), "ask": ask(game, me, show),
         "stops": None if me not in game.people else {"hold": bool(g.wary >> me & 1), "you": [], "foe": []},
     }
     out["cards"] = cards
@@ -70,7 +77,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "top": [show(i) for i in top], "creatures": [show(i) for i in creatures], "lands": [show(i) for i in lands],
         "others": [show(o.id) for o in table if o.id not in creatures and not o.card.land],
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
-        "pool": {c: g.pool[s].count(c) for c in D.COLORS if c in g.pool[s]}, "mana": mana,
+        "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
     }
 
@@ -106,10 +113,12 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
                    keywords=sorted(HIDDEN.get(k, k) for k in v.kw | (o.marks & MARKS) | _passing(g, o)))
     elif c.creature or "Vehicle" in c.subs:
         p, t = c.pt(g, o) if c.pt is not None and o.zone in ("hand", "stack") else (c.p, c.t)    # one that counts something: as it would come now
-        out.update(power=p, toughness=t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw))
+        out.update(power=p, toughness=t, base=[c.p, c.t], keywords=sorted(HIDDEN.get(k, k) for k in c.kw), sick=o.zone == "bf" and D.sick(g, o))
+    if o.zone == "exile":
+        out.update(_awaits(g, o))
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
-                   held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
+                   held=[i for i, stamp in o.link if g.obj[i].zone == "exile" and g.obj[i].stamp == stamp])
     uses = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     if c.evoke is not None and o.zone == "hand":
         uses.append({"id": "evoke", "label": "Evoke: it does its thing and dies", "cost": words_of(c.evoke), "tap": False})
@@ -118,17 +127,49 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     return {k: x for k, x in out.items() if k in ("name", "types", "line", "text") or not (x is None or x is False or x == [] or x == {})}
 
 
+def _awaits(g: D.Game, o: D.Obj) -> dict[str, str]:
+    """What brings an exiled card back: ``held_by``, who holds it for as long as they stand, or ``returns``, the step it waits for."""
+    held = (o.id, o.stamp)
+    by = next((g.obj[i].card.name for i in g.bf if held in g.obj[i].link), None)
+    if by is not None:
+        return {"held_by": by}
+    return next(({"returns": when} for when, _, _, data, _, _ in g.delayed if isinstance(data, tuple) and held in data), {})
+
+
 def words_of(cost: D.Cost) -> str:
     pips = "".join("{" + "/".join(p) + "}" for p in cost.pips)
     return ("{X}" * cost.x) + (f"{{{cost.generic}}}" if cost.generic or not (pips or cost.x) else "") + pips
 
 
-def item(g: D.Game, it: D.Item, me: int, show: Any) -> dict[str, Any]:
-    spell = it.kind == "spell"
-    text = it.label or ("" if not spell else it.card.modes[it.mode].label if len(it.card.modes) > 1 else "")
-    return {"id": it.src if spell else it.id, "card": show(it.src) if it.src in g.obj else None, "name": it.card.name,
+def item(g: D.Game, it: D.Item, me: int, show: Any, cards: dict[str, Any]) -> dict[str, Any]:
+    spell, there, text = it.kind == "spell", it.src in g.obj, it.label or it.card.text
+    if there:
+        show(it.src)
+    if spell:
+        so = _cast_so(g, it)
+        text = so["text"]
+        if there:
+            cards[it.src] = {**cards[it.src], **so}
+    return {"id": it.src if spell else it.id, "card": it.src if there else None, "name": it.card.name,
             "by": "you" if it.ctl == me else "foe", "kind": it.kind if it.kind in ("spell", "ability") else "trigger",
-            "text": text or it.card.text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x or None}
+            "text": text, "targets": [on_table(g, t[0]) for t in it.tg if t is not None], "x": it.x if spell and it.card.cost.x else it.x or None}
+
+
+def _cast_so(g: D.Game, it: D.Item) -> dict[str, Any]:
+    """What the card of a spell says and cost with all that was chosen as it was cast: an answer hangs on it."""
+    c, said = it.card, bullets(it.card.text)
+    text = c.text if len(c.modes) < 2 else said[it.mode] if len(said) == len(c.modes) else c.modes[it.mode].label
+    cost = {"flashback": c.flashback, "evoke": c.evoke}.get(it.how) or c.cost
+    if it.kick:
+        cost = cost.plus(c.kicker)
+    x = it.x if cost.x else None
+    out = {"text": as_cast(text, x, None if c.kicker is None else bool(it.kick))}
+    if it.how != "free" and (paid := words_of(cost.with_x(x or 0))) != words_of(c.cost):
+        out.update(cost=paid, printed=c.printed_cost)
+    if x and c.creature and c.enters is not None:       # it comes with so many counters
+        plus = c.enters(g, g.obj[it.src], x)
+        out.update(power=c.p + plus, toughness=c.t + plus)
+    return out
 
 
 def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
@@ -240,20 +281,22 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     out: dict[str, Any] = {"by": "you" if g.active == me else "foe", "stage": stage, "lanes": lanes, "result": None, "strikes": [], "could": []}
     if stage == "done" or g.over is not None or g.ask is not None and g.ask.seat != me and g.ask.kind not in ("main", "respond", "attack", "block"):
         return out      # what they are choosing from is theirs to know
-    ends = endings(g, me, tuple(attackers), tuple(blocks))
-    after, strikes = ends[0]
-    falls = [{i for i in g.bf if g.obj[i].stamp != h.obj[i].stamp or h.obj[i].zone != "bf"} for h, _ in ends]
+    ends = endings(g, me, tuple(attackers), lambda _: tuple(blocks))
+    after, strikes = next((e.g, e.strikes) for e in ends if e.meant)
+    falls = [{i for i in g.bf if died(g, e.g, i)} for e in ends]
     dead, perhaps = set.intersection(*falls), set.union(*falls)
     out["result"] = {"you": after.life[me], "foe": after.life[1 - me], "dies": [i for i in g.bf if i in dead]}
+    if perhaps - dead:
+        out["result"]["maybe"] = [i for i in g.bf if i in perhaps - dead]
     out["strikes"] = strikes
     for lane in lanes:
-        hits = [sum(s["amount"] for s in struck if s["from"] == lane["attacker"] and s["to"] == lane["at"]) for _, struck in ends]
+        hits = [sum(s["amount"] for s in e.strikes if s["from"] == lane["attacker"] and s["to"] == lane["at"]) for e in ends]
         lane.update(dies=lane["attacker"] in dead, kills=[b for b in lane["blockers"] if b in dead], through=min(hits))
         if max(hits) > min(hits):
             lane["most"] = max(hits)
         if maybe := [i for i in (lane["attacker"], *lane["blockers"]) if i in perhaps - dead]:
             lane["maybe"] = maybe
-    if comes := arrivals(g, me, [h for h, _ in ends]):
+    if comes := arrivals(g, me, [e.g for e in ends]):
         out["result"]["comes"] = comes
     coming = combat.units(g, D.can_attack(g, g.active) if placing else attackers)
     able = combat.ready_blockers(g, 1 - g.active)
@@ -261,9 +304,9 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         for lane in lanes:
             a = next(u for u in coming if u.id == lane["attacker"])
             lane["open"] = sum(combat.may_block(b, a) for b in able) > bool(a.f & combat.MENACE)
-        stops = combat.most_stopped([u for u in coming if u.id in attackers], able)
-        ends = ends + (endings(g, me, tuple(attackers), stops) if stops else [])
-    span = {who: sorted({h.life[s] for h, _ in ends}) for who, s in (("you", me), ("foe", 1 - me))}
+        if able:
+            ends = ends + endings(g, me, tuple(attackers), _most_stopped) + endings(g, me, tuple(attackers), _best_blocks)
+    span = {who: sorted({e.g.life[s] for e in ends if e.meant}) for who, s in (("you", me), ("foe", 1 - me))}
     if spans := {who: [n[0], n[-1]] for who, n in span.items() if len(n) > 1}:
         out["result"]["between"] = spans
     if placing or (stage == "attacked" and g.active != me):
@@ -275,44 +318,140 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     return out
 
 
-def endings(g: D.Game, me: int, attackers: tuple, blocks: tuple) -> list[tuple[D.Game, list[dict[str, Any]]]]:
-    """Copies taken to the end of this combat with nobody doing anything more, and the blows struck in each: one for
-    every way the choices on the way can go (who is hit first, who gets the counter)."""
-    first = D.clone(g)
-    first.log, first.quiet = None, -1       # nobody answers
-    D.redeal(first, me, random.Random(0))
-    open_, done, turn = [(first, [])], [], g.turn
-    while open_:
-        h, strikes = open_.pop(0)
+class Struck(NamedTuple):
+    """The blows that fell in a look ahead: the table before anybody died of them, who came and who stood in the way, and
+    who hit whom with how much."""
+    stood: D.Game
+    lanes: dict[str, tuple[str, ...]]
+    strikes: tuple[tuple[str, str, int], ...]
 
-        def struck(kind: str, _source: Optional[str], facts: dict, strikes: list = strikes) -> None:
-            if kind == "damage":
-                strikes.extend({"step": 1 if facts["first"] else 2, "from": a, "to": b, "amount": n} for a, b, n in facts["strikes"])
 
-        h.witness = struck
-        if h.ask is None:
-            D.advance(h)                    # it was told of in the middle of a move
-        for _ in range(60):
-            a = h.ask
-            if a is None or h.turn != turn or h.step in ("main2", "end of combat", "to end", "end") or a.kind == "mulligan":
-                break
-            if a.kind in ("main", "respond"):
-                D.apply(h, D.PASS)
-            elif a.kind == "attack":
-                able = D.can_attack(h, h.active)
-                D.apply(h, ("attack", tuple(dict.fromkeys([i for i in attackers if i in able] + D.must_attack(h)))))
-            elif a.kind == "block":
-                D.apply(h, ("block", blocks if D.check_blocks(h, blocks) is None else ()))
-            else:
-                for option in a.options[1:]:
-                    if len(open_) + len(done) + 1 >= ENDINGS:
-                        break
-                    other = D.clone(h)
-                    D.apply(other, ("pick", option))
-                    open_.append((other, list(strikes)))
-                D.apply(h, ("pick", a.options[0]))
-        done.append((h, strikes))
-    return done
+def struck(game: DraftGame, strikes: tuple) -> Struck:
+    """Told as the blows fall; after a first strike the rest is added to it."""
+    g, was = game.g, game.struck
+    lanes = {a: tuple(g.blk.get(a, ())) for a in g.att}
+    return Struck(D.clone(g), lanes, tuple(strikes)) if was is None else Struck(was.stood, {**lanes, **was.lanes}, was.strikes + tuple(strikes))
+
+
+def foreseen(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
+    """After a move made in a fight that nothing more is asked in: the fight as that move had it, and how it ended. So a
+    ninja held over the one he comes in for stands there with his own blow."""
+    g, was = game.g, game.struck
+    if was is None or g.att and g.step in FIGHTING and g.step != "end of combat":
+        return None
+    foe = SEATS[1 - was.stood.active]
+    dead = {i for i in was.stood.bf if died(was.stood, g, i)}
+    lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b in bs], "dies": a in dead, "kills": [b for b in bs if b in dead],
+              "through": sum(n for by, to, n in was.strikes if by == a and to == foe)} for a, bs in was.lanes.items()]
+    return {"by": "you" if was.stood.active == me else "foe", "stage": "blocked", "lanes": lanes, "strikes": [], "could": [],
+            "result": {"you": g.life[me], "foe": g.life[1 - me], "dies": [i for i in was.stood.bf if i in dead]}}
+
+
+class End(NamedTuple):
+    """One way a fight can go, played to its end. ``meant``: every choice of the reader's on the way was the one that
+    leaves them best off."""
+    g: D.Game
+    strikes: list[dict[str, Any]]
+    meant: bool = True
+
+
+Blocks = Callable[[D.Game], tuple]      # how the defender blocks, asked when it comes to that: somebody may have joined the attack
+
+
+def _most_stopped(g: D.Game) -> tuple:
+    return combat.most_stopped(combat.units(g, g.att), combat.ready_blockers(g, 1 - g.active))
+
+
+def _best_blocks(g: D.Game) -> tuple:
+    foe = 1 - g.active
+    return combat.best_blocks(combat.units(g, g.att), combat.ready_blockers(g, foe), g.life[foe], g.life[g.active]).blocks
+
+
+def endings(g: D.Game, me: int, attackers: tuple, blocks: Blocks) -> list[End]:
+    """Copies taken to the end of this combat and of all that it sets off, with nobody casting or using anything more:
+    one for every way the choices and the unseen cards on the way can go."""
+    out: list[End] = []
+    for deal in range(DEALS):
+        first = D.clone(g)
+        first.log, first.quiet = None, -1       # nobody answers
+        D.redeal(first, me, random.Random(deal))
+        before = _unseen(first)
+        ends = _ways(first, me, attackers, blocks, [], g.turn, ENDINGS)
+        out += ends
+        if all(_unseen(e.g) == before for e in ends):
+            break
+    return out
+
+
+def _unseen(g: D.Game) -> tuple:
+    """What changes when chance or a card out of a library comes into it."""
+    return g.rolls, *g.peeks, *map(len, g.lib)
+
+
+def _hears(g: D.Game, strikes: list[dict[str, Any]]) -> None:
+    """From here on the blows struck in ``g`` are written into ``strikes``. A copy has no witness of its own."""
+    def struck(kind: str, _source: Optional[str], facts: dict) -> None:
+        if kind == "damage":
+            strikes.extend({"step": 1 if facts["first"] else 2, "from": a, "to": b, "amount": n} for a, b, n in facts["strikes"])
+    g.witness = struck
+
+
+def _ways(h: D.Game, me: int, attackers: tuple, blocks: Blocks, strikes: list[dict[str, Any]], turn: int, most: int) -> list[End]:
+    """``h`` played on in place until its fight is over and nothing waits any more, and a copy for each other choice on
+    the way, ``most`` of them in all."""
+    _hears(h, strikes)
+    if h.ask is None:
+        D.advance(h)                    # it was told of in the middle of a move
+    for _ in range(80):
+        a = h.ask
+        if a is None or h.turn != turn or a.kind == "mulligan" or a.kind == "main" and h.step == "main2":
+            break
+        if a.kind in ("main", "respond"):
+            D.apply(h, D.PASS)
+        elif a.kind == "attack":
+            able = D.can_attack(h, h.active)
+            D.apply(h, ("attack", tuple(dict.fromkeys([i for i in attackers if i in able] + D.must_attack(h)))))
+        elif a.kind == "block":
+            laid = blocks(h)
+            D.apply(h, ("block", laid if D.check_blocks(h, laid) is None else ()))
+        elif len(options := _meant(h, a)[:max(1, most)]) == 1:
+            D.apply(h, ("pick", options[0]))
+        else:
+            found = []
+            for option in options:
+                other, so_far = D.clone(h), list(strikes)
+                _hears(other, so_far)
+                D.apply(other, ("pick", option))
+                found.append(_ways(other, me, attackers, blocks, so_far, turn, most // len(options)))
+            if a.seat != me:
+                return [e for ends in found for e in ends]
+            known = frozenset(h.hand[me])
+            best = max(found, key=lambda ends: mean(value(e.g, me, known) for e in ends if e.meant))
+            return [e if ends is best else e._replace(meant=False) for ends in found for e in ends]
+    return [End(h, strikes)]
+
+
+def _meant(g: D.Game, a: D.Ask) -> list[Any]:
+    """The answers somebody could mean: no harm to their own and no help for the other side while there is anybody else,
+    one card for all where a card in hand is thrown away, and of "any number" one and no more."""
+    options = list(a.options)
+    if all(o in g.obj and g.obj[o].zone == "hand" for o in options if o is not None):
+        return options[:1] + [None] * (None in options)
+    waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None
+    if waits is None:
+        return options
+    if waits.tg and None in options:
+        return [None]
+    spec = waits.specs[len(waits.tg)]
+    fit = [o for o in options if o is not None and spec.good == (a.seat == (D.seat_of(o) if D.is_player(o) else g.obj[o].ctl if o in g.obj else 1 - a.seat))]
+    return fit + [None] if None in options else fit or options
+
+
+def died(g: D.Game, h: D.Game, oid: str) -> bool:
+    """Whether a permanent of ``g`` has gone to a graveyard in ``h``, though it may stand there again (undying). One that
+    was sent out and came back has not."""
+    was, now = g.obj[oid], h.obj[oid]
+    return now.zone in ("grave", "gone") or now.zone == "bf" and now.stamp != was.stamp and now.plus > 0 and D.has(g, oid, "undying")
 
 
 def arrivals(g: D.Game, me: int, ends: list[D.Game]) -> list[dict[str, Any]]:

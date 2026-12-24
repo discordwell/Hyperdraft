@@ -51,7 +51,7 @@ _ALWAYS = {
     "rooted": "The enemy cannot pull it off the front.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
     "dim": "When it falls, {n} candle fewer goes out.", "bench safe": "While it is in front, the enemy cannot hurt your bench.",
     "comes home": "When it falls, its card comes back to your hand and it leaves no ghost.",
-    "feeds": "Each side may feed {n} more card a turn.", "ghost light": "A ghost gives {n} more light when it is eaten.",
+    "feeds": "Each side may feed {n} more card a turn.", "ghost light": "A ghost gives {n} more light when it is fed to a creature.",
 }
 _PLACE_ALWAYS = {"all hide": "Attacks do {n} less damage.", "small claws": "Small creatures' attacks do {n} more damage."}
 
@@ -116,7 +116,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
         "feeds": lambda: f"you may feed {'one more card' if n == 1 else f'{n} more cards'} this turn",
         "relight": lambda: "one of your candles burns again",
         "refill": lambda: f"{they}draw until you hold {n} cards",
-        "feast": lambda: "it eats every ghost on the table",
+        "feast": lambda: "it is fed every ghost on the table",
         "spend ghost": lambda: f"{_AIM[aim[0]]} goes out for good",
         "gather": lambda: "each creature on your bench gives its newest light to your creature in front",
         "gulp": lambda: f"{who} is fed the next {n} cards of your deck, whatever they are",
@@ -124,7 +124,7 @@ def _do(d: Do, aim: tuple[str, ...], named: str, mine: bool) -> str:
         "tuck": lambda: f"{they}put {who} under your deck",
         "regain": lambda: f"{they}take {who} back into your hand",
         "back": lambda: f"{_AIM[aim[0]]} comes back to life on your bench as what it was, holding its ghost's lights",
-        "eat ghost": lambda: f"it eats {_AIM[aim[0]]}" if d.who == "self" else f"{_AIM[aim[1]]} eats {_AIM[aim[0]]}",
+        "eat ghost": lambda: f"{'it' if d.who == 'self' else _AIM[aim[1]]} is fed {_AIM[aim[0]]}",
         "light": lambda: f"{'it' if d.who == 'self' else who} gains {'a' if n == 1 else n} {d.light} light{'' if n == 1 else 's'}",
         "unlight": lambda: f"{'it' if d.who == 'self' else who} loses its {'newest light' if n == 1 else f'{n} newest lights'}",
         "steal": lambda: f"it takes the newest light of {who}",
@@ -227,20 +227,20 @@ def haunt(h: Haunt, mine: bool = True) -> str:
     return " ".join(power(p, KIN, mine) for p in h.powers).replace(_WHEN["grown"], "Each time it grows: ")
 
 
-#: A haunt while its ghost is still to be eaten, by whom nobody knows: it speaks of whoever that will be, and of no side.
-_EATEN = {
-    "claws": "whoever eats it does {n} more damage with its attacks", "free step": "whoever eats it steps back for free", "health": "whoever eats it has {n} more health",
-    "hide": "attacks do {n} less damage to whoever eats it", "sting": "whoever attacks the one that eats it takes {n} damage",
-    "drink": "whoever eats it heals {n} each time its attack does damage", "claws when hurt": "whoever eats it does {n} more damage while it is hurt",
-    "claws when new": "whoever eats it does {n} more damage in the turn it comes to the front",
-    "dawn heal": "whoever eats it heals {n} at the start of each of its turns", "felled draw": "whoever eats it draws {n} when its attack makes an enemy fall",
-    "fall hurt": "when whoever eats it falls, the one across from it takes {n} damage", "grown draw": "whoever eats it draws {n} each time it grows",
+#: A haunt while its ghost is still to be fed, to whom nobody knows: it speaks of whoever that will be, and of no side.
+_FED_TO = {
+    "claws": "whoever it is fed to does {n} more damage with its attacks", "free step": "whoever it is fed to steps back for free", "health": "whoever it is fed to has {n} more health",
+    "hide": "attacks do {n} less damage to whoever it is fed to", "sting": "whoever attacks the one it is fed to takes {n} damage",
+    "drink": "whoever it is fed to heals {n} each time its attack does damage", "claws when hurt": "whoever it is fed to does {n} more damage while it is hurt",
+    "claws when new": "whoever it is fed to does {n} more damage in the turn it comes to the front",
+    "dawn heal": "whoever it is fed to heals {n} at the start of each of its turns", "felled draw": "whoever it is fed to draws {n} when its attack makes an enemy fall",
+    "fall hurt": "when the one it is fed to falls, the one across from it takes {n} damage", "grown draw": "whoever it is fed to draws {n} each time it grows",
 }
 
 
 @_told
 def ghost(h: Haunt) -> str:
-    said = [_EATEN[d.op if p.when == "always" else f"{p.when} {d.op}"].format(n=(_n(d.n, "card") if d.n != 1 else "a card") if d.op == "draw" else d.n)
+    said = [_FED_TO[d.op if p.when == "always" else f"{p.when} {d.op}"].format(n=(_n(d.n, "card") if d.n != 1 else "a card") if d.op == "draw" else d.n)
             for p in h.powers for d in p.does]
     return f"{h.name}: {', and '.join(said)}."
 

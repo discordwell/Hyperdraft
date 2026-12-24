@@ -87,8 +87,47 @@ it('knows a minion that steps out of a hearth as the stone it was, though it has
   const was = board(side('you', []), side('foe', [], { hearth: ['oak', 'river'] }), cards), now = board(side('you', []), side('foe', ['new'], { hearth: ['oak'], graveyard: ['awaken'] }), cards);
   const d = doingOf(was, now, { kind: 'play', source: 'awaken', targets: ['river'], by: 'foe' }, null, false, false, 1), heard = cuesOf(d).map((c) => c.voice);
   expect([...d.rises]).toEqual([['new', 'river']]);
-  expect(heard).toContain('gather');
+  expect(heard).toContain('rises');
   expect(heard).not.toContain('melt');
+});
+
+it('lets a giant out of the fire land as heavy as one out of a hand, and what he does begins once he stands: the Green Star struck out of an empty bed', () => {
+  const cards = [card('star', 8, 8, { class: 'Druid', cost: 10 }), card('hound', 3, 3), card('shade', 1, 1, { cost: 1 })], struck = [cards[0], card('hound', 3, 0, { max_health: 3 }), cards[2]];
+  const from = (you: object, by = 'you') => { const was = board(side('you', [], you), side('foe', ['hound']), cards); return doingOf(was, board(side('you', ['star']), side('foe', [], { graveyard: ['hound'] }), struck), { kind: 'play', source: 'star', targets: ['hound'], by: by as 'you' }, null, false, false, 1); };
+  const hand = from({ hand: ['star'] }), fire = from({ hearth: ['star'] }), at = (d: typeof fire, voice: string) => cuesOf(d).find((c) => c.voice === voice)!.after! * 1000;
+  expect([hand.set, fire.set, [...fire.rises]]).toEqual(['star', null, [['star', 'star']]]);
+  expect(fire.lands.get('star')!.weight).toBe(hand.lands.get('star')!.weight);
+  for (const d of [hand, fire]) {
+    expect(d.hits.get('hound')!.at).toBeGreaterThan(d.lands.get('star')!.at);
+    expect(at(d, 'setGreat')).toBe(d.lands.get('star')!.at);
+  }
+  expect(fire.lands.get('star')!.at).toBeLessThan(600); // slower is not heavier
+  const shade = doingOf(board(side('you', []), side('foe', []), cards), board(side('you', ['shade']), side('foe', []), cards), { kind: 'power', source: 'you-power', targets: [], by: 'you' }, null, false, false, 1);
+  expect(cuesOf(shade).map((c) => c.voice).filter((voice) => /set|rises|gather/.test(voice))).toEqual(['gather']);
+});
+
+it('lands several out of the fire one after the other within a second, the heaviest last, and nobody strikes before he stands', () => {
+  const cards = [card('lord', 6, 6, { cost: 9 }), card('pit', 5, 6, { cost: 4 }), card('dragon', 4, 4, { cost: 5 }), card('shade', 1, 1)], was = board(side('you', []), side('foe', [], { hearth: ['pit', 'shade', 'dragon'] }), cards), now = board(side('you', []), side('foe', ['pit', 'shade', 'dragon']), cards);
+  const d = doingOf(was, now, { kind: 'play', source: 'gate', targets: [], by: 'foe' }, null, false, false, 1), order = [...d.lands].sort(([, a], [, b]) => a.at - b.at);
+  expect(order.map(([id]) => id)).toEqual(['shade', 'dragon', 'pit']);
+  expect(order[2][1].at).toBeLessThanOrEqual(1000);
+  expect(order[2][1].at - order[1][1].at).toBeGreaterThan(120);
+  const one = { ...was, foe: { ...was.foe, hearth: ['pit'] } } as Hearthstone, step = { kind: 'pick', source: 'pit', targets: [], by: 'foe', beats: [], board: board(side('you', []), side('foe', ['pit']), cards) } as unknown as Step<Hearthstone>;
+  const waits = (kind: string) => game.leaves!(step, one, { by: 'foe', kind } as Step<Hearthstone>) * PACES.normal, stands = doingOf(one, step.board, step, null, false, false, 0.92).lands.get('pit')!.at;
+  expect(waits('attack')).toBeCloseTo(stands);
+  expect(waits('pick')).toBeLessThan(stands); // the next one sets out while he comes down
+});
+
+it('loses one that is sent home in smoke, with a sound of his weight, and lets nobody think that he died: Ember Mountain was a small card on its way in 0.07 s', () => {
+  const cards = [card('giant', 8, 8, { cost: 12 }), card('cat', 1, 1), card('smoke', 0, 0, { kind: 'spell', class: 'Rogue' })], was = board(side('you', ['giant', 'cat']), side('foe', [], { hand: ['smoke'] }), cards);
+  const back = (id: string) => doingOf(was, board(side('you', ['giant', 'cat'].filter((x) => x !== id), { hand: [id] }), side('foe', [], { graveyard: ['smoke'] }), cards), { kind: 'play', source: 'smoke', targets: [id], by: 'foe' }, null, false, false, 1);
+  const voices = (id: string) => cuesOf(back(id)).map((c) => c.voice);
+  expect([...back('giant').home.keys()]).toEqual(['giant']);
+  expect(back('giant').home.get('giant')!.at).toBeGreaterThan(100); // once the spell is there
+  expect(back('giant').hits.size).toBe(0);
+  expect(voices('giant')).toContain('homeGreat');
+  expect(voices('cat')).toContain('home');
+  expect(voices('giant').some((voice) => /^fall/.test(voice))).toBe(false);
 });
 
 it('casts a spell of theirs that sets something off: Open Heart was in no hand and no pile yet, so it was gone without a sound, and all were hit out of nowhere', () => {

@@ -4,7 +4,7 @@
  * No name is a word of the glossary: between the braces that would be marked as one. A test holds that none is missing on either side.
  */
 import { Fragment, type ReactNode } from 'react';
-import { Gem, type GemKind } from './Gem';
+import { Gem, Numeral, type GemKind } from './Gem';
 import { Mark, type Sign } from './signs';
 
 type Draw = (value?: string, how?: string) => ReactNode;
@@ -14,6 +14,7 @@ const gem = (kind: GemKind): Draw => (value, how) => {
   return <span className="hs-told hs-told-gem hs-mana" data-next={how === 'next' ? '' : undefined}><Gem kind={kind} n={n} printed={how === 'up' ? n - 1 : how === 'down' ? n + 1 : undefined} /></span>;
 };
 const on = (what: string, sign: Sign): Draw => (value) => <span className={`hs-told hs-told-${what}`}><Mark sign={sign} />{value && <b>{value}</b>}</span>;
+const takes = (by?: ReactNode): Draw => (value = '') => <span className="hs-told hs-told-threat">{by}<Numeral text={value} /></span>;
 const jewel = (name: string, sign: Sign): Draw => () => <span className="hs-told hs-jewels"><i data-jewel={name}><Mark sign={sign} /></i></span>;
 /** A pane as it stands in the window, 24 by 30, and what is on it. */
 const pane = (over: ReactNode, behind?: ReactNode): Draw => () => (
@@ -38,8 +39,8 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   life: gem('health'),
   plate: gem('armor'),
   uses: gem('uses'),
-  deals: on('threat', 'sword'),
-  adds: on('threat', 'flame'),
+  deals: takes(),
+  adds: takes(<Mark sign="flame" />),
   kills: on('kills', 'skull'),
   flame: on('ember', 'flame'),
   shines: on('glow', 'lamp'),

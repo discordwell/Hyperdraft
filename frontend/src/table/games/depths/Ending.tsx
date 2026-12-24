@@ -4,7 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import type { EndingProps } from '../../module';
-import type { DepthsBoard } from './board';
+import type { DepthsBoard } from './board-state';
 import { Face } from './Face';
 import { hullOf, hullUrl } from './scene/hulls';
 import './ending.css';

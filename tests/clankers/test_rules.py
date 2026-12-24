@@ -8,7 +8,7 @@ import pytest
 from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
-from src.table.games.clankers import Clankers
+from src.table.games.clankers import GAME, Clankers
 
 
 def begun(seed: int, first: str, second: str) -> C.State:
@@ -178,6 +178,37 @@ def test_the_blow_that_brought_the_loser_down_has_the_credit(s):
     assert (s.winner, s.cause) == (0, "Smelter Frame")
 
 
+@pytest.mark.parametrize("breaks", (False, True))
+def test_who_did_most_of_the_damage_is_told_with_how_much(s, breaks):
+    """Loop Engine stood on the last page for the last 2 of 40; Subroutine Core had done 38 (the critic, 2026-12-24)."""
+    core, engine, _twin = stand(s, 0, "Subroutine Core"), stand(s, 0, "Loop Engine"), stand(s, 0, "Subroutine Core")
+    assert GAME.board(ClankersGame(s), "p1")["did_most"] is None
+    C.hurt(s, 1, 20, "Subroutine Core", core.id), C.hurt(s, 1, 18, "Subroutine Core", core.id)
+    looked_ahead = C.clone(s)
+    C.hurt(looked_ahead, 1, 9, "Loop Engine", engine.id)
+    if breaks:
+        core.dmg = 7
+        C.settle(s)
+    C.hurt(s, 1, 9, "Loop Engine", engine.id)  # there were 2 left
+    C.settle(s)
+    assert C.did_most(s) == ("Subroutine Core", core.id, 38) and s.dealt[1, "Loop Engine", engine.id] == 2
+    board = GAME.board(ClankersGame(s), "p1")
+    shown = board["did_most"]["shown"]
+    assert board["did_most"] == {"name": "Subroutine Core", "shown": shown, "amount": 38}
+    assert (shown == core.id) is not breaks and board["cards"][shown]["name"] == "Subroutine Core" and board["cards"][shown]["parts"] == []
+
+
+def test_what_a_part_did_stands_on_its_robot_and_what_the_ai_did_is_its_own(s):
+    host = stand(s, 1, "Bastion Frame", "Riot Mortar")
+    C.hurt(s, 0, 30, "Riot Mortar"), C.hurt(s, 0, 10, "Bastion Frame", host.id)
+    C.settle(s)
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Riot Mortar", "shown": host.id, "amount": 30}
+    s.dealt = {(0, "BULWARK-9", ""): 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "BULWARK-9", "shown": "core_p2", "amount": 40}
+    s.dealt = {(0, "overtime", ""): 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Overtime", "shown": None, "amount": 40}
+
+
 def test_a_drone_is_built_alone_climbs_on_and_is_a_part_again_when_it_breaks(s):
     drone, host = give(s, 0, "Tickle-Saw"), stand(s, 0, "Affection-Bot")
     C.do(s, ("build", drone))
@@ -209,6 +240,44 @@ def test_a_repair_takes_the_outermost_damage_first_and_never_more_than_there_is(
     assert (r.dmg, r.parts[0].dmg) == (1, 0)
     C.repair(s, r)
     assert r.dmg == 0
+
+
+def test_what_a_workshop_loses_for_one_that_is_gone_says_for_which(s):
+    """The page shows it as that one breaks or comes off: nine broke, and nine blows of 1 came after them all (the critic, 2026-12-24)."""
+    stand(s, 0, "Joyful Walker"), stand(s, 0, "Containment Sergeant")
+    small, large = stand(s, 0, "Tinkerling"), stand(s, 1, "Vault Chassis", "Riot Mortar", "Vault Bracer")
+    parts = [p.id for p in reversed(large.parts)]
+    C.do(s, ("run", give(s, 0, "Burnout Protocol")))
+    assert [(e["cause"], e["answers"]) for e in s.log if e["what"] == "workshop"] == [("Containment Sergeant", p) for p in parts]
+    s.seats[1].machines.append(C.Piece(C.new_id(s), C.card("Workshop Sprinkler")))
+    s.log = []
+    attack(s, small)
+    assert [(e["cause"], e["answers"]) for e in s.log if e["what"] == "workshop"] == [("Joyful Walker", small.id)]
+
+
+def test_a_sprinkler_lasts_so_many_attacks_and_is_gone(s):
+    """It hit whoever came for the rest of the match, and laid at once it won 79 of 100 against Mirth, never laid 10 (2026-12-24)."""
+    small, large = stand(s, 0, "Tinkerling"), stand(s, 0, "Quickforge Drudge")
+    machine = C.Piece(C.new_id(s), C.card("Workshop Sprinkler"))
+    machine.dmg = machine.card.on["water"] - 1
+    s.seats[1].machines.append(machine)
+    s.log = []
+    for r in (small, large):
+        C.do(s, ("send", r.id))
+    foreseen = GAME.board(ClankersGame(s), "p1")
+    assert foreseen["cards"][machine.id]["water"] == 1 and foreseen["attack"]["water_after"] == {machine.id: 0}
+    C.do(s, ("fight",))
+    assert s.seats[0].floor == [large] and large.dmg == 1 and not s.seats[1].machines
+    assert [(e["robot"], e["machine"]) for e in s.log if e["what"] == "hit"] == [(r.id, machine.id) for r in (small, large)]
+    assert [e["machine"] for e in s.log if e["what"] == "dry"] == [machine.id]
+
+
+def test_repair_subroutine_hits_all_of_theirs_but_who_is_sealed(s):
+    wall, small, sealed = stand(s, 0, "Embankment"), stand(s, 1, "Tinkerling"), stand(s, 1, "Foundryman", "Tungsten Carapace")
+    wall.dmg, s.seats[0].compute = 3, 2
+    program = give(s, 0, "Repair Subroutine")
+    C.do(s, ("run", program, wall.id))
+    assert wall.dmg == 0 and small not in s.seats[1].floor and not sealed.dmg and not sealed.parts[0].dmg
 
 
 def test_the_clock_ends_a_match_nobody_wins():
@@ -499,3 +568,28 @@ def test_programs_cost_one_more_across_from_a_vault_chassis_that_is_ready(s):
     assert C.price(s, 0, salvo) == salvo.cost + 1 and C.price(s, 0, gun, host) == gun.cost and C.price(s, 1, salvo) == salvo.cost
     one.ready = other.ready = False
     assert C.price(s, 0, salvo) == salvo.cost
+
+
+def test_a_part_held_over_a_robot_it_cannot_go_on_is_told_why(s):
+    """A gun that takes two mounts fell back from a full robot without a word (a critic, 2026-12-24)."""
+    full, nearly, empty = stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer", "Joybuzzer"), stand(s, 0, "Foundryman", "Modular Railgun", "Joybuzzer"), stand(s, 0, "Heavy Assembly")
+    assert [C.free_mounts(r) for r in (full, nearly)] == [0, 1]
+    lone = stand(s, 0, "Tickle-Saw")
+    gun, shot = give(s, 0, "Apex Coilgun"), C.Piece(C.new_id(s), C.card("Modular Railgun"))
+    s.yard.append(shot)
+    why, can = dict(C.refused(s)), C.moves(s)
+    assert ("weld", gun, empty.id) in can
+    assert why[("weld", gun, full.id)] == why[("yard", shot.id, full.id)] == why[("climb", lone.id, full.id)] == "No mount free"
+    assert why[("weld", gun, nearly.id)] == "It takes 2 mounts, and 1 is free"
+    assert why[("weld", gun, lone.id)] == "Nothing can be welded on a drone"
+    assert {m[2] for m in (*why, *can) if m[:2] == ("weld", gun) and len(m) > 2} == {r.id for r in s.seats[0].floor}, "each robot takes it or says why not"
+    assert not set(why) & set(can) and all(C.label(s, m) for m in why)
+
+
+def test_a_program_that_finds_nothing_says_what_is_missing(s):
+    """Forge Stoke said "Nothing to run it on" of an empty yard (a critic, 2026-12-24)."""
+    programs = [c for c in C.catalog().values() if c.kind == C.PROGRAM and c.needs]
+    held = {c.name: give(s, 0, c.name) for c in programs}
+    why = {name: dict(C.refused(s)).get(("run", x)) for name, x in held.items()}
+    assert why["Forge Stoke"] == "No part lies in the yard" and why["Hammer-On"] == "No robot of yours has a part"
+    assert all(why.values()), why

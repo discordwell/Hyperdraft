@@ -8,7 +8,7 @@ import { still } from '../../kit/motion';
 import { Face } from './Face';
 import { box, type Site } from './plan';
 import { Fire } from './Reveal';
-import { placeNumber, type Card, type Scp } from './types';
+import { cellOf, placeNumber, type Card, type Scp } from './types';
 import { useLeaving } from './useLeaving';
 
 export interface Spent {
@@ -33,7 +33,7 @@ export function useSpent(own: RefObject<HTMLElement | null>, s: Site, { coming, 
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
   const id = coming?.by === 'you' && coming.kind === 'play' && coming.source !== null && shows?.id === coming.source && coming.board.you.graveyard.includes(coming.source) ? coming.source : null;
   useEffect(() => { if (id && landed.current?.id === id) landed.current = null; }, [id, landed]); // held up from there now, and to its pile from where it is held
-  const place = id && coming!.placement ? s.house.places[placeNumber(coming!.placement)] : undefined;
+  const cell = id && cellOf(coming!.board, coming!), place = cell ? s.house.places[placeNumber(cell)] : undefined;
   const now: Spent | null = id ? {
     id, card: coming!.board.cards[id] as Card, at: place ? [(place[0] + place[2]) / 2, (place[1] + place[3]) / 2] : [s.house.size[0] * 0.5, s.house.size[1] * 0.58],
     burns: !!place && !still() && coming!.beats.some((b) => (b as unknown as { what: string }).what === 'heat'),

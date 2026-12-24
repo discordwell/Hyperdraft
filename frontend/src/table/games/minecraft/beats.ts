@@ -1,7 +1,8 @@
 /** What happened inside a move, as the core logged it (`beats()` on the server), in the frame's terms. */
-import { patched } from '../../kit/compare';
-import type { Beat, Step, Who } from '../../types';
-import { BED_MS, COMING_MS, blasts, comingOf, known, other, type BedAt, type Mats, type McBoard } from './board';
+import type { Preview } from '../../here';
+import { changeAt, fatesOf, patched } from '../../kit/compare';
+import type { Beat, Move, Step, Who } from '../../types';
+import { BED_MS, COMING_MS, LAST_MS, MOBS, blasts, comingOf, dies, known, other, standsAt, type BedAt, type Mats, type McBoard, type McCard } from './board';
 
 type Log = {
   is: string; id?: string; side?: Who; lane?: number; was?: number; target?: string; n?: number; left?: number; now?: number;
@@ -29,14 +30,28 @@ function into(board: McBoard, id: string, side: Who, place: string): Record<stri
   return { [`${place.startsWith('sq') ? 'you' : 'foe'}.base.${n}.piece`]: id };
 }
 
-/** What a strike of `by` down a lane meets first when it is aimed at the base: a square of the column, or the player. */
-export function meets(board: McBoard, by: Who, lane: number): string {
-  const side = board[other(by)];
-  for (const q of [lane, lane + 3, lane + 6]) {
-    const id = side.base[q].piece;
-    if (id && board.cards[id]?.side !== by) return id;
-  }
-  return side.id;
+/** What a strike of `by` down a lane meets first when it is aimed at the base, as the rules say: a square of the column, or the player. */
+export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): string =>
+  standsAt(board[other(by)], board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane]) ?? board[other(by)].id;
+
+/** Whose armor takes its share of a strike of yours: of whoever it falls on in the end, and yours, if you strike a mob that strikes back. Three of
+ *  a sword on somebody in armor took nothing, and that was to be read only afterwards, on a heart that had stayed as it was (2026-12-24). */
+export function armored(board: McBoard, { kind, source, targets, placement }: Move, then: McBoard): Record<Who, boolean> {
+  if (kind !== 'strike' && kind !== 'hit') return { you: false, foe: false };
+  const { you, foe, cards } = board, lane = /^base(\d)$/.exec(placement ?? '')?.[1], victim = cards[targets[0]];
+  const falls = targets.includes(foe.id) || (lane !== undefined && meets(board, 'you', Number(lane), cards[source ?? '']) === foe.id) || then.foe.health < foe.health;
+  const back = kind === 'hit' && !!victim && MOBS.has(victim.kind) && !!victim.attack && !cards[you.gear.weapon ?? '']?.keywords.includes('Ranged');
+  return { you: you.armor > 0 && back, foe: foe.armor > 0 && falls };
+}
+
+/** What an event that is held up will do to whom it is aimed at, as one sees it of a move of one's own; null for anything else. */
+export function soonOf(board: McBoard, { kind, source, targets, board: after }: Step<McBoard>): Preview | null {
+  if (kind !== 'play' || !targets.length || after.cards[source ?? '']?.kind !== 'event') return null;
+  const fates = fatesOf(board, after, dies);
+  return {
+    move: { source } as Move, board: after, sure: true, fate: (id) => fates.get(id) ?? null,
+    change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, after, path)), // its skull says it all
+  };
 }
 
 /** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
@@ -138,6 +153,11 @@ function bedOf(step: Step<McBoard>, raw: Raw, board: McBoard): BedAt | undefined
   }
   return undefined;
 }
+/** Who falls for good in the blow this belongs to: the page goes up close to them as the blow begins, and stays until they lie there. */
+function endOf(step: Step<McBoard>, raw: Raw, board: McBoard): Who | undefined {
+  const all = step.beats as unknown as Log[], from = all.indexOf(raw as unknown as Log), next = all.findIndex((r, i) => i > from && /^(strike|hit)$/.test(r.is));
+  return all.slice(from, next < 0 ? undefined : next).find(({ is, side = 'you', left, now }) => (is === 'player' && !left && step.board[side].health <= 0) || (is === 'oil' && Number(now) >= board[side].oil_limit))?.side;
+}
 /** What stood before the Bed is done with, and the Bed is next: whoever struck drives on into it. */
 function drivesOn(step: Step<McBoard>, raw: Raw, bed: string | null): Log | undefined {
   const all = step.beats as Raw[], from = all.indexOf(raw), then = all[from + 1];
@@ -152,7 +172,7 @@ const OWN = [0.62, 0.84] as const;
 const GOES_ON = 0.62;
 const DONE = 0.8;
 /** The last blow of a match is seen to its end before the page of the end comes. */
-const LAST = 1.9;
+const LAST = ofBeat(LAST_MS.flies + LAST_MS.still + LAST_MS.falls);
 /** Who has a Bed to wake in is seen to fall first. */
 const FALLS = 1.3;
 
@@ -177,6 +197,8 @@ export function beat(raw: Record<string, unknown>, board: McBoard, step: Step<Mc
   const { by, source } = step;
   const bed = told?.bed as BedAt | undefined, drives = bed && drivesOn(step, raw, board[bed.who].bed);
   if (told && drives) return { ...told, drives: drives.id ?? board[drives.side!].id };
+  const ends = told && endOf(step, raw, board);
+  if (ends) told.ends = ends;
   if (!told || step.kind !== 'play' || !by || !source) return told;
   const { graveyard, hand } = board[by];
   const spent = step.board[by].graveyard.includes(source) && !graveyard.includes(source);
@@ -200,15 +222,18 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   const lasts = goesOn ? GOES_ON : own && /^(strike|hit)$/.test(step.kind) ? DONE : undefined;
   const bed = /^(strike|hit|hurt|die)$/.test(is) ? bedOf(step, raw, board) : undefined;
   const breaks = bed && board[bed.who].bed;
-  /** A blow on its way to a Bed that it breaks comes from further back. */
-  const way = (met: string) => (met === breaks ? ofBeat(BED_MS.comes[own ? 'you' : 'foe'], own ? 0.42 : 0.3) : OWN[own ? 0 : 1]);
+  /** A blow on its way to a Bed that it breaks comes from further back, and so does the last of all. */
+  const way = (met: string) => {
+    const far = met === breaks ? BED_MS : [figure('you'), figure('foe')].includes(met) && endOf(step, raw, board) ? LAST_MS : null;
+    return far ? ofBeat(far.comes[own ? 'you' : 'foe'], own ? 0.42 : 0.3) : OWN[own ? 0 : 1];
+  };
   switch (is) {
     case 'strike': {
       const by = board.cards[id]?.side ?? step.by ?? 'you';
       const at = log.target ?? 'base';
       const n = board.lanes.findIndex((l) => l.name === board.cards[id]?.lane);
       if (at === 'torch') return { kind: 'swing', source: id, lasts: OWN[own ? 0 : 1], ...onYou(by) };
-      const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n)) : at;
+      const met = at === 'you' ? figure(other(by)) : at === 'base' ? meets(board, by, Math.max(0, n), board.cards[id]) : at;
       return { kind: 'strike', source: id, lasts: way(met), bed, ...onYou(by), n: log.n, back: also?.n, targets: [met], into: at === 'base' && met === figure(other(by)) ? openBase(board, log, other(by)) : undefined };
     }
     case 'hit': {

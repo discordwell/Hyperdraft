@@ -41,7 +41,7 @@ def _card(name: str, kind: str, torpedoes: int, sonar: int, text: str, *, art: s
     given = {} if n is None else {"n": n}
     return Card(name, kind, torpedoes, sonar, keys=_keys(keys), text=text.format(**given), across=across.format(**given), art=f"{ART}{art}.png",
                 on={moment: partial(effect, **given) for moment, effect in (on or {}).items()},
-                aura=partial(aura, **given) if aura else None, **more)
+                aura=partial(aura, **given) if aura else None, n=n or 0, **more)
 
 
 def _boat(name: str, torpedoes: int, power: int, hull: int, text: str = "", *, sonar: int = 0, top: int = SURFACE,
@@ -212,7 +212,7 @@ def _blast(sea, mine, n):
         mine.known = True
         sea.tell("mine", target=mine.id, by=prey.id)
         sea.take_out(mine)
-        sea.hurt(prey, n, "Magnetic Mine")
+        sea.hurt(prey, n, "Magnetic Mine", out_of=mine)
 
 
 MAGNETIC_MINE = _card("Magnetic Mine", MINE, 1, 0, "At the start of your turn it takes the enemy boat with the most hull at "
@@ -255,7 +255,7 @@ LIGHT_CARRIER = _boat("Light Carrier", 3, 1, 5, "At the start of your turn, laun
                       art="light_carrier_shoho", on={"start": lambda sea, boat: _drones(sea, boat.side, 1)}, worth=3.0)
 HUNTER_KILLER = _boat("Hunter-Killer", 4, 4, 5, "When you find a boat, it takes {n} damage.", n=2, floor=SURFACE,
                       keys="homing", art="heavy_cruiser_escort", worth=1.5,
-                      on={"finds": lambda sea, boat, prey, n: sea.hurt(prey, n, "Hunter-Killer")})
+                      on={"finds": lambda sea, boat, prey, n: sea.hurt(prey, n, "Hunter-Killer", out_of=boat)})
 FLEET_CARRIER = _boat("Fleet Carrier", 5, 2, 7, "When launched, launch {n} Quick Drones. Your Drones have +1 power.", n=2,
                       floor=SURFACE, art="fleet_carrier_hiryu", worth=2.5,
                       on={"launch": lambda sea, boat, n: _drones(sea, boat.side, n)},
@@ -283,8 +283,9 @@ DRONE_SWARM = _order("Drone Swarm", 3, 0, "Launch {n} Quick Drones.", lambda sea
 
 
 def _ditch(sea, me, mine, theirs, n):
-    sea.sink(sea.boats[mine])
-    sea.hurt(sea.boats[theirs], n, "Ditching Run")
+    boat = sea.boats[mine]
+    sea.sink(boat)
+    sea.hurt(sea.boats[theirs], n, "Ditching Run", out_of=boat)
 
 
 DITCHING_RUN = _order("Ditching Run", 1, 0, "Sink one of your boats: {n} damage to a boat you can see.", _ditch, n=4,
@@ -316,20 +317,20 @@ SHADOW_VECTOR = _boat("Shadow Vector", 4, 4, 4, "When it rises, it loads again."
                       on={"rise": lambda sea, boat: sea.load(boat)}, worth=2.0)
 BLACK_DEMON = _boat("Black Demon", 6, 5, 6, "When it dives, {n} damage to the enemy Flagship.", n=3, floor=CRUSH,
                     across="When it dives, {n} damage to your Flagship.", art="steam_pinnace", worth=3.0,
-                    on={"dive": lambda sea, boat, n: sea.hurt(sea.flagship(_foe(boat)), n, "Black Demon")})
+                    on={"dive": lambda sea, boat, n: sea.hurt(sea.flagship(_foe(boat)), n, "Black Demon", out_of=boat)})
 
 
 def _wave(sea, boat, target, n):
     for other in sea.of(_foe(boat)):
         if other is not target and other.depth == target.depth:
-            sea.hurt(other, n, "Triton")
+            sea.hurt(other, n, "Triton", out_of=boat)
 
 
 TRITON = _boat("Triton", 6, 6, 8, "When you fire it, every other boat at the target's depth takes {n} damage.", n=2,
                floor=CRUSH, art="triton_class", on={"fire": _wave}, worth=1.5)
 CRUSH_DEPTH = _standing("Crush-Depth Doctrine", 3, 0, "Your boats dive without Sonar. When one dives, {n} damage to the enemy Flagship.",
                         across="Their boats dive without Sonar. When one dives, {n} damage to your Flagship.", n=1, keys="free dives", art="crush_capacitor", worth=3.0,
-                        on={"own dive": lambda sea, me, boat, n: sea.hurt(sea.flagship(1 - me), n, "Crush-Depth Doctrine")})
+                        on={"own dive": lambda sea, me, boat, n: sea.hurt(sea.flagship(1 - me), n, "Crush-Depth Doctrine", out_of=boat)})
 TWIN_SCREWS = _standing("Twin Screws", 2, 1, "What your boats do when they dive, they do twice.", keys="dive twice",
                         across="What their boats do when they dive, they do twice.",
                         art="cold_water_engineer", worth=1.5)
@@ -365,7 +366,7 @@ def _implode(sea, me, target):
     boat = sea.boats[target]
     left = boat.left
     sea.sink(boat)
-    sea.hurt(sea.flagship(1 - me), left, "Implosion")
+    sea.hurt(sea.flagship(1 - me), left, "Implosion", out_of=boat)
 
 
 IMPLOSION = _order("Implosion", 3, 0, "Sink one of your boats at Crush. The enemy Flagship takes the hull it had left.",

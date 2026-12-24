@@ -4,8 +4,7 @@
  *
  * owner 2026-12-19: "okay well when I go to hyperdraft.discordwell.com let's have it show the roguelikes first and
  * foremost because they're new, and then at the end there's a link to the traditional deckbuilders!" So the roguelikes
- * come first and largest, in the order the site lists them (the first released first), and the heading over the card
- * games is that link.
+ * come first and largest, the best of them first (order.ts), and the heading over the card games is that link.
  *
  * owner 2026-12-09 (docs/yard/BRIEF.md 5.21): "a whole selection screen at the beginning (fine with multiple games but
  * I can't play block world yet)". Every Play starts its game; no screen stands between.
@@ -21,6 +20,7 @@ import { YourRecord } from '../table/YourRecord';
 import { boxes } from './cards';
 import { begin, useLeft } from './matches';
 import { arrived, isNewcomer, opened, unseen, type News } from './news';
+import { ranked } from './order';
 import { Picture } from './Picture';
 import { useReturns } from './returns';
 import './shelf.css';
@@ -89,32 +89,36 @@ function Roguelikes() {
   const shelf = useShelf();
   const games = shelf.state === 'ready' ? shelf.games : NONE;
   const running = useRunsInProgress(games);
-  const lie = rows(games.length);
+  const { large, small } = ranked(games);
+  const lie = rows(large.length);
   const [newcomer] = useState(isNewcomer);
   useReturns(); // back from a game, what was new in it has been seen
+  const box = (g: Roguelike, i: number, where: string) => (
+    <article key={g.id} className={`shelf-box ${where}`} data-testid={`shelf-${g.id}`}>
+      <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true" onClick={() => opened(g.id)}><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 3} /></a>
+      <Fresh id={g.id} news={g.news} />
+      <div className="shelf-words">
+        <h3>{g.title}</h3>
+        {g.hook !== null && <p>{emphasised(g.hook)}</p>}
+      </div>
+      <div className="shelf-ways">
+        <a className="shelf-play" href={g.href} onClick={() => opened(g.id)} data-again={running.has(g.id) || undefined} data-first={(newcomer && lie.lead && i === 0) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
+        {g.wiki && <a className="shelf-wiki" href={`${g.href}wiki/index.html`} aria-label={`${g.title} wiki`}>Wiki</a>}
+      </div>
+    </article>
+  );
   return (
     <section aria-labelledby="roguelikes">
       <div className="shelf-head"><h2 id="roguelikes">Roguelike deckbuilders</h2></div>
       {shelf.state === 'failed' && <p className="shelf-none" role="alert">The games did not load. Reload the page to try again.</p>}
-      <div className="shelf-big" aria-busy={shelf.state === 'loading'}>
-        {games.map((g, i) => (
-          <article key={g.id} className={`shelf-box ${placeOf(i, lie)}`} data-testid={`shelf-${g.id}`}>
-            <a className="shelf-picture" href={g.href} tabIndex={-1} aria-hidden="true" onClick={() => opened(g.id)}><Picture id={g.id} name={g.title} cover={g.cover} kind="roguelike" first={i < 3} /></a>
-            <Fresh id={g.id} news={g.news} />
-            <div className="shelf-words">
-              <h3>{g.title}</h3>
-              {g.hook !== null && <p>{emphasised(g.hook)}</p>}
-            </div>
-            <div className="shelf-ways">
-              <a className="shelf-play" href={g.href} onClick={() => opened(g.id)} data-again={running.has(g.id) || undefined} data-first={(newcomer && lie.lead && i === 0) || undefined} aria-label={`${running.has(g.id) ? 'Continue' : 'Play'} ${g.title}`}>{running.has(g.id) ? 'Continue' : 'Play'}</a>
-              {g.wiki && <a className="shelf-wiki" href={`${g.href}wiki/index.html`} aria-label={`${g.title} wiki`}>Wiki</a>}
-            </div>
-          </article>
-        ))}
-      </div>
+      <div className="shelf-big" aria-busy={shelf.state === 'loading'}>{large.map((g, i) => box(g, i, placeOf(i, lie)))}</div>
+      {small.length > 0 && <div className="shelf-small shelf-tail" style={tail(small.length)}>{small.map((g, i) => box(g, large.length + i, ''))}</div>}
     </section>
   );
 }
+
+/** One row of small ones, never wider than a quarter of the page each; on a narrow window two a row. */
+const tail = (games: number) => ({ '--columns': Math.max(4, Math.min(games, 6)), '--fewer': 2 }) as CSSProperties;
 
 /** A hook's own emphasis: *somebody*. */
 const emphasised = (text: string): ReactNode[] => text.split(/\*([^*]+)\*/g).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));

@@ -10,14 +10,14 @@
 .dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
 .dp-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
-.dp-depth[data-can] { pointer-events: auto; }
+.dp-depth:is([data-can], [data-poor]) { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
 /* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
    what lies in the other half is fired at, or says why it cannot be. */
 .dp-open { position: absolute; inset: 0 auto 0 0; }
 .dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
-.t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
+.t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
 .dp-mark { position: absolute; width: 34px; height: 54px; margin: -28px 0 0 -6px; }
 .dp-step { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
@@ -25,8 +25,11 @@
 .dp-step[data-down] svg:first-child { transform: scaleY(-1); }
 .dp-step .dp-again { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; stroke-width: 4; } .dp-step .dp-again circle:not(:last-child) { display: none; } .dp-step .dp-again circle:last-child { stroke-width: 4; opacity: 1; } /* the arrow is in its middle */
 .dp-depth[data-aimed] .dp-step svg { stroke: #ffe2a0; }
+.t-table .dp-step > .dp-plate { position: absolute; left: 78%; top: 50%; translate: 0 -50%; } /* what it costs */
+.dp-depth[data-poor] .dp-step > * { opacity: .5; }
 .dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
+.dp-boat[data-lowest]:not([data-told], [data-lensed]) > .dp-again, .dp-boat[data-lowest] + .dp-again { top: calc(var(--s0) * -1.5); }
 .dp-sea-tap { z-index: 21; pointer-events: none; }
 .dp-boat[data-lensed] > .dp-again { stroke: none; fill: none; filter: none; } .dp-boat[data-lensed] > .dp-again circle { fill: none; } /* the glass lies over it, and has a ring of its own */
 
@@ -50,6 +53,7 @@
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
 .dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * .86); } .dp-plate[data-then=none] { --s: calc(var(--big, var(--s0)) * 1.28); }
 .dp-plate[data-went] { animation: dp-goes-in .2s ease-in both; }
+@keyframes dp-unguards { from, 30% { opacity: 1; } 30% { scale: 1.16; } to { opacity: 0; translate: 0 120%; rotate: 24deg; } }
 @keyframes dp-goes-in { to { opacity: 0; translate: -120% 0; scale: .7; } }
 .dp-hull[data-came] > .dp-plate:first-child { animation: t-counts .22s; }
 .dp-plate[data-is=hull][data-then] b { color: #8e2715; }
@@ -60,6 +64,8 @@
 .dp-eye[data-then] { height: calc(var(--s) * .86); animation: t-in .15s; }
 .dp-to { height: calc(var(--s) * .5); width: auto; }
 .dp-guard { height: calc(var(--s) * 1.12); width: auto; filter: drop-shadow(0 2px 4px #06202a); }
+.dp-guard[data-goes] { opacity: 0; } /* it fires, and cannot guard any more */
+.dp-maybe { display: inline-flex; }
 .dp-loss { display: inline-flex; align-items: center; gap: .1em; font: 400 calc(var(--s) * .95)/1 var(--dp-face); color: #f6efd8; text-shadow: 0 2px 6px #04202a, 0 0 3px #04202a; }
 .dp-loss svg { height: .86em; width: auto; }
 .dp-again { width: calc(var(--s0) * 1.9); height: calc(var(--s0) * 1.9); overflow: visible; fill: none; stroke: #ffe2a0; stroke-width: 4; filter: drop-shadow(0 0 3px #06202a) drop-shadow(0 1px 5px #06202a); pointer-events: none; }
@@ -81,7 +87,9 @@
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
 .dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
+.dp-boat[data-lowest][data-seen=hull] .dp-tags, .dp-ghost[data-lowest] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
+.dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
 .dp-boat[data-flag] .dp-hull { --s: calc(var(--s0) * 1.42); --big: calc(var(--s0) * 1.3); }
 .dp-boat[data-small] { --s: calc(var(--s0) * .82); }
@@ -129,11 +137,15 @@
 .t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
+.dp-order > .dp-hits { position: absolute; z-index: 1; left: 50%; bottom: 0; translate: -50% 42%; --s: calc(var(--s0) * .92); } /* what it will do to a Flagship next */
+.dp-soon { display: inline-flex; align-items: center; gap: 2px; font: 400 calc(var(--s) * .8)/1 var(--dp-face); color: #ffe9b4; text-shadow: 0 1px 3px #04141c, 0 0 5px #04141c; } /* what a boat will do by itself next */
+.dp-soon img { width: calc(var(--s) * 1.7); filter: brightness(0) invert(.93) sepia(.3) drop-shadow(0 1px 2px #04141c); } /* its outline: the painting is dark, and small here */
 .dp-flag { display: flex; align-items: center; --s: calc(var(--s0) * 1.1); }
 @media (prefers-reduced-motion: no-preference) {
   .dp-again circle:last-child { animation: dp-taps 1.1s ease-out infinite; }
   .dp-lens[data-armed]::after { animation: dp-taps 1.1s ease-out infinite; }
   .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); }
+  .dp-boat[data-side=you] .dp-guard { animation: t-in .15s; } .dp-boat .dp-guard[data-goes] { animation: dp-unguards .5s cubic-bezier(.5, 0, .9, .5); }
   .dp-boat[data-dark][data-spot] .dp-eye { animation: t-in .15s, dp-calls 1.1s .15s ease-in-out infinite alternate; }
   .dp-boat .dp-eye[data-open]:not([data-then]) { animation: dp-wakes .22s .38s cubic-bezier(.2, .9, .3, 1) backwards; } /* you are seen when their sound has reached you */
   .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
@@ -224,6 +236,7 @@
 .dp-controls.t-controls { position: absolute; z-index: 20; right: 26px; bottom: 16px; flex-direction: row; align-items: flex-end; gap: 14px; }
 .dp-controls .t-button { min-height: 0; padding: 0; border-radius: 50%; color: #241c10; background: radial-gradient(circle, rgb(222 208 166) 0 52%, rgb(206 190 146 / .8) 62%, rgb(206 190 146 / 0) 74%), url('./paint/gauge.webp') center / cover; box-shadow: 0 0 0 2px #26200f, 0 10px 18px rgb(1 5 9 / .7); font: 400 32px/.96 var(--dp-face); text-transform: uppercase; text-align: center; text-wrap: balance; }
 .dp-controls .t-end { width: 128px; height: 128px; }
+.dp-controls .t-end[data-wants] { background: none; box-shadow: none; color: #ffe9b4; text-shadow: 0 1px 5px #04141c, 0 0 14px #04141c; } /* it asks, and is no button */
 .dp-controls .t-undo { width: 78px; height: 78px; font-size: 20px; flex-direction: column; flex-wrap: nowrap; gap: 0; }
 .dp-controls .t-undo span { font: 700 26px/.8 var(--t-font); }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
@@ -274,7 +287,7 @@
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
-.t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
+.t-table[data-game=depths] .t-door-nav a:not(.t-button) { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
@@ -283,8 +296,6 @@
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
-.wiki-pictures .t-intro-picture:has(.dp-pic) { background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
-.wiki-pictures .dp-pic { width: auto; height: 100%; max-width: 100%; }
 .dp-inline { white-space: nowrap; }
 /* In the wiki a sign lies on a little of the water it is made for. */
 .dp-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 34px; height: 38px; margin: 2px .4em 2px 0; padding: 0 5px; border-radius: 4px; background: linear-gradient(#1d5560, #0e3341); color: #f1ead3; }

@@ -95,13 +95,15 @@
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
 .t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
-.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; box-shadow: none; }
+.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; color: inherit; box-shadow: none; }
+.t-stuff .t-choice-one [data-look] { color: var(--key-ink, inherit); }
 .t-stuff .t-choice-one.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
 .t-goes [data-taken] { visibility: hidden; } .t-goes:has([data-taken]) { z-index: 0 !important; } /* it is on its way already, and seen going */
 /* The card that asks, laid beside what it holds out to you. */
 .t-choice.t-stuff > .t-choice-by { position: absolute; right: calc(100% + 18px); top: 50%; width: calc(var(--t-card-w) * 1.5); translate: 0 -50%; rotate: -3deg; }
 .t-choice-by > * { width: 100% !important; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
+.t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
 .t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
@@ -111,7 +113,7 @@
 .t-controls > * { pointer-events: auto; }
 .t-controls .t-button { position: relative; min-height: 46px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
 .t-undo { flex-wrap: wrap; row-gap: 0; }
-.t-end { font: 700 17px var(--t-display); }
+.t-end { font: 700 17px var(--t-display); } .t-end[data-wants] { cursor: default; }
 
 /* ---- over the board */
 .t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
@@ -172,12 +174,14 @@
 .t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 16px; line-height: 1.26; opacity: .86; }
 .t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
 .t-read-flavour { font-style: italic; opacity: .72; font-size: 16px; }
-.t-read-wiki { font-size: 16px; color: inherit; }
+.t-read-wiki { display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 28px; font-size: 16px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; } .t-read-wiki svg { width: 20px; height: 20px; }
+@media (pointer: coarse) { .t-read-wiki { min-height: 44px; min-width: 88px; margin-block: -6px -10px; } }
 .t-read .t-close { position: absolute !important; z-index: 1; top: 4px; right: 4px; color: inherit; } /* whatever a game says of all that lies on its strip */
 .t-read[data-pinned] :is(.t-read-name, .t-read-words > :first-child) { padding-inline-end: 26px; }
-/* The place it came up from: seen no more, but all of what stands there is still the card. */
+/* The place it came up from: seen no more, but what stands there is still the card, across its whole width. Upwards it ends where the card lay:
+ * on the way to the table the open card is let go, and does not lie over what one is going to (hearthstone-11, 2026-12-24: 7 of 24 stones). */
 .t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
-.t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: calc(-1 * var(--read-top, 0px)) calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
+.t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: -6px calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
 [data-look][data-read] { z-index: 2; }
 @keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
 @keyframes t-tells { from { opacity: 0; } }

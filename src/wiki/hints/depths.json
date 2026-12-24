@@ -1,87 +1,154 @@
 {
-  "play": [
-    "You win by sinking the enemy Flagship, which has 25 hull. The sea has five depths. At first only the top one, the Surface, lies in the light, where every boat is seen. Enemy boats below it are dark shapes: you see their depth and their price. You know which one is the Flagship, but you must find a boat before you can fire at it.",
-    "At the start of your turn each of your boats loads one torpedo. You draw a card and get 3 Torpedoes and 2 Sonar. Torpedoes pay for most cards, Sonar for looking at dark shapes and for diving.",
-    "Then you usually look, fire, move, and launch new boats last. Each boat can fire once and move one depth. A shot does 1 damage less for each depth between the two boats. Firing shows your boat, and diving below the light hides it again.",
-    "On their turn, a boat that still has its torpedo can guard: if it lies at a depth their shot passes, it takes the hit for another boat and fires back. So most boats either fire or guard, and this choice is the hard part. A new boat can guard at once, but not fire.",
-    "The light sinks one depth every three rounds, so hiding gets harder. From about the third round, one turn can do 10 to 20 damage to a Flagship. Most matches end between the fifth and the tenth round."
-  ],
-  "ways": [
-    {
-      "name": "Fire everything in one turn",
-      "text": "With Wolfpack, launch cheap boats below the light for three or four turns. Then find the Flagship with [Sea Scout], play [Saturation Strike] so that nobody can guard, and fire. Boats with Pack, like [Wolf Cub], come last: each earlier shot adds 1 to their power. [Wolf Admiral], launched after that, loads all the others again."
-    },
-    {
-      "name": "Do damage by staying dark",
-      "text": "With Silent Hunter, play [Cold Layer] on Mid or Deep and gather your boats and Flagship there. The light does not show them, and looking there costs 2 Sonar more. [Black Sea Doctrine] then does 1 damage to their Flagship each turn for every dark boat you have."
-    },
-    {
-      "name": "Many Drones and more light",
-      "text": "With Carrier, launch [Light Carrier] early and guard it with [Escort Frigate]. It brings a [Drone] every turn, which fires at once and loses nothing to distance. Launch [Fleet Admiral] and bring the light down with [Dawn Sortie]: each depth it has sunk gives every Drone 1 more power. Then fire them all at the Flagship."
-    },
-    {
-      "name": "Do damage by diving",
-      "text": "With Deep Strike, play [Crush-Depth Doctrine]. Your dives are then free, and each does 1 damage to their Flagship, seen or not. Launch boats near the Surface, so they can dive often. [Dive Order] makes them all dive once more, and [Black Demon] does 3 more with each dive."
-    }
-  ],
-  "mistakes": [
-    {
-      "wrong": "Firing every boat and keeping no guard.",
-      "instead": "Keep a loaded boat between your Flagship and their strongest boats, or launch one there."
-    },
-    {
-      "wrong": "Feeling safe with 18 hull left.",
-      "instead": "One turn can take that much. Under 20 hull, add up what their boats could do next turn."
-    },
-    {
-      "wrong": "Leaving the Flagship where they have found it.",
-      "instead": "Keep 1 Sonar and dive. Below the light they must pay to find it again."
-    },
-    {
-      "wrong": "Hiding the Flagship at the lowest depth it can reach.",
-      "instead": "Once found there, it must rise and can dive only a turn later. Stay one depth higher while that is dark."
-    },
-    {
-      "wrong": "Diving first and firing afterwards.",
-      "instead": "Firing shows the boat again. Fire first, unless it must come closer or, like [Snorkel Boat], hits harder from the dark."
-    },
-    {
-      "wrong": "Finding their Flagship with little to fire at it.",
-      "instead": "It can dive on their turn. Look when several of your boats can hit it."
-    },
-    {
-      "wrong": "Firing the strongest boat first when a guard is loaded.",
-      "instead": "The guard can take that shot. Sink it first, or start with a small shot."
-    },
-    {
-      "wrong": "Launching a boat into the light without need.",
-      "instead": "They can sink it before it has fired. Below the light they must pay to find it."
-    },
-    {
-      "wrong": "Firing small boats from far away.",
-      "instead": "Two depths take 2 damage off a shot. Move closer first."
-    },
-    {
-      "wrong": "Guarding against every shot.",
-      "instead": "Most guards stop one shot a turn. Let a small one through if a bigger one can still come."
-    }
-  ],
-  "against": [
-    {
-      "deck": "Wolfpack",
-      "text": "They prepare one turn in which every boat fires. Before that, sink small boats, above all [Pack Leader]. End your turns with a dark Flagship and two loaded boats near it. Under 16 hull, count their boats twice: [Wolf Admiral] lets them fire again."
-    },
-    {
-      "deck": "Silent Hunter",
-      "text": "Some of their boats fire and stay dark: you must look before you can guard. Keep 2 or 3 Sonar for that. On your turn look at the most expensive shape: a [Phantom] grows while it is dark. A shape for 1 Torpedo may be a [Magnetic Mine], so keep your Flagship away from its depth."
-    },
-    {
-      "deck": "Carrier",
-      "text": "Sink [Light Carrier] first, because it brings a new [Drone] every turn. Fire at Drones only with shots left over: each lost one gives them a Torpedo. Drones cannot guard, so few boats protect their Flagship."
-    },
-    {
-      "deck": "Deep Strike",
-      "text": "Their boats are weak in the first rounds, so attack early. [Flagship Leviathan] repairs 2 hull with each dive, so hit it with everything in one turn. [Charge Pattern] does 4 damage to all your boats at one depth, dark ones too, so spread them over two."
-    }
-  ]
+ "play": [
+  "You win by sinking the enemy Flagship, which has 25 hull. The sea has five depths. At first only the top one, the Surface, lies in the light, where both sides see every boat. Enemy boats below it are dark shapes: you see their depth, their price and which one is the Flagship, but you must find a boat before you can fire at it.",
+  "At the start of your turn you draw a card and get 3 Torpedoes and 2 Sonar. Torpedoes pay for most cards, Sonar for looking at dark shapes and for diving. What you do not spend you keep, up to 10 of each. Each of your boats also loads a torpedo to fire, at no cost.",
+  "Then you usually look, fire, move, and launch new boats last. Looking finds a dark boat and costs 1 Sonar for each depth between it and the light. Each boat can fire once: it does its power in damage, 1 less for each depth between the two boats. Firing shows your boat.",
+  "Each boat can also move one depth. Rising is free. Diving costs 1 Sonar and hides the boat again, if it ends below the light. A new boat fires and moves only from your next turn on.",
+  "On their turn, a boat that still has its torpedo can guard, even a new one: if it lies at a depth their shot passes, it takes the hit for another boat and fires back. So most boats either fire or guard, and this choice is the hard part.",
+  "The light sinks one depth every three rounds, so hiding gets harder. From about the third round, a strong turn can do 10 to 20 damage to a Flagship. Most matches end between the fifth and the tenth round."
+ ],
+ "ways": [
+  {
+   "name": "Fire everything in one turn",
+   "lines": [
+    "With Wolfpack, launch cheap boats below the light for three or four turns. Then find the Flagship with [Sea Scout], play [Saturation Strike] so that nobody can guard, and fire. Boats with Pack, like [Wolf Cub], come last: each earlier shot adds 1 to their power. Keep 4 Torpedoes for [Wolf Admiral]: launched after that, it loads all the others, and they fire again."
+   ],
+   "cards": [
+    "Sea Scout",
+    "Saturation Strike",
+    "Wolf Cub",
+    "Wolf Admiral"
+   ]
+  },
+  {
+   "name": "Do damage by staying dark",
+   "lines": [
+    "With Silent Hunter, play [Black Sea Doctrine]: at the end of your turn it does 1 damage to their Flagship for every dark boat you have. Dive with every boat that was found. If you draw your only [Cold Layer], play it on Mid or Deep and gather there: the light does not show your boats at that depth."
+   ],
+   "cards": [
+    "Black Sea Doctrine",
+    "Cold Layer"
+   ]
+  },
+  {
+   "name": "Many Drones and more light",
+   "lines": [
+    "With Carrier, launch [Light Carrier] early and guard it with [Escort Frigate]. It brings a [Drone] every turn, which fires at once and loses nothing to distance. Launch [Fleet Admiral] and bring the light down with [Dawn Sortie]: each depth it has sunk gives every Drone 1 more power. Once you see the Flagship, fire them all at it."
+   ],
+   "cards": [
+    "Light Carrier",
+    "Escort Frigate",
+    "Drone",
+    "Fleet Admiral",
+    "Dawn Sortie"
+   ]
+  },
+  {
+   "name": "Do damage by diving",
+   "lines": [
+    "With Deep Strike, play [Crush-Depth Doctrine]. Your dives are then free, and each does 1 damage to their Flagship, seen or not. Launch boats at Periscope or the Surface, so that each can dive several times. [Dive Order] makes them all dive once more, and [Black Demon] does another 3 damage whenever it dives."
+   ],
+   "cards": [
+    "Crush-Depth Doctrine",
+    "Dive Order",
+    "Black Demon"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Firing every boat and keeping no guard. Unless this turn wins, keep a loaded boat between your Flagship and their strongest boats, or launch one there.",
+  "Feeling safe with 18 hull left. One turn can take that much. Under 20 hull, add up what their boats could do next turn.",
+  "Leaving the Flagship where they have found it. Keep 1 Sonar and dive. Below the light they must pay to find it again.",
+  "Hiding the Flagship at the lowest depth it can reach. Once found there, it must rise first and can dive only a turn later. Stay one depth higher while that is dark.",
+  "Diving first and firing afterwards. Firing shows the boat again, so fire first. Dive first only to come closer, or with a [Snorkel Boat] they have found: it hits harder from the dark.",
+  "Finding their Flagship with little to fire at it. It can dive on their turn. Look when several of your boats can hit it.",
+  "Firing the strongest boat first when a guard is loaded. The guard can take that shot. Sink the guard first, or start with a small shot.",
+  "Launching a boat into the light when it could start deeper. They can sink it before it has fired. Launch high only what gains by diving, like [Black Demon].",
+  "Firing small boats from far away. Two depths take 2 damage off a shot, unless it has Homing. Move closer first.",
+  "Guarding against every shot. Most guards stop one shot a turn. Let a small one through if a bigger one can still come."
+ ],
+ "helps": {
+  "wolfpack": "They prepare one turn in which every boat fires. Before that, sink small boats, above all [Pack Leader]. End your turns with a dark Flagship and two loaded boats near it, though nobody can guard in the turn they play [Saturation Strike]. Under 16 hull, count their boats twice: [Wolf Admiral] lets them fire again.",
+  "silent": "[Black Sea Doctrine] hurts your Flagship every turn for each of their dark boats, and no guard stops it. So find and sink boats early, the most expensive shape first: a [Phantom] grows while it is dark. Some boats fire and stay dark, and you must look before you can guard: keep 2 or 3 Sonar for that. A shape for 1 Torpedo may be a [Magnetic Mine]: move your Flagship away from its depth.",
+  "carrier": "Sink [Light Carrier] first, because it brings a new [Drone] every turn. Fire at Drones only with shots left over: each lost one gives them a Torpedo. Drones cannot guard, so few boats protect their Flagship.",
+  "deep": "With [Crush-Depth Doctrine] each of their dives does 1 damage to your Flagship, and no guard stops it, so do not wait. [Flagship Leviathan] repairs 2 hull with each dive: hit it with everything in one turn. [Charge Pattern] does 4 damage to all your boats at one depth below the Surface, dark ones too, so spread them over two."
+ },
+ "asks": [
+  {
+   "ask": "Which depth is best?",
+   "answer": "Just below the light: there they must pay to find a boat, and it can still dive. Close to what you want to hit, because distance weakens a shot.",
+   "also": [
+    "which depth is best",
+    "where do i put my boat",
+    "how deep should i launch",
+    "should i just stay at the bottom the whole game",
+    "stay deep all the time"
+   ]
+  },
+  {
+   "ask": "Where should my Flagship lie?",
+   "answer": "Below the light, one depth above the lowest it can reach, so that it can still dive when they find it. Keep loaded boats near it to guard.",
+   "also": [
+    "how deep should i put my flagship",
+    "where do i put my flagship",
+    "protect the big ship"
+   ]
+  },
+  {
+   "ask": "Which boat should take the hit?",
+   "answer": "One that lives through it, or that is worth less than what they aim at. Let a small shot through when a bigger one can still come.",
+   "also": [
+    "which boat should take the hit",
+    "let the shot hit or step in",
+    "should i guard"
+   ]
+  },
+  {
+   "ask": "Should I fire or stay hidden?",
+   "answer": "Fire when the hit is worth being seen. Then dive in the same turn, and the boat is dark again.",
+   "also": [
+    "should i shoot or stay hidden",
+    "when should i attack",
+    "when should i fire"
+   ]
+  },
+  {
+   "ask": "What should I spend Sonar on?",
+   "answer": "On finding a boat that you can hit this turn. Keep 1 to dive with a boat they have found.",
+   "also": [
+    "what should i spend sonar on",
+    "save sonar",
+    "use the sonar for looking or keep it for diving"
+   ]
+  },
+  {
+   "ask": "How do I do more damage?",
+   "answer": "Fire from the same depth, with several boats at one target in the same turn. Boats with Pack come last: each shot before makes them stronger.",
+   "also": [
+    "how to do more damage",
+    "hit harder",
+    "more damage"
+   ]
+  },
+  {
+   "ask": "How do I sink their Flagship?",
+   "answer": "Find it only when several of your boats can fire at it in the same turn. Before that, sink the boats that guard it.",
+   "also": [
+    "how do i sink the big one with 25",
+    "how do i beat their flagship",
+    "kill the big ship"
+   ]
+  },
+  {
+   "ask": "Which fleet is good to begin with?",
+   "answer": "Wolfpack, the fleet of the tutorial: find one boat, then fire several of yours at it in one turn.",
+   "also": [
+    "which deck should i play first",
+    "which fleet should i start with",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck is easiest"
+   ]
+  }
+ ]
 }

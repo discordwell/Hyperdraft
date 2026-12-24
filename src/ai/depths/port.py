@@ -6,8 +6,8 @@ hear it ("launches a boat at Mid for 2 Torpedoes").
 An action's id names the move and nothing hidden: ``launch:a7@2``, ``fire:a7:b3``, ``fire:a7:b3:dark``, ``look:b3``.
 A move the seat cannot make now is listed once per card or boat, with the reason.
 
-``chance``: the move turns something up that the seat does not know: it draws, it shows what a dark shape is, it brings
-a boat to a depth where a dark shape might be a mine, or it fires past one that may or may not be able to guard.
+``chance``: the move turns something up that the seat does not know (``turned_up``): it draws, it shows what a dark shape is, it
+brings a boat to a depth where a dark shape may be listening, or it fires past one that may or may not be able to guard.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.ai.depths.think import redeal
+from src.ai.depths.win import could_be, shapes_of
 from src.engine import depths_core as C
 from src.engine.depths_core import DEPTH_NAMES, Boat, Move, Sea
 
@@ -171,7 +172,7 @@ def words(sea: Sea, move: Move, viewer: int) -> str:
     other, after = sea.boats[move.targets[0]], landed(sea, move)
     if kind == "fire":
         said = f"{name} fires at {named(sea, other, viewer)}: {_toll(sea, after, other, viewer)}"
-        if in_the_way(sea, boat, other) if own else sea.in_the_way(boat, other) and not (move.dark and sea.sides[viewer].sonar < sea.price(boat)):
+        if in_the_way(sea, boat, other, move.dark) if own else sea.in_the_way(boat, other) and not (move.dark and sea.sides[viewer].sonar < sea.price(boat)):
             said += UNLESS
         return said + (", and stays dark (1 Sonar)" if own else ", unseen") if move.dark else said
     back = f"{torpedo_damage(after, other.id)} damage ({_becomes(other, hull_after(after, other.id))})"
@@ -188,41 +189,59 @@ def move_id(move: Move) -> str:
     return ":".join(parts + ["dark"] * move.dark)
 
 
-def in_the_way(sea: Sea, shooter: Boat, target: Boat) -> list[Boat]:
-    """The boats that may guard this shot as far as the shooter's side can tell: a dark shape counts where it lies."""
-    if sea.unanswered(shooter):
+def _guards(sea: Sea, shape: Boat, shooter: Boat, target: Boat) -> set[bool]:
+    """Whether the dark ``shape`` may guard this shot, by every card that it may be."""
+    said = set()
+    for card in could_be(sea, shape):
+        guess = shape.copy()
+        guess.card = card
+        said.add(sea.can_guard(guess, shooter, target))
+    return said
+
+
+def in_the_way(sea: Sea, shooter: Boat, target: Boat, dark: bool = False) -> list[Boat]:
+    """The boats that may guard this shot as far as the shooter's side can tell: a dark shape counts where a card that it may be could
+    step in. Nobody does against a ``dark`` shot whose side cannot pay to see who fired."""
+    if sea.unanswered(shooter) or dark and sea.sides[target.side].sonar < sea.price(shooter):
         return []
-    low, high = sorted((shooter.depth, target.depth))
     return [b for b in sea.boats.values() if b.side != shooter.side and
-            (sea.can_guard(b, shooter, target) if b.known else b.loaded and (low <= b.depth <= high or b.depth == C.SURFACE))]
+            (sea.can_guard(b, shooter, target) if b.known else True in _guards(sea, b, shooter, target))]
 
 
-def _guard_unsure(sea: Sea, move: Move) -> bool:
-    """Whether a dark shape decides if anybody can guard: then what happens next tells what it is."""
-    near = in_the_way(sea, sea.boats[move.source], sea.boats[move.targets[0]])
-    return bool(near) and not any(b.known for b in near)
-
-
-def _turns_up(sea: Sea, move: Move) -> bool:
-    """Whether the move shows the seat something it does not know."""
+def turned_up(sea: Sea, move: Move) -> str:
+    """What the move shows its side that it did not know, in the words with which Undo is refused; "" when that is nothing.
+    Whether there is anything hangs on what the side knows, never on what is hidden from it."""
     if move.kind == "end":
-        return True
+        return "Your turn is over"
     if move.kind in ("let", "guard"):
-        return False
-    me = sea.active if sea.shot is None else 1 - sea.active
-    if move.depth is not None and any(b.side != me and b.depth == move.depth and not b.known for b in sea.boats.values()):
-        return True
-    if move.kind == "fire" and _guard_unsure(sea, move):
-        return True
-    unknown = {b.id for b in sea.boats.values() if b.side != me and not b.known}
-    after = sea.copy()
+        return ""
+    me, after = C.to_move(sea), sea.copy()
     after.events = []
     C.do(after, move)
-    return any(e["kind"] == "draw" and e["side"] == me or e.get("target") in unknown for e in after.events)
+    if any(e["kind"] == "draw" and e["side"] == me for e in after.events):
+        return "You have drawn a card"
+    dark = shapes_of(sea, 1 - me)
+    if any(b.id not in after.boats or after.boats[b.id].known for b in dark):
+        return "You have seen what lay there in the dark"
+    if move.kind == "fire":
+        shooter, target = sea.boats[move.source], sea.boats[move.targets[0]]
+        near = in_the_way(sea, shooter, target, move.dark)
+        if near and not any(b.known or _guards(sea, b, shooter, target) == {True} for b in near):
+            return f"You have seen that {'nobody' if after.shot is None else 'somebody'} can step in"
+    came = {b.depth for b in after.boats.values() if b.side == me and (b.id not in sea.boats or sea.boats[b.id].depth != b.depth)}
+    for shape in dark:
+        cards = could_be(sea, shape)
+        listens = next((c.name for c in cards if shape.depth in came and "visitor" in c.on), None)
+        if listens:
+            return f"You have seen that no {listens} lies there"
+        if after.boats[shape.id].damage > shape.damage and any(c.hull <= after.boats[shape.id].damage for c in cards):
+            return "You have seen that it did not sink"
+    return ""
 
 
 def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
-    """For every card, boat and dark shape the seat can do nothing with, one disabled action that says why."""
+    """For every card, boat and dark shape the seat can do nothing with, one disabled action that says why; and for a boat that can do
+    something, the dive it has not the Sonar for."""
     if sea.shot is not None:
         return []
     me, side = sea.active, sea.sides[sea.active]
@@ -245,12 +264,18 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
                    "own boat below or empty": "You have no other boat that could rise or load",
                    "own boat at Crush": "You have no boat at Crush"}.get(card.aim, "It needs a boat of yours and an enemy you can see")
         out.append(Action(f"{kind}:{held.id}", _in_hand(side.hand, held), kind, source=held.id, disabled_reason=why))
+    dear = f"Diving costs {sea.dive_price(me)} Sonar. You have {side.sonar}" if side.sonar < sea.dive_price(me) else ""
     for boat in sea.boats.values():
+        dives = (dear and boat.side == me and boat.card.kind == C.BOAT and not boat.fresh and not boat.moved
+                 and boat.depth < boat.card.floor and sea.has_room(me, boat.depth + 1))
         if boat.id in able:
+            if dives:
+                down = Move("dive", boat.id, depth=boat.depth + 1)
+                out.append(Action(move_id(down), words(sea, down, me), "dive", source=boat.id, placement=f"depth_{down.depth}", disabled_reason=dear))
             continue
         name = _capital(named(sea, boat, me))
         if boat.side == me and boat.card.kind == C.BOAT:
-            if boat.fresh:
+            if boat.fresh and not (boat.has("quick") and boat.loaded):
                 why = "Launched this turn. It fires and moves from your next turn on, and can guard before that"
             elif not boat.loaded:
                 why = "Its torpedo is gone until your next turn"
@@ -258,7 +283,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
                 why = "You see no enemy boat"
             else:
                 why = "What you see is out of its reach"
-            out.append(Action(f"fire:{boat.id}", name, "fire", source=boat.id, disabled_reason=why))
+            out.append(Action(f"fire:{boat.id}", name, "fire", source=boat.id, disabled_reason=f"{why}. {dear}" if dives else why))
         elif boat.side != me and not sea.seen(boat):
             why = f"Looking costs {sea.price(boat)} Sonar. You have {side.sonar}"
             out.append(Action(f"look:{boat.id}", f"Look at {named(sea, boat, me)}", "look", targets=(boat.id,), disabled_reason=why))
@@ -308,7 +333,7 @@ class DepthsPort:
             placement, targets = f"depth_{targets[0]}", ()
         return Action(move_id(move), words(sea, move, C.to_move(sea)), move.kind,
                       source=move.source or None, targets=targets, placement=placement,
-                      modes=(int(move.dark),) if move.kind == "fire" else (), chance=_turns_up(sea, move))
+                      modes=(int(move.dark),) if move.kind == "fire" else (), chance=bool(turned_up(sea, move)))
 
     def legal(self, game: DepthsGame, d: Decision) -> list[Action]:
         if self.decision(game) != d:

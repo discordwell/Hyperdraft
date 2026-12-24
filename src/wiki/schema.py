@@ -55,6 +55,15 @@ class CardFace(_Model):
     icons: list[str]
 
 
+class Question(_Model):
+    """A small question, as a player asks it, and its answer."""
+
+    ask: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    also: list[str] = []
+    """The same in other words, those of somebody who does not know the game's own yet. Nothing shows them, the search finds by them."""
+
+
 class WikiCard(_Model):
     key: CardKey
     apart: bool = False
@@ -68,6 +77,8 @@ class WikiCard(_Model):
     """The card's picture, as `/api/pic/<art>` takes it."""
     group: str = ""
     """The heading it stands under among the cards."""
+    questions: list[Question] = []
+    """What people ask of this card, or of it and another (`src/wiki/asks`)."""
 
     @model_validator(mode="after")
     def _sha_matches_text(self) -> "WikiCard":
@@ -88,13 +99,6 @@ class WikiDeck(_Model):
     cards: list[DeckEntry] = Field(min_length=1)
     line: str = ""
     art: str | None = None
-
-
-class Question(_Model):
-    """A small question about a rule, as a player asks it, and its answer."""
-
-    ask: str = Field(min_length=1)
-    answer: str = Field(min_length=1)
 
 
 class ManualSection(_Model):
@@ -130,6 +134,8 @@ class Hints(_Model):
     """The first sentence of each says what beginners do, the rest what to do instead."""
     helps: dict[str, str]
     """What helps against a deck, by the deck's id."""
+    asks: list[Question] = []
+    """What a player asks a friend: advice, and no rule."""
 
 
 class WikiPayload(_Model):

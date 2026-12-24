@@ -1,4 +1,4 @@
-import type { Step } from '../../types';
+import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { beatOf } from './beats';
 import { Board } from './Board';
@@ -10,8 +10,10 @@ import rules from './rules.json';
 import { slug } from '../../kit/Inspect';
 import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
+import { endsMs } from './last-count';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';
+import { isLast } from './wait';
 import './cats.css';
 import './read.css';
 import './lesson.css';
@@ -19,7 +21,9 @@ import './lesson.css';
 const PARTS: Record<string, string> = { power: 'its power', breed: 'leads', couch: 'couch', house: 'the house', next: 'the last trick' };
 
 /** What the number of a cat is made of now, where the board knows it. */
-function madeOf(id: string, { trick, marks }: CatsBoard): string | null {
+function madeOf(id: string, board: CatsBoard): string | null {
+  const { trick, marks } = board;
+  if (isLast(board) && id !== trick?.lead && id !== trick?.answer) return null; // no cat of the hand is played any more
   const [now, parts] = trick?.lead === id ? [trick.number, trick.parts] : trick?.answer === id ? [trick.answer_number, trick.answer_parts] : [marks[id]?.number, marks[id]?.parts];
   if (now == null || !parts || parts.length < 2) return null;
   const whose = trick && (trick.lead === id) === (trick.by === 'foe') && (trick.lead === id || trick.answer === id) ? 'their' : 'your';
@@ -40,6 +44,12 @@ function tell({ kind, label }: Step<CatsBoard>) {
   if (kind === 'answer') return `answers with ${label.replace(/ answers$/, '')}`;
   if (kind === 'place') return `${/^[^,]* to the /.test(label) && !/^[^,]* goes home/.test(label) ? 'takes ' : 'picks the place: '}${label.replace(/^Both/, 'both')}`; // "Both cats to the couch", "Mister Whiskers to the couch, Biscuit goes home"
   return kind === 'choose' || kind === 'pass' ? label.replace(/^\w+/, (verb) => `${verb.toLowerCase()}s`) : label;
+}
+
+/** On the big button, short: which place or which cat is meant is ringed. "Take Biscuit from their bowl": "Take this one". */
+function pickWord({ kind, label, source }: Move, { cards }: CatsBoard): string {
+  if (kind === 'place') return 'Lie down here';
+  return source ? label.replace(cards[source]?.name ?? '', 'this one').replace(/(,| from ).*$/, '') : label;
 }
 
 export default defineGame<CatsBoard>({
@@ -77,13 +87,14 @@ export default defineGame<CatsBoard>({
   beat: beatOf as never,
   reads: () => false, // what a cat does stands under it in signs
   endWord: (move) => move.label, // "Take nobody"
-  pickWord: ({ kind, label }) => (kind === 'place' ? label.replace(/^(?![^,]* goes )[^,]* to the /, 'To the ') : label), // who takes them there has just won: "To the bowl, Biscuit goes home"
+  pickWord,
+  yesWord: (move, board) => (move.kind === 'choose' ? pickWord(move, board) : undefined),
   turnName: (board) => `Round ${board.turn} of ${board.rounds}`,
   banner: () => null,
   leaves: ({ kind }) => (kind === 'lead' ? 0.5 : 0), // the cat that is led sits, and there is a breath, however soon they know who comes to meet it
   dies: () => false, // nobody dies here: a cat lies down somewhere else
   Story,
   Ending,
-  ends: () => 2200, // a breath, the light goes out, the winners jump
+  ends: endsMs, // it is counted who has won, there is a breath, the winners jump
   cause: (_, last) => `${last.board.you.score} to ${last.board.foe.score}`,
 });

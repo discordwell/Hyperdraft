@@ -17,7 +17,7 @@ from src.engine.game import Game
 from src.table.games._mtg_board import _kinds
 from src.table.games.mtg import DECKS
 
-from . import draft, render, schema
+from . import draft, magic_asks, render, schema
 
 _RULES = "tests/table/test_mtg_rules.py::"
 BASICS = ("Plains", "Island", "Swamp", "Mountain", "Forest")
@@ -44,8 +44,10 @@ MANUAL = (
         "first turn.",
         "Don’t like your hand? Shuffle it in and draw {HAND} new ones. For each time you did, you put a card of your choice under your library.",
     ), (
-        ("Which hand should I keep?", "One with three or four lands and something to play by the third turn."),
+        ("Which hand should I keep?", "One with three or four lands and something to play by the third turn.",
+         "should i keep my hand", "should i keep this hand", "is my hand good", "new hand or keep"),
         ("How often may a card be in a deck?", "{COPIES} times. Plains, Island, Swamp, Mountain and Forest as often as you like."),
+        *magic_asks.START,
     ), "test_the_start_as_the_wiki_tells_it"),
     ("lands", "Lands and mana", (
         "Each land gives one mana of its colour a turn. The signs in a card’s corner say what it costs: a colour must be paid with that colour, the "
@@ -55,14 +57,18 @@ MANUAL = (
         ("Does mana last until the next turn?", "No. A land you did not use is only ready again."),
         ("May I choose which lands pay?", "Yes. Tap them yourself first, then cast the card. You can take it back."),
         ("What if a sign shows two colours?", "Either of them pays for it."),
-        ("Why does my land come tapped?", "Its card says so. Some come ready if you pay {TWO} life, others look at the lands you have."),
+        ("Why does my land come tapped?", "Its card says so. Some come ready if you pay {TWO} life, others look at the lands you have.",
+         "my new land gives no mana"),
         ("Can a land be a creature?", "Some become one. It still gives mana, and it dies like any creature."),
+        *magic_asks.LANDS,
     ), "test_lands_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "Your tapped cards stand up again, and you draw a card. Then lay a land, cast what you can pay for, attack once, and cast more if you like.",
     ), (
-        ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it."),
-        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}."),
+        ("Before the attack or after it?", "Cast a creature after the attack, mostly: they have to block without knowing it.",
+         "play creatures before or after attacking", "cast first or attack first"),
+        ("What if I hold too many cards?", "At the end of your turn you throw cards away until you hold {HAND}.",
+         "how many cards can i hold", "had to throw cards away", "hand limit"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("cards", "What the cards are", (
         "A creature stays on the table, attacks and blocks. An artifact or an enchantment stays and does what it says. An instant or a sorcery happens "
@@ -76,6 +82,14 @@ MANUAL = (
         ("What if a card has two halves?", "Each has its own cost. Of a room you pay for one door now and for the other later. Of a creature with a second "
          "spell you cast one or the other."),
         ("Can I use what lies in my graveyard?", "Only what says so."),
+        *magic_asks.CARDS,
+        ("What is a planeswalker?", "A card that stays on the table like a helper. Once in each of your turns you use one of its lines, and its loyalty, the number in the white "
+         "shield, goes up or down by it.",
+         "the card with plus and minus lines", "number on the planeswalker", "how do i use a planeswalker"),
+        ("Why did my creature leave at the end of the turn?", "You cast it with warp, for the cheaper price beside the moon. Later you may cast it again from exile and keep it.",
+         "why did my creature disappear at the end of the turn", "my creature went away", "what is the moon next to the cost", "moon beside the cost",
+         "two costs on a card",
+         "my dragon vanished at the end of my turn"),
     ), "test_the_cards_as_the_wiki_tells_it"),
     ("casting", "Casting and answering", (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
@@ -87,6 +101,9 @@ MANUAL = (
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
         ("Do they get to answer a land?", "No. Laying a land and tapping for mana happen at once."),
         ("What does it mean to counter a spell?", "It does not happen, and goes to the graveyard. A creature that was countered never came."),
+        *magic_asks.CASTING,
+        ("Why does my spell cost more now?", "What you aim it at has ward: whoever aims at it pays that too, or nothing happens.",
+         "why does the spell cost 2 more when i aim at that one", "it costs more when i aim at it", "pay extra for a target"),
     ), "test_casting_as_the_wiki_tells_it"),
     ("fight", "The fight", (
         "Drag creatures to the middle to attack. They tap, and go for the player or a planeswalker, never for a creature. A creature cannot attack in the "
@@ -101,12 +118,14 @@ MANUAL = (
         ("Can a creature that just came block?", "Yes."),
         ("Do I see how it will end?", "Yes: what comes unwoven falls, and both lives after it stand there before you agree. A card they play in answer can "
          "still change it."),
+        *magic_asks.FIGHT,
     ), "test_the_fight_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Bring the other side from {LIFE} life to {ZERO}. Whoever has to draw a card and has none left loses too.",
     ), (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
+        *magic_asks.WINNING,
     ), "test_winning_as_the_wiki_tells_it"),
     # Drawn by `frontend/src/table/games/mtg/manual.tsx`, which has every sign of the table by its name.
     ("signs", "The signs", (
@@ -118,7 +137,7 @@ MANUAL = (
         "A player: {{flag:{LIFE}}}life. Beside it stands what an attack, or the card you hold, will leave of it: {{later:{TWO}:down}}less, {{later:{LIFE}:up}}more. "
         "{{speed:{TWO}}}The speed, for cards that say “Max speed”.",
         "A creature: {{plate:{TWO}/{THREE}}}how much damage it deals, and how much kills it. {{plate:{THREE}/{THREE}:grown}}Green is more than printed, "
-        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies.",
+        "{{plate:{TWO}/{ONE}:hurt}}red is less, or damage it has taken. {{after:{THREE}/{ONE}}}Above it stands what it will be, and {{falls}}the skull when it dies. {{gone}}It is exiled.",
         "On a creature: {{coin:{TWO}}}its +{ONE}/+{ONE} counters, which are in its numbers already. {{alike:{THREE}}}So many of the same stand here. {{snail}}It came this "
         "turn and cannot attack yet. {{leaves}}It leaves when this turn ends.",
         "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, {{isLifelink}}lifelink, "
@@ -134,6 +153,10 @@ MANUAL = (
     ), (
         ("Why is the skull on a mana sign?", "There it is black mana. What dies has the skull on its numbers."),
         ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+        ("What are the round signs above the big button?", "The steps of a turn, from its beginning to its end. The one that is lit is now. A flag at one says that the match stops there for you.",
+         "row of dots with sun and moon bottom right", "what are the flags for", "the beads", "the string of beads", "the round signs above end turn"),
+        ("What are the flowers on the tree?", "Your lands. Open, they have mana for you. Closed, they have been used this turn.",
+         "flowers on the tree", "flowers in the branches", "the tree at the bottom", "the blossoms"),
     ), "test_the_signs_as_the_wiki_tells_it"),
 )
 

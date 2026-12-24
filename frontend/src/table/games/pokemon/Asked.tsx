@@ -1,6 +1,7 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
+import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { Tray } from './lay';
 import { Bead } from './signs';
@@ -14,11 +15,12 @@ const GROUPS: [string, (c: Card) => boolean][] = [
 ];
 
 function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
-  const { board, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
+  const { board, table, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
   const own = useRef<HTMLDivElement>(null);
   const kept = useRef({ marked: now, stop: may });
   if (!sent) kept.current = { marked: now, stop: may };
   const { marked, stop } = kept.current; // your choice stands until it is answered
+  const yes = marked || sent ? undefined : yesOf(table.moves, table.ask, stop); // only one of them can be taken
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
@@ -27,20 +29,27 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
     const pile = el(`zone:you.${ask.where}`)?.getBoundingClientRect(), r = own.current?.getBoundingClientRect();
     if (pile?.width && r?.width) own.current!.style.setProperty('--pile', `translate(${pile.left + pile.width / 2 - r.left - r.width / 2}px, ${pile.top + pile.height / 2 - r.top - r.height / 2}px) scale(${pile.width / r.width})`);
   }, [ask.where, el]);
+  const cards = useRef<HTMLDivElement>(null), [more, setMore] = useState(false);
+  const below = () => { const c = cards.current; setMore(!!c && c.scrollTop + c.clientHeight < c.scrollHeight - 8); };
+  useLayoutEffect(() => {
+    if (cards.current) fit(cards.current);
+    below();
+  }, [ids, aside]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
   const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
       <div className="pk-spread-head">
         {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
         {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
-        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked)}</button>}
+        {yes && <MoveButton move={yes} className="t-main pk-yes">{pickWord(yes, board)}</MoveButton>}
+        {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked, board)}</button>}
       </div>
       {!aside && (
-        <div className="pk-spread-cards">
+        <div ref={cards} className="pk-spread-cards" onScroll={below}>
           {groups.map(([name, g]) => (
             <div key={name} className="pk-spread-group">
               {g.map((id) => (
@@ -54,11 +63,19 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
           {!ids.length && <p>Nothing here fits.</p>}
         </div>
       )}
+      {more && !aside && <i className="pk-spread-more" aria-hidden />}
     </div>
   );
 }
 
-/** How large the cards of a spread are, so that all of them are seen at once. Up to eight lie in one row at the foot, and the two who fight stay in sight. */
+/** On a wide page the cards of a spread are as much smaller as it takes for every kind to be seen at once. A phone slides them. */
+function fit(cards: HTMLElement) {
+  cards.style.removeProperty('--card');
+  if (window.innerWidth <= 700) return;
+  for (let w = parseFloat(getComputedStyle(cards).getPropertyValue('--card')); w > 72 && cards.scrollHeight > cards.clientHeight; w -= 3) cards.style.setProperty('--card', String(w));
+}
+
+/** How large the cards of a spread are at first, so that all of them are seen at once. Up to eight lie in one row at the foot, and the two who fight stay in sight. */
 const size = (n: number) => (n < 7 ? 'few' : n < 9 ? 'row' : n < 11 ? 'some' : n < 17 ? 'many' : 'all');
 
 /** The answer is lit, on the board, in the pile or in the hand: the button need not say where it stands, nor what is printed on a card that lies there. */
@@ -69,10 +86,14 @@ const WORDS: [RegExp, string][] = [
   [/^(Take|Shuffle) back .+$/, '$1 it back'],
   [/^(Take|Discard|Attach|Move) (?!from |to |it ).+$/, '$1 it'],
 ];
-export const pickWord = ({ label }: Move) => {
-  const known = WORDS.find(([is]) => is.test(label));
-  return known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
+export const pickWord = ({ label, kind }: Move, { ask }: PokemonBoard) => {
+  const known = WORDS.find(([is]) => is.test(label)), before = kind === 'pick' ? ask?.picked.length ?? 0 : 0;
+  const word = known ? label.replace(...known) : label.replace(/ \((Active|Bench \d)\)/g, '');
+  return before ? word.replace(/\bit\b/, `${before + 1}`) : word; // the last of several ends the whole choice: "Discard 2"
 };
+
+/** "Use Arm Press": what the big button says while an attack or an Ability of the Active is chosen. */
+export const wordOf = (move: Move) => (move.kind === 'attack' ? `Use ${move.label.split(':')[0]}` : move.label.replace(/, .*$/, ''));
 
 /** What it costs to go back, as beads. */
 export function modeName(move: Move, board: PokemonBoard) {
@@ -83,13 +104,6 @@ export function modeName(move: Move, board: PokemonBoard) {
     return <span className="pk-pay">{paid.map((e) => <Bead key={e} type={on.find((x) => x.id === e)?.type ?? 'Colorless'} />)}</span>;
   }
   return move.kind === 'attack' ? move.label.replace(/ damage to .*$/, '') : move.label;
-}
-
-/** A Benched Pokémon's Ability and a Stadium's use stand alone in their menu, with what they do. */
-export function lone(move: Move, board: PokemonBoard) {
-  const card = move.source ? board.cards[move.source] : undefined;
-  const text = move.kind === 'ability' ? card?.ability?.text : move.kind === 'stadium' ? card?.text : undefined;
-  return text ? <span className="pk-lone"><b>{modeName(move, board)}</b><small>{text}</small></span> : undefined;
 }
 
 /** The question goes to the side of the card of the hand that is being read, which comes up where it stands. */

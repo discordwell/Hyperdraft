@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
@@ -10,6 +9,7 @@ from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.wiki import kindling as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_kindling import moves, scene
 
 END = C.Move("end")
@@ -124,6 +124,11 @@ def test_ghosts_as_the_wiki_tells_it():
     once = C.force(st, 0, front, front.form.attacks[0])
     front.gifts *= 2
     assert C.force(st, 0, front, front.form.attacks[0]) == once + 1, "the same haunt twice counts twice"
+    st = scene("sizzle", "emberchick", foe_bench=["bookdrop"])
+    st.sides[1].front.hurt = BOOK.cards["emberchick"].health - 1
+    C.do(st, C.Move("attack", "x0"))
+    foe = st.sides[1]
+    assert "emberchick" in {c.id for _, c in foe.hand} and not foe.ghosts and foe.candles == C.CANDLES - 1, "one that comes home"
 
 
 def test_charms_and_places_as_the_wiki_tells_it():
@@ -136,6 +141,10 @@ def test_charms_and_places_as_the_wiki_tells_it():
     assert "h3" not in {m.source for m in moves(st, "play")}
     C.do(st, C.Move("play", "h4"))
     assert st.place[1].id == "redtent" and C.feeds(st, 0) == 1
+    st = scene("sizzle", "acornguard", hand=["mending"])
+    assert not moves(st, "play") and moves(st, "feed"), "nobody is hurt: it can only be fed"
+    st.sides[0].front.hurt = 1
+    assert moves(st, "play")
 
 
 def test_asleep_held_and_burning_as_the_wiki_tells_it():
@@ -228,7 +237,7 @@ def test_each_haunt_does_what_it_says(haunt):
 
 def test_the_signs_as_the_wiki_tells_it():
     """No sign the table can draw (`signs.tsx`) is missing in the chapter, none is told there that it does not draw, and no word of the wiki cuts one in two."""
-    page = (Path(__file__).parents[2] / "frontend/src/table/games/kindling/signs.tsx").read_text(encoding="utf-8")
+    page = client_source("games/kindling/signs.tsx")
     table = lambda name: re.search(rf"^const {name}\b.*?^}};", page, re.M | re.S)[0]  # noqa: E731
     text = table("IN_TEXT")
     names = set(re.findall(r"^  (\w+): \(", text, re.M))

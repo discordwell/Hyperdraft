@@ -3,7 +3,8 @@
 ``<id>.json`` is written anew after every move: the setup, the list of moves, and the position they led to
 (``Match.written``). ``<id>.steps`` grows by a line for each step somebody was shown, its board as the difference from the
 one before. Taken up again, a match is played from its moves; when that does not come to the very position that was
-written, the rules have changed, and it goes on from the position instead.
+written, the rules have changed, and it goes on from the position instead; one whose position went for want of room goes on
+where its moves lead as long as every card lies where it lay.
 
 The setup and the moves stay for good, and by them a match opens under the rules it was played by. Its position and its
 steps go a day after it is over, or when it was left alone for a week. While there is no room for them, only a match that
@@ -28,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
 from src.table.game import Setup
-from src.table.match import PASSING, Match, Stale, Standing, Step, mark
+from src.table.match import PASSING, Match, Stale, Standing, Step, lies, mark
 
 log = logging.getLogger(__name__)
 
@@ -104,8 +105,9 @@ def _text(record: dict[str, Any]) -> str:
 
 
 def _let_go(path: Path, record: dict[str, Any]) -> None:
-    """Keep of a match what it can be played again from, and a mark by which to know that it came out as it was."""
-    _replace(path, _text({**{k: record[k] for k in ("id", "setup", "guest", "log", "over")}, "mark": mark(record)}))
+    """Keep of a match what it can be played again from, and two marks: that it came out as it was, and that at least its cards lie
+    where they lay."""
+    _replace(path, _text({**{k: record[k] for k in ("id", "setup", "guest", "log", "over", "lies") if k in record}, "mark": mark(record)}))
     path.with_suffix(".steps").unlink(missing_ok=True)
 
 
@@ -184,7 +186,7 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     record = _record(match_id, folder)
     if record is None:
         return None
-    setup, guest = _setup(record), record.get("guest")
+    setup, guest, match = _setup(record), record.get("guest"), None
     try:
         match = Match.replay(match_id, setup, record["log"] if "log" in record else record["moves"])
         if "steps" not in record and "mark" not in record:  # begun before 2026-12-22: it holds its moves and no more
@@ -198,7 +200,13 @@ def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, 
     except Exception as broke:  # what the moves do under other rules is anybody's guess
         why = broke
     if "steps" not in record:  # it holds no position
-        raise Stale(str(why))
+        # Regression (2026-12-24, 11:21): the site ran the rules as plain Python where it had run them compiled, its disk was short of
+        # room, and every match of seven games was refused. What was written before that day has no "lies", and is believed.
+        if match is None or (match.ended is not None) != record["over"] or record.get("lies", lies(match.now)) != lies(match.now):
+            raise Stale(str(why))
+        match.replayed_unseen()
+        log.info("match %s (%s) was played again from its moves: %s", match_id, setup.game, why)
+        return match, guest
     match = Match.stood(match_id, setup, record, _load_steps(_path(match_id, folder).with_suffix(".steps"), record["steps"]))
     log.info("match %s (%s) goes on from its position: %s", match_id, setup.game, why)
     return match, guest

@@ -41,7 +41,7 @@
 .clk-will[data-gone].t-then { scale: 1.2; }
 .clk-ring { animation: clk-ring .16s; }
 .clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
-.clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
+.clk-ring > * { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
 .clk-does { display: block; flex: none; overflow: visible; margin: .05em -.1em 0 0; filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
@@ -56,8 +56,8 @@
 .clk-mark[data-mark=ring] { margin: .75em 2.6em .45em 0; }
 .clk-mark .clk-lock { width: 1.3em; }
 .clk-mark :is(.clk-papers, .clk-crate) { font-size: .95em; }
-.wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
-.wiki-rule:has(.clk-inline) p { line-height: 2; }
+.t-wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
+.t-wiki p:has(.clk-inline) { line-height: 2; }
 
 /* ---- robots. The figure stands in the row of its feet; every number lies over every figure. */
 .clk .t-thing { border-radius: 0; }
@@ -79,7 +79,8 @@
 .clk-part[data-can=spot] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); cursor: pointer; }
 .clk-part:is([data-aimed], [data-held]) > .clk-cut { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 8px #fffdf4); }
 @media (hover: hover) { .clk-part[data-can=use]:hover > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } }
-.clk-part[data-lost] > .clk-cut { filter: drop-shadow(0 0 1px #fffdf4) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); opacity: .82; }
+.clk-part[data-lost] > .clk-cut { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); opacity: .72; }
+.clk-part[data-lost] { rotate: calc(var(--way) * -11deg); translate: calc(var(--way) * 7%) 13%; transition: rotate .2s, translate .2s; } /* a part that comes off is seen to hang loose: who loses one of his own by his own cannon had only a nut the size of a nail (2026-12-24) */
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
 .clk-tags { z-index: calc(var(--row) + 2); } /* over the figure beside it, under one that stands nearer */
 .clk-tags[data-quiet] { opacity: 0; }
@@ -97,6 +98,9 @@
 .clk-pips [data-state=comes] path { fill: #fffdf4; stroke: #235a87; }
 .clk-pips [data-state=comes][data-arm] path { stroke: #c93a1c; }
 .clk-pips .clk-slash { stroke: #fffdf4 !important; stroke-width: .5; }
+.clk-duo[data-gone] { z-index: 2; } .clk-duo[data-gone] > .clk-sign:last-child { font-size: 1.9em; margin-inline: .1em; }
+/* One of yours that can stand in the way. */
+.clk-ward { flex: none; pointer-events: auto; } .clk-ward .clk-does { margin: 0; font-size: 1.5em; }
 .clk-lock { width: 2em; flex: none; }
 /* What a chassis does, over its mounts; and the lock of one that is held. */
 .clk-chassis { position: absolute; left: 0; bottom: 1em; translate: -50% 0; display: flex; align-items: flex-end; gap: .3em; }
@@ -147,6 +151,9 @@
 .clk-core, .clk-machine { position: absolute; z-index: var(--row); }
 .clk-machine { filter: brightness(1.02) saturate(.82); }
 .clk-machine > .clk-cut { position: absolute; inset: 0; }
+.clk-water { position: absolute; left: 50%; bottom: -.3em; translate: -50%; }
+.clk-water > .clk-does { margin: 0; }
+.clk-does[data-ahead] { outline: .16em dashed #fffaf0; outline-offset: .18em; border-radius: .5em; } /* what an attack leaves in it: chalk, as every number that lies ahead */
 .clk-ai { position: absolute; z-index: 1; }
 .clk-box, .clk-front-box { position: absolute; left: 0; right: 0; bottom: 0; }
 .clk-box { background: linear-gradient(#2b2f30, #1f2324); clip-path: polygon(8% 0, 92% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
@@ -185,6 +192,7 @@
 .t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-50px, -2.9vw, -34px); }
 /* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
 .t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
+.clk-before { position: absolute; inset: 0; z-index: 53; pointer-events: none; } /* over what one carries (.t-held) */
 .clk-if { position: absolute; bottom: 2.6em; right: -1.44em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
 .clk-core[data-side=foe] .clk-if { right: auto; left: -1.44em; translate: -50% 0; }
 .clk-if .clk-does { margin: 0; font-size: max(10px, .32em); }
@@ -216,6 +224,8 @@
 .clk-run > span { position: absolute; width: 62em; height: 56em; margin: -28em 0 0 -31em; cursor: help; }
 .clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: calc(var(--s) * 110px) 8px 0; }
 .clk-pinned { --print: calc(var(--s) * 12px); cursor: pointer; }
+.clk-pinned > .clk-price { position: absolute; left: 0; top: 0; translate: -34% -34%; }
+.clk-pinned > .clk-does { position: absolute; right: 3px; top: -.7em; font-size: .86em; }
 .clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); }
 
 /* ---- chalk */

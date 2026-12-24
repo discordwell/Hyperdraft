@@ -6,6 +6,7 @@ import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
 import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
+import lesson from './lesson.json';
 import { Opening } from './Opening';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, guessSign, passedBy, wordsOf } from './signs';
@@ -17,6 +18,7 @@ import { withAnswers, withSigns } from './Told';
 import { SIDES, type Card, type DuelBoard, type Side } from './types';
 import './yugioh.css';
 import './read.css';
+import './lesson.css';
 
 layCourt();
 
@@ -63,7 +65,8 @@ function lying(card: Card, id: string, board: DuelBoard): string[] {
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
   if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
-  else if (card.hidden) said.push('Once it has let an attack or a summon pass, you may guess what it answers.');
+  // lead, 2026-12-24 (polish-13): these words.
+  else if (card.hidden) said.push(`You may guess this card once you have attacked or summoned and it stayed down. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   return said;
 }
 
@@ -79,7 +82,7 @@ function standing(card: Card, side: Side, board: DuelBoard): string[] {
 
 function about(card: Card, id: string, board: DuelBoard) {
   const side = SIDES.find((s) => board[s].monsters.includes(id)), set = card.down && !side, gone = card.kind === 'monster' && card.up; // swallowed: nothing printed on it counts now
-  const said = [...(side ? standing(card, side, board) : []), card.text ?? ''];
+  const said = [...(side ? standing(card, side, board) : []), card.says ?? card.text ?? ''];
   if (card.hidden && card.kind === 'monster') said.push('Attacked, it turns face-up.');
   if (set) said.push(...lying(card, id, board));
   if (side && card.charge) said.push('Its charge is still there to give up.');
@@ -92,10 +95,27 @@ function about(card: Card, id: string, board: DuelBoard) {
   return {
     glance: card.hidden || card.kind === 'monster', // a back never needs to be read; a monster you know already goes on standing there
     text: said.filter(Boolean).join('\n'),
+    announced: card.text ?? '', // whether it has been read goes by what is printed on it, and not by how it stands now
     line: [gone ? '' : lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: gone ? [] : [card.frozen ? 'Frozen' : '', card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
+}
+
+const PICKED: Record<string, string> = {
+  discard: 'throws away _', limit: 'throws away _', take: 'takes _', summon: 'summons _', destroy: 'destroys _', banish: 'banishes _', 'send back': 'sends back _', 'turn down': 'turns _ face-down',
+  tribute: 'gives up _', lay: 'lays _ face-down', grow: 'lets _ grow',
+};
+/** What becomes of the card that was picked, by what it was picked for. */
+function picked(step: Step<DuelBoard>, before: DuelBoard, name: (id: string | null) => string): string {
+  const what = (before.asks?.what ?? '').replace(/ \d+$/, ''), its = step.targets.map(name);
+  if (what === 'steal') return `takes ${step.label.replace(/^./, (c) => c.toLowerCase()).replace('their', step.by === 'you' ? 'their' : 'your')}`;
+  const [, verb, rest] = /^(Pay|Let|Take|Leave)( .+)$/.exec(step.label) ?? [];
+  if (verb && (what === 'pay' || what === 'take back')) return `${verb.toLowerCase()}s${rest}`;
+  if (!its.length) return 'chooses none';
+  if (what === 'banish both') return `banishes ${[before.asks!.card, ...step.targets].map((id) => name(id ?? null)).join(' and ')}`;
+  const lay = SIDES.some((s) => before[s].monsters.includes(step.targets[0]) || before[s].backs.includes(step.targets[0]));
+  return (PICKED[what === 'hero' ? (lay ? 'destroy' : 'take') : what] ?? 'chooses _').replace('_', () => its.join(' and '));
 }
 
 function tell(step: Step<DuelBoard>, before: DuelBoard): string {
@@ -115,7 +135,7 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
     case 'flip': return `turns up ${name(step.source)}`;
     case 'turn': return `turns ${name(step.source)}`;
     case 'pass': return 'lets it happen';
-    case 'pick': return step.targets.length ? `chooses ${step.targets.map(name).join(' and ')}` : 'chooses none';
+    case 'pick': return picked(step, before, name);
     case 'guess': {
       const { said, right } = (step.beats.find((b) => (b as { what?: string }).what === 'guess') ?? {}) as { said?: string; right?: boolean };
       return `guesses that a face-down card answers ${said === 'neither' ? 'neither an attack nor a summon' : MOMENTS[said ?? '']?.words ?? 'something'}: ${right ? 'right' : 'wrong'}`;
@@ -153,6 +173,7 @@ export default defineGame<DuelBoard>({
   about,
   intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
   Intro: Opening,
+  lesson,
   wiki: true,
   tell,
   beat,
@@ -161,6 +182,7 @@ export default defineGame<DuelBoard>({
   reads,
   modeName,
   pickWord,
+  sole: (move) => (move.kind === 'summon' || move.kind === 'set') && move.targets.length > 0, // lead, 2026-12-24 (polish-14): the king takes the only one there is to give
   ends: (steps) => {
     cutAhead(steps);
     return ends(steps);
@@ -170,7 +192,7 @@ export default defineGame<DuelBoard>({
   Ending,
   emptyDeck: 'Whoever must draw from an empty deck loses.',
   turnName: (board) => (board.active === 'you' ? `Your turn ${board.own_turn}` : `Their turn ${board.own_turn}`),
-  yourMove: (board) => (board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
+  yourMove: (board) => (board.asks ? undefined : board.active === 'you' ? '' : 'Your answer'), // `turnName` says it, right beside this
   banner: (board) => (board.active === 'you' ? 'Your turn' : null),
   endWord: (move) => (move.kind === 'pass' ? 'Let it happen' : move.kind === 'end' ? 'End turn' : move.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end' || m.kind === 'pass'),

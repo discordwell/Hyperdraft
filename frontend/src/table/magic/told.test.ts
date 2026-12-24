@@ -26,7 +26,13 @@ it('nobody has a turn yet while the hands are drawn and paid for: the strip asks
   expect(said(at(0, 'mulligan', 'mulligan'))).toEqual(['The first hand', 'Keep this hand?', null]);
   expect(said(at(0, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]);
   expect(said(at(1, 'mulligan', 'choose'))).toEqual(['The first hand', 'What goes to the bottom?', null]); // the drafted game counts from one
-  expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', 'Your turn', 'Your turn']);
+  expect(said(at(1, 'main1', 'main'))).toEqual(['Turn 1', undefined, 'Your turn']);
+});
+
+// The critic, 2026-12-24: what an answer hung on stood nowhere.
+it('the question names the X of the spell that is to be answered', () => {
+  const asked = (stack: object) => magic.yourMove!({ ...board([]), turn: 5, step: 'main1', active: 'foe', ask: { kind: 'respond' }, stack: [{ name: "Nature's Rhythm", by: 'foe', kind: 'spell', x: null, ...stack }] } as unknown as MagicBoard);
+  expect([asked({ x: 4 }), asked({ x: 0 }), asked({}), asked({ kind: 'trigger', x: 2 })]).toEqual(["Theirs: Nature's Rhythm, X = 4. Your answer?", "Theirs: Nature's Rhythm, X = 0. Your answer?", "Theirs: Nature's Rhythm. Your answer?", "Theirs: Nature's Rhythm. Your answer?"]);
 });
 
 // On 2026-12-23 Marang River Regent, put down where Llanowar Elves stood, had chosen the elves to go back to the hand.

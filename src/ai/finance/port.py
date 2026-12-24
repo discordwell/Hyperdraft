@@ -97,7 +97,7 @@ def label(f: Floor, seat: int, move: Move, called: dict[str, str]) -> str:
     if kind == "unblock":
         return f"Take {called[move[1]]} out of the block"
     if kind == "done":
-        return "Let it come"
+        return "Block with " + _list([called[b] for b in f.blocks.values()]) if f.blocks else "Let it come"
     if kind == "pick":
         return f"Take {called[f.ask.options[move[1]][0]]}"
     if kind == "swap":

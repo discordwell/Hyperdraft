@@ -14,7 +14,10 @@ export interface Bet {
   lost: Record<Who, Change> | null;
   /** Who may have something to choose then: counted as its best choice, between letting it be and what else it may want. */
   asks: Who[];
+  /** Of a cat you lead: what each house changes by when they answer it as well as they probably can. */
+  answered?: Answered;
 }
+export type Answered = Record<Who, { points: number; better: number }>;
 /** By your cat. While you lead, by the place as well. */
 export type Bets = Record<string, Bet | Record<PlaceName, Bet>>;
 
@@ -74,10 +77,16 @@ export function covered(board: CatsBoard): Rival[] | null {
   return any ? [...any.rivals].sort(([a], [b]) => a.localeCompare(b)).map(([key]) => [key, null, null]) : null;
 }
 
-/** By how many of those it may meet a cat is beaten: "3/10"; "3-5/10" where some of them may or may not. */
-export function beatenBy(rivals: readonly Rival[]): string {
-  const sure = rivals.filter(([, , b]) => b).length, may = rivals.filter(([, , b]) => b === null).length;
-  return `${sure}${may ? `-${sure + may}` : ''}/${rivals.length}`;
+/** How many of those it may meet a cat beats, at the least and at the most: some may or may not beat it. */
+function beats(rivals: readonly Rival[]): [least: number, most: number] {
+  const sure = rivals.filter(([, , b]) => b === false).length;
+  return [sure, sure + rivals.filter(([, , b]) => b === null).length];
+}
+
+/** The same as it stands on the page: "7/10", "5-7/10". `none`: it cannot win. */
+export function beatsOf(rivals: readonly Rival[]): { told: string; none: boolean } {
+  const [least, most] = beats(rivals);
+  return { told: `${least}${most > least ? `-${most}` : ''}/${rivals.length}`, none: most === 0 };
 }
 
 export interface Ticket { by: Span; who: Who; kind?: keyof Change; /** Of one place alone; of the whole house without it. */ place?: PlaceName; /** Only when that one wins the trick. */ if?: Who | null; asks?: Who | null; /** It shows the usual of the three. */ mostly?: boolean }
@@ -91,8 +100,17 @@ export function ticketSays({ by: [least, usual, most], who, kind = 'points', pla
   return sure ? whole : `${whole} ${asks ? `${asks === 'you' ? 'You' : 'They'} still choose something then.` : 'It hangs on the cat that meets yours.'}`;
 }
 
-/** What "3/10" says, in words. */
+/** What a lead brings when they answer it well, in words: "You can count on 3 points. The best answer they are likely to have brings them 5 points." */
+export function answeredSays({ you, foe }: Answered): string {
+  const points = (n: number) => `${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}`, step = (n: number) => `${Math.abs(n)} ${n > 0 ? 'better' : 'worse'}`;
+  const mine = you.points > 0 ? `You can count on ${points(you.points)}.` : you.points < 0 ? `It may well cost you ${points(you.points)}.` : you.better ? `You can count on your cats getting ${step(you.better)}.` : 'You cannot count on anything.';
+  const theirs = foe.points > 0 ? `brings them ${points(foe.points)}` : foe.points < 0 ? `costs them ${points(foe.points)}` : foe.better ? `makes their cats ${step(foe.better)}` : 'brings them nothing';
+  return `${mine} The best answer they are likely to have ${theirs}.`;
+}
+
+/** What "7/10" says, in words. */
 export function rivalsSay(rivals: readonly Rival[], blanket: boolean): string {
-  const sure = rivals.filter(([, , b]) => b).length, most = sure + rivals.filter(([, , b]) => b === null).length;
-  return `${most === 0 ? 'None' : sure === most ? sure : `${sure} to ${most}`} of the ${rivals.length} cats ${blanket ? 'that may lie under the blanket' : 'they may answer with'} beat${most === 1 ? 's' : ''} yours here.`;
+  const [least, most] = beats(rivals), all = rivals.length, met = blanket ? 'that may lie under the blanket' : 'they may answer with';
+  if (all === 1) return `Your cat ${least ? 'beats' : most ? 'may beat' : 'loses to'} the only cat ${met}.`;
+  return `Your cat beats ${most === 0 ? 'none' : least === all ? 'all' : least === most ? least : `${least} to ${most}`} of the ${all} cats ${met}.`;
 }

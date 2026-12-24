@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Question, Skull } from '../../kit';
 import { Tick } from '../../kit/icons';
-import { CROSS, SignOf, printed, signsWith, wordsAs, type Draw } from '../../magic';
+import { CROSS, Out, SignOf, Snail, printed, signsWith, wordsAs, type Draw } from '../../magic';
 import { Rip } from '../../magic/rip';
 import { Die, Lamp, Pane } from './car';
 
@@ -28,7 +28,9 @@ export const SIGNS: Readonly<Record<string, Draw>> = {
   takes: (n) => told('wound', `−${n}`),
   damage: tag,
   crack: () => told('card', <Rip />),
+  gone: () => told('tick', <Out />, { 'data-of': 'gone' }),
   perhaps: () => told('card', <Question />),
+  snail: () => told('snail', <Snail />),
   tick: () => told('tick', <Tick />),
   crossed: () => told('crossed', <svg viewBox="0 0 24 24" aria-hidden><path d={CROSS} fill="currentColor" /></svg>),
 };

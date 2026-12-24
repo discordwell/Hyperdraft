@@ -8,6 +8,7 @@ import re
 import pytest
 from test_cat_house import Table
 
+from src.ai.cat_house.port import action
 from src.cards.cats.house import CATS, DECKS, HEADS
 from src.engine import cat_house as E
 from src.table.games.cats import GAME, WHO
@@ -117,3 +118,32 @@ def test_the_reading_goes_by_the_house_a_cat_works_for():
     t.trick("landlord", "couch", "delilah")  # he wins her: she works for the first house now
     assert t.at(0, "couch") == {"landlord", "delilah"}
     assert read("p1")["delilah"] == CATS["delilah"].power.says and read("p2")["delilah"] == CATS["delilah"].power.theirs
+
+
+def test_whoever_is_sent_away_is_told_by_whom():
+    """Three cats of a couch ran into the sun, and nothing said that Loud Kevin, just won, had driven them (24 December 2026)."""
+    t = Table("landlord sneaky:1", "kevin sneaky:2", lies="crumpet@couch biscuit@couch")
+    E.play(t.h, 4 * t.cat("landlord", 0) + E.COUCH)
+    before, answer = t.h.copy(), action(t.h, 4 * t.cat("kevin", 1))
+    t.h.events = []
+    E.play(t.h, 4 * t.cat("kevin", 1))
+    for seat in SEATS:
+        cards = GAME.board(t.h, seat)["cards"]
+        ran = [(cards[b["cat"]]["key"], cards[b["sent_by"]]["key"], b["does"]) for b in GAME.beats(before, t.h, answer, seat) if b["kind"] == "moves"]
+        assert ran == [(key, "kevin", "drives") for key in ("crumpet", "biscuit", "landlord")]
+
+
+def test_nobody_goes_anywhere_without_a_cat_of_the_trick_that_did_it():
+    kinds: set[tuple[str, str]] = set()
+    for seed in range(120):
+        for h in played(seed):
+            there = {e.get("cat") for e in h.events}
+            for e in h.events:
+                if e["kind"] in ("moves", "leaves"):
+                    by = h.cats[e["sent_by"]]
+                    assert e["sent_by"] in (e["then"].trick.best, e["then"].trick.other) or e["sent_by"] in there
+                    assert by.power.does == e["does"]
+                    kinds.add((e["kind"], by.key))
+            h.events = []
+    senders = {key for _, key in kinds}
+    assert {"kevin", "doctor", "duchess", "burglar"} <= senders and any(kind == "leaves" for kind, _ in kinds)

@@ -1,8 +1,10 @@
 /** What is asked of you: which face-down card answers, which card out of a pile, which of theirs. And what lies on the chain. */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
+import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
+import { isHeld } from './held';
 import { Face } from './Face';
 import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
@@ -77,11 +79,17 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
   discard: ['Discard a card', 'Discard it'], limit: ['Six cards are the most you may keep: discard one', 'Discard it'], take: ['Take a card', 'Take it'], summon: ['Summon one', 'Summon it'],
   destroy: ['Destroy which?', 'Destroy it'], banish: ['Banish which?', 'Banish it'], 'send back': ['Send back which?', 'Send it back'], 'turn down': ['Turn which face-down?', 'Turn it down'],
   tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both', 'Neither'], pay: ['Keep it?', 'Pay', 'Let it go'], 'take back': ['Take it back to your hand?', 'Take it back', 'Leave it'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
-  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
+  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'], 'only hero': ['Take a HERO', 'Take it'],
 };
+/** The word that says yes, where the question itself has said the rest. */
+const YES: Record<string, string> = { 'banish both': 'Both' };
+/** Stratos takes a HERO or destroys a card: only what there is. */
+const heroOf = (inDeck: boolean, onField: boolean) => (!onField ? 'only hero' : inDeck ? 'hero' : 'destroy');
 
-/** One row of cards with the question over it, px; and one of the small ones, where there are more than six. */
-const TRAY_HIGH = 350, SMALL_HIGH = 290;
+/** One row of cards with the question over it, px; and one of the small ones, where there are more than six, and what each further row adds. */
+const TRAY_HIGH = 350, SMALL_HIGH = 290, SMALL_ROW = 154;
+/** How wide the panel may get at a desk (yugioh.css, `[data-small]`), and what of that a small card takes. */
+const SMALL_MOST = 1280, SMALL_WIDE = 100, EDGES = 26;
 /** What a phone needs under the line with the buttons to hold them out there, px. */
 const OVER_HAND = 200;
 /** What their monsters can take hangs so far under your life there, px. */
@@ -104,9 +112,11 @@ export function Tray() {
   useEffect(() => setAside(false), [key]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
   const plain = asks ? inWords(moves) : [];
-  const [question = '', does, none = 'None'] = (asks && ASKS[asks.what.replace(/ \d+$/, '')]) ?? [];
+  const what = asks?.what === 'hero' ? heroOf(away.length > 0, away.length < picks.length) : asks?.what.replace(/ \d+$/, '') ?? '';
+  const [question = '', does, none = 'None'] = ASKS[what] ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
-  const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
+  const yes = asks ? yesOf(moves, table.ask, plain.length === 1 ? plain[0] : undefined) : undefined; // one card to say yes to
+  const answers = [yes && <MoveButton key={yes.id} move={yes}>{YES[what] ?? does}</MoveButton>, ...plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>)];
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
   // It keeps off the rows of what may be picked on the table too, and on a phone off the line with the buttons: under that, over your
@@ -121,8 +131,9 @@ export function Tray() {
     ];
   });
   const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && wanted.length > 6;
+  const across = Math.floor((Math.min(SMALL_MOST, court.W - 16) - EDGES) / SMALL_WIDE), high = court.phone ? OVER_HAND : small ? SMALL_HIGH + (groups.reduce((sum, g) => sum + Math.ceil(g.cards.length / across), 0) - 1) * SMALL_ROW : TRAY_HIGH;
   const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
-  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= (court.phone ? OVER_HAND : small ? SMALL_HIGH : TRAY_HIGH) ? free : null;
+  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= high ? free : null;
   const few = !court.phone && !hold?.source;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
@@ -149,15 +160,15 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
+      {asks && table.yours && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
     </>
   );
 }
 
-/** The cards being played, the last in front: it works first. */
+/** The cards being played that are held up (`isHeld`), the last in front: it works first. */
 export function Chain() {
   const { board, table } = usePlay<DuelBoard>();
-  const own = board.chain.filter((l) => l.card !== table.shows?.id); // that one the frame holds up, with its words
+  const own = board.chain.filter((l) => l.card !== table.shows?.id && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
     <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">

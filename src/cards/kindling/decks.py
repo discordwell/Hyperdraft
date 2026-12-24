@@ -34,7 +34,7 @@ DECKS = {d.id: d for d in (
           twiglet=4, quillkit=4, lamplighter=4, petal=1, acornguard=3,
           secondhelping=3, harvest=2, mending=2, dew=2, relight=2, spring=1, archive=1, reliefguard=2, holdfast=3, lure=1,
           blossomstone=4, stairtree=1),
-    _deck("fen", "The Fen King's Court", "When a creature falls, feed its ghost to the next. The Fen King eats all ghosts and hits harder for each.",
+    _deck("fen", "The Fen King's Court", "When a creature falls, feed its ghost to the next. The Fen King is fed all ghosts at once and hits harder for each.",
           "card/beyond/ravnica/jarad_golgari_lich_lord_ex.png", ("leaf", "moon"),
           mossling=4, eightlet=3, munch=3, alleyreaper=2, greenwolf=2,
           callback=2, wake=3, bargain=2, spring=2, secondhelping=3, harvest=2, snuff=1, lullaby=1, homesick=1, lure=2,

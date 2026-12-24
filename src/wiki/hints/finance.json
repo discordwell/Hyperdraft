@@ -1,99 +1,153 @@
 {
-  "play": [
-    "Each side has 40 Capital. Whoever has none left loses. At the start of your turn you draw a card and your Cash fills up: 2 on your first turn, 5 from your fourth. You spend it on Traders, which attack and block, and on other cards.",
-    "You can also borrow at any time in your turn. Each Debt you put on a Trader gives you 1 Cash now, and the Trader has 1 more Attack while the Debt is there.",
-    "Once a turn you attack, with any Traders that did not come this turn. Your opponent may put one blocker in front of each. An unblocked attacker takes its Attack off their Capital. Whoever attacked cannot block until your next turn.",
-    "When you end your turn you pay the Rate, from 0 to 3 Capital, for every Debt you have. This repeats every turn until you pay the Debt back, for 1 Cash each. The flags over the street show the Rate of today and the next three days.",
-    "The hard part is how much to borrow. When a Trader dies, its owner loses 1 Capital for each Debt on it. Most matches last about seven turns each."
-  ],
-  "ways": [
-    {
-      "name": "Borrow on everybody and attack on a cheap day",
-      "text": "In Bull Run, play Traders and wait for a day with Rate 0 or 1. Then borrow on all of them and attack together. [Golden Calf] makes those with Debt stronger. Play [Bailout] after the attack, and there is no bill."
-    },
-    {
-      "name": "Put Debt on their Traders",
-      "text": "In Bear Raid, bet against a Trader with [Weasel], put [Toxic Loan] on it and destroy it with [Foreclose]. For 4 Cash that takes 7 Capital. In The Deep End, [Loan Shark] takes 1 Capital for every Debt they get, so a [Poison Pill] that hits three attackers takes 9."
-    },
-    {
-      "name": "Owe nothing and win late",
-      "text": "In Old Money, [Squirrel] grows, [Golden Goose] draws cards and [Fat Cat] brings Capital while you have no Debt. Block until you can play [Elephant], which costs 1 less for each Trader of yours without Debt."
-    },
-    {
-      "name": "Let your own Traders die",
-      "text": "In Vulture Fund, play [Hyena] first. Then each other Trader of yours that dies costs them 2 Capital. Once [Zombie Company] can attack, borrow all 6 on it, attack, and play [Default] on it: they lose 8 more, and you pay no bill."
-    },
-    {
-      "name": "Strike several times with one Trader",
-      "text": "In Quick Money, play [Overdraft] on [Hummingbird], which nobody can block, and attack for 5. [After Hours] lets it attack again, and [Pump and Dump] takes 5 more. You lose the Trader and 3 Capital, so do it to end the match."
-    }
-  ],
-  "mistakes": [
-    {
-      "wrong": "Borrowing without looking at the flags.",
-      "instead": "A Debt costs you the Rate every turn. Borrow at Rate 0 or 1, and pay back before a 3."
-    },
-    {
-      "wrong": "Putting all your Debt on one Trader.",
-      "instead": "Spread it. [Foreclose] destroys a Trader with 3 Debt, and you lose 3 Capital as well."
-    },
-    {
-      "wrong": "Attacking with every Trader you have.",
-      "instead": "They cannot block in your opponent's turn. First add up what can hit you then, borrowed Attack included."
-    },
-    {
-      "wrong": "Paying Debt back before the attack.",
-      "instead": "Attack first. The Debt adds Attack, and the bill only comes at the end of the turn."
-    },
-    {
-      "wrong": "Ending the turn with Cash left and old Debt.",
-      "instead": "Pay Debt back with it, because unspent Cash is gone."
-    },
-    {
-      "wrong": "Never borrowing.",
-      "instead": "At Rate 0 there is no bill. Unless you play Old Money, borrow then for a card you cannot pay for, and pay back next turn."
-    },
-    {
-      "wrong": "Borrowing at Rate 2 or 3 only to hit harder.",
-      "instead": "One Debt adds 1 damage and costs you 2 or 3 Capital. Do it only when it wins the match."
-    },
-    {
-      "wrong": "Blocking with a Trader that has a lot of Debt.",
-      "instead": "If it dies, its Debt can cost you more than the attack. Block with one that has none."
-    },
-    {
-      "wrong": "Damaging a large Trader to finish it next turn.",
-      "instead": "Damage is gone when the turn ends. Use [Short Sale] when it kills at once: 4 damage to a Trader with Debt, 2 to others."
-    },
-    {
-      "wrong": "Keeping an opening hand full of expensive cards.",
-      "instead": "You start with 2 Cash, then 3. Keep at most one card that costs 4 or more."
-    }
-  ],
-  "against": [
-    {
-      "deck": "Bull Run",
-      "text": "Its Traders borrow and attack together, so have several blockers ready when the Rate is 0. Use [Short Sale] or [Forced Sale] on the one that owes most: its Debt usually costs them Capital too."
-    },
-    {
-      "deck": "Bear Raid",
-      "text": "It puts Debt on your Traders and then destroys them. Pay it back on your next turn, after your attack. Do not borrow on everybody once they have 5 Cash: [Black Swan] kills every Trader with Debt."
-    },
-    {
-      "deck": "Old Money",
-      "text": "It starts slowly, so take Capital before [Elephant] comes. Use [Short Sale] on [Squirrel] while it is small. Keep a Trader in hand, because [Crash] does 3 damage to all in play."
-    },
-    {
-      "deck": "Vulture Fund",
-      "text": "Destroy [Hyena] before the small Traders, with [Forced Sale] if you have it. Block [Zombie Company] with a small Trader that does not kill it, because you pay its Debt when it dies."
-    },
-    {
-      "deck": "Quick Money",
-      "text": "It hits hardest early, so block from the start. [Short Sale] kills [Hummingbird]. Destroy one with much Debt, because [Pump and Dump] takes its Attack from you, blockers or not."
-    },
-    {
-      "deck": "The Deep End",
-      "text": "Its face-down orders go off when you attack, borrow or play a Trader. Play a cheap Trader before an expensive one, and borrow first on your weakest. Destroy [Loan Shark] early."
-    }
-  ]
+ "play": [
+  "Each side has 40 Capital. Whoever has none left loses. At the start of your turn you draw a card and your Cash fills up: 2 on your first turn, then 1 more each turn, up to 5. You spend it on Traders, which attack and block, and on other cards.",
+  "You can also borrow, on each Trader of yours until its Credit is used up. Each Debt gives you 1 Cash now, and the Trader has 1 more Attack while the Debt is there. You can play cards, borrow and attack in any order.",
+  "You attack once a turn, with any Traders that did not come this turn. Your opponent may put one blocker in front of each, and the two damage each other. An unblocked attacker takes its Attack off their Capital. Whoever attacked cannot block until your next turn.",
+  "When you end your turn you pay the Rate, from 0 to 3 Capital, for every Debt you have. This repeats every turn until you pay the Debt back, for 1 Cash each. You can do so from the next turn on. The flags over the street show the Rate of today and the next three days.",
+  "The hard part is how much to borrow. When a Trader dies, its owner loses 1 Capital for each Debt on it. Attacks take about half of all Capital lost, Debt most of the rest. A match often lasts about seven turns each."
+ ],
+ "ways": [
+  {
+   "name": "Borrow on everybody and attack on a cheap day",
+   "lines": [
+    "In Bull Run, play Traders and wait for a day with Rate 0 or 1. Then borrow on all of them and attack together. [Golden Calf] makes those with Debt stronger. On a day with a high Rate, attack first and then play [Bailout]: all your Debt is gone before the bill."
+   ],
+   "cards": [
+    "Golden Calf",
+    "Bailout"
+   ]
+  },
+  {
+   "name": "Put Debt on their Traders",
+   "lines": [
+    "In Bear Raid, bet against a Trader with [Weasel], put [Toxic Loan] on it and destroy it with [Foreclose]. For 4 Cash that takes 7 Capital. In The Deep End, [Loan Shark] takes 1 Capital for every Debt they get, so a [Poison Pill] that hits three attackers takes 9."
+   ],
+   "cards": [
+    "Weasel",
+    "Toxic Loan",
+    "Foreclose",
+    "Loan Shark",
+    "Poison Pill"
+   ]
+  },
+  {
+   "name": "Owe nothing and win late",
+   "lines": [
+    "In Old Money, [Squirrel] grows, [Golden Goose] draws cards and [Fat Cat] brings Capital while you have no Debt. Block until you can play [Elephant], which costs 7, and 1 less for each Trader of yours without Debt."
+   ],
+   "cards": [
+    "Squirrel",
+    "Golden Goose",
+    "Fat Cat",
+    "Elephant"
+   ]
+  },
+  {
+   "name": "Let your own Traders die",
+   "lines": [
+    "In Vulture Fund, play [Hyena] first. Then each other Trader of yours that dies costs them 2 Capital. Once [Zombie Company] can attack, borrow all 6 on it, attack, and play [Default] on it: they lose 8 more, and its Debt is gone before the bill."
+   ],
+   "cards": [
+    "Hyena",
+    "Zombie Company",
+    "Default"
+   ]
+  },
+  {
+   "name": "Strike several times with one Trader",
+   "lines": [
+    "In Quick Money, play [Hummingbird], which nobody can block. On a later turn play [Overdraft] on it and attack for 5. [After Hours] lets it attack again, and [Pump and Dump] takes 5 more. You lose the Trader and 3 Capital, so do it to end the match. You need all four cards for it."
+   ],
+   "cards": [
+    "Hummingbird",
+    "Overdraft",
+    "After Hours",
+    "Pump and Dump"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Borrowing without looking at the flags. A Debt costs you the Rate every turn. Borrow at Rate 0 or 1, and pay back before you end a turn at Rate 3.",
+  "Putting all your Debt on one Trader. Spread it. [Foreclose], in Bear Raid and The Deep End, destroys a Trader with 3 or more Debt, and you lose 1 Capital for each Debt as well.",
+  "Attacking with every Trader you have. They cannot block in your opponent's turn. First add up what can hit you then, borrowed Attack included.",
+  "Paying Debt back before the attack. Attack first. The Debt adds Attack, and the bill only comes at the end of the turn.",
+  "Ending the turn with Cash left and Debt from an earlier turn. Pay Debt back with it, because unspent Cash is gone. The exception is [Too Big to Fail] in Bull Run, which needs 8 Debt to work.",
+  "Never borrowing. At Rate 0 there is no bill. Unless you play Old Money, borrow then for a card you cannot pay for, and pay back next turn.",
+  "Borrowing at Rate 2 or 3 only to hit harder. One Debt adds 1 damage and costs you 2 or 3 Capital. Do it only when it wins the match or you can play [Bailout] this turn.",
+  "Blocking with a Trader that has a lot of Debt. If it dies, its Debt can cost you more than the attack. Block with one that has none.",
+  "Damaging a large Trader to finish it next turn. Damage is gone when the turn ends. Use [Short Sale] when it kills at once: 4 damage to a Trader with Debt, 2 to others.",
+  "Keeping an opening hand full of expensive cards. You start with 2 Cash, then 3. Keep at most one card that costs 4 or more, and swap the others before the first turn."
+ ],
+ "helps": {
+  "Bull Run": "Its Traders borrow and attack together, so have several blockers ready when the Rate is 0. Use [Forced Sale] on the one that owes most, or [Short Sale] if 4 damage kills it: its Debt usually costs them Capital too.",
+  "Bear Raid": "It puts Debt on your Traders and then destroys them. Pay it back on your next turn, after your attack. Do not leave Debt on all your Traders once your opponent has 5 Cash: [Black Swan] kills every Trader with Debt.",
+  "Old Money": "It starts slowly, so take Capital before [Elephant] comes. Use [Short Sale] on [Squirrel] at once, because a turn later it is too big. When you have several Traders in play, keep the next one in hand, because [Crash] does 3 damage to all.",
+  "Vulture Fund": "Destroy [Hyena] before the small Traders, with [Forced Sale] if you have it. Block [Zombie Company] with a small Trader that does not kill it, because you pay its Debt when it dies. They can still kill it themselves with [Default], and you lose up to 8.",
+  "Quick Money": "It hits hardest early, so block from the start. [Short Sale] kills [Hummingbird]. Destroy a Trader with much Debt, because [Pump and Dump] takes its Attack from you, blockers or not.",
+  "The Deep End": "Its face-down orders go off when you attack, borrow or play a Trader. Play a cheap Trader before an expensive one, and borrow 1 on your weakest first. Destroy [Loan Shark] before you borrow much: it takes 1 Capital for each Debt."
+ },
+ "asks": [
+  {
+   "ask": "When should I borrow?",
+   "answer": "When today’s Rate is 0 or 1 and the Cash or the Attack wins you something now. Pay back before you end a turn at Rate 3.",
+   "also": [
+    "when should i borrow",
+    "how much should i borrow",
+    "is it good to borrow now",
+    "storm with a 3 tomorrow what should i do",
+    "how much debt is too much",
+    "is borrowing worth it",
+    "is debt a trap"
+   ]
+  },
+  {
+   "ask": "When should I attack?",
+   "answer": "When they cannot block well. Whoever attacks cannot block in their turn, so keep home whom you need for that.",
+   "also": [
+    "when should i attack",
+    "is it better to attack or stay home",
+    "i need more blockers",
+    "should i attack or defend",
+    "attack or wait"
+   ]
+  },
+  {
+   "ask": "How do I beat a big Trader?",
+   "answer": "Not head on. Destroy it with a card, such as [Forced Sale], or put Debt on it and use [Foreclose]. Until then block it with a cheap Trader that has no Debt.",
+   "also": [
+    "how do i beat a big trader",
+    "how do i kill the elephant",
+    "their trader is too strong",
+    "kill a large trader"
+   ]
+  },
+  {
+   "ask": "What should I play first?",
+   "answer": "A cheap Trader for your first 2 Cash, so that it can attack and borrow in your next turn.",
+   "also": [
+    "what should i play first turn",
+    "what should i play",
+    "best first turn"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Bull Run, the deck of the tutorial, shows what is special here: borrow and attack. Old Money is the quiet one: it never borrows and grows by itself.",
+   "also": [
+    "which deck is easiest",
+    "easiest deck to start with",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I block or take the damage?",
+   "answer": "Block when your Trader lives through it, or takes a better one with it. Let small hits through while you have Capital to spare. Do not block with one that has much Debt: if it dies, you pay for that too.",
+   "also": [
+    "should i block",
+    "block or let it through",
+    "when should i block"
+   ]
+  }
+ ]
 }

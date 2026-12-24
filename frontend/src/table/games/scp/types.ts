@@ -11,6 +11,8 @@ export type Card = {
   kind: 'monster' | 'door' | 'post' | 'order' | 'trap' | 'crew' | 'gear' | 'job' | 'boss';
   side: SideName;
   text: string;
+  /** The same on a card of the other side, for whoever reads it from here: who is meant is named. */
+  across?: string;
   art: string;
   /** Of a door: what closing it takes now, whatever is printed on it. */
   cost: number;
@@ -80,6 +82,7 @@ export interface Lie {
   name?: string;
   art?: string;
   text?: string;
+  across?: string;
   left: number;
   burns: number;
   money: number;
@@ -109,6 +112,7 @@ export interface Suspect {
   name: string;
   art: string;
   text?: string;
+  across?: string;
   need: number;
   worth: number;
   left: number;
@@ -123,7 +127,8 @@ export interface Scp extends Board {
   cells: Cell[];
   unseen: Unseen;
   run: Run | null;
-  question: { who: Who; kind: string; card: string; cards: string[] } | null;
+  /** `left`: how many times it asks from here on, when it asks you. */
+  question: { who: Who; kind: string; card: string; cards: string[]; left?: number | null } | null;
   cards: Record<string, Card>;
 }
 
@@ -144,6 +149,10 @@ export function breaksIn({ coming, beats, board }: { coming: { kind: string | nu
   const told = (...kinds: string[]) => beats.some((b) => kinds.includes(b.kind));
   return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
 }
+
+/** The place a move is about: its own, or the one whose door it points at. */
+export const cellOf = (board: Scp, { placement, targets }: Pick<Move, 'placement' | 'targets'>): string | null =>
+  placement ?? placesOf(board).find(({ doors }) => doors.some((d) => targets.includes(d)))?.place ?? null;
 
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
 export function moveAt(moves: readonly Move[], under: Element | null): Move | null {

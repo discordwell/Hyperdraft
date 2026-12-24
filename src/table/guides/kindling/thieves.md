@@ -6,7 +6,7 @@ You win late: three in four of the matches that go past nine turns each, one in 
 
 ## What to keep
 
-Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Firecracker for a small one it finishes, on the bench too. Bad Bargain for a creature that would fall anyway: three cards, and one more feeding to eat its ghost with.
+Light Fingers for a front with exactly the lights its attack needs. Homesick for a vast one that is hurt. Firecracker for a small one it finishes, on the bench too. Bad Bargain for a creature that would fall anyway: three cards, and one more feeding for its ghost.
 
 ## Lines
 
@@ -18,7 +18,7 @@ Capelet brings another forward once a turn, from the bench too: with your step y
 
 Maskling hits as hard as the hardest of theirs could, in front or on the bench. Bring it once they have grown something.
 
-Dreamthief eats a ghost each turn without using your feeding. Bring it up when two lie on the table.
+Dreamthief is fed a ghost each turn without using your feeding. Bring it up when two lie on the table.
 
 Undertow or Follow the Lantern, then strike: pick the hurt one on their bench with the most candles.
 

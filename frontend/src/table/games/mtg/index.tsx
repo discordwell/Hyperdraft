@@ -7,11 +7,13 @@ import { Table } from './Board';
 import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
 import { PULL, SPELL } from './flights';
+import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
 import './read.css';
+import './lesson.css';
 
 /** One of several ways to cast a card: what it costs that way, and what else that means. */
 function wayOf(move: Move, card: Card | undefined): string | undefined {
@@ -33,6 +35,7 @@ export default defineGame<MagicBoard>({
   signs: withSigns,
   uses,
   line: 'Play a land each turn, and use them to pay for creatures and spells. Bring them from 20 life to 0 to win.',
+  lesson,
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
     '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',

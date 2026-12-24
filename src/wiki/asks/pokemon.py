@@ -1,0 +1,315 @@
+"""What people ask of a Pokémon card in the middle of a match (`src/wiki/asks`)."""
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+from functools import lru_cache
+
+from src.cards.pokemon.printed.cards import CARDS
+from src.cards.pokemon.printed.decks import DECKS
+from src.engine import pokemon_core as C
+from src.engine.pokemon_core import Ability, Card
+from src.table.games.pokemon import STAGES, TYPES
+from src.wiki.asks import Row, of
+
+SERVED = [CARDS[name] for name in dict.fromkeys(n for deck in DECKS.values() for n in deck)]
+MONS = [c for c in SERVED if c.kind == C.POKEMON]
+_SO_MANY = {1: "one", 2: "two", 3: "three"}
+
+SAYS = {
+    "No Supporter on the very first turn": "", "One Supporter a turn": "", "One Stadium a turn": "",  # said of the kind
+    "Your deck is empty": "",
+    "Your Bench is full": "There must be room on your Bench.",
+    "Their Bench is empty": "They need a Pokémon on the Bench for it.",
+    "Your Bench is empty": "You need a Pokémon on your Bench for it.",
+    "Needs 1 other card to discard": "You need one other card in your hand to discard.",
+    "Needs 2 other cards to discard": "You need two other cards in your hand to discard.",
+    "Needs 3 other cards to discard": "You need three other cards in your hand to discard.",
+    "Nothing evolves on a player's first turn": "It does not work in your first turn.",
+    "Needs a Stage 2 in your hand for a Basic of yours": "You need the Stage 2 card in your hand, and the Basic it grows from must have been in play since an earlier turn: not one you have just put down.",
+    "No Pokémon or Energy in your discard pile": "There must be a Pokémon or an Energy card in your discard pile.",
+    "No Energy in your discard pile": "Energy must already lie in your discard pile: what you discard for it does not count.",
+    "Only while you have more Prize cards left": "You may play it only while you have more Prize cards left than they do, that is while you are behind.",
+    "Needs a Lightning Pokémon on your Bench": "You need a Lightning Pokémon on your Bench: the Energy goes only there, and not to the one in front.",
+    "None of yours was Knocked Out last turn": "It works only if one of your Pokémon was Knocked Out in their last turn.",
+    "None of yours has Energy": "One of your Pokémon must have Energy, and there must be another to take it.",
+    "Every Pokémon of yours holds a Tool": "",
+    "Only while it is Active": "It must stand in front.",
+    "Only from the Bench": "It must be on the Bench.",
+    "No Water Energy in your hand": "You need Water Energy in your hand.",
+    "Needs an Energy to discard": "You need an Energy card in your hand to discard.",
+    "You hold 3 cards or more": "It works only with fewer than three cards in your hand.",
+    "Only on your first turn": "It works only in your first turn.",
+    "Needs a card to discard": "You need a card in your hand to discard.",
+    "No Psychic Energy in your discard pile": "Psychic Energy must lie in your discard pile, and the Pokémon that gets it must have more than 20 Hit Points left.",
+    "Needs a Darkness Energy on it": "It needs a Darkness Energy on it.",
+    "None of yours has damage": "One of yours must have damage to move.",
+    "Your Active needs Festival Lead": "The Pokémon in front must have Festival Lead: [Dipplin], [Goldeen] or [Seaking].",
+}
+"""What the core answers when a card or an Ability may not be used, as the rule it stands for; nothing where the rule is that of its kind."""
+
+ALWAYS = {
+    "Skyliner": "All the time, from the Bench as well: your Basic Pokémon retreat for nothing. Stage 1 and Stage 2 Pokémon still pay.",
+    "Seasoned Skill": "All the time: Blood Moon costs one Energy less for each Prize card they have taken. After four of them one Energy is enough, after five it is free.",
+    "Safeguard": "All the time, in front and on the Bench. Damage from the attacks of a Pokémon ex does not get through. Damage counters do, and so does any Pokémon that is no ex.",
+    "Wave Veil": "All the time, from the front as well as from the Bench. It keeps the damage of attacks off your Bench, but no damage counters.",
+    "Initialization": "Only while it stands in front. Then no Pokémon ex and no Radiant Pokémon has its Ability, on either side, but for Future Pokémon such as itself.",
+    "Festival Lead": "Whenever it attacks while [Festival Grounds] is in play, whoever played that. If the first attack Knocks Out the one in front, they send in another and you attack that one.",
+}
+"""The Abilities that nobody presses: when they hold."""
+
+
+@lru_cache
+def _positions() -> tuple[C.Game, ...]:
+    """Positions in which one thing after another is missing, for the core to say what a card needs."""
+    front, small, bolt = "Dreepy", "Pidgey", "Raikou"
+    out = []
+    for bench, theirs, hand, discard, turn, energy in (
+            ((), (), 0, (), 5, ""), ((small,) * C.BENCH, (small,), 4, ("Fire Energy",), 5, "R"), ((small,), (small,), 4, (), 5, "R"),
+            ((small,), (small,), 4, ("Pidgey",), 5, ""), ((), (small,), 4, ("Fire Energy",), 5, "R"), ((small,), (small,), 1, ("Fire Energy",), 2, "R"),
+            ((bolt,), (small,), 4, ("Psychic Energy",), 5, "D")):
+        cards: dict[str, Card] = {}
+
+        def new(name: str) -> str:
+            cards[f"c{len(cards)}"] = CARDS[name]
+            return f"c{len(cards) - 1}"
+
+        g = C.Game(cards, ([], []), 1)
+        for seat, names in zip(g.seats, ((front, *bench), (front, *theirs))):
+            mons = [C.Mon(new(n), 1) for n in names]
+            for m in mons:
+                m.own = g.own
+            seat.active, seat.bench = mons[0], mons[1:]
+            seat.active.energy = [new({"R": "Fire Energy", "D": "Darkness Energy"}[e]) for e in energy]
+            seat.deck, seat.prizes = [new("Fire Energy") for _ in range(9)], [new("Fire Energy") for _ in range(6)]
+        g.seats[0].hand, g.seats[0].discard = [new("Pidgey") for _ in range(hand)], [new(c) for c in discard]
+        g.turn, g.phase = turn, "main"
+        out.append(g)
+    return tuple(out)
+
+
+def _needs(why: Callable[[C.Game], str | None]) -> str:
+    """All that the core ever answers to ``why``, each once, as sentences."""
+    said = dict.fromkeys(SAYS[word] for g in _positions() if (word := why(g)) is not None)
+    return " ".join(s for s in said if s)
+
+
+def _when(card: Card) -> Row:
+    name, short = f"[{card.name}]", card.name.removesuffix(" ex")
+    also = [f"why cant i play {short}", f"{short} wont work", f"{short} is grey", f"it wont let me play {short}", f"can i play {short} now", f"{short} does nothing"]
+    if card.kind == C.POKEMON:
+        also = [f"why cant i put {short} down", f"{short} wont go on", f"it wont let me play {short}", f"when can {short} attack"]
+        if card.stage == 0:
+            return (card.name, f"When can I put {card.name} down?", f"In any turn of yours, from your hand onto the Bench, as long as there is room. It may attack in the same turn, if you "
+                    "bring it to the front and it has its Energy. Only in the very first turn of the match nobody attacks.", f"can {short} attack right away", *also)
+        rare = f" Or play [Rare Candy] on a [{card.root}] that came in an earlier turn." if card.stage == 2 else ""
+        fire = " That way its Ability works too, but not when [Technical Machine: Evolution] takes it out of the deck." if card.ability and card.ability.entry else ""
+        return (card.name, f"When can I evolve into {card.name}?", f"Put it on a [{card.evolves_from}] that was there before this turn and has not evolved in it.{rare}{fire} Nobody evolves in their own first turn.",
+                f"{short} wont go on my {card.evolves_from}", f"why cant i evolve {card.evolves_from}", f"put {short} on {card.evolves_from}", f"i just put {card.root or card.evolves_from} down", *also)
+    needs = _needs(lambda g: card.can(g, 0) if card.can is not None else None)
+    if card.kind == C.SUPPORTER:
+        kind = "In your turn, before you attack. It is a Supporter: you may play one a turn, and none in the very first turn of the match."
+        also += [f"why cant i play {short} after another person", f"{short} after another supporter", f"{short} greyed out", f"two supporters in one turn"]
+    elif card.kind == C.STADIUM:
+        kind = "Once a turn you may play a Stadium, before you attack. It takes the place of the one that lies there, whoever played that. You cannot play it onto one of the same name."
+        also += [f"how long does {short} stay", f"get rid of {short}"]
+    elif card.kind == C.TOOL:
+        kind = "In your turn, before you attack, on any Pokémon of yours that has no Tool yet. It stays there until the Pokémon leaves play."
+        if card.attacks:
+            kind = "In your turn, on a Pokémon of yours that has no Tool yet, best on the one in front: only it can use the attack. It is discarded when your turn ends."
+        also += [f"can i take {short} off", f"who gets {short}"]
+    elif card.kind == C.ENERGY:
+        kind = "Once a turn from your hand, onto any Pokémon of yours, in front or on the Bench. Energy that cards and Abilities attach does not count against that."
+        also = [f"where does {short} go", f"how do i use {short}"]
+    else:
+        kind = "At any time in your turn before you attack. It is an Item, and you may play as many as you like."
+        also += [f"can i play two {short}", f"{short} greyed out"]
+    return (card.name, f"When can I play {card.name}?", f"{kind} {needs}".strip(), *also)
+
+
+def _ability(card: Card, a: Ability) -> Row:
+    short = card.name.removesuffix(" ex")
+    ruled = card.tags & {"ex", "radiant"} and "future" not in card.tags
+    off = " It is switched off while [Iron Thorns ex] stands in front, yours or theirs." if ruled else ""
+    also = [f"{a.name}", f"how often can i use {a.name}", f"{a.name} does not work", f"why cant i use {a.name}", f"{short} ability wont work", f"{short} red button does nothing", f"{a.name} twice in one turn",
+            f"how often can i use {short}"]
+    if a.entry is not None:
+        says = f"Only when you put it from your hand onto [{card.evolves_from}], or onto [{card.root}] with [Rare Candy]. [Technical Machine: Evolution] takes it out of the deck, and then nothing happens.{off}"
+        also += [f"evolved to {short} and got no energy", f"{short} came and nothing happened"]
+    elif a.use is None:
+        says = ALWAYS[a.name] + (off if a.name != "Initialization" else "")
+        also += [f"does {a.name} work on the bench", f"what does {a.name} do"]
+    else:
+        so = ("As often as you like in your turn." if not a.once else f"Once in your turn, however many {short} you have." if a.shared else "Once in your turn, and each one you have may use its own.")
+        does = a.text.split("Knocked Out")[0] if "this Pokémon is Knocked Out" in a.text else ""
+        cost = " It Knocks itself Out, and they take a Prize card for it." if does else ""
+        says = f"{so} {_needs(lambda g: a.can(g, 0, g.seats[0].active) if a.can is not None else None)}{cost}{off}".replace("  ", " ")
+    return (card.name, f"When does the Ability of {card.name} work?", says, *also)
+
+
+def _beats(card: Card) -> Row:
+    short = card.name.removesuffix(" ex")
+    said = [f"It has {card.hp} Hit Points and gives {_SO_MANY[card.prizes]} Prize card{'s' if card.prizes > 1 else ''}."]
+    strong = [m.name for m in MONS if m.type == card.weak and any(a.damage or a.amount or a.most for a in m.attacks) and m.name != card.name]
+    strong.sort(key=lambda n: -CARDS[n].hp)
+    if card.weak and strong:
+        said.append(f"In front it takes twice the damage from {TYPES[card.weak]} Pokémon: {of(strong, 5, 'and')}.")
+    elif card.weak:
+        said.append(f"It is weak to {TYPES[card.weak]}, which no deck here plays.")
+    else:
+        said.append("No type does double damage to it.")
+    if card.ability is not None and card.ability.name == "Safeguard":
+        said.append("Damage from a Pokémon ex does not get through: attack with one that is no ex, put damage counters on it, or bring another one to the front.")
+    if "tera" in card.tags:
+        said.append("On the Bench no attack damage reaches it, only damage counters do.")
+    return (card.name, f"What beats {card.name}?", " ".join(said), f"how do i beat {short}", f"how do i kill {short}", f"how do i knock out {short}", f"what is {short} weak to", f"{short} weakness",
+            f"who does double damage to {short}", f"how many prize cards for {short}", f"why did my {short} take double damage")
+
+
+def _strong(card: Card, weak: list[str]) -> Row:
+    short = card.name.removesuffix(" ex")
+    by = {letter for a in card.attacks for letter in a.cost if letter != "C"}
+    said = f"It is a {TYPES[card.type]} Pokémon" + (f", whatever Energy it uses" if by - {card.type} else "") + f". In front, {of(weak, 6, 'and')} take{'s' if len(weak) == 1 else ''} twice the damage from it."
+    return (card.name, f"Against whom does {card.name} do double damage?", said, f"why did {short} do double damage", f"why did {short} do so much damage", f"{short} hit for double", f"what is {short} good against",
+            f"what type is {short}")
+
+
+def _reaches(card: Card) -> Row | None:
+    """Whether it can hurt a Pokémon on the Bench, and what keeps it off."""
+    short = card.name.removesuffix(" ex")
+    hits, spread = [a.name for a in card.attacks if a.anywhere], [a.name for a in card.attacks if a.spread]
+    counts = card.ability is not None and card.ability.aims is not None and "of your opponent's Pokémon" in card.ability.text
+    if hits:
+        says = (f"Yes, {hits[0]} can hit any of them. [Manaphy] on that side keeps it off the Bench. A Tera Pokémon there, such as [Charizard ex], is safe as well.")
+    elif spread or counts:
+        what = f"{spread[0]} puts damage counters there" if spread else f"{card.ability.name} can put damage counters on any of them"
+        says = f"Yes, {what}. Neither [Manaphy] nor being Tera keeps counters off: only [Battle Cage] does."
+    else:
+        return None
+    return (card.name, f"Can {card.name} hurt a Pokémon on the Bench?", says, f"can {short} hit my bench", f"how did {short} hurt my pokemon on the bench", f"protect my bench from {short}", f"how do i stop {short}",
+            f"{short} against manaphy", f"{short} against battle cage", f"does {short} damage tera pokemon on the bench")
+
+
+def _rests(card: Card) -> Row | None:
+    short = card.name.removesuffix(" ex")
+    tired = [a.name for a in card.attacks if "During your next turn, this Pokémon can't attack" in a.text]
+    if not tired:
+        return None
+    return (card.name, f"Can {card.name} attack two turns in a row?", f"Not after {tired[0]}: if it stays in front, it rests in your next turn. Once it has gone to the Bench it may attack again, so retreat "
+            "and bring it back with [Switch], or attack with another in between.", f"{tired[0]} two turns in a row", f"{tired[0]} twice", f"why cant {short} attack again", f"{short} cant attack this turn",
+            f"{short} attacks every turn")
+
+
+BY_HAND: tuple[Row, ...] = (
+    # ---- which of two, now or later: out of the guides and the matches counted there
+    ("Boss's Orders", "Should I play Boss's Orders now or keep it?", "Keep it for a turn in which you can Knock Out what you bring to the front: a hurt Pokémon ex, or the last Prize cards you need. Play it early "
+     "only for a small one that their whole deck grows from. It is also your one Supporter of the turn.", "use boss now or save it", "when should i use boss's orders", "hold boss's orders", "is it a waste to play boss now"),
+    ("Boss's Orders", "What brings one of theirs to the front besides Boss's Orders?", "[Counter Catcher] while you are behind, and [Prime Catcher]. Both are Items, so they work even after you have played a Supporter. "
+     "[Iron Bundle] pushes away the one in front, but they choose who comes.", "boss's orders after iono", "pull up a pokemon without boss", "already played a supporter and want to pull one up", "get their bench pokemon to the front"),
+    ("Iono", "Iono or Professor's Research?", "Professor's Research when your own hand is poor: it is thrown away, and you draw seven. Iono when they hold many cards or have few Prize cards left: each side draws only as many as it "
+     "has Prize cards left.", "which supporter should i play", "iono or professor", "research or iono"),
+    ("Iono", "When should I play Iono?", "When they are ahead: with two Prize cards left they draw two cards. When you are ahead yourself it leaves you as few, so first play what you hold.", "save iono for later", "iono now or later", "when is iono good"),
+    ("Professor's Research", "What should I do before Professor's Research?", "Play all you can use: put Pokémon down, attach your Energy, play Items. The rest of the hand is thrown away. Pokémon and Energy can come back with "
+     "[Super Rod] or [Night Stretcher].", "does professor throw my cards away", "professor now or later", "keep my hand or professor"),
+    ("Ultra Ball", "What should I throw away for Ultra Ball?", "What you have twice, or cannot use for some turns. Energy in the discard pile is no loss for Gardevoir and Chien-Pao, whose cards bring it back.", "which cards to discard", "what to discard"),
+    ("Fezandipiti ex", "Should I put Fezandipiti ex down or keep it?", "Keep it until one of yours was Knocked Out in their last turn. Then put it down and draw three cards at once. On the Bench without use it is two easy Prize cards for them.",
+     "put fezandipiti down now", "when should i play fezandipiti", "hold fezandipiti in hand"),
+    ("Counter Catcher", "What do I do with Counter Catcher while I am ahead?", "Nothing: it waits. Keep it for a turn after they have taken a Prize card more than you, or throw it away for an [Ultra Ball].", "counter catcher while ahead", "counter catcher useless"),
+    ("Unfair Stamp", "When should I play Unfair Stamp?", "In the turn after they Knocked one of yours Out, and best when they hold many cards: they are left with two, and you draw five. Play what you need from your hand first, for it is shuffled away.",
+     "unfair stamp now or later", "keep unfair stamp"),
+    ("Switch", "When should I play Switch?", "When the one in front cannot pay to retreat, is Asleep or Paralyzed, or when another can attack this turn. It costs no Energy, and you may still retreat in the same turn.", "keep switch", "switch and retreat in one turn",
+     "switch or retreat"),
+    ("Technical Machine: Evolution", "How do I use Technical Machine: Evolution?", "Put it on your Pokémon in front, with any one Energy, and attack with it: up to two Pokémon on your Bench evolve from the deck. That is your attack, so your turn is over. "
+     "Best in your second turn, to make two [Kirlia] or [Drakloak].", "the cd", "what is the disc card", "evolve two at once", "technical machine did nothing"),
+    ("Rare Candy", "Can I use Rare Candy on a Pokémon I just put down?", "No. The Basic must have been in play since an earlier turn, and it does not work in your first turn. Put the Basic down now and use the candy in your next turn.",
+     "rare candy on charmander i just played", "rare candy right away", "skip the stage 1", "do i need the middle one"),
+    ("Bravery Charm", "Who can wear Bravery Charm?", "Any Pokémon may hold it, but only a Basic gets the 50 Hit Points. A Basic Pokémon ex counts too, such as [Miraidon ex] or [Iron Hands ex]. When it evolves, the 50 are gone.", "bravery charm on ex", "bravery charm on charizard",
+     "bravery charm gone after evolving"),
+    ("Sparkling Crystal", "Who should get Sparkling Crystal?", "[Dragapult ex]: Phantom Dive then needs only one Energy, Fire or Psychic. It does nothing for a Pokémon that is not Tera.", "sparkling crystal on dragapult", "crystal which energy"),
+    ("Defiance Band", "Why does Defiance Band do nothing?", "It adds its 30 only while you have more Prize cards left than they do, and only against the one in front.", "defiance band not working", "defiance band no bonus"),
+    ("Super Rod", "Super Rod or Night Stretcher?", "Night Stretcher puts one card into your hand, to be used at once. Super Rod shuffles up to three into your deck: that is for later, or when your deck runs low.", "get a pokemon back from the discard pile", "bring back a dead pokemon",
+     "get energy back from the discard pile"),
+    ("Night Stretcher", "How do I bring back a Pokémon that was Knocked Out?", "With Night Stretcher, which takes it from the discard pile into your hand. It then has to be put down and evolved like any other. [Super Rod] shuffles it into your deck.",
+     "revive a pokemon", "get my pokemon back", "can i play a dead pokemon again"),
+    ("Electric Generator", "Why did Electric Generator find nothing?", "It looks only at the top five cards of your deck. If no Lightning Energy is among them, you get none, and the cards are shuffled back.", "electric generator gave me no energy", "generator failed"),
+    # ---- two cards that meet
+    ("Mimikyu", "Why does my attack do nothing to Mimikyu?", "No damage from a Pokémon ex gets through to it. Attack with one that is no ex, put damage counters on it, for example with [Dusknoir] or on the Bench with Phantom Dive, or bring another one to the front.",
+     "my attack does 0 on mimikyu", "charizard ex against mimikyu", "how do i get past mimikyu", "no damage to mimikyu", "the ghost blocks everything"),
+    ("Charizard ex", "How do I get past Mimikyu with Charizard ex?", "Not with its attack: Mimikyu takes no damage from a Pokémon ex. Use the Ability of [Dusknoir], attack with [Chi-Yu], or bring another one to the front with [Boss's Orders].", "charizard does no damage to mimikyu"),
+    ("Iron Thorns ex", "Why do my Abilities not work?", "[Iron Thorns ex] stands in front, yours or theirs. Then no Pokémon ex and no Radiant Pokémon has its Ability, except Future ones. Knock it Out or bring another one to the front, and they work again.",
+     "all my ability buttons are dead", "my red buttons are grey", "abilities switched off", "why is my ability gone", "miraidon ability does not work", "charizard brought no energy"),
+    ("Iron Thorns ex", "How do I get Iron Thorns ex out of the front?", "It retreats for four Energy, whatever [Latias ex] says, because it switches her Ability off as well. [Switch] or [Prime Catcher] moves it for nothing.", "iron thorns stuck in front", "iron thorns with latias", "retreat iron thorns"),
+    ("Dusknoir", "Who gets the Prize card when Dusknoir blows itself up?", "They take one for Dusknoir. You take yours for whatever its damage counters Knock Out. So use it when it finishes a Pokémon ex, and never while they need only one more Prize card.",
+     "dusknoir kills himself", "is cursed blast worth it", "when should i use dusknoir", "dusclops blows up"),
+    ("Dusknoir", "Does it count double when Dusknoir puts counters on a weak Pokémon?", "No. Damage counters are never doubled and nothing is taken off them. They also get past [Mimikyu], [Manaphy] and Tera. Only [Battle Cage] keeps them off the Bench.", "cursed blast weakness", "dusknoir against mimikyu"),
+    ("Dipplin", "Does Dipplin attack again after a Knock Out?", "Yes. They send in another Pokémon first, then you may attack that one too, and you take the Prize cards for both. [Festival Grounds] must be in play the whole time.", "festival first hit kills do i get the second", "second attack after knock out",
+     "attack twice festival", "festival lead twice"),
+    ("Dipplin", "Why did Dipplin attack only once?", "[Festival Grounds] was not in play when it had attacked. They can play another Stadium in its place, or discard it with the attack of [Chi-Yu]. Between the two attacks you can do nothing else.", "dipplin did not attack twice", "why no second attack"),
+    ("Chi-Yu", "Can Chi-Yu get rid of Festival Grounds?", "Yes, if they played it: Scorching Earth discards their Stadium, and they cannot play another in their next turn. A Stadium you played yourself stays.", "remove their stadium", "discard their stadium", "get rid of a stadium"),
+    ("Manaphy", "Does Manaphy stop Phantom Dive?", "It stops only damage of attacks on your Bench, such as Moonlight Shuriken of [Radiant Greninja]. Phantom Dive puts damage counters there, and those get through. [Battle Cage] stops them.", "manaphy against dragapult", "why did my bench get hurt with manaphy",
+     "manaphy or battle cage"),
+    ("Battle Cage", "Battle Cage or Manaphy?", "Battle Cage keeps damage counters off both Benches, those of [Dragapult ex] and [Dusknoir]. Manaphy keeps the damage of attacks off your own Bench, that of [Radiant Greninja]. Neither does the work of the other.", "does battle cage stop damage", "protect my bench"),
+    ("Gardevoir ex", "Can Psychic Embrace Knock Out my own Pokémon?", "No. You may use it only on one with more than 20 Hit Points left. It costs that Pokémon 20 each time, and you may go on as long as there is Psychic Energy in your discard pile.", "how often can i do psychic embrace", "psychic embrace before she dies",
+     "gardevoir hurts herself", "why did my pokemon lose 20"),
+    ("Drifloon", "How do I make Drifloon hit harder?", "Hurt it yourself: each Energy from the Ability of [Gardevoir ex] puts two damage counters on it, and Balloon Blast does 30 for each. [Bravery Charm] lets it hold more.", "drifloon and gardevoir", "drifloon does no damage", "drifloon damage"),
+    ("Scream Tail", "How do I make Scream Tail hit harder?", "Roaring Scream does 20 for each damage counter on it. Put Energy on it with the Ability of [Gardevoir ex]: each brings two counters. It may hit the Bench as well.", "scream tail does no damage", "scream tail and gardevoir"),
+    ("Munkidori", "What is Munkidori good for?", "With a Darkness Energy on it, it takes up to three damage counters from one of yours and puts them on one of theirs, every turn. So it heals your [Gardevoir ex] and finishes what an attack left over.", "munkidori and gardevoir", "darkness energy for whom", "how do i use munkidori"),
+    ("Iron Hands ex", "Miraidon ex or Iron Hands ex: who should get the Energy?", "The one that can attack sooner; both need three. [Miraidon ex] does 220 and then rests a turn. Iron Hands ex does 160 every turn, and with four Energy it takes one Prize card more for what it Knocks Out.", "energy on miraidon or iron hands",
+     "who should attack miraidon or iron hands"),
+    ("Iron Hands ex", "When does Iron Hands ex take an extra Prize card?", "When the damage of Amp You Very Much itself Knocks Out the one in front: a small Pokémon gives two then, a Pokémon ex three. Damage counters or poison do not count.", "extra prize card", "why did they take 2 prizes for a small one",
+     "why did they get 3 prizes"),
+    ("Latias ex", "Who retreats for nothing with Latias ex?", "All your Basic Pokémon, also Pokémon ex, and she may stay on the Bench for it. Not those that have evolved, and nobody while [Iron Thorns ex] stands in front.", "free retreat", "latias on the bench"),
+    ("Baxcalibur", "How much Energy can I attach with Baxcalibur?", "All the Water Energy in your hand, one after the other, to any of your Pokémon. Your one Energy card for the turn comes on top.", "attach all my water energy", "more than one energy with baxcalibur"),
+    ("Chien-Pao ex", "How much Energy should Chien-Pao ex throw away?", "Only as much as the Knock Out needs: each does 60. Take it from Pokémon that will not attack any more. It lies in the discard pile then, and [Superior Energy Retrieval] brings up to four back.", "hail blade how many", "chien pao energy gone",
+     "do i have to discard the energy"),
+    ("Radiant Greninja", "Does Radiant Greninja hit Weakness on the Bench?", "No. Its 90 stay 90 there. In front it does double damage to what is weak to Water. With [Manaphy] on their side it does nothing to the Bench.", "moonlight shuriken weakness"),
+    ("Bloodmoon Ursaluna ex", "Why does Bloodmoon Ursaluna ex need so little Energy?", "Blood Moon costs one Energy less for each Prize card the other side has taken. After four of them one Energy is enough, after five it is free.", "why does the bear only need 1 energy", "blood moon cost", "blood moon for free", "attack with one energy"),
+    ("Charizard ex", "Does Charizard ex get stronger when I am behind?", "Yes. Burning Darkness does 30 more for each Prize card the other side has taken. The Energy it needs stays the same.", "why does charizard hit so hard", "charizard 330 damage", "burning darkness damage"),
+    ("Pidgeot ex", "Which should I evolve first, Charizard ex or Pidgeot ex?", "[Charizard ex]: with it in play by your second turn the deck wins most. The first [Rare Candy] belongs to it. Pidgeot ex then finds you any card, every turn.", "pidgeot or charizard", "who gets the rare candy"),
+    ("Mew ex", "What can Mew ex copy?", "Any attack of the Pokémon in front of it, for three Energy of any kind. If that attack makes its user discard or rest, Mew ex does so too.", "genome hacking", "mew copies an attack"),
+    ("Kirlia", "Should I evolve every Kirlia into Gardevoir ex?", "No. One [Gardevoir ex] is enough at first. Each Kirlia left draws you two cards every turn.", "evolve kirlia or keep it", "keep kirlia"),
+    ("Thwackey", "How do I use Thwackey?", "Put [Dipplin], [Goldeen] or [Seaking] in front. Then each Thwackey finds any card of your deck, every turn, whether Festival Grounds is in play or not.", "thwackey does nothing", "boom boom groove does not work"),
+    ("Squawkabilly ex", "Is Squawkabilly ex of any use later on?", "Hardly. Its Ability works only in your first turn, and later it is two easy Prize cards on your Bench. Throw it away for an [Ultra Ball] or leave it in your hand.", "squawkabilly later"),
+    ("Iron Bundle", "What happens to Iron Bundle after Hyper Blower?", "It is discarded with everything on it. That is no Knock Out, so they take no Prize card. They choose who comes to the front.", "iron bundle gone", "hyper blower prize card"),
+    # ---- the rules, as somebody asks who is in the middle of something
+    ("#turn", "Can I still attack after changing the Pokémon in front?", "Yes. Retreat once a turn, or play a card like [Switch], and the new one may attack if it has its Energy. Only an attack ends the turn.", "can i still attack after i swap the front guy", "attack after retreating", "retreat and attack in one turn",
+     "switch and then attack", "does retreating end my turn"),
+    ("#turn", "What if I have only one Pokémon left?", "If it is Knocked Out you lose at once, however many Prize cards are left. Put a Basic on the Bench before you end your turn: from your hand, or with [Nest Ball], [Buddy-Buddy Poffin] or [Ultra Ball].", "only one pokemon left", "my bench is empty",
+     "i have no pokemon on the bench", "no basic pokemon in my hand"),
+    ("#turn", "I am behind in Prize cards. What helps?", "[Counter Catcher] works only then, and [Unfair Stamp] after a Knock Out. [Iono] leaves them few cards. [Charizard ex] and [Bloodmoon Ursaluna ex] get stronger with every Prize card they have taken.", "i am losing what can i do", "how do i come back",
+     "they are far ahead", "catch up"),
+    ("#beginning", "Should I go first or second?", "Whoever goes first may evolve a turn sooner, but neither attacks nor plays a Supporter in the first turn. Second you may do both at once. So a deck that needs no evolving, such as Miraidon, likes to go second.", "go first or second", "is it better to go first",
+     "is it good to go second"),
+    ("#beginning", "Why can’t I do anything in my first turn?", "Whoever goes first may not attack in that turn, nor play a Supporter. And nobody evolves in their own first turn. Put Pokémon on the Bench and attach an Energy.", "why cant i attack on turn 1", "nothing works in the first turn", "cant evolve in the first turn"),
+    ("#energy", "Which Energy is needed in the dashed circles?", "The one whose sign stands in the circle, and any kind where there is a star. Each dashed circle is an Energy that is still missing. When none is left you can attack.", "dotted circles next to the attack", "empty circles beside my attack"),
+    ("#energy", "What if I have no Energy?", "Draw or search for it: [Earthen Vessel] and [Crispin] take it out of the deck, [Night Stretcher] and [Superior Energy Retrieval] out of the discard pile. Until then put in front whom you can best lose.", "no energy in my hand", "i draw no energy", "need more energy cards"),
+    ("#damage", "Does damage go away on the Bench?", "No. Damage stays until a card or an Ability heals it, also when the Pokémon evolves. Going to the Bench only ends conditions such as Confused or Poisoned.", "does it heal on the bench", "do pokemon heal between turns", "does evolving heal"),
+    ("#damage", "Should a hurt Pokémon stay in front?", "Yes if it Knocks theirs Out now, or cannot get away. If another one can attack in this turn, bring the hurt one to the Bench: there most attacks do not reach it, though [Boss's Orders] can bring it back.", "hurt ex stay or go back", "my pokemon is nearly dead",
+     "retreat a hurt pokemon", "save my hurt pokemon"),
+    ("#damage", "Should I attack even if it does not Knock Out?", "Nearly always. Damage stays, and your turn ends anyway. Hold back only if attacking costs Energy you need, or if the attack makes your Pokémon rest in the turn when it could win.", "is a small attack worth it", "attack or wait"),
+    ("#winning", "What if we both take the last Prize card at the same time?", "Then nobody wins, unless one side has no Pokémon left as well: that side loses.", "both take the last prize", "is it a draw", "tie"),
+    ("#retreating", "How do I get my Active Pokémon back to the Bench without Energy?", "Play [Switch] or [Prime Catcher]: they cost no Energy. With [Latias ex] in play your Basic Pokémon retreat for nothing. Or give it the Energy of this turn and retreat with that.", "my active pokemon cannot pay to go back",
+     "my pokemon is stuck in front", "cannot retreat no energy", "get out of the active spot", "how do i get him out of the front"),
+    ("#conditions", "How do I get rid of Confused, Poisoned or Burned?", "Send the Pokémon to the Bench or evolve it, and all of them are gone. A Confused one may retreat; one that is Asleep or Paralyzed needs a card like [Switch]. Playing [Festival Grounds] also takes them off every Pokémon with Energy, and keeps new ones off.", "how do i get rid of confused",
+     "how do i cure poison", "remove burn", "heal confusion", "how do i stop the poison"),
+    ("#conditions", "Should I attack while Confused?", "A coin decides: on heads the attack works as always, on tails it does nothing to them and 30 damage to your own Pokémon. Retreat first if you can pay for it.", "attack with a confused pokemon", "my attack failed", "why did my pokemon hurt itself"),
+    ("#trainers", "Can I play a Supporter and an Item in the same turn?", "Yes: one Supporter, one Stadium, one Energy card, and as many Items and Tools as you like, all before you attack.", "how many cards can i play in a turn", "how many items", "how many trainers"),
+    # ---- the computer
+    ("#computer", "Will the computer pull a weak Pokémon off my Bench?", "Yes, when it holds a card for it, such as [Boss's Orders]. It mostly takes one it can Knock Out in the same turn: a small one you want to evolve, or a hurt Pokémon ex. Have two of what you cannot do without.",
+     "will it go for my bench", "does the computer use boss's orders", "will he pull my charmander", "is my bench safe"),
+)
+
+
+def asked() -> Iterator[Row]:
+    weak = {letter: [m.name for m in sorted(MONS, key=lambda m: -m.hp) if m.weak == letter] for letter in {m.weak for m in MONS}}
+    for card in SERVED:
+        yield _when(card)
+        if card.kind != C.POKEMON:
+            continue
+        if card.ability is not None:
+            yield _ability(card, card.ability)
+        yield _beats(card)
+        if prey := [n for n in weak.get(card.type, ()) if n != card.name]:
+            if any(a.damage or a.amount or a.most for a in card.attacks):
+                yield _strong(card, prey)
+        yield from filter(None, (_reaches(card), _rests(card)))
+    yield from BY_HAND

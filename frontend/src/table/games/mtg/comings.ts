@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import { outOf, type Card, type MagicBoard } from '../../magic';
+import { has, outOf, type Card, type MagicBoard } from '../../magic';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
 import { jolts } from '../../magic/felt';
 import { INK, LAND } from './cloth/dye';
@@ -12,15 +12,22 @@ import { manaOf } from './cut';
 import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
-const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
+const WEAVES = 320, WALKER = 400, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
 /** ms from getting up until a land stands: as long as the frame slides it. */
 const RISES = 290;
 
+/** A planeswalker is no creature and comes like one, with the weight of one of his cost (the critic, 2026-12-24: the dearest card of a deck was
+ *  there in a fifth of a second, laid down like a medal). */
+export const walks = (card: Card | undefined): boolean => has(card, 'Planeswalker') && !has(card, 'Creature');
+/** ms from his card's going until he stands, with his loyalty. */
+export const STANDS = GOES + WALKER + 170;
+const weighs = (card: Card | undefined): number => (walks(card) ? ((card!.printed ?? card!.cost ?? '').match(/[^{}]+/g) ?? []).reduce((sum, pip) => sum + (/^\d+$/.test(pip) ? Number(pip) : 1), 0) : Number(card?.power ?? 1));
+
 /** The shuttle, back and forth over the row that is being woven. */
-const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number): Bit => ({
-  after, lives: WEAVES,
+const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
+  after, lives: weaves,
   draw(c, t) {
-    const row = Math.floor((t / WEAVES) * ROWS), side = Math.abs((((t / WEAVES) * 5) % 2) - 1), at = x - 14 + (w + 28) * side, top = y + h * (1 - row / ROWS);
+    const row = Math.floor((t / weaves) * ROWS), side = Math.abs((((t / weaves) * 5) % 2) - 1), at = x - 14 + (w + 28) * side, top = y + h * (1 - row / ROWS);
     c.beginPath();
     c.moveTo(side > 0.5 ? x : x + w, top);
     c.quadraticCurveTo((at + x + w / 2) / 2, top + 7, at, top);
@@ -45,12 +52,12 @@ const shuttle = (x: number, y: number, w: number, h: number, colours: readonly s
 const stop = (el: HTMLElement) => el.getAnimations().forEach((a) => a.constructor === Animation && a.cancel());
 
 /** The card goes to where its creature will stand and is picked apart there from its foot up, while the creature is woven. */
-function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect): void {
+function becomes(laid: Laid, on: HTMLElement, home: DOMRect, to: DOMRect, weaves: number): void {
   const { strip, rect } = laid;
   const small = Math.min(1, (to.height * 0.95) / rect.height), dx = to.left + to.width / 2 - rect.left - rect.width / 2, dy = to.bottom - rect.bottom + (rect.height * (1 - small)) / 2, there = `translate(${dx}px, ${dy}px) scale(${small})`;
   laysOn(laid, on, home);
   strip.animate([{ transform: 'none' }, { transform: there }], { duration: GOES, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-  strip.animate([{ clipPath: 'inset(-9% -9% -4% -9%)' }, { clipPath: 'inset(-9% -9% 100% -9%)' }], { duration: WEAVES, delay: GOES, easing: `steps(${ROWS})`, fill: 'both' }).onfinish = () => strip.remove();
+  strip.animate([{ clipPath: 'inset(-9% -9% -4% -9%)' }, { clipPath: 'inset(-9% -9% 100% -9%)' }], { duration: weaves, delay: GOES, easing: `steps(${ROWS})`, fill: 'both' }).onfinish = () => strip.remove();
 }
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
@@ -80,8 +87,8 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     const pan = (x: number) => (x / (home.width || 1)) * 1.2 - 0.6;
 
     let nth = 0;
-    for (const id of creatures) {
-      if (before.creatures.has(id)) continue;
+    for (const id of [...creatures, ...[...board.you.others, ...board.foe.others].filter((id) => walks(card(id)))]) {
+      if (before.creatures.has(id) || (before.others.has(id) && !creatures.has(id))) continue;
       // A land that begins to fight has been there all along: it gets up out of its tree (the frame brings it) and sets its foot down.
       if (before.lands.has(id)) {
         const r = el(`thing:${id}`)?.getBoundingClientRect(), x = r ? r.left + r.width / 2 - home.left : 0;
@@ -93,31 +100,33 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
         jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, 2, RISES);
         continue;
       }
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), walker = walks(card(id)), weaves = walker ? WALKER : WEAVES, power = weighs(card(id)), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
       if (!thing) continue;
-      const late = (after + WEAVES + 40) / 1000;
+      const late = (after + weaves + 40) / 1000;
       if (!still()) stop(thing); // it does not slide in, it is woven where it stands
       const r = thing.getBoundingClientRect(), x = r.left - home.left, y = r.top - home.top;
       say('weave', { after: after / 1000, pan: pan(x + r.width / 2) });
       say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
       if (still()) continue;
-      if (from) becomes(from, own.current!, home, r);
+      if (from) becomes(from, own.current!, home, r, weaves);
       // What nobody played is woven of a thread that runs there from where it was: its pile, or who made it.
       else if (maker?.width) {
         const mx = maker.left + maker.width / 2 - home.left, my = maker.top + maker.height / 2 - home.top, way = { dx: x + r.width / 2 - mx, dy: y + r.height * 0.97 - my, high: 40 };
         for (const [i, colour] of [...new Set(coloursOf(on))].slice(0, 3).entries()) bits.current?.add([{ ...sewn(mx + (i - 1) * 7, my, way, SPUN, colour, 6), after: after - SPUN + 60 + i * 24 }]);
       }
-      const time = { duration: WEAVES, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
+      const time = { duration: weaves, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
+      thing.dataset.weaves = ''; // that it can be used is seen when it stands
+      setTimeout(() => { delete thing.dataset.weaves; }, after + weaves);
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
-        { transform: 'translateY(-9px)' }, { transform: 'translateY(-9px) scale(1.03)', offset: WEAVES / (WEAVES + SETTLES), easing: 'cubic-bezier(.6,0,1,.6)' },
-        { transform: 'scale(1.07, .93)', offset: (WEAVES + 50) / (WEAVES + SETTLES) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
-      ], { duration: WEAVES + SETTLES, delay: after, fill: 'backwards', composite: 'add' });
+        { transform: 'translateY(-9px)' }, { transform: 'translateY(-9px) scale(1.03)', offset: weaves / (weaves + SETTLES), easing: 'cubic-bezier(.6,0,1,.6)' },
+        { transform: 'scale(1.07, .93)', offset: (weaves + 50) / (weaves + SETTLES) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
+      ], { duration: weaves + SETTLES, delay: after, fill: 'backwards', composite: 'add' });
       // The tag and not the plate: that stands where it is by its transform, and a scale would move it.
-      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"] .ty-tag`)?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + WEAVES, fill: 'backwards', easing: 'ease-out' });
-      const colours = coloursOf(on), foot = y + r.height * 0.97, down = after + WEAVES + 50;
+      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"] .ty-tag`)?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + weaves + (walker ? 90 : 0), fill: 'backwards', easing: 'ease-out' });
+      const colours = coloursOf(on), foot = y + r.height * 0.97, down = after + weaves + 50;
       bits.current?.add([
-        shuttle(x, y, r.width, r.height, colours, after), ring(x + r.width / 2, foot, r.width * 0.62, '#f3e8cc', down),
+        shuttle(x, y, r.width, r.height, colours, after, weaves), ring(x + r.width / 2, foot, r.width * 0.62, '#f3e8cc', down),
         ...burst(wool, { x: x + r.width * 0.2, y: foot, dx: -1, dy: -0.35, n: 3 + power, speed: 240 + power * 26, colours, after: down, size: 0.7, wide: 0.5, lives: 460 }),
         ...burst(wool, { x: x + r.width * 0.8, y: foot, dx: 1, dy: -0.35, n: 3 + power, speed: 240 + power * 26, colours, after: down, size: 0.7, wide: 0.5, lives: 460 }),
       ]);
@@ -125,7 +134,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     }
 
     for (const who of ['you', 'foe'] as const) for (const id of board[who].others) {
-      if (before.others.has(id)) continue;
+      if (before.others.has(id) || walks(card(id))) continue;
       const r = el(`thing:${id}`)?.getBoundingClientRect();
       say('laid', { touch: id, pan: r ? pan(r.left + r.width / 2 - home.left) : 0 });
     }

@@ -7,7 +7,7 @@ import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, chain, creak, drone, embers, flame, glass, knock, MODES, note, paper, scrape, shatter, slap, struck, thud, wood } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
 import { still } from '../../kit/motion';
-import { BLOW, BORN, CAST, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, setsIn, slowness, type Doing } from './doing';
+import { BLOW, BORN, CAST, HEAVY, SMOKES, SWALLOWED, THEIRS_BORN, armedAt, cardIn, doingOf, lookOf, meltedOf, slowness, type Doing } from './doing';
 import { shining } from './Hearth';
 import type { Look } from './paint/blow';
 import { known, type Hearthstone } from './types';
@@ -231,6 +231,12 @@ const voices: Record<string, Voice> = {
     glass(s, 0.462, note('D5'), 0.34, 0.45);
     leads(s, 0.475, 3, 0.09, 0.8);
   }, 2),
+  rises: v(900, -7, (s) => { // the fire leaps out of a bed and somebody comes together over his place; he lands at 0.46, with a voice of `SETS`
+    flame(s, 0, 0.5, 96, 1.1);
+    s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 260, to: 620, q: 0.6, attack: 0.34, peak: 1.1 });
+    for (let i = 0; i < 12; i++) glass(s, 0.3 * (1 - (1 - i / 12) ** 1.6), s.between(1100, 2900), 0.05, 0.08 + 0.02 * i);
+    embers(s, 0.05, 0.6, 18, 0.5);
+  }, 2),
   cast: v(620, -9, (s) => { // a round of glass is held to the sun: brightest at 0.13
     swish(s, 0, 0.13, 900, 3400, 0.5);
     glass(s, 0.08, s.vary(note('A4'), 0.006), 0.42, 0.7);
@@ -283,6 +289,19 @@ const voices: Record<string, Voice> = {
     s.chain(s.osc('sawtooth', s.vary(92, 0.06), 0, 0.17, 128), s.filter('bandpass', 420, 1.1), s.swell(0, 0.05, 0.04, 0.07, 0.8)); // it growls
     swish(s, 0.08, 0.14, 500, 1300, 0.8);
   }),
+  home: v(460, -9, (s) => { // smoke, and one who was there is not: a puff, and its glass is drawn away
+    s.burst({ at: 0, dur: 0.3, type: 'lowpass', freq: 900, to: 260, q: 0.6, attack: 0.012, peak: 1.5 });
+    thud(s, 0, 150, 0.1, 0.5);
+    glass(s, 0.13, s.vary(note('E5'), 0.02), 0.2, 0.3);
+    swish(s, 0.12, 0.16, 700, 2600, 0.7);
+  }, 2),
+  homeGreat: v(760, -6, (s) => { // the same with a giant in it: the frame is empty, and the leads settle
+    thud(s, 0, 96, 0.26, 0.9);
+    s.burst({ at: 0, dur: 0.46, type: 'lowpass', freq: 620, to: 150, q: 0.6, attack: 0.014, peak: 2 });
+    swish(s, 0.12, 0.22, 320, 1500, 0.9);
+    creak(s, 0.14, 0.26, 130, 0.35);
+    leads(s, 0.17, 6, 0.24, 0.7);
+  }, 2),
   vanish: v(320, -14, (s) => {
     paper(s, 0, 0.13, 3000, 900, 0.7);
     swish(s, 0.14, 0.09, 1500, 4200, 0.7);
@@ -435,6 +454,7 @@ const voices: Record<string, Voice> = {
 
 // ---- when they are heard
 
+const GREAT_HOME = 6;
 const SETS: readonly [least: number, voice: string][] = [[8.5, 'setGreat'], [4, 'set'], [0, 'setLight']];
 const WINDS: Partial<Record<Look, string>> = { Beast: 'leap', Druid: 'leap', Rogue: 'vanish', Mage: 'gathers', Priest: 'gathers', Warlock: 'gathers', Hunter: 'gathers', Shaman: 'gathers', Dragon: 'gathers' };
 const minions = (b: Hearthstone, who: 'you' | 'foe', id: string) => { const { minions: all } = b[who], i = all.indexOf(id); return i < 0 ? null : (i - (all.length - 1) / 2) * 0.13; };
@@ -457,13 +477,15 @@ export function cuesOf(d: Doing): Cue[] {
     else put('stone', (by === 'you' ? BORN : THEIRS_BORN) * slow, 0, -0.2);
   }
   for (const [id, lies] of d.ashes) { put('burnCold', lies - THEIRS_BORN * slow, 0, side(d, id)); put('stone', lies, 0, -0.2); }
-  if (d.set) {
-    const c = cardIn(d, d.set), weight = ((c?.attack ?? 1) + (c?.health ?? 1)) / 2 + (c?.cost ?? 0) * 0.35;
-    put(SETS.find(([least]) => weight >= least)![1], setsIn(by) * slow, 0, side(d, d.set));
+  let nthCalled = 0;
+  for (const [id, { at: lies, weight }] of d.lands) { // out of a hand, or out of the fire: a giant is as heavy
+    const heavy = weight >= HEAVY;
+    if (id !== d.set) put(heavy ? 'rises' : 'gather', lies - 460, nthCalled++ ? -3 : 0, side(d, id));
+    if (id === d.set || heavy) put(SETS.find(([least]) => weight >= least)![1], lies, 0, side(d, id));
   }
+  for (const [id, { at: lost, weight }] of d.home) put(weight >= GREAT_HOME ? 'homeGreat' : 'home', lost, Math.min(0, weight - 4), side(d, id));
   if (d.kind === 'power') put('disc', 70, 0, by === 'you' ? -0.45 : 0.45);
   if (spell && !d.rest && !d.born && d.kind !== 'hit' && d.kind !== 'trap' && !before[by].hearth.includes(d.source!)) put('cast', CAST * slow - 130);
-  d.called.forEach((id, i) => put('gather', ((spell ? CAST : 40) + 460) * slow - 460 + i * 90, i ? -3 : 0, side(d, id)));
 
   // The blows, the hardest of those that land together.
   const look = source ? lookOf(source) : 'Neutral', attack = d.kind === 'attack';
@@ -496,9 +518,8 @@ export function cuesOf(d: Doing): Cue[] {
   let nth = 0;
   for (const who of ['you', 'foe'] as const) for (const id of before[who].minions) {
     if (board.you.minions.includes(id) || board.foe.minions.includes(id)) continue;
-    const c = cardIn(d, id), dies = board[who].graveyard.includes(id) || board[who].hearth.includes(id) || !board.cards[id];
-    if (dies && nth < 3) put((c?.cost ?? 0) >= 6 ? 'fallGreat' : 'fall', (d.hits.get(id)?.at ?? 100) + 70 + nth * 55, -2.5 * nth++, side(d, id));
-    else if (!dies) put('vanish', 60);
+    const c = cardIn(d, id);
+    if (!d.home.has(id) && nth < 3) put((c?.cost ?? 0) >= 6 ? 'fallGreat' : 'fall', (d.hits.get(id)?.at ?? 100) + 70 + nth * 55, -2.5 * nth++, side(d, id));
   }
   for (const [id, c] of Object.entries(board.cards)) if (known(c) && c.frozen && !before.cards[id]?.frozen && before.cards[id]) { put('ice', (d.hits.get(id)?.at ?? 100) + 40); break; }
 
@@ -511,7 +532,8 @@ export function cuesOf(d: Doing): Cue[] {
     if (left.some((id) => now.hand.includes(id)) || (left.length && who === 'foe' && now.hand_size > was.hand_size)) put('take', 0, 0, -0.2);
     else if (left.length && d.kind !== 'trap' && !d.threw && (!d.rises.size || meltedOf(d, who).length)) put('melt', meltedOf(d, who).length ? d.melts : 0);
     if (now.dim_next > was.dim_next || now.dim_now > was.dim_now) put('dim', 160);
-    const drew = who === 'you' ? now.hand.filter((id) => !was.hand.includes(id) && !was.hearth.includes(id)).length : Math.max(0, now.hand_size - was.hand_size);
+    const back = was.minions.filter((id) => d.home.has(id)), drew = (who === 'you' ? now.hand.filter((id) => !was.hand.includes(id) && !was.hearth.includes(id)).length : Math.max(0, now.hand_size - was.hand_size)) - back.length;
+    for (const id of back) put('draw', d.home.get(id)!.at + SMOKES + 260, -3, who === 'you' ? 0.2 : 0.4); // out of the smoke it comes to the hand
     if (before.phase === 'main') for (let i = 0; i < Math.min(3, drew); i++) if (!left.length || who === 'you') put('draw', 60 + i * 85, 0, who === 'you' ? 0.2 : 0.4);
   }
 

@@ -17,8 +17,10 @@ export const RECIPES = {
   delve: { pick: 'tor-flat' },
   mothlight: { pick: 'encounter-moth_1_reef' },
   'last-train': { pick: 'fight-three-places' },
-  pelagic: { pick: 'compose-fight-blue' },
-  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]' },
+  pelagic: { pick: 'fight-full' },
+  moult: { pick: 'fight-played' },
+  'only-skating': { pick: 'encounter-a1_statue', hide: '[data-region=spot-board]', whole: true },
+  'put-it-down': { seed: 5, start: ['NEW RUN', 'START'], play: [/^Somebody/, /^Her end to 3/] }, // the piano tipped, and two of them down on the stairs
   viviston: { hide: '.hff-note', start: 'Regular', play: [/ and /, /^Palm: take hold of (?!Container)/, /^Great Arm: take hold of (?!Container|Palm|Snatcher)/] }, // two hands on two ships
   hearthstone: { seed: 42, pick: 'turn6-played', crop: [0, 0, 0.6], unready: '.hs-glass:not([data-ready])' },
   mtg: { seed: 3, turns: [3], pick: 'turn3', crop: [0.2, 0, 0.62], decks: { deck: 'sc32_2026_02_03_1st_mono_green_landfall_netdeck', foe_deck: 'golgari_midrange_netdeck' }, play: ['land', 'cast'], lay: { cuts: 'frontend/src/table/games/mtg/outlines.json' }, hide: '.ty-hand, .ty-banner, .ty-buttons, .ty-turn' },
