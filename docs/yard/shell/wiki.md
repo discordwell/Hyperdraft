@@ -167,8 +167,26 @@ Set them on `.wk`. What each is without a dress stands in `frame/css.ts`.
 - The shelf is 124 px wide on a desk and 74 on a phone, and its longest word is HOW TO PLAY.
 - A game with a light page keeps light words on its pictures: set `--w-ink` anew on `.wk-act` and `.wk-scene`.
 - A patch of colour under `.wk-gl` shows empty where a word has no sign. Name one in `wordSigns` of `entries.ts`.
-- A step of How to play has room for two cards beside its number.
+- A step of How to play has room for two cards beside its number. What is wider together is drawn smaller.
 - Costs that are written in words make a button each over the list of cards. `worth` in `entries.ts` gives them as numbers.
+
+### A phone held upright
+
+The games on the shell ask the player to turn the phone, so the wiki never stands upright in them. A client that is not on the
+shell and draws the frame itself (`WikiRoot` in `frame/Root.tsx`) may show it so. The frame tells by the box it is given,
+whatever `form` its host passes: `wikiForm` in `wiki/room.ts` says `tall` for a box under 620 px wide and at least 1.2 times as
+high. The host can ask it too.
+
+- The sections stand in a row along the foot, 66 px high, that slides where it has no room.
+- The page under the wiki stands between the line and the foot, its things lit. While something is read, it stands small at the
+  beginning of the row, and a press on it goes back to the game. `stoodBack` and `holeOf` give both places.
+- What is pointed at has its short answer as a sheet over the whole width, on the foot, or under the line where it would hide
+  the thing on the foot.
+- A page is one column, two cards stand in a row, and the turns of a fight stand one under another.
+- A dress's rules for `[data-form="phone"]` do not reach it. Its own begin `[data-form="tall"].wk-root`.
+
+`packages/shell/gfx/input/tall-page.tsx` is such a client in a hundred lines, and `wiki-tall.touch.spec.ts` presses it in two
+browsers.
 
 ### How to look at it
 
