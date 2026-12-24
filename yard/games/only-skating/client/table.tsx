@@ -632,10 +632,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
   return f;
 };
 
-/** Where the words over a foe that fell stand: `up` of his height over his feet; he keeps his place, standing or not. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null, up: number): { readonly x: number; readonly y: number } => {
+/** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
+const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
+/** Where those words stand; he keeps his place, standing or not. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - up * f.height };
+  return f === undefined ? { x: 0, y: 0 } : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */

@@ -1,5 +1,5 @@
 import { group, egg, rod, box, loft, cord, ring, weather, crack, type Pt } from './materials.ts';
-import { dinner, bunker, fire, road, journey, pumpRoom } from './craters.ts';
+import { crater, bunker, dome, fire, road, journey, pumpRoom } from './craters.ts';
 import { lastPage } from './workshop.ts';
 import { threshold, names, exhibits, pool, session, lastPark } from './gallery.ts';
 import { down, rolling, free, air, kiss } from './endings.ts';
@@ -73,14 +73,15 @@ function stash(s:Stage) {
 // `-any`: the same place for a run that was dealt another boss, without him (bible/story.ts `his`).
 export const runScenes:Record<string,(s:Stage)=>void>={
   'a1-home':stash,
-  'a1-mid':lift, 'a1-late':gate, 'a1-close':through, 'a1-close-any':s=>through(s,false),
-  'a2-open':dinner, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
-  'a2-open-any':s=>dinner(s,false), 'a2-mid-any':s=>fire(s,false), 'a2-close-any':s=>journey(s,false),
+  'a1-late':gate, 'a1-close':through, 'a1-close-any':s=>through(s,false),
+  'a2-open':crater, 'a2-home':bunker, 'a2-mid':fire, 'a2-late':road, 'a2-close':journey,
+  'a2-mid-any':s=>fire(s,false), 'a2-close-any':s=>journey(s,false),
   'a3-open':threshold, 'a3-home':names, 'a3-mid':exhibits, 'a3-late':pool, 'a3-close':session,
   'a4-rest':pumpRoom, 'a4-open':lastPark, 'a4-down':down, 'a4-down-2':rolling, 'a4-free':free, 'a4-free-2':air, 'a4-free-3':kiss, 'a4-free-4':pilot, 'a4-free-5':disembark, 'a4-page':lastPage,
 };
 
-function lift(s:Stage) {
+// The opening's second picture: the ground goes up with her on it, and he stands in front, as tall as he is.
+export function lift(s:Stage) {
   ground(s,'procession');
   const p=s.actors;
   // The pit below, the exposed joists overhead and two ranks of hangers
@@ -103,20 +104,21 @@ function lift(s:Stage) {
   box(block,P.slate,0,.231,-1,6.12,.69,.026).rotation.x=-.73;
   ledge(p,1.44,.23,-1.55,4.54,.41);
   for(let i=0;i<5;i++) {
-    const x=.69+i*.638;
-    stand(s,'knight',x,.247,-1.04,.802,'idle',.23,false,i+1);
+    const x=.4+i*.7;
+    stand(s,'knight',x,.247,-1.04,.92,'idle',.23,false,i+1);
   }
   for(const [x,y,z,r] of [[-2.12,-.48,-.28,.11],[3.51,-.48,-.24,.103],[-1.72,.16,-2,.066],[3.37,.16,-2,.061]] as const) {
     chain(p,x,y,z,25,r);
     ring(p,P.brass,x,y,z,.18,.04);
     egg(p,P.iron,x,y,z,.084);
   }
-  const gallery=ledge(p,2.54,.55,-2.6,4.03,.215);
-  rail(gallery,[-2, .25,.06],[2,.25,.06],.25,.016,16);
-  reach(player(s,'lord',1.42,.56,-2.3,1.58,'idle'),-1,[-31,67,12],[-54,60,19]);
-  poolOfLight(p,P.fill,1.6,1.7,-3.6,3.4,2.4,.8);
+  const lord=stand(s,'lord',2.3,-2.16,2.1,4.05,'idle',-.2);
+  reach(lord,-1,[-31,67,12],[-57,72,19]);
+  joint(lord,'fist-1').rotation.z=-1.15;
+  poolOfLight(p,P.fill,2.05,1.72,-3.6,3.2,2.6,1);
+  poolOfLight(p,P.fill,1.5,.3,-3.6,3.4,2.4,.6);
   rope(p,.05,-.218,.15,2.98,.72,2);
-  stand(s,'attendant',-.1,-.213,.13,1.5,'idle',.18);
+  stand(s,'attendant',-.42,-.213,.13,1.75,'idle',.18);
   const scuff=player(s,'hero',-2.06,-.44,.9,1.86,'pop',.16);
   scuff.rotation.z=.06;
   poolOfLight(p,P.blush,-2.1,.51,-1.8,3.6,2.72,.41);
@@ -204,6 +206,10 @@ function through(s:Stage,his=true) {
     for(let i=0;i<5;i++) rod(slab,P.nickel,[.29-.11*i,-.04,0],[.41-.12*i,-.22-.05*i,.1],.011);
   }
   weather(bridge,1.42);
+  // His dome, small and lit on the horizon, its foot in the haze.
+  poolOfLight(p,P.fill,-1.2,.2,-5.9,2.6,1.4,.62);
+  dome(p,-1.2,-.04,-5.6,1.1);
+  for(const [x,w] of [[-1.55,1.5],[-.85,1.5],[-1.2,2.3]] as const) poolOfLight(p,0x2c3547,x,-.07,-5.3,w,.42,.95,true);
   for(let i=0;i<3;i++) {
     const x=-1.09+.46*i;
     egg(p,P.wick,x,-.36,-5,.038,.049);
