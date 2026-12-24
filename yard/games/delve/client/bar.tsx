@@ -54,6 +54,9 @@ export function OreCount(props: { readonly metal: number; readonly n: number; re
   );
 }
 
+/** The metal this act's seams give. */
+export const seamMetal = (o: DelveObs): number | undefined => courseTuning(playedGame(o.inner)).seamMetal[o.inner.run.act - 1];
+
 /**
  * The ore on her belt, lowest metal first: every metal the pack holds; with none, the metal this act's seam gives, at 0,
  * so the first fight already shows what a seam pays in.
@@ -64,7 +67,7 @@ export function oreShown(o: DelveObs): readonly { readonly metal: number; readon
     .filter((x) => x.n > 0)
     .sort((a, b) => a.metal - b.metal);
   if (held.length > 0) return held;
-  const seam = courseTuning(playedGame(o.inner)).seamMetal[o.inner.run.act - 1];
+  const seam = seamMetal(o);
   return seam === undefined ? [] : [{ metal: seam, n: 0 }];
 }
 

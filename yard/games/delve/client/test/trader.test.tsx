@@ -25,7 +25,6 @@ import type { DelveAction, DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, inMetal, letGoAt, packKinds, pressed, removalLine, stallLayout, stallOf, staysIn, tradeLine, waysToPay, worthLine } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
-import { TAKE_OUT_WORDS } from "../takeout.tsx";
 import { WAY_BACK, firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { WALL, overBelt } from "../frame/room.ts";
@@ -162,9 +161,8 @@ describe("the Trader's shelves (LN538, LN541)", () => {
   it("draws her own shelf apart, under its caption, each card at its price and none of them a fight's", () => {
     const page = pageOf(storeOf(withGold(base, 999)));
     const own = zone(page, 'data-zone="own"');
-    expect(page).toContain(">Only at a stall<");
-    expect(own.indexOf("data-own-caption")).toBeLessThan(own.indexOf("data-ware="));
-    expect(own).toContain("data-own-caption");
+    expect(own).toContain('data-caption="own"');
+    expect(own.indexOf('data-caption="own"')).toBeLessThan(own.indexOf("data-ware="));
     for (const c of fence.secondShelf!) {
       expect(own, c.card.name).toContain(html(c.card.name));
       expect(own, c.card.name).toContain(`<span>${c.price}</span>`);
@@ -646,6 +644,7 @@ describe("taking a card out for gold (LN539)", () => {
       store.send(letGoAt(stall(base), uidIn(one), DROP.takeOut)!);
       expect(large(draw(store))).toContain(`data-card-uid="${uidIn(one)}"`);
       expect(draw(store)).toContain(`data-action-key="${html(one.key)}"`);
+      expect(draw(store)).toContain(`data-deck-after="${was.deck.length - 1}"`);
       expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck.length]).toEqual([was.gold, was.deck.length]);
       store.cancel();
       expect(draw(store)).not.toContain('data-region="take-out"');
@@ -670,7 +669,7 @@ describe("taking a card out for gold (LN539)", () => {
         store.send({ kind: "local", msg: OPEN_REMOVAL });
         const open = draw(store);
         expect(open).toContain('data-region="take-out"');
-        expect(open).toContain(`>${TAKE_OUT_WORDS.trader.ask}<`);
+        expect(open).toContain('data-plank-sign="out"');
         expect(open).toContain(`data-control="${WAY_BACK}"`);
         for (const { c } of packKinds(stall(base), engine.observe(base).inner)) expect(open.includes(`data-control="${TAKE_OUT.pick(c.uid)}"`), c.card.name).toBe(stall(base).takeOut(c.uid) !== null);
         // Regression (his phone, 2026-12-22): a second quick tap where the offer had been took a card out. No card's removal
@@ -773,7 +772,7 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     const store = storeOf(withGold(frame(FRAME.trader), 999));
     store.send({ kind: "local", msg: OPEN_REMOVAL });
     for (const runs of [read(store), wordsOn(onPhone(store), css)]) {
-      expect(runs.filter((r) => r.text === TAKE_OUT_WORDS.trader.ask)).toHaveLength(1);
+      expect(runs.some((r) => r.text === "Back")).toBe(true);
       expect(faint(runs)).toEqual([]);
     }
   });
@@ -785,8 +784,7 @@ describe("her words read on what they stand on (ADDENDUM-15 item 1, LN523)", () 
     for (const gold of [999, 40]) {
       for (const [w, h] of SIZES) {
         const runs = read(storeOf(withGold(base, gold)), w, h);
-        // Her line, her own shelf's caption, and the price of every ware are read, and none of them reads faint.
-        expect(runs.filter((r) => r.text === "Only at a stall"), `${gold} gold, ${w}x${h}`).toHaveLength(1);
+        // The price of every ware is read, and nothing reads faint.
         for (const p of prices) expect(runs.some((r) => r.text === String(p)), `${p} at ${gold} gold`).toBe(true);
         expect(faint(runs), `${gold} gold, ${w}x${h}`).toEqual([]);
       }

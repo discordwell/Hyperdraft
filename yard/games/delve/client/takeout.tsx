@@ -11,7 +11,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import type { TakeOutAt, TakeOutWords } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { type TipWords, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { changes } from "./found.tsx";
 import { Card } from "./card.tsx";
@@ -24,13 +24,20 @@ import { cardFrame } from "./skin.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { SmallCard } from "./views.tsx";
 import { enamel } from "./enamel.ts";
+import { PlankSign } from "./plank.tsx";
 
-/** What each of the two says: over the deck, under the card picked, and on the button that takes it. */
+/** What each of the two says: read out over the deck, explained on the button that takes a card, and on that button. */
 export const TAKE_OUT_WORDS = {
   // The button stands with a price of three figures in a phone's column, or the deck beside it moves as a card is picked.
   trader: { ask: "Pick the card the crusher takes.", gone: "It's out of your deck for good.", take: "Take out" },
   burn: { ask: "Pick the card you burn.", gone: "Every copy of it leaves your deck for good.", take: "Burn it" },
 } as const satisfies Readonly<Record<string, TakeOutWords>>;
+
+/** What the sign over the deck says of each. */
+const TAKES = {
+  trader: { title: "The crusher", line: "Pick the card it takes. That card is out of your deck for good." },
+  burn: { title: "The fire", line: "Pick the card you burn. Every copy of it leaves your deck for good." },
+} as const satisfies Readonly<Record<keyof typeof TAKE_OUT_WORDS, TipWords>>;
 
 /** Why a card stays in the deck while others can come out. */
 export function staysWhy(c: Pick<CardView, "card" | "name">, g: Game): string {
@@ -69,7 +76,22 @@ export const removalCosts = (keys: readonly ActionKey[], price: number): Readonl
 /** The opened deck's words: the skin's ink for them is a card back's, too close to the night scene seen through the ground. */
 const ON_DECK = { display: "contents", "--on-back": "var(--paper)" } as CSSProperties;
 
-export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly words: TakeOutWords; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
+/** How many cards the deck holds now, and once these are out of it. */
+function DeckAfter(props: { readonly name: string; readonly n: number; readonly deck: number }) {
+  const { name, n, deck } = props, left = deck - n;
+  const says = { title: n === 1 ? `${name} leaves your deck` : `${n} copies leave your deck`, line: `It goes from ${deck} cards to ${left}, for good.` };
+  const tip = useTip(says, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={`${says.title}. ${says.line}`} data-deck-after={String(left)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
+      <Glyph name="deck" size={24} />
+      {deck}
+      <span aria-hidden="true">→</span>
+      {left}
+    </span>
+  );
+}
+
+export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly Going[]; readonly by: keyof typeof TAKE_OUT_WORDS; readonly price: ReactNode; readonly zone: string; readonly first?: number | null; readonly onBack: () => void }) {
   const g = playedGame(props.o.inner);
   const goings = new Map(props.cards.map((c) => [uidOf(c.card), c] as const));
   return (
@@ -77,7 +99,11 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
       <OverPage>
         <TakeOut
           cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
-          words={props.words}
+          words={TAKE_OUT_WORDS[props.by]}
+          signs={{
+            ask: <PlankSign name="out" says={TAKES[props.by]} />,
+            gone: (uid) => ((g) => <DeckAfter name={g.card.name} n={g.goes?.length ?? 1} deck={props.o.inner.run.deck.length} />)(goings.get(uid)!),
+          }}
           price={props.price}
           zone={props.zone}
           top={0}

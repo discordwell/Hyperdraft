@@ -60,7 +60,7 @@ import { CRUSHER, IN_MOUTH, OVER_STONES, UNDER_STONES, type CartAt } from "./ski
 import { RoadsideStall } from "./skin/theatre.tsx";
 import { UnderCart } from "./stall-life.tsx";
 import { faceOf, playedGame } from "./table.tsx";
-import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
+import { DeckOut, GoldPrice, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
@@ -579,7 +579,7 @@ export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => remo
 /** The deck opened over her stall, on the desk and on a phone (LN539; takeout.tsx), its kinds of card in the order the pack stands in beside her wares. */
 export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; readonly first: number | null; readonly send: Props["send"] }) {
   const { s } = props, kinds = packKinds(s, props.o.inner), first = kinds.find(({ uids }) => uids.includes(props.first ?? -1));
-  return <DeckOut o={props.o} cards={kinds.map(({ c: { card, uid }, uids }) => ({ card, key: s.takeOut(uid), alike: uids.length }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" first={first?.c.uid ?? null} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
+  return <DeckOut o={props.o} cards={kinds.map(({ c: { card, uid }, uids }) => ({ card, key: s.takeOut(uid), alike: uids.length }))} by="trader" price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" first={first?.c.uid ?? null} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
 /** The cards of the pack that are just alike, as one of its list: the first of them is the one a drag or a press gives. */
@@ -713,12 +713,18 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   };
 }
 
-/** A caption over a group, on its tag. */
-function Caption(props: { readonly text: string; readonly line: string; readonly of: string }) {
-  const tip = useTip({ title: props.text, line: props.line }, { focusable: false });
+/** What stands over a group of the stall, as a sign on its tag: the two sold for gold, and the pack, whose cards trade. */
+export const CAPTIONS = {
+  own: { glyph: "stall", title: "Only at a stall", line: "No fight gives you these cards. Any deck can use them." },
+  pack: { glyph: "trade", title: "Your pack", line: "Leave a card on the cart and take one of the same rarity. It comes at your card's level." },
+} as const;
+
+/** That sign, `high` px high; its words are under the pointer (as asked, 2026-12-24: no sentence on the page). */
+export function Caption(props: { readonly of: keyof typeof CAPTIONS; readonly high: number; readonly style?: CSSProperties }) {
+  const says = CAPTIONS[props.of], tip = useTip({ title: says.title, line: says.line }, { focusable: false });
   return (
-    <span {...tip} className="display" {...{ [props.of]: "" }} style={{ fontSize: "var(--fs-md)", lineHeight: `${CAPTION - 4}px`, height: CAPTION - 4, ...ON_TAG, paddingTop: 0, paddingBottom: 0 }}>
-      {props.text}
+    <span {...tip} role="img" aria-label={`${says.title}. ${says.line}`} data-caption={props.of} style={{ display: "inline-grid", placeItems: "center", height: props.high, ...ON_TAG, paddingTop: 0, paddingBottom: 0, ...props.style }}>
+      <Glyph name={says.glyph} size={props.high - 6} />
     </span>
   );
 }
@@ -790,7 +796,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         {s.own.length > 0 && (
           <div data-zone="own" {...OFFERS} style={unlit}>
             <span style={{ position: "absolute", left: l.own[0]!.x, top: l.own[0]!.y - CAPTION, width: l.own.at(-1)!.x + l.ware.w - l.own[0]!.x, display: "grid", justifyItems: "center" }}>
-              <Caption of="data-own-caption" text="Only at a stall" line="Cards no fight gives you. Any deck can use them." />
+              <Caption of="own" high={CAPTION - 4} />
             </span>
             {own.map(({ slot, uid, k, stock, line }, i) => (
               <div key={slot.card.card} {...point(uid)} {...leave} style={placed(l.own[i]!)}>
@@ -821,7 +827,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       </div>
       <div className="col" {...shut} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0, position: "relative" }}>
         {/* Why a card of the pack trades for nothing stands in the caption's room, by the card. */}
-        {t.line === null ? <Caption of="data-pack-caption" text="Your pack" line="Leave a card on the cart and take one of the same rarity. It comes at your card's level." /> : <Why text={t.line} />}
+        {t.line === null ? <Caption of="pack" high={CAPTION - 4} /> : <Why text={t.line} />}
         <div className="col" style={{ gap: 0, width: "100%", maxHeight: l.pack.h }}>
           <div ref={list} data-zone={ZONE.hand} {...leave} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: PACK_GAP, padding: PACK_GAP, flex: "0 1 auto", minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {pack.map((k) => (
