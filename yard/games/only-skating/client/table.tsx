@@ -751,10 +751,12 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
 
 /** How high over his feet the words over a foe that fell stand, as shares of his height: over his middle, and at his knees where he gets up on legs of his own, for his face comes up through all that is higher while they stand. */
 const WORDS_UP = { over: 0.6, knees: 0.28 } as const;
-/** Where those words stand; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. */
-export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x: number; readonly y: number } | null => {
+/** Where the middle of those words stands; he keeps his place, standing or not, until others have the ground (`laidFoes`): null from then on. `over`: on a phone, how high over his plate the words' own foot has to stay, for his signs stand there. */
+export const overFallen = (l: FightLayout, fallen: Fallen | null, over?: { readonly signs: number; readonly size: number }): { readonly x: number; readonly y: number } | null => {
   const f = l.foes.find((x) => x.uid === fallen?.uid);
-  return f === undefined ? null : { x: f.feet.x, y: f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height };
+  if (f === undefined) return null;
+  const y = f.feet.y - (fallen?.ms === undefined ? WORDS_UP.over : WORDS_UP.knees) * f.height;
+  return { x: f.feet.x, y: over === undefined ? y : Math.min(y, f.plate.y - over.signs - over.size) };
 };
 
 /** As the last blow lands the picture stands so long at least, ms of the stage's own time, then goes along with her and comes down so far `under` the kerb's edge, where that comes to stand (last.tsx). */
@@ -1316,7 +1318,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [blow(chipOf(p, i, e, over, spare))] : [])), { glyph: sign.is.does, n: null, times: 1, tip: sign.is.says, ...(sign.pale ? { later: true as const } : {}) }], unread: false };
   // Nobody is hurt yet, and with a line up somebody may be before he gets to it: what he then takes back of it is said with the rest of the move.
   const heals = i.parts.some((p) => (p.part === "mend" || p.part === "heal") && givesNothing(p)) && ((enc.mech as Partial<FightMech> | undefined)?.line?.cards.length ?? 0) > 0 ? mendsBy(e, i.name)?.say.replace(/\.$/, ", if hurt by then.") : undefined;
-  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => {
+  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [stilledBy(e, enc) ?? LOST_CHIP] : []), ...does.flatMap((p, k) => {
     const his = callsNobody(p) ? [] : [blow(chipOf(p, i, e, over, spare))].map((c) => (heals === undefined || k !== 0 ? c : { ...c, tip: `${c.tip} ${heals}` })), next = grows === undefined || p.part !== "hit" || k !== first ? null : growsChip(grows, p.hits, i.name);
     return next === null ? his : grows!.soon ? [...his, next] : his.map((c) => ({ ...c, tip: `${c.tip} ${next.tip}` }));
   })];
@@ -1352,7 +1354,7 @@ export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
   const name = e.intent?.name ?? "", rules = ` ${traitWords(e)}`;
   const stands = (tip: string): boolean => (e.traits ?? []).some((t) => tip.startsWith(`${t.name}. `));
   return meantOf(intentOf(e, o.screen)?.chips ?? [], name, ({ glyph, n, times, tip }) => {
-    if (glyph === "spares") return tip === LOST_CHIP.tip ? { n: null, say: "Does nothing this turn." } : { n: null };
+    if (glyph === "spares") return e.intent?.hesitate === true ? { n: null, say: "Does nothing this turn." } : { n: null };
     if (stands(tip)) return null;
     if (glyph === "mend") return { tone: "quiet", ...mendsBy(e, name) };
     if (!(glyph === "hit" || glyph === "hit_coin" || glyph === "cue")) return glyph === "armour" ? { tone: "quiet" } : {};
@@ -1420,6 +1422,12 @@ export const JUST_IN = "Just in: it waits out their next turn. Then:";
 
 /** A foe who has lost its turn already, before hers is over, or would by the end of hers that is pointed at. */
 export const LOST_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "It has lost its turn." };
+
+/** One who does nothing this turn by the place's own rule has lost none: the same sign, with the sentence of the place. */
+function stilledBy(e: Pick<EnemyView, "enemy">, enc: Pick<EncounterView, "mech">): IntentChip | null {
+  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, whom: readonly string[] = trick?.state === "open" ? (rowOf(trick.key)?.stills ?? []) : [];
+  return trick == null || !whom.includes(e.enemy as string) ? null : { ...LOST_CHIP, tip: trick.says };
+}
 
 /** The mark a just-in foe's intent opens with: it waits this turn. */
 export const WAITS_CHIP: IntentChip = { glyph: "spares", n: 1, times: 1, tip: "Just in: it waits out their next turn. The move beside this mark is the one after." };
