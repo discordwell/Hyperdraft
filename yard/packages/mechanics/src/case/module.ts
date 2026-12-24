@@ -11,7 +11,8 @@ import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
 import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
-import { heardBy, roomRule, ruleOf } from "./rooms/index.ts";
+import { heardBy } from "./rooms/index.ts";
+import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf } from "./rooms/rule.ts";
 import type { CaseRoom, RuleSign, Says } from "./rooms/rule.ts";
 
@@ -261,6 +262,7 @@ export const caseModule: Mechanic = {
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+    now: (es, s, ev, n) => ruleOf(es)?.hears?.[ev]?.now?.(es, s, n) ?? n,
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],

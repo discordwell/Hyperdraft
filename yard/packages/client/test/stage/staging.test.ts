@@ -19,9 +19,9 @@ import { Session } from "../../src/shared/session/session.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { frameAt, render, tagsWith } from "../encounter/helpers.ts";
+import { frameAt, phoneFrame, render, tagsWith } from "../encounter/helpers.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { placeWays, roomSpec } from "../../src/encounter/ways.ts";
+import { doorW, placeWays, roomSpec, standSpec } from "../../src/encounter/ways.ts";
 import { UPSTAGE, markLift, markX } from "../../src/shared/layout/stand.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { beat, walkMs } from "../../src/stage/director.ts";
@@ -199,6 +199,31 @@ describe("the stage's staging", () => {
     expect(Math.abs(slot.spot.x - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
     expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
     for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);
+  });
+
+  // The Last Rally on Hard, 2026-12-24: with a fourth fighter in the hall the tell of three faces and "≤3" was placed as if it
+  // had two, in the strip beside the last man, and its count ran off the picture; on a phone it lay half under his health.
+  it("tells three who come in, and the most of them, inside the picture beside a fourth fighter, and clear of his health on a phone", () => {
+    const m = mount({ prune: false });
+    m.store.load(firstTurnSession(noir, "union_hall_the_last_rally", { hard: true, day: 11, flags: ["strike_broken", "special_police"] }));
+    m.settle();
+    for (let i = 0; i < 3 && (enc(m.store.getSnapshot().obs).scene.tell?.arrivals.length ?? 0) < 3; i++) {
+      endTurnEmpty(m);
+      m.settle();
+      m.run(beat.walkMax + 400);
+    }
+    for (const frame of [frameAt(1728, 934), phoneFrame()]) {
+      const model = encounterModel(m.store.getSnapshot(), frame, m.store.game.content)!;
+      const { layout: l } = model;
+      const tell = model.enc.scene.tell!;
+      expect(tell.arrivals.length).toBe(3);
+      expect(model.pv.enemies.length).toBe(4);
+      const [slot] = placeWays(model, [standSpec(model, model.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave), tell.at, 1, doorW(3, tell.upTo !== null))]);
+      // Drawn, the door with three faces and "≤3" is about 158 wide at u = 1; a row is made no smaller than 0.6 of itself.
+      expect(slot!.w, "room for it at its smallest").toBeGreaterThanOrEqual(0.6 * 158 * l.u);
+      expect(slot!.x + slot!.w).toBeLessThanOrEqual(l.backdrop.w);
+      if (l.health !== undefined) expect(slot!.x).toBeGreaterThanOrEqual(l.health.x + l.health.w);
+    }
   });
 
   // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the class on Cable Street with three

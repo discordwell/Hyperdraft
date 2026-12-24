@@ -27,12 +27,12 @@ export function filledIn(events: readonly EventBlock[]): StepKey[] {
   return out;
 }
 
-/** The steps of the case the journal ends in (`id`), in the order they filled. */
-export function filledLately(journal: readonly JournalEntry[], id: CaseId): StepKey[] {
-  const out: StepKey[] = [];
+/** The steps of the case the journal ends in (`id`), in the order they filled, those that filled at once together. */
+export function filledLately(journal: readonly JournalEntry[], id: CaseId): (readonly StepKey[])[] {
+  const out: (readonly StepKey[])[] = [];
   for (let i = journal.length - 1; i >= 0 && journal[i]!.caseName !== null; i--) {
     const f = journal[i]!.filled;
-    if (f !== undefined && f.case === id) out.unshift(...f.steps);
+    if (f !== undefined && f.case === id) out.unshift(f.steps);
   }
   return out;
 }
@@ -45,7 +45,8 @@ export function filledLately(journal: readonly JournalEntry[], id: CaseId): Step
 export function findingsOf(enc: EncounterView, order: readonly StepKey[]): Finding[] {
   const steps = enc.beats.flatMap((b) => b.steps);
   const before = [...steps, ...(enc.optional === null ? [] : [enc.optional])].filter((s) => s.filled && !order.includes(s.key) && !("over" in s && s.over === true) && !("life" in s && s.life?.lost === true)).map((s) => s.key);
-  const told = [...before, ...order];
+  // One that fills again and again (the Croupier's wheel) tells it once.
+  const told = [...new Set([...before, ...order])];
   const answers = told.map((k) => foundIn(enc.case.id, k)).filter((x): x is string => x !== null);
   // Of steps any one of which was enough, the others are no questions left.
   const open = enc.beats.filter((b) => b.any !== true).flatMap((b) => b.steps).filter((s) => !told.includes(s.key) && foundIn(enc.case.id, s.key) !== null);

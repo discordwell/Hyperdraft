@@ -1,12 +1,11 @@
 // What will happen, read from END played on copies. Everything the board shows of the future comes from here, so it cannot say one thing and do another.
-import { coming } from '../rules/orders.mjs'
 
 /** A ship of hers or of his that is out, as a body on the board. It looks at the foe it is with, and otherwise where she looks. */
 const bodyOf = (q, seen) => { const f = seen.foes.find((b) => b.id === q.on), dx = f && f.at[0] - q.cell[0], dy = f && f.at[1] - q.cell[1]; return { id: q.id, kind: q.kind, at: q.cell, face: q.face ?? (f ? (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3) : seen.me.face), cells: [q.cell], hull: q.hull, hullMax: q.of, mine: q.mine !== false, big: 1.4, ship: true } }
 export const bodies = (seen) => { const small = (seen.small ?? []).map((b) => (b.ship ? { ...b, cells: [b.at] } : b)) /* the cells of a ship in `see` are where it can be sent */, ships = (seen.ships ?? []).filter((q) => q.cell && !small.some((b) => b.id === q.id)); return [{ ...seen.me, id: 'me', mine: true }, ...(seen.him ? [{ ...seen.him, id: 'him', mine: false }] : []), ...seen.foes, ...small, ...ships.map((q) => bodyOf(q, seen))] }
 
 /** One END: where everybody goes, who fires in what order at which cells, who is hurt and who is gone. */
-function read(events, before, after, sure) {
+function read(events, before, after) {
   const at = new Map(bodies(before).map((b) => [b.id, b])), paths = new Map(), shots = [], bumps = [], hurt = new Map(), gone = []
   let shot = null
   // who only turns where it lies goes nowhere: a ship held fast was drawn with the arrow of a later turn (a fresh player, 2026-12-22)
@@ -21,14 +20,16 @@ function read(events, before, after, sure) {
   }
   const mine = new Set(bodies(before).filter((b) => b.mine).map((b) => b.id))
   for (const s of shots) s.mine = mine.has(s.by)
-  return { before, after, events, paths, shots, bumps, hurt, gone, sure: new Set(sure) }
+  return { before, after, events, paths, shots, bumps, hurt, gone }
 }
 
 /** The next ends from here: { state, seen, turns: [as above], cost: what the next END takes off her hull, over }. */
 export function future(rules, state, ends = 2) {
-  const seen = rules.see(state)
-  let before = seen
-  const turns = coming(rules, state, ends).map(({ state: s, events, sure }) => { const after = rules.see(s), t = read(events, before, after, sure); before = after; t.over = rules.over(s); t.state = s; return t })
+  const seen = rules.see(state), turns = []
+  for (let s = state, before = seen, over = rules.over(s); turns.length < ends && over === null;) {
+    const { state: next, events } = rules.step(before.waits ? rules.step(s, 'his:').state : s, 'end'), after = rules.see(next) // in a match the other side would order first: nothing, as far as anybody can know
+    over = rules.over(next); turns.push({ ...read(events, before, after), over, state: next }); s = next; before = after
+  }
   return { state, seen, turns, cost: turns.length ? seen.me.hull - turns[0].after.me.hull : 0, over: turns.length ? turns[0].over : rules.over(state), why: turns[0]?.over === 'lost' ? rules.why?.(turns[0].state) : undefined }
 }
 
@@ -50,7 +51,7 @@ export function sides(rules, state) {
   const out = {}, seen = rules.see(state)
   for (const k of rules.legal(state)) if (k.to?.side && !k.card && k.kind === 'fire') {
     // a side fires at END, or at once when the toy says so: then its shots are among the events of the order itself
-    const first = rules.step(state, k.key), r = rules.over(first.state) ? { state: first.state, events: [] } : rules.step(first.state, 'end'), t = read([...first.events, ...r.events], seen, rules.see(r.state), [])
+    const first = rules.step(state, k.key), r = rules.over(first.state) ? { state: first.state, events: [] } : rules.step(first.state, 'end'), t = read([...first.events, ...r.events], seen, rules.see(r.state))
     const shot = t.shots.find((q) => q.by === 'me' && q.side === k.to.side) ?? null
     if (shot) { shot.gone = t.gone.filter((e) => wreckedBy(t, shot, e)).map((e) => e.id); shot.sunk = shot.gone.length }
     out[k.to.side] = { key: k.key, shot }

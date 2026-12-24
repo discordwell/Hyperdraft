@@ -65,7 +65,7 @@ describe("between cases", () => {
       expect([...one.matchAll(/data-pay-take="(\w+)"/g)].map((m) => m[1]), `${l.lead}'s takes`).toEqual(l.pays.flatMap((p) => p.takes.map((t) => t.tier)));
 
       expect(one, l.lead).toContain(`data-lead-days="${l.lastDay - obs.run.day + 1}"`);
-      if (l.goesCold.cold === "never") expect(one).not.toContain("data-cold=");
+      if (l.goesCold.cold === "never" || l.goesCold.cold === "vanishes") expect(one).not.toContain("data-cold=");
       else expect(one, l.lead).toContain(`data-cold="${l.goesCold.cold}"`);
       // A card whose title says it has no line (the words table, 2026-12-09: the Packard on Pier Nine's).
       if (leadHooks[l.lead] !== undefined) expect(one, l.lead).toContain(leadHooks[l.lead]!);
@@ -164,7 +164,7 @@ describe("the board's days off, earned (ruling 22)", () => {
   // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
   it("closes every day off with a padlock and the table's reason before a lead is followed, and the day after a day off", async () => {
     await assets();
-    const why = { 2: "Follow a lead from the map first.", 5: "You can't take a day off two days running." } as const;
+    const why = { 2: "Go out on a lead first. A day off takes a whole day of its own.", 5: "You can't take a day off two days running." } as const;
     for (const [day, log] of [[2, { followed: 0, lastOffDuty: 0 }], [5, { followed: 2, lastOffDuty: 4 }]] as const) {
       const { store, board, obs } = boardOn(day, log);
       expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
@@ -183,16 +183,20 @@ describe("the board's days off, earned (ruling 22)", () => {
     expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
   });
 
-  it("draws the days off that can still be taken as pips, the last of them marked when any lead today would lose it", async () => {
+  // Regression (a player's first half hour, 2026-12-23): how many days off are left was written nowhere but in the shop.
+  it("shows how many days off can still be taken wherever a day is chosen, in red when any lead today would lose one", async () => {
     await assets();
-    const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
-    expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
-    store.goHub({ at: "map" });
-    const markup = render(store);
-    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyUsable}"`));
-    const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
-    expect(board.offDutyLosers).toEqual(board.leads.map((l) => l.lead));
-    expect(drawn).toEqual([...Array<string>(board.offDutyUsable - 1).fill("true"), "goes"]);
+    for (const [day, loses] of [[4, false], [9, true]] as const) {
+      const { store, board } = boardOn(day, { followed: 4, lastOffDuty: 0 });
+      expect(board.offDutyLosers).toEqual(loses ? board.leads.map((l) => l.lead) : []);
+      for (const at of ["office", "map"] as const) {
+        store.goHub({ at });
+        const [sign, ...more] = tagsWith(render(store), { "data-off-duty-left": String(board.offDutyUsable) });
+        expect(more, `${at}, day ${day}`).toEqual([]);
+        expect(sign?.includes('data-loses-one="true"'), `${at}, day ${day}`).toBe(loses);
+      }
+    }
+    expect(boardOn(9, { followed: 4, lastOffDuty: 0 }).board.offDutyUsable).toBeLessThan(boardOn(9, { followed: 4, lastOffDuty: 0 }).board.offDutyLeft);
   });
 
   // Screen look 5, defect 2 (2026-12-05): STUDY said the base economy's 2 while the Forged Library Card made Study give 3.

@@ -24,6 +24,11 @@ const FIT = 0.62;
 export const ROOM_W = 96;
 /** About a door chip's width with one or two faces and a count, at u = 1. */
 export const DOOR_W = 120;
+/** What each face after the second adds to a door chip, and what "≤" before its count does, at u = 1. */
+const FACE_W = 22;
+const MOST_W = 16;
+/** About a door chip's width at u = 1 with that many faces, its count drawn as the most that come ("≤3") or not. Placed as two faces, three and "≤3" ran off the picture's right edge behind a fourth fighter. */
+export const doorW = (faces: number, most: boolean): number => DOOR_W + Math.max(0, faces - 2) * FACE_W + (most ? MOST_W : 0);
 /** About an intent chip's width at u = 1 (a glyph and a number, its small print), and the gap between two in a row. */
 const CHIP_W = 84;
 const CHIP_GAP = 6;
@@ -41,7 +46,7 @@ export function arrivalW(chips: number, justIn: boolean): number {
 }
 
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
-export const doorAheadW = (chips: number): number => DOOR_W + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
+export const doorAheadW = (door: number, chips: number): number => door + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
@@ -128,7 +133,9 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   // On a phone the IN PLAY rail stands from the stage's top beside the left column: a row keeps off it as off a column
   // (unit hermark-phone, mend r1: a wave's clock lay over the rail's MORE).
   const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w, foot: l.inPlay.y + l.inPlay.h }] : [];
-  const columns = [...enemies, ...rail, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
+  // His health hangs under the file there, over the heads of who waits at the left: who comes in is told beside it.
+  const slip: Span[] = l.phone === true && s.coming && l.health !== undefined ? [{ from: l.health.x, to: l.health.x + l.health.w, foot: l.health.y + l.health.h }] : [];
+  const columns = [...enemies, ...rail, ...slip, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
   // The free stretches along the chips' line, between the columns and the screen's edges.
   const gaps: { from: number; to: number }[] = [];
   // On a phone the left column (the piles under the left thumb) stands from the foot up: a row keeps right of it, so it

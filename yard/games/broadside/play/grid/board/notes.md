@@ -4,7 +4,7 @@ What is drawn
 - `plan.js` draws what End turn will do, from `see` and from END played on a copy; `page.js` draws her bays, foes, who comes and what falls. The table itself draws only what is held and where it can go. The preview is exactly what happens.
 - Colours are in `tones.js`: hers pale and mint, his red. Nothing orange on black (the owner, 2026-12-23). The ground behind words is dark and soft, so that stones go by behind them.
 - One number a bay. Several blows on one bay are one sum, and who deals it is beside it. Next turn's blow is dashed and paler.
-- His way, his orders and his armor are as certain as hers and never look like hers. A sum of blows and plates stands with whoever it is about; when the bows are near each other it stands on that one's own deck, and so do the plates when they touch.
+- His way, his orders and his armor are as certain as hers and never look like hers. A sum of blows and plates stands with whoever it is about; when the bows are near each other it stands on that one's own deck, and so do the plates where there is one space or none between them, or somebody small stands right before the bow.
 - What comes to nothing is seen: "held", "too late", "lost before it fires", "way blocked".
 - A ship that lies idle has a ring and a chip; it counts as idle when it could do something for her, not when it could only lie in the way. End turn counts the idle ones before it says what it costs.
 - A label never lies on another and never on a small ship; `apart` in page.js is the last to move them. A name whose ship is out of the picture stands at the rim with an arrow.
@@ -90,3 +90,17 @@ What is let go goes where it is seen to be let go (letter 41)
 - With nobody in reach a press on Fire is a No and takes no order (`early`, press.js). Asked of 222 such turns in matches against the captains: in none of them did somebody come into reach after all.
 - End turn says two certain things: what this turn costs, and "already coming: −6", what is on its way and will strike if nobody gives another order. What he only could bring is no number there; while one points at End turn it stands, dashed, on whoever could bring it, and not on what is on its way already.
 - The line in his hull has its sentence under it in the last three turns only, "At this line when turn 12 ends, he is beaten.", and before that while he is pointed at. Whether one has played a match before is no longer kept.
+- The picture holds every small ship clear of the lifts of her hand, reckoned before the first order of a turn (scene.js, laps). The empty spaces round her may lie behind them, else she would be small in every fight for nothing. The line below the bar gives way where somebody lies under it.
+
+## Letter 43, 23 December (the owner: how cards display in the hand)
+- A card has a place in the row, and the place answers the pointer; it reaches to the middle of the gap on both sides and down to the edge of the page, and it never moves. What is drawn there moves (`--aside`, row.js).
+- All lifts are as wide as each other, at most 196 (118 on the phone). When there is no room, first the line that says where a card goes is left out, then the words, on all of them alike; the raised one says everything. No word is ever cut, and none is smaller than 16 at 1728, 12 on the phone.
+- The raised one stands in its own hatch, 236 wide (150 on the phone), as high as its words need, and not over the whole row: her hull ends a hand's breadth above the row at 1728x934, and there one points at things. The others close up their gaps and then go over the last ten points of each other (five on the phone), where there is bare steel.
+- Can one of hers come home this turn, the row keeps a place for it at its right end, as long as every lift stays 150 wide (100 on the phone); then nobody moves when it comes. Else the row is laid anew, and the card under the pointer stays as near to it as may be.
+- Do her orders stand in a line over the first lifts, they go up before one that is raised.
+- Whoever is outside the picture has a name at its rim, with an arrow, and one that comes says in how many turns; nothing there can be pointed at, so it cannot wait for that. Whoever is in the picture has no arrow, however near the rim.
+- Act 1 by hand, 23 December: a small ship may wait in rubble, and there it was not to be seen. The blocks move apart around it, lie lower, and close behind it (`parts` in pieces/ridges.js); a torpedo goes into them as before.
+- A mine that is laid stands as a mark on the space one chose, from the moment one points there until End turn, with an arrow from its bay to it (the lead, 2026-12-23, letter 44). The arrow is slanted: she sails on this turn, and the space is where it will lie then. `lies` of a bay says where (rules.mjs).
+- A thing in a bay that cannot go says "way blocked" unasked, for an order was spent on it. Every "in N" and "fires in N" counts End turns: 1 is this one.
+- A name at the rim stands beside the buttons, never below them in the middle of the board.
+- Who stops a blow for another (Guard Flight) is no arrow of harm: a white bar lies across the blow where it would land, a dotted line goes from the bar to the flight, and pointed at it says "stops 2". What is done to a bay of his is framed in white, what is done to hers in red.

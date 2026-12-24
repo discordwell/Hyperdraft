@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { Marked } from "./marked.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { moreOf } from "./more.ts";
@@ -26,9 +26,9 @@ export function Keeps(props: Props) {
       {(run.favors ?? []).map((j, i) => <Keep key={`${j.favor}:${i}`} art={`jar/${j.favor}`} name={j.name} says={j.text} />)}
       {marksOf(moreOf(o).owed).map((m) => (
         <div key={m.key} className="m-keep">
-          <Glyph name={m.sign} size={40} />
+          <Glyph name={m.glyph} size={40} />
           <b>{m.title}</b>
-          <span data-words="rules"><Words text={m.line} way="mark" /></span>
+          <span data-words="rules"><Marked text={m.line} /></span>
         </div>
       ))}
     </div>
@@ -41,7 +41,7 @@ function Keep(props: { readonly art: string; readonly name: string; readonly say
     <div {...tip} className="m-keep">
       <Art artKey={props.art} w={96} h={96} fit="contain" />
       <b>{props.name}{props.n !== undefined && <i>{props.n}</i>}</b>
-      <span data-words="rules"><Words text={props.says} way="mark" /></span>
+      <span data-words="rules"><Marked text={props.says} /></span>
     </div>
   );
 }

@@ -18,7 +18,7 @@ import type { Term } from "../glossary.ts";
 import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
 import { RARITY_ORDER, relicRarity } from "../model.ts";
-import type { Cite, OwnPart, OwnStop } from "../own.ts";
+import type { Cite, OwnPart, OwnSign, OwnStop } from "../own.ts";
 import { heldApart, placed } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
@@ -132,12 +132,18 @@ const upTab = (model: Model): string => `<button type="button" class="up-tab" ar
 
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
-  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+}
+
+/** The pictures of a part, each with its number and what it says. */
+function signsOf(signs: readonly OwnSign[]): string {
+  if (signs.length === 0) return "";
+  return `<ul class="own-signs">${signs.map((s) => `<li><span class="own-sign">${s.glyphs.map((g) => glyph(g)).join("")}${s.n === "" ? "" : `<b>${esc(s.n)}</b>`}</span> ${esc(s.says)}</li>`).join("")}</ul>`;
 }
 
 /** A foe's traits as a part of its page; none for a foe with none. */
-function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const lines = traitLines(d);
+function traitsPart(model: Model, d: EnemyDef): readonly OwnPart[] {
+  const lines = traitLines(model.game, d);
   return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
@@ -621,7 +627,7 @@ ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}
 </div></div>
-${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
+${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(model, d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,

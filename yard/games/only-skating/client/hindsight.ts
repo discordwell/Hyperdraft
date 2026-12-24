@@ -4,8 +4,8 @@
 
 import { capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/words.ts";
-import type { Left } from "./end.tsx";
-import { heldWords } from "./end.tsx";
+import type { Left } from "./counted.ts";
+import { heldWords } from "./counted.ts";
 import type { SkateObs } from "./shape.tsx";
 
 /** An act so far: the health she went past its last Rest with, at half of it or less; whether she went by a shop with coin to spend; the fight she never got over, with what it took; her health as the fight she is in began; and the stops where the place's own trick came off, for the map. */

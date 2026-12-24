@@ -213,8 +213,34 @@ function fateOf<G extends GameShape>(client: GameClient<G>, s0: StateOf<G>, o0: 
   return null;
 }
 
+/**
+ * The game with an engine that observes and steps each state once: the sweep draws a page, reads its claims, follows a card
+ * and lays it from the same states, and changes none of them. Each was observed for its page and again for each of these,
+ * which was most of the sweep's time (2026-12-23).
+ */
+function remembering<G extends GameShape>(client: GameClient<G>): GameClient<G> {
+  const { engine } = client, { counted } = engine;
+  const pages = new WeakMap<object, ObsOf<G>>(), counts = new WeakMap<object, ObsOf<G>>(), steps = new WeakMap<object, Map<ActionKey, ReturnType<typeof engine.step>>>();
+  const once = <K, V>(of: { get(k: K): V | undefined; set(k: K, v: V): unknown }, k: K, make: () => V): V => {
+    const v = of.get(k) ?? make();
+    of.set(k, v);
+    return v;
+  };
+  return {
+    ...client,
+    engine: {
+      ...engine,
+      observe: (state) => once(pages, state as object, () => engine.observe(state)),
+      // What a state's page was given has its counts too.
+      ...(counted === undefined ? {} : { counted: (state: StateOf<G>) => pages.get(state as object) ?? once(counts, state as object, () => counted(state)) }),
+      step: (state, key) => once(once(steps, state as object, () => new Map()), key, () => engine.step(state, key)),
+    },
+  };
+}
+
 /** The sweep. Pure: it draws and steps copies, and returns what it found. */
-export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, opts: SweepOpts = {}): SweepOut {
+export function sweep<G extends GameShape>(of: GameClient<G>, game: Game, opts: SweepOpts = {}): SweepOut {
+  const client = remembering(of);
   const engine = client.engine;
   const enter = engine.pack === undefined ? (p: unknown) => p as StateOf<G> : (engine.pack.enter ?? null);
   const whole = opts.whole === true;
@@ -259,14 +285,6 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
   /** `before`: what was observed of `state`, once for all that is asked of its page. */
   const claimsOn = (state: StateOf<G>, before: ObsOf<G>, markup: string, at: Omit<SweepAt, "size">): void => {
     const legal = new Set(engine.legal(before).map((l) => l.key as string));
-    // A page draws many claims on one action: each is taken and observed once.
-    const steps = new Map<string, ReturnType<typeof engine.step>>();
-    const seen = new Map<string, ObsOf<G>>();
-    const once = <V,>(of: Map<string, V>, key: string, make: () => V): V => {
-      const v = of.get(key) ?? make();
-      of.set(key, v);
-      return v;
-    };
     for (const c of saysIn(markup)) {
       if ("bad" in c) {
         says.push({ ...at, size: "-", claim: { what: "stays", of: "-", n: null, on: [] }, on: "-", message: c.bad });
@@ -279,13 +297,13 @@ export function sweep<G extends GameShape>(client: GameClient<G>, game: Game, op
           unreadWhy.add(`a claim names ${key}, which is not a legal action where it is drawn`);
           continue;
         }
-        const r = once(steps, key, () => engine.step(state, key as ActionKey));
+        const r = engine.step(state, key as ActionKey);
         if (!r.ok) {
           says.push({ ...at, size: "-", claim: c, on: key, message: `the page says ${verbLine(c)} on ${engine.name(before, key as ActionKey)}, and the engine refuses that action: ${r.reason}` });
           continue;
         }
         const paid = c.what === "costs" ? client.facts.paid?.(c.of, r.log) : undefined;
-        const v = paid === undefined ? heldTo(client, c, before, once(seen, key, () => countedBy(engine, r.state)))
+        const v = paid === undefined ? heldTo(client, c, before, countedBy(engine, r.state))
           : paid === c.n ? null : `the payment was ${paid} of ${c.of}`;
         if (v === null) held++;
         else if (typeof v === "object") {

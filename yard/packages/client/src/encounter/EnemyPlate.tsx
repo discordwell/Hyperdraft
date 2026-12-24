@@ -13,6 +13,7 @@
 // lantern, the Mack's razor) shows that portrait, so the picture says what the
 // name means and no line has to.
 
+import type { ReactNode } from "react";
 import type { EnemyId, EnemyUid, IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
@@ -38,7 +39,7 @@ import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
 import { Along, along } from "./Along.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
+import { BlockShield, HpBar, HpNumbers, Lock, StatusRow, bare, lockOf } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -46,6 +47,8 @@ import type { ScreenPlan } from "./plan.ts";
 type PlatesProps = {
   readonly m: EncounterModel;
   readonly aim: Aim;
+  /** A card that goes for somebody is held out: whoever it cannot reach refuses it. */
+  readonly held: boolean;
   readonly cut: ReadonlyMap<number, number>;
   /** Who the previewed card sends off (targeting.ts sentOff). */
   readonly off: ReadonlySet<number>;
@@ -110,7 +113,7 @@ export function Enemies(props: PlatesProps) {
       ))}
       <Along uids={pv.enemies.map((e) => e.uid)} lying={props.m.lying.map((d) => d.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
-        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} plan={props.plan} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
     </>
   );
@@ -120,7 +123,7 @@ export function Enemies(props: PlatesProps) {
 const swapOf = (plan: ScreenPlan | null, uid: number): number | null => (plan?.plan.trade?.foe === uid ? plan.plan.trade.had : null);
 
 /** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. A change of places gets him up as this turn ends, with yours (`swap`). */
-function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly swap: number | null; readonly reduced: boolean }) {
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly plan: ScreenPlan | null; readonly swap: number | null; readonly reduced: boolean }) {
   const { m, d } = props;
   const store = useStore();
   // Only somebody who takes a person away can be thrown at one lying down.
@@ -131,10 +134,13 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = props.swap === null ? (who?.up ?? d.up) - m.pv.turn : 1;
+  // Whoever has him up so soon may be gone as this turn ends (the sons, with the register laid out): then he does not stand with your next one, and the plate has his own time.
+  const soon = who?.soon;
+  const lies = soon?.now === true && props.plan !== null && props.plan.plan.foes[d.uid as EnemyUid] === undefined;
+  const turns = props.swap !== null ? 1 : (lies ? soon.else : (who?.up ?? d.up)) - m.pv.turn;
   const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
-  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}${soon === undefined || props.swap !== null ? "" : turns <= 1 ? (soon.now ? `, ${soon.when}` : "") : `, or as your next turn starts ${soon.when}`}.` }, { reduced: props.reduced });
   return (
     <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
       {/* A phone has no room beside his neighbour's health for the face too. */}
@@ -148,6 +154,12 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
       {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} act={m.act} reduced={props.reduced} />}
     </div>
   );
+}
+
+/** The face by somebody's health, which says who is meant wherever it stands: beside who comes in, the fist, a step. */
+function Whose(props: { readonly name: string; readonly reduced: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.name, line: `Wherever this face stands, it means ${props.name}.` }, { reduced: props.reduced });
+  return <span {...tip} data-whose={props.name} style={{ display: "inline-flex", flex: "none" }}>{props.children}</span>;
 }
 
 /** What his health takes of a phone's plate: the numbers, two figures and two, and the bar at its least. */
@@ -198,6 +210,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const press = () => (raised !== null ? store.press(raised) : inspect());
   const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
   const foe = m.enc.enemies.find((x) => x.uid === uid);
+  const lock = lockOf(foe?.traits ?? []);
   const face =
     person !== null ? (
       <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />
@@ -208,7 +221,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
     ) : null;
   const badges = (
     <>
-      {face}
+      {face !== null && <Whose name={cast ?? name} reduced={props.reduced}>{face}</Whose>}
       <BlockShield m={m} n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />
     </>
   );
@@ -219,7 +232,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
   const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={(foe?.traits ?? []).filter((t) => t !== lock)} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -231,6 +244,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
           </span>
         )}
         {!tight && badges}
+        {lock !== undefined && <Lock trait={lock} refuses={props.held} u={u} reduced={props.reduced} />}
         {!untouchable && <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {(off || to !== undefined) && (
             <span data-preview="true" data-hp-cut={off ? "flees" : to} style={{ outline: "none", fontSize: 16 * u }}>

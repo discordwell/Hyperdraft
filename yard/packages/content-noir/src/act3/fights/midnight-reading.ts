@@ -23,7 +23,7 @@ export const midnightReading: Fight = {
     opening: null,
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
-    waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }], 4)],
+    waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }], 4, undefined, { ifQuiet: true })],
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
       step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),

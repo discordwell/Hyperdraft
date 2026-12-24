@@ -36,7 +36,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { SIZE_GRID } from "../../../harness/targets.ts";
 import { GROUP, MEASURE_KIND, maskOf, readBatch } from "./batch.ts";
@@ -276,7 +275,7 @@ export function recordFrom(game: string, files: readonly string[]): References {
 const said = (refs: References): string =>
   `${refs.summary.n} references, red plus orange ${(refs.summary.redOrange.mean * 100).toFixed(1)}%; ${refs.picked === null ? "no style picked yet (vibrancy's floor undecided)" : `picked ${refs.picked.style} floor ${(refs.picked.saturated.floor * 100).toFixed(1)}%`}; ${refs.accepted === null ? "no accepted screens yet (busyness undecided)" : `busyness anchor ${(refs.accepted.edgeBandMax * 100).toFixed(2)}%`}; discarded ${refs.discarded.length === 0 ? "none" : refs.discarded.map((d) => `${d.style} ${(d.redOrange * 100).toFixed(1)}%`).join(", ")}`;
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const { values } = parseArgs({
     options: {
       runs: { type: "string" },

@@ -115,8 +115,49 @@ it("The Stairs of Old: has seen it before, so in her next turn a trick like the 
   expect([viewOf(s).marks.heckled, viewOf(next).marks.heckled, viewOf(endTurn(game, next, "ride").state).marks.heckled]).toEqual([false, true, false]);
 });
 
+describe("More Attendants", () => {
+  const S = unhurt(spotFight("a3-seen"));
+  const deck = (s: GameState): Readonly<Record<string, number>> => Object.fromEntries(Object.entries(s.run.deck).filter(([, c]) => c.lifetime !== "encounter").map(([uid, c]) => [uid, c.tier]));
+  const last = (s: GameState): number => lineIn(game, s).cards.at(-1)!.uid;
+  const both = tricksFor(S, [[600, "spin"], [600, "flip"]]), flip = last(both);
+  const fixed = edit(game, both, (es) => void (es.run.deck[flip as never] = { ...es.run.deck[flip as never]!, tier: 1 }));
+  const sign = (s: GameState) => viewOf(s).spot.trick!.sign;
+  it("the next one throws the last trick that let him in out of her deck, and all say so before", () => {
+    expect(sign(both)).toMatchObject({ n: "2", card: flip, bad: true, marks: [{ does: "thrown" }] });
+    expect(does(both)).toEqual(["throw", 1]);
+    expect(wordsOf(both)).toContain("is the last trick: it goes out of your deck for good.");
+    const next = clear(both), { [flip]: _, ...rest } = deck(both);
+    expect([uids(next).length, sign(next).n, deck(next)]).toEqual([1, "1", rest]);
+    expect(viewOf(lineFor(next, 50)).lands.map((l) => l.foe)).toEqual(uids(next));
+  });
+  it("a Fixed one stays, without its Fix", () => {
+    expect(sign(fixed).marks).toMatchObject([{ does: "unfixed" }]);
+    expect(wordsOf(fixed)).toContain("is the last trick: it loses its Fix for good.");
+    expect(deck(clear(fixed))).toEqual({ ...deck(fixed), [flip]: 0 });
+  });
+  it("counts no plain card", () => {
+    const plain = edit(game, both, (es) => { const line = lineIn(game, es.state); line.cards.push({ ...line.cards[0]!, uid: Number(Object.keys(es.run.deck)[5]), points: 5, plain: true, put: { spin: 0, grind: 0, hands: 0, flip: 0 } }); line.plainPoints += 5; });
+    expect(sign(plain).card).toBe(flip);
+    expect(Object.keys(deck(clear(plain)))).not.toContain(String(flip));
+  });
+  it("touches no card for a landing that leaves one of them up, for a ride, and for the landing that wins", () => {
+    const one = lineFor(S, 211), small = edit(game, tricksFor(S, [[30, "spin"], [30, "flip"]]), () => {});
+    for (const s of [one, small]) expect([sign(s).bad, deck(clear(s))]).toEqual([false, deck(s)]);
+    expect(deck(endTurn(game, both, "ride").state)).toEqual(deck(both));
+    let s = clear(both);
+    s = clear(tricksFor(s, [[600, "spin"], [600, "flip"]]));
+    const wins = tricksFor(s, [[600, "spin"], [600, "flip"]]);
+    expect([sign(wins).n, sign(wins).rests]).toEqual(["0", true]);
+    expect(deck(clear(wins))).toEqual(deck(wins));
+  });
+  it("asks no health of a hand trick", () => {
+    const s = edit(game, tricksFor(S, [[600, "hands"], [600, "hands"], [600, "hands"]]), (es) => void es.enc.enemies.forEach((e) => { e.intent!.hesitate = true; }));
+    expect(clear(s).run.hp).toBe(999);
+  });
+});
+
 it("The Ditch: a landing goes no further than the one she lands on", () => {
-  const s = lineFor(unhurt(spotFight("a3-ditch")), 9000);
+  const s = lineFor(unhurt(spotFight("a3-ditch")), 400);
   const [a, b] = uids(s) as [number, number];
   expect(viewOf(s).lands.find((l) => l.foe === a)!.landing.fells).toEqual([a]);
   expect(uids(clear(s))).toEqual([b]);
@@ -157,6 +198,7 @@ it("whoever stands in a room as its fight opens is told with the health he has",
     const log = createLog(true);
     startEncounter({ game, state, log }, { caseId: caseId(fight(key)), soured: false, street: null });
     const told = flat(log.take() as unknown as LogEntry[]).flatMap((e) => (e.e === "arrived" ? [[e.enemy as number, e.hp]] : []));
-    expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]));
+    // Told as they come, which is not always how they stand: Old No is there first, and his sign comes up in front of him.
+    expect(told, key).toEqual(standing(state).map((e) => [e.uid, e.hp]).sort(([a], [b]) => a! - b!));
   }
 });

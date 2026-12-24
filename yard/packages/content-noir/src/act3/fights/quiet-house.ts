@@ -30,7 +30,7 @@ const lightsOut = stoppedBy({ symbol: "key" }, action("lights_out", "Lights Out"
 const people: readonly EnemyDef[] = [
   // On Hard an empty ward gives her nothing to lie still for, so there is no turn in it with nobody to face.
   {
-    id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000, soonWithout: SLEEPER }, triggers: [],
+    id: PRUCE, name: "Matron Edda Pruce", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000, soon: { who: SLEEPER, stands: false } }, triggers: [],
     pattern: also(cycle([], [lightsOut, action("tucks_you_in", "Tucks You In", [attack(16)], "reach")], [onceFilled("the_charts", lightsOut)]), locks),
   },
   {

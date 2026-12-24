@@ -10,6 +10,7 @@ import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
+import { moreOf } from "../mechanics/beasts.ts";
 import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
@@ -70,11 +71,19 @@ const eventLines = (e: EventDef): string[] => [
 
 const PLACE_IDS = ["wood", "hasp", "king"] as const;
 const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && (c.id as string) !== LAST.fight).map((c) => c.name))];
+/** Into which of its rooms somebody more comes, on Hard, and from which stop on (content/foes/kit.ts `late`). */
+function laterIn(act: number): readonly string[] {
+  const rooms = Object.values(content.cases).filter((c) => c.act === act && c.hardWaves !== undefined);
+  if (rooms.length === 0) return [];
+  const from = (rooms[0]!.mech?.[MOULT] as unknown as RoomData).late!.from;
+  const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => ((n) => (n === 1 ? `a ${name}` : `${n} ${name}s`))(all.filter((x) => x === name).length))); };
+  return [`On Hard, from stop ${from} on, more come into these fights when turn 2 ends, even if everything else is dead by then: ${rooms.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
+}
 const placeOf = (act: 1 | 2 | 3): OwnPart => {
   const fights = namesOf(act, "normal"), hard = namesOf(act, "elite"), bosses = namesOf(act, "boss");
   return {
     title: content.acts[act - 1]!.name, act,
-    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
+    lines: [...(PLACES[PLACE_IDS[act - 1]!] ?? []), `Fights: ${fights.join(", ")}.`, ...laterIn(act), `Hard fights: ${hard.join(", ")}.`, ...(bosses.length === 0 ? [] : [`The boss is one of these: ${bosses.join(", ")}.`])],
   };
 };
 const eventsOf = (act: 1 | 2 | 3): OwnPart => ({ title: `Events in ${act === 3 ? "the King" : content.acts[act - 1]!.name}`, act, lines: ["You can always walk on, and it costs nothing.", ...EVENTS.filter((e) => e.act === act).flatMap(eventLines)] });
@@ -88,7 +97,7 @@ function shell(whole: Game, id: string): string[] {
     `**${d.name}**, ${regular} health${hard === null ? "" : `, ${hard} on Hard`}.`,
     ...(LEAVES[id] ?? []),
     describeEnemy(whole, d).sentences.map(plainSentence).join(" "),
-    ...traitLines(d), ...marksOf(id),
+    ...traitLines(game, d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
 const end = (): OwnPart => ({
@@ -120,13 +129,17 @@ function opensPart(id: string): readonly OwnPart[] {
     const [one, other] = [0, 1].map((k) => list(its.map((x) => x[k]!)));
     return one === other ? [] : [`**${c.name}**: ${one}, or ${other}.`];
   });
-  return lines.length === 0 ? [] : [{ title: "How it opens", lines: ["These fights open in one of two ways, by chance.", ...lines] }];
+  const late = Object.values(content.cases).flatMap((c) => {
+    const l = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
+    return Object.entries(l?.opens ?? {}).flatMap(([i, b]) => (c.enemies[Number(i)]!.enemy === foe.id ? [`On Hard, from stop ${l!.from} on, ${c.enemies.filter((e) => e.enemy === foe.id).length === 1 ? "it" : "one of them"} begins the fight with ${begins(b)} in **${c.name}**.`] : []));
+  });
+  return lines.length + late.length === 0 ? [] : [{ title: "How it opens", lines: [...(lines.length === 0 ? [] : ["These fights open in one of two ways, by chance."]), ...lines, ...late] }];
 }
 
 /** What the site adds to a foe's page: its leaf at the head, how it opens where that is chance, and the marks it can wear at the foot. */
 export function foeParts(id: string): readonly OwnPart[] {
-  const marks = marksOf(id);
-  return [...leafPart(id), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
+  const marks = marksOf(id), foe = content.enemies[id as never] as EnemyDef | undefined, more = foe === undefined ? [] : moreOf(foe);
+  return [...leafPart(id), ...(more.length === 0 ? [] : [{ title: "What else there is to it", lines: more.map((m) => `**${m.name}**: ${m.says}`) }]), ...opensPart(id), ...(marks.length === 0 ? [] : [{ title: "Marks under it", lines: ["The numbers are those of one moment in a fight.", ...marks] }])];
 }
 /** The leaf alone, as the page in the game has it too. */
 export const leafPart = (id: string): readonly OwnPart[] => (LEAVES[id] === undefined ? [] : [{ title: "From the bestiary", lines: LEAVES[id], place: "first" }]);

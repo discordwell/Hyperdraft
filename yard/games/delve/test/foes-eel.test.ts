@@ -5,6 +5,7 @@ import { alone } from "./helpers/alone.ts";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 import { edit, read, work } from "./helpers/course-fixture.ts";
+import type { EncSim } from "../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -24,6 +25,16 @@ describe("the Lake Eel's Shock", () => {
     expect(shock(["pick", "pick", "pick", "pick", "pick"])).toEqual({ signs: [[0, 4, 30]], lost: 30 });
     expect(shock(["pick", "pick", null, "pick", "pick"])).toEqual({ signs: [[0, 1, 12]], lost: 12 });
     expect(shock(["pick", "pick", "pick", "pick", "pick"], { hard: false })).toEqual({ signs: [[0, 4, 20]], lost: 20 });
+  });
+
+  // 2026-12-23, as asked: "give the hard fight its 8 back, the ordinary rooms keep 6".
+  it("is 8 a block in The Thing in the Lake on Hard, 6 in the ordinary rooms and 4 on Regular, with its Rise on it once", () => {
+    const five: Row = ["pick", "pick", "pick", "pick", "pick"];
+    const shocks = (room: string, hard = true) => shock(five, { room, hard }).lost;
+    expect([shocks("delve_fight_13"), shocks("delve_fight_8"), shocks("delve_a2_lake"), shocks("delve_fight_13", false)]).toEqual([40, 30, 30, 20]);
+    const before = (es: EncSim) => changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 2);
+    expect(shock(five, { room: "delve_fight_13", before })).toEqual({ signs: [[0, 4, 42]], lost: 42 });
+    expect(shock(five, { room: "delve_fight_13" }, [BITE]).lost, "its Bite is the same").toBe(shock(five, {}, [BITE]).lost);
   });
 
   it("counts every block of a wide card, and what stands from before, flat or not", () => {
@@ -50,7 +61,7 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("asks in the design's words, 4 on Regular and 6 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block, and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block (8 in a harder fight), and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {

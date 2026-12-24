@@ -12,3 +12,6 @@ export const lampOf = (y: number, h: number): number => y - h * 0.92;
 export const FERRY = { x: 610, y: SEA + 26 } as const, HERS = [FERRY.x - 360, FERRY.y - 260, 700, 540] as const;
 /** The lamp someone holds up at her rail, and Pip's on the near rock. */
 export const HER_LAMP = { x: FERRY.x + 158, y: FERRY.y - 98 } as const, PIPS_LAMP = { x: 1355, y: 360 } as const;
+
+/** When a run won has its lights call, in ms at the plain speed, painted or on the sea (skin/scenes/end.ts), as its sound has it (audio/light.ts `run.won`, that begins a moment after the page): each beacon, then Pip's lamp, and when hers answers. */
+export const CALLS = [250, 1450, 2650] as const, PIPS = 3300, HERS_AT = 3950;

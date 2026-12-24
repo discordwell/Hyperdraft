@@ -8,9 +8,9 @@ import { fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
-import { stakeOf } from "../lantern.tsx";
+import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { endingOf, laysBack, roomFor } from "../fight.tsx";
+import { comesSaid, endingOf, laysBack } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -76,10 +76,10 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(html).toContain(plaque);
   // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
   expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
-  expect(html).toMatch(/<li>Next turn, [^<]*energy/);
+  expect(html).toMatch(/aria-label="Next turn\. [^"]*energy/);
   const next = endTurn(state);
   expect(next.html).toContain(plaque);
-  expect(next.html).not.toContain("Next turn, ");
+  expect(next.html).not.toContain('aria-label="Next turn. ');
   expect(next.enc.energy).toBe(5);
 });
 
@@ -329,18 +329,18 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   // The second Driftwood of the two passes the line: what it held comes up, and its blow falls as the page said it would.
   const whale = at("jetty", "diver", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(whale)[0]!.hp -= 80 - 44;
-  const out = heldThenPlayed(whale, [["Slipstream", "The Whale"], ["Twin Stars"], ["Driftwood", "The Whale"], ["Echo Chamber"], ["Slipstream", "The Whale"]]);
+  const out = heldThenPlayed(whale, [["Slipstream", "The Eclipse's Whale"], ["Twin Stars"], ["Driftwood", "The Eclipse's Whale"], ["Echo Chamber"], ["Slipstream", "The Eclipse's Whale"]]);
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(outside)[0]!.hp = 1;
   const inside = withEnergy(play(outside, "play:3:e1", "endTurn:"), 30);
   for (const e of enemies(inside).slice(0, 3)) Object.assign(e, { hp: 8, block: 0 });
-  const played = heldThenPlayed(inside, [["Slipstream", "The Heart"], ["Twin Stars"], ["Driftwood", "The Heart"], ["Echo Chamber"], ["Slipstream", "The Heart"]]);
+  const played = heldThenPlayed(inside, [["Slipstream", "The Swallowed Eclipse"], ["Twin Stars"], ["Driftwood", "The Swallowed Eclipse"], ["Echo Chamber"], ["Slipstream", "The Swallowed Eclipse"]]);
   expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
   expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
 });
@@ -368,15 +368,28 @@ it("says what the lantern is left with by the card that would win the fight", ()
     const over = play(state, key).run;
     expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
     expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
-    expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern, energy);
+    expect([said.kept, said.turns, said.lines[0]!.sums[0]![0]]).toEqual(energy === 1 ? [true, false, "lantern"] : [false, false, "dark"]);
   }
   // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
   for (const [energy, kept] of [[2, true], [1, false]] as const) {
     const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern, energy);
     expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
+});
+
+// A stranger, 2026-12-23: the two small lines about 1 energy, one for the turn and one for the win, were understood from their boxes only.
+it("says in one place what 1 energy is worth, on every energy, and lights what it would do now", () => {
+  const said = (energy: number, lit: number) => {
+    const state = withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit }), energy);
+    state.run.hp -= 20;
+    const obs = client.engine.observe(state);
+    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
+  };
+  expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
+  // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
+  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {
@@ -403,11 +416,10 @@ it("in the dark the first hand shows the place of the card it is short of, until
   expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
 });
 
-// 2026-12-23: "1 Now" stood by the hand and said nothing of what. The lines themselves do, as many as the page has rows for.
-it("says what is still to come in its own words, and how many more there are where they have no room", () => {
-  const short = "Your next card happens twice", long = "Next turn, deal 7 damage to every foe for each card you play this turn";
-  expect(roomFor([short, short, short])).toEqual([[short, short, short], []]);
-  expect(roomFor([long])).toEqual([[long], []]);
-  expect(roomFor([short, long, short])).toEqual([[short], [long, short]]);
-  expect(roomFor([short, short, short, short])).toEqual([[short, short], [short, short]]);
+// 2026-12-23: "1 Now" stood by the hand and said nothing of what. It is said in signs now, by the numbers of the card's own words.
+it("says what is still to come in the signs of what it does", () => {
+  const signs = (line: string) => comesSaid(line).sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim());
+  expect(signs("Next turn, gain 2 energy and draw 1 card.")).toEqual(["later", "energy +2", "draw +1"]);
+  expect(signs("Next turn: gain 7 Flame.")).toEqual(["later", "flame +7"]);
+  expect(signs("Next turn, something else.")).toEqual(["later"]);
 });

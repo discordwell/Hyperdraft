@@ -47,7 +47,7 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     for (const x of page.querySelectorAll("[data-chosen]")) x.removeAttribute("data-chosen");
     page.dataset["sent"] = "";
     const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, SHEET_Z);
-    takeAway(card, page, pace, { home, sews });
+    takeAway(card, page, pace, { home, sews: sews ? layer.querySelector<HTMLElement>(".card") : null });
     const place = rest?.children[nth], was = rest?.firstElementChild;
     if (rest == null || !(place instanceof HTMLElement)) return;
     place.style.opacity = "0";
@@ -78,9 +78,11 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
           Back
         </button>
         {offer.deed !== undefined && (
-          <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
-            <span className="ph-deed">{offer.deed}</span>
-          </ActionButton>
+          <span data-sheet-act="" style={{ display: "contents" }}>
+            <ActionButton actionKey={offer.k} className="go" control="sheet-deed" onPressed={() => { goes(); close(); }}>
+              <span className="ph-deed">{offer.deed}</span>
+            </ActionButton>
+          </span>
         )}
       </div>
     </div>,
