@@ -48,7 +48,7 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
  * disk and writes the file, and the page its runs are planned from, runs in Node at build time and is in no bundle: only the shell's build script may import it.
  * The rest of the wiki (its builder, its cases, the sim) stays out.
  */
-const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts"];
+const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts", "packages/wiki/src/meant.ts"];
 const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/bin/entries.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
 
 /**
