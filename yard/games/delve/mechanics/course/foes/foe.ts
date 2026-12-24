@@ -53,7 +53,7 @@ export type FoeCtx = {
   readonly drawn: boolean;
   /** Changes the move it shows, by name. */
   readonly show: (move: string) => void;
-  /** Makes a move now, the one it shows or the one named; the walls of `unmet`, by their uids, do not meet its hits. */
+  /** Makes a move now, in her Work, the one it shows or the one named (`struckInWork`); the walls of `unmet`, by their uids, do not meet its hits. */
   readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
@@ -76,6 +76,17 @@ export const notchesBehind = (hp: number, maxHp: number, parts: number): number 
 
 /** Whether a foe with a move to make has fallen to her Work: not to what strikes back or bites in the foes' turn. The one time a last act is due (`Foe.falls`). */
 export const inHerWork = (x: FoeCtx): boolean => x.es.enc.phase === "player" && x.move !== null;
+
+/** A move made in her Work: its name, what each of its hits came to, its statuses in it, and how many there were. */
+export type Struck = { readonly turn: number; readonly move: string; readonly amount: number; readonly times: number };
+/**
+ * What it struck for in her Work this turn (`FoeCtx.make`), undefined where it has not. Its head goes on saying that number
+ * (2026-12-24: blinded by a card right of the block where it had bitten for 16, the Hound said 10).
+ */
+export const struckInWork = ({ me, es }: FoeCtx): Struck | undefined => {
+  const last = me.own?.["inWork"] as Struck | undefined;
+  return last?.turn === es.enc.turn ? last : undefined;
+};
 
 /** A Work that has ended, as `counted` reads it. */
 export type WorkDone = {
@@ -162,6 +173,8 @@ export type Foe = {
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
   /** The blow of its move goes past walls by its own rule now, so no part of it comes from behind her (course/behind.ts). */
   readonly past?: (x: FoeCtx) => boolean;
+  /** The light of hers it is to put out as its turn comes, before its blow: that lands in the light there is then (2026-12-24). */
+  readonly snuffs?: (x: FoeCtx) => Built | undefined;
   /** Its turn has come: its question before its move, or in place of it (true). */
   readonly acts?: (x: FoeCtx) => boolean | void;
   /** Its move is made and it stands. */

@@ -8,6 +8,7 @@
 
 import type { Built } from "../../types.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 
 const HEAVE = "Heave";
 const BREAK_GROUND = "Break Ground";
@@ -72,7 +73,7 @@ const biggest = ({ c }: FoeCtx): Built | undefined => c.built.filter((b) => b.at
 /** The block the King's Digger goes under next. */
 const underNext = (x: FoeCtx): number => biggest(x)?.at ?? Math.min(FIRST, x.c.len - 1);
 /** Whether he has broken out in this turn's Work, which was his move. */
-const isOut = (x: FoeCtx): boolean => x.me.own?.["out"] === x.es.enc.turn;
+const isOut = (x: FoeCtx): boolean => struckInWork(x) !== undefined;
 
 export const kingsDelver: Foe = {
   ...delver,
@@ -94,7 +95,6 @@ export const kingsDelver: Foe = {
     // He is up before he strikes, so what strikes back at him finds him.
     delete me.at;
     delete me.under;
-    me.own = { out: x.es.enc.turn };
     breaksOut(x, block);
     x.make();
   },

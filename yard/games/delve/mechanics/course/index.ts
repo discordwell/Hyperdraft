@@ -30,7 +30,7 @@ import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { FOE_RULES, asItStrikes, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
@@ -167,8 +167,9 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
 const foeAttack: NonNullable<FoeRules["attack"]> = (es, s, foe, as) => {
   const c = st(s);
   const own = FOE_RULES.attack!(es, s, foe, as);
+  if (own?.landed === true) return own;
   const { amount } = own ?? as;
-  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, c, foe), past: as.flags.includes("reach") && !behindWalls(c) });
+  const left = atPoint("foeSize", { es, c, n: amount, unlit: !foeLit(es, asItStrikes(es, c, foe), foe), past: as.flags.includes("reach") && !behindWalls(c) });
   return left === amount ? own : { ...(own ?? as), amount: left };
 };
 

@@ -2,7 +2,7 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView, SizedAttack } from "../../../../../packages/core/src/index.ts";
 import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
@@ -13,6 +13,7 @@ import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
 import { atPoint } from "../keepsakes.ts";
+import { takeLight } from "../ops/lights.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
@@ -25,7 +26,8 @@ import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
 import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
-import type { Foe, FoeCtx } from "./foe.ts";
+import type { Foe, FoeCtx, Struck } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
 import { gnawer } from "./gnawer.ts";
@@ -312,12 +314,16 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },
-    make: (name, unmet) => {
+    make: (named, unmet) => {
       if (e === null || e.intent === null || enemyByUid(es, e.uid) === null) return;
-      const { effect } = actionDef(patternOf(es, e), name === undefined ? e.intent.action : moveIdOf(es.game, e.enemy, name), es.run.difficulty);
+      const move = named === undefined ? e.intent.action : moveIdOf(es.game, e.enemy, named);
+      const { name, effect } = actionDef(patternOf(es, e), move, es.run.difficulty);
+      const [blow = { amount: 0, times: 0 }] = blows(move);
+      const inWork: Struck = { turn: es.enc.turn, move: name, amount: lands(blow.amount), times: blow.times };
       if (unmet !== undefined) c.unmet = unmet;
       runEffect(es, effect, by, null);
       delete c.unmet;
+      me.own = { ...me.own, inWork };
     },
     stone: (block) => {
       if (!bare(c, block) || shutBlocks(c).has(block)) return false;
@@ -373,6 +379,15 @@ export function foesReady(es: EncSim, c: CourseState): void {
   shade(c);
 }
 
+/** The course as a foe's blow finds it: without the light it puts out first (foe.ts `snuffs`). */
+export function asItStrikes(es: EncSim, c: CourseState, foe: FoeRef): CourseState {
+  const a = asked(es, c, foe), light = a?.foe.snuffs?.(a.x);
+  if (light === undefined) return c;
+  const then = { ...c, built: c.built.map((b) => ({ ...b })) };
+  takeLight(then, a!.x.data, then.built.find((b) => b.uid === light.uid)!);
+  return then;
+}
+
 /** Whether any foe stops this hit, whichever foe it was for. */
 const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
@@ -403,7 +418,8 @@ export const FOE_RULES: FoeRules = {
   },
   attack: (es, s, foe, as) => {
     const a = asked(es, stateOf(s), foe);
-    const own = a?.foe.blow?.(a.x, as) ?? null;
+    const struck = a === null ? undefined : struckInWork(a.x);
+    const own: SizedAttack | null = struck !== undefined && struck.move === a?.x.move ? { amount: struck.amount, times: struck.times, landed: true } : (a?.foe.blow?.(a.x, as) ?? null);
     const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },

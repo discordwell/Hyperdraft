@@ -9,6 +9,7 @@ import { MINERS_PICK } from "../../../content/act3/foes.ts";
 import { onEither } from "../../../content/hard.ts";
 import { thickestWall } from "../ops/walls.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 
 /** The move he shows while his pick lies on the course, never one of his order (content/act3/foes.ts). */
 const MOVE = "Pick";
@@ -40,7 +41,6 @@ function struck(x: FoeCtx, tiers: number, times = 1): number {
   return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most")) - x.rise;
 }
 
-const fired = (x: FoeCtx): boolean => x.me.own?.["fired"] === x.es.enc.turn;
 const [from, tier, most] = [MINERS_PICK.from, MINERS_PICK.tier, MINERS_PICK.most];
 
 export const household: Foe = {
@@ -59,6 +59,7 @@ export const household: Foe = {
     const { me, es } = x, { turn } = es.enc;
     delete me.at;
     delete me.mines;
+    delete me.own;
     if (x.nth > 0 || rests(x, turn)) return;
     const wall = digsUnder(x, turn) ? thickestWall(x.c, x.data) : null;
     const at = wall?.at ?? nearest(PLACES[(turn - 1) % PLACES.length]!, x.open());
@@ -76,14 +77,12 @@ export const household: Foe = {
     const under = typeof me.mines === "number" ? me.mines : undefined;
     delete me.at;
     if (under !== undefined) delete me.mines;
-    const n = struck(x, at.gain + at.edge, at.times);
-    me.own = { fired: x.es.enc.turn, n };
+    me.own = { n: struck(x, at.gain + at.edge, at.times) };
     if (under !== undefined && x.c.built.some((b) => b.uid === under)) x.sign("past", { card: under });
     // He makes the move he shows, so his sign and his blow are one number, whatever a keepsake of hers takes off it.
     x.sign("pick", { block: at.block }, x.lands());
     x.make(undefined, under === undefined ? undefined : [under]);
   },
-  // His head says what his pick will strike for, as raised by the row once the Work is played on the copy.
-  blow: (x) => (x.move !== MOVE ? null : { amount: fired(x) ? Number(x.me.own!["n"]) : struck(x, 0), times: 1 }),
-  acts: fired,
+  blow: (x) => (x.move !== MOVE ? null : { amount: (x.me.own?.["n"] as number | undefined) ?? struck(x, 0), times: 1 }),
+  acts: (x) => struckInWork(x) !== undefined,
 };

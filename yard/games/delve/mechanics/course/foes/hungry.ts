@@ -29,6 +29,8 @@ const paired = (x: FoeCtx): boolean => {
   const kind = enemyByUid(x.es, x.foe as EnemyUid)?.enemy;
   return caseDef(x.es.game.content, x.es.enc.caseId).enemies.filter((e) => e.enemy === kind).length > 1;
 };
+/** The light it eats as its turn comes, until it has. */
+const meal = (x: FoeCtx): Built | undefined => (x.move !== FEED || x.me.own?.["ate"] === x.es.enc.turn ? undefined : lightsByAge(x.c, x.data)[0]);
 /** Shows the move the lights give it now. */
 const look = (x: FoeCtx): void => {
   if (x.move !== null && x.move !== CREEPS) x.show(its(x) === undefined ? x.order : FEED);
@@ -57,9 +59,10 @@ export const hungry: Foe = {
   blows: burns,
   // One before it that falls leaves it a light, and gives back those it had eaten.
   sees: look,
+  snuffs: meal,
   acts: (x) => {
-    const light = lightsByAge(x.c, x.data)[0];
-    if (x.move !== FEED || light === undefined) return;
+    const light = meal(x);
+    if (light === undefined) return;
     const now = [...held(x), takeLight(x.c, x.data, light)];
     x.me.own = { held: now as never, ate: x.es.enc.turn };
     x.me.holds = now.map((l) => l.uid);
