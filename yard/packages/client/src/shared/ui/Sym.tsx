@@ -221,8 +221,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   holds_the_glass:
     '<path d="M3.6 1.8h13.2l-1 7.2H4.6Z"/><path d="M6 4h8.4" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 19.6h9.2l-.4 3H6Z"/><path d="M3.8 9.4h13.4c3 0 5.4 2 5.4 5s-2 5-5 5H3.8a1.3 1.3 0 0 1-.6-2.5 1.4 1.4 0 0 1-.6-2.5 1.4 1.4 0 0 1 .4-2.5 1.3 1.3 0 0 1 .8-2.5Z"/><path d="M3.8 12h7M3.2 14.5h7.6M3.8 17h7" stroke="var(--cut)" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
   hands_you_the_glass: POURED,
-  // A ribbon tied in a bow.
-  the_temperance_league: '<path d="M12 8.2 C9.6 4.6 5.2 3 2.4 4.2 V13 C5.4 14 9.4 12.8 12 10.2 C14.6 12.8 18.6 14 21.6 13 V4.2 C18.8 3 14.4 4.6 12 8.2 Z"/><path d="M9.8 13 L6.2 21.6 L9.4 20.6 L11.4 22.8 L12 15 L12.6 22.8 L14.6 20.6 L17.8 21.6 L14.2 13 C13.4 13.4 10.6 13.4 9.8 13 Z"/>',
+  // A ribbon looped and crossed, as worn for a cause (a bow is the waiter's, and in her fight somebody pours).
+  the_temperance_league:
+    '<path d="M17.4 21.2 8.4 9.6C6.6 7 8.2 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M6.6 21.2 15.6 9.6" stroke="var(--cut)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 21.2 15.6 9.6C17.4 7 15.8 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>',
   // One man, and those behind him.
   at_the_front: '<g opacity="0.5"><circle cx="18.4" cy="7.4" r="2.6"/><path d="M14.6 21.6 V14.4 C14.6 12 16 10.8 18.4 10.8 C20.8 10.8 22.4 12 22.4 14.4 V21.6 Z"/></g><circle cx="8" cy="5.4" r="3.8"/><path d="M1.8 21.8 V14.8 C1.8 11.6 4 10 8 10 C12 10 13.4 11.6 13.4 14.8 V21.8 Z"/>',
   // A steering wheel.
@@ -267,9 +268,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // One fist, and the figure 1 cut out of it.
   first_blow:
     '<path fill-rule="evenodd" d="M4 8.6 C4 6.6 5.4 5.2 7.4 5.2 H17 C19 5.2 20.4 6.6 20.4 8.6 V14 C20.4 18 17.8 20.6 13.8 20.6 H10.6 C6.6 20.6 4 18 4 14 Z M9.6 9.8 L12.6 7.6 H13.6 V17.6 H11.2 V10.8 L9.6 11.8 Z"/>',
-  // A drip bottle.
+  // The 1 of `first_blow`, struck out: the hit that lands whole is spent. (A bottle is the blow with a bottle.)
   numb:
-    '<path d="M9.4 1.8 H14.6 V5.4 H13.8 V7.6 C16.6 8.6 18.4 10.8 18.4 13.6 V20 C18.4 21.3 17.4 22.2 16.2 22.2 H7.8 C6.6 22.2 5.6 21.3 5.6 20 V13.6 C5.6 10.8 7.4 8.6 10.2 7.6 V5.4 H9.4 Z"/>',
+    '<path fill-rule="evenodd" d="M4 8.6C4 6.6 5.4 5.2 7.4 5.2H17c2 0 3.4 1.4 3.4 3.4V14c0 4-2.6 6.6-6.6 6.6h-3.2C6.6 20.6 4 18 4 14ZM9 9.4v2.6l2-1.3v7h3V7.2h-1.6Z"/><path d="M2 19 22 7.6" stroke="var(--cut)" stroke-width="4.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 19 22 7.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>',
   // A shut eye, its lashes down.
   asleep:
     '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M2.6 9.4 C6 14.6 18 14.6 21.4 9.4 M12 13.4 V18 M6.6 12.2 L4.4 16 M17.4 12.2 L19.6 16"/>',
