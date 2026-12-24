@@ -1062,3 +1062,35 @@ def test_every_question_is_played_and_every_card_has_one():
     assert unplayed("mtg") == ([], [])
     without = set(said._ALL) - {a.card for a in about.read("mtg")}
     assert all("Land" in str(ALL_CARDS[n].characteristics.types).title() for n in without), without
+
+
+@plays("mtg", "When should I use Promising Vein?", "When should I use Agna Qel'a?")
+def test_two_lands_that_do_more_than_give_mana():
+    chocobo, vein, agna = "Sazh's Chocobo", "Promising Vein", "Agna Qel'a"
+    match = table({"board": ["Forest", chocobo], "hand": [vein], "library": ["Forest"] * 5}, {})
+    lay(match, vein)
+    assert size(match, chocobo) == (1, 2)
+    go(match, f"{vein}: ")
+    if may(match, "Choose your Forest"):
+        go(match, "Choose your Forest")
+    assert size(match, chocobo) == (2, 3) and names(match, "you", "graveyard") == [vein], "twice in a turn"
+
+    for basic in (False, True):
+        match = table({"board": ["Island" if basic else "Steam Vents"], "hand": [agna]}, {})
+        lay(match, agna)
+        assert bool(one(match, agna).get("tapped")) != basic
+    for seat in ("you", "foe"):
+        match = table({"board": ["Island"] * 3 + [agna], "hand": ["Shock"], "library": ["Mountain"] * 5}, {}, **({"active": "foe", "bot": lambda: Passer([])} if seat == "foe" else {}))
+        go(match, f"{agna}: ")
+        assert may(match, "Mountain") and may(match, "Shock"), "drawn, and now one is thrown away"
+
+
+@plays("mtg", "Are tokens real creatures?")
+def test_a_creature_token_is_a_creature_like_any_other():
+    match = table({"board": ["Island"], "hand": ["Stormchaser's Talent"]}, {})
+    do(match, "Cast Stormchaser's Talent")
+    assert names(match, "you", "creatures") == ["Otter"] and not may(match, "Attack them with Otter")
+    match = table({"board": ["Mountain"] * 6 + ["Island"] * 3 + ["Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Island"], "hand": ["Stormchaser's Talent"]}, active="foe",
+                  bot=lambda: Passer(["Cast Stormchaser's Talent"]))
+    go(match, "Jeskai Revelation on their Otter")
+    assert "Otter" not in names(match, "foe", "creatures") + names(match, "foe", "hand") + names(match, "foe", "graveyard"), "gone for good"

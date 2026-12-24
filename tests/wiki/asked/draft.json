@@ -96,5 +96,9 @@
  "Why can’t I play my counterspell?": ["why cant i play counterspell"],
  "Which blue cards are the best?": ["is blue good"],
  "How do I beat Dauthi Marauder?": ["how do i beat a creature with shadow"],
- "Where are the cards I took?": ["can i see what i picked"]
+ "Where are the cards I took?": ["can i see what i picked"],
+ "What do I do with a Clue?": ["when should i use my clue"],
+ "Are tokens real creatures?": ["do tokens count as creatures for overrun", "what happens to a token when it goes back to my hand"],
+ "Where does the Myr come from?": ["myr token what does it do"],
+ "Where does the Soldier come from?": ["where did the soldier come from"]
 }

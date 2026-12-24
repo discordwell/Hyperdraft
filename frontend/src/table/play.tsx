@@ -294,6 +294,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const lay = useCallback((id: string | null, back = false) => {
     const s = live.current;
     if (!s.laying || s.laying.going || s.sent) return;
+    if (s.laying.once && id !== null && s.left.includes(id)) back = true;
     if (!back && id !== null && s.left.length >= s.due) note(NONE_LEFT, thing(id));
     else setPlan(({ on, made }) => {
       if (!back) return id === null || on.length >= s.due ? { on, made } : { on: [...on, id], made };
@@ -307,7 +308,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const makeLaid = useCallback(() => {
     const s = live.current;
     if (!s.laying?.ready || s.laying.going || s.sent || !s.table.yours) return;
-    const stop = s.left.length < s.due ? s.moves.find((m) => m.kind === 'stop' && can(m)) : undefined;
+    const stop = s.left.length < s.due ? s.moves.find((m) => (s.laying!.stop ? m.id === s.laying!.stop : m.kind === 'stop') && can(m)) : undefined;
     const ids = [...s.left.map((id) => laysOn(id)!.id), ...(stop ? [stop.id] : [])];
     if (!ids.length) return;
     setPlan({ on: s.left, made: s.laying });

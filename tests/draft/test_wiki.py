@@ -109,10 +109,10 @@ def test_the_start_as_the_wiki_tells_it():
     for _ in range(2):
         D.apply(g, ("mulligan",))
     D.apply(g, ("keep",))
-    for _ in range(2):
-        under = g.ask.options[0]
-        D.apply(g, ("pick", under))
-        assert under in g.lib[0]
+    under = g.ask.options[:2]
+    for one in under:
+        D.apply(g, ("pick", one))
+    assert tuple(g.lib[0][-2:]) == tuple(under)
     D.apply(g, ("keep",))
     assert (g.active, g.ask.kind, len(g.hand[0])) == (0, "main", D.HAND_SIZE - 2), "nothing drawn on the first turn"
 

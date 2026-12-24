@@ -145,7 +145,7 @@ def about() -> list[Row]:
         ("Implosion", "Which boat can I use for Implosion?", "Any boat of yours that lies at Crush, also one that you launched there this turn or that has fired, but not the Flagship. The damage is the hull it still has: 8 with an unhurt Triton, 6 with Black Demon. "
          "Nobody can guard against it, and their Flagship need not be seen.",
          "can they use implosion on a boat they launched this turn", "implosion on a new boat", "implosion took 8 from my flagship", "how do i stop implosion", "why cant i play implosion", "how much damage does implosion do"),
-        ("Charge Pattern", "Does Charge Pattern hit boats I cannot see?", f"Yes, every boat of theirs at that depth, mines and the Flagship too: {_N['Charge Pattern']} damage each, and nobody can guard. It does not show you what lies there. Against it, spread your boats over two depths.",
+        ("Charge Pattern", "Does Charge Pattern hit boats I cannot see?", f"Yes, every boat of theirs at that depth, mines and the Flagship too: {_N['Charge Pattern']} damage each, and nobody can guard. It cannot be sent to the Surface, and does not show you what lies there. Against it, spread your boats over two depths.",
          "is it safer to put everything at crush", "all my boats at one depth", "should i keep my boats together", "charge pattern hit all my boats", "charge pattern flagship"),
         ("Heavy Torpedo", "Can they guard against Heavy Torpedo?", f"No. It is an order and no shot: {_N['Heavy Torpedo']} damage at any depth, to the Flagship too, and distance takes nothing off. You only have to see the boat.",
          "heavy torpedo on the flagship", "heavy torpedo distance", "why cant i play heavy torpedo"),
