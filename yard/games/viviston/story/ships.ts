@@ -306,7 +306,7 @@ export const BOSSES = {
     does: "Its nine panes break one by one, each when it's hit hard enough in one turn. One that only cracks is whole again next turn. It throws planters, and one thrown back breaks a pane.",
     half: "It throws two planters a turn.",
     asks: "How do we share out the hits of one turn?",
-    parts: ["bigLoudOne", "bootScraper", "letterbox"],
+    parts: ["bootScraper", "letterbox", "niceGun"],
   },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
   // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
