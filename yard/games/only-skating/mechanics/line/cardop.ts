@@ -181,7 +181,7 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
     if (ev === "land") return void landMidTurn(es, s, null);
-    if (ev === LAP.rides) return lapRides(es, s);
+    if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);
     if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");

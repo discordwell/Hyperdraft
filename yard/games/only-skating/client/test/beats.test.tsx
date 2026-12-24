@@ -39,7 +39,7 @@ import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
 import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
-import { BOSS_GOES, inLine } from "../skin/plays.ts";
+import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
@@ -164,6 +164,20 @@ describe("a card played", () => {
       const joins = st.laid.some((c) => isMech(c, LINE, LINE_EV.trick));
       expect(only(beatsOf(st.laid, "pose"), "poses"), k).toMatchObject({ beat: "pose", who: FIG.hero, pose: k, as: joins ? AS.trick : AS.card });
       expect(only(beatsOf(st.laid, "card"), "flights"), k).toMatchObject({ from: ZONE.hand, to: joins ? ZONE.line : ZONE.discard });
+    }
+  });
+
+  // Regression (filmed, 2026-12-24): the first of them had struck her before she was past him, and no lap was to be seen.
+  it("has a lap go all the way round before it pays and before anybody closes in, once and twice", () => {
+    for (const tier of [0, 1]) {
+      const on = plays(fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED }), ["slow_grind", "lap_of_honour"], ["slow_grind"]).state;
+      const s = edit(game, on, (es) => void Object.values(es.run.deck).filter((c) => (c.card as string) === "lap_of_honour").forEach((c) => Object.assign(c, { tier })));
+      const { laid } = take(s, `play:${handUid(s, "lap_of_honour")}`), long = trickFor("lap_of_honour").ms;
+      const sets = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who === FIG.hero && b.pose === "lap_of_honour" ? [c.at] : [])));
+      const blow = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who !== FIG.hero))!;
+      expect(sets, `tier ${tier}`).toHaveLength(tier + 1);
+      expect(blow.at - sets.at(-1)!, "they step up to her once she is back").toBeGreaterThanOrEqual(long * 0.9);
+      if (tier === 1) expect(sets[1]! - sets[0]!, "and she goes again once she is back").toBeGreaterThanOrEqual(long * 0.9);
     }
   });
 });
