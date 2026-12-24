@@ -127,6 +127,8 @@ export function tried(f: Fight, key: string | null): Then {
       const { way, hit, tune, by, hammer = 0 } = how[uid] ?? { way: "", hit: 0, tune: 0, by: [] }, met = ev.t !== "slide" ? [] : uid === ev.uid ? Object.keys(ev.lost).filter((x) => x !== uid) : [ev.uid], plays = ev.t === "tell" && ev.music === true ? n : 0, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each * (ev.times ?? 1) : 0, strikes = ev.t === "strike" ? n : 0;
       how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}${((times) => (times === undefined ? "" : ` \u00d7 ${times}`))((ev as Extract<Ev, { t: "slide" }>).times)}`, hit: hit + n - his - plays - strikes, tune: tune + plays, ...(hammer + strikes > 0 ? { hammer: hammer + strikes } : {}), by: [...new Set([...by, ...met])] };
     }
+  // What she plays now, because a key lets her, they all want it more for at once.
+  if ((done?.events as readonly Shown[] | undefined)?.some(({ ev }) => ev?.t === "act" && ev.does === "play") === true) for (const w of fight.who) if (w.want > (f.who.find((x) => x.uid === w.uid)?.want ?? w.want)) how[w.uid] ??= { way: "", hit: 0, tune: 0, by: [] };
   for (const w of f.who) if (!isThing(w)) {
     const wants = (g: Fight): number => g.who.find((x) => x.uid === w.uid)?.want ?? 0, then = (left[w.uid] = wants(fight));
     if (then === 0) continue;

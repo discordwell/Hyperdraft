@@ -2,7 +2,7 @@
 
 import { expect, test } from "vitest";
 import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { endsOf, goldAt, sendsHome } from "../../fight/board.tsx";
+import { endsOf, goldAt, sendsHome, tried } from "../../fight/board.tsx";
 import { layIn } from "../../fight/moves.ts";
 import { act, landing } from "../../test/landing.ts";
 import { FightPage } from "../fight.tsx";
@@ -58,4 +58,11 @@ test("the end that is taken up for nothing says so on the piano, and by an arrow
   expect(page(fell).match(/data-rounds="[^"]*"/g)).toEqual(['data-rounds="w1&gt;0"']);
   // Three weights are carried for her, and are seen as three.
   expect(page(act(f, "play:c2")).match(/data-below/g)).toHaveLength(3);
+});
+
+test("what the widow plays now, because she was let, stands over the others while the key is held over her", () => {
+  const f = landing([7, 7], [["widow", 1, 100], ["night", 6, 100]], ["afteryou"]);
+  f.hand = ["c1"];
+  const then = tried(f, "play:c1@w1");
+  expect([then.left, Object.keys(then.how)]).toEqual([{ w1: 100, w2: 112 }, ["w2"]]);
 });
