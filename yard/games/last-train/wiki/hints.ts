@@ -174,6 +174,7 @@ export const hints = {
     hangman: `Beat the engine and you have won, whether the hook still stands or not. The ${FOES.hook_car.name} takes your back carriage every other turn, and he hits harder for each one it holds, so keep a Cinder or a spare card at the back.`,
     hook_car: `It has little health, and your carriages go for it by themselves until you set your sight on ${foe("hangman")}. Fell it if it holds a card you need: the card drops into your discard pile, and the Strength it gave him is gone.`,
     riverboat_queen: "She bets that you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From half her health on she bets on your Block, so keep Block cards for then.",
+    medicine_show: "Each turn he gives you a free bottle. Drink it and he does this turn's act once more; leave it and he gets stronger for good. Look at his act before you decide, and don't let the fight get long: from turn 4 he gives you two a turn.",
     // ---- Act 2 ----
     model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
     rail_gang: "They put Drag on you one turn and hit hard the next. Highball on turns 2, 4 and 6, when the big hit comes: that clears the Drag.",

@@ -11,6 +11,7 @@
 import { expect } from "vitest";
 import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, legalActions, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
+import { BOTTLES } from "../../content/bottles.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { FOES, PRESS, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
@@ -155,6 +156,13 @@ const hers = (s: GameState) => {
 };
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
+/** Doctor Sulfur's fight on its `turn`th turn, nothing drunk before; the bottles in her hand; the first so many of them drunk; and the Strength he has. */
+const showAt = (turn: number): GameState => Array.from({ length: turn - 1 }).reduce<GameState>((s) => { const next = take({ ...s, run: { ...s.run, hp: 999, maxHp: 999 } }, "endTurn:").state; return { ...next, run: { ...next.run, hp: HP } }; }, buildExampleState(game, fightOf("a1_show", { Doctor: 1 }, spare(30))));
+const handOf = (s: GameState): readonly CardUid[] => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((h) => h.uid) : []);
+const bottlesIn = (s: GameState): readonly CardUid[] => handOf(s).filter((uid) => String(s.run.deck[uid]?.card) in BOTTLES);
+const drinks = (s: GameState, n: number): GameState => bottlesIn(s).slice(0, n).reduce((x, uid) => take(x, `play:${uid}`).state, s);
+const energyOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.player.energy : 0);
+const strengthOf = (s: GameState): number => (s.screen.screen === "encounter" ? (s.screen.enc.enemies[0]!.statuses.grit ?? 0) : 0);
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 const WORKS = { Works: 1 };
 /** What the Copy Works hits for as it casts, and what its copies' own hit begins at. */
@@ -1330,6 +1338,56 @@ export const PROOFS: Proofs = {
       const [a] = Object.values(start.run.deck).map((x) => x.uid);
       const s = take(take(start, `play:${a}`).state, "endTurn:").state;
       expect([s.run.hp, hers(s).bet]).toEqual([HP - (BET - BRACE), BET + QUEENS_STEP]);
+    },
+  },
+  "show-bottle": {
+    says: "fact",
+    shows: "One bottle on turns 1 to 3, two from turn 4, three from turn 7. Horsepower gives its energy and Eye-Opener draws its cards. One drunk on turn 1, his one hit lands twice.",
+    run: () => {
+      let s = showAt(1);
+      const given = Array.from({ length: 8 }, () => {
+        const n = bottlesIn(s).length;
+        s = take({ ...s, run: { ...s.run, hp: 999, maxHp: 999 } }, "endTurn:").state;
+        return n;
+      });
+      expect(given).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
+      const start = showAt(1), one = drinks(start, 1), two = showAt(4);
+      expect(energyOf(one) - energyOf(start)).toBe(BOTTLES.horsepower.played[0][0].n);
+      expect(handOf(take(two, `play:${bottlesIn(two)[1]}`).state)).toHaveLength(handOf(two).length - 1 + BOTTLES.eye_opener.played[0][0].n);
+      expect([start, one].map((x) => HP - take(x, "endTurn:").state.run.hp)).toEqual([blow("medicine_show", 1), 2 * blow("medicine_show", 1)]);
+    },
+  },
+  "show-left": {
+    says: "fact",
+    shows: "One left on turn 1 gives him 1 Strength, which he still has on turn 4, and each one left after it 1 more. The bottle is in no pile.",
+    run: () => {
+      const start = showAt(1), [mine] = bottlesIn(start);
+      const after = take(start, "endTurn:").state;
+      if (after.screen.screen !== "encounter") throw new Error("the fight is over");
+      const { piles } = after.screen.enc;
+      expect([strengthOf(start), strengthOf(after), strengthOf(showAt(4))]).toEqual([0, 1, 3]);
+      expect([...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.unseen].includes(mine!)).toBe(false);
+    },
+  },
+  "show-which": {
+    says: "fact",
+    shows: "On turn 1 a bottle costs one more hit. On turn 2 it costs three more, each with the Strength of the one left on turn 1. On turn 3 it costs no health, and he has twice the Block.",
+    run: () => {
+      const costs = (t: number): number => take(showAt(t), "endTurn:").state.run.hp - take(drinks(showAt(t), 1), "endTurn:").state.run.hp;
+      const act = FOES.medicine_show.cycle[1]!.does.find((d) => "hit" in d) as { readonly times: number };
+      expect([costs(1), costs(2) % act.times, costs(2) / act.times, costs(3)]).toEqual([blow("medicine_show", 1), 0, blow("medicine_show", 2) + 1, 0]);
+      const blockOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.block : 0);
+      const [plain, twice] = [showAt(3), drinks(showAt(3), 1)].map((s) => blockOf(take(s, "endTurn:").state));
+      expect([plain! > 0, twice]).toEqual([true, 2 * plain!]);
+    },
+  },
+  "show-keep": {
+    says: "no",
+    shows: "No place on the train takes one, and one left in the hand is not there on the next turn.",
+    run: () => {
+      const start = showAt(1), [mine] = bottlesIn(start);
+      expect(legalActions(game, start).map((l) => l.key).filter((k) => k.includes(`${mine}@`))).toEqual([]);
+      expect(handOf(take(start, "endTurn:").state)).not.toContain(mine);
     },
   },
   "furnace-pan": {

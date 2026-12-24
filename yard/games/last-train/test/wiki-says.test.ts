@@ -69,6 +69,11 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
+  // Nothing is drunk here, so each bottle he gives is one he drinks (foes/show.test.ts plays the ones she drinks).
+  medicine_show: () => {
+    expect(on("medicine_show", "bottle")).toEqual(EIGHT);
+    expect(takes("medicine_show")[4]!).toBeGreaterThan(takes("medicine_show")[1]!);
+  },
   // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
   riverboat_queen: () => {
     const { first, step } = FOES.riverboat_queen.data.bets!;
