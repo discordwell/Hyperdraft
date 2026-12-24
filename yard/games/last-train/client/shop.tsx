@@ -14,7 +14,9 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { WHY_AT, shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -34,6 +36,7 @@ import { Offered, needsOf } from "./needs.tsx";
 import { RemovalBench, SaleBench, openAt, outOver, removalOf, sellsOf } from "./outs.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, faceOf, pageObs } from "./shape.tsx";
+import { fitPx, grown, grownPx } from "./text.ts";
 import { brought, useWayOn } from "./way.tsx";
 import { KINDS } from "./words.tsx";
 
@@ -75,6 +78,7 @@ export function Shop(props: Props) {
   const page = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const { lever, leaves } = useWayOn(m, props.box);
+  const tx = useTextPx();
   useArrives(page, m, "shop", comeTo(m) && m.before!.inner.screen.view !== "fence");
   useKeysGoOn(page);
   if (o === undefined || o.screen.view !== "fence") return <TrainBar model={m} />;
@@ -82,15 +86,15 @@ export function Shop(props: Props) {
   const { gold } = o.run;
   const count = pageObs(m)?.count;
   const key = (t: string, test: (a: Record<string, unknown>) => boolean): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === t && test(l.action.action as unknown as Record<string, unknown>))?.key ?? null;
-  const L = shopLay(props.box, s.cards.length, s.relics);
+  const L = shopLay(props.box, s.cards.length, s.relics, tx);
   const needs = needsOf(m);
   const removal = removalOf(m);
   const sells = sellsOf(m);
   const open = openAt(m);
   const his = brought(leaves, L.back);
   const px = (n: number) => Math.round(n * L.s);
-  const side = { px: L.phone ? 16 : px(28), stacked: L.phone };
-  const tag = { height: L.phone ? 18 : "1.4em", fontSize: L.phone ? 14 : px(23), padding: L.phone ? "0 9px" : "0 .5em" };
+  const side = { px: L.phone ? fitPx("REMOVE A CARD".length, 16, L.remove.w - 12, tx, "display") : px(28), stacked: L.phone };
+  const tag = { height: L.phone ? grownPx(18, 14, tx) : "1.4em", fontSize: L.phone ? tx(14) : px(23), padding: L.phone ? "0 9px" : "0 .5em" };
   const off = (away: boolean) => {
     const ms = GOES.falls * paceOf(m.shell);
     return { translate: away ? "104vw 0" : "0 0", visibility: away ? "hidden" : "visible", transition: `translate ${ms}ms cubic-bezier(.5, 0, .3, 1), visibility 0s ${away ? ms : 0}ms` } as const;
@@ -222,6 +226,7 @@ function Sold(props: { readonly name: string; readonly at: string; readonly x: n
 function CardWare(props: { readonly face: CardFaceView; readonly needs: readonly NeedSign[]; readonly uid: number; readonly r: Rect; readonly tag: number; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean }) {
   const { face, r, price, gold } = props;
   const can = props.actionKey !== null;
+  const tx = useTextPx();
   const card = useRef<HTMLSpanElement>(null);
   const over = { anchor: () => card.current };
   const buy = useTip({ title: `Buy ${cardLabel(face)} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` }, over);
@@ -240,7 +245,7 @@ function CardWare(props: { readonly face: CardFaceView; readonly needs: readonly
       <PriceTag n={price} can={can} {...{ [WHY_AT]: "" }} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: "50%", top: props.tag, translate: "-50% 0" }} />
     </>
   );
-  const at = { ...WARE, left: r.x, top: r.y, width: r.w, height: props.tag + (props.phone ? 24 : 36) };
+  const at = { ...WARE, left: r.x, top: r.y, width: r.w, height: props.tag + (props.phone ? grownPx(24, 15.5, tx) : grownPx(36, 24, tx)) };
   if (!can)
     return (
       <span {...short} {...tooDear(shortOf(price, gold))} role="img" aria-label={`${cardLabel(face)} costs ${price}`} style={at}>
@@ -276,7 +281,7 @@ function FittingWare(props: { readonly relic: { readonly relic: string; readonly
         </span>
       </span>
       <FittingPicture relic={relic.relic} r={picture} />
-      <PriceTag n={price} can={can} {...{ [WHY_AT]: "" }} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: on.price, padding: "0 11px", fontSize: 14 } : {}) }} />
+      <PriceTag n={price} can={can} {...{ [WHY_AT]: "" }} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: props.tag.x, top: props.tag.y, translate: "-50% 0", ...(phone ? { height: grown(on.price, 14), padding: "0 11px", fontSize: asText(14) } : {}) }} />
     </>
   );
   if (!can)

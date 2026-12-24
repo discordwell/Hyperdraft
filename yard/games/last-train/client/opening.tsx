@@ -10,14 +10,18 @@ import { introLine } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { art } from "./art.tsx";
 import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import type { Past } from "./covers.ts";
 import { covers, pastOf } from "./covers.ts";
 import { AFTER, JAW, STILLS, fetchNow } from "./telling.ts";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX } from "./text.ts";
 import { TURNS } from "./turn.tsx";
 
 /** A plate of speech: where the mouth is in the painting, as shares of it, and on which side of the plate; how far along that side of the plate its corner stands, from the left or the top, and which way that leans; how wide the plate is; where its lines end. Px of the page as it was drawn. */
@@ -85,9 +89,9 @@ const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px:
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
 /** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right, and one at its right to its left. */
-export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
+export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past, tx: TextPx = DRAWN_PX): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
-  const px = Math.max(t.least, t.px * drawnAt(form, size));
+  const px = tx(Math.max(t.least, t.px * drawnAt(form, size)));
   const k = px / t.px;
   const on = covers(size, p.keeps, past);
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
@@ -174,6 +178,7 @@ body:has([data-region="intro"]) [data-region="run-bar"] { visibility: hidden }
 /** One page of it: its painting and its words, on their way in, standing, or on their way out. */
 function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonly size: Size; readonly past: Past; readonly form: Form; readonly goes: boolean; readonly k: number; readonly still: boolean }) {
   const { screen, size, past, form, k } = props;
+  const tx = useTextPx();
   const page = PAGES[props.n] ?? PAGES[0]!;
   const placed = page[form];
   const on = covers(size, placed.keeps, past);
@@ -202,7 +207,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
           }
           const s = placed.said[said++];
           if (s === undefined) return null;
-          const p = plateAt(size, form, placed, s, past);
+          const p = plateAt(size, form, placed, s, past, tx);
           return (
             <div key={i} style={{ position: "absolute", ...(s.side === "right" ? { right: size.w - p.x - p.w } : { left: p.x }), ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" || s.side === "right" ? `${s.side === "left" ? "0" : "100%"} ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
               <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
@@ -248,7 +253,7 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
       <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: W }}>
         {/* The one before goes as this one comes: the window's next view. */}
         {screens.map((screen, i) => (i === n || (i === n - 1 && k > 0 && ended !== n) ? <Leaf key={i} screen={screen} n={i} size={box.size} past={past} form={form} goes={i !== n} k={ended === n ? 0 : k} still={props.level === "off"} /> : null))}
-        <div data-opening-press="skip" style={at(skip, { fontSize: form === "desk" ? 25 * d : 17 })}>
+        <div data-opening-press="skip" style={at(skip, { fontSize: asText(form === "desk" ? 25 * d : 17) })}>
           {props.skip}
         </div>
         <div data-opening-press="go" style={at(go, { fontSize: form === "desk" ? 58 * d : 29 })}>

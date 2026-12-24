@@ -20,6 +20,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { story } from "../bible/story.ts";
 import { isRider } from "../content/riders.ts";
@@ -119,9 +120,10 @@ function Won(props: Props & { readonly o: Observation }) {
   const { size } = props.box;
   const form = props.box.form ?? "desk";
   const comes = useComes(props);
+  const tx = useTextPx();
   const past = pastOf(props.box);
   const cars = trainBuilt(props.model);
-  const l = wonLayout(size, past, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider), cars);
+  const l = wonLayout(size, past, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider), cars, tx);
   const { cars: c, k, rail } = l;
   const whole = (key: string, r: Rect): ReactNode => (
     <div style={at(r)}>
@@ -202,7 +204,7 @@ function Won(props: Props & { readonly o: Observation }) {
  */
 export function answerAt(m: Props["model"], box: DesignBox, px: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly toward: "left" | "right" } {
   const { l, up } = landLay(m, box, lostUnder(box));
-  const [w, h, tail, wide] = box.form === "phone" ? [105, 30, 13, 14] : [(px * 198) / 26, (px * 57) / 26, 24, 26];
+  const [w, h, tail, wide] = box.form === "phone" ? [(px * 105) / 13.5, (px * 30) / 13.5, 13, 14] : [(px * 198) / 26, (px * 57) / 26, 24, 26];
   const E = l.engine.box;
   const over = E.y - up + 0.13 * E.h - tail - h;
   if (over >= l.bar.h + 6) return { x: l.hero.feet.x, y: over, w, h, along: 18, toward: "left" };
@@ -224,7 +226,7 @@ function Lost(props: Props & { readonly o: Observation }) {
   const went = [...Array.from({ length: o.run.act - 1 }, (_, i) => pageObs(props.model)?.went?.[i] ?? []), now];
   const stop = Math.max(1, now.length);
   const rail = landLay(props.model, box, lostUnder(box)).rail;
-  const l = lostLayout(box.size, form, rail, o.run.act, stop);
+  const l = lostLayout(box.size, form, rail, o.run.act, stop, useTextPx());
   const hers = answerAt(props.model, box, l.says.px);
   const end = useStore().ended()?.end ?? null;
   const line = end === null ? null : endLine(end);

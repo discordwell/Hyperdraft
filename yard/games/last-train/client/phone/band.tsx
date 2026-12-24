@@ -20,6 +20,8 @@ import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/pl
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
@@ -33,10 +35,11 @@ import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
 import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
+import { fitPx } from "../text.ts";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
 import type { TabWriting } from "./fight.tsx";
-import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_LAY, TAB_LOW, TAB_PAD, TAB_SIGN, TAB_STUB, TAB_UP, phoneCardSheet, sheetHolds, sheetRoom, signRoom } from "./fight.tsx";
+import { SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_LAY, TAB_LOW, TAB_PAD, TAB_SIGN, TAB_STUB, TAB_UP, phoneCardSheet, sheetHolds, sheetRoom, sheetTitlePx, signRoom } from "./fight.tsx";
 import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -191,8 +194,9 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
   const next = WHERE_IT_GOES[useInputKind()];
   const says = props.held ? (props.idle ?? next) : (props.why ?? "").replace(`${label} `, "");
   const title = says === "" || props.held ? label : `${label} ${says}`;
-  const s = phoneCardSheet(sheetRoom(props.room, title, card.text));
-  const px = sheetHolds(s.words, title, card.text) ?? 12;
+  const tx = useTextPx();
+  const s = phoneCardSheet(sheetRoom(props.room, title, card.text, tx));
+  const px = sheetHolds(s.words, title, card.text, tx) ?? 12;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div
@@ -212,10 +216,10 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
         )}
       </div>
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", overscrollBehavior: "contain" }}>
-        <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
+        <div className="display" style={{ fontSize: sheetTitlePx(px), lineHeight: 1.2 }}>
           {label}
           {says !== "" && (
-            <span data-sheet-why={props.held ? undefined : ""} style={{ fontSize: TEXT_LEAST, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
+            <span data-sheet-why={props.held ? undefined : ""} style={{ fontSize: (TEXT_LEAST * sheetTitlePx(px)) / SHEET_TITLE_PX, opacity: 0.8, fontFamily: "var(--font-body)", textTransform: "none" }}>
               {` ${says}`}
             </span>
           )}
@@ -228,8 +232,8 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
       <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={() => (reads && putsAway(), props.close())} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
-      <CardPage face={faceOf(card)} style={rel(s.page)} />
-      <UndoButton style={{ ...rel(s.undo), minWidth: TAP, minHeight: TAP, padding: 0 }} />
+      <CardPage face={faceOf(card)} style={{ ...rel(s.page), fontSize: asText(14) }} />
+      <UndoButton style={{ ...rel(s.undo), minWidth: TAP, minHeight: TAP, padding: 0, fontSize: asText(12) }} />
     </div>
   );
 }
@@ -243,8 +247,8 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
 export function PhoneNotch(props: { readonly face: NotchFace }) {
   const { face: f } = props;
   return (
-    <div data-region="notch" data-words="line" role="status" style={{ position: "absolute", left: 0, right: 0, top: 0, minHeight: BAR_H, boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--paper)", color: "var(--on-paper)", borderBottom: "2px solid var(--game-ink-plum)", padding: "4px 12px 5px", fontSize: 12.5, lineHeight: 1.28, pointerEvents: "none" }}>
-      <b className="display" style={{ fontSize: 14, marginRight: 8, textTransform: "uppercase" }}>{f.title}</b>
+    <div data-region="notch" data-words="line" role="status" style={{ position: "absolute", left: 0, right: 0, top: 0, minHeight: BAR_H, boxSizing: "border-box", zIndex: "calc(var(--z-dialog) + 1)", background: "var(--paper)", color: "var(--on-paper)", borderBottom: "2px solid var(--game-ink-plum)", padding: "4px 12px 5px", fontSize: asText(12.5), lineHeight: 1.28, pointerEvents: "none" }}>
+      <b className="display" style={{ fontSize: asText(14), marginRight: 8, textTransform: "uppercase" }}>{f.title}</b>
       {f.why === null ? f.line : `${f.why} ${f.line}`}
     </div>
   );
@@ -254,7 +258,7 @@ export function PhoneNotch(props: { readonly face: NotchFace }) {
 export function PhoneDone(props: { readonly r: Rect; readonly actionKey: ActionKey }) {
   const tip = useTip({ title: "Done", line: "Stop choosing and go on." });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="done" control={CONTROL.done} style={{ ...at(props.r), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, fontSize: 16 }}>
+    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="done" control={CONTROL.done} style={{ ...at(props.r), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, fontSize: asText(16) }}>
       DONE
     </ActionButton>
   );
@@ -264,7 +268,7 @@ export function PhoneDone(props: { readonly r: Rect; readonly actionKey: ActionK
 export function PhoneChoice(props: { readonly r: Rect; readonly choice: { readonly choice: string; readonly remaining: number } }) {
   const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
   return (
-    <span data-region="choice" data-words="prompt" className="display" style={{ ...at(props.r), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 15 }}>
+    <span data-region="choice" data-words="prompt" className="display" style={{ ...at(props.r), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: fitPx(what.length + 2, 15, props.r.w, useTextPx(), "display") }}>
       {what} <span data-value-of={VALUE.choiceLeft}>{props.choice.remaining}</span>
     </span>
   );
