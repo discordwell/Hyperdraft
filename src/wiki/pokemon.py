@@ -74,7 +74,8 @@ MANUAL = (
         "Items and Tools. Once in a turn each: attach an Energy card from your hand, play a Supporter, play a Stadium, retreat.",
         "Attack last. An attack ends the turn; you may also end it without one.",
     ), (
-        ("Does an Energy card that a card or an Ability attaches count as the one for the turn?", "No. Only the one you attach from your hand by yourself."),
+        ("Can I attach two Energy cards in one turn?", "Only one from your hand by yourself. What a card or an Ability attaches does not count, such as Electric Generator or Infernal Reign of Charizard ex.",
+         "can i give 2 energy in one turn", "how many energy per turn", "attach more than one energy", "does energy from a card count as the one for the turn"),
         ("How many cards may I hold?", "As many as you like.",
          "hand limit", "how many cards can i hold"),
         ("How do I put a Pokémon on the Bench?", "Drag a Basic Pokémon from your hand onto it, as many a turn as there is room for. The Bench holds {BENCH}.",
@@ -123,7 +124,7 @@ MANUAL = (
          "how do i evolve", "how does evolving work", "make my pokemon evolve",
          "how do you evolve", "put the bigger one on top"),
         ("When can I evolve?", "From your second turn on, and only a Pokémon that was in play before this turn. Each evolves once a turn at most.",
-         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet"),
+         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card"),
     ), "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
     ("damage", "Damage and Knock Outs", (
         "Damage stays on a Pokémon until something heals it. When it has no Hit Points left it is Knocked Out: it goes to the discard pile "
@@ -156,13 +157,13 @@ MANUAL = (
     ), (
         ("Can a Pokémon that is Asleep or Paralyzed go back?", "Not by retreating. A card like Switch moves it."),
         ("How do I switch my Pokémon?", "Drag the one in front onto one on your Bench. It costs as much Energy as its Retreat Cost says, once a turn. A card like Switch does it for nothing.",
-         "how do i switch my pokemon", "how do i retreat", "change the pokemon in front", "two arrows button", "swap my pokemon"),
+         "how do i switch my pokemon", "how do i retreat", "change the pokemon in front", "two arrows button", "swap my pokemon", "how do i swap the front one with one from the side"),
         ("Why can’t I retreat?", "It lacks Energy for its Retreat Cost, or you retreated already this turn, or your Bench is empty. Asleep and Paralyzed Pokémon cannot retreat either.",
          "why cant i retreat", "cant swap my pokemon out", "retreat does not work"),
         ("How do I block?", "Nobody blocks here: an attack hits the Pokémon in front. Put one there that you can best lose, or that holds the most.",
          "how do i block", "how do i defend", "protect my pokemon", "protect the bench"),
         ("Why did my Pokémon come to the front?", "They played a card such as Boss’s Orders: it brings one from your Bench to the front. In your turn you can switch it back for its Retreat Cost.",
-         "they pulled my weak one to the front", "who moved my pokemon", "my bench pokemon is in front now"),
+         "they pulled my weak one to the front", "who moved my pokemon", "my bench pokemon is in front now", "they pulled one of my waiting pokemon to the front"),
     ), "test_what_a_turn_allows_once"),
     ("conditions", "Special Conditions", (
         "They only touch the Active Pokémon. Going to the Bench or evolving ends them all.",

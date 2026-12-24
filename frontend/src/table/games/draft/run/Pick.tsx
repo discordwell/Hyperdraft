@@ -301,6 +301,12 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
     const el = leaf.current!;
     setAt(Math.round(el.scrollLeft / (size.width + 10)));
   };
+  /** Only the last one of the way is leafed over: all of it took 0.9 s, and a tap in that time took the card that was passing. */
+  const leafTo = (i: number) => {
+    const el = leaf.current!, step = size.width + 10, far = i - el.scrollLeft / step;
+    if (Math.abs(far) > 1) el.scrollTo({ left: (i - Math.sign(far)) * step, behavior: 'instant' });
+    el.scrollTo({ left: i * step, behavior: 'smooth' });
+  };
   return (
     <div ref={own} className="dr-pack" data-pack="" data-drop="pack" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
       <div ref={leaf} className="dr-pack-cards" data-leaf="" onScroll={phone ? see : undefined}>
@@ -313,7 +319,7 @@ function Pack({ run, taken, phone, told }: { run: Picking; taken: string[]; phon
       {phone && (
         <div className="dr-thumbs">
           {left.map((n, i) => (
-            <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leaf.current?.scrollTo({ left: i * (size.width + 10), behavior: 'smooth' })}>
+            <button key={n} {...asCard(n)} {...meant(n)} type="button" aria-current={i === at} onClick={() => leafTo(i)}>
               <MagicFace id={n} card={run.cards[n]} size="tiny" />
             </button>
           ))}

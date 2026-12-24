@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { boxes } from './Inspect';
 import { tellOf, wornBy } from './signs';
 
 const draw = (html: string) => {
@@ -55,4 +56,12 @@ describe('what is told of a sign', () => {
     const card = draw(`<div id="card">${titles.map((t) => `<i title="${t}"></i>`).join('')}</div>`)('#card');
     expect(wornBy(card, [told], {})).toEqual({ lines: [], terms: [] });
   });
+});
+
+// The house of SCP lies hidden under its corridor: the words about a door kept off its cells, and stood over "Turn back" (2026-12-24).
+it('keeps out of the way of what is drawn, and not of what is hidden', () => {
+  const at = (left: number, seen: boolean) => Object.assign(document.createElement('i'), { getBoundingClientRect: () => new DOMRect(left, 0, 10, 10), checkVisibility: () => seen });
+  const door = at(0, true), inIt = at(1, true);
+  door.append(inIt);
+  expect(boxes([door, inIt, at(20, true), at(40, false)], door).map((r) => r.left)).toEqual([20]);
 });
