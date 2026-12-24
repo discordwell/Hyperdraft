@@ -764,6 +764,19 @@ def test_damage_is_seen_to_come_from_somewhere():
     assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
 
 
+def test_every_blow_of_a_card_is_told_with_the_boat_it_comes_out_of():
+    """On 2026-12-24 a dive done twice struck once for 3 and 3, and the barrels of two ships fell out of nowhere, as one."""
+    s = sea({"Black Demon": MID})
+    s.sides[0].standing = [Held("d", CARDS["Twin Screws"])]
+    told = [(e["sources"], e["targets"]) if e["kind"] == "strike" else e["n"] for e in _seen_of(s, "dive:Black Demon")]
+    assert told == [(["Black Demon"], ["f1"]), 3] * 2
+    s = sea({"Hunter-Killer": SURFACE}, {"Triton": DEEP})
+    other = s.put(0, CARDS["Hunter-Killer"], SURFACE, "the other")
+    told = [e for e in _seen_of(s, "look:Triton")]
+    assert [e["kind"] for e in told] == ["strike", "hurt"] * 2
+    assert [e["sources"] for e in told if e["kind"] == "strike"] == [["Hunter-Killer"], [other.id]]
+
+
 def test_an_order_to_dive_is_told_as_one():
     """On 2026-12-23 Dive Order took two and a half seconds: each boat waited for all that came of the one before it."""
     s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))
