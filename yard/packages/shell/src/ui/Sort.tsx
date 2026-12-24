@@ -360,7 +360,11 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     // A second finger beside the one that has a card.
     if (e.isPrimary === false) return;
     dragged.current = lifts.current = false;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // A pointer the browser no longer knows (a script's event, as a finger in WebKit's tests is): its moves come to the card under it.
+    }
     away.current?.();
     away.current = untilTakenAway({ pointerId: e.pointerId, held: () => lifts.current, lost: () => {
       dragged.current = lifts.current;
