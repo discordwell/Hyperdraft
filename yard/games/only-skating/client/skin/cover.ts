@@ -1,11 +1,14 @@
 import * as T from 'three';
 import { BACKS, paper, type Back } from './backs.ts';
 import { bendLeg, reach } from './blocking.ts';
-import { makeCast, type Cast } from './cast.ts';
+import type { Cast } from './cast.ts';
 import { group, rgb, soot, type Pt } from './materials.ts';
+import { cornerOf } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import { blend } from './poses.ts';
 import { ink } from './things.ts';
 import { trickFor } from './plays.ts';
+import { cornersAt, sitter, type Sitter } from './sitter.ts';
+import { inTheLight } from './studio-light.ts';
 import { TALL, stanceOf, type Stance, type Trick } from './tricks.ts';
 
 /**
@@ -84,25 +87,28 @@ export type Scenery = {
   readonly again: (at: number, ink: number, opacity: number, shift?: Pt, pose?: (s: Loose) => void) => T.Group;
 };
 
-let scuff: Cast | null = null;
+let scuff: Sitter | null = null;
+/** Her coat and her bag swing by the way she came: so much of the trick before the moment of the picture, s, in so many steps. */
+const CAME = .3, STEPS = 12;
 const deg = Math.PI/180;
 
-/** Every so many vertices of a figure, where they stand. */
+/** Every so many vertices of a figure, where they stand; a joint of one whose body is seen in place of it has that body's there, and what the picture hung on it. */
 function points(of: readonly T.Object3D[]): T.Vector3[] {
   const out: T.Vector3[] = [];
   for (const root of of) {
     root.updateWorldMatrix(true, true);
+    out.push(...cornersAt(root) ?? []);
     root.traverseVisible(o => {
       if (!(o instanceof T.Mesh)) return;
       const at = (o.geometry as T.BufferGeometry).getAttribute('position'), step = Math.max(1, Math.floor(at.count/220));
-      for (let i = 0; i < at.count; i += step) out.push(new T.Vector3().fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld));
+      for (let i = 0; i < at.count; i += step) out.push(cornerOf(o, i, new T.Vector3()));
     });
   }
   return out;
 }
 
-/** Stands the lens and crops the film to what it is of. */
-function aim(camera: T.PerspectiveCamera, seen: readonly T.Object3D[], c: Cover): void {
+/** Stands the lens and crops the film to what it is of; answers with the box of that, in the world. */
+function aim(camera: T.PerspectiveCamera, seen: readonly T.Object3D[], c: Cover): T.Box3 {
   const all = points(seen), box = new T.Box3().setFromPoints(all), mid = box.getCenter(new T.Vector3());
   const [round, up, far] = c.from, a = round*deg, b = up*deg;
   camera.position.set(mid.x+far*Math.sin(a)*Math.cos(b), mid.y+far*Math.sin(b), mid.z+far*Math.cos(a)*Math.cos(b));
@@ -120,6 +126,7 @@ function aim(camera: T.PerspectiveCamera, seen: readonly T.Object3D[], c: Cover)
   const e = camera.projectionMatrix.elements;
   e[8] = e[8]!-(px-k*(x0+x1)/2); e[9] = e[9]!-(py-k*(y0+y1)/2);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  return box;
 }
 
 const flat = 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -163,25 +170,30 @@ const PRINT = `
     gl_FragColor=vec4(c*(1.-min(1.,f.a))+her+lit*.5,1.);
   }`;
 
-/** Draws a card's cover over the whole of the renderer's canvas. */
-export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, light: LightName, w: number, h: number): void {
-  const L: Light = LIGHTS[c.light ?? light], aspect = w/h;
+/** Stands a card's picture up: who and what is in it, and the lens at them. `strike` takes it down. */
+export function standCover(slug: string, c: Cover, L: Light, aspect: number) {
   const sky = new T.Scene(), actors = new T.Scene();
 
   const trick: Trick = { ...trickFor(slug), ...c.trick };
-  const stance: Loose = { ...stanceOf(trick, c.at ?? .4) };
-  c.pose?.(stance);
+  const stanceAt = (at: number, pose = c.pose): Loose => { const s: Loose = structuredClone({ ...stanceOf(trick, at) }); pose?.(s); return s; };
+  /** Has one of her come to a moment of the trick. */
+  const comes = (who: Sitter, at: number, s: Loose, pose = c.pose) => {
+    const back = CAME*1000/trick.ms;
+    who.pose('roll', .4, 0, 0, s, { through: Array.from({ length: STEPS }, (_, i) => stanceAt(Math.max(0, at-back*(1-i/STEPS)), pose)), long: CAME });
+  };
+  const at = c.at ?? .4, stance = stanceAt(at);
   const seen: T.Object3D[] = [], dress = group(actors); dress.scale.setScalar(1/TALL); dress.position.y = -.5;
   const behind = group(sky); behind.scale.copy(dress.scale); behind.position.copy(dress.position);
-  scuff ??= makeCast('player', 0, 'asked', true);
-  scuff.root.traverse(o => { o.visible = true; }); scuff.pose('roll', .4, 0, 0, stance);
-  if (c.she !== 'gone') actors.add(scuff.root);
-  if (c.she === undefined) seen.push(scuff.root.getObjectByName('stance')!);
-  const her = scuff.root, made: T.Object3D[] = [], worn: T.Object3D[] = [];
+  scuff ??= sitter('player', 0, 'asked', true);
+  const she = scuff, sitters: Sitter[] = [she];
+  she.root.traverse(o => { o.visible = true; }); comes(she, at, stance);
+  if (c.she !== 'gone') actors.add(she.root);
+  if (c.she === undefined) seen.push(she.root.getObjectByName('stance')!);
+  const her = she.root, made: T.Object3D[] = [], worn: T.Object3D[] = [];
   const scenery: Scenery = {
     all: dress, back: behind, her, stance, trick, light: L,
-    on(part) { const g = group(her.getObjectByName(part)!); worn.push(g); return g; },
-    at(part, on) { her.updateWorldMatrix(true, true); const v = her.getObjectByName(part)!.localToWorld(new T.Vector3(...on)); return her.getObjectByName('stance')!.worldToLocal(v).toArray(); },
+    on(part) { const g = she.on(part); worn.push(g); return g; },
+    at(part, on) { her.updateWorldMatrix(true, true); const g = she.on(part), v = g.localToWorld(new T.Vector3(...on)); worn.push(g); return her.getObjectByName('stance')!.worldToLocal(v).toArray(); },
     hand(side, to, elbow) {
       const s = her.getObjectByName('sleeve'+side)!.position.toArray() as Pt, m = blend(s, to, .52);
       reach(her, side, elbow ?? [m[0]+side*5, m[1]-5, m[2]+4], to);
@@ -189,16 +201,16 @@ export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, lig
     drop() { her.getObjectByName('board')!.visible = false; },
     foot(side, to, knee) { bendLeg(her, side, knee, to); },
     cast(key, x, y, z, tall, turn = 0, move = 'idle') {
-      const actor = makeCast(key, made.length, 'asked', false); actor.pose(move, .6);
+      const actor = sitter(key, made.length); actor.pose(move, .6); sitters.push(actor);
       actor.root.scale.setScalar(tall); actor.root.position.set(x, y+tall/2, z); actor.root.rotation.y = turn*deg;
       dress.add(actor.root); made.push(actor.root); return actor.root;
     },
     twin(at, shift = [0, 0, 0], pose = c.pose) {
-      const actor = makeCast('player', 0, 'asked', true), s: Loose = { ...stanceOf(trick, at) }; pose?.(s); actor.pose('roll', .4, 0, 0, s);
+      const actor = sitter('player', 0, 'asked', true); comes(actor, at, stanceAt(at, pose), pose); sitters.push(actor);
       actor.root.scale.setScalar(TALL); actor.root.position.set(shift[0], TALL/2+shift[1], shift[2]); dress.add(actor.root); return actor.root;
     },
     again(at, hex, opacity, shift = [0, 0, 0], pose = c.pose) {
-      const actor = makeCast('player', 0, 'asked', false), s: Loose = { ...stanceOf(trick, at) }; pose?.(s); actor.pose('roll', .4, 0, 0, s);
+      const actor = sitter('player'); comes(actor, at, stanceAt(at, pose), pose); sitters.push(actor);
       const flat = ink(hex, opacity);
       actor.root.traverse(o => { if (o instanceof T.Mesh) o.material = flat; });
       actor.root.scale.setScalar(TALL); actor.root.position.set(shift[0], TALL/2+shift[1], shift[2]);
@@ -207,17 +219,31 @@ export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, lig
   };
   const framed = c.with?.(scenery);
   if (framed) seen.push(...framed);
+  for (const who of sitters) who.settle();
   const rim = rgb(L.rim);
   actors.traverse(o => { if (o instanceof T.Mesh && o.material instanceof T.ShaderMaterial && o.material.uniforms['horizon']) o.material.uniforms['horizon'].value.set(rim.r, rim.g, rim.b); });
   const lens = new T.PerspectiveCamera(60, aspect, .02, 60);
-  aim(lens, seen, c);
+  const framedOn = aim(lens, seen, c);
   // The paper stands square to the lens, its ground at the lens's own height.
   const [x, y, size] = c.look ?? [0, 0, 1], stand = group(sky, lens.position.x, lens.position.y, lens.position.z);
   stand.rotation.y = c.from[0]*deg; if (c.level) stand.rotateZ((c.lean ?? 0)*deg);
   behind.traverse(o => { o.renderOrder = 5000; });
   const sheet = (far: number, order: number) => { const g = group(stand, x*far/100, y*far/100, -far); g.scale.set(size*far/100, Math.abs(size)*far/100, 1); return paper(g, order); };
-  BACKS[c.back]({ far: sheet(9, 0), mid: sheet(6, 1), near: sheet(3.5, 2) });
+  return {
+    sky, actors, lens, framedOn, sitters,
+    paper: () => BACKS[c.back]({ far: sheet(9, 0), mid: sheet(6, 1), near: sheet(3.5, 2) }),
+    strike() {
+      she.root.removeFromParent(); for (const g of worn) g.removeFromParent();
+      for (const root of [dress, sky, ...worn]) root.traverse(o => { if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh)) o.geometry.dispose(); });
+    },
+  };
+}
 
+/** Draws a card's cover over the whole of the renderer's canvas. */
+export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, light: LightName, w: number, h: number): void {
+  const L: Light = LIGHTS[c.light ?? light], { sky, actors, lens, paper, strike } = standCover(slug, c, L, w/h);
+  paper();
+  const lamps = inTheLight(renderer, actors, { rim: L.rim, turn: lens.quaternion });
   renderer.setSize(w, h, false); renderer.autoClear = false;
   const back = new T.WebGLRenderTarget(w, h, { samples: 4 }), front = new T.WebGLRenderTarget(w, h, { samples: 4 });
   renderer.setClearColor(0, 0);
@@ -229,6 +255,5 @@ export function drawCover(renderer: T.WebGLRenderer, slug: string, c: Cover, lig
   const plane = new T.Mesh(new T.PlaneGeometry(2, 2), print);
   renderer.setRenderTarget(null); renderer.clear(); renderer.render(plane, lens);
   for (const o of [plane.geometry, print, back, front]) o.dispose();
-  scuff.root.removeFromParent(); for (const g of worn) g.removeFromParent();
-  for (const root of [dress, sky, ...worn]) root.traverse(o => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+  lamps.destroy(); strike();
 }

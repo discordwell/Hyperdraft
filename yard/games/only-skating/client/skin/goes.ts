@@ -38,6 +38,9 @@ export function wayOf(key: string): Way | null {
   return WAYS[raw] ?? WAYS[name] ?? (isBelow(name) ? { on: 'hops', stride: 88, reach: .55 } : MAN);
 }
 
+/** How a Bailiff who is paid goes: the share of it he takes to turn, the steps he walks off in, and how far that is in his heights. */
+export const PAID_GOES = { turn: .16, steps: 6, far: 2.3 } as const;
+
 const clamp = (n: number) => Math.min(1, Math.max(0, n)), soft = (n: number) => n*n*(3-2*n);
 /** A blow a little past its pose as it lands, so that what he is drawn with on the way and what he strikes with are two pictures. */
 const LANDS = 1.12;
