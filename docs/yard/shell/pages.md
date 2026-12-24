@@ -444,7 +444,8 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - A game that would rather choose its copies has a `client/small.ts` and gives its `?sheets` as `ArtTable.small`: which
   pictures, how large, which first. No drawing in code stands in for those: a place whose copy is not here yet is empty.
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
-  has its canvas behind the title's own pictures.
+  has its canvas behind the title's own pictures. The wiki comes once the first page of the run has all its pictures, on a title
+  he has stood on for two seconds, or at once as he points at its button.
 - The end of a build says what the title is drawn with, in KB as the site sends them, and names its largest pictures where that
   is over 1000: 3.3 seconds of a line of 300 KB a second (`node/weigh.ts`). It is advice. What a first fight fetches is not in it.
 - A page waits for its pictures by itself, five seconds at the most, and the page before it stands until then. What cannot be read

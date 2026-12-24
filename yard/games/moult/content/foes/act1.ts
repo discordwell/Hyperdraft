@@ -27,8 +27,9 @@ export const beasts1: EnemyDef[] = [
     hp: 24,
     moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
     order: { cycle: ["stab", "stab", "sticks"] },
+    put: [move("without", "Has no body to stick on", null, does("lies", 0))],
     lunge: move("lunge", "Runs in", "knife", strikes(11)),
-    rules: [{ is: "bodies", n: 3 }],
+    rules: [{ is: "bodies", n: 3, each: 2 }],
   }),
   beast("bombardier", "Bombardier", {
     hp: 38,
@@ -140,7 +141,7 @@ export const beasts1: EnemyDef[] = [
 
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
- * On Hard five rooms open a run: the first of them alone, and the second has company by the end of turn 2 (mechanics/beasts.ts `isFirst`).
+ * On Hard five rooms open a run, and nobody joins the first two (mechanics/beasts.ts `isEarly`): from the third stop on somebody comes by the end of turn 2.
  * Who comes was picked by 36 early decks, six deals of each, through 24 such rooms: the five cost them 2 to 5 health.
  */
 export const fights1: CaseDef[] = [

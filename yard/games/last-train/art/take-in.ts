@@ -413,7 +413,7 @@ export type Foe = {
   readonly strikes?: "right";
   readonly burst?: true;
   readonly star?: true;
-  readonly foot?: number;
+  readonly foot?: number | Readonly<Record<string, number>>;
   readonly back?: number;
   readonly lies?: Readonly<Record<string, number>>;
   readonly throws?: string;
@@ -448,10 +448,10 @@ export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses
   if (other) return { ...(like === "train" ? KEEPS_UP.train : { ...(row.gait === undefined ? {} : { gait: row.gait }), ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
-    if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || part === "foot") return gone("attack") ? [] : [[part, v]];
+    if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || (part === "foot" && typeof v === "number")) return gone("attack") ? [] : [[part, v]];
     if (part === "back") return gone("hit") ? [] : [[part, v]];
     if (part === "hat") return gone("idle") ? [] : [[part, v]];
-    if (part !== "drawn" && part !== "level" && part !== "lies" && part !== "wheels" && part !== "cut") return [[part, v]];
+    if (part !== "drawn" && part !== "level" && part !== "lies" && part !== "foot" && part !== "wheels" && part !== "cut") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];
   });

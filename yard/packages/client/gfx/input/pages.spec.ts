@@ -123,7 +123,11 @@ async function* opened(page: Page, stop: Stop): AsyncGenerator<string> {
 async function* cards(page: Page, where: string, at: string): AsyncGenerator<string> {
   const card = page.locator("[data-region=lead-pop]");
   for (let i = 0; i < (await page.locator(at).count()); i++) {
-    await page.locator(at).nth(i).click({ timeout: 3000 }).catch(() => undefined);
+    const b = await page.locator(at).nth(i).boundingBox();
+    if (b === null) continue;
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    // Two that come to one place are both pressed (2026-12-24: the second of two calls lay over the first).
+    await expect.soft(card, `${where}, a press on job ${i + 1}`).toHaveCount(1, { timeout: 3000 });
     if ((await card.count()) === 0) continue;
     yield `${where}, the card of ${await card.getAttribute("data-lead-pop")}`;
     await page.keyboard.press("Escape");
@@ -152,8 +156,8 @@ for (const hand of HANDS)
     expect(found).toEqual([]);
   });
 
-/** What only says what it is: a sign, a chip, a word, no part of anything that is pressed for itself. */
-const SAYS = "[data-tip]:not(button, a, button *, a *, [role=button], [role=button] *, [data-hand-uid], [data-hand-uid] *, [data-enemy-hit], [data-enemy-uid] *)";
+/** What only says what it is: a sign, a chip, a word, no part of anything that is pressed for itself (a step, a hand card and what hangs between two, a foe: his panel opens). */
+const SAYS = "[data-tip]:not(button, a, button *, a *, [role=button], [role=button] *, [data-tip-acts=true], [data-tip-acts=true] *, [data-hand-uid], [data-hand-uid] *, [data-enemy-hit], [data-enemy-uid] *, [data-pair-tie], [data-cuff-link])";
 
 /** One of each such sign that lies open to a press, by its title and where to press it. */
 const signsOf = (says: string): { readonly says: string; readonly x: number; readonly y: number }[] => {
@@ -183,7 +187,7 @@ for (const hand of HANDS)
         for (const sign of await page.evaluate(signsOf, SAYS)) {
           await page.mouse.move(sign.x, sign.y);
           await page.mouse.click(sign.x, sign.y);
-          const [away, says] = await page.evaluate(() => [document.querySelector("[data-region=wiki]") !== null, document.querySelector("[data-explain][data-pinned]") !== null] as const);
+          const [away, says] = await page.evaluate(() => [document.querySelector("[data-region=wiki]") !== null, document.querySelector("[data-explain][data-pinned], [data-region=inspect]") !== null] as const);
           if (away) left.push(`${stop.name}, ${what}: ${sign.says}`);
           else if (!says) silent.push(`${stop.name}, ${what}: ${sign.says}`);
           else if (!went && (await page.locator("[data-explain][data-pinned] [data-tip-wiki]").count()) > 0) {
@@ -191,7 +195,7 @@ for (const hand of HANDS)
             await expect(page.locator("[data-region=wiki]")).toHaveCount(1);
             went = true;
           }
-          for (let i = 0; i < 3 && (await page.locator("[data-region=wiki], [data-explain][data-pinned]").count()) > 0; i++) await page.keyboard.press("Escape");
+          for (let i = 0; i < 3 && (await page.locator("[data-region=wiki], [data-region=inspect], [data-explain][data-pinned]").count()) > 0; i++) await page.keyboard.press("Escape");
         }
       }
     }

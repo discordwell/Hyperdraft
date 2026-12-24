@@ -22,6 +22,8 @@ export const ease = {
   inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),
   /** Slow at both ends and never faster than 1.5 times its mean: a figure coming home with its drawing's blend. */
   smooth: (u: number) => u * u * (3 - 2 * u),
+  /** Along the ground on wheels: off a landing, a push in the first third, and in without a stop. */
+  rides: (u: number) => u - 0.06 * Math.sin(2 * Math.PI * u),
   /** A small overshoot for things that slam into place (SPEC §9.6 --ease-snap). */
   snap: (u: number) => {
     const c = 1.7;

@@ -23,7 +23,7 @@ FOES = json.loads((GAME / 'client/rail/foes.json').read_text())
 SIDE, ROOF = 84, 177
 BACK = 135
 TURN = {
-    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -104, 'sawyer': -70, 'slag_ladle': ROOF, 'turntable': 130, 'hound': 117,
+    'heeler': 0, 'cow_tipper': 60, 'auditor': 76, 'yard_bull': -104, 'sawyer': -70, 'slag_ladle': ROOF, 'turntable': 190, 'model_two': 165, 'town_model': 150, 'fence': ROOF, 'hound': 117,
     'coyote': 172, 'rustler': 160, 'devil': BACK, 'devil_rider': BACK, 'night_rider': 100, 'fence_rider': 78, 'repo_man': 96,
     'night_herd': ROOF, 'rail_gang': ROOF, 'outrider': 0, 'ramrod': 0,
 }
@@ -32,13 +32,14 @@ CUT = {'heeler': .41}
 # lowest part it hangs over its own shadow by a boot or a hat (the look at the wagon, 2026-12-23: the Yard Bull, the Fence Rider).
 NEARER = {
     'yard_bull': .26, 'fence_rider': .28, 'bailiff': .2, 'brand_inspector': .16, 'bronc_rider': .2, 'night_rider': .25, 'night_herd': .26,
-    'sawyer': .22, 'repo_man': .16, 'mail_engine': .15, 'mail_van': .2, 'fence': .1,
+    'sawyer': .22, 'repo_man': .16, 'mail_engine': .15, 'mail_van': .2, 'fence': .27,
+    'model_two': .2, 'town_model': .3,
 }
 
 
 def lies(foe):
     row = FOES[foe]
-    roof = row['gait'] in ('wheels', 'air') and foe not in ('hangmans_widow', 'turntable', 'chair')
+    roof = row.get('gait') in ('wheels', 'air') and foe not in ('hangmans_widow', 'chair')
     turn, cut, nearer = TURN.get(foe, ROOF if roof else SIDE), CUT.get(foe, 0), NEARER.get(foe, 0)
     struck = ART / f'char.{foe}.hit.webp'
     im = Image.open(struck if struck.exists() else ART / f'char.{foe}.idle.webp').convert('RGBA')
