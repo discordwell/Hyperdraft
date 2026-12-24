@@ -14,7 +14,7 @@ import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
-import { firstRule } from "./parts.ts";
+import { caseParts, firstRule } from "./parts.ts";
 import { T } from "./terms.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
@@ -196,6 +196,9 @@ function unhidden(s: GameState): GameState {
   return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [CAGE]: found as unknown as NonNullable<typeof enc.mech>[string] } } } };
 }
 
+/** The rooms one hand long, by their fights' ids, each the id of its event too. */
+const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id]));
+
 export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
@@ -218,6 +221,13 @@ export const entries: OwnEntries = {
       return rule === null ? [] : [[id, { rule }]];
     }),
   ),
+  // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
+  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines))),
+  // Nobody falls here: who waits for an empty room comes in as the last one there is shut in.
+  when: (fight, foe) => {
+    const come = Object.values(game.content.cases).find((c) => c.id === fight)!.waves.flatMap((w) => (w.turn === null ? w.enemies.filter((s) => s.enemy === foe) : [])).length;
+    return come === 0 ? undefined : `Once everything here is shut in${come === 1 ? "" : `: ${come} of them`}`;
+  },
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
-  toldIn: Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id])),
+  toldIn: ONE_HAND,
 };

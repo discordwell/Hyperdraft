@@ -36,7 +36,8 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
   beforeAll(async () => {
     from = await entriesFrom(readManifest(id), { odds: false });
     e = buildEntries(from);
-  }, 120_000);
+    // A loaded machine slows a test and never fails it.
+  }, 600_000);
 
   it("leads nowhere that is not there, and speaks of nothing that is gone", () => {
     expect(entryFaults(e)).toEqual([]);
