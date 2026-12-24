@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Ask the wiki whether a card is better in the hearth or on the table, what beats it, and what two cards do together', at: '2026-12-24T13:08:38Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'See which creature a card would tap to pay', at: '2026-12-24T13:46:59Z' } },
+    news: { said: 'Sleeping lands pay first, so awake ones can attack', at: '2026-12-24T13:55:16Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'The tutorial stays until your first creature is out', at: '2026-12-24T13:30:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
