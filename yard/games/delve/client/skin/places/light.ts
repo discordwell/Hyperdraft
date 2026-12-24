@@ -1,7 +1,7 @@
 // The one light a place has (index.ts): laid over what is painted, in the light's own colour, a few steps of it, broken at
 // its edges as all light on this stone is. The lamps on the floor are the stage's own (land.ts `lamps`).
 
-import { noise, type Raster } from "../voxels.ts";
+import { moving, noise, type Raster } from "../voxels.ts";
 
 /** How strong a light is where it is strongest, in steps. */
 const STEPS = 20;
@@ -19,14 +19,28 @@ function mixed(ink: string, to: string, step: number): string {
 export function shine(r: Raster, ink: string, much: (x: number, up: number) => number, long = 1) {
   const under = lit.get(ink) ?? new Map<string, string[]>();
   lit.set(ink, under);
-  for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) {
+  /** How many steps of it fall on a cell, and an ink under so many. */
+  const falls = (x: number, y: number): number => {
     const up = r.h-1-y, k = much(x, up)*Math.min(1, up/GONE);
-    if (k <= 0) continue;
-    const was = r.pixels[at]!, step = Math.min(STEPS, Math.floor(k*STEPS+(noise((x+(long > 1 ? noise(y>>1, 9)%64 : 0))>>long, y>>1, 7)%100)/100));
-    if (step === 0 || was === "") continue;
+    return k <= 0 ? 0 : Math.min(STEPS, Math.floor(k*STEPS+(noise((x+(long > 1 ? noise(y>>1, 9)%64 : 0))>>long, y>>1, 7)%100)/100));
+  };
+  const seen = (was: string, step: number): string => {
+    if (step === 0 || was === "") return was;
     let steps = under.get(was);
     if (steps === undefined) under.set(was, steps = []);
-    r.pixels[at] = steps[step] ??= mixed(was, ink, step);
+    return steps[step] ??= mixed(was, ink, step);
+  };
+  // A lamp it falls on burns on in another ink.
+  for (const o of r.living) if (!moving(o)) for (let y = Math.max(0, o.y); y < Math.min(r.h, o.y+o.h); y++) for (let x = Math.max(0, o.x); x < Math.min(r.w, o.x+o.w); x++) {
+    const was = r.pixels[y*r.w+x]!, now = seen(was, falls(x, y));
+    if (now !== was) (o.under ??= {})[now] = o.under[was] ?? was;
+  }
+  for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) r.pixels[at] = seen(r.pixels[at]!, falls(x, y));
+  // It falls as well on what is behind a thing that moves.
+  for (const o of r.living) if (moving(o)) for (let i = 0; i < o.seen.length; i++) {
+    const step = falls(o.x+i%o.w, o.y+Math.floor(i/o.w));
+    o.seen[i] = seen(o.seen[i]!, step);
+    if ("bare" in o) o.bare[i] = seen(o.bare[i]!, step);
   }
 }
 

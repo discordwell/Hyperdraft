@@ -29,11 +29,13 @@ function behind(r: Raster) {
   const { x, z } = groundAt(r, r.w*AT, 0, 1), foot = Math.round(38+(r.h-75)*.65), left = x-HOUSE.w/2-12, back = z+4, ridge = foot+HOUSE.wall+HOUSE.gable;
   const tilted = leaning(r, [left+HOUSE.w/2, ridge], TILT);
   // Two slings go under it, and all of them up to one hook far over the page.
-  rose(tilted, [left, foot, back], -1, true);
-  for (const c of [2, HOUSE.d-5]) {
-    tilted.box(left-2, foot-5, back+c, HOUSE.w+4, 2, 2, I.ash, "grain", -1, c);
-    for (const a of [-2, HOUSE.w+1]) tilted.box(left+a, foot-5, back+c, 1, 220, 2, I.ash, "grain", -1, a);
-  }
+  r.moves({ what: "hangs", holds: 0 }, () => {
+    rose(tilted, [left, foot, back], -1, true);
+    for (const c of [2, HOUSE.d-5]) {
+      tilted.box(left-2, foot-5, back+c, HOUSE.w+4, 2, 2, I.ash, "grain", -1, c);
+      for (const a of [-2, HOUSE.w+1]) tilted.box(left+a, foot-5, back+c, 1, 220, 2, I.ash, "grain", -1, a);
+    }
+  });
 }
 
 export const shaft: PlaceArt = {
