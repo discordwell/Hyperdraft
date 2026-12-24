@@ -3864,7 +3864,8 @@ export class Stage {
     const { rules, calm } = this.o, t = this.t, z = this.z, slips = new Set(events?.filter((e) => e.t === "slip").map((e) => e.arm));
     const strains = (a: Hand): number => { const f = foeOf(v, a.on); return f === undefined ? 0 : this.tugs(f); };
     const pulls = new Set(calm && this.trial && !this.busy && this.grab === null ? this.pullable(v).map((a) => a.id) : []);
-    const reach = (a: Hand): Reach => {
+    const reach = (its: Hand): Reach => {
+      /* one that is pulled off its ship has nothing, and is led like any other: it went on pointing back at the ship it had left, with its arm bent over the next one (asked for so, 2026-12-24) */ const a: Hand = its.on !== null && this.grab?.hand === its.id && this.offWhat() === its.on ? { ...its, on: null } : its;
       const p = this.p(a.id), dragged = this.grab?.id === a.id || this.grab?.hand === a.id, slot = this.home.get(`slot${a.id}`) ?? p, up = a.on !== null || dragged, fist = this.now < (this.fists.get(a.id) ?? 0), look = rules.looks(a), /* one that takes hold next turn stands open before the plates (asked for so, 2026-12-24) */ has = a.on !== null && a.laid !== true, to = has || dragged ? 1 : 0;
       const shut = this.shut.get(a.id) ?? 0, next = calm ? to : (this.clasps.how(a.id, this.now) ?? shut + ((has ? 1 : 0) - shut) * (1 - Math.exp(-this.passed * 10.5)));
       this.shut.set(a.id, next);
