@@ -263,13 +263,19 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
+  // The foe whose own gas goes off now: what that takes from it is no hit back of hers.
+  let burst: number | null = null;
   forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
     listen: (e, enemyTurn) => {
       if (!enemyTurn) return;
       const sign = signIn(e);
       if (sign !== null) signs.push(sign);
-      if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount, by });
+      if (sign?.kind === "blows") burst = sign.foe;
+      if (e.e === "hit" && e.target.unit === "enemy") {
+        if ((e.target.uid as number) === burst) burst = null;
+        else hits.push({ foe: e.target.uid as number, amount: e.amount, by });
+      }
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
