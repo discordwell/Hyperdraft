@@ -11,7 +11,7 @@ import { game } from "../../content/index.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
-import type { Model, Shape } from "../shape.tsx";
+import { type Model, type Shape, foeOfFigure } from "../shape.tsx";
 
 // Regression (filmed, 2026-12-24): he shut his claw on her and went home, and the sign of what he had taken came by itself.
 it("is in his claw from the blow that takes it until he has it at home", () => {
@@ -24,7 +24,7 @@ it("is in his claw from the blow that takes it until he has it at home", () => {
     if (d.cue.t !== "event") return;
     const e = d.cue.event;
     if (e.e === "hit" && e.target.unit === "player") told.push({ what: "blow", by: null });
-    if (e.e === "mech" && e.ev === FOE_EV.seized) told.push({ what: "seized", by: e.about?.foe as number });
+    if (e.e === "mech" && e.ev === FOE_EV.seized) told.push({ what: "seized", by: d.beats.flatMap((b) => (b.beat === "status" ? [foeOfFigure(b.who)] : []))[0] ?? null });
   });
   store.press("endTurn:ride");
   const seen: (number | null)[] = [];
@@ -34,6 +34,7 @@ it("is in his claw from the blow that takes it until he has it at home", () => {
   }
   const at = told.findIndex((x) => x.what === "seized");
   expect(at, "nobody took a trick of hers").toBeGreaterThan(0);
+  expect(told[at]!.by).not.toBeNull();
   expect(told[at - 1]!.what).toBe("blow");
   expect(seen[at - 1], "after the blow").toBe(told[at]!.by);
   expect(seen[at], "once it is told").toBeNull();
