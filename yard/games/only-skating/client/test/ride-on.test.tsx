@@ -177,7 +177,10 @@ describe("RIDE ON's number", () => {
   it("shows by every end what falls off a card leave of the next turn's energy, and nothing where it is what every turn has", () => {
     const falls = "hospital_flip";
     for (const [n, relics] of [[0, []], [1, []], [4, []], [0, ["loose_trucks"]], [1, ["loose_trucks"]]] as const) {
-      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, parts: relics }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => void (es.enc.player.energy = 9));
+      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, parts: relics }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => {
+        es.enc.player.energy = 9;
+        for (const f of es.enc.enemies) f.hp = f.maxHp = 900;
+      });
       for (let i = 0; i < n; i++) s = unhurt(play(game, s, inHand(game, s, falls)[0]!).state);
       if (n === 0) s = lineFor(s, 12);
       s = edit(game, s, (es) => void ((es.enc.mech![LINE] as unknown as LineState).grip = 9));

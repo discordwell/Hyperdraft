@@ -10,6 +10,7 @@ import { P } from '../palette.ts';
 import { follows, type Kit, type SpotSet } from '../spot.ts';
 import { HIS, upAt } from '../../stands.ts';
 import { fetchPainted, pane } from '../painted.ts';
+import { fetchPrizefighter } from '../prizefighter.ts';
 import { halo, leaned, push, sheet, turned, words, type Clock, type Group } from '../front-parts.ts';
 
 /**
@@ -41,7 +42,7 @@ function ringed(k: Kit, clock: Clock): ReturnType<typeof follows> {
 const set: SpotSet = {
   ground: 'street',
   skyline: { at: [-120, -52], without: ['future:tracked-battery', 'future:drop-ship', 'future:searchlight'] },
-  fetch: (id) => (id === 'crater-ring' ? fetchPainted(RING.url) : Promise.resolve()),
+  async fetch(id) { if (id === 'crater-ring') await Promise.all([fetchPainted(RING.url), fetchPrizefighter()]); },
   build(k) {
     const { x, y, deck, hero, floor, r } = k, clock: Clock = { value: 0 }, top = y(hero.y), walk = y(floor), fights = k.id === 'crater-ring';
 
