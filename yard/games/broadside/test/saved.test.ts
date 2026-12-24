@@ -121,7 +121,7 @@ describe("Undo at a stop", () => {
         }
         state = s.obs();
         while (keys.length > 0) {
-          expect(s.undoName(), keys.at(-1)).toMatch(/^[A-Z][^:_]*$/);
+          expect(s.undoName(), keys.at(-1)).toMatch(/^(next: |then: )?[A-Z][^:_]*$/);
           keys.splice(-undone(keys).steps);
           expect(s.undo()).toBe(true);
           expect(copy(s.obs())).toEqual(states[keys.length]);
