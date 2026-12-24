@@ -292,7 +292,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       // One she ran into is in pieces already.
-      if (b.by !== undefined && !falls.has(b.who)) falls.goes(b.who, arts.get(b.who) ?? "", t + (b.after ?? 0), railNow());
+      if (b.by !== undefined && !falls.has(b.who)) {
+        const goes = t + (b.after ?? 0), row = ground();
+        falls.goes(b.who, arts.get(b.who) ?? "", goes, railNow());
+        lost.lets(b.who, goes, row, view.right, () => travel.way * goesBy(row, { rail: running.rail, height: view.height, scale: k }), k);
+      }
     } else if (b.beat === "arrive" && b.by !== undefined) {
       thrown.set(b.who, t);
       house.lands(b.who, t);
