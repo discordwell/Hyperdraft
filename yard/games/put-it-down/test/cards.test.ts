@@ -2,14 +2,15 @@
 
 import { describe, expect, test } from "vitest";
 import { words } from "../content/words.ts";
-import { type End, type Fight, heldBy, lowBy } from "../fight/beam.ts";
+import { BUMP, type End, type Fight, heldBy, lowBy } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
-import { costNow, door, whyNot } from "../fight/door.ts";
+import { comesTo, costNow, door, whyNot } from "../fight/door.ts";
 import { type One, act, landing, wants } from "./landing.ts";
 
 /** The numbers a payoff is written with: so much once, and so much for each it counts. */
 const pays = (id: string): readonly [once: number, each: number] => ((u) => [Number(u["n"]), Number(u["each"])] as const)(words.face(id, 0).does[0]!);
 
+const TUNES = Number(words.face("tune", 0).does[0]!["more"]);
 const place = (f: Fight, id: string): number | undefined => f.who.find((w) => w.id === id)?.place;
 /** These people, and a hand of this key; with it played, at somebody or an end where it asks. */
 const with1 = (key: string, who: readonly One[], at = "", h: readonly [number, number] = [7, 7]): Fight => act({ ...landing(h, who, [key, "brace", "brace", "brace"]), hand: ["c1"], breath: [4, 4] }, `play:c1${at}`);
@@ -65,16 +66,15 @@ describe("there and back", () => {
     expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
     expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 82 - (8 + 12) * 2 });
   });
-  test("To and Fro: every slide counts so many places more, and more for each swing; a swing is a throw the other way than the one before", () => {
-    const f = with1("rock", [["sitter", 4, 200]]), [n, each] = pays("rock");
-    let left = 200;
-    const to = act({ ...f, shut: [true, true], tips: 4 }, "lift:1=5");
-    expect([to.made.swing, wants(to)]).toEqual([0, { sitter: (left -= (4 + n) * 2) }]);
-    const fro = act(to, "lift:0=5");
-    expect([fro.made.swing, wants(fro)]).toEqual([1, { sitter: (left -= (8 + n + each) * 2) }]);
+  test("To and Fro: every slide counts so many places more for each key in the deck that lets one throw once more", () => {
+    const slid = (...keys: readonly string[]): number => 200 - wants(act(act({ ...landing([7, 7], [["sitter", 4, 200]], ["rock", ...keys]), shut: [true, true] }, "play:c1"), "lift:1=5"))["sitter"]!, [n, each] = pays("rock");
+    expect([slid("brace"), slid("geton"), slid("geton", "foot+", "brace")]).toEqual([(4 + n) * 2, (4 + n + each) * 2, (4 + n + 2 * each) * 2]);
+  });
+  test("a swing is a throw the other way than the one before", () => {
+    const to = act({ ...landing([7, 7], [["sitter", 4, 200]]), shut: [true, true], tips: 4 }, "lift:1=5"), fro = act(to, "lift:0=5");
     // The same way again is none, and what was counted stays.
     const same = act({ ...fro, who: fro.who.map((w) => ({ ...w, place: 4 })) }, "lift:0=4");
-    expect([same.made.swing, wants(same)]).toEqual([1, { sitter: (left -= (4 + n + each) * 3) }]);
+    expect([to.made.swing, fro.made.swing, same.made.swing]).toEqual([0, 1, 1]);
   });
   test("a pull that moves nobody is no swing, whichever way it goes", () => {
     const f = { ...landing([7, 7], [["night", 4, 90]]), lean: 1 };
@@ -99,12 +99,18 @@ describe("crates", () => {
   test("Coming Through and Long Way Down add to a hit", () => {
     // He sleeps, and lies where he lay.
     const hit = (f: Fight): number => 300 - wants(act({ ...f, hold: [9, 9] }, "lift:1=5"))["night"]!;
-    const f = landing([7, 7], [["night", 4, 300], ["crate", 0]], ["longway", "longway"]), long = act(f, "play:c1");
+    const f = landing([7, 7], [["night", 4, 300], ["crate", 0]], ["longway", "toolbox", "prop", "brace"]), long = act(f, "play:c1");
     expect(hit(f)).toBe(20 + 4 * 2);
     expect(hit({ ...f, just: { ...f.just, crash: 14 } })).toBe(20 + 4 * 2 + 14);
-    // Long Way Down: so much, and more for each crate that fell before this one.
+    // Long Way Down: so much for each key in the deck with a crate, and no more for those that have fallen.
     const [n, each] = pays("longway");
-    expect([hit(long), hit({ ...long, made: { ...long.made, crate: 1 } })]).toEqual([28 + n, 28 + n + each]);
+    expect([hit(long), hit({ ...long, made: { ...long.made, crate: 1 } })]).toEqual([28 + n + 2 * each, 28 + n + 2 * each]);
+  });
+  test("a crate of ours hits whoever stands right beside where it comes down, once more with Long Way Down, and nobody else", () => {
+    const f = landing([7, 7], [["sitter", 1, 300], ["aunt", 3, 300]], ["toolbox", "longway"]), end = (g: Fight, e: string) => wants(act(g, `play:c1@${e}`));
+    expect([end(f, "e0"), end(f, "e1")]).toEqual([{ sitter: 300 - BUMP, aunt: 300 }, { sitter: 300, aunt: 300 }]);
+    const [n, each] = pays("longway");
+    expect(end(act(f, "play:c2"), "e0")).toEqual({ sitter: 300 - BUMP - n - each, aunt: 300 });
   });
   test("Long Way Down does nothing for one who runs into another", () => {
     const f = with1("longway", [["sitter", 2, 200], ["night", 4, 200]]);
@@ -123,21 +129,21 @@ describe("crates", () => {
     expect(place(f, "crate")).toBe(0);
   });
   test("Counterweight: an end can hang 2 rungs low for nothing", () => expect(lowBy(act(with1("counter", [["sitter", 1]], "@e1"), "lift:1=3"), 1)).toBe(2));
-  test("Crate Under It carries 3 there for the rest of the fight", () => {
+  test("Crate Under It carries 2 there for the rest of the fight", () => {
     const f = with1("prop", [["sitter", 4]], "@e1");
-    expect([heldBy(f, 1), heldBy(act(f, "end"), 1), f.gone]).toEqual([8, 8, []]);
+    expect([heldBy(f, 1), heldBy(act(f, "end"), 1), f.gone]).toEqual([7, 7, []]);
   });
 });
 
 describe("sitting together", () => {
-  test("Play Something: 11 for each one who sits there, off all of them", () => expect(wants(with1("play", [["sitter", 1, 60], ["aunt", 4, 60], ["crate", 7]]))).toEqual({ sitter: 38, aunt: 38 }));
+  test("Play Something: 14 for each one who sits there, off all of them", () => expect(wants(with1("play", [["sitter", 1, 60], ["aunt", 4, 60], ["crate", 7]]))).toEqual({ sitter: 60 - 28, aunt: 60 - 28 }));
   test("Lullaby: 8 off everybody on it, and whoever is on it does nothing", () => {
     const f = act(with1("quiet", [["sitter", 4, 60], ["widow", 5, 60]]), "end");
     expect([f.who[0]!.weight, wants(f)]).toEqual([3, { sitter: 52, widow: 52 }]);
   });
-  test("Keep Playing: music each time a turn ends, 14 off everybody on it and 14 more for each time there was music before", () => {
-    const f = act(with1("tune", [["sitter", 4, 90]]), "end"), g = act(f, "end");
-    expect([wants(f), f.made.music, wants(g), g.made.music]).toEqual([{ sitter: 76 }, 1, { sitter: 76 - 28 }, 2]);
+  test("Keep Playing: music each time a turn ends, so much off everybody on it for each key in the deck with music, itself among them", () => {
+    const each = Number(words.face("tune", 0).does[0]!["more"]), after = (...keys: readonly string[]): Fight => act(act(landing([7, 7], [["sitter", 4, 200]], ["tune", ...keys]), "play:c1"), "end");
+    expect([wants(after("brace")), after().made.music, wants(after("hum", "encore", "seasick")), wants(act(after("hum"), "end"))]).toEqual([{ sitter: 200 - each }, 1, { sitter: 200 - 3 * each }, { sitter: 200 - 4 * each }]);
   });
   test("Play Something, Hum Along, Lullaby and Encore are music, and Seasick is none", () => {
     const after = (id: string): number => ((f) => act({ ...f, made: { ...f.made, music: 2, swing: 2 } }, "play:c1").made.music)(landing([7, 7], [["sitter", 4, 200]], [id]));
@@ -180,14 +186,24 @@ describe("rungs spent", () => {
     const f = with1("myback", [["sitter", 8], ["widow", 7]]), next = act(f, "end");
     expect([f.made.rung, next.reach[0] + next.reach[1] < 15, next.made.rung]).toEqual([1, true, 1]);
   });
-  test("Already Scratched: both carry 1 more, and 1 more for each rung a key broke, and nothing for the others", () => {
-    const f = with1("worn", [["sitter", 4]]), held = (g: Fight): readonly number[] => [heldBy(g, 0), heldBy(g, 1)];
-    expect([held({ ...f, reach: [5, 5] }), held({ ...f, made: { ...f.made, rung: 2 } })]).toEqual([[7, 6], [9, 8]]);
+  test("Already Scratched: both carry 1 more, and 1 more for each key in the deck that breaks a rung", () => {
+    const held = (...keys: readonly string[]): readonly number[] => ((g) => [heldBy(g, 0), heldBy(g, 1)])(act(landing([7, 7], [["sitter", 4]], ["worn", ...keys]), "play:c1"));
+    expect([held("brace"), held("myback", "second", "brace")]).toEqual([[7, 6], [9, 8]]);
   });
   test("Look What You Did: so much off everybody on it, and more for each rung a key broke", () => {
     const f = landing([7, 7], [["sitter", 4, 200]], ["guilt"]), [n, each] = pays("guilt");
     expect(wants(act({ ...f, made: { ...f.made, rung: 2 } }, "play:c1"))).toEqual({ sitter: 200 - n - 2 * each });
   });
+});
+
+// Chosen for a whole fight, and drawn in the third of its four turns: a deck could be about nothing (12-24).
+test("what holds for the whole fight lies in the first hand, besides the five that are drawn, and says what it comes to with this deck", () => {
+  const deck = ["brace", "brace", "shove", "shove", "toolbox", "grip", "grip", "wax", "middle", "geton", "tune", "hum", "straps"].map((id, i) => ({ uid: `c${i}`, id, level: 0 }));
+  for (const seed of [1, 2, 3, 4]) {
+    const f = door.start({ seed, act: 1, rank: "fight", group: "lunch", foes: ["sitter"], deck, artifacts: [], health: 16, healthMax: 16, own: undefined, rules: landing([7, 7], []).rules });
+    expect([f.hand.length, f.hand.includes("c10"), f.hand.includes("c12")]).toEqual([7, true, true]);
+  }
+  expect([comesTo("tune", 0, deck), comesTo("tune", 0, []), comesTo("hum", 0, deck)]).toEqual([2 * TUNES, TUNES, null]);
 });
 
 // One key alone in a thin deck came back for ever (cards.md, "the turn without end").

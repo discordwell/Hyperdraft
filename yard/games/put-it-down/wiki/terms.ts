@@ -1,7 +1,7 @@
 // The words RULES lists, each marked wherever a card or a page says it.
 
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
-import { BOX, OWN, START, TIRE } from "../fight/beam.ts";
+import { BOX, BUMP, OWN, START, TIRE } from "../fight/beam.ts";
 
 const word = (id: string, name: string, forms: readonly string[], short: string, ...page: readonly string[]): GameTerm => ({ id, name, kind: "keyword", forms, short, page: [short, ...page], rules: [], makes: [], reads: [] });
 
@@ -16,11 +16,11 @@ export const terms: GameTerms = {
     word("slope", "Slope", ["[Ss]lopes?"], "How many rungs one end hangs higher than the other.", "The dots beside the slope over each head say from which slope he slides: 1 for the boy, 2 for most, 3 for the widow, the caretaker and the sailor, 4 for the man off the night shift. They fill as the piano slopes, and while one is empty he holds on. The sailor holds on again above 4."),
     word("inwards", "Inwards", ["inwards"], "Away from the end he is nearer to. If somebody sits right before him, that one goes instead."),
     word("hit", "Hit", ["is hit"], "Run into on the lid, or fallen on beside it."),
-    word("stays", "From now on", ["[Ff]rom now on"], "Played once, it holds for the whole fight, and the key does not come back."),
+    word("stays", "From now on", ["[Ff]rom now on"], "Played once, it holds for the whole fight, and the key does not come back.", "Such a key lies in your first hand, besides those you draw. Some count the keys of your deck, and say what that comes to now."),
     word("want", "Want", ["wants? it"], "How much one wants it put down. At 0 he goes home."),
-    word("crate", "Crate", ["[Cc]rates?"], `Weighs 1 when the turn ends, and rolls at any slope: through everybody in its way. Each of them loses ${BOX} and the way it came, and lets go. Off the end it is gone.`),
+    word("crate", "Crate", ["[Cc]rates?"], `Where your key puts it, whoever stands right beside it loses ${BUMP}. It rolls at any slope, through everybody in its way: each loses ${BOX} and the way it came, and lets go. Off the end it is gone. It weighs 1 when the turn ends.`),
     word("swing", "Swing", ["[Ss]wings?"], "A throw the other way than the one before it, in the same turn or a later one.", "Throw to his end and then to hers, and it has swung once. A pull that moves nobody is none."),
-    word("music", "Music", ["[Mm]usic"], "Every key that says Music, and Keep Playing each time a turn ends. Some keys count how often there was any in this fight."),
+    word("music", "Music", ["[Mm]usic"], "Every key that says Music, and Keep Playing each time a turn ends. Encore counts how often there was any in this fight, Keep Playing how many such keys your deck has."),
     word("tune", "Tune", ["[Tt]uned?"], "Makes one key better, for the rest of the run. It has a + behind its name."),
     word("lid", "Thing on the lid", ["[Tt]hings? to take up", "[Tt]hings? on the lid"], "What people give you to take up stands in the middle of the lid until the run is over. It helps, and it weighs on neither end."),
   ],

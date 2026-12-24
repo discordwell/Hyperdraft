@@ -40,7 +40,7 @@ function drawCards(f: Fight, n: number): void {
 
 /** What he and she can spend on keys in a turn. */
 export const BREATH = [2, 2] as const;
-const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, froEach: 0, hitEach: 0, straps: 0, round: 0, tune: 0, tuneUp: 0, hit: 0, slick: 0, worn: 0 };
+const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, hit: 0, slick: 0 };
 const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0 };
 /** The strength of a new turn, and nothing left over from the last one. */
 function fresh(f: Fight): void {
@@ -60,6 +60,8 @@ function begin(f: Fight): void {
   f.times = {};
   for (const w of f.who) Object.assign(w, { loose: false, slick: 0, slid: 0 });
   f.stood = Object.fromEntries(f.who.map((w) => [w.uid, w.place]));
+  // What holds for the whole fight lies in the first hand, besides those that are drawn.
+  if (f.turn === 1) for (const uid of f.draw.filter((u) => CARDS[cardOf(f, u).id]!.stays === true).sort()) f.draw.splice(f.draw.indexOf(uid), 1), f.hand.push(uid);
   drawCards(f, f.rules["cards"]!);
   plan(f);
 }
@@ -86,6 +88,25 @@ const targets = (f: Fight, uid: string): Body[] => {
   const push = faceOf(f, uid).does.some((u) => u.v === "push");
   return people(f).filter((w) => w.place >= 0 && (!push || pushed(f, w) !== null));
 };
+
+/** What a key brings about, by its words: a second throw, a crate, music, a broken rung. */
+export const makes = (id: string, level: number): readonly Count[] => {
+  const does = words.face(id, level).does as readonly { readonly v: string; readonly per?: Per }[];
+  const by: Readonly<Record<Count, (u: (typeof does)[number]) => boolean>> = { swing: (u) => u.v === "more", crate: (u) => u.v === "crate" || u.v === "prop", music: (u) => u.v === "tune" || (u.v === "chorus" && PLAYED.includes(u.per!)), rung: (u) => u.v === "crack" };
+  return (Object.keys(by) as Count[]).filter((c) => does.some(by[c]));
+};
+/** How many keys of a deck do that: what holds for a whole fight and pays for a way goes by it, so that the deck is what one builds. */
+export const keysWith = (deck: readonly { readonly id: string; readonly level: number }[], what: Count): number => deck.filter((c) => makes(c.id, c.level).includes(what)).length;
+
+/** What a key that counts the deck comes to with these keys in it, itself among them; null for any other. */
+export function comesTo(id: string, level: number, deck: readonly { readonly id: string; readonly level: number }[]): number | null {
+  const all = deck.some((c) => c.id === id) ? deck : [...deck, { id, level }];
+  for (const u of words.face(id, level).does as readonly { readonly v: string; readonly n: number; readonly each?: number; readonly more?: number }[]) {
+    const of = ({ fro: "swing", hit: "crate", tune: "music", worn: "rung" } as const)[u.v];
+    if (of !== undefined) return u.n + (u.each ?? u.more ?? 0) * keysWith(all, of);
+  }
+  return null;
+}
 
 /** Whether a key in the hand does this. */
 export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand.some((uid) => faceOf(f, uid).does.some((u) => verbs.includes(u.v)));
@@ -135,7 +156,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
       for (let i = 0; i < n; i++) crack(f, log);
     },
     crate(w, n) {
-      for (let i = 0; i < n; i++) put(f, at(w), log);
+      for (let i = 0; i < n; i++) put(f, at(w), log, true);
     },
     prop: (w, n) => prop(f, at(w), n, log),
     push(n, by) {
@@ -154,7 +175,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     mirror: () => mirror(f, log),
     rewind: () => rewind(f, log),
     chorus: (n, per, each) => ((sit) => tell(f, sit, per === "one" ? n : per === "sits" ? n * sit.length : n + each * f.made[per], log, PLAYED.includes(per)))(onIt(f).filter((w) => !isThing(w))),
-    stay: (what, n) => void (f.stay[what] += n),
+    stay: (what, n, per = 0, of) => void (f.stay[what] += n + (of === undefined ? 0 : per * keysWith(f.cards, of))),
     just: (what, n) => void (f.just[what] += n),
     draw: (n) => drawCards(f, n),
     tips: (n) => (levels(f, log), void (f.tips += n)),
@@ -173,8 +194,7 @@ export const readKey = (key: string): { readonly end: End; readonly to: number }
 /** What the cake is worth to the test players as long as it stands: two rungs. */
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
-const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, froEach: 1.6, straps: 5, round: 5, tune: 0.9, tuneUp: 0.6, hit: 0.3, hitEach: 0.3, slick: 4, worn: 5 };
-const COUNTS: Readonly<Partial<Record<Stay, Count>>> = { froEach: "swing", tuneUp: "music", hitEach: "crate", worn: "rung" };
+const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4 };
 /** What each of these made now is worth to them for every key of the deck that counts it and is still to be played. */
 const AHEAD = 1.2;
 /** How many keys of the deck count each of these: those that hold for the whole fight are out of it once they are played. */
@@ -183,9 +203,9 @@ function readers(f: Fight): Readonly<Record<Count, number>> {
   for (const uid of [...f.draw, ...f.hand, ...f.gone]) for (const c of countsOf(f, uid)) n[c]++;
   return n;
 }
-/** What a key counts. */
+/** What a key counts of this fight. */
 export const countsOf = (f: Fight, uid: string): readonly Count[] => {
-  const all = (faceOf(f, uid).does as readonly { readonly v: string; readonly per?: Per }[]).map((u) => (u.v === "chorus" ? u.per : ({ tune: "music", fro: "swing", hit: "crate", worn: "rung" } as const)[u.v]));
+  const all = (faceOf(f, uid).does as readonly { readonly v: string; readonly per?: Per }[]).map((u) => (u.v === "chorus" ? u.per : undefined));
   return (["swing", "crate", "music", "rung"] as const).filter((c) => all.includes(c));
 };
 
@@ -202,10 +222,10 @@ function fills(f: Fight): number {
 }
 
 /**
- * How many times what is written on them they want it on this floor: two and a half times as much on the twelfth as on the first. The lift's people are their own measure.
+ * How many times what is written on them they want it on this floor: three and a half times as much on the twelfth as on the first. The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through wins 27 of 100 whole runs with the first ten, 54 with keys taken by chance and 83 with the keys he picks (12-24).
  */
-export const wants = (floor: number): number => 1 + 0.15 * Math.min(11, floor);
+export const wants = (floor: number): number => 1 + 0.22 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {
   start({ seed, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
@@ -284,7 +304,9 @@ export const door: FightDoor<Fight> = {
     v -= 5 * f.winded;
     const reads = readers(f);
     for (const c of Object.keys(reads) as Count[]) v += AHEAD * reads[c] * f.made[c];
-    return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what] * ((c) => (c === undefined ? 1 : f.made[c] + 2))(COUNTS[what]), 0);
+    // What pays by the numbers over heads is worth as much as there is left of them, and nothing by the lift, where only weight counts.
+    const left = f.lift !== null ? 0 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
+    return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what] * (what === "straps" || what === "round" ? 1 : left), 0);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),
   see,

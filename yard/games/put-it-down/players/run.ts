@@ -4,9 +4,9 @@
 
 import type { Act, CardInDeck, RunState } from "../../../packages/run/src/index.ts";
 import { type Mine, TURN_MINUTES, book, game } from "../content/index.ts";
-import type { Fight } from "../fight/beam.ts";
+import type { Count, Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
-import { door } from "../fight/door.ts";
+import { door, makes } from "../fight/door.ts";
 import { ahead, dice, near, newcomer } from "./fights.ts";
 import { TUNED, WORTH } from "./worth.ts";
 
@@ -62,6 +62,10 @@ const floorsLeft = (s: S): number => 13 - s.path.length;
 const ofWay = (s: S, build: string): number => s.deck.filter((c) => CARDS[c.id]!.build === build).length;
 /** What each key of its way that lies in the deck already adds to one, up to four of them. By count 59 runs of 100 are won with 0, 64 with 0.3 and 66 with 0.6 (12-24), which is within what luck does: no more than this is shown. */
 const BOUND = 0.3;
+/** What pays for a way counts the keys of the deck: which it counts, and how many of them the run's first ten and one more hold. */
+const PAYS: Readonly<Record<string, readonly [Count, number]>> = { rock: ["swing", 2], longway: ["crate", 2], tune: ["music", 1], worn: ["rung", 1] };
+/** What each key that is counted so adds, in rungs. */
+const COUNTED = 0.4;
 /** What a key is worth to a deck. */
 function keyWorth(s: S, id: string, level = 0): number {
   if (id === "stuck") return -2.5;
@@ -70,7 +74,8 @@ function keyWorth(s: S, id: string, level = 0): number {
   const again = has === 0 ? 1 : CARDS[id]!.stays ? 0.2 : 0.6;
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
   const { build } = CARDS[id]!;
-  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + (build === "starter" ? 0 : BOUND * Math.min(4, ofWay(s, build)))) * again - 0.05 * Math.max(0, s.deck.length - 14);
+  const pays = PAYS[id], bound = COUNTED * (pays !== undefined ? s.deck.filter((c) => c.id !== id && makes(c.id, c.level).includes(pays[0])).length - pays[1] : makes(id, level).filter((c) => s.deck.some((x) => PAYS[x.id]?.[0] === c)).length);
+  return (bound + 0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + (build === "starter" ? 0 : BOUND * Math.min(4, ofWay(s, build)))) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
 /** What one saves on a hard floor with the first ten (`fights.ts 24 plain near party,night,lift 10 oil`, where half a rung is luck), over the four floors or so it serves. Rice and the watch do nothing in a fight: these two are reckoned. */
 const THINGS: Readonly<Record<string, number>> = { oil: 6.4, webbing: 5.6, skate: 5.2, gloves: 3.2, bowl: 1.6, truck: 4, cage: 0.8, thermos: 0, cake: 0, rice: 5, watch: 2.5 };

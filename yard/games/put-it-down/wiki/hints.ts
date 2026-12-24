@@ -2,7 +2,7 @@
 // rules as they are; numbers are read from them where a line has one (test/hints.test.ts).
 
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
-import { BOX, CLINGS, PLAYS } from "../fight/beam.ts";
+import { BOX, BUMP, CLINGS, PLAYS } from "../fight/beam.ts";
 
 export const hints: Hints = {
   play: [
@@ -14,8 +14,8 @@ export const hints: Hints = {
     "After a floor you take a new key. At the top of the way waits the lift, which goes down when enough people have fallen into it.",
   ],
   ways: [
-    { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then the ones that count the swings."], cards: ["seesaw", "foot", "geton", "andup", "rock", "seasick", "again"], relics: ["oil"] },
-    { name: "Crates", lines: [`Put a crate at one end and pull the other down. It rolls through everybody, and takes ${BOX} and its way off each. The more of them have fallen, the more Long Way Down adds.`], cards: ["upstairs", "aside", "counter", "through", "round", "longway"], relics: ["truck"] },
+    { name: "There and back", lines: ["Throw them to one end, then back over the whole lid in the same turn. You need keys that let you throw once more, and then To and Fro, which counts how many of those your deck has."], cards: ["seesaw", "foot", "geton", "andup", "rock", "seasick", "again"], relics: ["oil"] },
+    { name: "Crates", lines: [`Put a crate down right beside somebody: it takes ${BUMP} off him. Then pull the other end down. It rolls through everybody, and takes ${BOX} and its way off each. The more keys with a crate your deck has, the more Long Way Down adds.`], cards: ["upstairs", "aside", "counter", "through", "round", "longway"], relics: ["truck"] },
     { name: "Music", lines: ["Get everybody on the lid and keep them there. The more often there was music, the more Encore and Keep Playing take off each."], cards: ["hum", "quiet", "play", "middle", "three", "tune", "encore"], relics: ["sewing"] },
     { name: "One deep pull", lines: ["Pull an end down to its last rung, with a key that has it taken up again for nothing."], cards: ["heave", "hoist", "drop", "near", "straps"], relics: ["oil"] },
     { name: "Rungs to spend", lines: ["Break a few of your own rungs for more black keys and one more throw. Then play what counts them, end the floor quickly, and mend where nobody is home."], cards: ["myback", "second", "allgot", "worn", "guilt"], relics: ["ladder", "rice"] },

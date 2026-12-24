@@ -24,10 +24,10 @@ and thread. Three cards over SKIP. A heart near death. Killing anybody.
 He holds the left end and she the right one. The lid between them is nine places long, and people stand on it. The number over a head says how much he wants it
 put down; at 0 he goes home, and when all of them have, the floor is won.
 
-**Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above, and nobody at the harbour, where three stand on it from the start. When somebody goes home the next one gets on as the turn
+**Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above. When somebody goes home the next one gets on as the turn
 ends, so as many as began are on it until nobody is left. They hang as small figures under the bar, the next one with his number, at the end where he will get on. Without them a floor was over in two
 turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them, and with everybody wanting it a little more on every floor, and with keys that stay paying half as much again, it is 27 with the
-first ten, 54 with keys taken by chance and 83 with the keys one picks. Since four ways count what their keys make (below, "The ways to win") it is 18, 45 and 64. Keys of one way still hardly beat as many that have nothing to do with each other: 40 to 50 runs of 100 against 43.
+first ten, 54 with keys taken by chance and 83 with the keys one picks. Those numbers were a test player's who had too few ways in his head at once. He was given more of them on 12-24, won 95, 79 and 51 by the same rules, and everybody was made to want it more again: @@@.
 
 **A turn.** It begins level, with everybody on the lid.
 1. Keys place people and crates. He has two black keys to spend in a turn and she has two.
@@ -48,10 +48,11 @@ The two share sixteen rungs, which are their health for the whole run. With the 
 | No key moves an end | Else the key is the blow, and the piano is scenery. A key says who stands where when the blow comes |
 | Nobody slides outside the player's pull | Whatever flies was thrown by the player |
 | Slope counts for each place | Deep and far multiply, so both the pull and the place one is thrown from matter |
+| A crate of ours hits whoever stands right beside it as it comes down | It weighed in the turn it was played and paid in a later one, so it stayed in the hand (12-24). Now it matters where it comes down, and beside whom |
 | Each rung an end hangs low asks one strength | A deep pull has a price in the same coin as the people one leaves standing there |
 | All of the turn's end is drawn beforehand, by the function that does it | How far to pull is a choice and not a guess. The number over each head and the one on END TURN move while one pulls |
 | The piano weighs one more at each end every fourth turn | Waiting is no plan |
-| The higher the floor, the more they want it put down, a tenth of the first floor's number for each | The first ten keys win the first floors and seldom the lift |
+| The higher the floor, the more they want it put down, a little over a fifth of the first floor's number for each | The first ten keys win the first floors and seldom the lift |
 
 **The people.** Each has his own slope at which he lets go, his own thing to do when the turn ends, and one question.
 
@@ -76,16 +77,16 @@ waits, carries them, and throws them together. That is the one floor where throw
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
 together and somebody plays), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
 
-Four of them count in every fight what their keys make, and pay for each: the number stands under the piano with its sign as soon as a key of the deck counts it (`fight/counts.ts`).
+Each of four has a key that stays for the whole fight and counts the keys of the deck: so many for every one that throws once more, has a crate, is music, breaks a rung. It lies in the first hand of every fight, and says what it comes to with this deck, also where it is offered: so every key one takes afterwards makes it more. While these keys counted what had been done in the fight, four keys of a way won less than two, for a floor is over in four turns. Three quicker ones (Seasick, Encore, Look What You Did) still count the fight, and that number stands under the piano with its sign (`fight/counts.ts`).
 
 | Way | What is counted | Keys that make it | Keys that pay for it | Its thing on the lid |
 |---|---|---|---|---|
-| There and back | swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
-| Crates | crates that fell off an end | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Long Way Down (stays) | the hand truck |
-| Music | each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the sewing machine |
-| Rungs to spend | rungs one's own keys broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
+| There and back | keys that throw once more; for Seasick swings: a throw the other way than the one before | Get On Then, And Up, Seesaw, Foot Against It, As We Were | To and Fro (stays), Seasick | the oil tin |
+| Crates | keys with a crate | Toolbox, That Goes Up Too, Stand Back, Counterweight, Coming Through, Round Again | Long Way Down (stays) | the hand truck |
+| Music | keys with music; for Encore each time there was any | Hum Along, Lullaby, Play Something, Keep Playing | Encore, Keep Playing (stays) | the sewing machine |
+| Rungs to spend | keys that break a rung; for Look What You Did the rungs they broke, not those a weight broke | Never Mind My Back, All You've Got, Just for a Second | Already Scratched (stays), Look What You Did | the stepladder |
 
-A payoff gives a little once and much for each: one that gives nothing before its makers have come was a dead key in most fights, for a floor lasts four turns.
+No payoff begins at nothing: the first ten hold one key that throws once more and one with a crate.
 
 ## The run
 

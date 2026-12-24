@@ -10,7 +10,11 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { RulesText, useFlying } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { Observation } from "../../../packages/run/src/index.ts";
+import type { Mine } from "../content/index.ts";
 import { CARDS } from "../fight/cards.ts";
+import { comesTo } from "../fight/door.ts";
 import { HUE, INK } from "./skin.tsx";
 
 /** The words of a key step down through these until they stand whole: how large, and what share of the key its picture keeps. */
@@ -45,7 +49,16 @@ export type KeyProps = {
   readonly style?: CSSProperties;
 };
 
-export function Key({ face, w, h, zone, playable = true, selected = false, tips = false, sight, front, style }: KeyProps) {
+/** What a key that counts the keys of the deck comes to with the deck of this run: said behind its words, wherever it lies. */
+function useComesTo(id: string | undefined, level: number): string {
+  const run = useStore().currentSession();
+  const deck = (run?.obs() as Observation<Mine> | undefined)?.deck;
+  const n = id === undefined || deck === undefined ? null : comesTo(id, level, deck);
+  return n === null ? "" : ` That is ${n} now.`;
+}
+
+export function Key({ face: said0, w, h, zone, playable = true, selected = false, tips = false, sight, front, style }: KeyProps) {
+  const comes = useComesTo(said0.id, said0.tier ?? 0), face = comes === "" ? said0 : { ...said0, text: `${said0.text}${comes}` };
   const flying = useFlying(face.uid);
   const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);

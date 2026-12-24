@@ -18,6 +18,8 @@ export const TOP = 8;
 export const START = 7;
 /** What a crate takes off whoever it hits, besides the way it came. */
 export const BOX = 20;
+/** What a crate of ours takes off whoever stands right beside where it comes down. So a key with a crate does something in the turn it is played, and not only a throw later. */
+export const BUMP = 12;
 /** How much more everybody else wants it put down when the widow has played. */
 export const PLAYS = 12;
 /** What the piano weighs on each end, and after how many turns it weighs one more. */
@@ -61,11 +63,11 @@ export type Lift = { gone: number; here: boolean; since: number };
  */
 export type Count = "swing" | "crate" | "music" | "rung";
 /**
- * What holds for the whole fight. `far`: every slide counts so many places more. `fro`: so many more, and `froEach` for each swing, the one that is under way too.
- * `tune`, `tuneUp`: what the end of a turn takes off everybody on it, and how much more for each time there was music before. `hit`: what a crate takes more, and `hitEach` for each
+ * What holds for the whole fight. `far`, `fro`: every slide counts so many places more.
+ * `tune`: what the end of a turn takes off everybody on it. `hit`: what a crate takes more.
  * one that has fallen. `slick`: nobody holds on at any slope. `worn`: both carry so much more, and as much again for each rung a key broke.
  */
-export type Stay = "far" | "fro" | "froEach" | "hitEach" | "straps" | "round" | "tune" | "tuneUp" | "hit" | "slick" | "worn";
+export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick";
 /**
  * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
  * carries with carries her end too. `again`: how much more each further slide of the same one counts. `soap`: every slide counts so many more.
@@ -197,11 +199,14 @@ export function add(f: Fight, id: string, side: End, want = KINDS[id]!.want): Bo
   f.who.push(w);
   return w;
 }
-export function put(f: Fight, end: End, log: Log): void {
+/** `ours`: a key of ours throws it on, and it hits whoever stands right beside it; those who bring one up put it down with care. */
+export function put(f: Fight, end: End, log: Log, ours = false): void {
   const p = free(f, end);
   if (p < 0) return;
   add(f, "crate", end).place = p;
   say(f, log, { t: "stay" });
+  const beside = ours ? people(f).filter((w) => Math.abs(w.place - p) === 1 && w.place >= 0) : [];
+  if (beside.length > 0) tell(f, beside, BUMP + f.stay.hit, log);
 }
 
 /** Whom somebody falls on who goes off that end: the one who stands nearest to it. */
@@ -248,7 +253,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
   let far = 0;
   // Whoever stands on the last two places of the end where the skateboard lies goes off on it.
   const rides = f.skate === other(end) && (end === 1 ? w.place <= 1 : w.place >= PLACES - 2);
-  const further = f.just.soap + f.stay.fro + f.stay.froEach * f.made.swing + w.slick + f.stay.far + (rides ? f.rules["skate"]! : 0);
+  const further = f.just.soap + f.stay.fro + w.slick + f.stay.far + (rides ? f.rules["skate"]! : 0);
   const each = Math.max(least, Math.abs(slope(f)));
   const count = (): number => (far === 0 ? 0 : (far + further) * each);
   /** For him alone: more, where he has slid before; and nothing while he sleeps. */
@@ -286,7 +291,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     if (b !== undefined && isThing(w)) {
       // What rolls goes on through all of them, and whoever it hits lets go.
       far++;
-      lose(b, count() + BOX + f.stay.hit + f.stay.hitEach * f.made.crate + f.just.crash, lost);
+      lose(b, count() + BOX + f.stay.hit + f.just.crash, lost);
       if (!sleeps(b)) loose.add(b.uid);
       w.place = p;
       continue;
@@ -502,7 +507,7 @@ export function loadOf(f: Fight): [number, number] {
   for (const w of f.who) if (w.hung) load[w.side] += w.weight + 1;
   return load;
 }
-const heldAt = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps + f.stay.worn * (1 + f.made.rung) + f.prop[e];
+const heldAt = (f: Fight, e: End): number => f.arms[e] + f.hold[e] + f.stay.straps + f.prop[e];
 /** What there is to carry an end. */
 export const heldBy = (f: Fight, e: End): number => heldAt(f, e) + (e === 1 && f.just.one > 0 ? heldAt(f, 0) : 0);
 
@@ -591,7 +596,7 @@ function ending(f: Fight, log: Log): void {
   }
   leave(f, log);
   if (over(f) !== null) return;
-  if (f.stay.tune > 0) tell(f, onIt(f), f.stay.tune + f.stay.tuneUp * f.made.music, log, true);
+  if (f.stay.tune > 0) tell(f, onIt(f), f.stay.tune, log, true);
 }
 
 /** Each of them wants it so much less. `music`: for somebody played, and that is counted. */

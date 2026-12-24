@@ -48,7 +48,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   running: { act: 1, rank: "fight", foes: ["boy", "widow"] }, // 2.6, 15.5 (80% won)
   noon: { act: 1, rank: "fight", foes: ["night", "widow"] }, // 5.2, 12.8 (90% won)
   recital: { act: 1, rank: "fight", foes: ["sailor", "widow"] }, // 4.4, 15.9 (80% won)
-  shore: { act: 1, rank: "fight", foes: ["sailor", "boy", "sitter"] }, // 3.5, 8.7
+  shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] }, // 3.5, 8.7
   night: { act: 1, rank: "hard", foes: ["night", "keeper", "aunt"] }, // 8.3, 22.4 (18% won)
   party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
   meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)
@@ -62,7 +62,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
  */
 export const LATER: Readonly<Record<string, readonly string[]>> = {
   lunch: ["boy", "widow"], moving: ["sitter", "widow"], school: ["aunt", "widow"],
-  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: [],
+  rules: ["boy", "aunt", "widow"], hours: ["sitter", "boy", "aunt"], running: ["keeper", "sitter", "aunt"], noon: ["aunt", "keeper"], recital: ["boy", "sitter", "aunt"], shore: ["sitter"],
   night: ["widow", "sitter"], party: ["boy", "keeper", "widow"], meeting: ["sitter", "sailor", "aunt"],
 };
 /** How many of them there are on a floor, counted from 0: none on the first two, where one learns whom one has before one. */
@@ -76,7 +76,7 @@ export type Trip = { readonly takes: number; readonly lets: readonly string[]; r
  */
 export const TRIPS: readonly Trip[] = [
   { takes: 8, lets: ["sitter", "boy"], then: ["widow", "boy"] },
-  { takes: 10, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
+  { takes: 9, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
 ];
 /** After so many turns each time one more gets out: on Hard, and on Regular. */
 export const RISES = { hard: 2, regular: 3 } as const;

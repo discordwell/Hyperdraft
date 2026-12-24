@@ -208,7 +208,11 @@ export function FightPage(props: Props) {
     return placeLook({ x: row.x + spot.x, y: on!.row.y, w: spot.w, h: on!.row.h }, size, { x: 0, y: 0, w, h }, on!.foot, aims.length > 0 ? aims : [{ ...lid, h: on!.bed }]);
   };
   /** What a key that asks which end would put at either, while none is chosen: where a crate will stand is seen before it is let go (a stranger, 12-24). */
-  const maybe: Body[] = asking === null ? [] : plays.filter((x) => uidOf(x.uid) === asking && x.at.startsWith("end-")).flatMap((x) => (door.step(f, door.read(f, x.key.slice(FIGHT.length))!).state as Fight).who.filter((w) => f.who.every((o) => o.uid !== w.uid)));
+  const either = asking === null ? [] : plays.filter((x) => uidOf(x.uid) === asking && x.at.startsWith("end-")).map((x) => tried(f, x.key.slice(FIGHT.length)));
+  const maybe: Body[] = either.flatMap((x) => x.fight.who.filter((w) => f.who.every((o) => o.uid !== w.uid)));
+  /** And what it would take off whoever stands beside it there. */
+  const hits = either.flatMap((x) => Object.keys(x.how).filter((uid) => x.how[uid]!.hit > 0).map((uid) => ({ left: { [uid]: x.left[uid]! }, how: { [uid]: x.how[uid]! } })));
+  const seen = then === null || hits.length === 0 ? then : { ...then, left: Object.assign({}, then.left, ...hits.map((x) => x.left)), how: Object.assign({}, then.how, ...hits.map((x) => x.how)) };
   const lost = f.down !== null || (then !== null && then.end.down !== null);
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
@@ -216,7 +220,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={then} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} then={seen} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}
@@ -230,7 +234,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null && f.lift === null ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15 }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lift === null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={24} />}</>}</span>}
           </ActionButton>
         </span>
       </div>
@@ -249,7 +253,7 @@ export function FightPage(props: Props) {
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
         }}
         // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid. Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : place === TABLE ? { w: 96, h: 128, above: -128 - 24 } : { w: 130, h: 175, above: 8 })}
+        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 96, h: 128, above: -128 - 24 })}
         ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>
