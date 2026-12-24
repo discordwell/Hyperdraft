@@ -34,6 +34,11 @@ AHEAD = {"open": "If nobody blocks, this workshop {left}.",
          "stands": "As the attack stands, {what}."}
 #: What a program says that changes a whole side: by that, and by what it costs, the page knows for whom the whole hall stirs (2026-12-24).
 FOR_ALL = re.compile(r"\b(every robot|your (other )?robots|every part)\b", re.I)
+#: The five cards that make a deck, its face in the middle: they come forward on the door.
+FIVES = {"forge": ("Modular Railgun", "Forge-Cannon", "Heavy Assembly", "Apex Coilgun", "Big Swing"),
+         "ethos": ("Heuristic Lance", "Loop Engine", "Subroutine Core", "Reroute Power", "Subroutine Cascade"),
+         "mirth": ("Joybuzzer", "Crowd Marcher", "Hum-Swarm Alpha", "Skitterswarm", "Swarm Surge"),
+         "bulwark": ("Riot Mortar", "Embankment", "Vault Chassis", "Workshop Sprinkler", "Repair Subroutine")}
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -47,7 +52,7 @@ class Clankers(TableGame):
     passing = {"State.log": []}
 
     def decks(self) -> list[Deck]:
-        return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
+        return [Deck(d.id, d.name, d.line, picture(d.face), makes=tuple(picture(n) for n in FIVES[d.id])) for d in C.decks().values()]
 
     def first_match(self) -> tuple[str, str]:
         return "forge", "mirth"  # the even one, on Regular (49 of 100) and on Hard (54)
