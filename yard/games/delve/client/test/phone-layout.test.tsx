@@ -30,7 +30,7 @@ import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
-import { PAST, phoneRoom } from "../frame/room.ts";
+import { PAST, STONE, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
@@ -525,7 +525,8 @@ describe("the fight on a phone, what the second touch player left open (delve-me
           const r = phoneRefusal(l, 0, { x, y });
           expect(r.y, `${at(s)} let go at ${x},${y}`).toBeGreaterThanOrEqual(0);
           expect(r.y + r.h, `${at(s)} let go at ${x},${y}`).toBeLessThanOrEqual(s.h);
-          expect(r.x >= 0 && r.x + r.w <= s.w, `${at(s)} let go at ${x},${y}`).toBe(true);
+          // Before the corner's stones (2026-12-24): at the right "Lay it on a block." ran under them.
+          expect(r.x >= 0 && r.x + r.w <= s.w - STONE.phone.w, `${at(s)} let go at ${x},${y}`).toBe(true);
           // Over the point, or under it where the page leaves no room: never on the finger.
           const clear = r.y + r.h <= y - AWAY_OVER + 0.5 || r.y >= y + AWAY_OVER - 0.5;
           if (r.y + r.h < s.h - 0.5) expect(clear, `${at(s)} let go at ${x},${y}: ${JSON.stringify(r)}`).toBe(true);
