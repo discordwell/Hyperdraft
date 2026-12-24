@@ -16,7 +16,7 @@ import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
-import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
@@ -55,7 +55,7 @@ import type { TurnForecast } from "./engine/forecast.ts";
 import { caseSlots, caseSteps, endsWith, faceSymbols, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
@@ -278,6 +278,8 @@ export type EnemyView = {
   readonly traits?: readonly TraitView[];
   /** Any symbol goes on his own step now (content DefeatGoal `symbolWorth`): what each is worth of his health, how many lie there, and how many more put him down as he stands. Absent otherwise. */
   readonly lays?: { readonly step: StepKey; readonly worth: number; readonly placed: number; readonly toGo: number };
+  /** You have pinned it on him: how many wilds go to the case when he falls or you make him flee; absent for none. */
+  readonly pinned?: number;
   /** Cards of yours he holds (engine/taken.ts), in the order taken; absent with none. */
   readonly holds?: readonly CardView[];
   /** Not yours to hit (content EnemyDef `untouchable`), so a screen shows no health; absent otherwise. */
@@ -620,6 +622,10 @@ export type EncounterView = {
   readonly unused?: readonly ChassisPart[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
+  /** You mean to sleep on it: with none of the spend limit used as the turn ends, the next counts twice what this names. Absent while you do not. */
+  readonly sleepsOn?: CountsTwice;
+  /** You slept on it, and this counts twice this turn; the symbols of your cards stand on them twice. Absent for nothing. */
+  readonly twice?: CountsTwice;
   /** V16: "Your next card has Both" while the marker is set. */
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
@@ -1566,7 +1572,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
     const answer = answerView(es, e), answerAhead = answerView(es, e, true);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }) };
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
@@ -1745,6 +1751,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
+    ...(enc.turnState.sleepsOn === undefined || !spentNone(es) ? {} : { sleepsOn: enc.turnState.sleepsOn }),
+    ...(enc.turnState.twice === undefined ? {} : { twice: enc.turnState.twice }),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     ...(enc.turnState.early === undefined ? {} : { early: enc.turnState.early }),

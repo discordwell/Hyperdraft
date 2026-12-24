@@ -64,6 +64,10 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   intent: null,
   spent: () => (dir, t) => dir.spent(t),
   answered: (e) => (e.card === null ? null : (dir, t) => dir.answered(t)),
+  pinned: null,
+  pinPaid: null,
+  sleepsOn: null,
+  countsTwice: null,
   hunch: null,
   floor: null,
   // He sets out for the step as its first symbol leaves (encounter/model.ts `augieOf`), and works as each comes home.
