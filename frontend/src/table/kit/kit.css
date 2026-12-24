@@ -93,6 +93,7 @@
 .t-stuff .t-button:is(.t-main, .t-choice-one, .t-menu-ways > *, [aria-pressed=true], [aria-checked=true]) { background: var(--key, color-mix(in srgb, currentColor 13%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); }
 .t-stuff .t-button.t-danger.t-danger { background: var(--t-bad); color: #fff; }
 .t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
+.t-choice-one[aria-pressed] { position: relative; } .t-choice-all { margin: 10px auto 0; }
 .t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
 .t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; color: inherit; box-shadow: none; }

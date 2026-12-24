@@ -98,7 +98,11 @@
     "which pokemon gets energy",
     "all the energy on one or spread it",
     "energy on the one fighting or on the ones waiting",
-    "energy on the active one or on the bench"
+    "energy on the active one or on the bench",
+    "which pokemon should get the energy",
+    "on whom do i put my energy",
+    "energy on the front one or the bench",
+    "where does my energy go best"
    ]
   },
   {
@@ -107,7 +111,11 @@
    "also": [
     "when should i retreat",
     "should i retreat",
-    "when do i switch"
+    "when do i switch",
+    "should i retreat or attack",
+    "retreat or stay",
+    "is it worth to retreat",
+    "pay energy to retreat"
    ]
   },
   {
