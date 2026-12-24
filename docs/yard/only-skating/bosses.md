@@ -281,9 +281,24 @@ Counted as built, by the careful player, each deck against the Pay Wagon as well
   sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-- **There:** 850 health on Hard; on Regular 343, which is less than the other bosses' share (`GENTLER`, `content/level.ts`).
+- **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
+
+Counted as built, 24 December, by the careful player, each deck against the Pay Wagon as well (health it cost; none of these runs ended):
+
+| Decks at the door | The Giant | Turns | Pay Wagon | Turns |
+|---|---|---|---|---|
+| Hard, 12 | 14.6 (0 to 51, half of them 8 or less) | 4.4 | 13.2 (0 to 43) | 3.1 |
+| Regular, 12 | 5.2 (0 to 13) | 5.2 | 0.6 | 2.4 |
+
+- With 800 health and the other hammer only 4 lighter it was 13.2 in 4.1 turns. With 8 down as well as 8 up there is one
+  number to say, and a landing in the middle of the fight is worth more: it takes the ride's hammer down as far as the ride had
+  taken it up.
+- On Regular the whole share of his health (553) was too much: two of the twelve ended there, one of them on turn 14, so he has
+  less of it than the other bosses (`GENTLER`).
+- Most decks ride two or three times and then land all of it, for the hammer that is still at 8. The decks that can't do that
+  land twice or three times, and those are the ones he was made for: what they pay goes by when.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**
