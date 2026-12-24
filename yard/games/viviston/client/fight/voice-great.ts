@@ -6,6 +6,7 @@ import type { Case, Fruit } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
 import { peopleOf } from "../peoples.ts";
 import { isOfNewLook, weaponOf } from "../weapons.ts";
+import { HANGS, left as until } from "./blocks.ts";
 import { RIPE } from "./fruit.ts";
 import type { Ev, Fight, Foe } from "./seam.ts";
 
@@ -15,6 +16,8 @@ const ATONCE = 700;
 const PARTS = 200;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
 const SPLITS = 250;
+/** What Sentence breaks as it comes down is gone within so long. ms */
+const ONEBLOW = 300;
 
 /** How many of them it has happened to just now, the one that is asked about not among them. */
 function counter(): (what: string) => number {
@@ -93,6 +96,22 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     return e.t === "hurt" && e.id === wall;
   };
 
+  // Sentence: in which turn it was about to fall, until it has; and when it was down on her.
+  let hangs: { readonly id: string; readonly turn: number } | null = null, down = -Infinity;
+  const sentence = (e: Ev): boolean => {
+    switch (e.t) {
+      case "sinks": sound.nears(e.n ?? 0); return true;
+      case "sheds": sound.sheds(nth("sheds")); return true;
+      case "falls": hangs = null; down = performance.now(); return false;
+      case "break": if (e.id === hangs?.id) hangs = null; return false;
+      case "act": if (e.act !== "rises" || !is(e.by, HANGS)) return false; sound.lifts(); return true;
+      // Its five blows are one, and what they break is broken in it.
+      case "batter": case "block": case "blank": case "wound": return is(e.by, HANGS);
+      case "gone": return performance.now() - down < ONEBLOW;
+      default: return false;
+    }
+  };
+
   return {
     knows: (f) => {
       const { comes = [] } = f as Fight & { readonly comes?: readonly { readonly kind: string }[] };
@@ -108,9 +127,12 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     },
     says: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
-      return [orchard, capstan, muster, appeal].some((it) => it(e));
+      return [orchard, capstan, muster, appeal, sentence].some((it) => it(e));
     },
     waits: (f) => {
+      // In the turn in which it falls all stands back until it is down. The board after that turn is told before the turn is played.
+      const wall = f.foes.find((q) => q.kind === HANGS); if (wall !== undefined && f.over === null && until(wall) === 0) hangs = { id: wall.id, turn: f.turn }; else if (hangs !== null && f.turn > hangs.turn + 1) hangs = null;
+      if (hangs !== null) return hangs.id;
       const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), ship = f.foes.find((q) => q.kind === "capstan"), was = out; out = x?.hull ?? 0;
       // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
       return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
