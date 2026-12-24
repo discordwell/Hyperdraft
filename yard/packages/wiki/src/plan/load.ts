@@ -1,18 +1,20 @@
 // A game's plan, from the one file that turns its page on, `games/<id>/wiki/plan.ts`. A game with rules of its own exports
 // `plan` there, whole. A game on core exports `own`: what its pack leaves out (core.ts `OwnPlan`; `{}` where that is
-// nothing), and the rest is read from the pack. And the page of it, written beside a build.
+// nothing), and the rest is read from the pack. The decks to go for are its hints' (`games/<id>/wiki/hints.ts`). And the
+// page of it, written beside a build.
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Manifest } from "@yard/core";
 import type { WikiGame } from "../build.ts";
+import type { Hints } from "../hints.ts";
 import { finalsIn } from "../pictures.ts";
 import type { OwnPlan } from "./core.ts";
 import type { PlanLook, SkinOf } from "./look.ts";
 import { lookOf } from "./look.ts";
 import { planPage } from "./page.ts";
-import type { RunPlan, Thing } from "./plan.ts";
+import type { Aim, RunPlan, Thing } from "./plan.ts";
 import { planFaults } from "./plan.ts";
 import { esc } from "./strip.ts";
 
@@ -38,13 +40,22 @@ async function planOfPack(m: Manifest, own: OwnPlan, wiki?: WikiGame): Promise<R
   return corePlan({ ...game.source(), picture: planPicture(game) }, own);
 }
 
+/** The decks its hints tell of; none for a game without hints. A name in brackets is one the wiki's own pages link (hints.ts). */
+async function aimsOf(m: Manifest): Promise<readonly Aim[]> {
+  const at = join(m.root, `yard/games/${m.id}/wiki/hints.ts`);
+  if (!existsSync(at)) return [];
+  const { hints } = (await import(pathToFileURL(at).href)) as { readonly hints?: Hints };
+  return (hints?.ways ?? []).map((w) => ({ name: w.name, lines: w.lines.map((l) => l.replace(/\[([^\]]+)\]/g, "$1")), things: [...(w.cards ?? []).map((id) => `c:${id}`), ...(w.relics ?? []).map((id) => `r:${id}`)] }));
+}
+
 /** The game's plan, or null for a game that has said none. */
 export async function loadPlan(m: Manifest, wiki?: WikiGame): Promise<GamePlan | null> {
   const at = join(m.root, planFileOf(m.id));
   if (!existsSync(at)) return null;
   const { plan, own, look, css } = (await import(pathToFileURL(at).href)) as PlanFile;
   if (plan === undefined && own === undefined) return null;
-  return { plan: plan ?? (await planOfPack(m, own!, wiki)), ...(look === undefined ? {} : { look }), ...(css === undefined ? {} : { css }) };
+  const aims = await aimsOf(m);
+  return { plan: { ...(plan ?? (await planOfPack(m, own!, wiki))), ...(aims.length === 0 ? {} : { aims }) }, ...(look === undefined ? {} : { look }), ...(css === undefined ? {} : { css }) };
 }
 
 /** A thing's picture on the page beside the game: the one its hosted wiki shows, which the site keeps beside it. Where no wiki stands, none. */
