@@ -63,11 +63,17 @@ export function drawBeforeRoom(es: EncSim): number {
  * `turnState`.
  */
 export function startPlayerTurn(es: EncSim): void {
+  es.log.open("turnStart", `Turn ${es.enc.turn + 1}`);
+  openPlayerTurn(es);
+  beginPlayerTurn(es);
+  es.log.close();
+}
+
+/** The start of the turn from its draw on (`openPlayerTurn` is what comes before it), until you can play. */
+export function beginPlayerTurn(es: EncSim): void {
   const { enc, log } = es;
   const { economy, tuning } = es.game.content;
   const player = enc.player;
-  log.open("turnStart", `Turn ${enc.turn + 1}`);
-  openPlayerTurn(es);
   openWithTheTurn(es);
   if (enc.outcome === null) {
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
@@ -105,7 +111,6 @@ export function startPlayerTurn(es: EncSim): void {
     if (enc.pending === null) runTurnBegun(es);
     else enc.pending.stack.unshift({ effect: [], next: 0, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, done: { done: "turnBegun" } });
   }
-  log.close();
 }
 
 /**

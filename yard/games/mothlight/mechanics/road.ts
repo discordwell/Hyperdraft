@@ -2,7 +2,7 @@
 // what they leave waiting in the fights ahead, and the way kept for the last page. The choices themselves are data
 // (content/road.ts); what an answer says and what it does are read from the same line here.
 
-import type { ActNo, CardDef, CardInstance, CardUid, CaseId, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
+import type { ActNo, CardDef, CardInstance, CardUid, CaseId, Difficulty, EncSim, EnemyId, EnemyUid, Game, HubActs, HubOffer, Json, MapState, MapStop, RelicId, RunState, Seed, Sim } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP, SCHEMA, applyStatus, bossCase, byItemRoll, caseAt, caseDef, choosingAt, cloneState, createCard, createLog, deckCards, drawFrom, drive, economyValue, emitMech, encSim, enemyDef, gainGold, gainPlace, giveRelic, healRun, lowerMostHealth, pluralOf,
   raiseMostHealth, raiseTier, relicDef, relicId, relicPool, removableAt, restHealOf, rngKeys, rowOf, seed, shuffled, startEncounter, stopAt, topTier,
@@ -18,8 +18,7 @@ import { MONEY, buttons } from "../content/economy.ts";
 import { AMBUSH_FLAME, BED, SALE, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import { AMBUSH } from "./kinds.ts";
-import type { Room } from "./foes.ts";
-import { firstBlows } from "./foes.ts";
+import { firstBlows, healthToCome, roomOn } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf, heldRule, litByRest } from "./wick.ts";
 
@@ -298,17 +297,17 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 /** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, by the name of the fight where they are several, and the others by the lantern's light; null at any other stop. */
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
-  return id === null ? null : roomSaid(game, id, stop.kind === LAST_STOP);
+  return id === null ? null : roomSaid(game, id, run.difficulty, stop.kind === LAST_STOP);
 }
 
 /** A fight by who stands in it, and who comes after them; the beacon's by its own name where they are several. */
-export function roomSaid(game: Game, id: CaseId, beacon: boolean): string {
+export function roomSaid(game: Game, id: CaseId, difficulty: Difficulty, beacon: boolean): string {
   if (beacon && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
     return n === 1 ? name : `${n} ${pluralOf(name)}`;
   }));
-  const then = ((caseDef(game.content, id).mech?.["foes"] as unknown as Room | undefined)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
+  const then = (roomOn(caseDef(game.content, id), difficulty)?.then ?? []).flatMap((rise) => ("held" in rise ? rise.held : rise));
   return [named(caseDef(game.content, id).enemies.map((slot) => slot.enemy)), ...(then.length === 0 ? [] : [`then ${named(then)}`])].join(", ");
 }
 
@@ -327,15 +326,16 @@ function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
 const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to ?? rowOf(run.map!, 0).map((s) => s.id)).includes(stop.id);
 /**
  * What the fight at a stop strikes with on its first turn, read from the fight itself, begun on a copy of the run: a guest
- * at 6 health chose a window that opens with 26, and could not have known (2026-12-22).
+ * at 6 health chose a window that opens with 26, and could not have known (2026-12-22). And the health that waits there,
+ * with those who come after: the hard fights of Act 2 ended 51 of the 62 beginners who sailed to one (2026-12-24).
  */
 function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
   const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
-  const { least, most } = firstBlows(encSim(at));
-  return most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`;
+  const es = encSim(at), { least, most } = firstBlows(es);
+  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0) + healthToCome(es)} health; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
 }
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line; at a fight, who waits there. */
@@ -377,7 +377,7 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "omen": {
       const { fights, foes = {}, you = {} } = change.omen;
       const n = fights === "beacon" ? 1 : fights;
-      return n * ((foes.bleeding ?? 0) * 0.7 + (foes.hit ?? 0) * 0.4 - (foes.flame ?? 0) * 2 + (you.flame ?? 0) * 1.5 + (you.energy ?? 0) * 6 + (you.draw ?? 0) * 3);
+      return n * ((foes.bleeding ?? 0) * 0.7 - (foes.flame ?? 0) * 2 + (you.flame ?? 0) * 1.5 + (you.energy ?? 0) * 6 + (you.draw ?? 0) * 3);
     }
   }
 }
@@ -540,7 +540,6 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
     const lay = (status: "bleeding" | "grit", n: number | undefined, on: EnemyUid | null) => {
       if (n !== undefined) applyStatus(es, on === null ? { unit: "player" } : { unit: "enemy", uid: on }, status, n, { source: { src: "case" }, target: on, subject: null, paired: false });
     };
-    if (foes.hit !== undefined) emitMech(es, "wick", "wave", foes.hit, () => `${from}: ${foes.hit} damage to every foe.`);
     const each = [foes.bleeding === undefined ? null : `${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `${foes.flame} more Flame`].filter(x => x !== null);
     if (each.length > 0) emitMech(es, "wick", "omen", 0, () => `${from}: each foe starts with ${each.join(" and ")}.`);
     if (you.flame !== undefined) emitMech(es, "wick", "omen", you.flame, () => `${from}: you start with ${you.flame} Flame.`);
@@ -552,26 +551,18 @@ export function openFight(es: EncSim, waiting: readonly Waiting[]): void {
 
 /** Turn 1's draw and energy, by what was left waiting. */
 export const drawBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.draw ?? 0), 0);
-/** What a Bow Wave left for every foe that stands there. */
-export const hitBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.foes?.hit ?? 0), 0);
 export const energyBy = (waiting: readonly Waiting[]): number => waiting.reduce((sum, omen) => sum + (omen.you?.energy ?? 0), 0);
 
-/** Whose Flame it is that was left from the last fight's energy. */
-export const LEFT_ON = "Leave a Light On";
-export const BOW_WAVE = "Bow Wave";
 /**
  * The road as a fight closes, the lantern's new count known: what waited in it is spent, what was seen is kept, and a beacon's act is drawn into the way.
- * `theirs`: under Stolen Light, the Flame of the foe that fell last. `left`: the Flame the energy left is, won with Leave a Light On in the hand.
- * `wave`: what a Bow Wave that won had left over.
+ * `flame`: under Stolen Light, the Flame a win leaves for the next one.
  */
-export function closeFight(es: EncSim, r: Json | null, litNow: number, { theirs, left, wave } = { theirs: 0, left: 0, wave: 0 }): Road {
+export function closeFight(es: EncSim, r: Json | null, litNow: number, flame = 0): Road {
   const run = es.run;
   const road = roadIn(r);
   const spent = new Set(waitingIn(es, r));
   const omens = road.omens.flatMap(omen => (!spent.has(omen) ? [omen] : typeof omen.fights === "number" && omen.fights > 1 ? [{ ...omen, fights: omen.fights - 1 }] : []));
-  if (theirs > 0) omens.push({ fights: 1, you: { flame: theirs }, from: "Stolen Light", act: run.act });
-  if (left > 0) omens.push({ fights: 1, you: { flame: left }, from: LEFT_ON, act: run.act });
-  if (wave > 0) omens.push({ fights: 1, foes: { hit: wave }, from: BOW_WAVE, act: run.act });
+  if (flame > 0) omens.push({ fights: 1, you: { flame }, from: "Stolen Light", act: run.act });
   const map = run.map;
   const way = map !== undefined && atBeacon(es) && es.enc.outcome === "victory" ? [...road.way.filter(w => w.act !== map.act), { act: map.act, stops: wayOf(map) }] : road.way;
   return { ...road, seen: shown(run, r), omens, way, best: Math.max(road.best, litNow) };
@@ -589,8 +580,6 @@ export const carriedWords = (r: Json | null, fight: "beacon" | "before" | null =
 const startFlames = (r: Json | null): readonly Waiting[] => roadIn(r).omens.filter((omen) => omen.fights === 1 && omen.you?.flame !== undefined);
 /** The Flame the next fight starts with, by the lantern and by what was left for it, between two fights. */
 export const startsWith = (r: Json | null, game?: Game): number => flameOf(litIn(r), game) + startFlames(r).reduce((sum, omen) => sum + omen.you!.flame!, 0);
-/** What of it is energy left from the last one (Leave a Light On). */
-export const leftFlame = (r: Json | null): number => startFlames(r).reduce((sum, omen) => sum + (omen.from === LEFT_ON ? omen.you!.flame! : 0), 0);
 /** The same with its signs. */
 export function carried(r: Json | null, fight: "beacon" | "before" | null = null, game?: Game): { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[] {
   const when = (omen: Waiting): string => {
@@ -604,12 +593,11 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
     const { foes = {}, you = {} } = omen, start = starts.indexOf(omen);
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
-      foes.hit === undefined ? null : `${foes.hit} damage to every foe`,
       you.flame === undefined || start > 0 ? null : start === 0 ? `you start with ${whole} Flame` : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
     const sums: Sum[] = [
-      ...(foes.bleeding === undefined && foes.flame === undefined && foes.hit === undefined ? [] : [["foe"] as const]), ...(foes.hit === undefined ? [] : [["hit", `${foes.hit}`] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
+      ...(foes.bleeding === undefined && foes.flame === undefined ? [] : [["foe"] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
       ...(you.flame === undefined || start > 0 ? [] : [["flame", signed(start === 0 ? whole : you.flame)] as const]), ...(you.energy === undefined ? [] : [["energy", signed(you.energy)] as const]), ...(you.draw === undefined ? [] : [["draw", signed(you.draw)] as const]),
     ];
     return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: whose(omen, sums), bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];

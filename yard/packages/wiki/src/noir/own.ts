@@ -73,7 +73,7 @@ export const noirOwn: WikiOwn = {
     // The legend of the rarity corners (the owner, 2026-12-06, BRIEF 5.14: "card rarity should have a visual indication").
     rarity: (c) => ` A card reward offers commons, uncommons and rares (rule ${c.refs([123])}); a boss offers only rares (rule ${c.refs([101])}).`,
     intents: (c) => `Damage here excludes statuses. In combat, intents include them (${c.rule(47)}). `,
-    drawnAs: (c) => `This enemy can appear under these names (${c.rule(146)}).`,
+    drawnAs: () => "Any of these may be the one you meet.",
     cases: (c) => `The lead board gives only hints (${c.rule(112)}). Open a case to see its leads, enemies, steps and rewards.`,
     caseFold: (act) => `Reveal Act ${act} leads, enemies, steps and rewards.`,
     people: "Find who appears in each case. You can only target people who fight.",

@@ -58,7 +58,9 @@ export function asNow(ctx: TrainCtx, kind: string, foe: number): FoeData | null 
 }
 
 /** The rules of a foe's own, a sentence or two each: its badges' words. */
-export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
+export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => foeTraitSays(data, t, nameOf));
+/** One of them alone. */
+export const foeTraitSays = (data: FoeData, t: FoeTrait, nameOf: (foe: string) => string): string => table().traits[t].says(data, nameOf);
 
 /** The same as its wiki page has them, each with the rest of its rule; where the badge says it in two lines, two of them. */
 export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>

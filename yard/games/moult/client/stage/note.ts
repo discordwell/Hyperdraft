@@ -38,8 +38,8 @@ export type Note = Rect & { readonly titled: boolean };
 /** Beside the control, on the pictures of the hand, if it fits there; else over her head. `over`: the picture from its top on. */
 export function noteAt(says: string, l: Layout, hand: readonly EntrySpot[], over: Rect, shells: Pick<MoultView, "cast" | "stand">, hung: Hung, measure: Measure, phone: boolean): Note {
   const as = AS[phone ? "phone" : "desk"], her = l.figures[0]!, pictures = phone ? null : picturesOf(l.hand, hand);
-  // On two lines, if there is a choice.
-  const sizes = WIDE.map((w) => ({ w, lines: linesOf(says, as.px, w - as.beside, "book", measure) })).sort((a, b) => Math.abs(a.lines - 2) - Math.abs(b.lines - 2)).map(({ w, lines }) => ({ w, h: Math.ceil(as.over + lines * as.line) }));
+  // On two lines, if there is a choice; and never wider than the room there is.
+  const fit = WIDE.filter((w) => w <= over.w), sizes = (fit.length > 0 ? fit : [Math.floor(over.w)]).map((w) => ({ w, lines: linesOf(says, as.px, w - as.beside, "book", measure) })).sort((a, b) => Math.abs(a.lines - 2) - Math.abs(b.lines - 2)).map(({ w, lines }) => ({ w, h: Math.ceil(as.over + lines * as.line) }));
   const near = pictures === null ? undefined : sizes.find((s) => s.w <= pictures.w && s.h + TITLE <= pictures.h);
   if (near !== undefined) return { x: pictures!.x, y: pictures!.y, w: near.w, h: near.h + TITLE, titled: true };
   const clear = [{ ...bodyRect(her), y: her.feet.y - her.height + HAIR }, ...l.figures.filter((f) => f !== her && f.face === undefined).map(bodyRect), ...(shells.cast > 0 ? [castRect(l.cast.lies, her)] : []), ...(shells.stand !== null ? [castRect(l.cast.stands, her)] : []), ...hung];

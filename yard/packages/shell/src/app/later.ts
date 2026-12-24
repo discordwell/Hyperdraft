@@ -91,6 +91,18 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
   }
 }
 
+/** Until when nothing is fetched that a page only would like to have (`soon`): never, but where main.tsx says so. */
+let held: Promise<unknown> = Promise.resolve();
+export const holdUntil = (when: Promise<unknown>): void => void (held = when);
+
+/**
+ * Fetches a part that something on the page would like to have, and stands without until it is here: in its turn, after the
+ * pictures of the title and of the story he is about to see, and after all the page itself is drawn with. Regression (the
+ * owner's line, 2026-12-24): the cards of a first fight, drawn under the story, had their pictures made by the fight's stage;
+ * they called for it as the story opened, and the story's first picture shared the line with 470 KB and came 2.3 s later.
+ */
+export const soon = (part: Later<unknown>): void => void held.then(() => behind([part]));
+
 /** ms after which a title he is still on has the wiki fetched too: he may well open it next. */
 export const TITLE_STOOD = 2000;
 
@@ -115,11 +127,12 @@ export type Behind = {
 /**
  * All that comes behind the title, each when its turn has come: the stage, which the first fight waits for, then the rest of
  * the game's script, and the wiki once the first page of the run has all it is drawn with. Only on a title he stands on for a
- * while does it come before that.
+ * while does it come before that, and what of it has not begun as he goes on to the story waits for the run again.
  *
  * Regressions, both measured on the owner's line (2026-12-24): in a game with no stage the wiki did not wait for its turn, and
  * its three files, 100 KB, came before the story's second picture; and at the story's last page they came, 130 KB, before the
- * pictures of the first fight.
+ * pictures of the first fight. A third, from a game's lead: with the first of them on its way as he pressed, the others came in
+ * the story, before the first fight's figures.
  */
 export async function fetchBehind({ stage, rest, wiki, pages, clear, begun, onTitle, still }: Behind): Promise<void> {
   const between = (): Promise<void> => still().then(() => ahead.between());
@@ -130,7 +143,11 @@ export async function fetchBehind({ stage, rest, wiki, pages, clear, begun, onTi
   };
   const plays = begun.then(() => false), stood = Promise.all([near(), new Promise((ok) => setTimeout(ok, TITLE_STOOD))]);
   const soon = await Promise.race([plays, stood.then(() => onTitle() || plays)]);
-  await behind(wiki, between);
-  await still();
-  pages(soon);
+  const turn = async (): Promise<void> => {
+    await between();
+    if (!onTitle()) await begun.then(between);
+  };
+  await behind(wiki, turn);
+  await turn();
+  pages(soon && onTitle());
 }

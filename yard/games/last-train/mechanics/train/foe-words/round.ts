@@ -45,8 +45,9 @@ export function movesBeforeItFalls(ctx: TrainCtx, foe: number, n: number, by: By
 
 export const ROUND_TRAITS: Readonly<Record<Extract<FoeTrait, "quick" | "parting">, FoeTraitRow>> = {
   quick: {
-    says: () => "If you Highball, it makes its move first. It doesn't move again after your turn.",
-    more: () => "Only the Block you have before the Highball helps against it.",
+    // Wide open is named, as the Sawyer's sign names it (wreck.ts).
+    says: () => "If you Highball or go Wide open, it makes its move first. It doesn't move again after your turn.",
+    more: () => "Only the Block you have by then helps against it.",
   },
   parting: {
     says: () => "If you fell it in a turn it starts with more than half its health, it makes its move first.",

@@ -24,7 +24,7 @@ export type Fight = {
   /** What her shell holds; at most this from now on, once a card has said so. */
   holds: number; cap: number | null;
   /** Shell shed this turn, in the last moult, in the biggest and in all of the fight; moults this turn and this fight; of the turn's own, how many are used. */
-  shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
+  shedNow: number; shedLast: number; shedMost: number; /** The Shell shed in the first moult of the fight. */ shedFirst?: number; shedFight: number; moultsNow: number; moults: number; own: number;
   /** Shell still on her from last turn: what she wore when their turn ended. What that added to the last moult; less than nothing where Shell that gives none took from it. */
   old: number; oldShed: number;
   /** The Shell that made 1 Might in the last moult, where that was a tight one (`tightPer`): what comes to it after is paid as it was. */
@@ -39,6 +39,8 @@ export type Fight = {
   price: number;
   /** Shell and health knocked off her since her last turn ended. */
   knocked: number; hurt: number;
+  /** Her health as her last turn ended, or as the fight began. */
+  dusk?: number;
   /** Limbs lost; how many of them cost no card; how many she has lost in the whole fight. */
   lost: number; spared: number; lostFight: number;
   /** The cast that lies there (0: none), and the one that stands in front of her; tied to her (1), and what she sheds goes on to it (2). */
@@ -107,7 +109,7 @@ export type Fight = {
   halfway: number[];
   /** This turn: the foe held in front of her, and whether it hits the others; foes hitting for twice as much, once for each; foes whose hits land on themselves, and with her Might. */
   front: { readonly foe: EnemyUid; readonly both: boolean } | null; doubled: EnemyUid[]; turned: { readonly foe: EnemyUid; readonly might: boolean }[];
-  /** The health the last foe to fall had started with. */
+  /** The health the last foe to fall had started with, in this fight or the one before (things.ts `slain`). */
   fell: number;
   /** The biggest cast she has left lying under a later one, with the Shell it still had then: only Perkin Loy has a use for it. */
   under?: number;
@@ -310,6 +312,11 @@ function layCast(es: EncSim, s: Fight, n: number): void {
     later(es, s, "gone");
   }
 }
+/** The Shell that would lie there if she moulted now. */
+export const thrown = (es: EncSim, s: Fight): number => {
+  const shed = es.enc.player.block;
+  return shed <= 0 || (s.roped === 2 && s.stand !== null) ? s.cast : shed + (holdsRule(es, "nest") ? s.cast : 0);
+};
 /** The cast that lies there is used up. */
 function castGone(es: EncSim, s: Fight): number {
   const had = castTaken(s);
@@ -349,6 +356,7 @@ function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep 
   s.shedNow += shed;
   s.shedFight += shed;
   s.shedMost = Math.max(s.shedMost, shed);
+  if (s.moults === 0) s.shedFirst = shed;
   layCast(es, s, shed);
   s.moultsNow += 1;
   s.moults += 1;
@@ -887,9 +895,11 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   cast: (_es, s) => castOf(s),
   lying: (_es, s) => s.cast,
   casts: (_es, s) => s.cast + (s.stand?.hp ?? 0),
-  castFours: (_es, s) => Math.floor(castOf(s) / 4),
+  bitten: (es, s) => Math.min(Math.max(0, (s.dusk ?? 0) - es.run.hp), castOf(s)),
   castHalf: (_es, s) => Math.floor(castOf(s) / 2),
   standing: (_es, s) => s.stand?.hp ?? 0,
+  // 45: what a run begun before 2026-12-24 has, where nobody has written it down yet; the card said 9 until then.
+  felled: (_es, s) => Math.floor((s.fell || 45) / 5),
   anyCast: (_es, s) => (s.cast > 0 || s.stand !== null ? 1 : 0),
   soft: (es) => (soft(es) ? 1 : 0),
   shelled: (es) => (soft(es) ? 0 : 1),
@@ -1136,7 +1146,7 @@ const mechanic: Mechanic<Fight & Json> = {
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], most: null, grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
-      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, brokenBy: 0,
+      counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: ((es.run.mech?.[MOULT] ?? {}) as { readonly slain?: number }).slain ?? 0, boundless: false, gained: 0, pastFull: false, hp: es.run.hp, dusk: es.run.hp, brokenBy: 0,
       price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, putOff: null, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null,
     } satisfies Fight as unknown as Fight & Json;
   },
@@ -1427,6 +1437,7 @@ const mechanic: Mechanic<Fight & Json> = {
     },
     turnEnd(es, s) {
       s.knocked = 0;
+      s.dusk = es.run.hp;
       s.hurt = 0;
       s.thrown = 0;
       // What stays by itself (Long Belt) does not come a second time.

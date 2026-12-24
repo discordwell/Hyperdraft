@@ -33,7 +33,7 @@ export const SIGN_SAYS = {
   cast: { title: "Copies your carriages", line: "It casts a copy of each of your carriages. On its next turn each copy hits you for half the damage its carriage deals." },
   ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
-  cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, if you Highball this turn." },
+  cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, if you Highball or go Wide open this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
   "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },

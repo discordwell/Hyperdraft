@@ -21,12 +21,15 @@ type Size = { readonly w: number; readonly h: number };
 /** What a face says: its name, the first thing it does, and its sentences after that. */
 export type Printed = { readonly title: string; /** Behind it, as large as the name was asked for (the shell's `plusesOf`). */ readonly plus?: string; readonly rarity: Rarity; readonly first: string; readonly rest: readonly string[] };
 
-/** The size a title stands at on a face, on one line and with its pluses behind it: the largest of its steps that holds it. */
+/**
+ * The size a title stands at on a face, on one line and with its pluses behind it: the largest of its steps that holds it,
+ * and the smallest where none does, as the shell's own card sets it. Regression (2026-12-24): it threw there, and a hand of
+ * fifteen with "Read the Stones+++" in it took The King's fight down, and the saved run with it at every reload.
+ */
 export function titleOn({ title, plus = "", rarity }: Pick<Printed, "title" | "plus" | "rarity">, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
-  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w) - ems(plus, "names", TRACK) * reads.name;
-  const step = lineNameSteps(reads.name).find((s) => ems(title, "names", s.track === undefined ? TRACK : Number.parseFloat(s.track)) * s.px <= across);
-  if (step === undefined) throw new Error(`${title} fits at no size on ${w} by ${h}`);
-  return step;
+  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, Math.min(w, h)) - ems(plus, "names", TRACK) * reads.name;
+  const steps = lineNameSteps(reads.name);
+  return steps.find((s) => ems(title, "names", s.track === undefined ? TRACK : Number.parseFloat(s.track)) * s.px <= across) ?? steps.at(-1)!;
 }
 
 /** What of a sentence no line breaks inside, one after another, in ems: its words, a number with the marked word beside it (the shell's keywords.ts), and a word that has to be learned set bold. */

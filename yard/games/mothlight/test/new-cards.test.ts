@@ -1,11 +1,11 @@
 // The cards that came on 2026-12-24: each does what no card before it did, so each is played here for what it is for.
 
 import { describe, expect, it } from "vitest";
-import { newRun, seed } from "../../../packages/core/src/index.ts";
+import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
-import { carriedWords, roadOf } from "../mechanics/road.ts";
+import { roadOf } from "../mechanics/road.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
-import { begin, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
+import { enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 /** Flame on each foe, in the board's order. */
@@ -25,32 +25,29 @@ describe("Moth to a Flame", () => {
 });
 
 describe("Leave a Light On", () => {
-  /** Wins with this much energy and the card in the hand; what the lantern has then, and the next fight's Flame. */
+  /** Wins with this much energy and the cards in the hand: the lantern as it was said before the blow, and as it is then. */
   const won = (energy: number, cards: string[], set: { lit?: number; relics?: string[] } = {}) => {
-    const s = withEnergy(fight(["firefly", ...cards, ...FILL], { room: "1_shore", foes: [1], ...set }), energy), said = wickOf(page(s))!;
-    const { run } = play(s, "play:1:e1"), next = begin({ ...structuredClone(play(s, "play:1:e1")), screen: { screen: "board" } } as never, "1_pier");
-    return { left: said.won?.left ?? said.each * energy, lit: lanternOf(run).lit, omens: roadOf(run).omens.map((o) => o.you?.flame), flame: flame(next) };
+    const s = withEnergy(fight(["firefly", ...cards, ...FILL], { room: "1_shore", foes: [1], ...set }), energy), { run } = play(s, "play:1:e1");
+    return { said: wickOf(page(s))!.won?.lit ?? 0, lit: lanternOf(run).lit, omens: roadOf(run).omens };
   };
-  it("makes each energy left 2 Flame in the next fight, and says how much before the blow", () => {
-    expect(won(3, ["leftlight"], { lit: 2 })).toEqual({ left: 6, lit: 0, omens: [6], flame: 6 });
-    // The light a win on 1 keeps gives its own on top.
-    expect(won(1, ["leftlight"], { lit: 2 })).toEqual({ left: 2, lit: 3, omens: [2], flame: 6 });
-    expect(won(0, ["leftlight"], { lit: 2 })).toEqual({ left: 0, lit: 0, omens: [], flame: 0 });
-    expect(won(3, ["fold"], { lit: 2 })).toMatchObject({ left: 0, omens: [], flame: 0 });
-  });
-  it("upgraded, keeps the lantern lit on any energy but none, by one light and no more", () => {
-    expect(won(3, ["leftlight+"], { lit: 2 })).toEqual({ left: 6, lit: 3, omens: [6], flame: 10 });
-    expect(won(0, ["leftlight+"], { lit: 2 })).toMatchObject({ lit: 0, omens: [] });
+  const lit = (n: number) => ({ said: n, lit: n, omens: [] });
+  it("lights the lantern on any energy but none, and upgraded on none too, by one light", () => {
+    expect([0, 1, 2, 3].map((e) => won(e, ["leftlight"], { lit: 2 }))).toEqual([lit(0), lit(3), lit(3), lit(3)]);
+    expect([0, 1, 2, 3].map((e) => won(e, ["leftlight+"], { lit: 2 }))).toEqual([lit(3), lit(3), lit(3), lit(3)]);
+    expect(won(3, ["fold"], { lit: 2 })).toEqual(lit(0));
   });
   it("is one card in the hand, however many of it there are", () => {
-    expect(won(2, ["leftlight", "leftlight", "leftlight+"])).toMatchObject({ left: 4, lit: 1 });
+    expect(won(2, ["leftlight", "leftlight", "leftlight+"])).toEqual(lit(1));
   });
-  it("gives the Flame to a Dark Lantern too, which stays dark", () => {
-    expect(won(3, ["leftlight+"], { relics: ["dark"] })).toMatchObject({ left: 6, lit: 0, flame: 6 });
-  });
-  it("does nothing for a win once it is played", () => {
+  it("does nothing once it is played, nor for a lantern that is never lit, whose run is not offered it", () => {
     const s = play(withEnergy(fight(["firefly", "leftlight", ...FILL], { room: "1_shore", foes: [1] }), 3), "play:2");
-    expect([page(s).block, wickOf(page(s))!.each, roadOf(play(s, "play:1:e1").run).omens]).toEqual([10, 0, []]);
+    expect(wickOf(page(s))!.won!.lit).toBe(0);
+    expect(won(3, ["leftlight+"], { relics: ["dark"] })).toEqual(lit(0));
+    expect((game.content.cards[cardKey("leftlight")] as { mech: Record<string, { light?: true }> }).mech["wick"]!.light).toBe(true);
+  });
+  // "This leads to optimal play being unfun" (the owner, 2026-12-24, of a rule like it): it gave Flame for each energy saved up.
+  it("is worth the same however long you stay and save up", () => {
+    expect(won(9, ["leftlight"], { lit: 2 })).toEqual(won(1, ["leftlight"], { lit: 2 }));
   });
 });
 
@@ -105,55 +102,30 @@ describe("Look Over There", () => {
 });
 
 describe("Bow Wave", () => {
-  /** What is left over goes on to the next fight, met in this room. */
-  const on = (won: ReturnType<typeof fight>, room: string, foes: number[] = []) => begin({ ...structuredClone(won), screen: { screen: "board" } } as never, room, foes);
-  const waves = (s: ReturnType<typeof fight>) => roadOf(s.run).omens.map((o) => o.foes?.hit);
-  it("sends what was left over of the blow that won on to every foe of the next fight, once", () => {
-    const won = play(fight(["bow", ...FILL], { room: "1_shore", foes: [5] }), "play:1:e1");
-    expect(waves(won)).toEqual([9]);
-    expect(carriedWords(won.run.mech!["wick"] as never)).toContain("next fight: 9 damage to every foe");
-    const next = on(won, "1_pool", []);
-    expect(lost(next)).toEqual([9, 9]);
-    expect(waves(play(next, "endTurn:"))).toEqual([9]);
-    const over = enc(next);
-    over.enemies.splice(1);
-    over.enemies[0]!.hp = 1;
-    expect(waves(play(next, legal(next).find((k) => /^play:\d+:e/.test(k)) ?? "endTurn:")).length).toBeLessThanOrEqual(1);
+  const [blow] = nums("bow") as [number];
+  const three = (card: string, foes = [5, 90, 90]) => fight([card, ...FILL], { room: "1_nets", foes });
+  it("sends what is left over of the blow that felled a foe on to every other, twice of it upgraded", () => {
+    expect(lost(play(three("bow"), "play:1:e1"))).toEqual([blow - 5, blow - 5]);
+    expect(lost(play(three("bow+"), "play:1:e1"))).toEqual([2 * (blow - 5), 2 * (blow - 5)]);
+    expect(lost(play(three("bow", [blow, 90, 90]), "play:1:e1"))).toEqual([0, 0]);
+    expect(lost(play(three("bow", [90, 90, 90]), "play:1:e1"))).toEqual([blow, 0, 0]);
   });
-  it("counts Flame and Exposed in the blow, and not again as it breaks", () => {
-    const s = fight(["bow+", ...FILL], { room: "1_shore", foes: [5] });
+  it("counts Flame and Exposed in the blow, and not again as it rolls on; Block stops it", () => {
+    const s = three("bow+");
     enc(s).player.statuses.grit = 6;
     enc(s).enemies[0]!.statuses.exposed = 1;
-    const won = play(s, "play:1:e1");
-    expect(waves(won)).toEqual([2 * (Math.floor(20 * 1.5) - 5)]);
-    expect(lost(on(won, "2_deep", [])).filter((n) => n > 0)).toEqual(enc(on(won, "2_deep")).enemies.map(() => 50));
+    enc(s).enemies[1]!.statuses.exposed = 1;
+    enc(s).enemies[2]!.block = 10;
+    const left = 2 * (Math.floor((blow + 6) * 1.5) - 5);
+    expect(lost(play(s, "play:1:e1"))).toEqual([left, left - 10]);
   });
-  it("leaves nothing where the fight goes on, or is won by something else", () => {
-    const two = play(fight(["bow", "beam", ...FILL], { room: "1_pool", foes: [5, 1] }), "play:1:e1");
-    expect(waves(two)).toEqual([]);
-    expect(waves(play(two, legal(two).find((k) => k.startsWith("play:2:"))!))).toEqual([]);
-  });
-  /** A run at sea with so much left over for the next foes, which then sails to the first of them. */
-  const sails = (hit: number, lit: number) => {
-    let s = play(newRun(game, { seed: seed(1), difficulty: "hard" }), "leaveRelic");
-    const wick = s.run.mech!["wick"] as Record<string, unknown>;
-    s.run.mech = { ...s.run.mech, wick: { ...wick, lit, last: lit > 0 ? "lit" : "dark", road: { ...roadOf(s.run), omens: [{ fights: 1, foes: { hit }, from: "Bow Wave", act: 1 }] } } } as never;
-    s = play(s, legal(s).find((k) => k.startsWith("travel:"))!);
-    return s;
-  };
-  it("wins the fight alone where nobody is left, and the lantern stays as it was", () => {
-    for (const lit of [0, 2]) {
-      const s = sails(9999, lit);
-      expect(s.screen.screen, "won, and on to what it pays").not.toBe("encounter");
-      expect([lanternOf(s.run).lit, waves(s)]).toEqual([lit, []]);
-    }
-    expect(sails(9, 2).screen.screen).toBe("encounter");
-  });
-  it("brings up who comes next bare, for nobody had a hand to hold back with", () => {
+  it("hits who comes in as the last of them falls, and where nobody comes the fight is won and nothing of it is kept", () => {
+    const room = Object.values(game.content.cases).find((c) => c.act === 2 && c.tier === "normal" && c.enemies.length === 1 && ((c.mech?.["foes"] as { then?: unknown[] } | undefined)?.then ?? []).length > 0)!;
+    const after = (card: string) => play(withEnergy(fight([card, ...FILL], { room: room.id.replace("moth_", ""), foes: [1] }), 2), "play:1:e1"), took = (s: ReturnType<typeof fight>) => enc(s).enemies.reduce((n, e) => n + e.maxHp - e.hp - e.block, 0);
+    // The Block it comes behind takes part of it.
+    expect(took(after("bow")) - took(after("beam"))).toBeGreaterThan(0);
     const won = play(fight(["bow+", ...FILL], { room: "1_shore", foes: [1] }), "play:1:e1");
-    roadOf(won.run).omens.forEach((o) => Object.assign(o.foes!, { hit: 999 }));
-    const room = Object.values(game.content.cases).find((c) => c.act === 2 && c.tier === "normal" && c.enemies.length === 1 && ((c.mech?.["foes"] as { then?: unknown[] } | undefined)?.then ?? []).length > 0)!, next = on(won, room.id.replace("moth_", ""));
-    expect(enc(next).enemies.map((e) => [e.hp === e.maxHp, e.block])).toEqual(enc(next).enemies.map(() => [true, 0]));
+    expect([won.screen.screen === "encounter", roadOf(won.run).omens]).toEqual([false, []]);
   });
 });
 
@@ -273,4 +245,14 @@ it("a guard takes the first card you aim, so that card can be aimed at nobody el
   const hit = play(s, aims(s, 1)[0]!);
   expect(lost(hit).filter((n) => n > 0)).toHaveLength(1);
   expect(aims(hit, 2)).toHaveLength(enc(s).enemies.length);
+});
+
+// "This leads to optimal play being unfun" (the owner, 2026-12-24): whoever can win does not stay for what the run keeps.
+it("heals, pays and keeps nothing for the run in the middle of a fight, but only as it is won", () => {
+  const { cards, relics } = game.content;
+  const inFight = [
+    ...Object.values(cards).map((c) => [c.name, c] as const),
+    ...Object.values(relics).map((r) => [r.name, r.passives.triggers.filter((t) => t.on !== "caseClosed")] as const),
+  ];
+  expect(inFight.filter(([, data]) => /"op":"(heal|reward)"/.test(JSON.stringify(data))).map(([name]) => name)).toEqual([]);
 });

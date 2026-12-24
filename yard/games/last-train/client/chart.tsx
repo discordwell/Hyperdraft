@@ -707,16 +707,18 @@ export function berthFitting(o: Observation): { readonly name: string; readonly 
   return o.run.relics.find((r) => r.relic === BERTH) ?? { name: cap(RELIC), text: "" };
 }
 
-/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover, with what there is to know of the choice. */
-export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly children: ReactNode; readonly style?: CSSProperties }) {
+/** The Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover, with what there is to know of the choice. `bare`: with no picture. */
+export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonly o: Observation; readonly children: ReactNode; readonly style?: CSSProperties; readonly bare?: boolean }) {
   const { name, text } = berthFitting(props.o);
   const on = props.berth.filter((b) => b.flatcar !== null).length;
   const tip = useTip({ title: name, line: [text, ...(on === 0 ? [BERTH_LATER] : on === BERTH_CARRIAGES.length ? [BERTH_FIRST] : [])].join("\n") });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
-      <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
-        <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
-      </span>
+      {props.bare !== true && (
+        <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
+          <Art artKey={`relic/${BERTH}`} w={36} h={36} fit="cover" alt="" />
+        </span>
+      )}
       {props.children}
     </span>
   );

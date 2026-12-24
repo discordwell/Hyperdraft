@@ -52,15 +52,14 @@ test("a run opens frozen, then on black every run with no words, then Act 1's ca
     }
     const opening = page.locator("[data-region=prologue]");
     await expect(opening).toHaveAttribute("data-phase", "freeze");
-    await page.keyboard.press("Escape");
-    await expect(opening).toHaveAttribute("data-phase", "black");
-    await expect(opening).toHaveText("");
     if (run === 1) {
-      // A new profile's first run: the panels, clicked through to the last, which marks the intro seen.
+      // A new profile's first run: the panels, clicked through to the last, which marks the intro seen, then his line.
       for (const n of [0, 1, 2, 3]) {
         await opening.click();
         await expect(opening).toHaveAttribute("data-panel", String(n));
       }
+      await opening.click();
+      await expect(opening).toHaveAttribute("data-phase", "black");
       // Then Act 1's card (story v3 7.1; Her Mark stage 1's look, defect 4: none played).
       await opening.click();
       await expect(opening).toHaveAttribute("data-phase", "act");
@@ -68,6 +67,8 @@ test("a run opens frozen, then on black every run with no words, then Act 1's ca
       await shot(page, "her-mark-act-card");
       await opening.click();
     } else {
+      await page.keyboard.press("Escape");
+      await expect(opening).toHaveAttribute("data-phase", "black");
       // The intro seen: black goes on to Act 1's card, no panel, every run (the words build's lookers, 2026-12-09: a
       // second run had no act card), then the fight.
       await opening.click();

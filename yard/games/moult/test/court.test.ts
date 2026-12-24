@@ -182,6 +182,29 @@ describe("The King's Tongue", () => {
     expect(first.size).toBe(4);
   });
 
+  it("holds each order for two turns, and never gives one twice running", () => {
+    const said = (state: GameState) => seen(state).enemies[0]!.traits!.filter((t) => ["order", "orderStill"].includes(t.id as string)).map((t) => t.name);
+    for (let n = 1; n <= 12; n++) {
+      let state = facing("a3_tongue", ["cut"], 0, n), last = said(state);
+      expect(last).toHaveLength(1);
+      for (let turn = 2; turn <= 9; turn++) {
+        state.run.hp = 900;
+        state = ended(state);
+        const now = said(state);
+        expect([now.length, now[1]]).toEqual([2, last[0]]);
+        expect(now[0]).not.toBe(now[1]);
+        last = now;
+      }
+    }
+  });
+
+  it("has the guards on her for last turn's order as for this one's", () => {
+    const casts = with_("Nobody moults", ["cut", "cut"], 30), next = ended(casts);
+    Object.assign(enc(next).player, { energy: 9, block: 40 });
+    expect(enc(moult(next)).player.block).toBe(0);
+    expect(next.run.hp - moult(next).run.hp).toBeGreaterThanOrEqual(31);
+  });
+
   it("has the guards on her at once when she breaks it, once a turn", () => {
     const casts = with_("Nobody moults", ["cut", "cut"], 30), health = casts.run.hp, out = moult(casts);
     expect(health - out.run.hp).toBe(31);

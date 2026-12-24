@@ -13,7 +13,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, HURLS, ROLLS_INTO, ROUNDS, SPILLS, STOPPED, TUNNELS, WOKEN_UP, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
-import { CHIPS_H, FoeThings, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
+import { CHIPS_H, FoeThings, carriedTo, doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { asShown, foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView, Shape } from "../shape.tsx";
@@ -21,6 +21,7 @@ import { BELOW, lastOf } from "../plan.ts";
 import { HERO, HERO_OUT, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, modelOf, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
+import type { FightLayout } from "../table.tsx";
 import { besideShown, cellAt, courseNow, fightLayout, foesDid, layoutOfModel, lying, stillDone, wallsHit } from "../table.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { signsOf } from "../signs.tsx";
@@ -168,6 +169,14 @@ describe("what the foes have on the course", () => {
     const rolled = doneTo([{ foe: 7, kind: "rolls", on: { card: 5 }, n: 9 }]);
     expect(goesBy(rolled, 5, 60)?.animation).toContain("delve-jolts");
     expect(goesBy(doneTo([{ foe: 7, kind: "rolls", on: { card: 5 } }, { foe: 7, kind: "throws", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
+  });
+
+  // Regression (a film of its turn, 2026-12-24): the Lamp-eater had leapt at her, and the light flew to the place it had left.
+  it("sends a light to where the foe who takes it is by then: home with the thief, at her with the Lamp-eater", () => {
+    const [her, home] = [100, 900], l = { figures: [[HERO, her], [foeFigure(7), home]].map(([id, x]) => ({ id, feet: { x, y: 300 }, height: 200 })) } as unknown as FightLayout;
+    const lands = (ask: string): number => Number.parseInt(String((carriedTo(7, { x: 0, y: 400, w: 50, h: 50 }, course([{ uid: 7, ask }]), l) as Record<string, unknown>)["--to-x"])) + 25;
+    expect(Math.abs(lands("thief") - home)).toBeLessThan(100);
+    expect(Math.abs(lands("hungry") - her)).toBeLessThan(200);
   });
 
   it("has a drawing for each", () => {

@@ -34,7 +34,7 @@ import { inkOnce, isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import { actDid, inWords, lightDid, orderDid } from "./did.ts";
-import { asEarlier, endAsEarlier } from "./earlier.ts";
+import { asEarlier, endAsEarlier, endsWithLight } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
@@ -218,8 +218,8 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
       if (t.end.why !== null) return { ok: false, reason: t.end.why };
       return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) }, key);
     }
-    const earlier = key === KEY.endTurn(t.draft) && t.end.why === null && endNow(s, t) !== KEY.spendOpen ? endAsEarlier(key.slice(END.length), t.lights.lit.length) : null;
-    if (earlier !== null) return packStep(s, { t: "endTurn", payload: earlier }, key);
+    const ends = key.slice(END.length);
+    if (key.startsWith(END) && t.end.why === null && endNow(s, t) !== KEY.spendOpen && endsWithLight(ends, t.draft, t.lights)) return packStep(s, { t: "endTurn", payload: endAsEarlier(ends, t.lights.lit.length) ?? ends }, key);
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
       return turnKeys(t, hand).includes(key) ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : { ok: false, reason: REFUSED };
@@ -487,6 +487,22 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
   "mech",
 ]);
 
+/** What the page reads of each state. A state never changes, and one press asks for the same one several times over: the store, UNDO, the tests' played runs. */
+const seen = new WeakMap<PgState, PgObs>();
+function observed(s: PgState): PgObs {
+  const was = seen.get(s);
+  if (was !== undefined) return was;
+  const o = lookAt(s);
+  seen.set(s, o);
+  return o;
+}
+function lookAt(s: PgState): PgObs {
+  const o = observe(played(s.inner), s.inner);
+  const turn = turnOf(s.inner, s);
+  const { run } = s.inner;
+  return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: waysHere(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, unknownsMet: unknownsMet(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, away: fallRunOf(run).away === true, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
+}
+
 export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
   schema: SCHEMA * 100 + 3,
@@ -505,12 +521,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => {
-    const o = observe(played(s.inner), s.inner);
-    const turn = turnOf(s.inner, s);
-    const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: waysHere(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, unknownsMet: unknownsMet(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, away: fallRunOf(run).away === true, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
-  },
+  observe: observed,
   legal: legalOf,
   step: stepOf,
   present: (s) => playerView(s.inner),

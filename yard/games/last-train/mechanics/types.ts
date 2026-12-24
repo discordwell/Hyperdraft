@@ -179,7 +179,7 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
  *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn, and
  *   its every hit is `kept` more for each card she keeps (`hard`: on Hard). A hit that would take it past half its health
- *   takes it to half: it puts the light out, and its order begins again (`lampOut`). On a page, `now`: what a hit
+ *   takes it to half: it puts the light out for one turn of hers, and its order begins again (`lampOut`). On a page, `now`: what a hit
  *   counts at the moment, `then`: what it counts next turn, and `cord`: it is still to put the light out, or did so this
  *   turn (foe-words/moon.ts; the Devil in the moon).
  * - `quick`: as she Highballs it makes its move, before the train goes round again, and none as the foes' turn comes
@@ -245,7 +245,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `town`: the Company Town's move: fewer than `townModels` of its models standing, and health enough left, it builds the
  *   next out of its own; and whether it built or not it shells Daisy and the rearmost car for n each.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
- * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, if you Highball this turn. `kick`: kicks
+ * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, if you Highball or go Wide open this turn. `kick`: kicks
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
  *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
  * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.

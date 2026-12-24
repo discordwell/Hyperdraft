@@ -16,7 +16,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, reachOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { compiledTerms } from "../../../../packages/shell/src/wiki/terms.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
@@ -25,17 +25,21 @@ import { game } from "../../content/index.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
-import { playsIn } from "../hand.tsx";
+import { boardOf } from "../board/board.ts";
+import { measureOf } from "../board/measure.ts";
+import { tallOf } from "../board/stand.ts";
+import { PHONE_GHOST, hollowRect, placesOf, playsIn } from "../hand.tsx";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
+import { TABLE, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { meant, ownWords } from "../meant.ts";
-import { giveInk, inkKey, inkOf } from "../play.ts";
+import { giveInk, inkKey, inkOf, playsOf } from "../play.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { mechOf } from "../shape.tsx";
+import { DROP, mechOf } from "../shape.tsx";
 import { headOf } from "../cards.tsx";
 import { rulesTexts } from "../words.ts";
 import { layoutFor, slotsOf } from "../table.tsx";
-import { NO_DRAFT } from "../turn.tsx";
+import { NO_DRAFT, ahead } from "../turn.tsx";
 import { modelOf } from "./told.ts";
 
 type State = Shape["state"];
@@ -210,6 +214,51 @@ describe("a hand that the turn itself fills past its limit", () => {
 
 describe("the tooltip of a card", () => {
   const said = (text: string): string => meant(compiledTerms(client.words.terms, client.words.title), text);
+  it("lets go on an empty place of the floor and not into the ink, one she can only ink with", () => {
+    // Regression (a stranger and the lead, 2026-12-24): Maren took what was let go up to half a card beside her.
+    const m = modelOf({ inner: new Water({ hunt: "a1-shark", hand: ["rockfish"], mana: { any: 1 } }).state, draft: NO_DRAFT, spending: false });
+    const card = { ways: [], gives: [DROP.maren], why: "It costs 2 mana." };
+    for (const { form, sizes } of GRIDS)
+      for (const [w, h] of sizes) {
+        const box = boxOf(w, h, form);
+        const [l, b, held] = [layoutFor(m, box)!, boardOf(m)!, slotsOf(box, layoutFor(m, box)!, 1)[0]!];
+        const u = measureOf(l.stage, form === "phone", tallOf(b.hunter));
+        const { fall } = mechOf(m.obs)!;
+        const places = placesOf({ board: b, u, stage: l.stage, fall, held: null, given: 0, planning: true, pool: l.sources, sources: [], spent: [] });
+        const over = (x: number, y: number): string | null => spotUnder(spotsOf(card, places), l.hand, l.stage, l.stage.x + x, l.stage.y + y, null, reachOf(held));
+        expect(over(u.maren.x * u.k, u.maren.y * u.k), `${w} by ${h}, on Maren`).toBe(DROP.maren);
+        for (const seat of [0, 1, 2, 3, 4, 5]) {
+          const r = hollowRect(u, seat);
+          expect(over(r.x + r.w / 2, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}`).toBe(TABLE);
+          const byItsEdge = (form === "phone" ? PHONE_GHOST.w : held.w) * 0.42;
+          expect(over(r.x + r.w / 2 + byItsEdge, r.y + r.h / 2), `${w} by ${h}, on place ${seat + 1}, held by its left edge`).toBe(TABLE);
+        }
+      }
+  });
+
+  it("has its one price beside the empty place it was let go on, while it still asks whom it means", () => {
+    // Regression (a stranger, 2026-12-24): the Sixgill Shark's small price hung low in the middle, and the presses beside its place went to Maren.
+    const m = modelOf({ inner: new Water({ hunt: "a1-gannets", hand: ["sixgill-shark"], kin: ["kin-isopod-1"] }).state, draft: NO_DRAFT, spending: false });
+    const { fall } = mechOf(m.obs)!;
+    const view = fall.hand[0]!;
+    const plays = playsOf(view, (key) => ahead(m.obs!.turn!, { t: "key", key }) !== null, []);
+    for (const { form, sizes } of GRIDS)
+      for (const [w, h] of sizes) {
+        const l = layoutFor(m, boxOf(w, h, form))!;
+        const b = boardOf(m)!;
+        const u = measureOf(l.stage, form === "phone", tallOf(b.hunter));
+        for (const seat of [0, 1, 2, 3, 4, 5]) {
+          const held = { now: { uid: view.card, by: "up", over: null, key: null, marked: [] }, view, plays, key: null, seat, waits: [] } as const;
+          const price = placesOf({ board: b, u, stage: l.stage, fall, held, given: 0, planning: true, pool: l.sources, sources: [], spent: [] }).find((x) => x.name === DROP.way("young"))!.rect;
+          const r = hollowRect(u, seat);
+          const [right, middle] = [l.stage.x + r.x + r.w, l.stage.y + r.y + r.h / 2];
+          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: beside it`).toBeGreaterThanOrEqual(0);
+          expect(price.x - right, `${w} by ${h}, place ${seat + 1}: near it`).toBeLessThan(r.w / 2);
+          expect(price.y < middle && middle < price.y + price.h, `${w} by ${h}, place ${seat + 1}: at its height`).toBe(true);
+        }
+      }
+  });
+
   it("says what the words mean that are the card's own, with its own number, and no more than three", () => {
     expect(said("Dazzle a foe, then Vent 1. Drop 1 food.").split("\n").map((l) => l.split(":")[0])).toEqual(["Dazzled", "Vent 1", ""]);
     const all = rulesTexts(game).map(said);
@@ -221,6 +270,8 @@ describe("the tooltip of a card", () => {
     const own = (text: string): readonly string[] => ownWords(compiledTerms(client.words.terms, client.words.title), text).split("\n").filter((l) => l !== "");
     expect(own("When it is hit, drop 2 food.")).toEqual([]);
     expect(own("Shoal. As it joins, a fry joins too if another follower joined this turn.").map((l) => l.split(":")[0])).toEqual(["Shoal", "Fry"]);
+    // Regression (a stranger, 2026-12-24): of Hot Plume he was told what Vent is, and took kin for his own followers.
+    expect(own("Vent all the food. Each kin takes 1 for every three food burned.").map((l) => l.split(":")[0])).toEqual(["Vent", "Kin"]);
     for (const text of rulesTexts(game)) expect(own(text).length < 2 || own(text).join("").length <= 5 * 41, text).toBe(true);
   });
 });

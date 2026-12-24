@@ -8,6 +8,7 @@
 import type { Difficulty, GameShape, GameWords } from "../game.ts";
 import type { GivenUp } from "../session/past.ts";
 import { DIFFICULTY_NAME } from "../session/past.ts";
+import type { HeldKey } from "../ui/click.ts";
 import type { Store } from "./store.ts";
 
 export type StartId = "continue" | "regular" | "hard" | "tutorial";
@@ -43,17 +44,23 @@ export function underIt(words: Pick<GameWords, "starts">, d: Difficulty): string
 
 /** The Tutorial, wherever it is opened from: it lies over what stands, and gives that back. */
 export const TUTORIAL_TIP = { title: START_WORD.tutorial, line: "How the game is played, by playing it. A run you are in waits where it is." } as const;
-/** The same on a title where no run waits. */
-export const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, by playing it." } as const;
+/** Its words on this page. That a run waits is said only where there is one (a stranger's first look, 2026-12-24: it stood on the button that is lit for a newcomer). */
+export const tutorialTip = (store: Pick<Store<GameShape>, "givesUp">): { readonly title: string; readonly line: string } => (store.givesUp() === null ? TUTORIAL_ALONE : TUTORIAL_TIP);
 
 /** A press sooner than this after the one before it answers nothing: a double click never throws a run away. */
 export const SURE_MS = 500;
 
 /** The way the page asks about, and when it was last pressed (ms, by the page's own clock of events). */
-export type Asking = { readonly on: Difficulty; readonly at: number };
+export type Asking<W extends string = Difficulty> = { readonly on: W; readonly at: number };
 
-/** What a press on a difficulty does: it begins the run, or the page asks. `gives`: a saved run would be given up. */
-export function pressOn(asking: Asking | null, on: Difficulty, at: number, gives: boolean): "begin" | Asking {
+/**
+ * What a press on a way to begin does: it begins the run, or the page asks. `gives`: a saved run would be given up. `held`: the
+ * key whose holding down made the press, whose repeat changes nothing: it begins no run, asks nothing and answers nothing. A
+ * Space held long is one press, and may ask.
+ */
+export function pressOn<W extends string>(asking: Asking<W> | null, on: W, at: number, gives: boolean, held: HeldKey = null): "begin" | Asking<W> | null {
+  if (held === "Enter" || (held !== null && asking?.on === on)) return asking;
   return !gives || (asking?.on === on && at - asking.at >= SURE_MS) ? "begin" : { on, at };
 }
 

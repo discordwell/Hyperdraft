@@ -4,6 +4,8 @@
 
 import type { ActNo, DealId, Game, GameState, LogEntry, Profile } from "@yard/core";
 import { NEW_PROFILE, dealNamed, parseDealBook, profileAfterRun } from "@yard/core";
+import type { Lately } from "./called.ts";
+import { parseLately } from "./called.ts";
 
 export type ClientProfile = Profile & {
   /** One entry per lost run, in order: the act it ended in (Room 9's scene order, SPEC §7.8). */
@@ -31,11 +33,7 @@ export type ClientProfile = Profile & {
   readonly lately?: Lately;
 };
 
-/**
- * Who told the last two runs, newest first (null for Augie), and whom Strand called: over the newest of them (`called`),
- * and the last time before it (`before`). He says no remark twice in a row, and sends nobody back where he has just been.
- */
-export type Lately = { readonly tellers: readonly (DealId | null)[]; readonly called?: DealId; readonly before?: DealId };
+export type { Lately };
 
 /** A run a witness has signed: its cases, those closed by beating everybody, its cards, and the kind of deck it mostly was, if it was one. */
 export type Statement = { readonly cases: number; readonly byHand: number; readonly cards: number; readonly mostly?: string };
@@ -91,12 +89,6 @@ function parseSigned(raw: unknown): Readonly<Record<DealId, Statement>> {
       return [[id, { cases: s.cases, byHand: s.byHand, cards: s.cards, ...(typeof s.mostly === "string" ? { mostly: s.mostly } : {}) }]];
     }),
   );
-}
-
-function parseLately(raw: unknown): { readonly lately?: Lately } {
-  const l = raw as Partial<Lately> | null | undefined;
-  if (!Array.isArray(l?.tellers)) return {};
-  return { lately: { tellers: l.tellers.map((t: unknown) => (typeof t === "string" ? t : null)).slice(0, 2), ...(typeof l.called === "string" ? { called: l.called } : {}), ...(typeof l.before === "string" ? { before: l.before } : {}) } };
 }
 
 /** A profile read from storage, with any missing field filled in. */
