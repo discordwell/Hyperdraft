@@ -137,7 +137,7 @@ describe("Act 1 enemies (story section 10)", () => {
   // fallen is never a free turn (lint 16); with Leon still standing the second whistle brings no one.
   it("Nightbird: 8 HP; Whistle (a Mack shown as Leon Hatch arrives, up to 1), Distract (2 Exposed on you), Whistle Again (a Mack, up to 1), leaves on turn 4; never attacks", () => {
     const { log, s } = watch(begin("t_nightbird"), 5);
-    expect(first(log)).toEqual(["Whistle: 1 Mack arrives", "Distract: 2 Exposed on you", "Whistle Again: 1 Mack arrives, up to 1 Mack (does nothing now)", "Leave: flees", "Hang Back: gains 8 Block"]);
+    expect(first(log)).toEqual(["Whistle: Leon Hatch arrives", "Distract: 2 Exposed on you", "Whistle Again: 1 Mack arrives, up to 1 Mack (does nothing now)", "Leave: flees", "Hang Back: gains 8 Block"]);
     expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Leon Hatch"]]);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual([MACK]);
     // Her Distract lands 2 Exposed; it drops 1 at the end of each of your turns (rule 76).
@@ -552,7 +552,7 @@ describe("Night Court: the Nightbird's whistle brings a Mack shown as Leon Hatch
 
   it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the Ragman's lawyer's men, the last wave, come in on their coin's turn 4", () => {
     const { log, s } = watch(begin(NIGHT_COURT), 4);
-    expect(col(log, "tell")).toEqual([null, null, "1 Mugger and 1 Pickpocket come in", null]);
+    expect(col(log, "tell")).toEqual([null, null, "The lawyer's man and 1 Pickpocket come in", null]);
     expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch", "the lawyer's man", PICKPOCKET]);
   });
 });

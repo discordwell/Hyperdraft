@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
+import type { EnemyView } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -29,8 +30,8 @@ import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
 import { ThingMark } from "./land.tsx";
 import { figure } from "./sum.tsx";
-import type { FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, VALUE } from "./shape.tsx";
+import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, FEET_DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
@@ -136,11 +137,14 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
 
 /**
  * The things of a place that go by what the page shows at this moment, and not by the fight as it rests: the Two Brothers'
- * plank goes over as her landing hits, by their health while a turn plays; and the Giant lifts the hammer for the end of
- * the turn she points at (`asked`, by its key).
+ * plank goes over as her landing hits, by their health while a turn plays; and the Giant lifts the hammer that would hit her
+ * by the `end` of the turn she points at: none where he falls by it.
  */
-export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: Parameters<typeof liesNow>[1], shown: Parameters<typeof liesNow>[2] | undefined, asked: string | null): SpotTrickView["things"] => {
-  if (trick.key === "a1-giant") return { asks_lands: +(asked !== null && asked !== END.ride), asks_rides: +(asked === END.ride) };
+export const liveThings = (trick: Pick<SpotTrickView, "key" | "who">, foes: readonly Pick<EnemyView, "uid" | "enemy" | "maxHp">[], shown?: Parameters<typeof liesNow>[2], end?: Pick<End, "kind" | "took">): SpotTrickView["things"] => {
+  if (trick.key === "a1-giant") {
+    const he = foes.find((f) => f.enemy === "giant")?.uid, hits = end !== undefined && !end.took.some((t) => t.falls && t.uid === he);
+    return { asks_lands: +(hits && end.kind !== "ride"), asks_rides: +(hits && end.kind === "ride") };
+  }
   if (trick.key !== "a2-plank" || shown === undefined) return {};
   const lies = liesNow(trick.who, foes, shown);
   return { plank: lies, plank2: lies };

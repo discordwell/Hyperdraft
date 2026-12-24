@@ -432,7 +432,7 @@ export const hardWaves: RunExample = {
     expect({ check: "turn", is: 1 }, { check: "tell", is: "1 Ragpicker comes in" }),
     endTurn(),
     // It came in at the end of enemy turn 1, and its first intent shows with the others (rule 177).
-    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 8" }, { check: "tell", is: "1 Ragpicker and 1 Mugger come in" }),
+    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 8" }, { check: "tell", is: "1 Ragpicker and the Ragman's man come in" }),
     endTurn(),
     expect({ check: "turn", is: 3 }, { check: "enemies", are: ["Picker", "Second", "LastPicker", "YardMan"] }, { check: "tell", is: null }),
   ],
