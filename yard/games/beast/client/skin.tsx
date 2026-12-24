@@ -21,7 +21,9 @@ import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
 import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
+import type { InDeck } from "./in-deck.ts";
 import type { BeastFace } from "./table.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 
 export { PALETTE, type Ink } from "./skin/palette.ts";
 
@@ -98,7 +100,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
@@ -208,6 +210,38 @@ function loudOver(f: CardFace, room: number | null) {
   if (room !== null && room < LOUD_ROOM) return null;
   const chip = <Loud n={n} was={f.was} noiseIn={noiseInOf(f)} edged={room !== null} />;
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
+}
+
+/**
+ * What an offered card counts and how many cards of the deck give it (in-deck.ts), on paper in the ink's line, so that
+ * it is not taken for the card's own noise; a 0 in the colour of less (as asked, 2026-12-24).
+ */
+export function InDeckSign(props: { readonly on: InDeck; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
+  const { on, style, ...rest } = props;
+  return (
+    <span {...rest} className="display" data-in-deck={on.glyph} data-n={on.n} role="img" aria-label={`In your deck: ${on.n}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none", height: 24, boxSizing: "border-box", padding: "0 7px 0 4px", borderRadius: 12, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.paper, color: PALETTE.ink, fontSize: 18, lineHeight: 1, ...style }}>
+      <Glyph name={on.glyph} size={18} />
+      <span {...(on.n === 0 ? { className: "card-now", "data-by": "less" } : {})}>{on.n}</span>
+    </span>
+  );
+}
+
+function InDeckMark(props: { readonly on: InDeck }) {
+  const tip = useCardPart({ title: "In your deck", line: props.on.line });
+  return <InDeckSign {...tip} on={props.on} />;
+}
+
+/** The marks over a card's picture: at the lower right its Loud, at the lower left, on a card offered, what of the deck gives what it counts. */
+function overPicture(f: CardFace, room: number | null) {
+  const loud = loudOver(f, room), on = (f as Partial<BeastFace>).inDeck;
+  if (on === undefined || room === null || room < LOUD_ROOM) return loud;
+  const sign = <InDeckMark on={on} />;
+  return (
+    <>
+      <span data-corner="left">{room < LOUD_NAMED_ROOM ? sign : <NamedUnder glyph={on.glyph}>{sign}</NamedUnder>}</span>
+      {loud}
+    </>
+  );
 }
 
 /** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */

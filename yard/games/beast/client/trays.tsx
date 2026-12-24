@@ -23,7 +23,8 @@ import type { NameSet } from "./reads.ts";
 import { LEAD, nameIn, nameSize, wordsSize } from "./reads.ts";
 import type { Shape } from "./shape.tsx";
 import { liesIn } from "./skin/pictures.ts";
-import { HOLDS, PALETTE, useRead } from "./skin.tsx";
+import { HOLDS, InDeckSign, PALETTE, useRead } from "./skin.tsx";
+import { offeredFace } from "./in-deck.ts";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import { OWN_SHELF, Price, UNSEEN, notNow } from "./views.tsx";
@@ -196,7 +197,7 @@ function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; re
   return (
     <Explained t={t} o={props.o}>
       <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
-        <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
+        <Card face={offeredFace(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
       </RaisedFace>
     </Explained>
   );
@@ -260,15 +261,16 @@ const MINI_NAME = 16;
 /** A thing on a tray too small for its words: its picture over its name. Its words are a tap away, on the tray's sheet. */
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
-  const face = t.on === "card" ? faceOf(t.card, t.uid, props.o) : null;
+  const face = t.on === "card" ? offeredFace(t.card, t.uid, props.o) : null;
   const picture = useCardPicture(t.on === "card" ? (t.card.card as string) : null);
   const name = miniName(thingName(t), w);
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
       {pic >= 16 && (
-        <span style={{ height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
+        <span style={{ position: "relative", height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          {face?.inDeck !== undefined && <InDeckSign on={face.inDeck} style={{ position: "absolute", left: 1, bottom: 1 }} />}
         </span>
       )}
       <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.size, lineHeight: 1.2, whiteSpace: "nowrap" }}>

@@ -51,6 +51,7 @@ import { ASPECT } from "../list.tsx";
 import { SHEET_OVER, sheetRoom } from "./fight.tsx";
 import type { Stack } from "../study.tsx";
 import { InHerHands, stacked, studyPlace } from "../study.tsx";
+import { offeredFace } from "../in-deck.ts";
 import { faceOf, forThisFight, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Gone, Offered, PageHead, TakeOutState } from "../views.tsx";
@@ -248,7 +249,7 @@ function PhoneHeading(props: PageHead & { readonly r: Rect }) {
 
 /** A card offered drawn whole at its place: a tap opens its sheet, where it is taken, bought or made better. */
 function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly r: Rect; readonly zone: string; readonly open: () => void; readonly faded?: boolean; readonly label: string }) {
-  const face = faceOf(props.card, props.uid, props.o);
+  const face = offeredFace(props.card, props.uid, props.o);
   const tip = useSaid({ title: titleOf(face), line: `${face.text} Click it to read it whole.` });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
@@ -398,6 +399,7 @@ export function PhoneReward(props: Dressed) {
           card={shown.card}
           uid={shown.uid}
           o={o}
+          offered
           close={() => setSheet(null)}
           act={
             <SheetAct k={shown.k} control={`take-${shown.uid}`} moveOn="card">
@@ -598,7 +600,7 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly siz
   const trophy = t.things.flatMap((x) => (x.on === "trophy" ? [x] : []))[0] ?? null;
   const page = trophy === null ? null : trophyPage(trophy.relic);
   const pageTip = useTip({ title: `${trophy?.name ?? ""}: wiki`, line: "" });
-  if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} close={() => setRead(null)} />;
+  if (card !== null) return <PhoneSheet size={size} card={card.card} uid={card.uid} o={o} offered close={() => setRead(null)} />;
   return (
     <div data-region="sheet" data-sheet-of={t.id} role="dialog" aria-label={trayName(t)} onClick={(e) => e.target === e.currentTarget && props.close()} style={{ ...box(room), zIndex: SHEET_OVER.page, background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)" }}>
       {t.things.map((x, i) => {
@@ -610,7 +612,7 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly siz
         ) : (
           <span key={x.uid} style={box(r)} data-tray-card={x.uid} role="button" aria-label={`Read ${thingName(x)}`} onClick={() => setRead(x.uid)}>
             <Explained t={x} o={o}>
-              <Card face={faceOf(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
+              <Card face={offeredFace(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
             </Explained>
           </span>
         );

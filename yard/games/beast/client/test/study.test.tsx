@@ -167,7 +167,7 @@ describe("what is new on a card Ruth would make better", () => {
     const [asItIs, better] = markup.split('data-region="peek"') as [string, string];
     expect(marked(asItIs)).toEqual([]);
     expect(marked(better).length).toBeGreaterThan(0);
-    expect(text(asItIs).split("a thing 5").length - 1, "between the two cards it stood once more").toBe(1);
+    expect(text(asItIs).split("a thing 6").length - 1, "between the two cards it stood once more").toBe(1);
     expect([asItIs.includes('data-loud="1"'), text(asItIs).includes("Loud 1")], "and its noise").toEqual([true, false]);
   });
 });
