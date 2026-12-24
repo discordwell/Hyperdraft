@@ -220,9 +220,9 @@ describe("the idles", () => {
     expect(most).toBeGreaterThan(IDLES.medium.sway + 0.3 * DEG);
   });
 
-  // Her Mark 4b (W13): a thing content stands in the picture as a bystander (the strikers' coffee urn on the scabs'
+  // Her Mark 4b (W13): a thing content stands in the picture as a bystander (the strikers' can of coffee on the scabs'
   // wagon) neither breathes nor sways, at any level.
-  it("stands a thing still: the strikers' urn has no breath, no sway and no weight shift", () => {
+  it("stands a thing still: the strikers' coffee can has no breath, no sway and no weight shift", () => {
     const d = new Director(env());
     d.level = "lively";
     const sc = scene([{ uid: 2, id: "goon" }]);

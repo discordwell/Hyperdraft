@@ -1,4 +1,4 @@
-// Coffee on the Picket Line (fights.md 6): so many cups in the pot, one a turn, to drink or to hand on. What is left of
+// Coffee on the Picket Line (fights.md 6): so many cups of coffee, one a turn, to drink or to hand on. What is left of
 // it at the end is the old man's, and he is a better talker with a cup in his hand. Whoever gets through to you knocks one over.
 
 import type { CardId, EncSim } from "@yard/core";
@@ -27,5 +27,5 @@ export const potRule: RoomRule<Pot | null> = {
   },
   keepsHand: held,
   counter: (es, s, of) => (of === "cups" ? left(es, s) : 0),
-  observe: (es, s) => ({ short: `${left(es, s)} ${left(es, s) === 1 ? "cup" : "cups"} in the pot${s === null || s.spilled === 0 ? "" : `, ${s.spilled} spilled`}`, sign: { n: left(es, s) } }),
+  observe: (es, s) => ({ short: `${left(es, s)} ${left(es, s) === 1 ? "cup" : "cups"} of coffee${s === null || s.spilled === 0 ? "" : `, ${s.spilled} spilled`}`, sign: { n: left(es, s) } }),
 };
