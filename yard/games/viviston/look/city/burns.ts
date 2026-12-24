@@ -29,11 +29,11 @@ function plan(goes: readonly number[], on: number, from = 0): Plan {
 const HUMS = 390, lying = (out: number, on: number): Plan => plan(row(out, 'out', HUMS), on);
 /** Of the lights there were, `out` go in so many days and `on` come on again where she arrives. */
 export const between = (was: number, is: number, days: number): { readonly out: number; readonly on: number } => { const out = Math.max(0, was - is, Math.min(was, days)); return { out, on: Math.max(0, is - (was - out)) }; };
-/** The lights of a journey of so many days, from `was` to `is`. One goes as she passes the stroke of its day, so that a long way is no wait at its end; what comes on again waits until she is there (asked for so, 2026-12-24). `stays`: how long after she has sailed the page stays so that all of it is seen; and when each is dark or lit; ms as drawn, from the moment she sets out. */
+/** The lights of a journey of so many days, from `was` to `is`. One goes as she passes the stroke of its day, so that a long way is no wait at its end; what comes on again waits until she is there (asked for so, 2026-12-24). `stays`: how long after she has sailed all of it has been seen, less than nothing: before that; and when each is dark or lit; ms as drawn, from the moment she sets out. */
 export function sailing(was: number, is: number, days: number): Plan & { readonly stays: number; readonly dark: readonly number[]; readonly lit: readonly number[] } {
   const { out, on } = between(was, is, days), passed = strokes(days).slice(0, out).map((at) => at + FLASH), more = row(out - passed.length, 'out', (passed.at(-1) ?? 0) + APART.out);
   const all = plan([...passed, ...more], on, sails(days) - BEFORE), dark = all.goes.map((at) => at + GONE);
-  return { ...all, stays: pace() === 0 ? 0 : Math.max(0, (on > 0 ? all.ends : (dark.at(-1) ?? 0) + SEEN) - sails(days)), dark, lit: all.comes.map((at) => at + CAME) };
+  return { ...all, stays: pace() === 0 ? 0 : (on > 0 ? all.ends : (dark.at(-1) ?? 0) + SEEN) - sails(days), dark, lit: all.comes.map((at) => at + CAME) };
 }
 
 let said: number | null = null, turns: readonly Turn[] = [], goal = 0, until = 0;

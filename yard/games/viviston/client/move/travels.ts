@@ -25,12 +25,14 @@ export const farFrom = (from: Seat, to: Seat, wide: number): number => Math.min(
 const SHORT = 260, LONG = 640, NEAR = 0.02;
 /** It begins softly, and most of the way is behind her when half of the time is. */
 export const eased = (t: number): number => 1 - (1 - t) ** 4 * (1 + 4 * t);
-/** When the words of the page come, as a share of the time. */
-const WORDS = 0.42;
+/** When the words of the page begin to come, as a share of the time. */
+const WORDS = 0.3;
 /** And when the place itself comes. */
 const NEARS = 0.18;
 /** What she leaves is gone by then. */
 const GONE = 0.4;
+/** One picture that takes longer than this counts for no more, ms: a page has much to do as it comes, and her way is not over before it was seen. */
+const PICTURE = 60;
 /** How she is drawn while she is seen like this on her way: never smaller than she is seen, and never much more than twice as large. */
 export function drawnFor(seen: Seat, to: Seat, was: Seat, from: Seat): Seat {
   if (was.long >= seen.long * 0.999 && was.long <= seen.long * 2.05) return was;
@@ -55,7 +57,7 @@ const board = (): readonly HTMLElement[] => { const at = document.getElementById
 /** The dark a fight comes out of, for as long as it stands (`fight.tsx`). */
 const dark = (): HTMLElement | null => document.querySelector<HTMLElement>('.hf-dark[data-up="false"]');
 
-type Way = { readonly from: Seat; to: Seat; readonly ms: number; since: number | null; drawn: Seat };
+type Way = { readonly from: Seat; to: Seat; readonly ms: number; /** When the last picture was, and how much of the time was gone by then; null: she has not set out. */ last: number | null; gone: number; drawn: Seat };
 /** What lies in her layers beside her and is drawn on her: her arms, and what is in them. All else there is what she comes to. */
 const ON_HER = "canvas, .hf-hold-layer, .lk-limbs, .lk-adrift";
 /** The page that is there now. */
@@ -64,8 +66,6 @@ const pageHere = (): HTMLElement | null => document.querySelector<HTMLElement>("
 type Carried = { readonly el: HTMLElement; /** It belongs to the page she leaves. */ readonly old: boolean; readonly by: (q: Lens) => string };
 const inside = (...hosts: readonly HTMLElement[]): readonly HTMLElement[] => hosts.flatMap((host) => [...host.children].filter((el): el is HTMLElement => el instanceof HTMLElement));
 const leaves = (el: HTMLElement): boolean => el.dataset["leaves"] !== undefined;
-/** How what she leaves goes (`leave.ts`). */
-const fades = (all: readonly Carried[]): readonly Animation[] => all.flatMap(({ el, old }) => (old ? el.getAnimations() : []));
 
 export class Travels {
   /** Where she is, and where she is seen; null: she is not. */
@@ -78,6 +78,8 @@ export class Travels {
   private held = false;
   private readonly round = new Set<HTMLElement>();
   private readonly nears = new Map<Element, Animation>();
+  /** What goes and comes with her has no time of its own: it is as far on as she is, however long a picture takes. */
+  private readonly fading = new Set<Animation>();
 
   private readonly layers: () => Layers;
   /** Says how she is to be drawn from now on. */
@@ -93,10 +95,9 @@ export class Travels {
     const far = farFrom(from, to, innerWidth);
     if (far < NEAR) return;
     const ms = (SHORT + (LONG - SHORT) * far) * k;
-    this.way = { from, to, ms, since: null, drawn: this.seat ?? from };
+    this.way = { from, to, ms, last: null, gone: 0, drawn: this.seat ?? from };
     her.style.transform = css(lens(this.way.drawn, from));
     document.body.dataset["travels"] = "waits";
-    document.body.style.setProperty("--after", `${Math.round(WORDS * ms)}ms`);
     const it = dark(); if (it !== null) it.style.visibility = "hidden";
     addEventListener("pointerdown", this.holds, true); addEventListener("pointerup", this.lets, true); addEventListener("pointercancel", this.lets, true); addEventListener("keydown", this.ends, true);
   }
@@ -113,7 +114,7 @@ export class Travels {
   /** The press is counted where it began, and then all is there. */
   private readonly lets = (): void => { if (!this.held) return; this.held = false; setTimeout(this.ends, 0); };
   /** Of a press. A fight that is still dark has nothing to show yet: she waits. */
-  private readonly ends = (): void => { if (this.way !== null && !(this.way.since === null && dark() !== null)) this.stops(); };
+  private readonly ends = (): void => { if (this.way !== null && !(this.way.last === null && dark() !== null)) this.stops(); };
   /** Everything is where it belongs, at once. */
   private readonly stops = (): void => {
     if (this.way === null) return;
@@ -125,10 +126,11 @@ export class Travels {
     this.round.clear();
     for (const a of this.nears.values()) a.cancel();
     this.nears.clear();
-    for (const a of fades(this.carried)) a.finish();
+    for (const a of this.fading) a.finish();
+    this.fading.clear();
     for (const { el, old } of this.carried) if (!old) el.style.transform = el.style.transformOrigin = el.style.willChange = "";
     this.carried = [];
-    delete document.body.dataset["travels"]; document.body.style.setProperty("--after", "0ms");
+    delete document.body.dataset["travels"];
     this.draws(null);
   };
 
@@ -156,7 +158,7 @@ export class Travels {
   /** What she leaves stays as it is until she sets out, and all of it goes together. */
   private takes({ el, old }: Carried, ms: number): void {
     el.style.transformOrigin = "0 0"; el.style.willChange = "transform";
-    if (old) for (const a of el.getAnimations()) { a.effect?.updateTiming({ duration: GONE * ms }); if (this.way?.since === null) a.pause(); }
+    if (old) for (const a of el.getAnimations()) { a.pause(); a.effect?.updateTiming({ duration: GONE * ms }); this.fading.add(a); }
   }
   /** Her arms of the page she leaves are put back by that page as it is cleared away, some of them a picture later. */
   private armsToo(ms: number): void {
@@ -170,9 +172,12 @@ export class Travels {
     if (this.held) return;
     const now = performance.now();
     // The pictures of a fight may still be on their way: until they are here all stays as it was.
-    if (way.since === null && dark() === null) { way.since = now; document.body.dataset["travels"] = "goes"; for (const a of fades(this.carried)) a.play(); }
-    const t = way.since === null ? 0 : Math.min(1, (now - way.since) / way.ms);
+    if (way.last === null && dark() === null) { way.last = now; document.body.dataset["travels"] = "goes"; }
+    if (way.last !== null) { way.gone += Math.min(PICTURE, now - way.last); way.last = now; }
+    const t = Math.min(1, way.gone / way.ms);
     if (t >= 1) return this.stops();
+    if (t >= WORDS) document.body.dataset["travels"] = "near";
+    for (const a of this.fading) if (t < GONE) a.currentTime = way.gone; else { a.finish(); this.fading.delete(a); }
     const seen = this.seen = between(way.from, way.to, eased(t)), drawn = drawnFor(seen, way.to, way.drawn, way.from);
     if (drawn !== way.drawn) { way.drawn = drawn; this.draws(drawn === way.to ? null : drawn); }
     this.armsToo(way.ms);
@@ -184,7 +189,8 @@ export class Travels {
   /** What is drawn on her where she will be goes with her. What she comes to stands there from the first, and is seen as she comes near. */
   private goes(to: Lens, ms: number): void {
     const { hold, front } = this.layers(), beside = inside(hold, front).filter((el) => !leaves(el));
-    for (const el of beside) if (!el.matches(ON_HER) && !this.nears.has(el)) this.nears.set(el, el.animate([{ opacity: 0 }, { opacity: 0, offset: NEARS }, {}], { duration: ms, easing: "ease-out" }));
+    for (const el of beside) if (!el.matches(ON_HER) && !this.nears.has(el)) { const a = el.animate([{ opacity: 0 }, { opacity: 0, offset: NEARS }, {}], { duration: ms, easing: "ease-out" }); a.pause(); this.nears.set(el, a); }
+    for (const a of this.nears.values()) a.currentTime = this.way?.gone ?? ms;
     for (const el of [...beside.filter((q) => q.matches(ON_HER)), ...(pageHere()?.querySelectorAll<HTMLElement>(".lk-crew > *") ?? []), ...board()]) {
       this.round.add(el); el.style.transformOrigin = "0 0"; el.style.translate = `${to.x.toFixed(2)}px ${to.y.toFixed(2)}px`; el.style.scale = to.k.toFixed(5);
     }
