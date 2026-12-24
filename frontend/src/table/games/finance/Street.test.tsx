@@ -68,3 +68,12 @@ it('shows no bill to a side the attack leaves with nothing: it will not pay one'
   expect(document.querySelector('.fi-left')!.textContent).toBe('−3');
   expect(said('.fi-left')).toBe('The attack takes 3 more than they have.');
 });
+
+// The page broke as a match ended: whoever is out has 0, the rules tell what was wanting, and no blow was left to be named (2026-12-24).
+it.each([0, -2])('whoever is out has an empty banner and nothing left over it (%s after the bill)', (capital_after_bill) => {
+  const board = { active: 'foe', phase: 'over', you: { ...side(0, 0), bill: 0, bill_takes: [], capital_after_bill }, foe: side(35, 1), tape: [], cards: {} } as unknown as Board;
+  const play = { board, table: { moves: [], beats: [], beat: null, yours: false }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
+  render(<Here.Provider value={play}><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>);
+  expect(document.querySelector('.fi-capital')!.textContent).toBe('0');
+  expect(document.querySelector('.fi-left')).toBeNull();
+});
