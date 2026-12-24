@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
+import { DOWN_THERE, GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -73,8 +73,8 @@ const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
-/** `wave`: it strikes, and then Grows. */
-type KinMove = "strike" | "wait" | { readonly eat: number } | { readonly grow: number } | { readonly wave: number };
+/** `wave`: it strikes, and then Grows. `brood`: it makes the strikes of the hunter's other bodies harder. */
+type KinMove = "strike" | "wait" | { readonly brood: number } | { readonly eat: number } | { readonly grow: number } | { readonly wave: number };
 type KinSpec = {
   readonly name: string;
   readonly family: Family;
@@ -88,6 +88,8 @@ type KinSpec = {
   readonly shell?: number;
   /** It has no eyes: nothing Dazzles it. */
   readonly blind?: true;
+  /** It is one of the hunter's own bodies (mechanics/fall/parts.ts): what it has is counted in the hunter's health too. */
+  readonly part?: true;
   readonly how?: ActionDef["how"];
 };
 type Body = readonly [power: number, toughness: number];
@@ -117,6 +119,10 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 3], [2, 3], [2, 5]], moves: [{ wave: 1 }, { wave: 1 }] },
   // It never strikes, so it can block every turn, and no light puts it off.
   "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"], blind: true },
+  // Three of the four that are the Man o' War; the fourth, its sail, is the hunter. Each strikes every turn, but for the brood, which makes the others worse.
+  "kin-mouth": { name: "Mouth", family: "threads", bodies: [[8, 16], [8, 16], [8, 16]], moves: ["strike", "strike"], part: true },
+  "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[3, 13], [3, 13], [3, 13]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
+  "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 13], [0, 13], [0, 13]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
@@ -240,6 +246,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(6)], [light(8), light(6), light(4)], [heavy(14), light(7), light(4)], [light(9), light(7), light(6)], [heavy(16), light(8), light(5)]],
     frenzy: [[heavy(17), light(9), light(6)]],
     turned: { turns: [[light(9), light(8), light(7)], [heavy(14), light(8), light(7)]], frenzy: true } },
+  // In which order: the sail's strike goes through her guards, the mouth's is the hardest, the tentacle stings whatever touches it, and the brood
+  // makes all of them harder every turn. The health is all four together, 20 of it the sail's own. It has no turn that turns
+  // the fight, for each that falls does.
+  "boss-1d": { name: "Man o' War", health: 62,
+    own: { word: "parts", each: 3, says: "When one of the four falls, the others strike 3 harder." },
+    turns: [rested("Drift"), [light(5)], [light(5)], [light(5)], [light(5)], [light(5)], [light(5)]],
+    frenzy: [[light(7)]] },
   // ---- Act 2, the Sparks
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,
@@ -452,11 +465,13 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const strikes = (t: Turn): number => t.filter((m) => m.does === "strike").length;
   const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, h.how)));
   const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
+  // One of several bodies: each turn as it is once its own is gone and the others go on.
+  const down = own?.word !== "parts" ? [] : written.map(([id]) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
   const { answers } = h.turned ?? {};
   const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...fewer, ...last, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
@@ -496,6 +511,7 @@ function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): A
   if (m === "wait") return WAIT;
   if (m === "strike") return { id: actionId("strike"), name: "Strike", effect: [{ op: "attack", amount: power, times: 1 }], how };
   if ("wave" in m) return { id: actionId("wave"), name: "Wave", effect: [{ op: "attack", amount: power, times: 1 }, { op: "mech", id: FALL, ev: "grow", n: m.wave }], how };
+  if ("brood" in m) return { id: actionId("brood"), name: "Brood", effect: [{ op: "mech", id: FALL, ev: "brood", n: m.brood }] };
   if ("grow" in m) return { id: actionId("grow"), name: "Grow", effect: [{ op: "mech", id: FALL, ev: "grow", n: m.grow }] };
   return { id: actionId("eat"), name: "Eat", effect: [{ op: "mech", id: FALL, ev: "eat", n: m.eat }] };
 }
@@ -508,7 +524,7 @@ function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
   const [power, toughness] = k.bodies[act - 1]!;
   const [first, ...more] = kinMoves(kin, act).map((m) => kinAction(m, power, k.how));
   const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
-  const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }), ...(k.blind === true ? { blind: true as const } : {}) };
+  const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }), ...(k.blind === true ? { blind: true as const } : {}), ...(k.part === true ? { part: true as const } : {}) };
   return {
     id: foeId(kinKey(kin, act)),
     name: k.name,

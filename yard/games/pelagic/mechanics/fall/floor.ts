@@ -8,6 +8,7 @@ import type { Cause, Colour, Face, FallState, Foe, Follower, KeywordName, Kept, 
 import { PLAIN_WORDS, foeOf, keepsakeWords, wordsOf, youngOf } from "./data.ts";
 import type { Bearer, Body, Words } from "./lines.ts";
 import { Ctx } from "./lines.ts";
+import { ownHarder } from "./own.ts";
 import { fallTuning } from "./tuning.ts";
 
 export const isFollower = (x: unknown): x is Follower => typeof x === "object" && x !== null && "guests" in x;
@@ -313,18 +314,22 @@ export const foeRead = (s: FallState, uid: EnemyUid): Readonly<Foe> => s.foes[St
 /** What the module keeps of a foe, to write. */
 export const foeMark = (s: FallState, uid: EnemyUid): Foe => (s.foes[String(uid)] ??= { ...UNMARKED });
 
-/** Its power now: printed, and what it has grown. */
-export const kinPower = (es: EncSim, s: FallState, e: EnemyState): number => (foeOf(es.game, e.enemy)?.power ?? 0) + foeRead(s, e.uid).growth;
+/** Its power now: printed, what it has grown, and what has fallen of the bodies it is one of. One that strikes nobody has none. */
+export function kinPower(es: EncSim, s: FallState, e: EnemyState): number {
+  const { growth, part } = foeRead(s, e.uid);
+  const printed = foeOf(es.game, e.enemy)?.power ?? 0;
+  return printed + growth + (part === true && printed > 0 ? ownHarder(es, s) : 0);
+}
 export const kinSize = (es: EncSim, s: FallState, e: EnemyState): number => kinPower(es, s, e) + e.hp;
 /** The kin standing, biggest first; of two the same, the leftmost. */
 export function kinBySize(es: EncSim, s: FallState): readonly EnemyState[] {
   const kin = kinOf(es);
   return kin.length < 2 ? kin : [...kin].sort((a, b) => kinSize(es, s, b) - kinSize(es, s, a));
 }
-/** Whether a kin may block a strike now: untapped, not Dazzled, and it has not blocked this turn. */
+/** Whether a kin may block a strike now: untapped, not Dazzled, it has not blocked this turn, and it is no part of the hunter. */
 export function canBlock(s: FallState, e: EnemyState): boolean {
   const m = foeRead(s, e.uid);
-  return e.hp > 0 && !m.tapped && !m.blocked && m.dazzled === 0;
+  return e.hp > 0 && m.part !== true && !m.tapped && !m.blocked && m.dazzled === 0;
 }
 
 // ---- the rest ----------------------------------------------------------------------------------------------------------

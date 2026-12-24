@@ -27,7 +27,7 @@ export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
 /** The kinds of kin. */
-export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-waver", "kin-sponge", "kin-pack", "kin-silky"] as const;
+export const KIN = ["kin-squid", "kin-thread", "kin-light", "kin-drawn", "kin-hagfish", "kin-isopod", "kin-gannet", "kin-cookie", "kin-barrel", "kin-waver", "kin-sponge", "kin-pack", "kin-silky", "kin-mouth", "kin-tentacle", "kin-brood"] as const;
 
 /**
  * The fights, by act and tier: an act's plain ones, its hard ones, and its bosses, of which each run is dealt one. A fight's key is the
@@ -76,6 +76,7 @@ export const FIGHTS: readonly { readonly key: string; readonly act: 1 | 2 | 3; r
   { key: "boss-1", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-1b", act: 1, tier: "boss", family: "teeth" },
   { key: "boss-1c", act: 1, tier: "boss", family: "teeth" },
+  { key: "boss-1d", act: 1, tier: "boss", family: "threads" },
   { key: "boss-2", act: 2, tier: "boss", family: "lure" },
   { key: "boss-2b", act: 2, tier: "boss", family: "eye" },
   { key: "boss-3", act: 3, tier: "boss", family: "flashes" },

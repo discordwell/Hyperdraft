@@ -17,7 +17,8 @@ import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeOf, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
 import { countTurn } from "./ledger.ts";
-import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut } from "./own.ts";
+import { heldArms, ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds, ownHoldsOut, ownParts } from "./own.ts";
+import { isPart } from "./parts.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -275,13 +276,14 @@ export function standingThen(es: EncSim, s: FallState, orders: readonly Order[])
 }
 
 /**
- * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now: whether a kin still stands to
+ * The strikes the hunt shows with her orders standing so. The kin's are the ones shown now, but for the parts of a hunter: whether a kin still stands to
  * make its strike the forecast tells.
  */
 export function strikesOn(es: EncSim, s: FallState, orders: readonly Order[]): readonly ShownStrike[] {
   const now = shownStrikes(es);
   const at = asItHunts(es, s, orders);
-  const its = (x: ShownStrike): boolean => typeof x.ref === "string";
+  // Of a hunter of several bodies every strike hangs on who of them has fallen by then.
+  const its = (x: ShownStrike): boolean => typeof x.ref === "string" || ownParts(es, s);
   return at === es ? now : [...shownStrikes(at).filter(its), ...now.filter((x) => !its(x))];
 }
 
@@ -412,7 +414,7 @@ export function hitsFoe(es: EncSim, s: FallState, f: Follower, foe: EnemyState, 
   const lost = foeTakes(es, s, foe.uid, n, FALL_SOURCE, { cause, told: (told) => tell(es, s, FALL_EV.blow, told, own) });
   if (lost <= 0) return [];
   if (!kin && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
-  return [{ what: "hurts", n: lost, ...own, ...(kin ? { blocked: true } : {}) }, ...(kin && foe.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
+  return [{ what: "hurts", n: lost, ...own, ...(kin && !isPart(s, foe) ? { blocked: true } : {}) }, ...(kin && foe.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
 }
 
 export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): HitAnswer {

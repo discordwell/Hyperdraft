@@ -1,21 +1,24 @@
 // The hunters' own rules (mechanics/fall/own.ts), each in its own hunt: what it does, and that the turn says it before it is ended.
 
 import { describe, expect, it } from "vitest";
+import type { Json } from "../../../packages/core/src/index.ts";
 import { enemyId, observe } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import type { Turn } from "../content/foes.ts";
 import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
-import { wholeCost } from "../mechanics/fall/data.ts";
+import { idOf, wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
 import { costNow } from "../mechanics/fall/mana.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
+import { bodyOf } from "../mechanics/fall/parts.ts";
 import { endAhead, fallNarrate, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { Order } from "../mechanics/types.ts";
 import { FALL_EV, parsePayload } from "../mechanics/types.ts";
+import type { Given } from "./helpers/water.ts";
 import { Water, saidAs } from "./helpers/water.ts";
 
 const own = (w: Water) => fallView(w.es, w.s).hunter!.own!;
@@ -889,6 +892,94 @@ describe("the Bull Sea Lion", () => {
     w.take({ t: "endTurn", payload: orders });
     const [first, second, third] = comes(w);
     expect(said.own!.now).toBe(`He takes no more. Next turn he strikes for ${first}, ${second} and ${third}.`);
+  });
+});
+
+describe("the Man o' War", () => {
+  const [MOUTH, TENTACLE, BROOD] = ["kin-mouth-1", "kin-tentacle-1", "kin-brood-1"] as const;
+  const PARTS = [MOUTH, TENTACLE, BROOD];
+  /** The sail's own health, then each other's; 0 for one that is down. */
+  const left = (w: Water): readonly number[] => [bodyOf(w.es, w.s), ...PARTS.map((k) => w.es.enc.enemies.find((e) => e.enemy === idOf(k))?.hp ?? 0)];
+  /** So much health each, in that order; one with none is gone. */
+  function has(w: Water, health: readonly number[]): Water {
+    const { enc } = w.es;
+    const of = (k: string): number => health[PARTS.indexOf(k as typeof MOUTH) + 1]!;
+    for (const k of PARTS) (enc.enemies.find((e) => e.enemy === idOf(k)) as { hp: number }).hp = of(k);
+    (enc.enemies.find((e) => e.uid === w.foe("hunter")) as { hp: number }).hp = health.reduce((a, b) => a + b, 0);
+    (enc as { enemies: typeof enc.enemies }).enemies = enc.enemies.filter((e) => e.hp > 0);
+    return w;
+  }
+  /** What each strike comes for with these orders, by whose it is. */
+  const strikes = (w: Water, orders: readonly Order[] = []): Readonly<Record<string, number>> =>
+    Object.fromEntries(strikesOn(w.es, w.s, orders).map((x) => [w.es.enc.enemies.find((e) => e.uid === x.foe)!.enemy, x.amount]));
+  const own4 = 53;
+  const sail = own4 - (16 + 13 + 13);
+  const open = (floor: readonly string[], more: Partial<Given> = {}): Water => new Water({ hunt: "boss-1d", floor, health: own4, ...more });
+
+  it("is four with a health each, and what one of them loses is off the health of all", () => {
+    const w = open(["grouper", "moray", "krill"]);
+    expect([left(w), w.kin.length]).toEqual([[sail, 16, 13, 13], 3]);
+    const power = Number(w.floor.find((f) => f.startsWith("grouper"))!.split(" ")[1]!.split("/")[0]);
+    w.end([["grouper", `s@${MOUTH}`]]);
+    // Its wounds do not close, and nobody stepped in front.
+    expect([left(w), w.dealt]).toEqual([[sail, 16 - power, 13, 13], power]);
+  });
+
+  it("a strike with no aim goes at the sail and does not go on into the others; once the sail is down it goes at the one with least health", () => {
+    const w = has(open(["sperm-whale", "grouper", "moray"]), [5, 16, 13, 13]);
+    w.end([["sperm-whale", "s"]]);
+    expect(left(w)).toEqual([0, 16, 13, 13]);
+    has(w, [0, 16, 13, 5]);
+    w.end([["grouper", "s"]]);
+    expect(left(w)[3]).toBeLessThan(5);
+  });
+
+  it("as one falls every strike of the others is 3 harder in the same turn, said before the turn ends", () => {
+    const w = has(open(["sperm-whale", "krill"]), [sail, 16, 6, 13]);
+    const was = strikes(w);
+    expect(Object.keys(was).sort()).toEqual(["hunter_boss_1d", "kin_mouth_1", "kin_tentacle_1"]);
+    const at = Number(w.foe(TENTACLE));
+    const orders: readonly Order[] = [{ follower: w.follower("sperm-whale").id, kind: "s", at }];
+    const then = strikes(w, orders);
+    expect(then).toEqual({ hunter_boss_1d: was["hunter_boss_1d"]! + 3, kin_mouth_1: was["kin_mouth_1"]! + 3 });
+    const sum = (x: Readonly<Record<string, number>>): number => Object.values(x).reduce((a, b) => a + b, 0);
+    const heard = saidAs(w, () => w.end([["sperm-whale", `s@${TENTACLE}`]]));
+    expect([w.hurt, heard.filter((x) => /Tentacle is down, and every strike of the others is 3 harder by now/.test(x)).length]).toEqual([sum(then), 1]);
+  });
+
+  it("the brood makes the others harder every turn, and by more for each that is down; without it nothing does", () => {
+    const w = has(open(["sperm-whale", "sperm-whale"]), [sail, 16, 6, 6]);
+    const was = strikes(w)["kin_mouth_1"]!;
+    w.end();
+    expect(strikes(w)["kin_mouth_1"]).toBe(was + 1);
+    w.end([["sperm-whale", `s@${TENTACLE}`]]);
+    // 1 by the last turn, 3 by the one that fell, and 2 by this turn's brood.
+    expect(strikes(w)["kin_mouth_1"]).toBe(was + 1 + 3 + 2);
+    w.end([["sperm-whale", `s@${BROOD}`]]);
+    const now = strikes(w)["kin_mouth_1"]!;
+    expect(now).toBe(was + 3 + 6);
+    w.end();
+    expect(strikes(w)["kin_mouth_1"]).toBe(now);
+  });
+
+  it("the tentacle stings whoever strikes it, none of them strikes back, and the hunt is won with the last of them", () => {
+    const w = open(["grouper", "moray"]);
+    w.end([["grouper", `s@${TENTACLE}`], ["moray", `s@${MOUTH}`]]);
+    expect([w.follower("grouper").damage > 0, w.follower("moray").damage, w.follower("moray").stung]).toEqual([true, 0, 0]);
+    const last = has(open(["sperm-whale", "sperm-whale"]), [sail, 0, 0, 5]);
+    expect(left(last)).toEqual([sail, 0, 0, 5]);
+    has(last, [6, 0, 0, 5]);
+    last.end([["sperm-whale", "s"], ["sperm-whale", `s@${BROOD}`]]);
+    expect(last.state.screen.screen).not.toBe("encounter");
+  });
+
+  it("an order names whom it strikes in words that read back, and one at a part that is down is refused", () => {
+    const w = open(["grouper", "krill"]);
+    const text = `${w.follower("grouper").id}:s@${w.foe(MOUTH)}`;
+    const said = fallEndTurn.name(text, String, w.es);
+    expect(said).toMatch(/^End turn: Bosun \d+ strikes at Mouth \d+$/);
+    expect(fallEndTurn.read!(said, () => null, fallView(w.es, w.s) as unknown as Json)).toBe(text);
+    expect(fallEndTurn.problem(w.es, `${w.follower("grouper").id}:s@${w.foe("hunter")}`)).toMatch(/no part of the hunter/);
   });
 });
 

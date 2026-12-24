@@ -12,10 +12,11 @@ import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
-import { foeCause, foeGrows, kinRoom, ruleCause } from "../foes.ts";
+import { foeCause, foeGrows, kinRoom, partLoses, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
 import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
+import { isPart } from "../parts.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -565,7 +566,7 @@ const kinBody = (es: EncSim, s: FallState, e: EnemyState): { readonly power: num
 export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause): Follower | null {
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
-  defeatEnemies(es, [e.uid], "taken");
+  taken(es, s, e, cause);
   return join(es, s, { key: e.enemy, ...body }, { cause, growth });
 }
 
@@ -577,8 +578,14 @@ export function swallow(es: EncSim, s: FallState, f: Follower, e: EnemyState): n
   const power = kinPower(es, s, e);
   s.flags[`${SWALLOWED}${f.id} ${e.enemy}`] = foeRead(s, e.uid).growth;
   tell(es, s, FALL_EV.swallows, power, { who: { f: f.id }, foe: { e: e.uid as number }, cause: causeOf(f) });
-  defeatEnemies(es, [e.uid], "taken");
+  taken(es, s, e, causeOf(f));
   return power;
+}
+/** A kin is off the board, and has not sunk. Of a part of the hunter what health it had is off all the hunter has. */
+function taken(es: EncSim, s: FallState, e: EnemyState, cause: Cause): void {
+  const part = isPart(s, e) ? e.hp : 0;
+  defeatEnemies(es, [e.uid], "taken");
+  partLoses(es, s, part, cause);
 }
 /** The kin it has inside, with the body each came with and what it had grown. */
 export function swallowed(es: EncSim, s: FallState, f: Follower): readonly { readonly enemy: EnemyId; readonly power: number; readonly toughness: number; readonly growth: number }[] {
