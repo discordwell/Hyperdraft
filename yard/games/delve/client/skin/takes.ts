@@ -111,6 +111,14 @@ function ground(s: Scene, open: (x: number) => boolean, thick: number) {
   s.earth(I.turf, [0,-2,70], [300,4,110], "leaf", -1); s.ridge(I.folkDeep, 105, 14);
 }
 
+/** A tall stone of hers, broken right through and still up: what glows shows between its parts. */
+function cracked(s: Scene, at: V3, up: V3, size = 1) {
+  s.built(m => {
+    m.add(I.flame, -6,1,-5, 12,42,10, "glass", 1);
+    for (const [x, y, w, h, n] of [[-8,0,16,8,0],[-8.5,9.4,8,11,1],[.9,9.4,7.6,7,2],[.9,17.8,8,12,3],[-8,21.8,7.6,9,4],[-8,32.2,9.4,9,5],[2.8,31.2,5.2,9,6],[-6,42.4,10,4,7]] as const) m.add(n%3 === 1 ? I.slateLight : I.stone, x,y,-7+(n%2)*.6, w,h,14-(n%2)*1.2, "rock", n%3-1);
+  }, at, up, [-1,0,0], size);
+}
+
 export const TAKES: Readonly<Record<string, Take>> = {
   // Over her shoulder: her cap and her pack before us, the pick up, and the rock with its ore ahead.
   delve_pick: {
@@ -1453,5 +1461,18 @@ export const TAKES: Readonly<Record<string, Take>> = {
       ] as const) s.box(ink, [x,y,z], [w,h,w*.8], "rock", light, [turn,1,(noise(w, h)%5-2)*.1], [-1,0,turn]);
       for (const [x, z, w] of [[-31,-12,5],[31,-10,5],[-14,-17,4],[3,-18,5],[17,-17,4],[-38,4,4]] as const) s.box(x%2 ? I.stone : I.slateLight, [x,w*.4,z], [w,w*.8,w], "rock", 0, [.1,1,0], [-1,0,x*.03]);
     },
+  },
+  // The stone she has set up leans into the pack with all it has left, lit at every crack, and she pats it on the shoulder.
+  delve_lastjob: {
+    eye: { at: [4,10,-78], to: [10,19.5,0], high: 44 },
+    scene: s => {
+      cracked(s, [-10,0,2], [.95,1,0], 1.05);
+      s.lamp([4,18,-12], 44, 6); s.lamp([22,30,-8], 30, 5);
+      s.figure("enemy/delve_wolf", "hit", [35,1,-3], [-1,0,-.1], 1, [.3,1,0]);
+      s.figure("enemy/delve_wolf", "hit", [52,17,10], [-.6,.8,.1], 1, [.8,.6,0]);
+      s.chips([I.flame,I.lamp,I.slateLight], [24,30,-6], 12, 16, 2, [.6,.8,0], 6);
+      s.her({ yaw: 64, look: 40, lean: 16, nod: -8, fx: 3, bx: -8, hx: 17.4, hy: 21.5, hz: -2, gx: -4, gy: 12, gz: -5 }, {}, { at: [-18.4,0,-6] });
+    },
+    narrow: { eye: { at: [2,10,-78], to: [6,20,0], high: 58 } },
   },
 };
