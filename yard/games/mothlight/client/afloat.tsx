@@ -16,21 +16,25 @@ export const APART_MS = 90;
 export const SINKS = { desk: 40, phone: 9 } as const;
 
 const OF_HAND = '[data-region="fight"] :is([data-hand-card], .ph-slot[data-uid])';
+/** The card of the hand at an element: of its place, or of its picture raised over the row (ui/hand/Hand.tsx). */
+const cardOf = (el: Element): Element | null => el.closest(OF_HAND) ?? document.querySelector(`[data-hand-card="${el.closest("[data-raised]")?.getAttribute("data-raised") ?? ""}"]`);
 
 /** Pressed, or asked for by its key, a card that can't be played doesn't go: its light gutters and it dips a little farther into the dark. */
 function gutters(card: Element | null | undefined, pace: number): void {
   if (card?.hasAttribute("data-cant") !== true || pace === 0) return;
+  // One that is raised is seen over its row, and its place under it.
+  const raised = document.querySelector(`[data-raised="${card.getAttribute("data-hand-card") ?? ""}"]`), seen = raised ?? card;
   const ms = 460 * pace, dips = [{ translate: "0 0" }, { translate: "0 9px", offset: 0.35 }, { translate: "0 7px", offset: 0.6 }, { translate: "0 0" }];
-  for (const el of card.querySelectorAll(":scope > button, :scope > .ph-rest")) el.animate?.(dips, { duration: ms, easing: "ease-in-out" });
-  card.querySelector(".card-window, .ph-art")?.animate?.([{}, { opacity: 0.86, offset: 0.35 }, { opacity: 0.8, offset: 0.6 }, {}], { duration: ms, easing: "ease-in-out", pseudoElement: "::after" });
-  (card.querySelector(".ph-cost") ?? card.querySelector(".card-cost"))?.animate?.([1, 0.25, 0.8, 0.12, 0.6, 1].map((opacity) => ({ opacity })), { duration: ms });
+  for (const el of raised === null ? card.querySelectorAll(":scope > button, :scope > .ph-rest") : [raised]) el.animate?.(dips, { duration: ms, easing: "ease-in-out" });
+  seen.querySelector(".card-window, .ph-art")?.animate?.([{}, { opacity: 0.86, offset: 0.35 }, { opacity: 0.8, offset: 0.6 }, {}], { duration: ms, easing: "ease-in-out", pseudoElement: "::after" });
+  (seen.querySelector(".ph-cost") ?? seen.querySelector(".card-cost"))?.animate?.([1, 0.25, 0.8, 0.12, 0.6, 1].map((opacity) => ({ opacity })), { duration: ms });
 }
 
 /** Gives each card of the hand on the page its beat, once, and its turn in going under or coming up. Draws nothing; it stands before the hand on the page. */
 export function Swell({ pace }: { readonly pace: number }) {
   const low = useRef(new Map<string, boolean>());
   useLayoutEffect(() => {
-    const press = (e: PointerEvent) => gutters(e.target instanceof Element ? e.target.closest(OF_HAND) : null, pace);
+    const press = (e: PointerEvent) => gutters(e.target instanceof Element ? cardOf(e.target) : null, pace);
     const key = (e: KeyboardEvent) => {
       const n = e.repeat ? -1 : HAND_KEYS.indexOf(e.key);
       if (n >= 0) gutters(document.querySelectorAll(OF_HAND)[n], pace);

@@ -10,6 +10,7 @@
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
 import { useState } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
@@ -68,6 +69,17 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
     if (e.pointerType === "mouse") setLit(on);
   };
   const onFocus = (e: FocusEvent) => setLit((e.target as Element).matches(":focus-visible"));
+  // On a phone the line lies on the slab and not in its button, and only its marked words take a finger (phone/bar.tsx
+  // `WORD_CSS`): a tap on one says what it means. Regression (the first act by finger, 2026-12-23): in the button, a tap on
+  // "Work" took the pair and the first fight began, with no way back. Beside the words the slab still takes the pair.
+  const byFinger = useForm() === "phone";
+  const line = (
+    <span data-pair-says={byFinger ? "finger" : ""} data-words="rules" style={{ ...at(box.says), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: box.px, lineHeight: 1.25, ...(byFinger ? { pointerEvents: "none", zIndex: 2 } : {}) }}>
+      <span style={{ textWrap: "balance" }}>
+        <Words text={pair.says} />
+      </span>
+    </span>
+  );
   return (
     <div
       data-pair={pair.uid}
@@ -84,11 +96,7 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
         <span aria-hidden="true" className="display" style={{ position: "absolute", left: box.front.x + box.front.w, right: 0, top: box.front.y, height: box.behind.y - box.front.y, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, lineHeight: 1 }}>
           +
         </span>
-        <span data-pair-says="" data-words="rules" style={{ ...at(box.says), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: box.px, lineHeight: 1.25 }}>
-          <span style={{ textWrap: "balance" }}>
-            <Words text={pair.says} />
-          </span>
-        </span>
+        {!byFinger && line}
       </ActionButton>
       <div style={at(box.front, { zIndex: 1 })}>
         <OfferedCard takes={takes} face={pair.face} uid={pair.uid} k={pair.key} o={o} size={box.front} />
@@ -96,6 +104,7 @@ export function OfferedPair(props: { readonly pair: Paired; readonly o: Observat
       <div style={at(box.behind)}>
         <OfferedCard takes={takes} face={pair.partner.face} uid={pair.partner.uid} k={pair.key} o={o} size={box.behind} />
       </div>
+      {byFinger && line}
     </div>
   );
 }

@@ -2,6 +2,8 @@
 // And the last page of a run, on the same stage and from the same place: both as the last match left them. So a run begins and ends in one picture.
 // ../../../client/title.webp is this picture, taken with this eye (../../../test/site.check.mjs --title), and it lies over the whole page like `background: 50% 30% / cover`. It stands there before any script has come. So the eye here has the same part of
 // the same picture at any size of the window, and nobody sees the one take the place of the other. Whoever changes what is seen here takes the picture anew.
+import { compiled } from '../pieces/space.js'
+
 const WIDE = 1728, HIGH = 934, AT = [0.5, 0.3], FOV = 36 // the picture's own size, which part of it a window of another shape keeps, and how wide the eye is
 const FROM = [-380, 260, -360], TO = [140, -70, -100] // from her middle
 const HIM = [415, -235, 2.66] // where he lies, from her, and which way: where no match lets him, so near that they would touch in a turn
@@ -23,7 +25,7 @@ export function title({ R, cam, space, ship, boats, calm, her, him }, { shows = 
     boats.pose(flight, { x: him.at0.x + u * c - v * n, z: him.at0.z + u * n + v * c, y, turn: him.at0.turn + way }); flight.rotation.z = far > 0.5 ? Math.atan2(y - h, far) : 0; flight.rotation.x = 1.3 * way
     boats.frame(cam, clock); put(false); for (const o of lamps) o.visible = true // it has woken the rubble of the fight
   }
-  Promise.race([R.compileAsync(space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true)) // its shaders are made beside the page, so that a press on it is answered meanwhile
+  Promise.race([compiled(R, space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true)) // its shaders are made beside the page, so that a press on it is answered meanwhile
   const put = (is) => { for (const o of away) o.visible = is; if (rim) rim.visible = is }; put(false)
   function stand() {
     const w = innerWidth, h = innerHeight, k = Math.max(w / WIDE, h / HIGH), [x, y, z] = [her.position.x, 0, her.position.z]

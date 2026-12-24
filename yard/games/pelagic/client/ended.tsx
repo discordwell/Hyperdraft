@@ -1,40 +1,43 @@
-// The end of a run. Won: Maren at home, over the whole window. Lost (the owner's list, 2026-12-23: "the slope with the road
-// she swam, her gang, the hunter that beat her, NEW RUN"): the slope she was on, dark but for the way she took and who waits at the end of it (slope.tsx `Slope`,
-// its `ended`), and across its foot her gang, how it ended, and the next run one press away. What the browser remembers of
-// a run is said here too (packages/shell/src/session/past.ts).
+// The end of a run, with no box on it (briefs/frame.md, 2026-12-23). Lost: the slope she was on, dark but for the way she
+// took, she where she fell at the end of it, who beat her, and her own coming down to her (slope.tsx `Slope`, its `ended`;
+// hers.tsx). Won: Maren at home, over the whole window, and her own come home to her. What the run was is one line in the
+// water; the next run is where END TURN was, and the title beside it. What the browser remembers of a run is said here too
+// (packages/shell/src/session/past.ts).
 
 import type { DesignBox, GameClient, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { AgainButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
-import { RulesControl } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { cardOf } from "../mechanics/fall/data.ts";
-import { Catch, DepthItem, Health, Keepsakes, depthName, healthOf } from "./bar.tsx";
+import { GANG_DRAWER } from "./drawers.ts";
 import { DARK_WATER } from "./ends.ts";
 import { layerOf } from "./grid.tsx";
-import { ScenePage, Strip } from "./scenes.tsx";
+import { type Beater, Gang, Her, gangOfHers } from "./hers.tsx";
+import { beaterOf, depthSaid } from "./run-said.ts";
+import { ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
-import { ART, THING, pageObs } from "./shape.tsx";
-import { type Beater, Slope } from "./slope.tsx";
-
-/** What the browser remembers of a run once it is over: how deep it got, and who beat her. */
-export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o) => ({ where: `in ${depthName(o.run.act)}`, by: beaterOf(o) });
-const beaterOf = (o: PgObs): Beater | null => (o.beatBy === null ? null : { foe: o.beatBy, name: game.content.enemies[o.beatBy as EnemyId]?.name ?? "" });
+import { ART, pageObs } from "./shape.tsx";
+import { Slope } from "./slope.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 export const WON_PICTURE = ART.won;
 
-/** What the ending says in words: how the run ended (2026-12-20: the lost page said nothing of the loss). */
-export const ENDING_SAID = { won: "The run is won.", lost: "Maren's health ran out. The run is over." } as const;
-const AGAIN = "New run";
+/** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many hunts. */
+export function endingSaid(o: PgObs, won: boolean): string {
+  const after = o.hunts === 0 ? "" : `, after ${o.hunts} hunt${o.hunts === 1 ? "" : "s"}`;
+  if (won) return `The run is won${after}.`;
+  const by = beaterOf(o);
+  return `${by === null ? "Maren's health ran out" : `${by.name} beat you`} ${depthSaid(o.run.act)}${after}.`;
+}
+
+const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 
 type Page = { readonly model: Model; readonly o: PgObs; readonly box: DesignBox; readonly send: Send<Shape> };
+
+const opensGang = (send: Page["send"]) => (): void => void send({ kind: "drawer", open: GANG_DRAWER });
 
 /** The ending either way. */
 export function Ended(props: ViewProps<Shape>) {
@@ -44,96 +47,80 @@ export function Ended(props: ViewProps<Shape>) {
   return o.screen.result === "won" ? <Won {...page} /> : <Lost {...page} />;
 }
 
-/** On from it: the title, and the next run, one press away. */
-function Ways({ o, box, send, over = false }: Page & { /** One over the other. */ readonly over?: boolean }) {
+/** The band at the page's foot where END TURN stands in a hunt (table.tsx `layoutOf`): how high it is and how far from the edges. */
+const BAND = { desk: { h: 120, edge: 12 }, phone: { h: 50, edge: PHONE.edge } } as const;
+/** The widest the line is at desk size, and about how wide a letter of it is. */
+const LINE = { w: 820, letter: 15.6 } as const;
+/** The places at the page's foot that the line and the two controls are read and pressed in, and the RULES control's over them. */
+const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly Rect[] =>
+  form === "phone"
+    ? [{ x: 0, y: h - 58, w: 400, h: 58 }, { x: w - 400, y: h - 58, w: 400, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
+    : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 540, y: h - 116, w: 540, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
+
+/** What the run was, and on from it: the title, and the next run, one press away. */
+function Foot({ o, box, send, won }: Page & { readonly won: boolean }) {
   const phone = box.form === "phone";
+  const { h, edge } = BAND[formOf(box)];
+  const at = { position: "absolute", bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", zIndex: 4 } as const;
+  const tall = { flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap" } as const;
   return (
-    <div className="row" style={{ flexWrap: "nowrap", flexDirection: over ? "column-reverse" : "row", alignItems: over ? "stretch" : "center", gap: phone ? 8 : 12 }}>
-      <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, flex: "none", minHeight: phone ? PHONE.tap : undefined }}>
-        TITLE
-      </TipButton>
-      <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={send} style={{ flex: "none", whiteSpace: "nowrap", background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? { minHeight: PHONE.tap } : { fontSize: "var(--fs-xl)" }) }} />
-    </div>
+    <>
+      <p data-words="result" className="display" style={{ ...at, margin: 0, left: phone ? edge : 28, maxWidth: phone ? 390 : LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)", pointerEvents: "none" }}>
+        {endingSaid(o, won)}
+      </p>
+      <div style={{ ...at, right: edge, gap: phone ? 8 : 12 }}>
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })} style={{ ...QUIET, ...tall, background: "color-mix(in srgb, var(--ink) 55%, transparent)" }}>
+          TITLE
+        </TipButton>
+        <AgainButton label="New run" difficulty={o.run.difficulty} send={send} style={{ ...tall, background: "var(--hot)", color: "var(--on-hot)", borderColor: "var(--hot)", ...(phone ? {} : { fontSize: "var(--fs-xl)" }) }}>NEW RUN</AgainButton>
+      </div>
+    </>
   );
 }
 
-/** How it ended in words, and what she had: how deep she got, her health, the catch, the keepsakes held. */
-function Sums({ model, o, box, won }: Page & { readonly won: boolean }) {
-  const phone = box.form === "phone";
-  return (
-    <div className="col" style={{ alignItems: "center", alignSelf: "center", gap: phone ? 2 : 6 }}>
-      <p data-words="result" className="display" style={{ margin: 0, fontSize: won ? (phone ? 24 : 44) : phone ? 15 : 24, lineHeight: 1.2, whiteSpace: "nowrap", ...(won ? { color: "var(--hot)" } : {}) }}>
-        {won ? ENDING_SAID.won : ENDING_SAID.lost}
-      </p>
-      <div data-region="summary" className="row display" style={{ columnGap: 18, rowGap: 4, alignItems: "center", justifyContent: "center" }}>
-        <DepthItem act={o.run.act} />
-        <Health hp={healthOf(model, o)} max={o.run.maxHp} />
-        <Catch n={o.run.gold} />
-        {/* A phone's foot has no room for them beside the way on. */}
-        {(won || !phone) && <Keepsakes o={o} />}
-      </div>
-      {!phone && <LastRuns />}
-    </div>
-  );
-}
+/** Where Maren is in the won run's picture, in parts of the page. */
+const AT_HOME: Rect = { x: 0.37, y: 0.3, w: 0.27, h: 0.42 };
+/** When the first of her own sets out for home, and for how long a way they take their time. */
+const HOME_AT = 700;
+const HOME_LEGS = 10;
 
 function Won(props: Page) {
+  const { o, box } = props;
+  const { w, h } = box.size;
+  const level = levelOf(props.model.shell.settings.motion);
+  const gang = gangOfHers(o);
+  const her = { x: w * 0.5, y: h * 0.9 };
   return (
-    <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0 }}>
-      <ScenePage picture={WON_PICTURE} region="ending-picture" box={props.box} level={levelOf(props.model.shell.settings.motion)} whole left={<RulesControl />} right={<Ways {...props} over={props.box.form === "phone"} />}>
-        <Sums {...props} won />
-      </ScenePage>
+    <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />
+      <Her at={{ x: w * AT_HOME.x, y: h * AT_HOME.y, w: w * AT_HOME.w, h: h * AT_HOME.h }} onOpen={opensGang(props.send)} />
+      <Gang gang={gang} road={[{ x: -90, y: h * 0.2 }, { x: w * 0.24, y: h * 0.66 }, her]} legs={HOME_LEGS} places={inRows(gang.length, box)} her={her} one={box.form === "phone" ? { w: 58, h: 42 } : { w: 112, h: 80 }} from={HOME_AT} still={level === "off"} onOpen={opensGang(props.send)} />
+      <Foot {...props} won />
     </div>
   );
 }
 
-/** The most of her gang that are drawn, by the room there is. */
-const MOST = { desk: 6, phone: 3 } as const;
-
-const DRESS = `
-[data-gang-of-hers] > * { animation: ended-hangs 3400ms ease-in-out infinite alternate; animation-delay: var(--from); }
-@keyframes ended-hangs { from { translate: -2px 3px; rotate: -2deg; } to { translate: 3px -4px; rotate: 2deg; } }
-[data-gang-of-hers="still"] > * { animation: none; }
-`;
-
-/** One of hers, as it swam with her. */
-function One(props: { readonly card: string; readonly name: string; readonly w: number; readonly h: number; readonly i: number }) {
-  const tip = useTip({ title: props.name, line: "" }, { page: THING.card(props.card) });
-  return (
-    <span {...tip} role="img" aria-label={props.name} style={{ display: "block", flex: "none", width: props.w, height: props.h, marginLeft: props.i === 0 ? 0 : -props.w * 0.14, ["--from" as string]: `${-610 * props.i}ms` }}>
-      <Art artKey={ART.crew(props.card)} w={props.w} h={props.h} fit="contain" />
-    </span>
-  );
+/** Places for `n` on the sand before her, from the middle out, half of them behind the other half. */
+function inRows(n: number, { form, size: { w, h } }: DesignBox): readonly Point[] {
+  const phone = form === "phone";
+  const row = Math.max(7, Math.ceil(n / 2));
+  const across = Math.min(phone ? 62 : 124, (w * 0.86) / row);
+  return Array.from({ length: n }, (_, i) => {
+    const front = i >= n - row, k = front ? i - (n - row) : i;
+    return { x: Math.round(w * 0.48 + (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * across + (front ? 0 : across / 2)), y: Math.round(h * (front ? 0.8 : 0.745) + ((k * 5) % 7) - 3) };
+  });
 }
-
-/** Her followers, each kind once. */
-export const crewOf = (o: Pick<PgObs, "run">): readonly { readonly card: string; readonly name: string }[] => {
-  const seen = new Map<string, string>();
-  for (const c of o.run.deck) if (cardOf(game, c.card)?.kind === "follower" && !seen.has(c.card as string)) seen.set(c.card as string, c.name);
-  return [...seen].map(([card, name]) => ({ card, name }));
-};
 
 function Lost(props: Page) {
   const { o, box } = props;
   const phone = box.form === "phone";
   const { w, h } = box.size;
   const { map } = layerOf(props.model);
-  const level = levelOf(props.model.shell.settings.motion);
   const foot = phone ? 96 : 156, pad = phone ? PHONE.edge : 24;
-  const one = phone ? { w: 58, h: 40 } : { w: 84, h: 62 };
-  const gang = (
-    <div data-gang-of-hers={level === "off" ? "still" : ""} style={{ display: "flex", alignItems: "center", ...(phone ? { position: "absolute", right: PHONE.edge, bottom: foot + PHONE.gap } : {}) }}>
-      {crewOf(o).slice(0, phone ? MOST.phone : MOST.desk).map((f, i) => <One key={f.card} {...f} {...one} i={i} />)}
-    </div>
-  );
   return (
     <div data-region="ending" data-result="lost" style={{ position: "absolute", inset: 0, background: DARK_WATER }}>
-      <style>{DRESS}</style>
-      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h: phone ? h - foot : h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={level} ended={{ by: beaterOf(o) }} />}
-      {phone && gang}
-      <Strip box={box} whole left={phone ? <Sums {...props} won={false} /> : gang} right={<Ways {...props} />}>
-        {phone ? <span /> : <Sums {...props} won={false} />}
-      </Strip>
+      {map !== undefined && <Slope map={map} open={{}} act={o.run.act} foot={o.foot} rect={{ x: 0, y: 0, w, h }} inside={{ x: pad, y: pad, w: w - 2 * pad, h: h - foot - 2 * pad }} level={levelOf(props.model.shell.settings.motion)} ended={{ by: beaterOf(o), gang: gangOfHers(o), keep: keepOf(box.form, box.size, endingSaid(o, false)), onOpen: opensGang(props.send) }} />}
+      <Foot {...props} won={false} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { after, beforeEach, test } from 'node:test'
 import { again, short } from './again.mjs'
 import { open, ruled } from './build.mjs'
+import { cut, door, tell } from './door.mjs'
 import { leaves } from './leaves.mjs'
 import { ledger } from './ledger.mjs'
 import { STOPS, stop, TURNS } from './others.mjs'
@@ -188,6 +189,14 @@ test('the positions laid by hand: with no order the turn does not end as the lin
 test('a fight with one choice turned round is the same whether what had been thought before is thought again or not', { skip }, async () => {
   const { stops } = run(B, 'strongest', 3, { acts: 1 }), s = stops[0]; for (const turn of ['she:fire', 'she:hide:gun', 'she:home']) assert.deepEqual(await again(B, { match: s.match, turn, was: s.keys }), await again(B, { match: s.match, turn }), turn)
   assert.deepEqual(await again(B, { match: s.match }), short(s), 'and with nothing turned round it is the fight as it was')
+})
+test('a match begun again from its door goes as it went in the run, and says the hull at the end of every turn', { skip }, () => {
+  const r = run(B, 'strongest', 3, { acts: 1, book: false }), of = r.stops.find((q) => R.CAPTAIN_OF[q.case]), [d] = cut([r], of.case), f = door(B, d)
+  assert.deepEqual({ how: f.how, before: f.before, left: f.left, turns: f.turns }, d.was); assert.equal(f.hull.length, f.turns); assert.equal(f.hull.at(-1), f.left)
+})
+test('what is told of the doors: how many were lost, and what he took before and after the turn he is to get heavy in', () => {
+  const row = (how, hull) => ({ how, before: 12, left: hull.at(-1), turns: hull.length, hull }), said = tell([row('won', [12, 12, 11, 10, 8, 7]), row('lost', [12, 10, 10, 8, 3, 0]), row('won', [12, 12, 12]), row('away', [12, 12, 12, 12, 12])], 5)
+  assert.match(said, /^4 matches: lost 1, 25 of 100 .*got away 1\n/); assert.match(said, /hull he took: 4\.3 a match, 1\.5 of it before turn 5; 5\.0 turns; 3 of 4 came to turn 5/); assert.match(said, /ended in turn 6$/)
 })
 
 /** Can these orders be given one after the other? */

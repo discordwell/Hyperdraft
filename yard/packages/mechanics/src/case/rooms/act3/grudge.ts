@@ -26,6 +26,6 @@ export const grudgeRule: RoomRule = {
     const kase = caseDef(es.game.content, es.enc.caseId);
     const toCome = kase.waves.reduce((n, w, i) => n + (es.enc.waves[i]?.came === 0 ? w.enemies.filter((slot) => slotComes(es.run, slot)).length : 0), 0);
     const brothers = toCome + es.enc.enemies.filter((e) => e.cast !== brotherOf(es)).length;
-    return { short: brothers === 0 ? "No more brothers" : `${brothers} ${brothers === 1 ? "brother" : "brothers"} to come` };
+    return { short: brothers === 0 ? "No more brothers" : `${brothers} ${brothers === 1 ? "brother" : "brothers"} to come`, sign: brothers === 0 ? { off: true } : { n: brothers } };
   },
 };

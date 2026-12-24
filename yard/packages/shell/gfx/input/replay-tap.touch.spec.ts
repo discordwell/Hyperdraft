@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -152,8 +152,7 @@ test.describe("by mouse, as on the desk", () => {
     test.skip(card === null, "the turn's replay ends as its cards are dealt");
     await click(card!);
     await expect.poll(() => busy(page), { message: "the click ended the turn's replay", timeout: ACT_MS }).toBe(false);
-    const lifted = () => page.evaluate((uid) => document.querySelector(`[data-card-zone="hand"][data-card-uid="${uid}"]`)?.closest('[data-selected="true"], [aria-pressed="true"]') !== null, card!.uid);
-    await expect.poll(lifted, { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
+    await expect.poll(async () => (await cardsUp(page)).includes(card!.uid), { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
     expect(await revision(page), "and spent nothing").toBe(t.after);
   });
 });

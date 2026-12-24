@@ -21,7 +21,7 @@ import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim } from "./lookup.ts";
-import { answersTo, giveAnswer } from "./answer.ts";
+import { answersTo, earlyAnswersTo, giveAnswer } from "./answer.ts";
 import { actInTurn, cannotPlay, canPlayCard, faceNow, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { endTurn } from "./turn.ts";
 import type { HubAt } from "../mechanic.ts";
@@ -67,7 +67,7 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
     }
     case "answer":
       inBlock(es, "play", "answer", () => {
-        giveAnswer(es, action.enemy, action.card);
+        giveAnswer(es, action.enemy, action.card, action.ahead);
         // A room's rule may send him off for it: with nobody left the room is cleared (rule 180).
         settle(es);
       });
@@ -173,7 +173,7 @@ export function playActionsOf(es: EncSim): Action[] {
       out.push({ t: "play", card: uid, target: null });
     }
   }
-  for (const e of es.enc.enemies) out.push(...answersTo(es, e));
+  for (const e of es.enc.enemies) out.push(...answersTo(es, e), ...earlyAnswersTo(es, e));
   out.push(...mechActs(es, "plays"));
   return out;
 }
@@ -331,7 +331,7 @@ function keyText(a: Action): string {
     case "play":
       return `play:${a.card}${a.target === null ? "" : `:e${a.target}`}${a.how === undefined ? "" : `>${a.how}`}`;
     case "answer":
-      return `answer:e${a.enemy}:${a.card ?? "gold"}`;
+      return `answer:e${a.enemy}:${a.card ?? "gold"}${a.ahead === true ? ":ahead" : ""}`;
     case "endTurn":
       return `endTurn:${a.payload}`;
     case "scryPlace":

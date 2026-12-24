@@ -71,7 +71,8 @@ describe("what the plan says of an act", () => {
 describe("what a fight's page of cards names", () => {
   const naming = NAMES.map((n) => [n, new Set(rewardCards(game).filter((c) => names(c.id, n)).map((c) => c.id))] as const);
   it.each(["normal", "elite"] as const)("%s: as often as in 10,000 pages core deals", (tier) => {
-    const RUNS = 10_000, fresh = newRun(game, { seed: seed(1222), difficulty: "regular" }).run;
+    // In Act 1 the four cards that wait for a Cairn or for Cracks (course/offers.ts) make those two a little rarer.
+    const RUNS = 10_000, fresh = { ...newRun(game, { seed: seed(1222), difficulty: "regular" }).run, act: 2 as const };
     const met = new Map(NAMES.map((n) => [n, 0]));
     for (let i = 0; i < RUNS; i++) {
       const page = rollCardOffer(game, { ...fresh, rarePity: game.content.economy.rarePity.start }, `offer/named-${tier}-${i}` as RngKey, tier);

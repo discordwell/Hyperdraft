@@ -5,7 +5,6 @@
 // cannot place it lists as needing a cue. It prints the draft as a TypeScript object for the game's
 // `audio/table.ts` and writes nothing. The draft is a start, chosen by names; the report (report.ts) is the gate.
 
-import { resolve } from "node:path";
 import { ManifestError, readManifest, withoutGame, gameArg } from "../../packages/core/node/manifest.ts";
 import { engineEvents } from "./events.ts";
 import type { AudioTable } from "./report.ts";
@@ -55,7 +54,7 @@ async function main(argv: readonly string[]): Promise<number> {
   return 0;
 }
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname))
+if (import.meta.main)
   main(process.argv.slice(2)).then(
     (code) => (process.exitCode = code),
     (e: unknown) => {

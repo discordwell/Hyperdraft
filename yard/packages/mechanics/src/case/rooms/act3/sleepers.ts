@@ -39,9 +39,11 @@ export const sleepersRule: RoomRule = {
     },
     acted: (es, s, foe) => keep(es, { ...ward(s), awake: ward(s).awake.filter((uid) => uid !== foe) }),
   },
-  observe: (es, s) => ({ left: { n: Math.max(0, numbers(es).quiet - ward(s).played), of: numbers(es).quiet } }),
+  // With nobody asleep in the ward there is nobody left to wake.
+  observe: (es, s) => (sleepers(es).length === 0 ? { short: "", sign: { off: true } } : { left: { n: Math.max(0, numbers(es).quiet - ward(s).played), of: numbers(es).quiet } }),
   narrate: (now) => {
-    const { n } = (now as { readonly left: { readonly n: number } }).left;
+    const n = (now as { readonly left?: { readonly n: number } }).left?.n;
+    if (n === undefined) return [];
     return [n === 0 ? "The next card you play wakes a sleeper." : `${n === 1 ? "One more card is" : `${n} more cards are`} quiet this turn.`];
   },
 };

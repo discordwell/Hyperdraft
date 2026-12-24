@@ -2,7 +2,7 @@
 // scare of 3 and a shout of 20 were the same small figure, gone after 400 ms. The shell says when one lands and how much
 // (packages/shell/src/stage/fx/numbers.ts); this says how large it is, where it stands, and draws it.
 
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { FigureId, Rect } from "../../../packages/shell/src/game.ts";
 import type { NumberDrawn, NumberLook, NumberOf, NumberSaid } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -24,17 +24,32 @@ export function numberPx(of: NumberOf, n: number, his: number): number {
   return Math.max(LEAST, (of === "guard" || of === "heal" ? Math.min(GAINED, px) : px) * (his / HIS));
 }
 
-const signed = (of: NumberOf, n: number): string => (of === "hit" || of === "blocked" ? `-${n}` : `+${n}`);
+/** On a thing a blow and what comes back are its Fright, on him his health. */
+const isFright = (who: FigureId, of: NumberOf): boolean => who !== HERO && (of === "hit" || of === "heal");
+/**
+ * As asked, 2026-12-23: what flies off a frightened thing is the Fright it got, "+5", and only he loses health with a
+ * minus. A white "-5" rose over a pair that went up from 0/8. A thing that calms down has its pair go down, so it is "-4".
+ */
+const signed = (who: FigureId, of: NumberOf, n: number): string => (of === "blocked" || of === (isFright(who, of) ? "heal" : "hit") ? `-${n}` : `+${n}`);
 const shielded = (of: NumberOf): boolean => of === "blocked" || of === "guard";
-/** The box a number of this size stands in: its signs as the display face sets them, Block's shield before them. */
-const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; readonly h: number } => ({ w: px * (0.56 * signed(of, n).length + (shielded(of) ? 0.95 : 0) + 0.1), h: px * 0.9 });
+/** How wide a number is for each px it is written large: its signs as the display face sets them, Block's shield before them. */
+const wideOf = (of: NumberOf, n: number): number => 0.56 * `+${n}`.length + (shielded(of) ? 0.95 : 0) + 0.1;
+/** The box a number of this size stands in. */
+export const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number; readonly h: number } => ({ w: px * wideOf(of, n), h: px * 0.9 });
 
 // ---- where it stands ----------------------------------------------------------------------------------------------
 
-/** What no number covers: a plate, the cage's own, a sign over a head, a card held up and the hand's. */
-const KEEPS = '[data-plate-of], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
+/** What no number covers: a plate and, on a phone, the signs over it, the cage's own, a sign over a head, a card held up and the hand's. */
+const KEEPS = '[data-plate-of], [data-line-chips], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
 const GAP = 5, STEP = 6;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
+
+/**
+ * What is got back is written no wider than the plate it stands over, so those of a whole row stand in a row. Regression
+ * (filmed, 2026-12-23): on a phone five plates stand 48 px apart, a "+63" was 60 wide, and the third was put up among the stamps.
+ */
+export const inItsRow = (of: NumberOf, n: number, px: number, plate: number | undefined): number =>
+  plate === undefined || of === "hit" || of === "blocked" ? px : Math.min(px, Math.max(LEAST, (plate - GAP - 1) / wideOf(of, n)));
 
 /** The free place for a number nearest to `at`, its middle, above it sooner than under it; over the wound itself with none in reach. */
 export function freeAt(size: { readonly w: number; readonly h: number }, at: { readonly x: number; readonly y: number }, room: Rect, taken: readonly Rect[]): Rect {
@@ -55,33 +70,42 @@ export function freeAt(size: { readonly w: number; readonly h: number }, at: { r
 
 const seen = (what: string): readonly Rect[] => [...document.querySelectorAll(what)].flatMap((el) => placeIn(el) ?? []).filter((r) => r.w > 0 && r.h > 0);
 
+/**
+ * Where a figure's numbers are born: over its chest, or its plate's edge for one in the cage. `said.at` is where the shell
+ * puts its stamp (fight.tsx `NumbersOf`), which stands clear of the number. Regression (filmed, 2026-12-23): Cornered came
+ * down on the "+63" of its own burst, and neither was read.
+ */
+const landsOn = (who: string): Rect | undefined => seen(`[data-lands-on="${who}"]`)[0] ?? seen(`[data-plate-of="${who}"]`)[0];
+
 function place(said: NumberSaid, taken: readonly Rect[]): Rect | null {
   if (said.n <= 0) return null;
+  const on = landsOn(said.who), plate = seen(`[data-plate-of="${said.who}"]`)[0], at = on === undefined ? said.at : { x: on.x + on.w / 2, y: on.y };
   const his = seen(`[data-figure-tip="${HERO}"]`)[0]?.h ?? HIS;
-  const px = numberPx(said.of, said.n, his);
+  const px = inItsRow(said.of, said.n, numberPx(said.of, said.n, his), plate?.w);
   const page = seen('[data-region="app"]')[0] ?? { x: 0, y: 0, w: 1440, h: 900 };
-  return freeAt(boxOf(said.of, said.n, px), { x: said.at.x, y: said.at.y - 0.35 * px }, { x: 6, y: 6, w: page.w - 12, h: page.h - 12 }, [...seen(KEEPS), ...taken]);
+  return freeAt(boxOf(said.of, said.n, px), { x: at.x, y: at.y - 0.35 * px }, { x: 6, y: 6, w: page.w - 12, h: page.h - 12 }, [...seen(KEEPS), ...taken]);
 }
 
 // ---- its picture --------------------------------------------------------------------------------------------------
 
-/** White in the one ink line as everything of his show is written; what Block took stands behind its shield in the pool's blue, and what comes back is green. */
+/** White in the one ink line as everything of his show is written; a thing's Fright is its strip's pink; what Block took stands behind its shield in the pool's blue, and what comes back is green. */
 function Draw(props: NumberDrawn) {
   const px = props.h / 0.9;
   const on = Math.min(1, props.age / MS.slams), out = Math.min(1, Math.max(0, props.left / MS.goes));
   const line = Math.max(2, px * 0.09);
-  const ink = props.of === "hit" ? "var(--paper, #FAFAF2)" : props.of === "heal" ? "#BFF0CF" : "#C9F4FB";
+  const ink = isFright(props.who, props.of) ? "var(--hp-fright)" : props.of === "hit" ? "var(--paper, #FAFAF2)" : props.of === "heal" ? "#BFF0CF" : "#C9F4FB";
   return (
     <span
       className="display"
       style={{
-        position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.08, fontSize: px, lineHeight: 0.9, fontWeight: 700, whiteSpace: "nowrap", color: ink,
+        // Over a card on its way to a pile, which on a phone goes up past the plates (2026-12-23).
+        position: "absolute", inset: 0, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.08, fontSize: px, lineHeight: 0.9, fontWeight: 700, whiteSpace: "nowrap", color: ink,
         WebkitTextStroke: `${line}px var(--ink)`, paintOrder: "stroke fill", filter: `drop-shadow(0 ${px * 0.05}px 0 var(--ink))`,
         ...(props.still ? {} : { opacity: out, transform: `translateY(${-(1 - out) * px * 0.3}px) scale(${1 + 0.8 * (1 - on) * (1 - on)})` }),
       }}
     >
       {shielded(props.of) && <Glyph name="block" size={Math.round(px * 0.8)} />}
-      {signed(props.of, props.n)}
+      {signed(props.who, props.of, props.n)}
     </span>
   );
 }

@@ -22,7 +22,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
-import { DeckStrip, RunScreen } from "./parts.tsx";
+import { CountPips, DeckStrip, RunScreen } from "./parts.tsx";
 import { said } from "./again.ts";
 
 /** What lies on the page: its heading, its foot, and the gaps between the cards. */
@@ -93,10 +93,14 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
             <div className="display draft-asks" data-picks={wanted}>
               TAKE {said(wanted).toUpperCase()} {noun[wanted === 1 ? 0 : 1].toUpperCase()}
             </div>
-            <div className="draft-after">{props.after === 0 ? "Then the first morning." : props.after === 1 ? "One more page after this." : `${said(props.after).charAt(0).toUpperCase()}${said(props.after).slice(1)} more pages after this.`}</div>
+            {props.after > 0 && (
+              <div className="draft-after">
+                <CountPips sym="log" on={props.after} of={props.after} tip={{ title: props.after === 1 ? "One more page" : `${props.after} more pages`, line: "Then the first morning." }} data={{ after: props.after }} />
+              </div>
+            )}
           </div>
         </div>
-        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
+        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
             <Pick key={i} on={picked.includes(i)} full={full} name={c.name} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>

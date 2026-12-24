@@ -61,7 +61,7 @@ const KIND = `(?:${Object.values(game.content.enemies)
 /** Every foe a line names, less a kind said with "a" (a foe still to come, as the noise tells it). */
 const MENTION = new RegExp(`(?<!\\b(?:[Aa]n?) )\\b${KIND}`, "g");
 /** The lines about a foe that say what comes of a thing of hers: the first name none, the others name it after the thing. */
-const OF_HERS = [/^The stone on .+ breaks\.$/, /^.+ is spent on the stone and does not fire\.$/, /^.+ is yours again, lit\.$/];
+const OF_HERS = [/^The stone on .+ breaks\.$/, /^.+ is spent on the stone and does not activate\.$/, /^.+ is yours again, lit\.$/];
 const HERS_FIRST = [
   new RegExp(`^.+ takes \\d+ from (${KIND}) and no more\\. The coil ends there\\.$`),
   new RegExp(`^.+ sticks in (${KIND})\\.$`),
@@ -166,7 +166,8 @@ function play(s0: DelveState, where: string, fights: number, cap: number, seen: 
   const player = enginePlayer(engine, game, makeBot(game, { bot: "greedy" }));
   let s = s0;
   let f: Fight | null = null;
-  let o = engine.observe(s);
+  // The names and the lines, and nothing of what each card could do from there: `counted` is enough (2026-12-23).
+  let o = engine.counted!(s);
   if (inFight(o)) {
     f = new Fight(`${where} fight 1`);
     seen.fights++;
@@ -178,7 +179,7 @@ function play(s0: DelveState, where: string, fights: number, cap: number, seen: 
       const before = o;
       const r = engine.step(s, key);
       if (!r.ok) throw new Error(`${where}: ${key} refused: ${r.reason}`);
-      const after = engine.observe(r.state);
+      const after = engine.counted!(r.state);
       o = after;
       if (f === null && inFight(after)) {
         f = new Fight(`${where} fight ${ended + 1}`);
