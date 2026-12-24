@@ -362,6 +362,8 @@ export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?:
   if (twice) {
     const { nextPlayTwice: _twice, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
+    // A Habit goes on happening twice for as long as it is in play. Regression (a player on Hard, 2026-12-24): only what it did as it was played did.
+    if (!isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "habit") es.enc.habitsTwice = [...(es.enc.habitsTwice ?? []), uid];
   }
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.

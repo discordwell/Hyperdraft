@@ -149,8 +149,8 @@ describe("a thing's wiki page", () => {
     expect(waits(2)).toEqual(["The Company Town", "e:company_town"]);
     expect(waits(3)).toEqual([bossName(3), "e:devil"]);
     const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
-    // The run's own deal says which of the act's two bosses that is.
-    const ends = ["hangman", "riverboat_queen"].flatMap((id) => tipsOf(markup).filter((t) => t.title.startsWith(game.content.enemies[enemyId(id)]!.name)).map((t) => [t.page, `e:${id}`]));
+    // The run's own deal says which of the act's bosses that is.
+    const ends = ["hangman", "riverboat_queen", "medicine_show"].flatMap((id) => tipsOf(markup).filter((t) => t.title.startsWith(game.content.enemies[enemyId(id)]!.name)).map((t) => [t.page, `e:${id}`]));
     expect(ends).toHaveLength(1);
     expect(ends[0]![0]).toBe(ends[0]![1]);
   });
@@ -346,7 +346,7 @@ describe("a refused card's Why", () => {
 
   it("says what the card lacks", () => {
     const broke = { ...fight, obs: null, shown: { ...pageObs(fight)!, fight: { ...pageObs(fight)!.fight!, energy: 0 } } };
-    const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 } }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark">;
+    const card = (type: string, cost: number | null, name: string) => ({ name, type, cost, tierMark: { word: null, plus: 0 }, text: "" }) as Pick<HandCard, "name" | "type" | "cost" | "tierMark" | "text">;
     expect(refusal(broke, card("skill", 1, "Brace"))).toBe("Brace costs 1 energy, and you have none left.");
     expect(refusal(broke, card("junk", null, "Cinder"))).toBe("Cinder can't be played. Coupling it costs 1 energy, and you have none left.");
   });

@@ -54,6 +54,11 @@ describe("the Herd's cards", () => {
       grows: COWS,
     },
     cow_chips: { says: "Play: Deal # damage, and generate # Heat for each cow aboard. Couple: Deal # damage. Generate # Heat, plus # for each cow aboard this carriage.", grows: [SCALE_COUNTS.cows] },
+    cowpower: {
+      says: "Play: This turn, cows add to Heat and cards too. # cows climb aboard your front carriage, and it activates. Couple: Cows on the carriage ahead add to Heat and cards too.",
+      plus: "Play: This turn, cows add to Heat and cards too. # cows climb aboard your front carriage, and it activates. Couple: Every cow aboard adds to Heat and cards too.",
+      grows: COWS,
+    },
     chuck_wagon: {
       says: "Play: Draw # cards, plus # for each carriage with a cow aboard. Couple: Deal # damage. Whenever you draw an extra card, a cow climbs aboard.",
       grows: [SCALE_COUNTS.drawnPast, SCALE_COUNTS.cows],

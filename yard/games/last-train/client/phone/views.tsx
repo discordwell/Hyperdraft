@@ -13,7 +13,7 @@ export function PhoneRest(props: Props) {
   return (
     <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
       <PhoneRunBody model={props.model} size={props.box.size} drink={props.model.rest?.heal ?? 0} />
-      <TrainBar model={props.model} send={props.send} train />
+      <TrainBar model={props.model} train />
     </div>
   );
 }

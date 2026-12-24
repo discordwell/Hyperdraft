@@ -144,6 +144,8 @@ export type CountOf =
   | "limbsLost" | "limbsLeft" | "limbsFight" | "already"
   /** The Shell in her cast, the one lying there or else the one standing; 1 for every 4 of it; half of it; in the one that lies, the one that stands, both; 1 where there is a cast. */
   | "cast" | "castFours" | "castHalf" | "lying" | "standing" | "casts" | "anyCast"
+  /** The Shell in whoever died last, in this fight or the one before it: 1 for every 5 health it had started with. */
+  | "felled"
   /** 1 while she has no Shell; 1 while she has some. */
   | "soft" | "shelled"
   /** Hits of the next blows that will miss; limbs holding on to foes. */
