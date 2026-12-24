@@ -1,12 +1,13 @@
 /** The signs of the table that are not painted by `paint/marks.ts`, as they stand there: `withSigns` puts both kinds into the sentences that tell of them (the wiki's "{ticket:+4}"). */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import type { Span } from './bets';
-import { Drawing, Num } from './Drawn';
+import { Drawing, Head, Num } from './Drawn';
 import { Mark, SIGN } from './Marks';
 import { markOf } from './paint/marks';
 import { Deeds, Mouths, Patch, Tag, Ticket } from './Signs';
 
 const HIGH = 26; // px, about what they are on a phone
+const FACE = 56; // a cat one has to know by its face, as on the plate over the hedge
 const mid: CSSProperties = { left: '50%', top: '50%' };
 const patch = (of: 'sleek' | 'fluffy' | 'scrappy' | 'sneaky') => () => <Patch of={of} size={HIGH} style={{ rotate: 'none' }} />;
 const spanOf = (n: string): Span => { const by = Number(n.replace('~', '')); return n.startsWith('~') ? [0, by, by + 3] : [by, by, by]; };
@@ -22,6 +23,7 @@ export const ON_TABLE: Record<string, (n: string) => ReactNode> = {
   ring: () => <i className="cats-place cats-ring" data-over="" />,
   ticket: (n) => <Ticket by={spanOf(n)} who="you">{n}</Ticket>,
   beats: (n) => <b className="cats-beats"><Mark of="rosette" size={HIGH - 4} /><Num size={HIGH * 0.6}>{n}</Num></b>,
+  face: (of) => { const [key, n] = of.split(' '); return <span className="cats-rival" data-beats="open" style={{ '--r': `${FACE}px` } as CSSProperties}><Head k={key} u={FACE / 72} style={{ left: '50%', top: '54%' }} /><Tag r={FACE * 0.19} style={{ left: '80%', top: '80%' }}>{n}</Tag></span>; },
   basket: (n) => <span className="cats-basket" style={{ position: 'relative', display: 'block', width: 44, height: 32 }}><Drawing name="basket" u={0.25} style={{ left: '50%', top: '92%' }} /><span className="cats-basket-count">{n}</span></span>,
   clock: () => <span style={{ position: 'relative', display: 'block', width: HIGH, height: 30 }}><Drawing name="clock" n={3} u={0.25} style={{ left: '50%', top: '56%' }} /></span>,
 };
