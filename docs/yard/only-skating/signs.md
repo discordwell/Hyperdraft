@@ -112,6 +112,7 @@ What a rule does is one of these, always with the same picture. The first three 
 | spares | he does not hit her this turn: on the map and under the pointer, for in a fight his own splash says it | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
 | over | the fight is over | new: a chequered flag |
 | strikes | it hits them, for so much | new: a man and the blow on him |
+| points | the points of one kind of trick, so many times over | the sign points have in the wiki: the line |
 | nobody | nobody else comes in | `arrive` with the red ring |
 | comes | one more comes in | `arrive` |
 | out | one is out of the fight | `flee` |
@@ -209,7 +210,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder), **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down, from the first that is |  |
+| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | **harder** +25, a piece that falls, while one hangs; **points** ×2, those of a kind whose piece is down, from the first that is |  |
 
 ### The Last Park
 

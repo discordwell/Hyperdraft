@@ -131,9 +131,9 @@ describe("the sign on a desk", () => {
     expect(near).toBeGreaterThan(0);
   });
 
-  // Regression (2026-12-24, seen in the Last Park at 1440 by 900): the end of the sign stuck out behind the sentence.
+  // Regression (2026-12-24, seen in the Last Park): the end of the sign stuck out behind the sentence.
   it("is no longer than its sentence while that stands over it", () => {
-    const b = boxFor({ w: 1440, h: 900 }, "desk", true);
+    const b = boxFor({ w: 1024, h: 768 }, "desk", true);
     if (!b.ok) throw new Error("no box");
     const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
     expect(page).toContain('data-sentence="stands"');

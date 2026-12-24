@@ -21,6 +21,7 @@ import { debtsOwed, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { barCounted, holds, withFirst } from "./bar.ts";
+import { handBrings } from "./brings.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
 import { cardName, nameOfCard } from "./card-name.ts";
@@ -550,6 +551,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
+    brings: open ? handBrings(es, s) : {},
     management: managementNow(es, s),
     ...nextIn(es, s),
     nextHits: firstTurnHits(es, s),

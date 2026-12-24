@@ -204,7 +204,7 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
       };
       goesAs();
       if (it.corners.length === 0 || (it.lap !== null && (spreads === 0 || it.lap.down > 0))) continue;
-      if (by.plumb === undefined && it.lap === null) flat(bone, it.corners, at, way, floor);
+      if (it.lap === null) flat(bone, it.corners, at, way, floor);
       // A wide cloth lies on its lowest corner, which hangs under its end: its end is up by as much as that would be under the floor.
       else for (let k = 0; k < CORNERS; k++) {
         const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y)), up = Math.min(long, out.y + floor - low), wide = Math.hypot(out.x, out.z);
