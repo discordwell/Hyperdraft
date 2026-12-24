@@ -524,7 +524,7 @@ export function run(s, p, n = p.run) {
     }
     const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); continue }
-    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face), [[p.x, p.y]]); if (c >= 0) { parries(s, c, [p.x, p.y]); sunk(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
+    const meets = () => { const c = parry(s, bayHit(s, x, y, p.face), [[p.x, p.y]]); if (c >= 0) { parries(s, c, [p.x, p.y]); struck(s, p) } return c >= 0 }; if (v === 1 ? meets() : v === 3 && them(s, meets)) return
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })
     const n = p.n + (p.mine ? s.ships : s.him?.ships ?? []).filter((r) => CARDS[r.card].torps && r.on === (v === 1 || v === 3 ? 'him' : v < 40 ? s.foes[v - 10].id : q?.id)).length // Lead Flights that are with it
     if (v === 1) hitHer(s, x, y, p.face, n, sid(p))

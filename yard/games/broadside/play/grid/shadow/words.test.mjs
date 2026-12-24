@@ -43,3 +43,11 @@ test('a flight with one turn of fuel left goes after nobody by itself: his ship 
   const last = sent(1); assert.ok(last.stays); assert.ok(last.home.length); assert.ok(press(last.q, `send:${last.hers}:b${last.home[0]}`).hand.some((c) => c.id === 'fighters'))
   assert.ok(!sent(2).stays)
 })
+
+test('the first shot does not stop a Slow Torpedo, a gun\'s no more than a Gunship\'s, hers and his: it runs on with hull 1, and the second is its end; one that Hold Fire stops at her side strikes a turn later', () => {
+  const load = (own, card, ...bays) => { for (const b of bays) own.bays[b] = { card, what: 'gun', hull: 1 } }, { hull, hits, run } = CARDS.slow, slow = (s, by, o, mine) => { const [x, y] = cell(by, 0, o); return lies(s, 'torpedo', [0, 0], { x, y, face: (by.face + 3) % 4, card: 'slow', n: hits, run, hull, mine }) }, left = (s, p) => s.torps.find((q) => q.id === p.id)?.hull ?? 0
+  for (const his of [false, true]) for (const card of ['gun', 'long']) for (const [bays, stays] of [[[4], hull - 1], [[4, 5], 0]]) { // as she goes on, the bay behind comes before it too
+    const s = match([0, 15, 0]), by = his ? s.him : s, p = slow(s, by, 6, his ? 1 : 0); load(by, card, ...bays); by.fire = 1; const { state, events } = end(s); assert.equal(new Set(events.filter((e) => e.t === 'gun').map((e) => e.bay)).size, bays.length); assert.equal(left(state, p), stays, `${card} in ${bays}, ${his ? 'his' : 'hers'}`)
+  }
+  const s = Object.assign(match(), { aim: 1, still: 2 }), p = slow(s, s, 3, 0); load(s, 'gun', 4); const one = end(s), two = end({ ...one.state, waits: 0 }); assert.equal(left(one.state, p), hull - 1); assert.ok(!one.events.some((e) => e.t === 'hit' && e.to === 'me')); assert.equal(two.events.find((e) => e.t === 'hit' && e.to === 'me')?.n, hits)
+})
