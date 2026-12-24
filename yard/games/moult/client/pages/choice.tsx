@@ -20,6 +20,7 @@ import { cardFace, underRelics, upgradesOf, withArt } from "../pack.tsx";
 import { Costs, Initial, Named, Slip, useFace } from "./entry.tsx";
 import { Marked } from "./marked.tsx";
 import { useTipOfCard, useTipOn } from "./meaning.tsx";
+import { grown, grownOnPhone } from "./grown.ts";
 import { isCut } from "./more.ts";
 import { STRUCK } from "./strikes.ts";
 import { Lasting, markOf, signed } from "./waiting.tsx";
@@ -144,14 +145,14 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-choice:is(:active, [data-down]):not(:disabled) { translate: none; filter: none; } .m-choice:is(:active, [data-down], [data-picked]) > .m-slip path { stroke-width: 2.6; }
 .m-paraph { width: ${u(32)}; height: ${u(34)}; overflow: visible; } .m-paraph > :first-child { fill: ${initial.skill}; } [data-shut] > .m-paraph > :first-child { fill: none; }
 .m-choice-says { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: ${u(2)} ${u(22)}; } .m-terms[data-side="pays"] { grid-column: 2; }
-.m-choice-says > b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, ${u(34)}); line-height: 1.16; text-wrap: balance; text-decoration: underline ${fillet.gold} 2px; text-underline-offset: .2em; }
+.m-choice-says > b { font-family: var(--font-display); font-weight: 600; font-size: ${grown(`max(17px, ${u(34)})`)}; line-height: 1.16; text-wrap: balance; text-decoration: underline ${fillet.gold} 2px; text-underline-offset: .2em; }
 .m-choice:hover:not(:disabled) .m-choice-says > b { text-decoration-thickness: 3.5px; } :is([data-shut], [data-chosen]) > .m-choice-says > b { text-decoration: none; }
-.m-not { font-family: var(--font-body); font-weight: 700; font-size: ${read(21)}; color: ${INK.hornDark}; }
+.m-not { font-family: var(--font-body); font-weight: 700; font-size: ${grown(read(21))}; color: ${INK.hornDark}; }
 .m-terms { display: flex; flex-direction: column; gap: ${u(12)}; padding-top: ${u(3)}; }
 .m-terms[data-side="pays"] { color: ${INK.umber}; } .m-terms[data-side="gets"] { color: ${INK.verdigris}; } .m-choice[data-shut] > .m-terms { color: ${INK.iron}; }
 /* What costs nothing gives it where the others say their price: no column stands empty. */
 .m-choice-says + .m-terms[data-side="gets"] { grid-column: 2 / -1; } .m-choice-says + .m-terms > .m-term:is([data-of="card"], [data-of="thing"]) { max-width: ${u(560)}; } .m-choice-says + .m-terms > .m-term[data-of="cards"] > span { grid-template-columns: 1fr 1fr; }
-.m-term { display: grid; grid-template-columns: ${u(38)} 1fr; align-items: start; column-gap: ${u(12)}; font-family: var(--font-body); font-weight: 700; font-size: max(15px, ${u(24)}); line-height: 1.16; }
+.m-term { display: grid; grid-template-columns: ${u(38)} 1fr; align-items: start; column-gap: ${u(12)}; font-family: var(--font-body); font-weight: 700; font-size: ${grown(`max(15px, ${u(24)})`)}; line-height: 1.16; }
 .m-term > svg { width: ${u(36)}; height: ${u(36)}; margin-top: ${u(-3)}; }
 /* A number and its sign, under them a square for each fight it lasts, as on the bar; what a foe has lies on ink there too. The most she can have, of health or of Shell, is the number under a line, there and here. */
 .m-term:has(> .m-sign) { display: block; }
@@ -165,9 +166,9 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-entered[data-ki
 .m-term[data-of="card"], .m-term[data-of="cards"] { display: block; }
 .m-term[data-of="cards"] > span { display: grid; gap: ${u(12)}; margin-top: ${u(8)}; }
 .m-term b, .m-entered b { display: block; font-family: var(--font-display); font-weight: 700; } .m-term [data-words], .m-entered [data-words] { display: block; }
-.m-term[data-of="thing"] [data-words], .m-entered [data-words] { font-weight: 500; font-size: ${read(22)}; line-height: 1.16; color: ${INK.iron}; }
+.m-term[data-of="thing"] [data-words], .m-entered [data-words] { font-weight: 500; font-size: ${grown(read(22))}; line-height: 1.16; color: ${INK.iron}; }
 .m-term[data-of="thing"] { grid-template-columns: ${u(92)} 1fr; } .m-term-thing > [data-art] { display: block; width: ${u(92)} !important; height: ${u(92)} !important; }
-.m-entered { display: grid; grid-template-columns: ${u(38)} minmax(0, 1fr); column-gap: ${u(12)}; align-items: start; box-sizing: border-box; padding: ${u(8)}; margin: ${u(-8)}; font-family: var(--font-body); font-size: max(15px, ${u(24)}); line-height: 1.16; }
+.m-entered { display: grid; grid-template-columns: ${u(38)} minmax(0, 1fr); column-gap: ${u(12)}; align-items: start; box-sizing: border-box; padding: ${u(8)}; margin: ${u(-8)}; font-family: var(--font-body); font-size: ${grown(`max(15px, ${u(24)})`)}; line-height: 1.16; }
 .m-entered > .m-initial { width: ${u(38)}; height: ${u(38)}; font-size: ${u(29)}; } .m-entered b { line-height: 1.04; margin-bottom: ${u(3)}; } .m-entered .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; } [data-shut] .m-entered .card-new { color: inherit; }
 .m-entered-mini { float: right; box-sizing: border-box; border: 1.6px solid ${INK.iron}; width: ${u(108)}; height: ${u(73)}; margin: ${u(1)} 0 0 ${u(12)}; overflow: hidden; }
 :is([data-shut], [data-gone]) .m-entered > .m-initial { background: none; color: ${INK.iron}; }
@@ -181,12 +182,12 @@ ${P} .m-event [data-region="choices"] { grid-column: 1 / 3; width: var(--words);
 ${P} .m-choice.m-choice.m-choice { width: var(--words); grid-template-columns: 17px var(--says, 156px) var(--pays, 174px) 1fr; column-gap: 9px; row-gap: 0; min-height: 46px; padding: 4px 0; }
 ${P} .m-choice > .m-slip.m-slip { left: -8px; top: -2px; width: calc(100% + 13px); height: calc(100% + 4px); }
 ${P} .m-paraph { width: 17px; height: 18px; margin-top: 1px; }
-${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: 17px; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }
+${P} .m-choice-says { grid-column: auto; flex-flow: column; align-items: stretch; gap: ${u(6)}; } ${P} .m-choice-says > b { font-size: ${grownOnPhone("17px")}; line-height: 1.13; } ${P} .m-terms[data-side="pays"] { grid-column: auto; } ${P} .m-choice-says + .m-terms[data-side="gets"] { grid-column: 3 / -1; }
 ${P} .m-terms { gap: 5px; padding-top: 1px; }
-${P} .m-term { grid-template-columns: 20px 1fr; column-gap: 7px; font-size: 15.5px; line-height: 1.1; } ${P} .m-term > svg { width: 20px; height: 20px; margin-top: -1px; }
+${P} .m-term { grid-template-columns: 20px 1fr; column-gap: 7px; font-size: ${grownOnPhone("15.5px")}; line-height: 1.1; } ${P} .m-term > svg { width: 20px; height: 20px; margin-top: -1px; }
 ${P} .m-sign { min-height: 26px; gap: 5px; font-size: 21px; } ${P} .m-sign > svg { width: 23px; height: 23px; } ${P} .m-sign:has(> i) { padding-bottom: 7px; } ${P} .m-sign > i { left: 1px; gap: 3px; } ${P} .m-sign s { width: 8px; height: 4px; }
 ${P} .m-sign[data-foes] { padding: 3px 7px; } ${P} .m-sign[data-foes]:has(> i) { padding-bottom: 10px; } ${P} .m-sign[data-foes] > i { left: 7px; bottom: 3px; }
 ${P} .m-term[data-of="thing"] { grid-template-columns: 36px 1fr; } ${P} .m-term-thing > [data-art] { width: 36px !important; height: 36px !important; }
-${P} .m-term[data-of="thing"] [data-words], ${P} .m-entered [data-words] { font-size: 15px; line-height: 1.1; }
+${P} .m-term[data-of="thing"] [data-words], ${P} .m-entered [data-words] { font-size: ${grownOnPhone("15px")}; line-height: 1.1; }
 ${P} .m-entered { grid-template-columns: 22px minmax(0, 1fr); column-gap: 6px; padding: 4px; margin: -4px; font-size: 15.5px; line-height: 1.1; } ${P} .m-entered > .m-initial { width: 22px; height: 22px; font-size: 17px; } ${P} .m-choice { padding-right: 4px !important; } ${P} .m-term[data-of="cards"] > span { gap: 5px; margin-top: 3px; }
 `;

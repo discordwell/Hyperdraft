@@ -4,7 +4,7 @@
 - **A newcomer wins none of 96, and about half of the runs end in Act 1.** This one makes the best move it sees half of the time and tries things out the other half. The first fight alone ends 17 of the runs. For somebody who plans the turn that fight is nearly free.
 - **It matters which part one takes.** What looks good on a part is not always what wins with it.
 - **In Tow is bolder now:** no hand on the ship it holds takes a place while anything stands before the bay nearest your tail. By the game's own count the Sentence costs 16 blood instead of 22.
-- **A deck built on where a ship stands is a real way to play.** By the same count it loses 11 blood to a boss of Act 3, where the usual deck loses 16.
+- **A deck built on where a ship stands is a real way to play, and In Tow made it stronger.** By the same count it now saves 40 blood a fight, where the best deck saves 54; before, it was 31 and 50. At a boss of Act 3 it loses 11 blood and the usual deck 16.
 - **Keelhaul is a fair part, and two are enough.** A third adds nothing. Keeping the wreck makes no fight easier or harder.
 - **What to change first:** the first fight, if a newcomer on Hard should see more of Act 1. Otherwise nothing.
 - How: 96 whole runs on Hard by each of three players, all of them of the game's own kind, on 36ec94f6c, whose rules are the live build's. Keelhaul and the wreck were counted on the build before, on 114 hard fights, each played again with none to three Keelhauls.
