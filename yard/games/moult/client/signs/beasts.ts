@@ -27,7 +27,6 @@ const knot = round(45, ...LOOP) + round(-45, ...LOOP) + round(45, -26, -14, 0, -
 const over0 = (s: string): string => `<g transform="scale(-1 1)">${s}</g>`;
 const SHELL = [10, 40, 10, 40, 18, 18, 48, 6, 78, 18, 86, 40, 86, 40] as const, UNDER = [12, 54, 12, 54, 84, 54, 84, 54, 74, 78, 48, 91, 22, 78] as const;
 
-const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90);
 const WHOLE = m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14) + l(48, 6, 48, 90);
 const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
 
@@ -151,8 +150,9 @@ const RULES: Readonly<Record<string, string>> = {
   // The copper, and the fire under it.
   cooks: sign(...[22, 48, 74].map((x) => m("red", x, 58, x + 11, 76, x + 7, 91, x - 7, 91, x - 11, 76)), m("ochre", 14, 20, 14, 20, 82, 20, 82, 20, 80, 46, 64, 58, 32, 58, 16, 46), k("umber", 6, 8, 90, 8, 90, 24, 6, 24)),
   // Drops, and what they do to a plate.
-  sours: sign(PLATE_EATEN),
-  squirts: sign(PLATE_EATEN),
+  sours: sign(drop("green", 28, 26, 0.68), drop("green", 66, 26, 0.68), k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90)),
+  // Struck on the back, and what comes out of its tail.
+  squirts: sign(at(6, 4, 0.94, 0, TAIL("umber")), star("red", 34, 72, 23), drop("green", 48, 28, 0.6), drop("green", 18, 24, 0.6)),
   // A drop, and what drinks it.
   drinks: sign(drop("green", 38, 56, 1.1), w("umber", 13, 90, 8, 46, 60)),
   // An eye, and then on.

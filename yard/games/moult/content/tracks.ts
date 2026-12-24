@@ -151,8 +151,8 @@ function faults(page: readonly (readonly Node[])[], hard: boolean): number {
   return n;
 }
 
-/** The two easy fights an act opens on, one a row; on Hard the second is one of `hard` as often. No later stop has any of them. */
-export type Openers = Partial<Record<ActNo, { readonly two: readonly [CaseId, CaseId]; readonly hard?: readonly CaseId[] }>>;
+/** The two easy fights an act opens on, one a row; on Hard the second is one of `hard` or `also` as often, never with a beast of the first. No later stop has `two` or `hard`; `also` are rooms of the act like any other. */
+export type Openers = Partial<Record<ActNo, { readonly two: readonly [CaseId, CaseId]; readonly hard?: readonly CaseId[]; readonly also?: readonly CaseId[] }>>;
 /** Those the third is one of. */
 export type Thirds = Partial<Record<ActNo, readonly CaseId[]>>;
 
@@ -210,7 +210,8 @@ export function tracks(game: Game, seed: Seed, act: ActNo, openers: Openers, thi
   const page = best!.page;
   const opens = openers[act];
   const firsts = opens === undefined ? [] : ((i) => {
-    const seconds = [opens.two[1 - i]!, ...(onHard ? opens.hard ?? [] : [])];
+    const foes = (c: CaseId) => game.content.cases[c]!.enemies.map((e) => e.enemy), first = foes(opens.two[i]!);
+    const seconds = [opens.two[1 - i]!, ...(onHard ? [...(opens.hard ?? []), ...(opens.also ?? [])] : []).filter((c) => !foes(c).some((e) => first.includes(e)))];
     return [opens.two[i]!, seconds[rollBelow(seed, rngKeys.map(act, TRIES), 1, seconds.length)]!];
   })(rollBelow(seed, rngKeys.map(act, TRIES), 0, 2));
   const id = (row: number, place: number): MapStop["id"] => `${row + 1}${String.fromCharCode(97 + place)}`;
