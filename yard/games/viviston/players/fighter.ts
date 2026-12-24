@@ -5,6 +5,7 @@
 import { KINDS } from "../content/foes.ts";
 import { book } from "../content/index.ts";
 import type { Door } from "../fight/door.ts";
+import { keys as sampled } from "../fight/engine.ts";
 import { player, PLAYERS, type Who } from "../fight/players.ts";
 import type { State } from "../fight/types.ts";
 import { type Die, loose } from "../rules/dice.ts";
@@ -33,7 +34,7 @@ const press = (s: State, key: string): State | null => {
 };
 const end = (s: State): State => (s.over === null ? (press(s, "end") ?? s) : s);
 
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 0.7, strike: 3, throw: 4, put: 2, drop: 0.5, use: 2, sit: 0.3 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 0.7, strike: 3, throw: 4, put: 2, stow: 2, drop: 0.5, use: 2, sit: 0.3 };
 /** Whole turns to choose from. `may` leaves out what a dull player never does. */
 function plans(from: State, n: number, d: Die, may: (key: string, s: State) => boolean = () => true): Plan[] {
   const out: Plan[] = [{ keys: [], s: from }];
@@ -44,7 +45,7 @@ function plans(from: State, n: number, d: Die, may: (key: string, s: State) => b
     const long = 3 + Math.floor(d() * 6);
     while (keys.length < long && s.over === null) {
       const by = new Map<string, string[]>();
-      for (const { key } of door().legal(s)) {
+      for (const key of sampled((book.door as Door).known, s)) {
         const [v, who] = key.split(":") as [string, string | undefined];
         if (v === "end" || !may(key, s)) continue;
         // A hand that already acted this turn is left where it is: a random player would only undo itself.

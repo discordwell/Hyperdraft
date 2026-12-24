@@ -24,7 +24,7 @@ So people met the hardest place there is, and changed themselves for it. That is
      press, guillotine, weight, lance, drill, shears; or it lets a **missile** go, heavy and slow, that creeps the last metres.
    - **No enemy has hands**, or arms, claws, talons, or anything that grabs like one. What takes from us does it with a hook on a chain, a magnet, a scoop, a net, a loop of cable. Hands are ours.
    - The words: a ship **strikes**, what it does is a **blow**, and what creeps is a **missile**, which a hand can catch. A container thrown back at walking pace goes through a hull.
-   - So a ship alongside **burns** us, caught or not: two shields rubbing burn, and ours has skin behind it. Broken, it stops.
+   - Two shields rubbing burn, and ours has skin behind it. A ship built for that lies close and **burns** us, caught or not, until it is broken. There are few of them (the Oxpecker, the Eider); no other ship does it.
    - Light goes through a shield, or everybody would be blind. That is why the mirrors of Viviston are weapons, and why the siege takes them first.
    - It shows. Something fast hits a shield, flashes and stops dead. A hand laid on it slowly: the shield dints round the fingers, holds, and lets it in.
 2. **Thrust costs mass.** Everything here falls, and distance is days. The stops of an act go round Corrigan at about the same height, so a ship can cross between them, and back; what she has
@@ -173,6 +173,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | leastSaid | Eider | Bitaxi | blade | rubs along her side with a thousand thin loose edges, softly | layer on layer of thin loose blades, no hull to be seen |
 | hospital | Halcyon | Bitaxi | none | does nothing to us; long hoses go out to the others and they mend | a small slender ship, all glass and green, unarmed |
 | porter | Lapwing | Bitaxi | blade | comes across our way broadside and cuts with the edge of its spread plates | two great spars spread wide as a shield, a cutting edge along both, nothing behind |
+| orchard | The Orchard | Bitaxi | blade | a pruning blade as long as a street swings out from under the bough, once along her; the great one is drawn all the way back first | The Orchard: one long white bough, and under it green bulbs of glass that ripen one after the other |
 | properDistance | The Winter Garden | Bitaxi | lance | out of a hedge of lances one is lowered and comes the whole long way in; the great one draws back first | The Winter Garden: forests behind glass, a hedge of long lances before it |
 | cable | Tether | Bitaxi | none | the line out to it | a hawser, spliced length by length |
 | bosun | Adjutant | Court | hammer | lets one square hammer fall on nothing, once, and at that sound everybody else strikes twice | a heavy square block with one great hammer in a frame on its front |
@@ -189,6 +190,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | wipeYourFeet | Clearance | Court | blade | one straight blade a kilometre wide passes over everything, once, and every hand has let go | a plough: one straight upright blade, wider than the picture, a block behind it |
 | weDontDoThatHere | Edict | Court | press | one square stamp comes down flat on what is forbidden, stays a moment, and lifts | a gate house with one enormous square seal hanging in it |
 | everythingInItsPlace | Absolute | Court | ram | ninety gates along forty kilometres of wall; two open, cold light behind them, and a square ram comes out of each, slowly, and goes back | Absolute: a fortress, a dam, forty kilometres long, ninety gates in one row, its warships specks before it |
+| appeal | Appeal | Court | none | one leaf of a niche after another opens and lets out a ship that has hurt us before; the wall itself never moves, and a third of it breaks off with each ship | a long pale house with a shut door at its head and three open niches, the last the tallest, a ship standing in each |
 | station | Shutter | Court | ram | a gate opens and a square ram comes out as far as the rib; a hand on a shut one holds it shut | one gate in a wall, open with a square ram in it, and shut |
 
 ## Words
@@ -200,7 +202,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | a port | a dock |
 | a graveyard | a wreck field |
 | a lifeboat | an escape pod |
-| scrapes us | burns us (the shields rub) |
+| scrapes us | burns us (the shields rub; only a ship built for it) |
 | a shell, a slug | a missile, slow and heavy |
 | shoots, fires, a shot | strikes, a blow |
 | a slug in the air, comes down | a missile on its way, lands |

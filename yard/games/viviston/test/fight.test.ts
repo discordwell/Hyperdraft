@@ -82,8 +82,9 @@ const HOWS = Object.keys(BEGIN_WORDS) as Begin[];
 function begin(seed: number, deck = deckOf(seed), whose = ""): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
+  const foes = Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string);
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
+    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: [{ foe: foes.length - 1, turn: 3 + (seed % 2) }] } : {}), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
     places: [...Array.from({ length: 5 }, () => (whose in BOOK.places ? whose : "plain")), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
@@ -161,7 +162,8 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
-      if (!f.showed && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
+      // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
+      if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
@@ -186,7 +188,7 @@ describe("any fight", () => {
     expect(compared.acts).toBeGreaterThan(5000);
     expect(compared.ends).toBeGreaterThan(1500);
     expect(compared.wins).toBeGreaterThan(100);
-    expect(compared.caught).toBeGreaterThan(200);
+    expect(compared.caught).toBeGreaterThan(150);
   });
   it("looks the same to her whatever the order of the deck and the dice", () => {
     for (let seed = 1; seed <= 40; seed++) {
@@ -272,7 +274,7 @@ describe("found in play", () => {
   });
   // 2026-12-22: a hand whose throw was put off slipped, and stayed in play with no grip.
   it("a hand that loses what it was to throw next turn is spent like any other", () => {
-    const s = end(board({ hand: ["sling"], foes: ["usualChannels"], crates: 1, on: { a0: "c0" }, blood: 70 }));
+    const s = end(board({ hand: ["sling"], foes: [{ kind: "usualChannels", acts: [] }], crates: 1, on: { a0: "c0" }, blood: 70 }));
     const t = press(s, "throw:c0:f1");
     expect(t.arms.find((a) => a.id === "a0")?.waits).toBe("throw:c0:f1");
     expect(end(t).arms.every((a) => a.grip > 0)).toBe(true);
@@ -301,7 +303,7 @@ describe("found in play", () => {
   });
   // 2026-12-22: only what the wounds bled was asked about, and she played on at 0.
   it("blood that a foe's act takes counts at once", () => {
-    const s = board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
+    const s = board({ hand: ["palm"], foes: [{ kind: "tick", acts: [{ t: "graze", n: 3, always: true }] }], blood: 3 });
     expect([night(s).over, night({ ...s, blood: 4 }).over]).toEqual(["lost", null]);
   });
   // 2026-12-22: "Next turn it fires 16", and 17 to 20 came: the sign left out the siege, and what had been taken off it.

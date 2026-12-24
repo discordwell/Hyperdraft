@@ -3,7 +3,7 @@
 // its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { Arrives, Begin, ComesBack, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -12,6 +12,10 @@ export type FightSetup = {
   /** The foe group's id, and its foes'. */
   readonly group: string;
   readonly foes: readonly string[];
+  /** Which of them come later, and with which turn. */
+  readonly arrives?: readonly Arrives[];
+  /** Who comes back besides, one after another. */
+  readonly back?: readonly ComesBack[];
   readonly deck: readonly CardInDeck[];
   readonly people: readonly Held[];
   /** Kinds, one for each hand. */
@@ -19,6 +23,8 @@ export type FightSetup = {
   readonly blood: number;
   readonly bloodMax: number;
   readonly containers: number;
+  /** The cubicles that hold cargo, by their number: first where each of her containers stands, then the empty ones (`cargoIn`). Left out: all twenty. */
+  readonly cubicles?: readonly number[];
   /** Quarters of the city still lit, in every fight. Every shot of every foe hits `harderAt(lights)` harder (rules/siege.ts): the fight adds it, the run does not. */
   readonly lights: number;
   /** Quarters that fire with her each turn: all that are lit in the last fight, 0 in every other. */
@@ -48,8 +54,8 @@ export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
   readonly containers: number;
-  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. */
-  readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[] }[];
+  /** The wrecks in her hands as it ended, one that pays twice given twice. `parts`: the card ids still on it, usually all its kind carries; the run shows two or three of them. `at`: the cubicle it was stowed in. */
+  readonly wrecks: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[];
   readonly turns: number;
   /** Run verbs the fight said, done once it is won. */
   readonly earned: readonly Use[];
@@ -59,14 +65,16 @@ export type FightResult = {
   readonly counts: Readonly<Record<string, Record<string, number>>>;
   /** How deep her wound at each rib is as it ended, bow to stern. */
   readonly wounds: readonly number[];
+  /** What each kind of ship cost her in it, in blood. */
+  readonly cost: Readonly<Record<string, number>>;
 };
 
 /** `F` is the fight's state: plain JSON. Every function is pure. */
 export interface FightDoor<F = unknown> {
   start(setup: FightSetup): F;
-  /** Exactly one act of the kind "end" is always among them. Where a hand drags freely, a fair sample of places. */
+  /** All that can be done now: the page offers nothing else. Exactly one act of the kind "end" is always among them. */
   legal(f: F): readonly FightAct[];
-  /** An act by its key, one that `legal` left out of its sample included; null when it cannot be done. */
+  /** An act by its key; null when it cannot be done. */
   read(f: F, key: string): FightAct | null;
   step(f: F, act: FightAct): FightStepped<F>;
   /** The state if the turn ended now. */

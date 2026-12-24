@@ -154,9 +154,9 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Signal | The reason it gets |
 |---|---|
 | An Arm Overdue (`sister`) | Maud hires out arms; one of us came aboard in one of hers and never gave it back, so her fitter has come for it. |
-| One Degree Too Warm (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which runs one degree too warm, and his ship put him off. |
+| An Officer Thrown Out (`usher`) | At the Court everybody has the same body heat by law; Low Fever had a human body made for himself, which is warmer than that, and his ship threw him out for having a fever. A player reads only the fever (asked for so, 2026-12-23: the plain fact, and nothing that has to be worked out). |
 | The Stowaway (`knocking`) | A stowaway lives in one of our containers on what is in it. |
-| The Sleeping Sentry (`asleep`) | A Melk sentry at his lance, whom nobody has relieved for sixteen watches, because his gang has run. |
+| The Sleeping Sentry (`asleep`) | A Melk sentry at his lance, whom nobody has relieved for days, because his gang has run. |
 | An Arm for Hire (`rentedArm`) | A dock's crane is broken, and we have the only arms that size. |
 | A Missile in Our Side (`ticking`) | A missile went in slowly, as they do, and has not gone off yet. |
 | A Worn-Out Crew (`vote`) | Our crew is worn out, and half want to stop and half want to press on. |
@@ -167,13 +167,13 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
-| Pay for Nine Hundred (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
+| The Paymaster (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
 | A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. |
 | The Owner of the Arm (`maudBack`) | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. |
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |
 | Back from Home (`wilfBack`) | The same man has come after us in a pod, for his old place. |
 | The Officer Returns (`usherAgain`) | Low Fever has his post back, and orders to stop us; he owes us the tow. |
-| The Officer Deserts (`usherLast`) | He has grown too warm for the Court altogether, and deserts. |
+| The Officer Deserts (`usherLast`) | He has had enough of the Court, and deserts. |
 | The Stowaway's Loot (`supperPaid`) | The stowaway whom we fed through the wall has got off, and left what they had stolen. |
 | The Sentry Again (`blanketBack`) | The sentry whom we left food and blankets now guards our way, and owes us. |
 | The Dock Master Again (`armBack`) | The dock master who had our arm wants it again, and has brought his surgeon. |
@@ -198,7 +198,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. She sees at once which of ours is due, so the first is born as she comes aboard. |
 | Bernadette Sloan | rigger, lifted whole ships by herself | A rigger with four tentacles as thick as mooring posts lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
 | Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
-| Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn; that keeps its shoulder, so one hand fewer comes. |
+| Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn and comes up beside the new ones. |
 | Wilf Okafor | left us and came back | A single small body on a line can go after what we throw and bring back what is left, which is half. |
 | Maud | hired out arms, let none idle | She hired out arms and lets none stand idle: what has nothing to hold must strike before it goes. |
 | Ferenc Szabo | cooked wrecks for food and iron | With hands that feel no fire he renders a hot wreck, and gets the metal and the food out of it, and half of the food burns. |
@@ -209,7 +209,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she goes round our hands and nets what floats by onto the load each of them holds, so it gets larger. What she adds is scrap, and nobody pays for it. |
 | Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships aim by the mark, and its own saws and hammers do, too, until the paint has burnt off. |
 | Great-Aunt Ifeoma | retired admiral, ships still wait for her | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; what is still does not bleed, either. Twice they wait; then they have seen that no order comes. She sleeps through the first act: it is not bad enough yet. Her skin is fashion. |
-| Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
+| Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest wreck as her cut, wherever we have put it. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |
 | Sunny Ramaswamy | bookmaker, bets that we are slow | She takes bets on us. She bets that we are slow: if we are quick she pays, and if we are very slow she wins. The antlers are fashion. |
 | Jun-ho Baek | circus catcher, never missed a throw | With four hands he catches whatever is loose, with the scrap round it, and puts it into the nearest empty hand without asking. |
@@ -263,4 +263,5 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Lapwing | It is sent out to keep us off the glass. |
 | Tether | The line it is moored by: hauled in, it comes to us. |
 | Absolute | Built for nine hundred, and one is left, the Provost, who runs from shutter to shutter; so two are ever open, and he goes round one that is held shut. Half broken, he manages three. |
+| Appeal | The Court hears every case again. Its house has three niches, and it puts the three ships in them that have hurt us most, mends them and sends them out one by one. |
 | Shutter | One of its ninety, with a square ram behind it. |

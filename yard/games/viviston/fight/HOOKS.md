@@ -94,7 +94,7 @@ the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before
 
 ## Ids
 
-By the first letter: `a` hand, `c` container, `k` wreck, `s` shell, `p` plate, `g` gun, `h` scrap, `f` foe, `w0`-`w4` a wound, `r0`-`r4` a bare rib, `xf2.0` a shot
+By the first letter: `a` hand, `c` container, `k` wreck, `s` shell, `p` plate, `g` gun, `h` scrap, `b` a fruit that hangs on a ship (`c.hang`), `f` foe, `w0`-`w4` a wound, `r0`-`r4` a bare rib, `xf2.0` a shot
 not yet fired (foe f2, act 0), `o` the spent, `d` the deck, `q<id>` a person. A hand can take a foe, a thing, a wound that is open, or a hand that holds something. For
 anything else `canGrab` must say `true`: a bare rib (then `grab` comes with `r2` and the hand holds nothing until you `give` it something), a shot (it
 becomes a shell in the hand), an empty hand, a hand among the spent (`a7`; it comes back into play), `o`, `d`, a person (who then does everything twice).
@@ -111,6 +111,7 @@ it is forbidden wherever one of them is, and what the hand can take is asked of 
 the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown.
 **A hand opens**: it is limp; hands holding *it* open too; what nobody holds drifts (`drifts`, which is told that hand if she opened it to be rid of the thing), and is gone at the third end of a turn; then `letGo`, `otherLetGo`. `l.why`: `drop`, `slip`, `throw`, `pass`, `gone` (what it held is no more), `made`
 (by another part's words; a hand that cannot let go does not). So a slip and a throw are lettings go: look at `l.why` when the words mean less. `l.caught`, `l.tame`: how the foe was just before.
+**A hand stows**: `stowsNow` (true: it may though it has had its act) → the thing stands in its cubicle, the hand is empty, not limp, and has lost its grip → `stowed`, `otherStowed`. No hand opens by it. A part's or a person's `c.stow` is no hand's stowing, tells nobody, and does nothing with no cubicle free.
 **A hit at a rib**: `blanks` (true: nothing happens), then what stands there, or `covers` it from beside: `stop`, `stopOther` (change `h.loss`, `h.through`; a loss under 0 grows it), it loses, `hitOnHeld`; the rest: `wounds`, a wound, `wounded`.
 **A foe's act**: `foeActs` of every hand and person, for any foe (false: it does not); a shot, or a lob as it leaves: `aimed`, then `foeFires`; if the foe is gone by then the shot does not come. A caught foe's turn: `idles`. After the last foe, and the hands that squeeze late: `foesDone`.
 
@@ -129,7 +130,7 @@ the one whose act it is. `tosses`: an empty hand that nobody holds can be thrown
 ## The verbs of `c`
 
 Foes: `hurt mendFoe breakFoe pull weaken bleedFoe still keep loose setActs firesAt enter leave seize drops stick out`. Her: `heal lose wound close hit`. Hands: `give swap letGo draw more born fetch asThing away grip refresh plus tire rest again
-squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate like grow change remove smash stand stow loft words bundle fire point pays`. The rest: `lure tally count note noted darken earn carry win`. To read: `c.s` (the state), `foe thing hand
+squeeze hurl become learn memo ever`. Things: `wreck shell guard gun scrap crate hang like grow change remove smash stand stow loft words bundle fire point pays`. The rest: `lure tally count note noted darken earn carry win`. To read: `c.s` (the state), `foe thing hand
 holders held power gripOn pullOf caught front openWounds bareRib adrift bleeding back weakest strongest nextFoe emptyHands taken part own roll`. Each has its line in `types.ts`.
 
 - `remove` is gone without a break, `smash` is a break. `letGo(a, "made", id)` opens a hand; `swap(a, from, to)` changes what it holds without opening it.

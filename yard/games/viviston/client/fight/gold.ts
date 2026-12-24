@@ -4,10 +4,10 @@ import type { Spot } from "./arms-types.ts";
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
 
-/** `at`: the container, `r` half as long as it is. `progress`: 1 when the light has gone all over it; it is brightest then, and settles until 4. */
-export function gold(ctx: CanvasRenderingContext2D, at: Spot & { readonly r: number }, progress: number, calm: boolean): void {
+/** `at`: the container, `r` half as long as it is, and how high where it is known. `progress`: 1 when the light has gone all over it; it is brightest then, and settles until 4. */
+export function gold(ctx: CanvasRenderingContext2D, at: Spot & { readonly r: number; readonly high?: number }, progress: number, calm: boolean): void {
   const p = calm ? 9 : progress; if (p <= 0) return;
-  const r = Math.max(12, at.r), w = r * 2, h = r * 1.12, left = at.x - w / 2, top = at.y - h / 2 + 0.05 * r, far = clamp(p), bright = clamp(1 - (p - 1) / 3);
+  const r = Math.max(12, at.r), w = r * 2, h = at.high ?? r * 1.12, left = at.x - w / 2, top = at.y - h / 2 + (at.high === undefined ? 0.05 * r : 0), far = clamp(p), bright = clamp(1 - (p - 1) / 3);
   ctx.save();
   ctx.beginPath(); ctx.roundRect(left, top, w, h, 0.05 * r); ctx.clip();
   // Lit from over her, as she is.

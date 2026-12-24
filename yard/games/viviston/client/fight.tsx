@@ -1,6 +1,6 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -10,12 +10,20 @@ import { FIGHT } from "./engine.ts";
 import { fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, useLifted } from "./fight/board.tsx";
+import { useSetDown } from "../look/brings.ts";
+import { brings } from "../look/needs.ts";
+import { wanted } from "../look/wanted.ts";
+import { drowns } from "./fight/entry.ts";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
+import { untouched } from "./fight/seam.ts";
+import { leads } from "./fight/teach.ts";
+import type { Told } from "./ship.ts";
 import { under } from "./her-layer.tsx";
+import { fights } from "../look/stand.ts";
 import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
-import { Page, fighting as fightStand, isPhone } from "./parts.tsx";
+import { Page, isPhone } from "./parts.tsx";
 import type { Will } from "./point.ts";
 import { FIGHT as WORDS } from "./words.ts";
 
@@ -35,8 +43,40 @@ export type BoardProps = {
   /** The layer behind the page, for the board's canvas: it fills the window. */
   readonly under: () => HTMLElement;
 };
+/** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
+const LONGEST = 8000;
+/** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`look/needs.ts`). */
+function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
+  useEffect(() => {
+    let frame = 0, there = false;
+    const t0 = performance.now();
+    void (of === null ? Promise.resolve() : brings(of)).then(() => { there = true; });
+    const look = (): void => {
+      // Her arms carry numbers: these are not seen before them.
+      if ((there && under().her.dataset["here"] === "true" && document.querySelector(".hff-look[data-arms]") !== null) || performance.now() - t0 > LONGEST) lift(true);
+      else frame = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
+  return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
+}
+/** So long after the dark begins to go she is seen well enough, ms. */
+const SEEN = 260;
+/** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
+function useDoors(fight: Fight | null, up: boolean, busy: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
+  const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
+  const [[begins, ends]] = useState(() => [fight !== null && untouched(fight), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
+  // Nothing is carried through a door that falls: while an arm still sets her last container down they wait.
+  useEffect(() => { if (!up || shut || busy) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, busy]);
+  // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
+  const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
+  if (open || rose) return { open, swings: open };
+  return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
+}
 /** `ms`: how long an act plays before the page goes on. */
-export const board: { ms(step: Fought): number } = { ms };
+export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
 
 export function FightPage(props: Props) {
   const { box, model, send } = props;
@@ -47,19 +87,20 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
-  const [lifted, lift] = useLifted();
+  const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => leads() && (fight?.turn ?? 1) > 1), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
+  const [lifted, lift] = useLifted(), { gone: down, busy } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, busy, live?.now.won ?? null);
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
-  const [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
   const page = model.obs?.page;
   if (page === undefined || !("at" in page) || page.at !== "fight") return null;
   const next = model.newest?.page;
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fightStand(box)} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
+        obs={model.obs}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
@@ -71,6 +112,7 @@ export function FightPage(props: Props) {
         lifted={lift}
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
+      <Dark of={model.obs} up={up} lift={clears} />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
       <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
     </Page>

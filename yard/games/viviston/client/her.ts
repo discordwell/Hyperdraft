@@ -5,9 +5,10 @@ import { CARDS } from "../content/cards.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
+import { seatsOf } from "../rules/reckon.ts";
 import { along, boxPart } from "./racks.ts";
 import type { Part } from "./ship.ts";
-import { KINDS } from "./ship.ts";
+import { MODELS as KINDS } from "../ship/kinds.ts";
 
 /** What of the run she is drawn from. */
 export type Body = {
@@ -67,12 +68,12 @@ const NEAR = 1.45;
 /** All of her. */
 export function partsOf(body: Body): Part[] {
   const racks = racksOf(body);
-  const at = new Map(racks.flatMap((r, i) => (r.holds === "part" ? [[r.card.uid, along(i, body.racks)] as const] : [])));
+  const at = new Map(racks.flatMap((r, i) => (r.holds === "part" ? [[r.card.uid, along(i, body.racks)] as const] : []))), seats = seatsOf(body.deck);
   return [
     ...racks.flatMap((r, i): Part[] => (r.holds === "container" ? [{ id: boxPart(i), kind: "container", origin: "cargo", at: along(i, body.racks) }] : [])),
     ...body.deck.map((c): Part => {
-      const rack = at.get(c.uid);
-      return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }) };
+      const rack = at.get(c.uid), seat = seats.get(c.uid);
+      return { ...lookOf(c, cardPart(c.uid)), ...(rack === undefined ? {} : { at: rack }), ...(seat === undefined ? {} : { seat }) };
     }),
     ...body.people.map((p): Part => ({ id: personPart(p.id), what: p.id, kind: personLook(p.id), origin: "grown", size: 0.8 })),
     ...body.arms.map((kind, i): Part => ({ id: armPart(i), what: kind, kind: armLook(kind), origin: "grown", at: 0.2 + (0.6 * (i + 0.5)) / Math.max(4, body.arms.length), around: kind !== "plain" || i % 2 === 0 ? NEAR : -NEAR, size: 1.3 })),
@@ -93,8 +94,8 @@ export function withMaybe(body: Body, maybe: Maybe): { readonly parts: Part[]; r
   const lit = (p: Part): Part => ({ ...p, lit: 1 });
   switch (maybe.is) {
     case "card": {
-      const rack = nextRack(body);
-      return { parts: [...partsOf(body), lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack, body.racks) }) })], look: MAYBE };
+      const rack = nextRack(body), seat = seatsOf([...body.deck, { uid: MAYBE, id: maybe.card.id, level: 0, way: null, from: MAYBE }]).get(MAYBE);
+      return { parts: [...partsOf(body), lit({ ...lookOf(maybe.card, MAYBE), ...(rack === null ? {} : { at: along(rack, body.racks) }), ...(seat === undefined ? {} : { seat }) })], look: MAYBE };
     }
     case "further": {
       const deck = body.deck.map((c) => (c.uid === maybe.uid ? { ...c, level: 1 as const, way: maybe.way } : c));

@@ -3,7 +3,8 @@
 
 import { fill } from "../rules/fill.ts";
 import type { Known } from "./engine.ts";
-import { Fight, heldBy, RULES } from "./engine.ts";
+import { Fight, heldBy, newFoe, RULES } from "./engine.ts";
+import { fullHull } from "./types.ts";
 import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
 export { fill };
@@ -29,10 +30,10 @@ export function said(p: Part, way: Face, text: string): string {
   return fill(text, { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
-const RIB = ["the rib nearest her head", "the second rib from her head", "the middle rib", "the second rib from her tail", "the rib nearest her tail"] as const;
+const RIB = ["the bay nearest her head", "the second bay from her head", "the middle bay", "the second bay from her tail", "the bay nearest her tail"] as const;
 
 /** What anything is called, by its id. */
 export function nameOf(k: Known, s: State, id: string): string {
@@ -47,7 +48,7 @@ export function nameOf(k: Known, s: State, id: string): string {
       return f ? name(f.kind) : "a ship";
     }
     case "w": return `the wound at ${RIB[Number(id[1])]}`;
-    case "r": return RIB[Number(id[1])] ?? "a rib";
+    case "r": return RIB[Number(id[1])] ?? "a bay";
     case "x": return "a blow";
     case "o": return "the spent";
     case "d": return "the deck";
@@ -73,6 +74,7 @@ export function actText(k: Known, s: State, key: string): string {
     case "use": return `${it(who)}: ${it(to)}`;
     case "drop": return `${it(who)}: let go`;
     case "put": return `${it(who)}: in front of ${RIB[Number(to)]}`;
+    case "stow": return `${it(who)}: into her`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
     default: return "End the turn";
   }
@@ -89,14 +91,18 @@ function full(k: Known, s: State, x: Act): boolean {
   const f = new Fight(k, s);
   return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
 }
+/** What a blow does that nothing stops. */
+export const getsIn = (blunt: boolean): string => `What gets through ${blunt ? "takes the blood at once and leaves no wound" : "opens a wound"}.`;
 /** An act of a foe in words. */
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
   const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
+  // Which of the two kinds it is decides whether a hand is needed there next turn (asked for so, 2026-12-23).
+  const gets = getsIn(new Fight(k, s).blunt(f as Foe, x));
   switch (x.t) {
-    case "shot": return `Strikes for ${x.n}, ${at}${later}.`;
-    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}.`;
-    case "blast": return `Goes off for ${x.n}, ${at}${later}.`;
+    case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
+    case "lob": return `Lets a missile of ${x.n} go, ${at}${later}. ${gets}`;
+    case "blast": return `Goes off for ${x.n}, ${at}${later}. ${gets}`;
     case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it strikes for ${x.n}.`;
     case "call": {
       const own = k.foes.get(f.kind);
@@ -105,7 +111,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     case "seize": return `Takes ${nameOf(k, s, x.id ?? "")}.`;
     case "stick": return `Gets hold of ${nameOf(k, s, x.id ?? "")}.`;
     case "cut": return `Takes ${x.n} grip from ${nameOf(k, s, x.id ?? "")}.`;
-    case "lift": return "Takes a container off her highest stack.";
+    case "lift": return "Takes a container out of her fullest bay.";
     case "mend": return `Mends ${x.n}${x.id === undefined || x.id === f.id ? "" : ` on ${nameOf(k, s, x.id)}`}.`;
     case "light": return "Puts out a light.";
     case "leave": return "Leaves.";
@@ -128,8 +134,17 @@ const unlit = (s: State, f: SeenFoe): boolean => {
 /** The words of a card, those it has learned after them. */
 export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): string => [c, ...c.learned].flatMap(({ card, way }) => { const p = k.book.parts[card]; return p ? [textOf(p, way)] : []; }).join(" ");
 
-/** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person. */
+/** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
+function late(k: Known, s: State, x: NonNullable<State["comes"]>[number]): Told {
+  const kind = k.foes.get(x.kind); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
+  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in;
+  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, f.planned(it, kind.plan(it, turn, (below) => n % below, kind.n, f), turn).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
+  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [...(x.sent === true && (x.blood ?? 0) > 0 ? [`Took ${x.blood} blood from us in this run. We get it back when it breaks.`] : []), x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
+}
+
+/** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person; `late` and its place: who is still to come. */
 export function tell(k: Known, s: State, id: string): Told {
+  const later = id.startsWith("late") ? s.comes?.find((x) => `late${x.slot}` === id) : undefined; if (later !== undefined) return late(k, s, later);
   const title = nameOf(k, s, id);
   const f = new Fight(k, s);
   if (id[0] === "a") {
@@ -148,10 +163,12 @@ export function tell(k: Known, s: State, id: string): Told {
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
       title: nameOf(k, s, foe.id), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it has {x:times} its grip." : "The first hand on it has {x:times} its grip, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
-      ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
+      ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : f.planned(foe, foe.next, s.turn + 1)) }),
     };
   }
   const x = f.thing(id);
+  const by = x?.kind === "fruit" ? s.foes.find((g) => g.id === x.by) : undefined, fruit = by && x?.of != null ? k.foes.get(by.kind)?.fruits?.[x.of] : undefined;
+  if (x && by && fruit) { const n = k.foes.get(by.kind)?.n; return { title: `${fruit.name}, ${x.n}`, words: fill(fruit.text, { ...n, x: x.n, hits: s.hits }), now: fruit.when(x, n) }; }
   if (x) {
     const held = s.arms.some((a) => heldBy(a).includes(id));
     const goes = x.land !== null ? `Lands ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`

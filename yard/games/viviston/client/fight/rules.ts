@@ -8,22 +8,31 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, type State } from "../../fight/types.ts";
+import { getsIn } from "../../fight/words.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
-import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Tried } from "./seam.ts";
-import { foeOf, handOf, isWound, outFor, thingOf } from "./seam.ts";
+import type { Icon } from "../../look/icons.ts";
+import { OWED } from "./ink.ts";
+import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
+import { foeOf, handOf, isWound, outFor, stowedIn, thingOf } from "./seam.ts";
+import { lateSlot } from "./late.ts";
 
 const door = book.door as Door;
 const state = (f: Fight): State => f as unknown as State;
 const tried = (it: { readonly state: State; readonly events: readonly unknown[] }): Tried => ({ state: it.state as unknown as Fight, events: it.events as readonly Ev[] });
 const asked = new WeakMap<Fight, Asked>();
+/** Many small blows of one ship in a sentence. */
+const rained = (n: number, bays: number, blunt: boolean, /** They are missiles, that come down a turn later. */ flies = false): string => (flies ? `Lets ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} missiles of ${n} go, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each.`) + ` ${getsIn(blunt)}`;
+const blunts = new WeakMap<Act, boolean>();
 const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) asked.set(f, (a = door.ask(state(f)))); return a; };
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
-const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none"]);
+const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
+/** The acts that an icon says (`look/icons.ts`). */
+const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
@@ -34,6 +43,8 @@ function spoils(s: State, x: Foe, a: Act): string | null {
 }
 const actOf = (f: Fight, x: Foe, a: Act, arms = false): string => spoils(state(f), x, a) ?? door.ask({ ...state(f), ...(arms ? {} : { arms: [] }), foes: state(f).foes.map((q) => (q.id === x.id ? { ...q, acts: [a], still: 0, kept: 0, thin: null } : q)) } as unknown as State).tell(x.id).now ?? "";
 
+/** A part as it has grown. */
+const faceOf = (a: Hand): { readonly grip?: number; readonly places?: number } | null | undefined => { const { card, way } = a as unknown as Arm, it = CARDS[card]; return (way === null || way === undefined ? it : way === "both" ? it?.both : it?.ways?.[way]) ?? it; };
 /** The hands an act drew are not shown, and a rib nobody had seen is not seen. */
 function hidden(before: State, after: State): State {
   const drawn = new Set(before.deck.map((c) => c.id)), blind = new Set(before.foes.filter((x) => x.acts.some((a) => a.rib === null)).map((x) => x.id));
@@ -52,6 +63,7 @@ function reach(f: Fight, id: string): Reach | null {
   const s = state(f), no = barred(s, id);
   if (!no.grab || f.arms.some((a) => a.on === id)) return null;
   const the = (x: Foe): string => tongue.name(x.kind).replace(/^(The )?/, "the "), others = f.foes.filter((x) => x.id !== id), free = (foes: State["foes"]): boolean => !barred({ ...s, foes }, id).grab;
+  const chain = foeOf(f, id)?.kind === "capstan" ? others.find((x) => x.kind === "chain") : undefined; if (chain !== undefined) return { says: "out of reach", why: "No hand gets to the ship. Take hold of its chain.", by: chain.id };
   const held = others.find((x) => free(s.foes.map((q) => (q.id === x.id ? { ...q, kept: 99 } : q)))), gone = others.find((x) => free(s.foes.filter((q) => q.id !== x.id)));
   if (held !== undefined && held.kind !== "blockship") return { says: "out of reach", why: `Out of reach until ${the(held)} is caught.`, by: held.id };
   if (gone === undefined) return { says: "out of reach this turn", why: HAD[foeOf(f, id)?.kind ?? ""] ?? "Out of reach this turn.", by: null };
@@ -60,7 +72,7 @@ function reach(f: Fight, id: string): Reach | null {
 
 const possible = new WeakMap<Fight, readonly string[]>();
 /** The keys of all that can be done now. */
-const may = (f: Fight): readonly string[] => { let it = possible.get(f); if (it === undefined) possible.set(f, (it = legal(door.known, state(f)))); return it; };
+const may = (f: Fight): readonly string[] => { let it = possible.get(f); if (it === undefined) possible.set(f, (it = legal(door.known, state(f), true))); return it; };
 /** Whether what is held cannot be thrown yet, and can be in the next turn if she still has it. */
 function flings(f: Fight, id: string): boolean {
   const throws = (s: Fight): boolean => may(s).some((key) => key.startsWith(`throw:${id}:`)), next = rules.ends(f).state;
@@ -131,20 +143,19 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
   if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no(foeOf(rules.ends(f).state, flies.id) === undefined ? "Caught this turn, and it breaks as the turn ends." : "Caught this turn. Hold on, and throw it next turn.");
-  if (under !== undefined && under.home !== null && a !== undefined) return no("Take the container on top first.");
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined) return no("There is nothing to hold here.");
     // Brought to a wound, it is the hand that was meant, and not the ship in it (2026-12-22).
     if (flies !== undefined && !e.caught(flies) && by !== undefined && to[0] === "w") return no(empty.length > 0 ? "That hand is busy with the ship. Use an empty one." : "That hand is busy with the ship, and no other is free.", empty);
-    if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
-    if (to === "") return no("Bring it to a ship, or to a rib.");
+    if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a bay.");
+    if (to === "") return no("Bring it to a ship, or to a bay.");
     // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
     const shot = to[0] === "x" ? /^x(.+)\.(\d+)$/.exec(to) : null, at = shot === null ? Number(to[1]) : (foeOf(f, shot[1])?.acts[Number(shot[2])]?.rib ?? null);
     if (at !== null && (e.thing(who) ?? flies)?.rib === at) return no("It stands here already.");
     const off = at === null ? null : e.keepsOff(who, at), hand = off === null ? undefined : e.hand(off), place = hand === undefined ? undefined : s.places[hand.at];
-    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no rib.`);
-    return no("It can't stand before a rib.");
+    if (off !== null) return no(hand === undefined ? `${tongue.name(off)} lets nothing stand here.` : `What ${tongue.name(place ?? hand.card)} holds stands before no bay.`);
+    return no("It can't stand before a bay.");
   }
   return null;
 }
@@ -235,7 +246,8 @@ export const rules: Rules = {
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => tongue.name(a.card),
-  fresh: (a) => { const { card, way } = a as unknown as Arm, it = CARDS[card]; return (way === "both" ? it?.both : way === null ? it : it?.ways?.[way])?.grip ?? 3; },
+  fresh: (a) => faceOf(a)?.grip ?? 3,
+  places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },
@@ -264,19 +276,56 @@ export const rules: Rules = {
     const often = [...new Set(said)].map((text) => { const n = said.filter((q) => q === text).length; return n === 1 ? text : `${n === 2 ? "Twice" : `${n} times`}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`; });
     return often.length === 0 ? null : often.join(" ");
   },
+  signs(f, foe, end) {
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [], words: string[] = [];
+    for (const a of foe.acts) {
+      if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
+      const says = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (says === "") continue;
+      if (icon === undefined) { words.push(says); continue; }
+      const of = (a as { readonly of?: string }).of, twin = icons.findIndex((q) => q.icon === icon && q.of === of);
+      // The same thing done twice is one icon and how often.
+      if (twin >= 0) { const q = icons[twin] as Sign; icons[twin] = { ...q, n: (q.n ?? 1) + (a.n ?? 1) }; continue; }
+      icons.push({ icon, says, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }) });
+      if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
+    }
+    // What it took is hers again once it is broken.
+    const owed = Number(foe.memo?.["blood"] ?? 0); if (owed > 0) icons.push({ icon: "gives", n: owed, color: OWED, says: rules.owes(owed) });
+    return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
+  },
+  gets: getsIn,
+  blunt(f, foe, a) {
+    if (a === undefined) return KINDS[foe.kind]?.blunt ?? false;
+    // It is asked in every frame.
+    let is = blunts.get(a); if (is === undefined) blunts.set(a, (is = new Engine(door.known, state(f)).blunt(foe as never, a))); return is;
+  },
+  means(f, foe, icon, a) {
+    const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
+    switch (icon) {
+      case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Our hands have ${grip} on it.` : ""}`; }
+      case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while we hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
+      case "never": { const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
+      case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns us for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
+      case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob") : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);
+      default: { const other: never = icon; return other; }
+    }
+  },
+  owes: (blood) => (blood === 0 ? "It never hurt us." : `It took ${blood} blood from us in this run. We get it back when it breaks.`),
   short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
-  bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
+  bulk: (kind) => KINDS[kind]?.tally === true ? 1.9 : Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
     if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It burns the ship with the most hull for ${f.city} as each turn ends. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
+    if (lateSlot(id) !== null) return ask(f).tell(id);
     const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
     if (lie === null) {
-      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => [...f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), ...aboard(f, x)], caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
+      const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => [...f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), ...aboard(f, x)], caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), blunt: (x, a) => rules.blunt(f, x, a), rain: rained, who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
       if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
-      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.acted && hand.on === null ? "It has had its act." : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
-      return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will].filter((q) => q !== "").join(" ") };
+      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act, and stays through the next turn.") : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
+      const full = thing !== undefined && thing.home === null && new Engine(door.known, state(f)).stower(id) !== undefined && !may(f).some((key) => key.startsWith(`stow:${id}:`)) ? "No cubicle is free." : "";
+      return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will, full].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();
     for (const c of lie) names.set(tongue.name(c.card), (names.get(tongue.name(c.card)) ?? 0) + 1);
@@ -315,7 +364,7 @@ export const rules: Rules = {
   },
   cargo: book.numbers.start.containers,
   relights: book.numbers.relights,
-  dark: RULES.dark,
+  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;

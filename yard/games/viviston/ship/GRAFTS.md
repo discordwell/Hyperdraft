@@ -25,13 +25,13 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Joined:** the collar is round the foot of a shaft in three sections. Four muscles pull on the back of the shaft. No filaments: there is nothing in it to steer.
 - **Moves:** the wedge sinks back to the collar, shoots out, strikes, and is back, empty. On a ship that no hand holds, the third section comes out too, and it goes deeper.
 - **Outline:** a blunt wedge, split down the middle, on a long stepped shaft.
-- **Own, Keeps the Wreck:** muscle lines the split, and when the ship breaks it closes on the wreck and the shaft stays out.
+- **Own, Clean Break:** muscle lines the split, and when the ship breaks it closes on the wreck and swings it into a free cubicle.
 - **Metal, Carries Through:** a fourth section drives on through the breaking ship into the next.
 
 ### Ram Plate (`frontDoor`), off The Harrow
 - **Was:** the bow plate of one of the forty ships whose bows make up The Harrow.
 - **Joined:** the collar is round a short slide, and the plate stands on its outer end. Behind it lies one thick pad of cartilage, and skin has come round its broken lower edge.
-- **Moves:** a blow lands, and the plate goes back on its slide by one step and locks. The step is the same for a small blow and a huge one, and what stands behind is not touched. After the last step the plate falls flat.
+- **Moves:** a blow lands, and the plate goes back on its slide by one step and locks. The step is the same for a small blow and a huge one, it takes one a turn, and what stands behind is not touched. After the last step the plate falls flat.
 - **Outline:** a tall, curved plate like half a bow, standing off on a short stub.
 - **Own, Thicker Plate:** the pad has grown round the rim, and a small blow sinks into it without moving the plate.
 - **Metal, Shared Load:** a slate bar runs to the strongest arm on the same thing, and that arm gives way by the step instead.
@@ -283,9 +283,9 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 ### Rebuttal (`sundayBest`), off a Precedent
 - **Was:** one of the three doors behind which a Precedent keeps what it does back to us.
 - **Joined:** the collar is all round the frame. The door turns on an upright pin, with a muscle above and below.
-- **Moves:** a blow pushes one side of the door in. The door turns half round, and the other side brings the same blow out again, back at whoever struck. The arm sinks by one step.
+- **Moves:** a blow pushes one side of the door in. The door turns half round, and the other side brings the same blow out again, back at whoever struck.
 - **Outline:** a square frame with a door standing crosswise in it.
-- **Own, Free Return:** the pin runs in a bed of cartilage, and the arm does not sink.
+- **Own, Second Reply:** the pin runs in a bed of cartilage, and the door turns once more for the next blow.
 - **Metal, Full Rebuttal:** slate rods go to a smaller door at each other shoulder, and all of them turn.
 
 ### Full Rank (`churchOrgan`), off a Rank
@@ -294,7 +294,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Moves:** she throws. All eight blades fall in the same moment, every clamp opens, and every container leaves the racks behind the throw.
 - **Outline:** a wide frame with eight equal upright bars.
 - **Own, Recall:** a long clear tendon is fixed to each container, and if the ship breaks they are drawn home on to the racks.
-- **Metal, Every Hand:** a slate bar joins the frame to all other shoulders, and those hands open with the clamps.
+- **Metal, Iron Broadside:** a slate bar joins the frame to the cubicles where wrecks stand, and those clamps open too.
 
 ## Where the thing and its name no longer agree
 

@@ -29,14 +29,14 @@ export const WORTH = {
   shell: 0.33,
   /** What is in her hands but may not be when it ends, as a share. */
   held: 0.57, adrift: 0.44,
-  /** A hand that a foe has fast, or that is out. */
+  /** A hand that a foe has fast. */
   stuck: 7.8,
   /** A place that is free when the next turn begins: a new hand, with its act and all its grip. */
   free: 3.9,
   /** A hand that comes in the middle of a turn, for what it may still do in it. */
   came: 2,
-  /** The same for an empty hand that has stayed, by its grip: one that is drawn has 3 as a rule. */
-  stayed: 0.65,
+  /** The same for an empty hand that has stayed, by its grip: one that is drawn has 3 as a rule, and one with as much is as good. */
+  stayed: 1,
   /** Each grip a hand of hers has gained for the fight, wherever it lies. */
   gained: 0.83,
   /** What a foe is known to fire next turn, for each point. */
@@ -72,8 +72,10 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   }
   for (const u of s.earned) if (typeof u["n"] === "number") v += u.v === "containers" ? w.crate * u["n"] : u.v === "pay" ? -w.crate * u["n"] : u.v === "days" ? 0 - w.light * Math.abs(u["n"]) : 0;
   if (won) return v + w.won;
-  for (const a of s.arms) if (a.stuck !== null || a.out > 0) v -= w.stuck;
-  v += w.free * Math.max(0, s.places.length - f.taken());
+  for (const a of s.arms) if (a.stuck !== null) v -= w.stuck;
+  // A hand that is out keeps its place, so nobody comes there: that is the loss, once for each turn it is out. The next is lost by not being free.
+  for (const a of s.arms) if (a.stuck === null && a.out > 1) v -= w.free * (a.out - 1);
+  v += w.free * Math.max(0, f.room() - f.taken());
   for (const a of s.arms) if (a.on === null && a.stuck === null && a.out <= 0) v += (w.stayed * w.free * (f.power(a) + 1)) / 4;
   for (const pile of [s.arms, s.deck, s.gone]) for (const c of pile) v += c.plus * w.gained;
   for (let r = 0; r < s.wounds.length; r++) if (f.front(r) !== undefined) v += w.cover;
@@ -81,6 +83,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   const [hull, haul] = [w.hull * late, w.haul * late];
   /** A foe that is still to come. */
   const owed = (id: string): number => { const kind = k.foes.get(id); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
+  for (const x of s.comes ?? []) v -= owed(x.kind);
   for (const x of s.foes) {
     const kind = f.kind(x);
     for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) v -= owed(id);
@@ -198,6 +201,9 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     const hand = to[0] === "w" && (verb === "grab" || verb === "move") ? f.hand(who) : undefined;
     if (hand && throwsAtOnce(f, hand as Arm)) for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (!x) continue;
+    // One that can stow what it takes now, as one move.
+    const by = verb === "grab" ? f.hand(who) : undefined, rack = by && (x.kind === "crate" || x.kind === "wreck") && f.stowsNow(by as Arm, to) ? f.rackFor(x) : undefined;
+    if (rack !== undefined) out.push([key, `stow:${to}:${rack}`]);
     // Going over to a thing, only the worst rib is looked at: there are many such acts, and few are worth it.
     if (verb === "move") {
       if (bare[0] !== undefined && x.home !== bare[0]) out.push([key, `put:${to}:${bare[0]}`]);
@@ -224,7 +230,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   for (const a of free) if (throwsAtOnce(f, a)) for (const x of s.foes) {
     if (f.caught(x)) continue;
     const { gang, need } = lay(x, a);
-    if (need <= 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
+    if (need <= 0 && gang.length > 0) for (const g of s.foes) if (g !== x) out.push([...gang, `throw:${x.id}:${g.id}`]);
   }
   // Somebody aboard has any ship thrown, caught or not: the weakest hand will do.
   const least = crewHas(k, s, "flies", "again") ? free.reduce<Arm | undefined>((p, q) => (p !== undefined && f.power(p) <= f.power(q) ? p : q), undefined) : undefined;
@@ -286,7 +292,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
 }
 const begin = (k: Known, s: State): Turn => ({ keys: [], s, v: dusk(k, s), shows: false });
 
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1, strike: 3, throw: 4, put: 2, drop: 0.5, use: 2, sit: 0.3 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1, strike: 3, throw: 4, put: 2, stow: 2, drop: 0.5, use: 2, sit: 0.3 };
 /** A few acts at random, the kind first and then which. */
 function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   let { s, shows } = from;

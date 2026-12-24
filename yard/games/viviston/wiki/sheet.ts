@@ -37,7 +37,7 @@ function goesOff(k: FoeKind, f: SeenFoe, c: C, a: Act): Shown {
 
 /** What it does in one turn, in words. Shots that are alike are said once. */
 function sayActs(k: FoeKind, acts: readonly Shown[], share: number, name: (id: string) => string): string {
-  const n = (a: Shown): number => (a.rib === undefined || a.n === undefined ? (a.n ?? 0) : Math.round(a.n * share) + (a.plus ?? 0));
+  const n = (a: Shown): number => (a.rib === undefined || a.n === undefined || a.counts === true ? (a.n ?? 0) : Math.round(a.n * share) + (a.plus ?? 0));
   const one = (a: Shown): string => {
     const own = k.does?.[a.t];
     if (own !== undefined) return ownSay(own.text, { ...k.n, n: n(a) }).replace(/\.$/, "");
@@ -74,10 +74,11 @@ function asked(kind: string, k: FoeKind, slot: number, hull: number, turn: numbe
   for (let i = 0; i < THROWS; i++) {
     let x = i;
     const planned = k.plan(f, turn, (below) => { const r = x % below; x = Math.floor(x / below); return r; }, k.n, c).map((a) => goesOff(k, f, c, a));
+    if (planned.some((a) => a.counts === true)) minds = true;
     waits = Math.max(waits, ...planned.filter(onItsWay).map((a) => a.in ?? 0));
     const acts = gone === 0 ? planned : planned.filter((a) => onItsWay(a) && (a.in ?? 0) >= gone).map((a) => ({ ...a, in: (a.in ?? 0) - gone }));
     const words = { hard: sayActs(k, acts, shares.hard, name), regular: sayActs(k, acts, shares.regular, name) };
-    fired.push(acts.filter((a) => a.rib !== undefined && a.n !== undefined && !onItsWay(a)).map((a) => Math.round((a.n ?? 0) * shares.hard) + (a.plus ?? 0)));
+    fired.push(acts.filter((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && !onItsWay(a)).map((a) => Math.round((a.n ?? 0) * shares.hard) + (a.plus ?? 0)));
     const had = seen.get(words.hard);
     if (had) had.n++;
     else seen.set(words.hard, { n: 1, words, once: acts.some((a) => a.t === "blast"), aims: acts.some((a) => typeof a.rib === "number") });

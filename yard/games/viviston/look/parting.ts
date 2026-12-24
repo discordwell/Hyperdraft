@@ -1,0 +1,125 @@
+// A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
+import { clamp } from './art.ts';
+import { amid, type Art, paintHalf, paintPlate, QUIET } from './hull.ts';
+import { forPage, isBeaten, type Ship, type Torn } from './ships.ts';
+import { LOOSE, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
+
+/** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
+export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[] };
+/** Seconds until what is left of one that is built of spars and glass is out of sight. */
+export const BREAKS = 2.6;
+type G = CanvasRenderingContext2D;
+const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 913.7 + i * 12.9898) * 43758.5453; return v - Math.floor(v); };
+/** How far something is that was struck off: quick at first, and then on and on. */
+const goes = (t: number, fast: number): number => fast * (0.45 * (1 - Math.exp(-t * 7)) + 0.55 * t);
+
+/** Each half is painted once, as large as it is seen: it only drifts, and to cut out its torn edge anew for every picture is much work. */
+const halves = new WeakMap<Parting, Map<'bow' | 'stern', HTMLCanvasElement>>(), ROOM = 60;
+function half(g: G, art: Art, p: Parting, torn: Torn, side: 'bow' | 'stern', d: number): void {
+  const { s } = p, dots = p.k * d, all = halves.get(p) ?? new Map<'bow' | 'stern', HTMLCanvasElement>(); halves.set(p, all); let it = all.get(side);
+  if (it === undefined) { it = document.createElement('canvas'); it.width = Math.ceil((s.w + 2 * ROOM) * dots); it.height = Math.ceil((Math.max(2 * s.mid[1], art(forPage(s)[0]!).height) + 2 * ROOM) * dots); const c = it.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(ROOM, ROOM); paintHalf(c, art, s, torn, side, { ...QUIET, gone: p.flown?.length ?? 0 }, true); all.set(side, it); }
+  g.drawImage(it, -ROOM, -ROOM, it.width / dots, it.height / dots);
+}
+/** What comes loose out of one of theirs, the furthest first: how many, how long, how fast along it and how far aside at the most, all for a ship 420 points long; how fast it turns, in radians, and whether it tips over and is as thin as an edge now and then (asked for so, 2026-12-23). */
+type Loosens = { readonly what: Piece | 'spar' | 'glass'; readonly n: number; readonly long: readonly [number, number]; readonly fast: readonly [number, number]; readonly aside: number; readonly spins: number; readonly tips?: true };
+const LOOSENS: readonly Loosens[] = [
+  { what: 'spar', n: 6, long: [50, 110], fast: [110, 250], aside: 150, spins: 0.3 }, { what: 'rib', n: 2, long: [100, 135], fast: [50, 110], aside: 120, spins: 0.4 }, { what: 'glass', n: 2, long: [60, 80], fast: [60, 170], aside: 170, spins: 0.9, tips: true },
+  { what: 'pane', n: 3, long: [50, 84], fast: [40, 160], aside: 190, spins: 0.8, tips: true }, { what: 'plants', n: 2, long: [46, 62], fast: [24, 80], aside: 110, spins: 0.5 }, { what: 'leaf', n: 9, long: [13, 21], fast: [30, 210], aside: 220, spins: 1.8, tips: true }];
+/** Out of one that holds a whole wood. */
+const WOOD: readonly Loosens[] = [{ what: 'tree', n: 2, long: [52, 78], fast: [30, 90], aside: 120, spins: 0.35 }, { what: 'drop', n: 7, long: [8, 24], fast: [30, 150], aside: 180, spins: 0 }];
+/** `mid`: from where along it, and `all`: over how much of it, in shares of its length. */
+function loosens(g: G, art: Art, p: Parting, t: number, base: () => void, z: number, mid: number, all: number): void {
+  const { s, k, seed } = p; let j = 0; for (const { what, n, long, fast, aside, spins, tips } of s.tied === undefined ? LOOSENS : [...LOOSENS, ...WOOD]) for (let i = 0; i < n; i++, j++) {
+    const c = (q: number): number => chance(seed + j * 0.37, q), between = ([a, b]: readonly [number, number], q: number): number => a + (b - a) * c(q), way = i % 2 === 0 ? -1 : 1, from = (mid + (((i + c(1)) / n) - 0.5) * all) * s.w * k, v = between(fast, 2), a = (c(3) - 0.5) * 2 * aside, size = between(long, 4) * z;
+    base(); g.rotate(p.turn); g.translate(from + way * goes(t, v) * z, (0.25 * (c(5) - 0.5) * s.thick * k) + goes(t, a) * z);
+    // A spar flies off along its length, its point first like a dart.
+    if (what === 'spar') { g.rotate((way < 0 ? 0 : Math.PI) + Math.atan2(a, v) * way + (c(6) - 0.5) * 0.35 * (1 + t)); splinter(g, art(SHEET), i + Math.floor(i / 2), size); continue; }
+    g.rotate((what === 'drop' ? 0 : what === 'plants' || what === 'tree' ? (c(6) - 0.5) * 1.6 : c(6) * 6.3) - p.turn + (c(7) < 0.5 ? -1 : 1) * (0.5 + 0.5 * c(8)) * spins * t); if (tips === true) g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(c(9) * 6 + t * (1.2 + 1.6 * c(10)))));
+    if (what === 'glass') splinter(g, art(SHEET), 2 + 3 * (i + Math.floor(c(11) * 5)), size / 0.7); else loose(g, art(LOOSE), what, size);
+  }
+}
+/** Out of the open side of one that is half gone water and leaves go on floating, slowly, one after the other (asked for so, 2026-12-23). `g`: in its own dots. */
+export function leaks(g: G, art: Art, now: number): void {
+  const was = g.globalAlpha; for (let i = 0; i < 9; i++) { const LASTS = 7, all = now / LASTS + i / 9, u = all - Math.floor(all), c = (q: number): number => chance(3.1 + i + Math.floor(all) * 0.61, q), drop = i % 3 !== 0; g.save(); g.globalAlpha = was * clamp(u * 6) * clamp((1 - u) * 2.5); g.translate(360 + 330 * c(1) + (60 + 130 * c(2)) * u, 430 - 90 * c(1) + (70 + 110 * c(3)) * u); if (!drop) { g.rotate(c(4) * 6 + 2 * u); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(5 * u + c(5) * 3))); } loose(g, art(LOOSE), drop ? 'drop' : 'leaf', drop ? 14 + 26 * c(6) ** 2 : 34); g.restore(); }
+}
+
+export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
+  if (isBeaten(p.s.left)) return sinks(g, art, p, t, d);
+  const { s, hot, k, seed } = p, z = (k * s.w) / 420, faint = 1 - clamp((t - 0.55 * p.lasts) / (0.45 * p.lasts)), torn = typeof s.left === 'string' || isBeaten(s.left) ? null : s.left;
+  const base = (): void => g.setTransform(d, 0, 0, d, p.at.x * d, p.at.y * d);
+  if (hot) light(g, base, t, z);
+  g.globalAlpha = faint;
+  /** A piece of the hull about its own middle, off along the hull and across it, turning. */
+  const piece = (x: number, along: number, across: number, spin: number, draw: () => void): void => { base(); g.rotate(p.turn); g.translate(goes(t, along) * z, goes(t, across) * z); g.scale(k, k); g.translate(x - s.mid[0], 0); g.rotate(spin * t); g.translate(-x, -s.mid[1]); draw(); };
+  if (s.glass !== undefined) {
+    // Two halves drift apart and turn slowly, the engine comes off where it sat, and between them goes all that was held in there.
+    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, 6, 0.2, () => half(g, art, p, torn, 'stern', d));
+    if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d));
+    const { joint } = s; if (joint !== undefined && p.sheds !== true) { const long = 3.3 * joint[1]; piece(joint[0], 150, 44, -0.7, () => { g.translate(joint[0] + 0.3 * long, amid(s)); loose(g, art(LOOSE), 'engine', long); }); }
+    loosens(g, art, p, t, base, z, p.sheds === true ? -0.22 : ((torn?.x ?? s.mid[0]) - s.mid[0]) / s.w, p.sheds === true ? 0.4 : 0.6); g.globalAlpha = 1; return;
+  }
+  if (torn !== null) {
+    piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }));
+    if (hot) piece(torn.x / 2, -300, 120, -1.2, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, open: 1, white: clamp(1 - t * 3) }));
+  }
+  // The tanks, one after another out of their frames, still glowing where they burst.
+  if (hot && s.made.t === 'whole' && s.made.strikes !== null) for (const [i, [x, y]] of (s.tanks ?? []).entries()) {
+    const im = art(s.made.strikes), a = -2.6 + i * 0.95 + chance(seed, i) * 0.5, fast = 150 + 170 * chance(seed, i + 9); base(); g.rotate(p.turn); g.translate((x - s.mid[0]) * k + Math.cos(a) * goes(t, fast) * z, (y - s.mid[1]) * k + Math.sin(a) * goes(t, fast) * z); g.rotate((chance(seed, i + 20) - 0.5) * 7 * t); g.scale(k * 1.05, k * 1.05);
+    g.beginPath(); g.ellipse(0, 0, 57, 50, 0, 0, 7); g.save(); g.clip(); g.drawImage(im, -x, -y); const white = clamp(1 - t * 4); if (white > 0) { g.fillStyle = `rgba(255,250,238,${white})`; g.fillRect(-60, -60, 120, 120); } g.restore();
+  }
+  const n = hot ? 9 : 4; for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + chance(seed, i + 30) * 0.9, fast = (hot ? 190 : 95) + (hot ? 260 : 120) * chance(seed, i + 40), from = ((torn?.x ?? s.mid[0]) - s.mid[0]) * k; base(); g.rotate(p.turn); g.translate(from + Math.cos(a) * goes(t, fast) * z, Math.sin(a) * goes(t, fast) * z);
+    g.rotate(chance(seed, i + 50) * 6.3 + (chance(seed, i + 60) - 0.5) * 6 * t); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(chance(seed, i + 70) * 6 + t * (1.5 + 3 * chance(seed, i + 80))))); paintPlate(g, art, s, i, (hot ? 78 : 58) * z * (0.6 + 0.8 * chance(seed, i + 90)));
+  }
+  g.globalAlpha = 1;
+}
+
+/** The light of it: white, in hard long points, gone in a third of a second; what is near it, her flank most of all, is lit by it and goes dark again. */
+function light(g: G, base: () => void, t: number, z: number): void {
+  base(); const lit = Math.exp(-t * 4.2) * clamp(t / 0.02 + 0.4), wide = 520 * z; if (lit < 0.01) return;
+  const warm = g.createRadialGradient(0, 0, 0, 0, 0, wide); warm.addColorStop(0, `rgba(255,214,170,${0.8 * lit})`); warm.addColorStop(0.3, `rgba(255,150,92,${0.42 * lit})`); warm.addColorStop(1, 'rgba(190,60,60,0)'); g.globalAlpha = 1; g.fillStyle = warm; g.fillRect(-wide, -wide, 2 * wide, 2 * wide);
+  const on = clamp(1 - t / 0.36), grown = 1 - (1 - clamp(t / 0.16)) ** 3; if (on <= 0) return;
+  for (const [size, colour, turn] of [[1, '#ff8a4a', 0], [0.78, '#ffd59a', 0.12], [0.55, '#fffaf0', 0.05]] as const) { g.fillStyle = colour; g.beginPath(); for (let i = 0; i < 30; i++) { const a = ((i + 0.5 * chance(5.1, i)) / 30) * Math.PI * 2 + turn, r = (i % 2 === 0 ? 110 + 230 * chance(3.7, i) ** 1.5 : 62) * size * z * (0.35 + 0.65 * grown) * (i % 2 === 0 ? 1 : on) * (0.25 + 0.75 * on); if (i === 0) g.moveTo(Math.cos(a) * r, Math.sin(a) * r); else g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); }
+}
+
+/** Seconds until the great one is out of sight. */
+export const SINKS = 5.2;
+/** From when to when her hands have it from below: until then it comes down on her, and then they shove it off. */
+const HELD = [0.7, 2.5] as const;
+/** Its lower edge, in dots of the ship: there they push. */
+const UNDER = [[328, 464], [488, 498], [648, 532], [728, 531], [888, 510], [1048, 468], [1208, 429], [1368, 401]] as const;
+/** Where its hull is broken open, in dots of the ship, when that gives, and which way its plates go from there on the page, in radians: into the open black beside it. */
+const GIVES = [[290, 300, 0, 3.0], [505, 268, 0.42, 2.2], [840, 430, 0.95, 0.5]] as const;
+const soft = (a: number, b: number, t: number): number => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+let sheet: HTMLCanvasElement | null = null;
+/** The torn plates as they are painted round its holes, on one sheet: the size of a cell, how many stand in a row, and how many there are. */
+const PLATES = { w: 65, h: 52, row: 7, all: 14 };
+/** How it lies `at` seconds after it broke: it comes down on her, hangs on her hands, is heaved up by them, and goes off into the dark. */
+function way(p: Parting): { readonly size: (at: number) => number; readonly turnOf: (at: number) => number; readonly at: (at: number) => { readonly x: number; readonly y: number } } {
+  const z = (p.k * p.s.w) / 1010, off = (at: number): number => soft(HELD[1] - 0.3, SINKS, at), down = (at: number): number => soft(0.1, 1.2, at), up = (at: number): number => soft(1.45, HELD[1], at);
+  return { size: (at) => p.k * (1 + 0.05 * down(at) - 0.55 * off(at)), turnOf: (at) => p.turn - 0.10 * down(at) - 0.22 * off(at), at: (at) => ({ x: p.at.x + (-34 * down(at) + 330 * off(at)) * z, y: p.at.y + (74 * down(at) - 78 * up(at) - 84 * off(at) + /* it is heavy */ 4 * Math.sin(at * 31) * soft(1.1, 1.4, at) * (1 - soft(1.7, 2, at))) * z }) };
+}
+/** Its lower edge on the page, from left to right, while her hands push against it from below; nowhere before it is so near, nor when it is off (asked for so, 2026-12-23). */
+export function shovedAt(p: Parting, t: number): readonly { readonly x: number; readonly y: number }[] {
+  if (!isBeaten(p.s.left) || t < HELD[0] || t > HELD[1]) return []; const { size, turnOf, at } = way(p), q = at(t), k = size(t), c = Math.cos(turnOf(t)) * k, s = Math.sin(turnOf(t)) * k;
+  return UNDER.map(([x, y]) => ({ x: q.x + (x - p.s.mid[0]) * c - (y - p.s.mid[1]) * s, y: q.y + (x - p.s.mid[0]) * s + (y - p.s.mid[1]) * c }));
+}
+/** The great one goes slowly: its hull gives in one place after another and comes down as if it would fall on her; then it drifts off up into the dark, smaller and smaller, until nothing is seen of it (asked for so, 2026-12-23). */
+function sinks(g: G, art: Art, p: Parting, t: number, d: number): void {
+  const { s, seed } = p; if (!isBeaten(s.left)) return; const im = art(s.left.hull), [x, y] = s.left.hullAt, z = (p.k * s.w) / 1010;
+  const { size, turnOf, at: stands } = way(p), jolts = GIVES.reduce((n, [, , at]) => n + (t < at ? 0 : Math.exp(-(t - at) * 7) * Math.sin((t - at) * 60)), 0);
+  /** Its own dots, as it lies then. */
+  const base = (at: number): void => { const q = stands(at); g.setTransform(d, 0, 0, d, q.x * d, (q.y + (at === t ? 5 * jolts : 0) * z) * d); g.rotate(turnOf(at)); g.scale(size(at), size(at)); g.translate(-s.mid[0], -s.mid[1]); };
+  const o = (sheet ??= document.createElement('canvas')).getContext('2d')!; if (sheet.width !== im.width || sheet.height !== im.height) { sheet.width = im.width; sheet.height = im.height; } o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, im.width, im.height); o.drawImage(im, 0, 0); o.globalCompositeOperation = 'source-atop';
+  const dark = 0.30 + 0.70 * soft(1.8, 0.9 * SINKS, t), from = (1.45 * (1 - dark) - 0.45) * im.width, shade = o.createLinearGradient(from, 0, from + 0.5 * im.width, 0.2 * im.width); shade.addColorStop(0, 'rgba(6,1,9,0)'); shade.addColorStop(1, 'rgba(6,1,9,.94)'); o.fillStyle = shade; o.fillRect(0, 0, im.width, im.height);
+  // What burns in it is seen through the holes, once, as each of them opens.
+  o.globalCompositeOperation = 'lighter'; for (const [a, b, at] of GIVES) { const lit = t < at ? 0 : Math.exp(-(t - at) * 3.4); if (lit < 0.02) continue; const warm = o.createRadialGradient(a - x, b - y, 0, a - x, b - y, 210); warm.addColorStop(0, `rgba(255,206,150,${0.95 * lit})`); warm.addColorStop(0.4, `rgba(236,120,64,${0.5 * lit})`); warm.addColorStop(1, 'rgba(150,40,40,0)'); o.globalCompositeOperation = 'source-atop'; o.fillStyle = warm; o.fillRect(0, 0, im.width, im.height); }
+  base(t); g.globalAlpha = 1 - soft(0.78 * SINKS, SINKS, t); g.drawImage(sheet, x, y);
+  // Plates come off where it gives, slowly, up and to the sides: never down between her and us, and never larger than they are painted (asked for so, 2026-12-23).
+  const plates = art('harrow-plates'); for (const [n, [a, b, at, there]] of GIVES.entries()) for (let i = 0; i < 5 - Math.min(1, n); i++) {
+    const q = t - at - 0.03 * i; if (q < 0) continue; const way = there + (i / (4 - Math.min(1, n)) - 0.5) * 1.9 + (chance(seed + n, i) - 0.5) * 0.5, fast = 70 + 150 * chance(seed + n, i + 10), high = Math.sin(way), which = (i + 5 * n) % PLATES.all;
+    base(at); g.translate(a, b); g.rotate(-turnOf(at)); g.scale(1 / size(at), 1 / size(at)); g.translate(Math.cos(way) * (goes(q, fast) + 60) * z, high * (goes(q, fast) + 60) * z * (high > 0 ? 0.45 : 0.8)); g.rotate((chance(seed + n, i + 20) - 0.5) * 1.2 + (chance(seed + n, i + 30) - 0.5) * 1.1 * q);
+    g.scale(p.k, p.k * (0.45 + 0.55 * Math.abs(Math.cos((chance(seed + n, i + 50) - 0.5) * 1.6 * q)))); g.globalAlpha = 1 - soft(1.6, 4.2, q); g.drawImage(plates, (which % PLATES.row) * PLATES.w, Math.floor(which / PLATES.row) * PLATES.h, PLATES.w, PLATES.h, -PLATES.w / 2, -PLATES.h / 2, PLATES.w, PLATES.h);
+  }
+  g.globalAlpha = 1;
+}

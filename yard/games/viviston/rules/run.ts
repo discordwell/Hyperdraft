@@ -145,7 +145,7 @@ export function runOf(book: Book): Run {
         difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
-        begins: [], carry: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
+        begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
       });
       w.beginAct(1);
       return w.s;
@@ -396,6 +396,9 @@ class Work {
     s.containers = left;
     for (const h of s.people) Object.assign(h.counts, result.counts[h.id]);
     s.carry = result.carry;
+    const cost: Record<string, number> = { ...s.cost };
+    for (const [kind, n] of Object.entries(result.cost)) cost[kind] = (cost[kind] ?? 0) + n;
+    s.cost = cost;
     // Nothing earned counts once it is over, but the lights that went out are out.
     const dark = result.earned.filter((u) => u.v === "lights");
     if (over === "lost") {

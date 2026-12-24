@@ -76,6 +76,19 @@ const MELK = {
       gust(b, [[0, 0], [1.3, 0.3], [2.4, 0]], "lowpass", [[0, 110], [1.3, 260], [2.4, 110]], 0.7, g);
     },
   },
+  /** One more of them comes, in the middle of a fight: what it pushes before it is on her first, as a weight that grows; its wake goes against her flank, and what stands in her knocks. Whose it is, is said by its own coming, which begins under this (asked for so, 2026-12-23). */
+  arrives: {
+    bus: "effects", takes: 2, ms: 1900, level: -7,
+    draw: (b, take, out) => {
+      const g = near(b, 0.3, out), f = 1 - take * 0.06, swell = b.gain(0, g), at = ARRIVES;
+      line(swell.gain, [[0, 0], [at * 0.6, 0.3], [at, 0.9], [at + 0.25, 0.4], [1.5, 0]]);
+      for (const [r, l] of [[1, 0.8], [2, 0.5], [3, 0.34], [5, 0.16]] as const) line(b.osc("sine", 40 * f * r, 0, 1.51, b.gain(l * 0.6, swell)).frequency, [[0, 40 * f * r], [at, 57 * f * r], [1.5, 44 * f * r]]);
+      gust(b, [[0, 0], [at, 0.9], [at + 0.2, 0.4], [1.5, 0]], "lowpass", [[0, 90], [at, 330], [1.5, 100]], 0.7, g);
+      thud(b, at, 88 * f, 34, 0.45, 1.1, g);
+      thud(b, at + 0.11, 66 * f, 31, 0.42, 0.6, g);
+      for (const [i, after] of [0.16, 0.27, 0.43].entries()) thud(b, at + after + take * 0.02, 168 - i * 21, 84, 0.09, 0.34 - i * 0.07, g);
+    },
+  },
   /** A hand closes on iron. */
   "grip.melk": {
     bus: "effects", takes: 2, ms: 1500, level: -3,
@@ -353,6 +366,8 @@ const COURT = {
 
 // ---------------------------------------------------------------------------
 
+/** So long after it is said, the wake of one that arrives strikes her: it has its place then. s */
+export const ARRIVES = 0.5;
 export const THEM = {
   /** Something fast on a shield: one short crack, that stops dead. */
   stops: {

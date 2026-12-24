@@ -2,6 +2,15 @@
 
 import type { Act, C, SeenFoe, SeenThing } from "../../fight/types.ts";
 
+type Roll = (n: number) => number;
+/** One swing along her side: bays next to each other, and in each a blow that one container stops (asked for so, 2026-12-23). */
+export const row = (roll: Roll, bays: number, n: number): Act[] => { const from = roll(6 - bays); return Array.from({ length: bays }, (_, i): Act => ({ t: "shot", rib: from + i, n })); };
+/** Several blows, each at a bay of its own. `t`: they fly as missiles, and are there a turn later (asked for so, 2026-12-23). */
+export function strewn(roll: Roll, bays: number, n: number, t: "shot" | "lob" = "shot"): Act[] {
+  const left = [0, 1, 2, 3, 4];
+  return Array.from({ length: bays }, (): Act => ({ t, rib: left.splice(roll(left.length), 1)[0] ?? 0, n }));
+}
+
 /** The moment it is caught, what it took is adrift again, and a free hand can have it back in the same turn. */
 export const dropsWhenCaught = (c: C, f: SeenFoe): void => { if (f.has.length > 0 && c.caught(f)) c.drops(f); };
 
@@ -11,17 +20,15 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
   const a = f.acts[0];
   if (a?.t !== "shot" && a?.t !== "seize") return;
   if (prey && a.id !== prey.id) {
-    if (a.t === "shot") {
-      c.memo(f, "rib", a.rib ?? 0);
-      c.memo(f, "n", a.n ?? 0);
-    }
+    if (a.t === "shot") c.memo(f, "blows", JSON.stringify(f.acts));
     c.setActs(f, [{ t: "seize", id: prey.id }]);
-  } else if (!prey && a.t === "seize") c.setActs(f, [{ t: "shot", rib: Number(f.memo["rib"]), n: Number(f.memo["n"]) }]);
+  } else if (!prey && a.t === "seize") c.setActs(f, f.memo["blows"] === undefined ? [{ t: "shot", rib: Number(f.memo["rib"]), n: Number(f.memo["n"]) }] : (JSON.parse(String(f.memo["blows"])) as Act[]));
 }
 
 /**
- * A little that always gets through: no hand takes it, no container stops it, and being caught doesn't end it. It is the price of a fight that a
- * perfect turn would make free, so it stays small, and stands in the ship's own words.
+ * What no hand takes, no container stops and catching doesn't end: such a ship is to be broken, not held. A little of it on nearly every ship, as the price
+ * of fights that a perfect turn makes free, asked nothing of whoever plays. So it is the whole nature of two (Oxpecker, Eider), large enough to change
+ * what one does, and nobody else has it (asked for so, 2026-12-23).
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
 export const GRAZES = { graze: { text: "Burns us for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;

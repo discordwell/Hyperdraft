@@ -217,9 +217,9 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "Take over its ship", acts: ["pass:me:f:b"], during: true },
       { says: "A new hand comes", acts: [], hands: true },
     ] },
-    own: { cast: { b: "palm", f: [24, 9], deck: true }, steps: [
-      { says: "Another hand holds", acts: ["grab:b:f"] },
-      { says: "Take over its ship", acts: ["pass:me:f:b"], during: true, hits: ["f"] },
+    own: { cast: { f: [40, 9], box: 7, deck: true }, steps: [
+      { says: "Hold a container", acts: ["grab:me:box", "end"], arrow: null },
+      { says: "Stow it", acts: ["stow:box"], arrow: null },
       { says: "A new hand comes", acts: [], hands: true },
     ] },
     metal: { cast: { b: "palm", f: [24, 9], deck: true }, steps: [
@@ -264,7 +264,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
   },
   nip: {
     as: { cast: { w: 0, deck: true, blood: 40 }, steps: [
-      { says: "Grab an unguarded rib", acts: ["grab:me:w"], during: true },
+      { says: "Grab an unguarded bay", acts: ["grab:me:w"], during: true },
       { says: "A wound, new hands", acts: [], hands: true },
       { says: "Turn ends: it bleeds", acts: ["end"], during: true, now: { me: "gone" } },
     ] },
@@ -353,9 +353,9 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
       { says: "Throw it: all follow", acts: ["throw:box:f"], during: true, hits: ["f"], now: { f: "wreck" } },
       { says: "It breaks: all back", acts: [] },
     ] },
-    metal: { cast: { b: "palm", f: [40, 9], box: 7, s: 7, t: 7, all: true }, steps: [
-      { says: "Hold two containers", acts: ["grab:me:box", "grab:b:s", "end"], arrow: null },
-      { says: "Throw one: all follow", acts: ["throw:box:f"], during: true, hits: ["f"] },
+    metal: { cast: { b: "palm", f: [60, 9], g: [3, 9], box: 7, s: 7, all: true }, steps: [
+      { says: "Stow a wreck", acts: ["grab:b:g", "grab:me:box", "end", "stow:g"], arrow: null, now: { g: "wreck" } },
+      { says: "Throw: all follow", acts: ["throw:box:f"], during: true, hits: ["f"], now: { g: "gone" } },
       { says: "Nothing is left", acts: [] },
     ] },
   },

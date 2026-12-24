@@ -9,8 +9,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Observation } from "../rules/observe.ts";
 import { painted } from "./art.ts";
 import { PartStamp } from "./card.tsx";
-import { CITY, City } from "./city.tsx";
-import { groupName, nameOf } from "./engine.ts";
+import { CITY } from "../look/city/draw.ts";
+import { City } from "./city.tsx";
+import { groupName, groupSaid, nameOf } from "./engine.ts";
 import { lineOf, piles } from "./face.ts";
 import { keepLook } from "./last.ts";
 import type { Stand } from "./her-layer.tsx";
@@ -122,7 +123,7 @@ export function EndPage(props: Props) {
   if (obs === null || page === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size, before = painted("ship/start"), limb = arc(w, h);
-  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupName(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
+  const how = (won ? [] : [obs.tally.lostTo === null ? "" : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== "");
   const count = won ? tale.boxes : obs.containers, all = won ? page.arrived : obs.containers;
   const small = phone ? (parts.length > 14 ? 24 : 30) : Math.min(58, w * 0.0336);
   const across = all > 12 ? 6 : 5, wide = phone ? 36 : Math.min(100, w * 0.055), rows = Math.ceil(all / across), base = h * (phone ? 0.19 : 0.28) + rows * wide * 0.735;
@@ -131,7 +132,7 @@ export function EndPage(props: Props) {
   const lit = won ? tale.lights : obs.lights, sum = (n: number, words: string): ReactNode => <li><b>{n}</b><span>{words.replace(/^\d+ /, "")}</span></li>;
   return (
     <Page {...props} at="end" dead={!won} place={won ? (obs.lights > 0 ? "arrived" : "dark") : "end"} last stand={lies(box, won)} hidden={Array.from({ length: tale.boxes }, (_, i) => boxPart(i))} foot={<><button type="button" className="hf-plain" data-control="to-title" onClick={() => send({ kind: "title" })}>{END.title}</button><button type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: "newRun", difficulty: obs.difficulty, variant: null, again: true })}>{END.again(obs.difficulty === "hard")}<Mark name="go" size={18} /></button></>}>
-      <City box={box} {...city} far={!won} lit={lit} of={obs.lightsMax} />
+      <City box={box} {...city} far={!won} lit={lit} of={obs.lightsMax} drawn={obs.city} />
       <div className="hf-end" data-won={won}>
         <h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1>
         <ul className="hf-sums">

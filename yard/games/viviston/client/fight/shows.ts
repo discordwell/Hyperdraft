@@ -18,12 +18,18 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // It comes nearer to going up by the turn.
   fireship: (f) => ({ how: clamp(1 - (first(f, "blast")?.in ?? 0) / 3) }),
   // It is stronger by each wreck it has taken.
-  wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 6) - 6) / 9) }),
+  wrecker: (f) => ({ how: clamp(((shots(f)[0]?.n ?? 8) - 8) / 9) }),
   // Its shot doubles: one step more each time.
   kettle: (f) => ({ how: clamp(Math.log2(Math.max(1, (shots(f)[0]?.n ?? 6) / 6)) / 3) }),
   bosun: () => ({ how: 1 }),
-  // Six places that fill: it drinks what our open wounds bleed.
-  tick: (_f, v) => ({ marks: row(bleeding(v) / 4, 6) }),
+  // Its great blow is a thicker spar.
+  properDistance: (f) => ({ how: clamp((Math.max(0, ...shots(f).map((a) => a.n ?? 0)) - 11) / 11) }),
+  // Its press stands the wider open the fewer lengths of its chain are out.
+  capstan: (_f, v) => { const it = v.foes.find((q) => q.kind === "chain"); return { how: it === undefined ? 0 : clamp(1 - (it.hull - 1) / Math.max(1, it.max - 1)) }; },
+  // It has a hand of hers, which hangs in its loop.
+  pressBoat: (f) => ({ how: typeof f.memo?.["card"] === "string" && f.memo["card"] !== "" ? 1 : 0 }),
+  // Six places that fill: it drinks what our open wounds bleed. And it burns her every turn it is there, held or not: its four tanks are fuller by half a one each time (asked for so, 2026-12-23).
+  tick: (_f, v) => ({ how: clamp((v.turn - 1) / 8), marks: row(bleeding(v) / 4, 6) }),
   // A place for every shot that is coming.
   thankYouForWaiting: (f) => ({ marks: row(shots(f).length, 10) }),
   // A light for each of its four guard ships that still stands, and the last is its own.
@@ -38,4 +44,6 @@ const SHOWS: Readonly<Record<string, (f: Foe, v: Fight) => Shows>> = {
   // He stands behind this shutter, or comes to it next, or is elsewhere.
   station: (f) => ({ how: shots(f).some((a) => (a.in ?? 0) <= 0) ? 1 : first(f, "load") !== undefined || shots(f).length > 0 ? 0.3 : 0 }),
 };
+/** Whether it has torn itself out of our hands and stands open since, until its great blow has fallen: this turn it only did that, `rams` it strikes now (asked for so, 2026-12-23). */
+export const torn = (f: Foe, v: Pick<Fight, "turn">): "tears" | "rams" | null => { const at = f.memo?.["torn"]; return at === v.turn ? "tears" : at === v.turn - 1 ? "rams" : null; };
 export const shows = (f: Foe, v: Fight): Shows => SHOWS[f.kind]?.(f, v) ?? {};

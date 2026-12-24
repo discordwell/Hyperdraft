@@ -1,0 +1,46 @@
+// Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
+// All in dots of the picture, whose bow is on the right.
+import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
+import { BODY } from './body/sperm.ts';
+import type { Colour, Tones } from './hide.ts';
+
+export type Flank = {
+  /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
+  /** by rib, from the bow on: the strip where a blow lands and her wound opens */ wounds: readonly Room[];
+  /** the line of her back, from the stern on: arms grow out of it between the first of these places and the last */ back: readonly (readonly [number, number])[];
+  /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
+  /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
+  /** the middle of her eye. Left out, she has none */ eye?: readonly [number, number];
+  /** the skin an arm grows out of */ skin: readonly [number, number, number];
+  /** her hide where an arm leaves her, and her skin from its elbow on: each arm goes from the one to the other (asked for so, 2026-12-23). Left out, an arm is as it is painted */ tones?: Tones; /** the strip along her middle, where the pieces of her parts stand */ strip?: Colour;
+  /** her hold is open: five bays, one at each rib, and what stands in them. Left out, her containers lie behind her ribs as `hold` says */ bays?: Bays;
+  /** the line of her back with the doors of it shut, those doors, and the plates in the cubicles that are not open yet */ armour?: Painted['armour']; doors?: Painted['doors']; closed?: Painted['closed']; /** her body without the posts in the middle of her bays: a machine stands in one of those */ postless?: string;
+  /** what is taken in goes in here */ hatch?: Room; /** the panes she looks out of */ eyes?: Painted['eyes'];
+};
+/** Painted bare. Ten openings, and every other rib between them is a lane. */
+export const BARE: Flank = {
+  picture: 'whale-2', w: 1490, h: 388,
+  wounds: ([[1016, 258], [823, 270], [633, 272], [452, 266], [283, 254]] as const).map(([x, y]) => ({ x, y, wide: 206, high: 120 })),
+  back: [[150, 50], [190, 41], [220, 33], [280, 19], [340, 11], [400, 6], [460, 3], [520, 1], [940, 0], [1060, 2], [1120, 5], [1180, 10], [1240, 16]],
+  hold: { x: 194, floor: 253, across: 6, up: 3, w: 154, h: 66 },
+  mouth: [[1047, 277], [1090, 267], [1147, 255], [1197, 241], [1263, 219], [1313, 205], [1380, 191], [1430, 184], [1490, 183]],
+  eye: [1188, 168],
+  skin: [0.80, 0.64, 0.62],
+};
+/** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
+const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, armour: body.armour, doors: body.doors, closed: body.closed, postless: body.bare,
+  hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
+  skin: [0.32, 0.21, 0.36],
+  tones: body.tones, strip: body.tones.strip,
+}; };
+/** The outline of a sperm whale without fins: a broad level strip from tail to head, dark, with the pieces of all that joined her on it, five ribs over it with an arm on top of each, open above, and her wounds at the feet of her ribs. Her plan stands in for the painting that is being made on the same dots (asked for so, 2026-12-23). */
+export const WHALE = opened(BODY);
+/** THE ONE LINE TO CHANGE for another flank. */
+export const FLANK: Flank = WHALE;
+/** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
+export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
+/** How far under the middle of the room a page gives her the line of her back is, at the middle of her, for her length. */
+export const BACK = SITS.y - FLANK.h / FLANK.w / 2 + FLANK.back.reduce((a, b) => (Math.abs(b[0] - FLANK.w / 2) < Math.abs(a[0] - FLANK.w / 2) ? b : a))[1] / FLANK.w;
+/** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */
+export const onBox = (x: number, y: number): number => Math.max(Math.abs(x) / (FLANK.hold.w / 2), Math.abs(y) / (FLANK.hold.h / 2));

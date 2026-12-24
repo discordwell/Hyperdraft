@@ -8,7 +8,7 @@ import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import type { Rank } from "../rules/types.ts";
-import { allowed, ask, board as laid, K, press, type Board } from "./board.ts";
+import { allowed, ask, board as laid, K, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
 type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: readonly Shot[] };
@@ -220,23 +220,21 @@ describe("Sunday Best", () => {
     const after = press(s, "end");
     expect([hull(after, "f1"), thing(after, "c0")?.n]).toEqual([90, 7]);
   });
-  it("a hit sent back tires it by one more, so it slips; Spit and Polish: it does not", () => {
-    const after = (way: string, n: number) => arm(press(board({ hand: [`sundayBest${way}:2`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0");
-    expect([after("", 0)?.grip, after("+own", 9)?.grip, after("+own", 9)?.on]).toEqual([1, 1, "c0"]);
-    expect(after("", 9)?.on ?? null).toBeNull();
+  it("a hit sent back costs it nothing; grown its own way it sends back two", () => {
+    const after = (way: string) => press(board({ hand: [`sundayBest${way}:2`], foes: [{ shots: [9, 5, 1].map((n) => ({ rib: 0, n })) }], crates: 1 }), "grab:a0:c0", "end");
+    for (const [way, back, left] of [["", 9, 1], ["+own", 14, 6]] as const) expect([hull(after(way), "f1"), thing(after(way), "c0")?.n, arm(after(way), "a0")?.grip]).toEqual([100 - back, left, 1]);
   });
   it("Hall of Mirrors: the first at each thing she holds", () => {
     const at = (way: string): State => press(board({ hand: [`sundayBest${way}`, "palm", "palm"], foes: [{ shots: [{ rib: 0, n: 9 }, { rib: 1, n: 9 }] }], crates: 2 }), "grab:a1:c0", "grab:a2:c1", "end");
     expect([hull(at("+metal"), "f1"), thing(at("+metal"), "c0")?.n, thing(at("+metal"), "c1")?.n]).toEqual([82, 7, 7]);
     expect(hull(at(""), "f1")).toBe(100);
   });
-  it("Hall of Mirrors sends back as many as it has grip, though it holds nothing", () => {
+  it("Hall of Mirrors does so though it holds nothing, one for each, grown both ways too", () => {
     const at = (way: string): (number | undefined)[] => {
-      const s = press(board({ hand: [`sundayBest+${way}:2`, "palm", "palm", "palm"], foes: [{ shots: [0, 1, 3].map((rib) => ({ rib, n: 5 })) }], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2", "end");
-      return [hull(s, "f1"), ...["c0", "c1", "c2"].map((id) => thing(s, id)?.n)];
+      const s = press(board({ hand: [`sundayBest+${way}:2`, "palm", "palm"], foes: [{ shots: [0, 1, 1].map((rib) => ({ rib, n: 5 })) }], crates: 2 }), "grab:a1:c0", "grab:a2:c1", "end");
+      return [hull(s, "f1"), ...["c0", "c1"].map((id) => thing(s, id)?.n)];
     };
-    expect(at("metal")).toEqual([90, 7, 7, 2]);
-    expect(at("both")).toEqual([85, 7, 7, 7]);
+    expect([at("metal"), at("both")]).toEqual([[90, 7, 2], [90, 7, 2]]);
   });
 });
 
@@ -355,9 +353,10 @@ describe("Church Organ", () => {
     expect([hull(broke, "f2"), back(broke), broke.things.filter((x) => x.kind === "crate").map((x) => x.n)]).toEqual([100 - 14, 3, [7, 7, 7]]);
     expect(back(s("+own", 60))).toBe(0);
   });
-  it("Encore: what her other hands hold flies as well", () => {
-    const s = press(board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 3 }), "grab:a0:c0", "grab:a1:c1", "end", "throw:c0:f1");
-    expect([hull(s, "f1"), arm(s, "a1")?.on, s.things.length]).toEqual([100 - 21, null, 0]);
+  it("grown with metal: every wreck in her bays flies too, twice as large", () => {
+    const s = board({ hand: ["churchOrgan+metal", "palm"], foes: [{}], crates: 2, things: [{ kind: "wreck", n: 5, in: "a1" }] }), k = s.things.find((x) => x.kind === "wreck")!.id;
+    const t = press(press(s, "grab:a0:c0", stowKey(s, k)), "end", "throw:c0:f1");
+    expect([hull(t, "f1"), t.things.length]).toEqual([100 - 7 - 7 - 10, 0]);
   });
 });
 

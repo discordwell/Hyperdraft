@@ -1,7 +1,7 @@
 // The taken commons and uncommons: what a player sees each of them do, and each of its two ways.
 
 import { describe, expect, it } from "vitest";
-import { allowed, type Board, board as lay, K, night, press as does } from "./board.ts";
+import { allowed, type Board, board as lay, K, night, press as does, stowKey } from "./board.ts";
 import * as TAKEN from "../content/parts/taken.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State, ThingKind } from "../fight/types.ts";
@@ -120,6 +120,12 @@ describe("taken commons", () => {
     expect(hulls(s)).toEqual([99]);
     expect(wound(s, 2)).toBe(3);
   });
+  // A slip by itself is no price: a fresh hand comes for it (2026-12-23).
+  it("Coat Hooks: each slip costs a new hand, but not one that goes on to the next ship, and not letting go", () => {
+    const deck = Array.from({ length: 12 }, () => "palm"), come = (card: string, foes: number, drop = false) => end(press(board({ hand: [card], deck, foes: Array.from({ length: foes }, () => ({ shots: [] })) }), "grab:a0:f1", ...(drop ? ["drop:a0"] : []))).arms.length;
+    expect([come("palm", 1), come("coatHooks", 1), come("coatHooks+metal", 2), come("coatHooks", 1, true)]).toEqual([5, 4, 4, 5]);
+    expect([come("coatHooks+own", 1), come("coatHooks+own", 2), come("coatHooks+both", 2)]).toEqual([4, 5, 5]);
+  });
   it("Coat Hooks, Barbed: a foe it lets go of bleeds, more each time", () => {
     let s = press(board({ hand: ["coatHooks+metal"] }), "grab:a0:f1", "drop:a0", "end");
     expect(hulls(s)).toEqual([95]);
@@ -166,16 +172,16 @@ describe("taken commons", () => {
     expect(end(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c0")).blood).toBe(62);
   });
 
-  it("Somebody's Front Door: each hit costs 1 grip and nothing else; its grip gone, the rib is bare", () => {
-    const s = night(press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 40), shot(0, 50), shot(0, 7)] }] }), "grab:a0:c0"));
-    expect(s.things[0]?.n).toBe(7);
-    expect(wound(s, 0)).toBe(7);
-    expect(inPlay(s, "a0")).toBe(false);
+  it("Somebody's Front Door: the first hit of a turn costs 1 grip and nothing else, the next goes through", () => {
+    const s = night(press(board({ hand: ["frontDoor"], crates: 1, foes: [{ shots: [shot(0, 30), shot(0, 4)] }] }), "grab:a0:c0"));
+    expect([s.things[0]?.n, wound(s, 0), arm(s, "a0").grip]).toEqual([3, 0, 3 - 1 - 1]);
+    expect(end(s).things[0]?.n, "and again next turn").toBe(undefined);
   });
   it("Somebody's Front Door, On the Latch: a hit smaller than its grip is free", () => {
-    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2), shot(0, 2), shot(0, 3)] }] }), "grab:a0:c0", "end");
-    expect(arm(s, "a0").grip).toBe(3 - 1 - 1);
-    expect(inHand(s, "a0")?.n).toBe(7);
+    const s = press(board({ hand: ["frontDoor+own:3"], crates: 1, foes: [{ shots: [shot(0, 2)] }] }), "grab:a0:c0", "end");
+    expect([arm(s, "a0").grip, inHand(s, "a0")?.n]).toEqual([3 - 1, 7]);
+    // 2 is not smaller than 2.
+    expect(inPlay(night(s), "a0")).toBe(false);
   });
   it("Somebody's Front Door, Tradesmen's Entrance: another hand on it pays", () => {
     const s = press(board({ hand: ["frontDoor+metal:3", "palm"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "grab:a1:c0", "end");
@@ -192,11 +198,11 @@ describe("taken commons", () => {
     expect(allowed(t, "strike:a0:f1")).toBe(false);
     expect(hulls(press(s, "grab:a1:f1", "strike:a0:f1"))).toEqual([93]);
   });
-  it("Boot Scraper, On the Mat: the wreck is in this hand, whoever held the foe", () => {
-    const s = press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}] }), "grab:a1:f1", "strike:a0:f1");
-    expect(inHand(s, "a0")?.kind).toBe("wreck");
-    expect(arm(s, "a1").on).toBe(null);
-    expect(inHand(end(s), "a0")?.kind).toBe("wreck");
+  it("Boot Scraper, grown its own way: the wreck is in a cubicle, whoever held the foe, or drifts with none free", () => {
+    const at = (o: object) => press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}], ...o }), "grab:a1:f1", "strike:a0:f1"), s = at({});
+    expect(s.things).toMatchObject([{ kind: "wreck", left: null }]);
+    expect([s.things[0]?.home === null, arm(s, "a1").on]).toEqual([false, null]);
+    expect(at({ cubicles: [0], crates: 1 }).things.find((x) => x.kind === "wreck")?.home).toBe(null);
   });
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
     expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96 - Number(TAKEN.bootScraper.n.more)]);
@@ -237,10 +243,10 @@ describe("taken commons", () => {
     expect(hulls(t)).toEqual([100, 44]);
     expect(hulls(press(t, "drop:a0"))).toEqual([100, 44]);
   });
-  it("The Sorry Gun, Terribly Sorry: 3, 6, 9, and from the start next turn", () => {
+  it("The Sorry Gun, Terribly Sorry: 3, 5, 7, and from the start next turn", () => {
     const s = press(board({ hand: ["sorryGun+own", "palm", "palm", "palm"], crates: 4 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "grab:a3:c3", "drop:a1", "drop:a2");
-    expect(hulls(s)).toEqual([100 - 3 - 6]);
-    expect(hulls(press(s, "end", "drop:a3"))).toEqual([91 - 3]);
+    expect(hulls(s)).toEqual([100 - 3 - 5]);
+    expect(hulls(press(s, "end", "drop:a3"))).toEqual([92 - 3]);
   });
   it("The Sorry Gun, No Hard Feelings: from among the spent as well", () => {
     const s = board({ hand: ["palm", "palm"], gone: ["sorryGun+metal"], crates: 2 });
@@ -286,7 +292,7 @@ describe("taken commons", () => {
 
   it("Cold Hands: do not tire, cannot be opened, do not throw; another hand on it may", () => {
     const s = press(board({ hand: ["coldHands", "palm"], crates: 1 }), "grab:a0:c0", "end", "end", "end");
-    expect(arm(s, "a0")).toMatchObject({ grip: 4, on: "c0" });
+    expect(arm(s, "a0")).toMatchObject({ grip: 3, on: "c0" });
     expect(allowed(s, "drop:a0") || allowed(s, "throw:c0:f1")).toBe(false);
     const t = press(board({ hand: ["coldHands", "palm", "palm"], crates: 1 }), "grab:a0:c0", "grab:a1:c0", "end");
     expect(allowed(t, "pass:a2:c0:a0")).toBe(false);
@@ -300,7 +306,7 @@ describe("taken commons", () => {
   });
   it("Cold Hands, Dead Man's Grip: the foe broken, it is on the next", () => {
     let s = press(board({ hand: ["coldHands+metal"], foes: [{}, { hull: 4 }, {}] }), "grab:a0:f2", "end");
-    expect(arm(s, "a0")).toMatchObject({ on: "f3", grip: 4 });
+    expect(arm(s, "a0")).toMatchObject({ on: "f3", grip: 3 });
     expect(drifts(s).map((x) => x.kind)).toEqual(["wreck"]);
     s = press(board({ hand: ["coldHands+metal"], foes: [{ hull: 4 }] }), "grab:a0:f1", "end");
     expect(s.over).toBe("won");
@@ -354,22 +360,22 @@ describe("taken commons", () => {
 
 describe("taken uncommons", () => {
   const up = (hand: string, foes: readonly Post[]): State => press(board({ hand: [hand, "palm"], crates: 1, foes }), "grab:a0:c0", "end", "throw:c0:f1");
-  it("Stoop: thrown in the turn of the grab, it lands as that turn ends, half as large again, and the rest drifts", () => {
+  it("Stoop: thrown in the turn of the grab, it lands as that turn ends, twice as large, and the rest drifts", () => {
     const s = press(board({ hand: ["bigLoudOne"], crates: 1, foes: [{ hull: 10, shots: [shot(2, 9)] }, {}] }), "grab:a0:c0", "throw:c0:f1");
-    expect([hulls(s), s.things[0]?.n]).toEqual([[10, 100], 10]);
+    expect([hulls(s), s.things[0]?.n]).toEqual([[10, 100], 14]);
     const t = end(s);
     expect(hulls(t)).toEqual([100]);
     // It had landed before the ships acted.
     expect(wound(t, 2)).toBe(0);
     const rest = end(press(board({ hand: ["bigLoudOne"], crates: 1, foes: [{ hull: 8 }, {}] }), "grab:a0:c0", "throw:c0:f1"));
-    expect(drifts(rest).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([2]);
+    expect(drifts(rest).filter((x) => x.kind === "crate").map((x) => x.n)).toEqual([6]);
   });
   it("Stoop: that ship gone, it lands on the one with the least hull; a hand can take it out of the air first", () => {
     const s = board({ hand: ["bigLoudOne", "bootScraper", "palm"], crates: 1, foes: [{ hull: 7 }, {}, { hull: 60 }] });
-    expect(hulls(press(s, "grab:a0:c0", "throw:c0:f1", "strike:a1:f1", "end"))).toEqual([100, 50]);
+    expect(hulls(press(s, "grab:a0:c0", "throw:c0:f1", "strike:a1:f1", "end"))).toEqual([100, 46]);
     const t = press(s, "grab:a0:c0", "throw:c0:f2", "grab:a2:c0", "end");
     expect(hulls(t)).toEqual([7, 100, 60]);
-    expect(inHand(t, "a2")?.n).toBe(10);
+    expect(inHand(t, "a2")?.n).toBe(14);
   });
   it("Stoop: a ship it threw flies as from any hand, and not in the turn of the grab", () => {
     const s = press(board({ hand: ["bigLoudOne"], foes: [{ pull: 2, hull: 30 }, {}] }), "grab:a0:f1");
@@ -383,7 +389,7 @@ describe("taken uncommons", () => {
   });
   it("Stoop, Pins Down: the ship it lands on does nothing that turn", () => {
     const s = press(board({ hand: ["bigLoudOne+metal"], crates: 1, foes: [{ shots: [shot(2, 3)] }] }), "grab:a0:c0", "throw:c0:f1", "end");
-    expect([hulls(s), wound(s, 2)]).toEqual([[90], 0]);
+    expect([hulls(s), wound(s, 2)]).toEqual([[86], 0]);
     expect(wound(end(s), 2)).toBe(3);
   });
 
@@ -452,8 +458,8 @@ describe("taken uncommons", () => {
   });
   it("Good Boots on Cold Hands: twice, and never tired", () => {
     const s = press(board({ hand: ["goodBoots", "coldHands"] }), "grab:a1:f1", "grab:a0:a1", "end");
-    expect(hulls(s)).toEqual([92]);
-    expect(arm(s, "a1").grip).toBe(4);
+    expect(hulls(s)).toEqual([94]);
+    expect(arm(s, "a1").grip).toBe(3);
   });
   it("Good Boots, Double Time: again and again, 1 grip less each time, then it slips; and what it alone had caught is loose from the next turn", () => {
     const s = night(press(board({ hand: ["goodBoots+own", "palm"], foes: [{ pull: 3, shots: [shot(2, 9)] }] }), "grab:a1:f1", "grab:a0:a1"));
@@ -520,7 +526,7 @@ describe("taken uncommons", () => {
     expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[88], 12]);
     expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ pull: 2 }] }), "grab:a0:f1"))).toEqual([100 - torn]);
     // The pull of the last ship is no number, and was taken for one: 99 of its 265 hull went in one grab (2026-12-23).
-    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ kind: "everythingInItsPlace" }] }), "grab:a0:f1"))).toEqual([265 - torn]);
+    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ kind: "everythingInItsPlace" }] }), "grab:a0:f1"))).toEqual([255 - torn]);
   });
   it("Tin Opener, Hole in the Side: the next throw at that foe hurts it twice over, and only that one", () => {
     const s = press(board({ hand: ["tinOpener+metal", "sling", "sling"], crates: 2, foes: [{}, {}] }), "grab:a0:f1", "grab:a1:c0", "grab:a2:c1");

@@ -14,7 +14,7 @@ const isWound = (id: string): boolean => id[0] === "w";
 /** The last fight of a run: nothing comes after it. */
 const isLast = (c: C): boolean => c.s.rank === "boss" && c.s.act === 3;
 const crates = (c: C): SeenThing[] => c.back().filter((x) => x.kind === "crate");
-/** The top container of her highest stack; of equal ones, the one furthest left. */
+/** The last container of her fullest bay; of equal ones, the one furthest left. */
 const topCrate = (c: C): SeenThing | undefined => {
   const all = crates(c);
   const tall = (x: SeenThing): number => all.filter((y) => y.home === x.home).length;
@@ -142,13 +142,13 @@ const fires = (c: C, f: SeenFoe): void => {
   c.firesAt(f);
 };
 export const captainsChair = part({
-  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 5, places: 2, n: {},
+  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 2, n: {},
   text: "A caught ship it holds still strikes: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
-  own: { name: "General Override", grip: 6, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
+  own: { name: "General Override", grip: 7, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
-    name: "Last Command", grip: 6, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
+    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
     on: {
       foesDone: (c, a) => {
         for (const id of c.held(a)) {
@@ -201,7 +201,7 @@ export const paperweight = part({
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
   },
-  own: { name: "Stowed", n: { x: 18 }, text: "While it is held, it takes no place." },
+  own: { name: "Hung Outside", n: { x: 18 }, text: "While it is held, it takes no place." },
   metal: { name: "Gathers Iron", text: "Each time it breaks or is thrown, it comes back {more} larger." },
 });
 
@@ -237,23 +237,26 @@ export const politeCough = part({
   metal: { name: "Passing Cuts", grip: 3, text: "Each of those squeezes goes to a different ship, held or not." },
 });
 
-/** The first shot of the turn at this goes back where it came from, and costs the hand grip there and then: with none left it sends back no more. */
-const mirrors = (c: C, a: Hand, n: { readonly more: number }, h: Hit): void => {
+/** The first `times` blows of the turn at this go back where they came from. */
+const mirrors = (c: C, a: Hand, times: number, h: Hit): void => {
   const x = c.thing(h.id) ?? c.foe(h.id);
-  if (!x || a.grip <= 0 || h.by[0] !== "f" || x.memo["mirror"] === c.s.turn) return;
+  if (!x || a.grip <= 0 || h.by[0] !== "f") return;
+  const had = x.memo["mirror"] === c.s.turn ? Number(x.memo["mirrored"] ?? 1) : 0;
+  if (had >= times) return;
   c.memo(x, "mirror", c.s.turn);
+  c.memo(x, "mirrored", had + 1);
   h.loss = h.through = 0;
   const f = c.foe(h.by);
   if (f) c.hurt(f, h.n, a);
-  if (!has(a, "sundayBest", "own")) c.tire(a, n.more);
 };
 export const sundayBest = part({
-  id: "sundayBest", name: "Rebuttal", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { more: 1 },
-  text: "The first blow each turn on what it holds goes back to the ship that struck. This hand tires {more} more for it.",
+  // It tired one more for it, which was no price: a tired hand goes and a fresh one comes (asked for so, 2026-12-23).
+  id: "sundayBest", name: "Rebuttal", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { times: 1 },
+  text: "The first blow each turn on what it holds goes back to the ship that struck.",
   job: "the only mirror",
-  on: { stop: (c, a, n, h) => mirrors(c, a, n, h) },
-  own: { name: "Free Return", grip: 3, text: "Instead: the first blow each turn on what it holds goes back to the ship that struck, and costs this hand nothing." },
-  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of her other hands holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
+  on: { stop: (c, a, n, h) => mirrors(c, a, n.times, h) },
+  own: { name: "Second Reply", grip: 3, n: { times: 2 }, text: "So does the second." },
+  metal: { name: "Full Rebuttal", grip: 3, text: "So does the first blow on what each of her other hands holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, 1, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */
@@ -338,11 +341,11 @@ export const wisdomTooth = part({
 });
 
 export const churchOrgan = part({
-  id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: {},
-  text: "When it throws at a ship, every container on her back is thrown at that ship, too.",
+  id: "churchOrgan", name: "Full Rank", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
+  text: "When it throws at a ship, every container in her bays is thrown at that ship, too.",
   job: "the whole delivery as one throw",
   on: {
-    threw: (c, a, _n, t) => {
+    threw: (c, a, n, t) => {
       if (!t.act || t.to[0] !== "f") return;
       const at = (not?: string): SeenFoe | undefined => (t.to === not ? undefined : c.foe(t.to)) ?? c.weakest(not);
       const flew: { readonly id: string; readonly n: number; readonly pays: number | string | undefined }[] = [];
@@ -352,6 +355,11 @@ export const churchOrgan = part({
         flew.push({ id: x.id, n: x.n, pays: x.memo["pays"] });
         c.hurl(x.id, f.id);
       }
+      if (has(a, "churchOrgan", "metal")) for (const x of c.s.things.filter((y) => y.kind === "wreck" && y.home !== null).reverse()) {
+        const f = at();
+        if (!f) break;
+        c.hurl(x.id, f.id, n.twice);
+      }
       // What is left of one is made whole again; what broke is there anew.
       if (has(a, "churchOrgan", "own") && !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {
         const x = c.thing(id) ?? c.crate();
@@ -359,15 +367,10 @@ export const churchOrgan = part({
         if (pays !== undefined) c.memo(x, "pays", pays);
         c.stow(x);
       }
-      if (has(a, "churchOrgan", "metal")) for (const id of c.s.arms.filter((b) => b.id !== a.id).flatMap((b) => c.held(b))) {
-        const live = c.foe(id);
-        const f = at(id);
-        if (f && (c.thing(id) || (live?.tame && c.caught(live)))) c.hurl(id, f.id);
-      }
     },
   },
-  own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are on her back again." },
-  metal: { name: "Every Hand", grip: 5, text: "Every container, wreck, missile and caught ship in her other hands is thrown at it as well." },
+  own: { name: "Recall", grip: 5, text: "If that ship breaks, all those containers are in her bays again." },
+  metal: { name: "Iron Broadside", grip: 5, text: "So is every wreck in her bays, {twice:times} as large." },
 });
 
 /**

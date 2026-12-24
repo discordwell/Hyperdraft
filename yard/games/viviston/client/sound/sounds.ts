@@ -6,29 +6,43 @@ import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { RATE } from "../../../../packages/shell/src/audio/level.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import type { AudioWorld } from "../../../../packages/shell/src/audio/player.ts";
+import { NEW_LOOK } from "../weapons.ts";
 import { stops } from "./band.ts";
+import { HOLD } from "./bays.ts";
+import { BITES } from "./bites.ts";
+import { BOSSES, isOwn, ownOf } from "./bosses.ts";
+import { DEEDS } from "./deeds.ts";
 import type { Drawn } from "./flesh.ts";
 import { FLESH } from "./flesh.ts";
 import { Bench, away, body, seedOf } from "./kit.ts";
 import { PAGE } from "./page.ts";
+import { PLACES } from "./places.ts";
 import { press } from "./press.ts";
 import { SIGNALS } from "./signals.ts";
 import { STRIKES, TAKING } from "./strikes.ts";
 import { THEM } from "./them.ts";
 
-const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...SIGNALS } as const satisfies Record<string, Drawn>;
+const DRAWN = { ...PAGE, ...FLESH, ...STRIKES, ...TAKING, ...THEM, ...BITES, ...BOSSES, ...HOLD, ...PLACES, ...DEEDS, ...SIGNALS } as const satisfies Record<string, Drawn>;
 export type Sound = keyof typeof DRAWN;
 
-/** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one. What comes later is drawn later. */
-export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4 } as const;
+/** How far on a run has to be: anywhere; past its first fight, or before a stop that is none; before a ship of the Court, or of the Bitaxi; before the last one; and what is not drawn before it is asked for. What comes later is drawn later. */
+export const NEAR = { start: 0, journey: 1, court: 2, bitaxi: 3, absolute: 4, asked: 5 } as const;
 export type Near = (typeof NEAR)[keyof typeof NEAR];
 // A signal may be a ship of either of them, and is heard to be.
-const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys(SIGNALS) as (keyof typeof SIGNALS)[])]);
-export const nearOf = (id: Sound): Near => (id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
-/** What a first fight asks for in its first two turns, in that order. */
+const JOURNEY: ReadonlySet<Sound> = new Set<Sound>(["pull.skin", "palm", "sleeper", "pull.iron", "free.iron", "home", "aboard", "radio", "undocks", "comes.court", "comes.bitaxi", ...(Object.keys({ ...DEEDS, ...SIGNALS }) as (keyof typeof DEEDS | keyof typeof SIGNALS)[])]);
+/** What the new look has in place of: each look draws its own alone. */
+const REPLACED: ReadonlySet<Sound> = new Set<Sound>(["eat", "squeeze.melk", "letGo", "weight.melk", "drill.melk", "missile.melk", "hook", "noose", "net", "rack", "leaves"]);
+const otherLook = (id: Sound): boolean => (NEW_LOOK ? REPLACED.has(id) : id in BITES || id in HOLD || id in PLACES || id in DEEDS);
+export const nearOf = (id: Sound): Near => (otherLook(id) || /* whose turn it is this time is known by `boss` */ isOwn(id) ? NEAR.asked : id === "absolute" ? NEAR.absolute : JOURNEY.has(id) ? NEAR.journey : id.endsWith(".bitaxi") ? NEAR.bitaxi : id.endsWith(".court") ? NEAR.court : NEAR.start);
+/** What is heard as a part joins her. */
+const JOINS: readonly Sound[] = ["piece.sits", "bay.melk", "bay.bitaxi", "bay.court", "bay.own"];
+/** What the title and a first fight ask for in its first two turns, in that order. */
 const FIRST: readonly Sound[] = [
-  "closes", "lay", "breath", "comes.melk", "day", "out", "take", "creeps", "through", "grip.melk", "brace", "missile.melk", "wound", "burn", "squeeze.melk", "more", "heart",
+  /* the doors of her back are seen as they fall, and must not be missing: they are drawn while the title stands (asked for so, 2026-12-23) */ "doors.shut", "closes", "doors.open", "lay", "breath", "box.stands", "comes.melk", "day", "out", "take", "creeps", "through", "grip.look", "grip.melk", "brace", "lurker.look", "missile.melk", "raider.look", "wound", "batter", "pelts", "burn", "squeeze.look", "squeeze.melk", "letGo.look", "stows.box", "stows.wreck", "more", "heart",
+  "slick.look", "snatcher.look", "scavenger.look", "boarder.look", "fuse.look", "catcher.look",
   "guillotine.melk", "weight.melk", "ram.melk", "hammer.melk", "saw.melk", "press.melk", "drill.melk",
+  // And what may join her after it.
+  ...JOINS,
 ];
 const turnOf = (id: Sound): number => (FIRST.includes(id) ? FIRST.indexOf(id) : FIRST.length);
 /** In the order they are drawn. */
@@ -99,6 +113,14 @@ function once(id: Sound, take: number, rate: number): Promise<AudioBuffer> {
 /** Every take of it, now. A fault is noted where it is played. */
 export async function drawn(id: Sound): Promise<void> {
   for (let take = 0; take < SAID[id].variants; take++) await once(id, take, RATE).catch(() => undefined);
+}
+/** A part may join her on this page or on the next one: what is heard of it is drawn before all else that waits (asked for so, 2026-12-23). */
+export async function joins(): Promise<void> {
+  if (NEW_LOOK) for (const id of JOINS) await drawn(id);
+}
+/** Past the first fight, the last ship of this act is of this kind: what only it has is drawn, after all that waited before (asked for so, 2026-12-23). */
+export async function boss(kind: string): Promise<void> {
+  for (const id of ownOf(kind)) { needs(id); await drawn(id); }
 }
 const NAMES = new Map(Object.entries(SAID).map(([id, s]) => [s, id as Sound]));
 /** The world of the fight's player. */

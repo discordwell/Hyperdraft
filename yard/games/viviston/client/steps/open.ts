@@ -65,7 +65,8 @@ class Opens {
   }
 }
 const word = new Opens(), card = new Opens(), both = [word, card] as const;
-const shut = (): void => { for (const x of both) x.shut(); };
+/** Nothing is read while something is pulled: what a resting finger has opened shuts. */
+export const shut = (): void => { for (const x of both) x.shut(); };
 
 const openWord = (el: HTMLElement): void => {
   // One at a time: on a word its meaning, off it again the steps of its card.
@@ -73,11 +74,11 @@ const openWord = (el: HTMLElement): void => {
   // A word that is broken over two lines is two boxes, and the first of them is where it begins.
   const on = el.closest(CARD), box = (x: Element | null | undefined): DOMRect | null => x?.getBoundingClientRect() ?? null;
   const own = el.closest("[data-card]:not(.hf-wide)"), under = box(own?.querySelector(".hf-words")), edge = box(on), sheet = box(own);
-  // The card's own picture is all that lies over its words.
-  const pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : box(on?.querySelector(".hf-organ"));
+  // The card's own picture is all that lies over its words; in the new look that is her hand under them, in a list and in what is held out.
+  const told = box(on?.querySelector(".hf-hold-told")), pic = sheet !== null && under !== null ? { left: sheet.left, right: sheet.right, top: sheet.top, bottom: under.top } : told !== null && edge !== null ? { left: edge.left, right: edge.right, top: told.bottom, bottom: edge.bottom } : box(on?.querySelector(".hf-organ, .lk-shows"));
   word.open(el, [means(el.dataset["word"] ?? "", nowOf(el))], (it, page) => {
     const at = el.getClientRects()[0] ?? el.getBoundingClientRect(), read = readBeside(on ?? el);
-    const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic), broad = lay();
+    const lay = () => past(at, edge, it.offsetWidth, it.offsetHeight, page, read, pic, [...el.getClientRects()]), broad = lay();
     if (pic === null || (broad.covers === 0 && broad.far <= NEAR)) return broad;
     // As narrow as the card it finds room on the card's picture, between its neighbours.
     it.style.maxWidth = `${Math.max(180, pic.right - pic.left)}px`;
@@ -88,8 +89,9 @@ const openWord = (el: HTMLElement): void => {
   });
   if (word.at === el) el.dataset["open"] = "";
 };
-/** The steps of the one card in here; null: it has none, or they are on the page beside it already. */
+/** The steps of the one card in here; null: it has none, or they are on the page beside it already. In the new look there are none, for its words and icons say it whole (asked for so, 2026-12-23). */
 const stepsIn = (el: Element): HTMLElement | null => {
+  if (document.documentElement.dataset["look"] === "new") return null;
   const [it, more] = el.matches("[data-card]") ? [el] : el.querySelectorAll("[data-card]");
   if (!(it instanceof HTMLElement) || more !== undefined || it.closest("figure")?.querySelector(".hs-steps") != null) return null;
   const { card: id = "", way } = it.dataset;
@@ -105,12 +107,14 @@ function bodyOf(el: Element): Box {
   const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight), w = img.naturalWidth * k, mid = (r.left + r.right) / 2;
   return { left: mid - w / 2, right: mid + w / 2, top: r.bottom - img.naturalHeight * k, bottom: r.bottom };
 }
-/** What is looked at or read on the page beside this card: the other cards, whoever is shown whole, and all words. */
+/** What is looked at, read or pressed on the page beside this card: the other cards, whoever is shown whole, what can be pressed, and all words. */
 function readBeside(el: Element): readonly Box[] {
   // What is only just coming in is not seen yet, and will be read all the same.
   const coming = document.getAnimations().flatMap((a) => (a.effect instanceof KeyframeEffect && a.effect.target !== null && a.playState === "running" && Number.isFinite(a.effect.getComputedTiming().endTime) ? [a.effect.target] : []));
   const all: Box[] = [], seen = (x: Element): boolean => x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false || (x.checkVisibility({ visibilityProperty: true }) && coming.some((c) => c.contains(x)));
   for (const x of document.querySelectorAll("[data-card]")) if (!x.contains(el) && !el.contains(x) && seen(x)) all.push(bodyOf(x));
+  // Not over what somebody is about to press (asked for so, 2026-12-23).
+  for (const x of document.querySelectorAll(ACTS)) if (!x.contains(el) && !el.contains(x) && x.closest("[data-card]") === null && seen(x)) all.push(x.getBoundingClientRect());
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
   for (let n = texts.nextNode(); n !== null; n = texts.nextNode()) {
     const by = n.parentElement, card = by?.closest("[data-card]") ?? null;
@@ -159,7 +163,8 @@ export function listen(): void {
     if (e.pointerType === "mouse") {
       uses("mouse");
       if (still && e.buttons === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) { still = false; pointed(e); }
-    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) finger.leaves();
+    // A finger that begins to pull shuts what it has opened by resting (asked for so, 2026-12-23).
+    } else if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { finger.leaves(); shut(); }
   });
   on("pointerdown", (e) => {
     shut();

@@ -11,9 +11,11 @@ import { peopleOf } from "../peoples.ts";
 import { browserWorld } from "../../../../packages/shell/src/audio/player.ts";
 import { RATE, TAIL, stops } from "./band.ts";
 import * as B from "./beds.ts";
+import { ownOf } from "./bosses.ts";
 import { HEARD, bound } from "./heard.ts";
 import type { Near } from "./sounds.ts";
-import { NEAR, comes, drawn, lent } from "./sounds.ts";
+import { NEAR, boss, comes, drawn, joins, lent } from "./sounds.ts";
+import { NEW_LOOK } from "../weapons.ts";
 
 // ---------------------------------------------------------------------------
 // The beds.
@@ -73,7 +75,8 @@ const BEDS = {
 } as Record<Bed, DrawnBed>;
 
 export async function begin(ids: readonly Bed[]): Promise<void> {
-  await drawn("closes");
+  // Everybody sees the title first, and with the press on its button the doors of her back fall shut (asked for so, 2026-12-23).
+  for (const id of ["doors.shut", "closes", "doors.open"] as const) if (NEW_LOOK || id === "closes") await drawn(id);
   const world = browserWorld();
   for (const id of ids) {
     if (asked.has(id)) continue;
@@ -106,7 +109,7 @@ export function tell(grown: number | null): void {
 }
 const grownOf = (o: Observation): number => told ?? Math.min(1, (o.racks.parts / 12) * 0.7 + (o.arms.length - 4) * 0.15);
 
-type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near; /** A boss who has not come yet. */ readonly awaits?: boolean };
+type Where = { readonly act: number | null; readonly boss: boolean; readonly place?: Place; readonly step?: Step; /** Where she may be next, the likeliest first. */ readonly next?: readonly Place[]; /** What of the sounds may be needed there. */ readonly near?: Near; /** A part may join her here or at the next stop. */ readonly joins?: boolean; /** A boss who has not come yet. */ readonly awaits?: boolean; /** Who lies at the end of this act, as far as that is known. */ readonly last?: string };
 const act3 = (act: number): 1 | 2 | 3 => (act >= 3 ? 3 : act === 2 ? 2 : 1);
 
 const liesAt = (o: Observation): StopKind | undefined => o.chart.stops.find((x) => x.here)?.kind;
@@ -153,6 +156,18 @@ function nearBy(o: Observation): Near {
     : NEAR.start;
 }
 
+/** The kind of the last ship of this act: the greatest there is where it lies. */
+function lastOf(o: Observation): { readonly last?: string } {
+  const last = o.chart.stops.find((x) => x.kind === "boss")?.foes.map((f) => f.id).find((id) => ownOf(id).length > 0);
+  return last === undefined ? {} : { last };
+}
+
+/** Whether a part may join her on this page, or at a stop that is open from here. After a fight it may too, but what the fight needs goes first. */
+function mayJoin(o: Observation): boolean {
+  const at = "at" in o.page ? o.page.at : null;
+  return at !== "fight" && at !== "end" && (at !== "chart" || o.chart.stops.some((x) => x.open && x.kind !== "fight" && x.kind !== "hard" && x.kind !== "boss" && x.kind !== "gate"));
+}
+
 /** The beds are the shell's; this is what makes them give way under what the page says itself (mouth.ts). */
 export let hand: BedHand | null = null;
 
@@ -167,10 +182,11 @@ export const SOUND: GameAudio<Shape> = {
   // The one that plays and those ahead.
   get loopsKept() { return small() ? 3 : 5; },
   bedHand: (it) => { hand = it; },
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
+  // Two players add up outside of both their limiters: a crest of the music and a press were 0.4 dB over -1 together (2026-12-23).
+  mix: { truePeak: -3.3, busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, riseMs: RISES, gain: { master: 3, ui: 0 } },
   at: (shown): Where => {
     const o = bound(shown);
-    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
+    return { act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step, next: nextOf(o), near: nearBy(o), joins: mayJoin(o), ...lastOf(o), awaits: "at" in o.page && o.page.at === "fight" && meets(o.page.fight as Fight) };
   },
   bed(page: PageKind, at: Where): Bed {
     const id = at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0);
@@ -180,6 +196,8 @@ export const SOUND: GameAudio<Shape> = {
   // What may come next: the shell draws its beds, and the sounds are drawn from here.
   soon(_page, at: Where): readonly Bed[] {
     comes(at.near ?? NEAR.start);
+    if (at.joins === true) void joins();
+    if (at.last !== undefined && (at.near ?? NEAR.start) >= NEAR.journey) void boss(at.last);
     // To a boss she comes in silence. The shell asks here and then begins its music at once, seconds before the page is another where the chart is slow to go: that moment it is over again, until the board says that the boss comes (`fight/voice.ts`, "pushes"; asked for so, 2026-12-23).
     if (at.awaits === true && !awaited) queueMicrotask(() => hand?.end(0));
     awaited = at.awaits === true;

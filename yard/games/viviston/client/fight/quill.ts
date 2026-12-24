@@ -13,6 +13,11 @@ const SWINGS = 0.95, BROAD = 1.5;
 const PLATE: Part = { pts: [[0, 0], [15, -60], [17, -110], [11, -200], [-11, -200], [-14, -100], [-8, -48]], keen: [[0, 2], [6, 7]] }, REST: Part = { pts: [[-11, 0], [11, 0], [11, 90], [-11, 90]], length: true };
 
 type Quill = { readonly by: string; readonly hand: string; /** Where it strikes. */ readonly to: Spot; readonly from: number; struck: boolean };
+/** Where its point is, `t` seconds after it set out from there to that place: it swings in from the side. */
+export function reaches(foot: Spot, to: Spot, t: number): Spot {
+  const q = Math.min(1, t / KNOCKS), out = q < 1 ? Math.sin((q * Math.PI) / 2) : 1 - Math.max(0, Math.min(1, (t - KNOCKS - STAYS) / IN)) ** 1.6, aside = (to.x < foot.x ? 1 : -1) * SWINGS * (1 - q ** 2.2);
+  const cos = Math.cos(aside), sin = Math.sin(aside), dx = (to.x - foot.x) * out, dy = (to.y - foot.y) * out; return { x: foot.x + dx * cos - dy * sin, y: foot.y + dx * sin + dy * cos };
+}
 export class Quills {
   private all: Quill[] = [];
   add(by: string, hand: string, to: Spot, now: number): void { this.all.push({ by, hand, to, from: now, struck: false }); }
@@ -21,12 +26,14 @@ export class Quills {
     this.all = this.all.filter((q) => now - q.from < KNOCKS + STAYS + IN);
     return this.all.flatMap((q) => { if (q.struck || now - q.from < KNOCKS) return []; q.struck = true; return [{ hand: q.hand, by: q.by, at: q.to }]; });
   }
-  /** Over all of them. `root`: where it comes out of the bow. */
-  draw(g: CanvasRenderingContext2D, now: number, z: number, root: (id: string) => Spot | null, metal: (id: string) => Metal): void {
+  /** What a ship has out just now, for one that is painted with it: to which place, and since when, s. */
+  of(id: string, now: number): { readonly to: Spot; readonly t: number } | null { const q = this.all.findLast((one) => one.by === id && now >= one.from); return q === undefined ? null : { to: q.to, t: now - q.from }; }
+  /** Over all of them. `root`: where it comes out of the bow. `own`: a ship that is painted with one draws it itself. */
+  draw(g: CanvasRenderingContext2D, now: number, z: number, root: (id: string) => Spot | null, metal: (id: string) => Metal, own: (id: string) => boolean): void {
     for (const { by, to, from } of this.all) {
-      const t = now - from, foot = root(by); if (foot === null || t < 0) continue;
-      const q = Math.min(1, t / KNOCKS), out = q < 1 ? Math.sin((q * Math.PI) / 2) : 1 - Math.max(0, Math.min(1, (t - KNOCKS - STAYS) / IN)) ** 1.6, aside = (to.x < foot.x ? 1 : -1) * SWINGS * (1 - q ** 2.2), cos = Math.cos(aside), sin = Math.sin(aside), dx = to.x - foot.x, dy = to.y - foot.y, x = dx * cos - dy * sin, y = dx * sin + dy * cos, long = (Math.hypot(x, y) * out) / z; if (long < 14) continue;
-      const m = metal(by); g.save(); g.translate(foot.x + x * out, foot.y + y * out); g.rotate(Math.atan2(y, x) - Math.PI / 2); g.scale(BROAD * z, z); if (long > 200) bar(g, m, REST, -long, -200); put(g, m, PLATE, -long); g.restore();
+      const t = now - from, foot = root(by); if (foot === null || t < 0 || own(by)) continue;
+      const tip = reaches(foot, to, t), x = tip.x - foot.x, y = tip.y - foot.y, long = Math.hypot(x, y) / z; if (long < 14) continue;
+      const m = metal(by); g.save(); g.translate(tip.x, tip.y); g.rotate(Math.atan2(y, x) - Math.PI / 2); g.scale(BROAD * z, z); if (long > 200) bar(g, m, REST, -long, -200); put(g, m, PLATE, -long); g.restore();
     }
   }
 }

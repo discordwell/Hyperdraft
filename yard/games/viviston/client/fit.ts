@@ -46,6 +46,8 @@ function lines(says: readonly Run[], across: number): number {
   }
   return at > 0 && at + word > across ? n + 1 : n;
 }
+/** How many lines plain words take in a place `w` wide, in letters `size` high. */
+export const rowsOf = (text: string, w: number, size: number): number => lines([{ text, in: "plain" }], w / size);
 const said = ({ text, spans }: Written): readonly Run[] => (spans ?? [{ text, changed: false }]).map((s) => ({ text: s.text, in: s.changed ? "strong" : "plain" }));
 /** The largest letters in which all of this stands on a card of `w` by `h`, `most` at most; 0 when they would be smaller than `least`. */
 /** How much larger than its words the name on a card is, and on one that says its rule short. */
@@ -63,6 +65,11 @@ export function lettersIn(card: Written, across: number, down: number, least = 1
     if (high * size <= down) return size;
   }
   return 0;
+}
+/** How high these words are, under a name of `name` times their letters, in a place `across` wide; endless if one word is wider than that. */
+export function highIn(card: Written, across: number, size: number, name: number): number {
+  const em = across / size;
+  return size * (lines([{ text: card.name, in: "name" }], em / name) * name * 1.08 + (card.way === null ? 0 : lines([{ text: card.way, in: "way" }], em / 1) * 1.09) + lines(said(card), em) * 1.25 + (card.foot === undefined ? 0 : lines([{ text: card.foot, in: "strong" }], em) * 1.25));
 }
 /** What somebody does and what they ask for, on a slip of a dock `w` by `h`: how wide they stand there, where the words begin, and the letters in which both are read whole. On a desk too they stand narrow, or their words were 11 pixels high (2026-12-23). */
 export const SLIM = { phone: { figure: 0.16, words: 0.185, right: 6 }, desk: { figure: 0.19, words: 0.215, right: 8 } } as const;

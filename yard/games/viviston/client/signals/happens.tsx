@@ -35,8 +35,10 @@ const paper = (host: HTMLElement): { readonly canvas: HTMLCanvasElement; readonl
   return { canvas, g: canvas.getContext("2d") as G };
 };
 
+/** Whether it has been told already. */
+export const wasTold = (when: string): boolean => done === when;
 /** Says what is heard of it, from now on. Nothing where it was told before. */
-function says(all: readonly Cue[], when: string): ReturnType<typeof setTimeout>[] {
+export function says(all: readonly Cue[], when: string): ReturnType<typeof setTimeout>[] {
   const waits = done === when ? [] : all.map(({ at, say }) => setTimeout(say, at * quick()));
   done = when;
   return waits;

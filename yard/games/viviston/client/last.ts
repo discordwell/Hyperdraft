@@ -4,8 +4,10 @@
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
 import { her } from "./her-layer.tsx";
+import { body } from "./ship.ts";
+import { ownKey } from "./keys.ts";
 
-const KEY = "yard.viviston.last", WIDE = 420;
+const KEY = ownKey("last"), WIDE = 420;
 export const lastLook = (): string | null => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
 /** When her picture is taken, in ms from the page's beginning: whoever goes on at once has the first, and the last is of her as she lies there for good. */
@@ -18,8 +20,8 @@ export function keepLook(box: DesignBox, stand: Stand): () => void {
   const waits = TAKEN.map((ms) => setTimeout(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => look(20)); }, ms));
   return () => { waits.forEach(clearTimeout); cancelAnimationFrame(frame); };
 }
-function take(box: DesignBox, { x, y, w }: Stand): boolean {
-  const from = her()?.canvas() ?? null, h = w * 0.52;
+function take(box: DesignBox, { x: mid, y, w }: Stand): boolean {
+  const from = her()?.canvas() ?? null, h = w * 0.52, x = mid + (body.sits?.x ?? 0) * w;
   if (from === null || from.width === 0) return false;
   const to = Object.assign(document.createElement("canvas"), { width: WIDE, height: Math.round(WIDE * 0.52) }), k = from.width / innerWidth, c = to.getContext("2d", { willReadFrequently: true })!;
   c.imageSmoothingQuality = "high";

@@ -15,6 +15,14 @@
   "exclude": [
     "test/ship.test.ts",
     "test/drag.test.ts",
+    "test/dock.test.ts",
+    "test/bays.test.ts", "test/doors.test.ts",
+    "test/cargo.test.ts", "test/cranes.test.ts", "test/work.test.ts",
+    "test/pieces.test.ts",
+    "test/gaze.test.ts",
+    "test/hold.test.ts", "test/home.test.ts",
+    "test/strip.test.ts",
+    "test/calls.test.ts",
     "test/pace.test.ts",
     "test/stage.test.ts",
     "test/foretell.test.ts",
@@ -25,7 +33,9 @@
     "test/steps.test.ts",
     "test/voice.test.ts",
     "test/pages.test.ts",
+    "test/chart-card.test.ts", "test/city.test.ts", "test/hands.test.ts",
     "test/lesson.test.ts",
+    "test/dock.test.ts",
     "players/retell.ts"
   ]
 }

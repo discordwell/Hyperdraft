@@ -25,7 +25,7 @@ import { byGroup, firstAct, learnt, tableOf } from "./table.ts";
 import { tryOut } from "./try.ts";
 
 /** One fight, as it went. */
-export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[]; readonly day: number; /** Racks with nothing in them, and containers aboard. */ readonly empty: number; readonly containers: number };
+export type Fought = { readonly act: number; readonly rank: Rank; readonly group: string; readonly from: number; readonly to: number; readonly turns: number; readonly foes: number; readonly held: number; readonly thrown: number; readonly lights: number; readonly won: boolean; /** What she came with: each part as `id` or `id/way`, and who was aboard. */ readonly deck: readonly string[]; readonly people: readonly string[]; readonly day: number; /** Racks with nothing in them, and containers aboard. */ readonly empty: number; readonly containers: number; /** Containers aboard as it was over. */ readonly left: number; /** The blood each of its turns took, and how many things were stowed in it. */ readonly took: readonly number[]; readonly stowed: number };
 /** How an act went: the state it began with and the one it ended with. */
 export type ActLog = {
   readonly act: number;
@@ -97,6 +97,9 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
   const left = (at: RunState): void => void stops.push({ act: at.act, kind: stopOf(at.chart, at.at).kind, day: at.day, lights: at.lights, blood: at.blood, lost: run.ended(at) === "lost" });
   let steps = 0;
   let turns = 0;
+  /** Of the fight that goes on: the blood each of its turns took, and what was stowed in it. */
+  let took: number[] = [], stowed = 0;
+  const bloodOf = (at: RunState): number => (at.place.at === "fight" ? book.door.health(at.place.fight).you : at.blood);
   let stuck: string | null = null;
   const offers: Record<string, [number, number]> = {};
   const offered = (cards: readonly { readonly id: string }[], took: string | undefined): void => {
@@ -121,14 +124,16 @@ export function play(seed: number, difficulty: Difficulty, choice: (s: RunState)
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, after ${steps} steps: ${r.why}`);
     const n = r.state;
-    if (n.place.at === "fight" && n.asks.length === 0 && entered === null) entered = n;
+    if (n.place.at === "fight" && n.asks.length === 0 && entered === null) { entered = n; took = []; stowed = 0; }
+    if (key === "f:end" && s.place.at === "fight") took.push(bloodOf(s) - bloodOf(n));
+    if (key.startsWith("f:stow:")) stowed++;
     if (entered && n.place.at !== "fight" && entered.place.at === "fight") {
       const { rank, group } = entered.place;
       const [ask] = n.asks;
       fights.push({
         act: s.act, rank, group, from: entered.blood, to: n.blood, turns: n.tally.turns - entered.tally.turns, foes: book.groups[group]?.foes.length ?? 0, held: ask?.ask === "wrecks" ? ask.wrecks.length : 0,
         thrown: n.tally.thrown - entered.tally.thrown, lights: entered.lights, won: run.ended(n) !== "lost",
-        deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers,
+        deck: entered.deck.map(named), people: entered.people.map((h) => h.id), day: entered.day, empty: freeRacks(entered), containers: entered.containers, left: n.containers, took, stowed,
       });
       entered = null;
     }
@@ -193,6 +198,6 @@ else if (import.meta.main) {
     console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
     console.log(flag("brief", "") === "" ? table.text : table.brief);
     if (flag("learn", "") !== "") writeFileSync(LEARNT, `${JSON.stringify(learnt(played), null, 1)}\n`);
-    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify(table.data, null, 1));
+    if (flag("json", "") !== "") writeFileSync(flag("json", ""), JSON.stringify({ ...table.data, fights: played.flatMap((p, run) => p.fights.map((f) => ({ run, ...f }))) }, null, 1));
   }
 }

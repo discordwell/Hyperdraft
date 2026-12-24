@@ -5,10 +5,30 @@ import type { Shield } from "../../ship-painted/shield.ts";
 export type Spot = { readonly x: number; readonly y: number };
 
 /** One arm as it is now. */
+/** The end of an arm whose hand is a picture that the page lays over it (`look/cuff.ts`): it goes over into that picture between `begins` and `whole`, there half as wide as the one and the other of `half`, and in its shade. */
+export type Cuff = {
+  readonly begins: Spot;
+  readonly whole: Spot;
+  readonly half: readonly [number, number];
+  readonly elbow: Spot;
+  /** A strip of that picture, its arm coming from the left: the column of it, the middle there, and half of it, below nought where the picture is turned over. */
+  readonly shade: { readonly of: HTMLCanvasElement; readonly x: number; readonly mid: number; readonly half: number };
+  /** Only what lies beyond its elbow: that comes down before her, and the rest of it stands behind her (asked for so, 2026-12-23). */
+  readonly past: boolean;
+  /** Another is pulled, and this one stands back, 0 to 1. */
+  readonly dim: number;
+  /** How round its elbow is, in halves of a wrist: one that floats is a long curve. Without it, as round as one that holds. */
+  readonly round?: number;
+  /** Its lit side is at its left as it goes, 1, or at its right, -1: the outer one of an arm that goes up, over and down again. Without it the light says so. */
+  readonly lit?: 1 | -1;
+};
+
 export type Reach = {
   readonly id: string;
   /** What the hand is: a name in the ship's `KINDS`, or a part's id. An unknown one is drawn as her plain hand. */
   readonly looks: string;
+  /** Which part it is, by its id. */
+  readonly part?: string;
   /** Hers, or taken off a ship: skin, or black metal with flesh climbing over it. Only the plain arms show it: on the painted ones the name and the badge say it. */
   readonly metal: boolean;
   /** The special arm it sits in, a kind of `content/arms.ts` as "davit" or "shyOne"; without it, a plain one. */
@@ -20,8 +40,10 @@ export type Reach = {
   /** What she has become, as `under` of the 3D ship says it: 0 the skin she set out with, 1 dark and wet. Without it, 0. */
   readonly tone?: number;
   readonly palm: Spot;
-  /** What it holds: its middle and how large it is. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number }) | null;
+  /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" }) | null;
+  /** What it holds is as thin as a spar there: the fingers close round it. */
+  readonly round?: boolean;
   /** Half the width of the palm. */
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */
@@ -36,12 +58,34 @@ export type Reach = {
   readonly limp: number;
   /** Pointed at, or picked up, 0 to 1. */
   readonly lit: number;
+  /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. */
+  readonly seen?: number;
+  /** In a fight an arm is seen over her back and under her belly and never between them, for her bays stand open: what goes past her goes behind her. True: that holds for the arm of this hand, that is on its way or goes with the pointer. False: it stays there or holds something, and its arm comes over her back to it (asked for so, 2026-12-23). */
+  readonly passes?: boolean;
+  /** How far it has come out from behind her, 0 to 1: the whole arm slides, and what is still behind her line is not seen. Without it, wholly (asked for so, 2026-12-23). */
+  readonly comes?: number;
+  /** Its hand has been taken off: what draws back into her is the arm alone (asked for so, 2026-12-23). */
+  readonly bare?: true;
+  /** Another number: it has gone back into her and comes out elsewhere, and is not drawn on from how it was. */
+  readonly anew?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
+  /** It is on its way to strike, and shut. */
+  readonly fist?: boolean;
+  /** It lets go as this turn ends: half open already. */
+  readonly loose?: boolean;
+  /** One of many on the same ship: it may leave her close under it. */
+  readonly crowd?: boolean;
+  /** How much a hand at rest leans on from straight down, 0 to 1. One with a part hangs the steeper, the closer they stand beside one another. */
+  readonly close?: number;
+  /** It lies flat on something that is over her, and pushes. */
+  readonly pushes?: boolean;
   /** Its palm is towards us and not its back. */
   readonly palmOut?: boolean;
   /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */
   readonly wrist?: number;
+  /** The same in the new look, where an arm also takes the shade of that hand. */
+  readonly cuff?: Cuff;
 };
 
 export type Arms = {
@@ -49,6 +93,16 @@ export type Arms = {
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
   /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
   along?(id: string, far: number): Spot | null;
+  /** False until its pictures are there and it can draw. Without it, it always can. */
+  there?(): boolean;
+  /** Where the number of a hand stands, beside its wrist, as it was drawn last; null for one that was not. */
+  heel?(id: string): Spot | null;
+  /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
+  web?(id: string): (Spot & { readonly turn: number }) | null;
+  /** Where an arm grows out of her, where its elbow is and where its hand, as it was drawn last: whoever looks after it asks here (asked for so, 2026-12-23). Null for one that was not drawn. */
+  ends?(id: string): { readonly foot: Spot; readonly elbow: Spot; readonly hand: Spot } | null;
+  /** How far a hand that hangs with this part reaches to each side of its arm, and how far left of it its number stands, clear of the part. `size`: half of its palm, `down`: how far that is under her, whose belly is at `line`. Without it, or null: its picture is not there yet. */
+  spans?(part: string, size: number, down: number, line: number): { readonly left: number; readonly right: number; readonly number: number } | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

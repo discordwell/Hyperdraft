@@ -8,7 +8,12 @@ const soft = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "hard", foes });
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
 
+/** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
+const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
+
 export const GROUPS: Readonly<Record<string, Group>> = {
+  // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
+  lookThree: fight(0, "picket", "picket", "picket"),
   // One fires while the other loads: the same hand can't sleep on either.
   lanesTurnAbout: soft(1, "picket", "picket"),
   // Two that must be hit, and one who keeps what is thrown until a hand is on it.
@@ -17,11 +22,11 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // The Limpet wants a hand prised free, the Tagalong wants the Picket held, and the Picket says when.
   lanesStuck: fight(1, "limpet", "picket", "tagalong"),
   // What stops the Picket's shot is what the Bailiff takes. Hold the big one and the small one is in reach.
-  lanesReceipt: soft(1, "bailiff", "picket", "tagalong"),
+  lanesReceipt: later(soft(1, "bailiff", "picket", "tagalong"), 1, 3),
   // Break the small ones loose and the Wrecker grows; and they are only in reach while it is held.
-  lanesScrap: fight(1, "wrecker", "tagalong", "tagalong"),
+  lanesScrap: later(fight(1, "wrecker", "tagalong", "tagalong"), 2, 3),
   // Something to throw that grows, and two to throw it at.
-  lanesHotPotato: fight(1, "picket", "fireship", "picket"),
+  lanesHotPotato: later(fight(1, "picket", "fireship", "picket"), 2, 3),
   // The Greaser's wreck is always loose, and the Wrecker is waiting for it.
   lanesSlippery: fight(1, "greaser", "picket", "wrecker"),
   // Everything to do with a Fireship is a thing let go of; one takes what is held, one what isn't.
@@ -34,20 +39,24 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // Hold the harmless one or throw nothing; hold the big one or reach nobody.
   lanesNothingToday: soft(1, "bumboat", "picket", "tagalong"),
   // What holds the Picket still is what the Bailiff takes, and the Greaser can't be held at all.
-  lanesInventory: soft(1, "bailiff", "greaser", "picket"),
+  lanesInventory: later(soft(1, "bailiff", "greaser", "picket"), 2, 3),
 
   seenAndNotHeard: hard(1, "seenAndNotHeard"),
   ifEveryoneDidThat: hard(1, "ifEveryoneDidThat"),
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+  // The hands that hold it off are the ones that close wounds.
+  capstan: boss(1, "capstan", "chain"),
+  // Twelve small ones by fours, on turns 1 to 3 (asked for so, 2026-12-24).
+  muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 8 }, (_, i) => ({ foe: 4 + i, turn: 2 + Math.floor(i / 4) })) },
 
   // One hull can't be finished alone, and hands are in one place.
   ringBothEnds: soft(2, "boom", "boom"),
   // Two take turns and the one with no gun doubles whoever's turn it is.
   ringLoudhailer: soft(2, "picket", "bosun", "picket"),
   // The lid wants a hand that stays, and the other wants everything thrown.
-  ringBoilingOver: soft(2, "kettle", "greaser"),
+  ringBoilingOver: later(soft(2, "kettle", "greaser", "greaser"), 2, 3),
   // It takes the strong hand that would have shifted it out of the small one's way.
   ringPressed: soft(2, "pressBoat", "tagalong"),
   // A hand has to stay on the lid, and hands that stay are what the other cuts.
@@ -55,53 +64,55 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is cut.
   ringAllAtOnce: fight(2, "loft", "bosun", "cutter"),
   // Hands for the holes in her, or hands for the two that can't be thrown at.
-  ringDoorPolicy: fight(2, "bouncer", "tick", "bouncer"),
+  ringDoorPolicy: later(fight(2, "bouncer", "tick", "bouncer"), 2, 4),
   // Wounds must be held shut, and the hand that holds is cut.
-  ringOpenWounds: fight(2, "tick", "cutter", "picket"),
+  ringOpenWounds: later(fight(2, "tick", "cutter", "picket"), 2, 3),
   // A hand on each hull, and scissors.
-  ringThreeEnds: fight(2, "boom", "cutter", "boom"),
+  ringThreeEnds: later(fight(2, "boom", "cutter", "boom"), 1, 3),
   // Two want to be grabbed and take the hands that would do it; the third can only be grabbed.
-  ringHandsOnly: fight(2, "pressBoat", "bouncer", "pressBoat"),
+  ringHandsOnly: later(fight(2, "pressBoat", "bouncer", "pressBoat"), 2, 4),
   // One gets worse if it's left and one gets worse if it's hurried.
   ringNoHurry: fight(2, "kettle", "loft"),
   // The one that isn't shooting, the one that drinks, and the one that has to be held.
-  ringEveryTwice: fight(2, "bouncer", "bosun", "tick"),
+  ringEveryTwice: later(fight(2, "bouncer", "bosun", "tick"), 2, 3),
 
   knowYourStation: hard(2, "turretA", "turretB", "turretC", "turretD", "knowYourStation"),
   thankYouForWaiting: hard(2, "thankYouForWaiting"),
   leastSaid: hard(2, "leastSaid"),
 
   properDistance: boss(2, "properDistance", "cable"),
+  orchard: boss(2, "orchard"),
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
-  roadsWhoseTrouble: soft(3, "monitor", "duellist"),
+  roadsWhoseTrouble: later(soft(3, "monitor", "duellist", "duellist"), 2, 3),
   // A little hurt every turn: it is mended. Hold the one that mends, or do it all at once; and one of the two it mends fires meanwhile.
-  roadsVisitingHours: soft(3, "hospital", "monitor", "picket"),
+  roadsVisitingHours: later(soft(3, "hospital", "monitor", "lighter"), 2, 3),
   // Whatever is broken first goes on. Break the one that only waits, or choose which trouble to have twice.
   roadsStandingBy: soft(3, "relief", "monitor", "lighter"),
-  // Throwing: shut, nothing we throw hurts them, both open in the same turn, and what we'd throw is being taken.
-  roadsMindTheDoor: soft(3, "oyster", "lighter", "oyster"),
+  // Throwing: shut, nothing we throw hurts them, they open in turns, and what we'd throw is being taken.
+  roadsMindTheDoor: later(soft(3, "oyster", "oyster", "lighter"), 1, 4),
   // Throwing again: hands can't get past the one, what we throw past it another sends back, and behind them the city goes dark.
-  roadsRoadworks: fight(3, "blockship", "ram", "bouncer", "monitor"),
+  roadsRoadworks: later(fight(3, "blockship", "ram", "bouncer", "monitor"), 2, 4),
   // Standing behind our containers: something comes for more than they stop, and they are being taken.
-  roadsRemovals: fight(3, "ram", "lighter", "monitor"),
+  roadsRemovals: later(fight(3, "ram", "lighter", "monitor"), 1, 3),
   // Finishing one before the other: whichever breaks first is done again.
-  roadsHandover: fight(3, "relief", "ram", "lighter"),
+  roadsHandover: later(fight(3, "relief", "ram", "lighter"), 2, 3),
   // Holding on to things: what we've held longest is taken, a door wants a hand that stays, and hands that stay are cut.
-  roadsPatience: fight(3, "hospital", "oyster", "bailiff", "cutter"),
+  roadsPatience: later(fight(3, "hospital", "oyster", "bailiff", "cutter"), 3, 3),
   // One great hand: two ships want it every turn, and the third cuts it. Once that one and the plain one are broken, both are gone with their wrecks.
-  roadsSeconds: fight(3, "duellist", "cutter", "duellist", "picket"),
+  roadsSeconds: later(fight(3, "duellist", "cutter", "duellist", "picket"), 2, 3),
   // Doing it all in the first two turns: three hands have to haul before anybody can be reached.
   roadsQueue: fight(3, "blockship", "duellist", "monitor"),
   // Waiting for the right moment: there is one that opens every second turn, and one that takes its place.
-  roadsNightShift: fight(3, "relief", "oyster", "duellist"),
-  // Leaving wounds for later: two drink them, and another mends them besides.
-  roadsSecondOpinion: fight(3, "hospital", "tick", "lighter", "tick"),
+  roadsNightShift: later(fight(3, "relief", "oyster", "duellist"), 2, 3),
+  // Leaving wounds for later: one drinks them, and another mends it besides.
+  roadsSecondOpinion: fight(3, "hospital", "tick", "lighter"),
 
   lightsOutAtNine: hard(3, "lightsOutAtNine"),
   wipeYourFeet: hard(3, "wipeYourFeet"),
   weDontDoThatHere: hard(3, "weDontDoThatHere"),
 
+  appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
 };

@@ -1,0 +1,29 @@
+// What a ship of the Bitaxi breaks into, all of it on the painter's one sheet of their torn side (torn-bitaxi.webp): splinters of its pale spars, panes of its glass with the leaves still on them, the open end of a gallery, and that of a bare spar (asked for so, 2026-12-23).
+type G = CanvasRenderingContext2D;
+type Box = readonly [number, number, number, number];
+/** The sheet, and the crushed side that lies over any of their hulls. */
+/** And what comes loose out of them, on another sheet of the painter's. */
+export const LOOSE = 'pieces-bitaxi';
+export const SHEET = 'torn-bitaxi', CRUSHED = { name: 'burst-bitaxi', at: [254, 190], thick: 350 } as const;
+/** Each lies along x there. */
+const SPARS: readonly Box[] = [[0, 463, 160, 52], [164, 463, 173, 54], [341, 463, 195, 51], [540, 463, 167, 35], [0, 521, 128, 55], [132, 521, 113, 47]];
+const PANES: readonly Box[] = [[447, 390, 83, 37], [534, 390, 171, 40], [249, 521, 163, 46], [416, 521, 125, 30], [545, 521, 145, 60]];
+/** The open end of a piece that points to the bow and of one that points to the stern: `at` is where it goes on as the ship's own hull, which is so thick there. Until that it fades. */
+const GALLERY = { bow: { box: [0, 0, 322, 382], at: [33, 194], thick: 308 }, stern: { box: [326, 0, 370, 386], at: [333, 192], thick: 288 } } as const;
+/** Two bare spars, broken on the left. */
+const BARE = [{ box: [0, 390, 218, 67], at: [150, 38], thick: 44 }, { box: [222, 390, 221, 69], at: [150, 35], thick: 42 }] as const;
+
+/** Each of those on its sheet: a rib of a hull, a clear pane, the engine from behind, plants with their earth, a leaf, a whole tree and a drop of water (asked for so, 2026-12-23). */
+const PIECES = { rib: [0, 0, 400, 57], pane: [406, 0, 280, 72], engine: [0, 78, 230, 217], plants: [236, 78, 210, 244], leaf: [452, 78, 110, 160], tree: [568, 78, 170, 133], drop: [692, 0, 60, 60] } as const satisfies Readonly<Record<string, Box>>;
+export type Piece = keyof typeof PIECES;
+/** One of them, its middle at 0,0 and so long on its longer side. */
+export function piece(g: G, from: HTMLImageElement, name: Piece, long: number): void { const [x, y, w, h] = PIECES[name], k = long / Math.max(w, h); g.drawImage(from, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); }
+
+/** The `n`th of them, its middle at 0,0 and so long: every third one is a pane, and shorter. */
+export function splinter(g: G, from: HTMLImageElement, n: number, long: number): void {
+  const pane = n % 3 === 2, all = pane ? PANES : SPARS, [x, y, w, h] = all[(pane ? (n - 2) / 3 : n) % all.length]!, size = pane ? 0.7 * long : long, high = ((pane ? 1 : 0.6) * size * h) / w; g.drawImage(from, x, y, w, h, -size / 2, -high / 2, size, high);
+}
+/** The open end of a hull of theirs that is so thick there, its middle at 0,0; `spar`: it is no more than that, and lies so there, in radians. */
+export function tornEnd(g: G, from: HTMLImageElement, side: 'bow' | 'stern', one: number, spar: { readonly n: number; readonly lies: number } | null): void {
+  const { box: [x, y, w, h], at, thick } = spar === null ? GALLERY[side] : BARE[spar.n % BARE.length]!, k = one / thick; g.save(); if (spar !== null) { g.rotate(spar.lies); if (side === 'bow') g.scale(-1, 1); } g.drawImage(from, x, y, w, h, -at[0] * k, -at[1] * k, w * k, h * k); g.restore();
+}

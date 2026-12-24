@@ -1,7 +1,7 @@
 // Before a run: the name, the one line, her in the dark, and the ways on.
 
 import type { CSSProperties } from "react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -10,16 +10,26 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { body as made } from "./ship.ts";
 import { startBody } from "./start.ts";
 import type { Shape } from "./engine.ts";
 import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
+import { AtWork, Stars, useLeaves } from "./at-work.tsx";
 import { Greets } from "./greets.tsx";
-import { Her, within } from "./her-layer.tsx";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { Stand } from "./her-layer.tsx";
+import { Her, afterHer, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
+import { picture } from "../look/art.ts";
+import { HER } from "../look/cranes.ts";
+import { FLANK } from "../look/flank.ts";
+import { wanted } from "../look/wanted.ts";
+import { inPainting } from "../look/work.ts";
+import { STOP_PICTURES } from "./node.tsx";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
@@ -37,7 +47,20 @@ function Name() {
   );
 }
 
+/** She herself in the middle of the page and `y` high, whatever room she asks for round her (asked for so, 2026-12-23). */
+const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? view : { x: view.x - made.sits.x * view.w, y: y - made.sits.y * view.w, w: view.w, band: [view.band![0], 2 * y - view.band![0]] });
+
+/** She is the picture and the words stand in the black under her (asked for so, 2026-12-23): how high her cranes go and how low her belly is, in dots of the painting; how high all that is said is, with the way to the lower edge; and how broad she is at the most, for the page. */
+const WIDE = 1536, TOPS = 150, BELLY = 651, BROAD = 0.94, ROOM = { desk: { says: 306, over: 22 }, phone: { says: 142, over: 5 } } as const;
+/** Her place, and how far down her belly is there. What room is left goes over and under her. */
+function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
+  const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"], k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
+  const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
+}
+
 export function Title({ box, model, send }: Props) {
+  // The chart comes next: the stops on it are there with it.
+  useEffect(() => afterHer(() => { for (const name of STOP_PICTURES) void picture(name); }), []);
   const store = useStore();
   const { save } = model.shell;
   const { sure } = model.local;
@@ -61,13 +84,15 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const view = phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : within(box, 222, h - 104);
-  const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
+  const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  // The first press puts her cranes away and shuts her doors, and then the run is there.
+  const { leaves, go } = useLeaves(shown !== null);
+  const start = (difficulty: Difficulty): void => go(() => send({ kind: "newRun", difficulty, variant: way }));
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
-      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}<Her {...body} size={box} view={view} /></>}
-      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} />
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
+      {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
+      {shown !== null ? <AtWork body={body} leaves={leaves} /> : <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
@@ -79,8 +104,8 @@ export function Title({ box, model, send }: Props) {
           </div>
         ) : (
           <div className="hf-ways">
-            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => send({ kind: "continue" })} />}
-            <span className="hf-new"><small>{TITLE_WORDS.fresh}</small><span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} row={rowOf(model.profile, d).now} />)}</span></span>
+            {saved && <Way words={TITLE_WORDS.go} control="continue" first {...(waits === null ? {} : { which })} onClick={() => go(() => send({ kind: "continue" }))} />}
+            <span className="hf-new">{!wanted && <small>{TITLE_WORDS.fresh}</small>}<span>{(["hard", "regular"] as const).map((d) => <Way key={d} words={wanted ? TITLE_WORDS.begin[d] : TITLE_WORDS[d]} control={`new-${d}`} first={!saved && d === "hard"} onClick={() => press(d)} said={!wanted} row={rowOf(model.profile, d).now} />)}</span></span>
             <Way words={TITLE_WORDS.wiki} control="wiki" onClick={() => openWiki()} />
           </div>
         )}
@@ -93,6 +118,6 @@ export function Title({ box, model, send }: Props) {
 }
 
 /** With an explanation open a tap on one of them is that press, and not only the end of the explanation (`data-tip-through`; asked for so, 2026-12-23). */
-function Way({ words, control, first = false, row = 0, which, onClick }: { readonly words: { readonly title: string; readonly line: string }; readonly control: string; readonly first?: boolean; readonly row?: number; /** Which run it goes on with. */ readonly which?: string; readonly onClick: () => void }) {
-  return <button type="button" className={first ? "hf-go" : "hf-plain"} {...useTip(words)} data-control={control} data-tip-through="" onClick={onClick}>{which === undefined ? words.title : <span className="hf-which">{words.title}<small>{which}</small></span>}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
+function Way({ words, control, first = false, row = 0, which, said = false, onClick }: { /** What it does is written beside it already: pointing at it says nothing more (asked for so, 2026-12-23: the words lay over that line). */ readonly said?: boolean; readonly words: { readonly title: string; readonly line: string }; readonly control: string; readonly first?: boolean; readonly row?: number; /** Which run it goes on with. */ readonly which?: string; readonly onClick: () => void }) {
+  const tip = useTip(words); return <button type="button" className={first ? "hf-go" : "hf-plain"} {...(said ? {} : tip)} data-control={control} data-tip-through="" onClick={onClick}>{which === undefined ? words.title : <span className="hf-which">{words.title}<small>{which}</small></span>}{row > 0 && <small>{row}</small>}{first && <Mark name="go" size={18} />}</button>;
 }

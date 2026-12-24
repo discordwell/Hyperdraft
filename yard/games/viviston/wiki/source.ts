@@ -6,6 +6,7 @@ import { book, tongue } from "../content/game.ts";
 import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
+import { fullHull } from "../fight/types.ts";
 import type { Sheet, Tale } from "./shape.ts";
 import { fill } from "../rules/fill.ts";
 import { hitsIn, hullIn } from "../rules/reckon.ts";
@@ -20,13 +21,13 @@ export const nameOf = (id: string): string => (NAMES as Readonly<Record<string, 
 /** What the story says of things by the ids it gives them. */
 type TaleTold = { readonly says: readonly string[]; readonly choices: readonly { readonly id: string; readonly label: string }[] };
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
-const lastGroup = Object.values(book.groups).find((g) => g.rank === "boss" && g.act === book.numbers.acts);
-const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroup?.foes[0] === id : besideLast(id);
-export const besideLast = (id: string): boolean => lastGroup !== undefined && lastGroup.foes[0] !== id && lastGroup.foes.includes(id) && Object.values(book.groups).every((g) => g === lastGroup || !g.foes.includes(id));
+const lastGroups = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === book.numbers.acts);
+const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroups.some((g) => g.foes[0] === id) : besideLast(id);
+export const besideLast = (id: string): boolean => lastGroups.some((g) => g.foes[0] !== id && g.foes.includes(id)) && Object.values(book.groups).every((g) => lastGroups.includes(g) || !g.foes.includes(id));
 
-/** The acts a ship is met in: where its groups stand, or where whoever calls it does. */
+/** The acts a ship is met in: where its groups stand, or where whoever calls it does. A group of no act (0) is on no chart. */
 export function actsOf(id: string): number[] {
-  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.foes.includes(foe)).map((g) => g.act), own = where(id);
+  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && g.foes.includes(foe)).map((g) => g.act), own = where(id);
   return [...new Set(own.length > 0 ? own : calledBy(id).flatMap(where))].sort();
 }
 /** The act its page speaks of: the first it is met in. */
@@ -39,14 +40,14 @@ export function sheetOf(id: string, act = homeOf(id)): Sheet {
   if (had !== undefined) return had;
   const kind = KINDS[id];
   if (kind === undefined) throw new Error(`no foe "${id}"`);
-  const sheet: Sheet = { ...readSheet(id, { ...kind, hull: Math.round(kind.hull * hullIn(book, act)) }, { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular") }, nameOf), last: isLast(id) };
+  const sheet: Sheet = { ...readSheet(id, { ...kind, hull: fullHull(kind, hullIn(book, act)) }, { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular") }, nameOf), last: isLast(id) };
   sheets.set(`${id} ${act}`, sheet);
   return sheet;
 }
 /** The other acts it is met in where its numbers are not those of its page, and by which share its blows and its hull are larger there. */
 export const elsewhere = (id: string): { readonly act: number; readonly harder: number; readonly hull: number }[] => {
   const home = homeOf(id), fires = sheetOf(id).fires !== null;
-  return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, hull: hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
+  return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
 };
 /** What stands under a ship's line, "Exactly", with its own numbers. */
 export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, { ...KINDS[id]?.n, hits: hitsIn(book, homeOf(id), "hard") }));

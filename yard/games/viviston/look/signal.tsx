@@ -1,0 +1,128 @@
+// A signal in the new look: who or what has come is over her, and each answer stands at the thing it is done to. What is a deed of hers is done with her hand on that thing: pulled there, or pressed (asked for so, 2026-12-23).
+import type { CSSProperties, RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Does, Grip } from '../client/card.tsx';
+import type { Observation } from '../rules/observe.ts';
+import { faceOf, named } from '../client/face.ts';
+import { boxPart } from '../client/her.ts';
+import { calm, her } from '../client/her-layer.tsx';
+import { pace } from '../client/move/pace.ts';
+import type { Props } from '../client/parts.tsx';
+import { Choice, Go, Page, barOf, isPhone } from '../client/parts.tsx';
+import { SignalPage, placeOf } from '../client/pages.tsx';
+import { point, usePoint } from '../client/point.ts';
+import { boxPaint, paintNumber } from '../client/racks.ts';
+import { signalWords } from '../client/say.ts';
+import { shortOf } from '../client/short.tsx';
+import { cues } from '../client/signals/heard.ts';
+import { says, wasTold } from '../client/signals/happens.tsx';
+import { toldAt } from '../client/signals/table.ts';
+import { sound } from '../client/sound/mouth.ts';
+import { Named } from '../client/picked.tsx';
+import { SIGNAL } from '../client/words.ts';
+import { url } from './art.ts';
+import { Calling, type Taken } from './calling.ts';
+import { type Fitted, fitted, type Somebody } from './calls/call.ts';
+import { CALLS } from './calls/index.ts';
+import { whale } from './index.ts';
+import { shotOf } from './people.ts';
+import { Painting } from './somebody.tsx';
+
+type Open = { readonly page: { readonly id: string; readonly choices: readonly { readonly id: string; readonly open: boolean }[] }; readonly obs: Observation };
+const answerAt = (e: PointerEvent): HTMLButtonElement | null => document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>('.lk-answer:not(:disabled)') ?? null;
+const idOf = (b: HTMLButtonElement): string => b.dataset['control']!.replace('choose-', '');
+
+/** The hand and the pointer. Says which of her containers is out of its rack. */
+function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: Open | null, scene: Fitted | null) {
+  const host = useRef<HTMLDivElement>(null), calling = useRef<Calling | null>(null), [out, setOut] = useState<readonly number[]>([]), { el } = usePoint();
+  const id = open?.page.id ?? '', call = CALLS[id], obs = open?.obs ?? null, racks = obs?.racks.all ?? 0, last = (obs?.containers ?? 0) - 1, when = `${obs?.act} ${obs?.day} ${id}`, lay = call?.[isPhone(box) ? 'phone' : 'desk'];
+  const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
+  useEffect(() => {
+    if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
+    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
+    return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
+  }, [when]);
+  useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.id]);
+  const pointed = el?.querySelector<HTMLButtonElement>('.lk-answer') ?? null; useEffect(() => calling.current?.points(pointed === null || pointed.disabled ? null : idOf(pointed)), [pointed]);
+
+  useEffect(() => {
+    const page = root.current; if (page === null) return;
+    const shell = document.documentElement;
+    /** The answer is given: the press that waited for her hand. */ let passes = false, eats = false;
+    const gives = (b: HTMLButtonElement): void => { const span = b.closest<HTMLElement>('.hf-choice'); if (span !== null) point.at({ ...point.get(), el: span }); passes = true; b.click(); passes = false; delete shell.dataset['pulls']; };
+    const press = (e: MouseEvent): void => {
+      const b = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('.lk-answer') : null; if (b === null || passes) return;
+      if (eats) { e.stopPropagation(); e.preventDefault(); return; }
+      if (calling.current?.does(idOf(b), last < 0 ? null : last, () => gives(b)) === true) { shell.dataset['pulls'] = 'does'; e.stopPropagation(); e.preventDefault(); }
+    };
+    let has: number | null = null, waits: { readonly taken: Taken; readonly x: number; readonly y: number; readonly pointer: number } | null = null;
+    const it = (): Calling | null => calling.current, can = open?.page.choices.filter((c) => c.open).map((c) => c.id) ?? [];
+    /** What of hers or of the other is under the pointer and can be pulled now. */
+    const takenAt = (e: PointerEvent): Taken | null => {
+      const t = e.target, at = { x: e.clientX, y: e.clientY }; if (!(t instanceof Element)) return null; const b = t.closest<HTMLButtonElement>('.lk-answer:not(:disabled)'), id = b === null ? null : idOf(b);
+      if (id !== null && it()?.deed(id)?.takes === 'thing') return { is: 'thing', id }; if (t.closest('button, a, [data-solid], [role=dialog], .hf-bar') !== null) return null;
+      const hand = it()?.asks('hand', can) === true ? (it()?.handAt(at) ?? null) : null; if (hand !== null) return { is: 'hand', arm: hand };
+      const part = it()?.asks('box', can) === true ? (her()?.pick(at.x, at.y) ?? null) : null; return part?.startsWith('box:') === true ? { is: 'box', box: Number(part.slice(4)) } : null;
+    };
+    const begins = (taken: Taken, e: PointerEvent): void => { if (it()?.pulls(taken, { x: e.clientX, y: e.clientY }) !== true) return; has = e.pointerId; shell.dataset['pulls'] = 'has'; };
+    const down = (e: PointerEvent): void => {
+      if (e.button !== 0 || has !== null) return; eats = false; const taken = takenAt(e); if (taken === null) return;
+      // A press on a thing is its answer; only what is moved is pulled.
+      if (taken.is === 'thing') waits = { taken, x: e.clientX, y: e.clientY, pointer: e.pointerId }; else { begins(taken, e); if (has !== null) e.preventDefault(); }
+    };
+    const move = (e: PointerEvent): void => {
+      if (waits !== null && e.pointerId === waits.pointer && Math.hypot(e.clientX - waits.x, e.clientY - waits.y) > 7) { begins(waits.taken, e); waits = null; }
+      if (has === null) { if (e.pointerType === 'mouse' && shell.dataset['pulls'] !== 'does') { if (takenAt(e) !== null) shell.dataset['pulls'] = 'can'; else delete shell.dataset['pulls']; } return; }
+      if (e.pointerId === has) it()?.moves({ x: e.clientX, y: e.clientY });
+    };
+    const up = (e: PointerEvent): void => {
+      waits = null; if (e.pointerId !== has) return; has = null; eats = true; setTimeout(() => { eats = false; }); delete shell.dataset['pulls'];
+      const over = answerAt(e), what = it()?.has() ?? null, id = e.type !== 'pointerup' ? null : (it()?.away() ?? (over !== null && it()?.deed(idOf(over))?.takes === what ? idOf(over) : null)), to = id === null ? null : page.querySelector<HTMLButtonElement>(`.lk-answer[data-control="choose-${id}"]:not(:disabled)`);
+      it()?.drops(to === null ? null : id, () => { if (to !== null) gives(to); });
+    };
+    page.addEventListener('click', press, true); addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    return () => { page.removeEventListener('click', press, true); removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); delete shell.dataset['pulls']; };
+  }, [when, last]);
+  const layer = <div ref={host} className="lk-crew lk-calling" style={{ width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale}) translate(${-box.offset.x}px, ${-box.offset.y}px)` }} />;
+  return { layer, out };
+}
+
+/** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
+const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
+/** Who has come, behind her hands (`Somebody`). `foot`: how high the page is under its bar. */
+function Comes({ who, scene: { x, y, k }, rest, foot }: { readonly who: Somebody; readonly scene: Fitted; readonly rest: number; readonly foot: number }) {
+  if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut="" style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
+  // As high as the page: in a narrow one it goes out over the left edge, and never ends below the bar or before the foot.
+  const shot = shotOf(who.id); if (shot === null) return null; const w = Math.max(k * who.to, (foot * shot.size[0]) / shot.size[1]);
+  return <span className="lk-call-who" style={{ left: k * who.to - w, top: 0, width: w, height: foot }}><Painting id={who.id} shot={shot} /></span>;
+}
+/** The signals that have no page in this look yet keep the one they had. */
+export function CallPage(props: Props) {
+  const page = placeOf(props, 'signal'); return page !== null && page.id in CALLS ? <Called {...props} /> : <SignalPage {...props} />;
+}
+function Called(props: Props) {
+  const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
+  const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
+  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0];
+  return (
+    <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
+      {who !== undefined && <Comes who={who} scene={scene} rest={rest} foot={box.size.h - rest} />}
+      <article ref={root} className="lk-call" style={{ left: scene.x, top: scene.y - rest, width: scene.box.size.w, height: scene.box.size.h, scale: `${k}`, '--k': k } as CSSProperties}>
+        {/* The words stay in the corner of the page. */}
+        <header style={{ width: lay.words, left: (from - scene.x) / k, top: (rest + HEAD[phone ? 'phone' : 'desk'][1] - scene.y) / k }}><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
+        {page.choices.map((c) => {
+          const { at: [x, y, w], thing, right } = lay.answers[c.id]!, { card, who } = named(c.gives), face = card === undefined ? null : faceOf(card), short = c.open ? null : shortOf(obs, c.pays);
+          return (
+            <Choice key={c.id} k={`choose:${c.id}`} short={short?.of} className="lk-answer" control={`choose-${c.id}`} can={c} will={c.after ?? {}} {...(card === undefined ? {} : { card })} {...(who === undefined ? {} : { who })} send={send} style={{ left: x, top: y, width: w, ...(right === true ? { textAlign: 'right' } : {}) }}>
+              {thing !== undefined && <i className="lk-zone" style={{ left: thing[0] - x, top: thing[1] - y, width: thing[2], height: thing[3], rotate: `${thing[4]}deg` } as CSSProperties} />}
+              <b><Named>{words.choice(c.id)}</Named></b>
+              {c.price !== '' && <em className="hf-bad">{c.price}</em>}{c.gain !== '' && <em className="hf-good">{c.gain}</em>}
+              {face !== null && <span className="lk-brings"><Grip face={face} size={phone ? 17 : 32} /><span><Does face={face} /></span></span>}
+            </Choice>
+          );
+        })}
+      </article>
+      {layer}
+    </Page>
+  );
+}

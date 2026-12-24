@@ -5,7 +5,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TITLE } from "../content/names.ts";
 import { BOOK } from "./words.ts";
@@ -44,8 +44,9 @@ export async function buildHandbook(out: string): Promise<string> {
 <body><div id="root"></div><script>${code}</script></body>
 </html>
 `;
-  mkdirSync(join(out, "pictures"), { recursive: true });
-  for (const o of made.output) if (o.type === "asset") writeFileSync(join(out, o.fileName), o.source);
+  mkdirSync(out, { recursive: true });
+  // A worker's file goes where the bundler puts it, which is not among the pictures.
+  for (const o of made.output) if (o.type === "asset") { const file = join(out, o.fileName); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, o.source); }
   const at = join(out, "index.html");
   writeFileSync(at, html);
   return at;

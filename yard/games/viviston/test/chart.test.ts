@@ -36,6 +36,13 @@ describe("the chart", () => {
     for (const { act, chart } of charts) expect(faults(chart, book.groups, act)).toEqual([]);
   });
 
+  // Somebody new chose a person, a find and wares by words that no fight had shown them yet (2026-12-23).
+  test("a run begins with a soft fight, whichever way she goes", () => {
+    const begins = charts.filter((x) => x.act === 1).map(({ chart }) => (chart.stops[0]?.lanes ?? []).map((l) => chart.stops.find((s) => s.id === l.to)));
+    expect(begins.length).toBeGreaterThan(20);
+    for (const all of begins) for (const s of all) expect([s?.kind, soft(s?.group ?? "")]).toEqual(["fight", true]);
+  });
+
   // A run ended in its second fight, on day 4 (2026-12-22).
   test("in the first act the three fights nearest the way in are soft, and those beside it", () => {
     for (const { chart } of charts.filter((x) => x.act === 1)) {

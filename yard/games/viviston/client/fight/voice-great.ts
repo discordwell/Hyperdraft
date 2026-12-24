@@ -1,0 +1,118 @@
+// What only the last ship of an act does, as it is heard (asked for so, 2026-12-23): each of them has events of its own, or does with the common ones what nobody else does. The voice
+// of the fight asks here first (voice.ts); what is said here is not said there again.
+
+import { biteOf } from "../sound/bites.ts";
+import type { Case, Fruit } from "../sound/mouth.ts";
+import { sound } from "../sound/mouth.ts";
+import { peopleOf } from "../peoples.ts";
+import { isOfNewLook, weaponOf } from "../weapons.ts";
+import type { Ev, Fight, Foe } from "./seam.ts";
+
+/** What happens to several within this of each other happens to them at once. ms */
+const ATONCE = 700;
+/** The first four of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
+const PARTS = 200;
+/** From when a case of Appeal is broken until the wall it stood in splits. ms */
+const SPLITS = 250;
+/** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
+const FALLS = 1400, LIES = 420, EACH = 300;
+
+/** How many of them it has happened to just now, the one that is asked about not among them. */
+function counter(): (what: string) => number {
+  const last = new Map<string, { readonly at: number; readonly n: number }>();
+  return (what) => { const at = performance.now(), was = last.get(what), n = was !== undefined && at - was.at < ATONCE ? was.n + 1 : 0; last.set(what, { at, n }); return n; };
+}
+
+export type Great = {
+  readonly knows: (f: Fight) => void;
+  /** Says what is to be heard of it; true: that is all there is to hear. */
+  readonly says: (e: Ev) => boolean;
+  /** Who stands over her now and waits to strike, if one of them does. */
+  readonly waits: (f: Fight) => string | null;
+};
+export function great(caught: (f: Fight, x: Foe) => boolean): Great {
+  const nth = counter(), kinds = new Map<string, string>(), is = (id: string | null | undefined, kind: string): boolean => kinds.get(id ?? "") === kind;
+
+  // The Orchard: what hangs on it by its id, and what is in it; which of it is ripe; and what has fallen out of it.
+  const hung = new Map<string, Fruit>(), fell = new Set<string>();
+  let ripe: ReadonlySet<string> = new Set();
+  const orchard = (e: Ev & { readonly of?: string }): boolean => {
+    const id = e.id ?? e.to ?? "", of = hung.get(id);
+    if (e.t === "hangs") { hung.set(id, e.of as Fruit); return true; }
+    if (e.t === "stow" && fell.delete(id)) { sound.stows("box", { after: FALLS + LIES + EACH * nth("lies") }); return true; }
+    if (of === undefined) return false;
+    switch (e.t) {
+      // It grows in silence, and says so once it is ripe.
+      case "grow": {
+        if (!ripe.has(id)) return true;
+        const i = nth("ripens"); if (i === 0 && ripe.size > 2) sound.bears();
+        sound.ripens(of, i); return true;
+      }
+      case "grab": case "pass": hung.delete(id); sound.picks(of); return true;
+      case "gone": hung.delete(id); sound.eaten(of, nth("eaten")); return true;
+      // It still hung there as the ship broke.
+      case "change": hung.delete(id); fell.add(id); sound.falls(of, nth("falls"), { after: FALLS }); return true;
+      default: return false;
+    }
+  };
+
+  // The Capstan: so many lengths of its chain are still out; and when its press shut, for the chain runs out again with that.
+  let out = 0, shut = -Infinity, waiting: string | null = null;
+  const capstan = (e: Ev): boolean => {
+    if (e.t === "hooked") { sound.hooked(); return true; }
+    if (e.by != null && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
+    if (e.t === "act" && e.act === "haul") { if (performance.now() - shut > 4000) sound.hauls(out); return true; }
+    if (!is(e.id, "chain")) return false;
+    if (e.t === "caught") sound.stands();
+    return e.t === "caught" || e.t === "hurt" || e.t === "mend";
+  };
+
+  // The Muster: so many of them are there.
+  let small = 0;
+  const muster = (e: Ev): boolean => {
+    if (e.t === "enter" && e.kind === "muster") { sound.loose(nth("loose")); return true; }
+    // As it comes it is one ship, until the first three fall off it.
+    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2, 3]) sound.loose(i, { after: i * PARTS }); return true; }
+    // The last of the twelve has an end of its own (bosses.ts).
+    if (e.t !== "break" || e.why !== undefined || !is(e.id, "muster")) return false;
+    sound.one(small); return true;
+  };
+
+  // Appeal: who it is; the three ships it has in it, in the order in which they come out; and on whom her hands lie.
+  let wall: string | null = null, cases: readonly Case[] = [], held: ReadonlySet<string> = new Set(), due: ReadonlySet<string> = new Set();
+  const caseOf = (kind: string): Case => ({ by: isOfNewLook(kind) ? biteOf(kind) : weaponOf(kind), whose: peopleOf(kind) ?? "melk" });
+  const appeal = (e: Ev): boolean => {
+    if (wall === null) return false;
+    // As it comes, each of the three is seen in its niche; the first of them is let out at once.
+    if (e.t === "niche" || e.t === "lets") { const one = cases[e.at ?? 0]; if (one !== undefined) sound[e.t === "lets" ? "retried" : "tried"](one); return true; }
+    if (e.t === "enter" && due.has(e.kind ?? "")) { sound.retried(caseOf(e.kind ?? "")); return true; }
+    if (e.t === "mend") { sound.mends(held.has(e.id ?? "") || held.has(wall)); return true; }
+    // With each of the three a third of the wall goes; with the last of them all of it, and that says so itself.
+    if (e.t === "break" && e.why === undefined && e.id !== wall) sound.third({ after: SPLITS });
+    return e.t === "hurt" && e.id === wall;
+  };
+
+  return {
+    knows: (f) => {
+      const { comes = [] } = f as Fight & { readonly comes?: readonly { readonly kind: string }[] };
+      for (const x of f.foes) kinds.set(x.id, x.kind);
+      for (const x of f.things) if (x.kind === "fruit") hung.set(x.id, x.of as Fruit);
+      // Ripe is what the ship is about to do something with.
+      ripe = new Set(f.foes.flatMap((x) => x.acts.flatMap((a) => (a.id !== undefined && hung.has(a.id) ? [a.id] : []))));
+      small = f.foes.filter((x) => x.kind === "muster").length;
+      wall = f.foes.find((x) => x.kind === "appeal")?.id ?? null;
+      held = new Set(f.arms.flatMap((a) => (a.on === null ? [] : [a.on])));
+      // The board after a turn is told before the turn is played: whoever comes in it was on the way until now.
+      if (wall !== null) { due = new Set([...due, ...comes.map((x) => x.kind)]); cases = [...f.foes.filter((x) => x.id !== wall), ...comes].map((x) => caseOf(x.kind)); }
+    },
+    says: (e) => {
+      if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
+      return [orchard, capstan, muster, appeal].some((it) => it(e));
+    },
+    waits: (f) => {
+      const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), ship = f.foes.find((q) => q.kind === "capstan"), was = out; out = x?.hull ?? 0;
+      // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
+      return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
+    },
+  };
+}

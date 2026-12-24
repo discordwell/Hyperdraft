@@ -13,7 +13,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
-  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -29,8 +29,8 @@ function deeds(s: State, turns: number): ReadonlySet<string> {
   const done = new Set<string>();
   for (let i = 0; i < turns && s.over === null; i++) {
     const now = (events(s, "end") as readonly Json[]).flatMap((e) => deed(e as Seen) ?? []);
-    // The wound of a ship that goes off, and its going, are one thing with that.
-    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now) done.add(d);
+    // The wound of a ship that goes off, and its going, are one thing with that; and so is what a ship gets out of the fruit it takes.
+    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now.includes("drinks") ? now.filter((x) => x !== "mend") : now) done.add(d);
     s = end(s);
   }
   return done;
@@ -100,7 +100,8 @@ it("a window that is said to be lit next is, and no other that stands there, als
 // The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
 describe("a ship's line is true however dark the city is", () => {
   const every = Object.keys(KINDS).filter((kind) => /burns us for \{graze\} a turn/i.test(KINDS[kind]!.text));
-  it("is asked of most of them", () => expect(every.length).toBeGreaterThan(20));
+  // A little of it on nearly every ship asked nothing of whoever plays: it is the nature of two (asked for so, 2026-12-23).
+  it("is said by the two whose nature it is, and by nobody else", () => expect(every.sort()).toEqual(["leastSaid", "tick"]));
   it.each(every)("%s burns us every turn, as it says", (kind) => {
     let s = board({ hand: ["palm:1"], foes: [kind, "post"], blood: 9999 });
     for (let i = 0; i < 6; i++) {
@@ -198,7 +199,7 @@ describe("until The Harrow is caught, our first two acts of a turn come with the
     const held = at({ hand: ["palm:6", "palm:6", "palm:9", "palm:9"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: n("big") }] }], on: { a0: "f1", a1: "f1" }, wounds: {}, turn: 3 });
     const whole = end(held), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) });
     expect([on(whole).slice(0, 2), hurt(whole)]).toEqual([["f1", "f1"], 0]);
-    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), hurt(end(torn)) > 0]).toEqual([[null, null], 0, [n("ram")], true]);
+    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), end(torn).blood < torn.blood]).toEqual([[null, null], 0, [n("ram")], true]);
     // Two hands come late, so it takes the third to hold it before it comes.
     const strong = { ...torn, arms: torn.arms.map((a) => ({ ...a, grip: 12 })) }, [x, y, z] = strong.arms.filter((a) => a.on === null).map((a) => a.id), again = press(strong, `grab:${x}:c0`, `grab:${y}:c1`, `grab:${z}:f1`);
     expect(ask(again).caught(again.foes[0]!)).toBe(true);
@@ -252,10 +253,10 @@ describe("Champions that are left alone leave a turn later", () => {
   it("the Successor that has its job does not", () => {
     const s = board({ hand: ["palm"], foes: ["relief"] });
     for (const f of s.foes) f.memo = { ...f.memo, job: "duellist" };
-    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot", "graze"]);
+    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot"]);
   });
 });
 it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
-  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
+  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: Number(KINDS["monitor"]!.n["every"]), lights: 20 }));
   expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
 });

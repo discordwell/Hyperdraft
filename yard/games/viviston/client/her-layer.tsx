@@ -7,16 +7,17 @@ import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Arrival } from "./arrive.ts";
 import type { Borne } from "./bears.ts";
-import { Bears } from "./bears.ts";
+import { Bears, allRibs } from "./bears.ts";
 import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
-import { partsOf, withMaybe } from "./her.ts";
+import { boxPart, partsOf, withMaybe } from "./her.ts";
+import { wanted } from "../look/wanted.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
 import { armsOpen } from "../ship-painted/ahead.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
-import type { Her as Living, Mark, Part, View } from "./ship.ts";
+import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
 /** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
@@ -97,7 +98,7 @@ function stands(): void { onHerWay?.(); onHerWay = null; for (const what of wait
 /** A moment in which the page has nothing else to do. */
 export const idle = (what: () => void): void => { if (window.requestIdleCallback === undefined) setTimeout(what, 60); else requestIdleCallback(what, { timeout: 1500 }); };
 /** She is made when the page she is on has been seen, and piece by piece: what makes her holds the page up. Her hands are made before her first picture, for behind it they would wait until it is drawn. */
-const arrival = new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
+const arrival = wanted ? /* she is a few pictures, and waits for no graphics card (measured 2026-12-23: that way took three seconds) */ new Arrival([nextFrame, () => void theShip()], () => Promise.resolve()) : new Arrival([nextFrame, made.prepare, armsOpen, cardFree, () => void theShip()], cardFree);
 
 let told = "";
 let growing = false;
@@ -138,7 +139,7 @@ const look = (view: View): void => {
 export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
 const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window, on a page that she is on. */
-export const placeOf = (part: string): Mark | null => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
+export const placeOf = (part: string): ReturnType<Living["place"]> => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
 
 export type HerProps = Body & {
   /** The page she is on. */
@@ -150,12 +151,18 @@ export type HerProps = Body & {
   readonly dead?: boolean;
   /** What is pointed at is shown on her, close. */
   readonly preview?: boolean;
+  /** The doors of her back stand open. */
+  readonly open?: boolean;
+  /** And are seen to move there (`Told`). */
+  readonly swings?: Told["swings"];
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
-  const { maybe, lit } = usePoint(), view = risen(asked, far);
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = true, swings = true, hidden = [] }: HerProps): ReactNode {
+  const { maybe, lit, will } = usePoint(), view = risen(asked, far);
+  // In the new look the very containers that something pointed at would cost light up behind her ribs.
+  const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];
@@ -172,15 +179,16 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   useLayoutEffect(() => {
     if (away) return;
     const put = (): void => {
-      const it = maybe === null ? null : withMaybe(body, maybe);
+      const it = maybe === null ? null : withMaybe(body, maybe), costs = new Set(Array.from({ length: containers - pays }, (_, i) => boxPart(pays + i)));
       const parts = it?.parts ?? partsOf(body);
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
-      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
+      show(parts.map((p) => ({ ...p, ...(p.id === lit || costs.has(p.id) ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
     if (ship === null) return arrival.want([() => standAt(box, view), put]);
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
-  }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  useLayoutEffect(() => { if (!away) bear({ open: opens, swings, hold: racks }); }, [opens, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
@@ -200,12 +208,12 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     return () => { cancelAnimationFrame(frame); style.setProperty("--lit", "0"); };
   }, [part, away, preview, view.band === undefined, box]);
   const open = wounds.join();
-  useEffect(() => { if (!away) bear({ wounds: { ...wounds } }); }, [open, away]);
+  useEffect(() => { if (!away) bear({ wounds: allRibs(wounds) }); }, [open, away]);
   return null;
 }
 
-/** What is pointed at on her own body. The page's own things come first: she is only touched where nothing covers her. */
-export function useTouch(on: boolean): void {
+/** What is pointed at on her own body. The page's own things come first: she is only touched where nothing covers her. `pieces`: in a fight, where her hands and containers have a say of their own, only what her parts left on her strip and what of her is not open yet, and only where no hand can take anything (asked for so, 2026-12-23). */
+export function useTouch(on: boolean | "pieces"): void {
   useEffect(() => {
     if (!on) return;
     let frame = 0;
@@ -214,8 +222,8 @@ export function useTouch(on: boolean): void {
       frame = requestAnimationFrame(() => {
         const target = e.target instanceof Element ? e.target : null;
         // Looked at close she reaches far behind the page, where nobody sees her.
-        const free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && target.closest("button, [data-solid], [role=dialog], .hf-bar") === null;
-        const part = free ? (ship?.pick(e.clientX, e.clientY) ?? null) : null;
+        const board = on === "pieces" && target instanceof HTMLElement ? target.dataset["hand"] : undefined, free = target !== null && e.clientY >= shown[0] && e.clientY <= shown[1] && (/* the board of a fight lies over all of her, and says whether a hand can take what is there */ board !== undefined || target.closest("button, [data-solid], [role=dialog], .hf-bar") === null);
+        const any = free && !board ? (ship?.pick(e.clientX, e.clientY) ?? null) : null, part = on === "pieces" && !/^(card|shut):/.test(any ?? "") ? null : any;
         if (part !== null) point.at({ lit: part, on: { part, x: e.clientX, y: e.clientY } });
         else if (point.get().on !== null) point.leave();
       });

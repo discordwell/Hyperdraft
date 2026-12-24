@@ -2,13 +2,12 @@
 // before it does.
 
 import type { Spot } from "./arms-types.ts";
-import { HAND } from "./finger.ts";
 import { C, font, write } from "./ink.ts";
 
 const hash = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-/** `lights`: how many still burn; `guns`: so much they fire with her each turn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
-export function city(t: CanvasRenderingContext2D, at: Spot, z: number, lights: number, guns: number, soon: number | null, now: number, picture: CanvasImageSource | null, calm: boolean, cheer = 0): void {
-  const w = 176 * z, h = 96 * z, px = Math.max(HAND, 16 * z);
+/** `px`: how large its words are; `lights`: how many still burn; `guns`: so much they fire with her each turn; `soon`: turns until one goes, 0 for this one, null: none goes yet. `cheer`: how bright all of it is, from 0 as ever to 1: nobody is left in the way. */
+export function city(t: CanvasRenderingContext2D, at: Spot, z: number, px: number, lights: number, guns: number, soon: number | null, now: number, picture: CanvasImageSource | null, calm: boolean, cheer = 0): void {
+  const w = 176 * z, h = 96 * z;
   t.save();
   t.translate(at.x, at.y);
   const frame = (): void => { t.beginPath(); t.roundRect(-w / 2, -h / 2, w, h, [4 * z, 18 * z, 5 * z, 14 * z]); };

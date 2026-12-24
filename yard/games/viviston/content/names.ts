@@ -24,10 +24,10 @@ export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
 
 /** Apart from the others: a signal has the id of the person it is about, here and there. No name has a person's in it: who only comes later is not told of before. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
-  sister: "An Arm Overdue", usher: "One Degree Too Warm", knocking: "The Stowaway", asleep: "The Sleeping Sentry",
+  sister: "An Arm Overdue", usher: "An Officer Thrown Out", knocking: "The Stowaway", asleep: "The Sleeping Sentry",
   rentedArm: "An Arm for Hire", ticking: "A Missile in Our Side", vote: "A Worn-Out Crew", afloat: "A Pilot without a Ship",
   tableLaid: "A Deserted Ship", dinner: "A Bitaxi Captain", fairExchange: "The Fair Exchange", directions: "Ten Deserters", school: "The School Ship",
-  pilot: "The Pilot", wages: "Pay for Nine Hundred", eastSide: "A Captured Weapon",
+  pilot: "The Pilot", wages: "The Paymaster", eastSide: "A Captured Weapon",
   maudBack: "The Owner of the Arm", wilfWrites: "A Letter from Home", wilfBack: "Back from Home", usherAgain: "The Officer Returns", usherLast: "The Officer Deserts",
   supperPaid: "The Stowaway's Loot", blanketBack: "The Sentry Again", armBack: "The Dock Master Again", register: "The Teacher",
 };

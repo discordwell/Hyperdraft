@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { Bears } from "../client/bears.ts";
+import { Bears, allRibs } from "../client/bears.ts";
 import type { Told } from "../client/ship.ts";
 import { ARMS } from "../content/arms.ts";
 import { CARDS } from "../content/cards.ts";
@@ -134,5 +134,10 @@ describe("the ship", () => {
     expect(heard).toEqual([{ wounds: { 0: 0.4, 2: 0.7 }, hang: false, dead: "lies" }]);
     bears.say({ hang: true });
     expect(heard.at(-1)).toEqual({ hang: true });
+  });
+  it("has no wound of the last run on a page that says she has none", () => {
+    const open: Record<number, number> = {}, bears = new Bears(); bears.made({ tell: (what: Told) => { Object.assign(open, what.wounds); return Promise.resolve(); } });
+    bears.say({ wounds: allRibs([0, 0.7, 0, 0.4]) }); expect(open).toEqual({ 0: 0, 1: 0.7, 2: 0, 3: 0.4, 4: 0 });
+    bears.say({ wounds: allRibs([]) }); expect(open).toEqual({ 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 });
   });
 });

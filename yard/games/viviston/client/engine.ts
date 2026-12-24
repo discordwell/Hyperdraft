@@ -5,12 +5,16 @@ import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import type { FightAct } from "../rules/fight-door.ts";
+import { KINDS } from "../content/foes.ts";
+import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
 import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
+import { BOSS_STARTS } from "./boss-starts.ts";
+import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
 import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS } from "./words.ts";
@@ -74,6 +78,8 @@ export function groupName(id: string): string {
   const all = [kinds.slice(0, -1).join(", "), kinds.at(-1)].filter((x) => x !== "").join(" and ");
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
+/** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). */
+export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && !name.startsWith("The ") ? `The ${name}` : name; }
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
@@ -83,7 +89,9 @@ function print(x: unknown): string {
   return h.toString(16).padStart(8, "0");
 }
 const { tongue: _t, door: _d, ...pages } = book;
-const CONTENT = print([SHAPE, pages]);
+// The ships by their whole rule: as they stand in the book only their wrecks and prisoners are said, and a fight saved under other rules was gone on with unasked.
+export const contentOf = (kinds: object): string => print([SHAPE, pages, kinds]);
+const CONTENT = contentOf(KINDS);
 
 /** Whether a run that another build saved can go on in this one: everything it names is still there, and every act it offers can be done. */
 function goesOn(s: RunState): boolean {
@@ -173,11 +181,14 @@ export const engine: Engine<Shape> = {
   migrateSave(state) {
     try {
       const s = broughtUp(book, state as RunState);
+      if (s.place.at === "fight" && s.place.fight !== null) s.place = { ...s.place, fight: broughtUpFight(KINDS, s.place.fight as Fighting) };
       return goesOn(s) ? s : null;
     } catch { return null; }
   },
   variants: [{ name: USUAL, title: "The usual start", isDefault: true }, ...Object.entries(book.starts).map(([name, { title }]) => ({ name, title, isDefault: false }))],
   variantOf: (s) => s.start ?? null,
+  // A made-up run, one press before a fight with three corvettes, for the trial of the new look (asked for so, 2026-12-23).
+  starts: { look: () => look as unknown as RunState, ...BOSS_STARTS },
   newRun: ({ seed, difficulty, variant }) => run.newRun({ seed, difficulty, start: variant === USUAL ? null : variant }),
   observe: (s) => run.observe(s),
   legal: (obs) => obs.legal.map((action): Legal<Shape> => ({ key: action.key as ActionKey, action })),

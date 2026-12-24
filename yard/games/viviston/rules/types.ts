@@ -114,6 +114,8 @@ export type Foe = {
   readonly parts: readonly string[];
   /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
   readonly frees?: string;
+  /** Who comes back for the blood it has cost her (`Group.back`): itself, or whoever sent it. Left out: nobody does. */
+  readonly back?: string;
 };
 /** Who is locked up in the ships of a stop. A stranger: who it is, nobody knows yet. `containers`: what lies there instead when nobody is left to meet. */
 export type Prisoner = { readonly is: "person"; readonly id: string } | { readonly is: "stranger" } | { readonly is: "containers"; readonly n: number };
@@ -129,7 +131,15 @@ export type Group = {
   readonly late?: number;
   /** Foe ids. */
   readonly foes: readonly string[];
+  /** These are not there as the fight begins: each comes in with its turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
+  readonly arrives?: readonly Arrives[];
+  /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). */
+  readonly back?: readonly string[];
 };
+/** A ship that comes back, and the blood it has cost her. */
+export type ComesBack = { readonly kind: string; readonly blood: number };
+/** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
+export type Arrives = { readonly foe: number; readonly turn: number };
 
 export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
 
@@ -212,7 +222,8 @@ export type CardOffer = { readonly id: string; readonly level: 0 | 1; readonly w
 /** What was done with a wreck. */
 export type Fate = "graft" | "eat" | "strip";
 
-export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null };
+/** `at`: the cubicle it was stowed in during the fight; none: a hand holds it. */
+export type Wreck = { readonly foe: string; readonly parts: readonly CardOffer[]; fate: Fate | null; readonly at?: number };
 
 export type Goods =
   | { readonly kind: "part"; readonly card: CardOffer }
@@ -363,6 +374,8 @@ export type RunState = {
   promises: { readonly id: string; readonly act: number; readonly waits?: true }[];
   /** What the last fight left for the next one, which only the fight reads. */
   carry: Readonly<Record<string, Json>>;
+  /** What each kind of ship has cost her in this run, in blood. A run saved before 2026-12-24 has what `broughtUp` makes of the fights it won. */
+  cost?: Readonly<Record<string, number>>;
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */

@@ -31,7 +31,7 @@ import type { RunState } from "../rules/types.ts";
 
 const { known } = book.door as Door, six = steps();
 /** What whoever learns is asked to do in each step, one after the other. */
-const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
+const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", "grab:a2:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
 const open = (l: Step<State>, s: State): string[] => keys(known, s).filter((k) => opens(l, s, k));
 const press = (l: Step<State>, s: State, key: string): State => { expect(open(l, s)).toContain(key); return step(known, s, key).state; };
 
@@ -56,13 +56,62 @@ describe("the six steps", () => {
       const { text, good } = told(l, s);
       expect(text).toMatch(/^[A-Z].*\.$/);
       if (good === false) expect(l.wrong).toBeDefined();
-      if (played(l, s)) { expect(open(l, s)).toEqual([]); expect(s.blood).toBeGreaterThan(0); continue; }
+      if (played(l, s)) {
+        // What the board shows by itself then changes no word, and nothing comes after it.
+        for (const k of open(l, s)) { expect(k).toMatch(l.shows ?? /^$/); const then = step(known, s, k).state; expect(told(l, then)).toEqual(told(l, s)); expect(open(l, then)).toEqual([]); }
+        expect(s.blood).toBeGreaterThan(0); continue;
+      }
       expect(open(l, s).length).toBeGreaterThan(0);
       // An order that was given wrong can be given anew, and the end of a turn always leads on.
       if (told(l, s).waits === "end") expect(open(l, s)).toContain(END);
       ways.push(...open(l, s).map((k) => step(known, s as State, k).state));
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+});
+
+describe("the container", () => {
+  const cover = six[1] as Step<State>, held = press(cover, cover.state, "grab:a0:c8"), rib = (s: State): number | null | undefined => s.things.find((x) => x.id === "c8")?.rib;
+  const struck = rib(held) as number, others = [0, 1, 2, 3, 4].filter((r) => r !== struck), at = (r: number): State => (r === struck ? held : press(cover, held, `put:c8:${r}`));
+
+  // It hung over another rib, and the box said that it stood in front of the rib and that the turn could be ended (2026-12-23).
+  it("is where it belongs only before the rib that is struck", () => {
+    expect(struck).toBe(cover.state.foes[0]?.acts[0]?.rib);
+    expect(told(cover, at(struck))).toMatchObject({ waits: "end", text: "The hammer gets through. End the turn." });
+    for (const r of others) { expect(told(cover, at(r))).toMatchObject({ waits: "order", text: "Drag it in front of the edge." }); expect(open(cover, at(r))).not.toContain(END); }
+  });
+
+  it("is not there while it is carried over another rib, or through the air", () => {
+    const away = { waits: "order", text: "Drag it in front of the edge." };
+    for (const r of others) expect(told(cover, at(struck), at(r))).toMatchObject(away);
+    expect(told(cover, at(struck), null)).toMatchObject(away);
+    expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
+    // It is let go of first: over the right rib it does not stand there yet.
+    expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
+  });
+});
+
+describe("an edge and a hammer in one turn", () => {
+  it("says of both what they do: the container keeps the wound out, and the hammer takes blood once and leaves none", () => {
+    const two = six[1] as Step<State>, [edge, hammer] = two.state.foes.map((f) => f.acts.map((a) => a.n!)) as [number[], number[]], blood = hammer.reduce((n, x) => n + x, 0), held = press(two, two.state, "grab:a0:c8"), after = press(two, held, END);
+    expect(told(two, two.state).text).toBe(`An edge comes for ${edge[0]}, a hammer for ${hammer.join(" and ")}. Drag the hand onto a container.`);
+    expect(told(two, press(two, held, "put:c8:1")).text).toBe("Drag it in front of the edge.");
+    expect(told(two, held).text).toBe("The hammer gets through. End the turn.");
+    expect(told(two, after)).toMatchObject({ good: true, text: `The container took the blow. The hammer took ${blood} blood, and leaves no wound.` });
+    expect([two.state.blood - after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([blood, true]);
+    // Pointed at, that ship says that it strikes two bays: here it does.
+    expect(hammer).toHaveLength(known.foes.get("wrecker")!.n["bays"]!);
+  });
+});
+
+describe("stowing", () => {
+  it("is seen once, when the container has taken its blow: it can be put into a cubicle, and that is not asked for", () => {
+    const cover = six[1] as Step<State>, over = press(cover, press(cover, cover.state, "grab:a0:c8"), END), keys = open(cover, over);
+    expect(told(cover, over)).toMatchObject({ waits: null, good: true });
+    expect(keys.length).toBeGreaterThan(0);
+    const then = press(cover, over, keys[0] as string);
+    expect(then.arms.find((a) => a.id === "a0")).toMatchObject({ on: null, limp: false });
+    expect(six.filter((l) => [l.asks, ...l.then, l.answer].some((x) => /stow/i.test(typeof x === "string" ? x : x(over, cover.state))))).toEqual([]);
   });
 });
 
@@ -96,14 +145,14 @@ describe("who leads through it", () => {
     expect(t.said()).toMatchObject({ text: "One.", good: true });
     t.go("Next");
     await t.press("add1"); await t.press(END);
-    expect(t.words()).toEqual(["Done", "Skip"]);
+    expect(t.words()).toEqual(["Done"]);
     t.go("Done");
     expect(t.left).toEqual(["done"]);
   });
 
   it("can be skipped at every moment", async () => {
     for (const before of [[], ["add1"], ["add1", END]]) {
-      const t = counts([l("One")]);
+      const t = counts([l("One"), l("Two")]);
       for (const key of before) await t.press(key);
       t.go("Skip");
       expect(t.left).toEqual(["skipped"]);

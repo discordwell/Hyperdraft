@@ -6,7 +6,7 @@ import * as GROWN from "../content/parts/grown.ts";
 import { keys } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { textOf } from "../fight/words.ts";
-import { allowed, ask, board, end, K, night, press } from "./board.ts";
+import { allowed, ask, board, end, K, night, press, stowKey } from "./board.ts";
 
 const arm = (s: State, id: string) => s.arms.find((a) => a.id === id);
 const cards = (s: State, card: string) => s.arms.filter((a) => a.card === card);
@@ -20,11 +20,11 @@ const since = (s: State, was: Partial<State["foes"][number]>): State => ({ ...s,
 
 it("every text has its numbers", () => {
   for (const p of Object.values(GROWN)) for (const way of [null, "own", "metal", "both"] as const) expect(textOf(p, way)).not.toMatch(/[{}]/);
-  expect(textOf(GROWN.nip, null)).toBe("Can grab an unguarded rib: opens a wound of 5, bleeding at once. Three new hands come and can act.");
+  expect(textOf(GROWN.nip, null)).toBe("Can grab an unguarded bay: opens a wound of 5, bleeding at once. Three new hands come and can act.");
   expect(textOf(GROWN.boa, "metal")).toBe("Each turn it holds the same ship, its grip there doubles, up to four times as much. It squeezes only when it lets go: twice the sum of all those turns.");
   expect(textOf(GROWN.boa, null)).toBe("Each turn on the same ship, its grip there squeezes and catches twice as hard, up to four times. It still tires.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is down to 1, it holds and squeezes with 7. Comes with a grip of 1.");
-  expect(textOf(GROWN.fatLip, "metal")).toBe("Blows make a ship, container, wreck or missile it holds larger, not smaller. Each costs this hand 2 grip. The ship that struck loses as much.");
+  expect(textOf(GROWN.fatLip, "metal")).toBe("A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand 2 grip. The ship that struck loses half of its blow, too.");
   expect(textOf(GROWN.hush, "own")).toBe("While it holds, a ship that has stayed caught three turns is out of the fight.");
   expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every ship has stayed caught two turns running, she has won. One turn is enough if no ship was hurt that turn.");
 });
@@ -169,11 +169,11 @@ describe("Idle Hands", () => {
     const two = night(board({ hand: ["idleHands+own:1", "idleHands+own:1", "palm"], foes: [{}] }));
     expect(two.arms.map((a) => a.grip)).toEqual([1 + more, 1 + more, 3 + more]);
   });
-  it("Devil's Work: hits with all of it, is what it was again, and stays", () => {
-    const s = press(end(board({ hand: ["idleHands+metal"], foes: [{}] }), 2), "strike:a0:f1");
-    expect([hull(s), arm(s, "a0")?.grip]).toEqual([100 - (3 + 2 * more), 3]);
-    expect(arm(night(s), "a0")?.grip).toBe(3);
-    expect(arm(end(s, 2), "a0")?.grip).toBe(3 + more);
+  it("grown with metal: stows and has more grip after it, whatever it had", () => {
+    for (const grip of [1, 2, 9]) {
+      const s = board({ hand: [`idleHands+metal:${grip}`], foes: [{}], things: [{ kind: "wreck", n: 5, in: "a0" }] }), t = press(s, stowKey(s, "k2"));
+      expect([arm(t, "a0")?.grip, arm(end(t), "a0")?.grip, arm(end(t, 2), "a0")?.grip]).toEqual([grip + more, grip + more, grip + 2 * more]);
+    }
   });
 });
 
@@ -252,28 +252,28 @@ describe("Last Gasp", () => {
 
 describe("Milk Teeth", () => {
   const slipped = (card: string) => end(board({ hand: [card], deck: ["palm", "palm", "palm", "palm", "palm", "palm"], foes: [{}], on: { a0: "f1" } }), 2);
-  it("slips: three fingers are there, take no place, and wait until they are used", () => {
+  it("slips: four fingers are there, take no place, and wait until they are used", () => {
     const s = slipped("milkTeeth");
-    expect(cards(s, "finger").map((a) => [a.grip, a.on])).toEqual([[1, null], [1, null], [1, null]]);
-    expect(s.arms.length).toBe(5 + 3);
-    expect(cards(end(s), "finger").length).toBe(3);
+    expect(cards(s, "finger").map((a) => [a.grip, a.on])).toEqual(Array.from({ length: 4 }, () => [1, null]));
+    expect(s.arms.length).toBe(5 + 4);
+    expect(cards(end(s), "finger").length).toBe(4);
     const [one] = cards(s, "finger");
     const used = end(press(s, `grab:${one?.id}:f1`));
-    expect([hull(used), cards(used, "finger").length, used.gone.some((c) => c.card === "finger")]).toEqual([(hull(s) ?? 0) - 1, 2, false]);
+    expect([hull(used), cards(used, "finger").length, used.gone.some((c) => c.card === "finger")]).toEqual([(hull(s) ?? 0) - 1, 3, false]);
   });
   it("only a slip brings them", () => {
     expect(cards(press(board({ hand: ["milkTeeth"], foes: [{}], on: { a0: "f1" } }), "drop:a0"), "finger")).toEqual([]);
   });
-  it("Mouthful: three on one thing are 3 each", () => {
+  it("Mouthful: four on one thing are 4 each", () => {
     const s = slipped("milkTeeth+own:2");
     const on = press(s, ...cards(s, "finger").map((a) => `grab:${a.id}:f1`));
-    expect(ask(on).gripOn("f1")).toBe(9);
-    expect(hull(end(on))).toBe((hull(s) ?? 0) - 9);
+    expect(ask(on).gripOn("f1")).toBe(16);
+    expect(hull(end(on))).toBe((hull(s) ?? 0) - 16);
   });
   it("Second Row: they hold what it held", () => {
     const s = slipped("milkTeeth+metal:2");
-    expect(cards(s, "finger").map((a) => a.on)).toEqual(["f1", "f1", "f1"]);
-    expect([hull(end(s)), cards(end(s), "finger").length]).toEqual([(hull(s) ?? 0) - 3, 0]);
+    expect(cards(s, "finger").map((a) => a.on)).toEqual(["f1", "f1", "f1", "f1"]);
+    expect([hull(end(s)), cards(end(s), "finger").length]).toEqual([(hull(s) ?? 0) - 4, 0]);
   });
 });
 
@@ -300,25 +300,25 @@ describe("Heave-Ho", () => {
 describe("Fat Lip", () => {
   const lip = (card: string, shots: readonly number[], hand: readonly string[] = [], on = {}) =>
     board({ hand: [card, ...hand], foes: [{ acts: shots.map((n) => shot(0, n)) }], crates: 1, on: { a0: "c0", ...on } });
-  it("a shot makes what it holds larger and costs it 1", () => {
+  it("a shot makes what it holds larger by half of it and costs it 1", () => {
     const s = night(lip("fatLip", [8]));
-    expect([s.things[0]?.n, wound(s, 0), arm(s, "a0")?.grip]).toEqual([15, 0, 3 - 1 - 1]);
+    expect([s.things[0]?.n, wound(s, 0), arm(s, "a0")?.grip]).toEqual([7 + 4, 0, 3 - 1 - 1]);
   });
   it("costs it as much in another hand, and the shot after the last one comes through", () => {
     expect(arm(night(lip("fatLip", [8], ["palm"], { a1: "a0" })), "a0")?.grip).toBe(2);
     const s = night(lip("fatLip", [2, 2, 2, 2], ["palm"], { a1: "a0" }));
-    expect([s.things[0]?.n, held(s, "c0"), wound(s, 0)]).toEqual([13, [], 2]);
+    expect([s.things[0]?.n, held(s, "c0"), wound(s, 0)]).toEqual([7 + 3, [], 2]);
   });
   it("a caught foe in front grows as well", () => {
     const s = press(board({ hand: ["fatLip"], foes: [{ pull: 2 }, { acts: [shot(1, 8)] }], on: { a0: "f1" } }), "put:f1:1");
-    expect(hull(night(s))).toBe(100 - 3 + 8);
+    expect(hull(night(s))).toBe(100 - 3 + 4);
   });
   it("Swollen: other hands on it make it larger by their grip", () => {
     expect(night(lip("fatLip+own", [], ["palm"], { a1: "c0" })).things[0]?.n).toBe(10);
   });
-  it("Split Lip: whoever fired is hurt by as much, and each shot costs it 2", () => {
+  it("Split Lip: whoever fired is hurt by half of it, and each shot costs it 2", () => {
     const s = night(lip("fatLip+metal:3", [8], ["palm"], { a1: "a0" }));
-    expect([hull(s), s.things[0]?.n, arm(s, "a0")?.grip]).toEqual([92, 15, 1]);
+    expect([hull(s), s.things[0]?.n, arm(s, "a0")?.grip]).toEqual([96, 11, 1]);
   });
 });
 
@@ -581,7 +581,7 @@ describe("Loops, and what ends them", () => {
   });
   it("Fat Lip under a Reading Lamp, both held: every shot costs it 1, and it is over", () => {
     let s = press(board({ hand: ["fatLip", "readingLamp", "coldHands", "coldHands"], foes: [{ acts: [shot(4, 5)] }], crates: 1, on: { a0: "c0", a1: "c0", a2: "a0", a3: "a1" } }));
-    expect(ask(end(s)).s.things[0]?.n).toBe(12);
+    expect(ask(end(s)).s.things[0]?.n).toBe(10);
     s = end(s, 3);
     expect([held(s, "c0").includes("a0"), end(s).wounds.some((w) => w.n > 0) || (end(s).things[0]?.n ?? 0) < 22]).toEqual([false, true]);
   });

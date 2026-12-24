@@ -66,7 +66,7 @@ const FULL: Board = { hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull:
 test("a hand that goes over to something else says before it is let go what it leaves and what it takes", () => {
   const on = (what: string): State => board({ ...FULL, on: { a0: what, a1: "f2" } }), s = on("f1"), thing = (kind: string): string => s.things.find((x) => x.kind === kind && x.home === null)?.id ?? "";
   const from: Readonly<Record<string, string>> = { f1: "Frees the Raider.", w1: "Lets go of the wound.", a1: "Lets go of the other hand.", [thing("wreck")]: "Lets go of the wreck.", [thing("crate")]: "Lets go of the container." };
-  const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|rib|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
+  const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|bay|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
   let looked = 0;
   for (const [what, leaves] of Object.entries(from)) {
     const t = on(what), it = taken(mid(t), moves(t), "a0");
@@ -204,7 +204,7 @@ test("a turn that begins with a caught ship or with full hands says what they ar
 test("that a full hand can go over to something else is said once, when no empty one is left to act", async () => {
   vi.resetModules();
   const { line, learnt, known } = await import("../client/fight/teach.ts");
-  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "wound2", "wound3", "cover", "cover2", "cover3", "front", "idle"]) learnt(what);
+  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "cover", "front", "idle"]) learnt(what);
   const s = board({ hand: ["palm:3", "palm:5", "palm:5"], foes: [{ kind: "picket", hull: 90, pull: 20, acts: [] }], crates: 2, on: { a0: "f1", a1: "f1" }, turn: 2 }), said = (x: State) => line(mid(x), rules, null);
   // One is empty: that one is for it.
   expect(said(s)).toBe(null);
@@ -219,30 +219,50 @@ test("that a full hand can go over to something else is said once, when no empty
   expect(known("full")).toBe(false);
 });
 
-test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
+test("where a shot comes to an open rib, a container is said to stop it, once", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
-  const said = { what: "cover", at: "w1", text: "This rib is struck for 9. A container held in front of it takes 7 of it." };
+  const said = { what: "cover", at: "w1", text: "This bay is struck for 9. A container held in front of it takes 7 of it." };
   expect(line(at(70), rules, null)).toEqual(said);
   expect(line(at(70, 5), rules, null)?.text).toContain("takes all of it.");
   // Not with no hand for it, no container, or something there already.
   expect(line(at(70, 9, { crates: 0 }), rules, null)?.what).not.toBe("cover");
   expect(line(at(70, 9, { on: { a0: "f1", a1: "f1" } }), rules, null)?.what).not.toBe("cover");
   learnt("cover");
-  expect(line(at(70), rules, null)).toBe(null);
-  expect(line(at(50), rules, null)?.what).toBe("cover2");
-  // It is as it says: with the container there, 2 of the 9 get through. Then it is never said again.
+  // Never again, however little blood is left (asked for so, 2026-12-23).
+  for (const blood of [70, 50, 20]) expect(line(at(blood), rules, null)).toBe(null);
+  // It is as it says: with the container there, 2 of the 9 get through.
   const s = at(50) as unknown as State, taken = ((x: State): State => (x.things.find((q) => q.id === "c1")?.rib === 1 ? x : step(K, x, "put:c1:1").state))(step(K, s, "grab:a0:c1").state);
   expect(rules.ends(taken as unknown as Fight).events.filter((e) => e.t === "wound").map((e) => [e.rib, e.n])).toEqual([[1, 2]]);
-  line(taken as unknown as Fight, rules, null);
-  expect(["cover", "cover2", "cover3"].every(known)).toBe(true);
-  expect(line(at(20), rules, null)).toBe(null);
+});
+
+test("whoever has a container before a shot already is not told that one stops it", async () => {
+  vi.resetModules(); const { known: heard, line: says } = await import("../client/fight/teach.ts");
+  const s = board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], turn: 1 }), up = step(K, s, "grab:a0:c1").state;
+  says((up.things.find((q) => q.id === "c1")?.rib === 1 ? up : step(K, up, "put:c1:1").state) as unknown as Fight, rules, null); expect(heard("cover")).toBe(true);
+});
+
+test("a note that stands there has been seen, also by one who goes away in the middle of it: it comes in no later run (asked for so, 2026-12-23)", async () => {
+  const kept = new Map<string, string>(); vi.stubGlobal("localStorage", { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) });
+  try {
+    vi.resetModules(); const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], wounds: { 2: 13 }, turn: 3 }) as unknown as Fight, first = await import("../client/fight/teach.ts");
+    expect(first.line(s, rules, null)?.what).toBe("wound"); first.saw("wound");
+    // While it stands it stands on.
+    expect(first.line(s, rules, null)?.what).toBe("wound");
+    vi.resetModules(); const { line: next } = await import("../client/fight/teach.ts"); expect(next(s, rules, null)?.what).not.toBe("wound");
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test("after the first act of a run no note comes but of how a great ship is broken that is met there for the first time (asked for so, 2026-12-23)", async () => {
+  vi.resetModules(); const { line: says } = await import("../client/fight/teach.ts"), at = (s: State, act: number) => says(s as unknown as Fight, rules, null, new Map(), false, act)?.what ?? null;
+  const wounded = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], crates: 3, wounds: { 2: 13 }, turn: 3 }), last = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station"], city: 9, lights: 9, turn: 1 });
+  expect([1, 2, 3].map((act) => at(wounded, act))).toEqual(["wound", null, null]); expect(at(last, 3)).toBe("ship");
 });
 
 test("that a dark city makes their blows larger is said once, by a ship that strikes, and it is what the rules do", async () => {
   vi.resetModules();
   const { line, learnt } = await import("../client/fight/teach.ts");
-  for (const what of ["cover", "cover2", "cover3"]) learnt(what);
+  learnt("cover");
   const at = (lights: number, more: object = {}): State => board({ hand: ["palm"], foes: ["picket"], lights, turn: 2, ...more }), said = (s: State) => line(s as unknown as Fight, rules, null), blow = (s: State): number => (step(K, s, "end").state.foes[0]?.acts[0]?.n ?? 0);
   expect(said(at(31))).toBe(null);
   expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: every blow is 1 larger now." });
@@ -272,9 +292,9 @@ test("a part whose gift is for a hand says first where it goes, and over a ship 
   expect(all.map((p) => p.id).sort()).toEqual(["goodBoots", "growingPains", "hatStand", "mother", "somebodysAnchor"]);
   for (const p of all) expect(p.text, p.id).toMatch(p.id === "growingPains" ? /^Put it on any other hand: / : /^Put it on a hand that holds something: /);
   const over = (card: string, to = "f1"): string => does(board({ hand: [card, "palm"], foes: [{ kind: "picket", pull: 20 }], wounds: { 2: 9 }, on: { a1: "f1" }, turn: 2 }), `grab:a0:${to}`);
-  expect(over("goodBoots")).toBe("Holds: 7 of 20. Only its grip counts here. Overdrive is for another hand");
-  expect(over("goodBoots", "w2")).toBe("Closes 4 of 9. Only its grip counts here. Overdrive is for another hand");
-  expect(over("goodBoots", "a1")).toBe("Holds this hand");
+  expect(over("goodBoots")).toBe(`Holds: ${PARTS["palm"]!.grip + PARTS["goodBoots"]!.grip} of 20. Only its grip counts here. Overdrive is for another hand`);
+  expect(over("goodBoots", "w2")).toBe(`Closes ${PARTS["goodBoots"]!.grip} of 9. Only its grip counts here. Overdrive is for another hand`);
+  expect(over("goodBoots", "a1")).toBe("Hold this hand");
   // Brought to an empty hand it is told what is missing, and is not sent to a ship; the hands at work light up.
   const s = board({ hand: ["goodBoots", "palm", "palm"], foes: ["picket"], on: { a1: "f1" }, turn: 2 });
   expect(keys(K, s)).not.toContain("grab:a0:a2");
@@ -283,10 +303,10 @@ test("a part whose gift is for a hand says first where it goes, and over a ship 
   for (const card of ["palm:4", "growingPains+metal", "mother+own"]) expect(over(card), card).toMatch(/^Holds: \d+ of 20$/);
 });
 
-test("an open wound is said to bleed on until a hand holds it: until one has, again when she has lost blood", async () => {
+test("an open wound is said to bleed on until a hand holds it, once", async () => {
   // Nothing has been said yet.
   vi.resetModules();
-  const { known: heard, learnt: past, line: says } = await import("../client/fight/teach.ts");
+  const { learnt: past, line: says } = await import("../client/fight/teach.ts");
   const at = (blood: number, wounds: Readonly<Record<number, number>>, more: object = {}): State => board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], wounds, blood, turn: 3, ...more }), said = (s: State) => says(s as unknown as Fight, rules, null);
   // Of two it is the worse one.
   expect(said(at(70, { 0: 4, 2: 13 }))).toEqual({ what: "wound", at: "w2", text: "Bleeds 13 a turn, less the grip of a hand on it." });
@@ -295,20 +315,11 @@ test("an open wound is said to bleed on until a hand holds it: until one has, ag
   expect(said(at(70, { 2: 13 }, struck))).toBe(null);
   expect(said(at(70, { 0: 4, 2: 13 }, struck))).toEqual({ what: "wound", at: "w0", text: "Bleeds 4 a turn, less the grip of a hand on it." });
   past("wound");
-  expect(said(at(70, { 2: 13 }))?.what).not.toBe("wound2");
-  const s = at(50, { 2: 13 });
-  expect(said(s)).toEqual({ what: "wound2", at: "w2", text: "Bleeds 13 every turn. A hand that holds it closes it by its grip, turn after turn." });
-  // A scratch, or no hand that is free for it, and there is nothing to say.
-  expect(said(at(50, { 2: 3 }))?.what).not.toBe("wound2");
-  expect(said(at(50, { 2: 13 }, { on: { a0: "f1", a1: "f1" } }))?.what).not.toBe("wound2");
-  past("wound2");
-  expect(said(s)?.what).not.toBe("wound3");
-  expect(said(at(30, { 2: 13 }))?.what).toBe("wound3");
-  // It is as it says, and once a hand has been on a wound it is not said again.
+  // Never again, however little blood is left (asked for so, 2026-12-23).
+  for (const blood of [70, 50, 30]) expect(said(at(blood, { 2: 13 }))?.what).not.toBe("wound");
+  // It is as it says.
   const held = step(K, at(30, { 2: 13 }), "grab:a0:w2").state, next = step(K, held, "end").state;
   expect([next.blood, next.wounds[2]?.n]).toEqual([20, 10]);
-  said(held);
-  expect(["wound", "wound2", "wound3"].every(heard)).toBe(true);
 });
 
 test("a container taken from her back stands where a shot comes, and before its own rib when one comes there or nowhere", () => {
@@ -334,7 +345,7 @@ test("a hand pulled off a ship that it has not caught comes alone, and it is the
 });
 
 test("a lesson stands by the thing it was said of, for its time, and no longer", () => {
-  const ours = { what: "wreck", at: "t1", text: "Held at the end, it's ours." }, ring = { what: "half", at: "f1", text: "Fill the ring to catch it." };
+  const ours = { what: "bleeds", at: "t1", text: "It bleeds until it is closed." }, ring = { what: "half", at: "f1", text: "Fill the ring to catch it." };
   expect(stays({ ...ours, turn: 3 }, ours, 3)).toBe(true);
   expect(stays({ ...ours, turn: 3 }, ours, 4)).toBe(false);
   expect(stays({ ...ours, turn: 3 }, { ...ours, at: "t2" }, 3)).toBe(false);
@@ -344,9 +355,9 @@ test("a lesson stands by the thing it was said of, for its time, and no longer",
   // Nobody has seen it yet: there was no room for it.
   expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
   // Its numbers are those of this moment, not those it was first said with.
-  const rib = { what: "cover", at: "w1", text: "This rib is struck for 19.", turn: 3 };
-  expect(asNow(rib, { what: "cover", at: "w1", text: "This rib is struck for 13." })).toEqual({ ...rib, text: "This rib is struck for 13." });
-  expect(asNow(rib, { what: "cover", at: "w2", text: "This rib is struck for 7." })).toBe(rib);
+  const rib = { what: "cover", at: "w1", text: "This bay is struck for 19.", turn: 3 };
+  expect(asNow(rib, { what: "cover", at: "w1", text: "This bay is struck for 13." })).toEqual({ ...rib, text: "This bay is struck for 13." });
+  expect(asNow(rib, { what: "cover", at: "w2", text: "This bay is struck for 7." })).toBe(rib);
 });
 
 test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {
@@ -390,7 +401,7 @@ test("where a hand can take over what another holds, and take hold of that hand 
 test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
   const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
-  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this rib$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this bay$/], ["a1", /^Hold this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("a hand on a ship whose shots grow with every hand says how large it makes them, before it is let go of", () => {

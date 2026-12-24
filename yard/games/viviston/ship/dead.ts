@@ -6,7 +6,8 @@ import type { Sway } from './struck.ts';
 /** "still": she holds as she is. "goes": she drifts off now. "lies": she is seen where she has come to rest, and hardly moves. */
 export type Dead = 'still' | 'goes' | 'lies';
 /** Degrees: about her own length, so that her belly comes to the eye and her wounds with it; about her middle, her head going from us; and on the glass, her head a little higher. */
-const ROLL = -50, YAW = 11, TILT = -4;
+const ROLL = -50, YAW = 11;
+export const TILT = -4;
 /** So much farther from the eye, of what it was; and dots of a page 1728 wide, up and aside. */
 const FAR = 0.3, UP = 84, ASIDE = 84;
 /** Seconds until she has turned so, until she is so far away, and until her light is out. */

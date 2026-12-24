@@ -6,12 +6,13 @@ import { expect, onTestFinished, test } from "vitest";
 import { ENVELOPE_VERSION, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../packages/shell/src/session/session.ts";
-import { type Shape, engine } from "../client/engine.ts";
+import { type Shape, contentOf, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { KINDS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
 import { RESTS } from "../content/parts/found.ts";
 import type { State } from "../fight/types.ts";
+import { seatsOf } from "../rules/reckon.ts";
 import type { RunState } from "../rules/types.ts";
 import { ask } from "./board.ts";
 
@@ -26,11 +27,14 @@ const opened = (state: RunState, hash = old.hash) => {
   return readSlot<Shape>(store, expectOf<Shape>(game));
 };
 
+/** The same with nobody burning her who does not any more (2026-12-23), and with what each ship has cost her, which it did not remember (2026-12-24). */
+const unburnt = (state: RunState): RunState => { const s = structuredClone(state) as any; s.cost = expect.any(Object); for (const f of s.place.fight?.foes ?? []) f.acts = f.acts.filter((a: any) => a.t !== "graze" || KINDS[f.kind]?.does?.["graze"]); return s; };
+
 test.each(Object.entries(old.saves))("a run saved by an older build stands where it stood, and goes on: %s", (_what, state) => {
   expect(old.hash).not.toBe(engine.contentHash(null));
   const slot = opened(state);
   if (slot.kind !== "ok") throw new Error(slot.kind);
-  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(state);
+  if (state.place.at !== ("lifeboat" as string)) expect(slot.envelope.state).toEqual(unburnt(state));
   let s: RunState = slot.envelope.state, dice = 7;
   for (let i = 0; i < 60 && run.ended(s) === null; i++) {
     const { legal } = run.observe(s);
@@ -39,6 +43,15 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+});
+
+test("what joined her keeps its order on her strip, and when one leaves, those behind it close up; also in a run an older build saved", () => {
+  // An older build wrote down a place for each, and those are not asked any more.
+  const joined = ["hug", "cork", "hush"].map((id, i) => ({ uid: `old${i}`, id, level: 0 as const, way: null, from: "port", berth: 2 - i })), port = Object.values(old.saves).find((s) => s.place.at === "port")!;
+  const had: RunState = { ...port, deck: [...port.deck.filter((c) => c.from === "start"), ...joined], containers: 2, asks: [{ ask: "home", back: true, then: [] }] };
+  expect([...seatsOf(had.deck)]).toEqual([["old0", 0], ["old1", 1], ["old2", 2]]);
+  const r = run.step(had, "home:old0"); if (!r.ok) throw new Error(r.why);
+  expect([...seatsOf(r.state.deck)]).toEqual([["old1", 0], ["old2", 1]]);
 });
 
 // Until 2026-12-23 a part went home from a dock for nothing.
@@ -79,8 +92,8 @@ test("a run saved while somebody was coming aboard asks first", () => {
   expect(s.people).toEqual([]);
 });
 
-// 2026-12-23: eight people got other rules. What the old ones had noted in a fight is still there, and says nothing any more.
-const ANEW = ["agnieszka", "ifeoma", "sixtieth", "lunt", "bernadette", "norm", "lucian", "maud"];
+// 2026-12-23: these people got other rules. What the old ones had noted in a fight is still there, and says nothing any more.
+const ANEW = ["agnieszka", "ifeoma", "sixtieth", "lunt", "bernadette", "norm", "lucian", "maud", "usher", "fatoumata", "abernathys"];
 const NOTED = { "agnieszka.at": "3:1", "ifeoma.up": 1, "lunt.on": "f1", "bernadette.first": "0:f1" };
 test.each(ANEW)("a run saved with %s aboard goes on, on the chart and in the middle of a fight", (id) => {
   for (const what of ["1 chart", "3 fight boss late"]) {
@@ -116,20 +129,34 @@ const withRows = (): void => {
   onTestFinished(() => void Object.assign(book.numbers, { strikes, hulls }));
 };
 // 2026-12-23: from the second act on every ship may strike harder than it did until then, and have more hull.
+test("a fight saved while its ships still burned her goes on: only the two that burn now still do, and every other act stands", () => {
+  const { hash, saves } = kept("59d0d7c13"), was = (saves["2 fight"]!.place as any).fight;
+  expect(was.foes.map((f: any) => [f.kind, f.acts.some((a: any) => a.t === "graze")])).toEqual([["tick", true], ["bouncer", true]]);
+  const slot = opened(saves["2 fight"]!, hash);
+  if (slot.kind !== "ok") throw new Error(slot.kind);
+  const { fight } = slot.envelope.state.place as any;
+  expect(fight.foes.map((f: any) => f.acts)).toEqual([was.foes[0].acts, was.foes[1].acts.filter((a: any) => a.t !== "graze")]);
+  expect(run.step(slot.envelope.state, "f:end").ok).toBe(true);
+  // A build whose ships have other rules is another build, or nobody would look at the run it finds.
+  expect(contentOf(KINDS)).toBe(engine.contentHash(null));
+  expect(contentOf({ ...KINDS, bouncer: { ...KINDS["bouncer"], text: "Burns." } })).not.toBe(engine.contentHash(null));
+});
 test("a run saved in the second act before ships struck harder there goes on: the fight she stands in keeps its blows, and the next has the new ones", () => {
   const { hash, saves } = kept("59d0d7c13");
   expect(hash).not.toBe(engine.contentHash(null));
-  const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(state); return slot.envelope.state; };
+  const open = (state: RunState): RunState => { const slot = opened(state, hash); if (slot.kind !== "ok") throw new Error(slot.kind); expect(slot.envelope.state).toEqual(unburnt(state)); return slot.envelope.state; };
   const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(r.why); return r.state; };
   const fightOf = (s: RunState): any => (s.place.at === "fight" ? s.place.fight : null);
   const before = book.numbers.foeHits.hard;
   withRows();
 
+  // The blows shown as it was saved come as they were shown; those after are what the ships strike with now, by the old measure and one more for the siege on the first of each ship.
+  const blows = fightOf(saves["2 fight"]!).foes.flatMap((f: any) => { const { n } = KINDS[f.kind]!; return Array.from({ length: n["bays"] ?? 1 }, (_, i) => Math.round(Number(n["hit"]) * before) + (i === 0 ? 1 : 0)); });
   let s = open({ ...saves["2 fight"]!, place: { ...saves["2 fight"]!.place, fight: { ...fightOf(saves["2 fight"]!), blood: 9999 } } } as RunState), turns = 0;
   for (; turns < 4 && fightOf(s) !== null; turns++) {
     expect(fightOf(s).hits).toBe(before);
     expect(fightOf(s).foes.map((f: any) => f.max)).toEqual(fightOf(saves["2 fight"]!).foes.map((f: any) => f.max));
-    expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual([11, 17]);
+    expect(fightOf(s).foes.flatMap((f: any) => f.acts.flatMap((x: any) => (x.t === "shot" ? [x.n] : [])))).toEqual(turns === 0 ? [11, 17] : blows);
     s = press(s, "f:end");
   }
   expect(turns).toBe(4);
@@ -171,9 +198,10 @@ test("one that names what is no longer there is refused, whatever it is", () => 
   expect(opened({} as RunState).kind).toBe("stale");
 });
 
-// Parts off the ships with new rules since 23 December 2026, with what their old rules had left behind in a fight.
+// Parts with new rules since 23 December 2026, with what their old rules had left behind in a fight.
 // The Reprisal is among them: for some hours of that day it had another rule, and a fight can have been saved under it.
-const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts"];
+const REMADE = ["goodSilver", "politeCough", "looseOne", "halfABridge", "bigLoudOne", "dinnerGong", "longNose", "dogLead", "doorstop", "bagOfBolts", "coatHooks", "holdStill", "pouch", "itchyPalm",
+  "everybodyPull", "idleHands", "handMeDown", "bootScraper", "churchOrgan", "frontDoor", "fatLip", "sundayBest", "milkTeeth"];
 const LEFT = { swung: 3, struck: 1, rung: 2, "hush f2": 3, quick: 0, carrying: 0, cuts: 2, cut: 3 };
 test.each([null, "own", "metal"] as const)("a run saved with the parts of old rules in play, and one of their throws in the air, goes on: %s", (way) => {
   for (const by of [0, 4]) {
@@ -247,7 +275,7 @@ test("parts that rest now stay where an older build had laid them, and in the de
     if (what === "3 graveyard") for (const t of saved.place.things) if (t.card) t.card = card(one);
     if (what === "3 port") for (const d of saved.place.deals) if (d.goods.kind === "part") d.goods.card = card(two);
     const s = inTheSlot(saved);
-    expect(s, what).toEqual(saved);
+    expect(s, what).toEqual({ ...saved, cost: expect.any(Object) });
     if (what === "3 ask wrecks") {
       const after = goes(s, `graft:0:${one}`);
       expect(after.shown.left).toBeDefined();
