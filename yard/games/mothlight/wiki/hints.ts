@@ -119,7 +119,7 @@ export const hints: Hints = {
     moth_shellback: { cards: of("glass", "raft"), line: "Sea Glass doubles your Block and Life Raft keeps it for the next turn. Shellback strikes with all of it." },
     moth_shark: { cards: of("salt"), line: "Blood Moon doubles the Bleeding that is there, so play Salt Spray first." },
     moth_rocksalt: { cards: of("kindling"), line: "Kindling burns it for no energy, and every foe is marked." },
-    moth_elmo: { cards: of("feed", "boats"), line: "Burn it each turn: it strikes every foe and comes back." },
+    moth_elmo: { cards: of("feed", "boats"), line: "With these it burns on any energy. It strikes every foe and is back in your hand next turn." },
     moth_sandbar: { cards: of("ripples", "mooring"), line: "Play the cards that set something first. Sandbar gives Block for each." },
     moth_driftwood: { cards: of("kindling"), line: "Kindling burns it for no energy, and Driftwood gives 1 energy and hits every foe when it burns." },
   },
