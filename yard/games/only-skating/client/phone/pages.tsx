@@ -20,7 +20,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_ON, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { Reads } from "../grid.tsx";
@@ -185,7 +185,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
       </span>
     );
   return (
-    <span className="col" style={{ position: "relative", alignItems: "center", gap: 2, flex: "none" }}>
+    <span className="col" {...(props.raised === undefined ? {} : { [TIP_ON]: "" })} style={{ position: "relative", alignItems: "center", gap: 2, flex: "none" }}>
       {props.at !== undefined && props.onLook !== undefined ? (
         <LookAt at={props.at} label={cardLabel(props.face)} tip={{ title: cardLabel(props.face), line }} onLook={props.onLook} style={BARE}>
           {face}
