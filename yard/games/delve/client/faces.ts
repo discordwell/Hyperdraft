@@ -1,7 +1,7 @@
 // The faces the page after this one draws, set in their sizes while this one stands (the shell's ui/card/FacesAhead.tsx):
 // each by the same props as its own page draws it with, or nothing would be found of it there.
 
-import type { CardFace, DesignBox } from "../../../packages/shell/src/game.ts";
+import type { CardFace, DesignBox, Size } from "../../../packages/shell/src/game.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { laidFace, rowFace } from "./course.tsx";
 import { handBlocks, handFace, handReads, handStands, raisedWidth, upAnew } from "./hand.tsx";
@@ -11,7 +11,7 @@ import { phoneRoom } from "./frame/room.ts";
 import type { DelveObs, Model } from "./shape.tsx";
 import { OWN_UID, WARE_UID, shelvesOf, stallOf } from "./stall.tsx";
 import { cellAt, encounterOf, faceOf, handSlots, layoutOfModel } from "./table.tsx";
-import { deskPair } from "./pair.tsx";
+import { deskPair, pairReads } from "./pair.tsx";
 import { CARD, firstOffer, offeredAt, placesWon, rewardKind, rewardParts, wareFace } from "./views.tsx";
 import { gainedOf } from "./slice.tsx";
 import { fellOn } from "./slabs.tsx";
@@ -54,10 +54,14 @@ function rewardOn(there: Model, o: DelveObs, box: DesignBox, gains: number): rea
   const { cards, relics } = rewardParts(there), phone = box.form === "phone";
   if (cards.length === 0) return none;
   const won = rewardKind(o.inner) === "fight", pairs = cards.some((c) => c.partner !== null);
-  const face = (c: Pick<(typeof cards)[number], "face" | "uid">, at: { readonly w: number; readonly h: number }): FaceAhead => wareFace(faceOf(c.face, c.uid, o.inner).face, at);
+  const face = (c: Pick<(typeof cards)[number], "face" | "uid">, at: Size, reads?: FaceAhead["reads"]): FaceAhead => ({ ...wareFace(faceOf(c.face, c.uid, o.inner).face, at), reads });
   if (phone) {
     const { l } = phoneRewardAt(there, o, box.size, gains);
-    return cards.flatMap((c) => (l.pair === null || c.partner === null ? [face(c, l.face)] : [face(c, l.pair.front), face(c.partner, l.pair.behind)]));
+    return cards.flatMap((c) => {
+      if (l.pair === null || c.partner === null) return [face(c, l.face)];
+      const reads = pairReads(l.pair.front);
+      return [face(c, l.pair.front, reads), face(c.partner, l.pair.behind, reads)];
+    });
   }
   const pair = deskPair(box.size.w), offers = won ? placesWon(box.size, fellOn(there), { cards, relics }, o.face !== undefined).offers : null, first = firstOffer(box.size.h);
   return cards.flatMap((c, i) => (c.partner === null ? [face(c, offeredAt(offers?.[i] ?? first))] : [face(c, pair.front), face(c.partner, pair.behind)]));

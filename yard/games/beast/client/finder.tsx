@@ -165,7 +165,8 @@ export function Tapes(props: { /** The deck's sign on a phone; on a desk the cor
 /** The way through the act: the tape's running line along the picture's lower edge, from corner to corner. */
 export function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
   const share = (x: number): number => Math.min(1, Math.max(0, x));
-  const now = Math.max(0, props.parts.findIndex((x) => x < 1));
+  // Of a run that is won every part is full, and he stands at the end of the last.
+  const on = props.parts.findIndex((x) => x < 1), now = on < 0 ? props.parts.length - 1 : on;
   const tip = useTip(CAMERA_TIPS.route, { focusable: false });
   // The line is thin: a pointer finds it a little over it and under it too.
   const { y, h, ...across } = props.rect;
@@ -214,6 +215,8 @@ export function Finder(props: {
   readonly size: { readonly w: number; readonly h: number };
   /** The red light: on while he fights. */
   readonly live: boolean;
+  /** A film plays down to the picture's foot: his money, his deck and the way through the act are not under it. */
+  readonly film?: boolean;
   /** His camera is off for a moment (filming.tsx): the light is out and the angles are gone. */
   readonly off?: boolean;
   readonly plate: PlateModel;
@@ -254,11 +257,13 @@ export function Finder(props: {
         <span style={{ display: "contents", pointerEvents: "auto" }}>{props.counts}</span>
         {props.held}
       </div>
-      <span style={{ pointerEvents: "auto" }}>
-        <TapeCounter {...props.money} rect={place.money} />
-        <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
-      </span>
-      {bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
+      {props.film !== true && (
+        <span style={{ pointerEvents: "auto" }}>
+          <TapeCounter {...props.money} rect={place.money} />
+          <Tapes {...props.deck} control={CONTROL.tapes} rect={place.deck} />
+        </span>
+      )}
+      {props.film !== true && bar?.progress !== undefined && <RouteLine word={bar.progress.word} parts={bar.progress.parts} rect={place.route} />}
     </div>
   );
 }

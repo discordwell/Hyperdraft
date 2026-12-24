@@ -32,6 +32,6 @@ export const ANSWERS_CSS = `
   [data-place-spot]:not(:disabled):hover:not(:focus-visible) { outline: none; }
   :is([data-stop], [data-way]):is(button):not(:disabled):hover, [data-place-spot]:not(:disabled):hover [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 }
-[data-place-spot]:not(:disabled):focus-visible [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
+:is([data-place-spot]:not(:disabled):focus-visible, [data-taken-up] [data-place-spot]) [data-signs] { filter: drop-shadow(-2px -2px 0 var(--edge)); }
 [data-place-spot]:not(:disabled):active [data-signs] { translate: 0 4px; }
 `;

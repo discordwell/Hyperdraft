@@ -26,7 +26,7 @@ import { counted, engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
 import { Mores, rungTip } from "../one-hand.tsx";
-import { CagePay, payTip } from "../pay.tsx";
+import { CageSlips, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 import { shutOn } from "../fight.tsx";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -68,7 +68,7 @@ function played(s0: GameState): readonly GameState[] {
 
 const tag = (p: CageView["pays"], preview: PlayPreview | null = null): string => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CagePay, { pays: p, preview, rect: { x: 0, y: 0, w: 300, h: 200 } })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageSlips, { cage: { pays: p }, preview, rect: { x: 0, y: 0, w: 300, h: 200 }, plate: null })));
 };
 
 describe("what the cage pays", () => {

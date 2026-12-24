@@ -1051,7 +1051,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), carries: m.view?.carries, fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {

@@ -54,7 +54,7 @@ export function PickPage(props: { readonly model: Model; readonly list: ListView
         // A press beside it is a way out only while nothing was taken: after that it would give up what he can still take.
         onBack={() => leaves !== null && list.unplayed === true && send({ kind: "act", key: leaves })}
         {...(leaves === null ? {} : { back: { key: leaves, ...leave } })}
-        twice
+        holds
         list={{ sizes: LIST, tabLeast: 200, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
         draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} fight={forThisFight(o, face.uid)?.tag ?? null} />)}
       />
