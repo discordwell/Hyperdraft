@@ -19,7 +19,7 @@ import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, gripOf, hast
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
-import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, type Shown, PLACES, people, START, TIRE, TOP, breaksOf, heldBy, helpOf, hops, inLift, isLevel, isThing, kindOf, lowest, onFloor, over as endOf, PLAYS, slope, timesFrom, turnOver } from "./beam.ts";
+import { type Body, CLINGS, ENDS, type End, type Ev, type Fight, type Shown, PLACES, people, START, TIRE, TOP, breaksOf, heldBy, helpers, helpOf, hops, inLift, isLevel, isThing, kindOf, lowest, onFloor, over as endOf, PLAYS, slope, timesFrom, turnOver } from "./beam.ts";
 import { type Counted, countedIn } from "./counts.ts";
 import { door, readKey, seatsHeld } from "./door.ts";
 import { InPiano, Seats, Shuts, WouldOpen } from "./inside.tsx";
@@ -111,8 +111,8 @@ function handsOn(f: Fight, key: string | null, events: readonly Shown[]): Hands 
   const sent = events.map(({ ev }) => ev).find((ev): ev is Extract<Ev, { t: "slide" }> => ev?.t === "slide");
   return aim === undefined || aim.place < 0 || sent === undefined || sent.uid === aim.uid ? null : { from: aim.uid, to: sent.uid, dir: sent.dir };
 }
-/** What the turn's end does to him: `more` he wants it for what the widow plays, `tune` less for music that plays then, and what he wants after both. */
-export type Later = { readonly more: number; readonly tune: number; readonly left: number };
+/** What the turn's end does to him: `more` he wants it for what the widow plays, `tune` less for music that plays then, and what he wants after both. `helps`: it is what he carries that takes `tune` off him, and no music. */
+export type Later = { readonly more: number; readonly tune: number; readonly left: number; readonly helps?: true };
 /** `way`: so many places, times what one takes at that slope, for each time he slides. `hit`: what he loses besides, by whoever runs into him or falls on him, by a crate or a key. `tune`: what music takes: it stood under the sign of a hit, and somebody sent home by both was thought to go by the throw (a stranger, 12-24). */
 export type How = { readonly way: string; readonly hit: number; readonly tune: number; /** What the hammer of this key takes off whoever sits in the piano. */ readonly hammer?: number; /** Who runs into him or falls on him, and whom he does it to: that number stood there with nobody's name on it, and a stranger could not foretell who runs into whom (12-24). */ readonly by: readonly string[] };
 export function tried(f: Fight, key: string | null): Then {
@@ -138,7 +138,7 @@ export function tried(f: Fight, key: string | null): Then {
     const wants = (g: Fight): number => g.who.find((x) => x.uid === w.uid)?.want ?? 0, then = (left[w.uid] = wants(fight));
     if (then === 0) continue;
     const plays = fight.who.some((x) => x.uid === w.uid && x.inside !== undefined) ? 0 : log.filter(({ ev }) => ev?.t === "act" && ev.does === "play" && ev.uid !== w.uid).length, tune = log.reduce((n, { ev }) => n + (ev?.t === "tell" ? (ev.lost[w.uid] ?? 0) : 0), 0);
-    if (plays > 0 || tune > 0) later[w.uid] = { more: PLAYS * plays, tune, left: wants(end) };
+    if (plays > 0 || tune > 0) later[w.uid] = { more: PLAYS * plays, tune, left: wants(end), ...(helpers(fight).some((x) => x.uid === w.uid) ? { helps: true as const } : {}) };
   }
   // The throw that wins sets the piano down at once: held, it hangs as the hand pulls it, as with every other throw (a stranger, 12-24).
   const pull = /^lift:([01])=(\d+)$/.exec(key ?? ""), h: [number, number] | null = pull === null ? null : pull[1] === "0" ? [Number(pull[2]), f.h[1]] : [f.h[0], Number(pull[2])];
@@ -413,7 +413,7 @@ function Person(props: { readonly w: Body; readonly pose: Pose; readonly left: n
 const Sum = ({ how, size }: { readonly how: How; readonly size: number }) => <>{how.way}{how.hammer !== undefined && <><Glyph name="hammer" size={size + 3} style={{ marginLeft: how.way === "" ? 0 : size / 4 }} />{how.hammer}</>}{how.hit > 0 && <><Glyph name="hitBy" size={size + 3} style={{ marginLeft: how.way === "" ? 0 : size / 4 }} />{how.hit}</>}{how.tune > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, marginLeft: how.way === "" && how.hit === 0 ? 0 : size / 4 }}><Glyph name="note" size={size + 2} />{how.tune}</span>}</>;
 const sumWide = (how: How, size: number): number => wideOf(how.way, size) + (how.hammer !== undefined ? size + 11 + wideOf(String(how.hammer), size) : 0) + (how.hit > 0 ? size + 11 + wideOf(String(how.hit), size) : 0) + (how.tune > 0 ? size + 9 + wideOf(String(how.tune), size) : 0);
 /** And what the turn's end does to him then, apart from it and behind a line: the sign of the next turn, so much more for what she plays, so much less for music, and the house where it sends him home. */
-const AtEnd = ({ it, size }: { readonly it: Later; readonly size: number }) => <span data-later={it.left} className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, height: size + 5, margin: "0 7px 3px", borderTop: `2px solid ${INK.bone}`, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: INK.lacquer }}><Glyph name="next" size={size} />{it.more > 0 && <><Glyph name="plays" size={size + 1} />+{it.more}</>}{it.tune > 0 && <><Glyph name="note" size={size + 1} />{"\u2212"}{it.tune}</>}{it.left === 0 && <Glyph name="home" size={size + 1} />}</span>;
+const AtEnd = ({ it, size }: { readonly it: Later; readonly size: number }) => <span data-later={it.left} className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, height: size + 5, margin: "0 7px 3px", borderTop: `2px solid ${INK.bone}`, fontSize: size, lineHeight: 1, whiteSpace: "nowrap", color: INK.lacquer }}><Glyph name="next" size={size} />{it.more > 0 && <><Glyph name="plays" size={size + 1} />+{it.more}</>}{it.tune > 0 && <><Glyph name={it.helps === true ? "carries" : "note"} size={size + 1} />{"\u2212"}{it.tune}</>}{it.left === 0 && <Glyph name="home" size={size + 1} />}</span>;
 const laterWide = (it: Later | undefined, size: number): number => (it === undefined ? 0 : 14 + size + (it.more > 0 ? size + 7 + wideOf(`+${it.more}`, size) : 0) + (it.tune > 0 ? size + 7 + wideOf(`+${it.tune}`, size) : 0) + (it.left === 0 ? size + 4 : 0));
 /** Where on him such a number stands, from his feet up, and how wide it may be at most: no wider than from one who sits there to the next. */
 const WORN_AT = 4, WORN_MOST = 78;
@@ -544,8 +544,8 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
   const told = (w: Body): boolean => then?.how[w.uid] !== undefined && leaves(w) !== w.want;
   /** The boy is in the air while an end is held low, and what he says goes with him. */
   const jumps = (w: Body): boolean => then !== null && slope(now) !== 0 && hops(f, w) && now.who.some((x) => x.uid === w.uid && x.place === w.place);
-  /** What the turn's end does to him then: music always, but where three wait at one end, who have room for their signs alone; and what the widow plays, which stands over her own head, once something is tried on him and his number moves. */
-  const laterOf = (w: Body): Later | undefined => ((it) => (it !== undefined && (!onFloor(w) || w.hung === true || f.who.filter((x) => !isThing(x) && onFloor(x) && x.side === w.side).length < 3) && (it.tune > 0 || (told(w) && fit.k === 1)) ? it : undefined))(then?.later[w.uid]);
+  /** What the turn's end does to him then: music always, but where three wait at one end, who have room for their signs alone; and what the widow plays, which stands over her own head, once something is tried on him and his number moves. Small, the third row of whoever carries at her end lay over who comes next: there he has it only if he goes home by it. */
+  const laterOf = (w: Body): Later | undefined => ((it) => (it !== undefined && (!onFloor(w) || w.hung === true || f.who.filter((x) => !isThing(x) && onFloor(x) && x.side === w.side).length < 3) && (it.tune > 0 || (told(w) && fit.k === 1)) && !(it.helps === true && it.left > 0 && fit.k < 1 && w.side === 1 && f.waits.length > 0) ? it : undefined))(then?.later[w.uid]);
   /** Over the opened lid stands what the key takes that is held, and the next one's once it is let go. */
   const meansIn = (w: Body): Means | null => props.bids?.get(w.uid) ?? (then === null || f.lesson === true ? null : meansOf(w.inside !== undefined ? f : now, w.uid));
   /** The sum under a number; of a hammer alone it stands over it already. */
