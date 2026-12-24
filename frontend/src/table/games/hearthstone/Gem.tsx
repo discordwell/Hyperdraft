@@ -1,4 +1,5 @@
-/** Numbers. Five shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor, a notched blade what a weapon has left.
+/** Numbers. Six shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor, a notched blade what a weapon has left,
+ *  a burst the damage of a blow.
  *  The numerals are written with a broad nib. What a move will make of a number is a smaller gem over it, until the blow is there. */
 import { useMaybePlay } from '../../here';
 import { useLate } from './doing';
@@ -62,13 +63,13 @@ export function Numeral({ text, className = '' }: { text: string; className?: st
   );
 }
 
-export type GemKind = 'mana' | 'attack' | 'health' | 'armor' | 'uses';
+export type GemKind = 'mana' | 'attack' | 'health' | 'armor' | 'uses' | 'blow';
 
 export interface GemProps {
   kind: GemKind;
   /** The path of the number on the board, or a number that does not change. */
   of?: string;
-  n?: number;
+  n?: number | string;
   /** The most it can be: health sinks in its glass. */
   most?: number;
   className?: string;

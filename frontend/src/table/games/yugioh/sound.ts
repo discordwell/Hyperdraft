@@ -246,6 +246,12 @@ const voices = {
     s.grains({ at: 0, span: 0.24, count: 26, dur: [0.002, 0.008], freq: [1600, 5200], q: 0.9, db: [-14, 0], accel: 0.8 });
     s.burst({ at: 0, dur: 0.24, type: 'bandpass', freq: 420, to: 240, q: 1.4, attack: 0.02, peak: 0.7 });
   }),
+  /** What a card burns a life with is on its way: it swells until it lands, 0.42 s on. */
+  flies: voice(520, -6, (s) => {
+    rush(s, 0, 0.42, 260, 1500, 0.9, 0.85);
+    flame(s, 0.02, 0.46, 180, 0.9);
+    embers(s, 0.06, 0.3, 8, 0.5);
+  }, 2),
   shot: voice(230, -7, (s) => {
     thud(s, 0, 140, 0.12, 0.9);
     rush(s, 0.01, 0.2, 2600, 1100, 0.5, 0.2);
@@ -430,7 +436,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
   const b = beat as unknown as Happens, card = b.card ? after.cards[b.card] ?? before.cards[b.card] : undefined;
   const element = () => causeOf(step.beats.slice(0, step.beats.indexOf(beat) + 1) as unknown as Happened[], after.cards)?.attribute;
   switch (b.what) {
-    case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': return usual.filter((cue) => cue.voice === 'draw');
+    case 'clash': case 'attack': case 'hurt': case 'pay': case 'heal': case 'land': case 'lay': case 'burn': return usual.filter((cue) => cue.voice === 'draw');
     case 'destroy': {
       if (step.beats.some((b) => b.what === 'works' && weatherOf(after.cards[(b as Happens).card ?? '']?.name) === 'hole')) return null; // drawn in, not broken: the hole closes on it
       if (element() === 'WATER') return [{ voice: 'icebreaks' }];
