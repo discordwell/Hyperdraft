@@ -18,7 +18,7 @@ import { sendOf } from "./store.ts";
 export type KeyPress = Pick<KeyboardEvent, "key" | "repeat" | "metaKey" | "altKey" | "ctrlKey" | "shiftKey" | "target" | "preventDefault"> & Partial<Pick<KeyboardEvent, "defaultPrevented">>;
 
 /** Whether a key press is typing into a field, which no key of the page takes; a slider is no field, and Escape shuts the page it is on. */
-function typing(target: EventTarget | null): boolean {
+export function typing(target: EventTarget | null): boolean {
   return (typeof HTMLInputElement !== "undefined" && target instanceof HTMLInputElement && target.type !== "range") || (typeof HTMLTextAreaElement !== "undefined" && target instanceof HTMLTextAreaElement);
 }
 

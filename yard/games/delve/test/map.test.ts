@@ -230,27 +230,35 @@ describe("what each stop shows and does (LN28, LN46)", () => {
   // ADDENDUM 10 item 7 (2026-12-19): the boss's row waits on the map with the boss its one stop (content/map.ts `waits`);
   // it went straight into the fight before (WORDS rule 8, LN46), which read as a skipped choice.
   it("the boss's row shows the map with the boss its one stop, and its fight opens on the boss's own line, where he can speak (ask T7-boss-opening)", () => {
-    // An act draws its boss of several (2026-12-24), so over enough seeds each of them is met.
-    const said = new Map<string, string | null>();
-    for (let n = 1; n <= 12; n++) for (const act of ACTS) {
-      const s = boardAt(n, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
-      startDay(sim(s));
-      expect(s.screen.screen, `act ${act}`).toBe("board");
-      const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
-      expect(waysOn(s), `act ${act}`).toEqual([{ t: "travel", stop: boss.id }]);
-      const r = step(game, s, waysOn(s)[0]!);
-      if (!r.ok) throw new Error(r.rejected.reason);
-      if (r.state.screen.screen !== "encounter") throw new Error(`act ${act}: the boss's stop opened no fight (${r.state.screen.screen})`);
-      expect(caseDef(game.content, r.state.screen.enc.caseId).tier).toBe("boss");
-      const v = observe(game, r.state).screen;
-      if (v.view !== "encounter") throw new Error("not a fight");
-      said.set(caseDef(game.content, r.state.screen.enc.caseId).name, v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`);
-    }
-    const king = "The King: You’re building on my roof.";
-    expect(Object.fromEntries(said)).toEqual({
-      "The Great Tor": null, "The Badger": null, "The Adder": null,
-      "The Mason": "The Mason: This stair comes up under your house.", "Bad Air": null, "The Geode": null,
-      "The King": king, "The King in Gold": king, "The King in His House": king,
+    // An act ends on one of several bosses, whom its map draws: over these maps each of them is met.
+    const said: Record<string, string | null> = {};
+    for (let n = 1; n <= 20; n++)
+      for (const act of ACTS) {
+        const at = `seed ${n}, act ${act}`;
+        const s = boardAt(n, act, (map) => map.stops.find((x) => x.row === 5)!.id, 7);
+        startDay(sim(s));
+        expect(s.screen.screen, at).toBe("board");
+        const boss = s.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+        expect(waysOn(s), at).toEqual([{ t: "travel", stop: boss.id }]);
+        const r = step(game, s, waysOn(s)[0]!);
+        if (!r.ok) throw new Error(r.rejected.reason);
+        if (r.state.screen.screen !== "encounter") throw new Error(`${at}: the boss's stop opened no fight (${r.state.screen.screen})`);
+        const fight = caseDef(game.content, r.state.screen.enc.caseId);
+        expect(fight.tier, at).toBe("boss");
+        const v = observe(game, r.state).screen;
+        if (v.view !== "encounter") throw new Error("not a fight");
+        said[fight.name] = v.stage.line === null ? null : `${v.stage.line.name}: ${v.stage.line.says}`;
+      }
+    expect(said).toEqual({
+      "The Great Tor": null,
+      "The Adder": null,
+      "The Badger": null,
+      "The Mason": "The Mason: This stair comes up under your house.",
+      "Bad Air": null,
+      "The Geode": null,
+      "The King": "The King: You’re building on my roof.",
+      "The King in His House": "The King: You’re building on my roof.",
+      "The King in Gold": "The King: You’re building on my roof.",
     });
   });
 });

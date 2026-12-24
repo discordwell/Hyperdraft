@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../ui/RunBar.tsx";
+import { SETTINGS_TIP, rulesTip, rulesWord } from "../ui/RunBar.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
@@ -67,8 +67,8 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         SETTINGS
       </TipButton>
       {words.terms !== undefined && (
-        <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()}>
-          RULES
+        <TipButton words={rulesTip(store.game)} data-control="rules" onClick={() => openWiki()}>
+          {rulesWord(store.game)}
         </TipButton>
       )}
       {(words.credits ?? []).length > 0 && (
