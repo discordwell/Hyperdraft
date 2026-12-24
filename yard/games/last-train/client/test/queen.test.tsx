@@ -109,7 +109,7 @@ describe("the Riverboat Queen's signs", () => {
 
   it("say how much more damage takes her to half and calls the bet off, only where that comes before the bet is met", () => {
     const says = (from: number, dealt: number) => signsAt(river(0, dealt, "headbutt", { from }), "end").find((c) => c.glyph === "bet")!.tip;
-    expect(says(HALF + 7, 2)).toContain(`5 more damage brings her to half her health. Then this bet is off, and she bets ${BET + STEP} on your Block instead.`);
+    expect(says(HALF + 7, 2)).toContain(`5 more damage brings her to half her health, and she bets ${BET + STEP} on your Block instead.`);
     expect([says(HP, 0), says(HALF + BET, 0), says(HALF + 1, BET)].map((t) => t!.includes("half"))).toEqual([false, false, false]);
   });
 

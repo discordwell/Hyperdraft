@@ -533,7 +533,7 @@ function betChips(p: PartView, i: IntentView, stands: Bet, act: FoeWork | null):
       : { ask: `have ${n} Block as your turn ends, and ${pays("health")}`, less: "Have less", unless: `have less than ${n} Block as your turn ends` };
   // The turn as it is laid out changes her game, or so much more damage would.
   const off = bet.on !== stands.on ? `This turn brings her to half her health, so her bet of ${stands.n} is off.\n` : "";
-  const turns = bet.turns === null ? "" : `\n${bet.turns} more damage brings her to half her health. Then this bet is off, and she bets ${bet.missed} on your Block instead.`;
+  const turns = bet.turns === null ? "" : `\n${bet.turns} more damage brings her to half her health, and she bets ${bet.missed} on your Block instead.`;
   return [
     { glyph: BET_SIGNS[bet.on], n: count, of: n, times: 1, tip: `${off}${i.name}: ${says.ask}.\n${says.less}, and she hits you for ${lands}, and bets ${bet.missed} next.${turns}` },
     ...(count >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you ${says.unless}.` }]),
