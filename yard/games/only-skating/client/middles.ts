@@ -47,7 +47,7 @@ export const MIDDLES: Readonly<Record<string, number>> = {
 export const UNTIL_PAINTED: Readonly<Record<string, number>> = {
   ambidextrous: 0.6, barricade: 0.4, blindside: 0.47, blur: 0.66, body_varial: 0.37, bomb_the_hill: 0.46, break_a_leg: 0.48, broken_record: 0.49,
   cannonball: 0.48, carve: 0.58, casper: 0.52, caveman: 0.33, clean_catch: 0.38, come_at_me: 0.36, cover_shot: 0.54, crash_test: 0.49,
-  crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, disaster: 0.5, dominoes: 0.48, double_flip: 0.42,
+  crowd_surf: 0.5, darkslide: 0.56, dead_weight: 0.52, deja_vu: 0.66, did_you_see_that: 0.5, disaster: 0.5, dominoes: 0.42, double_flip: 0.42,
   double_take: 0.52, easy_come: 0.49, eat_it: 0.54, encore: 0.36, energy_drink: 0.5, everything_at_once: 0.52, everything_is_a_ledge: 0.38,
   fakie_360: 0.4, fingerflip: 0.58, flip_out: 0.52, frontside_180: 0.49, gazelle_flip: 0.4, getting_warmer: 0.5, gravel_rash: 0.6, grudge: 0.34,
   hair_trigger: 0.66, handplant: 0.4, hardflip: 0.36, heelflip: 0.5, hold_my_drink: 0.6, hold_tight: 0.57, hung_up: 0.53, hurricane: 0.4,
@@ -68,8 +68,8 @@ const SHOWN = 0.6;
 /** Its height is cut nowhere but by a hair. */
 const DOWN = 0.45;
 
-/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off. */
-export function cardMiddle(art: string): readonly [across: number, down: number] {
+/** The same for a picture by its key (`card/kickflip`), as a page asks it: in shares of what is cut off, where `shown` of its width is seen. */
+export function cardMiddle(art: string, shown = SHOWN): readonly [across: number, down: number] {
   const key = art.slice("card/".length), at = MIDDLES[key] ?? UNTIL_PAINTED[key] ?? MIDDLE;
-  return [Math.round(100 * Math.min(1, Math.max(0, (at - SHOWN / 2) / (1 - SHOWN)))) / 100, DOWN];
+  return [Math.round(100 * Math.min(1, Math.max(0, (at - shown / 2) / (1 - shown)))) / 100, DOWN];
 }
