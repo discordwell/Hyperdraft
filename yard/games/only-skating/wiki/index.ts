@@ -74,7 +74,13 @@ function health(foe: string, caseId: string | null): string | null {
   return caseId === null ? bailiffHealth() : String(roomSize(game, game.content.cases[caseId as CaseId]!.act, god).hp);
 }
 
+/** Who else is painted of a foe, and what becomes of it. */
+const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
+  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The gate, once it is down" }] }],
+};
+
 function enemyParts(foe: string): readonly OwnPart[] {
+  if (PAINTED[foe] !== undefined) return PAINTED[foe];
   if (signs.some((id) => id === foe)) return [{ title: "Where it stands", lines: [`${game.content.enemies[foeId("old_no")]!.name} puts it up in his fight, at the end of the undercity.`] }];
   const god = godOf(game.content.enemies[foe as EnemyId]);
   return god === null ? [] : [{ title: "When he comes for a debt", lines: bailiffByAct(god) }];

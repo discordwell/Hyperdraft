@@ -51,6 +51,8 @@ export type Standing = {
   readonly lies: number;
   /** How far off the floor its place is, in the stage's units: a step, a hop. */
   aloft: number;
+  /** How high the ground is that it lies on, in the stage's units, or null for one on its feet, whose soles say. */
+  ground: number | null;
 };
 
 /** The footing of `root` as it stands now, in the units of `group`: the stretches its lowest twentieth of a height covers. `skips`: what of it has no shadow of its own there. */
@@ -204,7 +206,7 @@ function stand({ renderer, actors, camera }: Stage, lit: Lit): Keyed {
       if (!group.visible) continue;
       // Its feet are the one point of it that a turn about them leaves where it is.
       at.set(0, g.low, 0).multiply(group.scale).applyQuaternion(group.quaternion).add(group.position);
-      g.group.position.set(at.x, at.y - f.aloft, group.position.z - 0.51);
+      g.group.position.set(at.x, f.ground ?? at.y - f.aloft, group.position.z - 0.51);
       g.group.scale.set(size, size, 1);
       const turned = group.rotation.z;
       const over = Math.max(Math.abs(Math.sin(turned)), Math.abs(f.lies)), side = f.lies !== 0 ? Math.sign(f.lies) : -Math.sign(turned);

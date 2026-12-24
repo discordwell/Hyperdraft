@@ -104,7 +104,7 @@ export const hints: Hints = {
     oathless: "He hits harder for each debt you owe, so pay your debts before you meet him. Have your Block up when he shows the Great Swing. The knights who come after the first all start with it.",
     lord: "You can't land on him until there are enough marks on his floor, and every trick makes one. After that play few, strong tricks: every mark costs you health each turn, and Block doesn't help. A landing takes one of his three floors at most, so land as soon as it fells him.",
     lord_collection: "Do one new kind of trick a turn, and have Block for that piece and for him. If one turn gives you a lot of Block, do every kind you can in that turn, because only the first trick of a kind brings its piece down. Land as soon as it fells him: he gets up once with all of it hung up again, and what the landing had to spare is lost.",
-    lord_deep: "Ride on while your Block covers the next step, then land. Save your Grip for it, because a hit that gets past your Block takes one. On turn 1 he does nothing if you land.",
+    lord_deep: "Whatever you deal, you have to ride down to step 3 once, because higher up he gets back up. Land early if you like, and then put your Block and your Grip into two rides one after the other. On turn 1 he does nothing if you land.",
     bailiff_spin: "He hits half again as hard as the others, and twice as hard each turn. He waits out his first turn, so use it: pay the debt or fell him first.",
     bailiff_grind: "Half your Block rots before he hits. Don't try to sit behind Block. Pay him or fell him.",
     bailiff_hands: "If his hit gets through, it takes a Grip. Block it whole if you mean to ride, or have a Grip to spare.",
