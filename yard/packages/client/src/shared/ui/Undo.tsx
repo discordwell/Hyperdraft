@@ -101,8 +101,16 @@ function Press(props: { readonly at: Rect; readonly reduced?: boolean; readonly 
       data-undo-depth={undoDepth}
       aria-label={some ? (undoTakes === null ? "Undo" : `Undo: ${undoTakes}`) : "Nothing to undo"}
       aria-disabled={some ? undefined : "true"}
-      onClick={() => {
-        if (some && !hold.opened()) store.undo();
+      onKeyDown={(e) => {
+        tip.onKeyDown?.(e);
+        if (!wayThere || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        hold.opens();
+      }}
+      onClick={(e) => {
+        // Enter or Space is no pointer's press, whatever the last one opened.
+        if (some && (e.detail === 0 || !hold.opened())) store.undo();
       }}
       style={{ left: at.x, top: at.y, width: at.w, height: at.h, opacity: some ? 1 : 0.55, zIndex: props.zIndex ?? 2 }}
     >
