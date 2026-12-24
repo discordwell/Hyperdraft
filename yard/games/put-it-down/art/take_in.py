@@ -30,6 +30,8 @@ SHEETS = {
     # Without a wire between her hands, a shoe that is off, and the blur of her fan.
     "widow-does": "foe.widow:climbs,hangs,stands.waits --without 0.4500,0.0343,0.4561,0.0470/0.4776,0.0343,0.5149,0.0470/0.5364,0.0343,0.5429,0.0470/0.5157,0.8693,0.5679,0.9454/0.6861,0.3235,0.6861,0.2091,0.7525,0.2091,0.7675,0.2204,0.7630,0.2279,0.7540,0.2338,0.7449,0.2346,0.7374,0.2367,0.7298,0.2421,0.7223,0.2501,0.7148,0.2619,0.7087,0.2764,0.7045,0.2868,0.7215,0.3088,0.7193,0.3235",
     "aunt-goes": "foe.aunt:slides,falls,struck", **{f"{w}-goes": f"foe.{w}:falls,struck,lands" for w in ("sitter", "widow", "keeper", "sailor", "night", "boy")}, "truck": "relic:truck --fine 6",
+    # Till these come, stand_in.py has something in their place. The cabin in `lift.open` is found again by client/begins.tsx `CABIN`.
+    "below": "man.below:hangs,goes,leans --fine 4", "notice": "note.house --fine 5", "forty": "girl.forty:plays,looks,cheers", "lift-open": "lift.open --fine 4", "room": "bg.room --whole", "find": "bg.find --whole",
     "lid-a": "relic:skate,bowl,cake --fine 6", "lid-b": "relic:sewing,ladder,thermos --fine 6",
 }
 

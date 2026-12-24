@@ -25,6 +25,9 @@ export const figureOf = (id: string, ...ways: readonly string[]): Painted | null
 /** A picture that fills a page, or null. */
 export const whole = (name: string): string | null => FINALS[name] ?? null;
 
+/** One colour is the man underneath's alone, the sharp yellow of his notes, paler than the gold of what can be pressed: where it is, he has been (../under.md). */
+export const HIS = "#f4e26a";
+
 const fill = (d: string, ink: string): string => `<path d="${d}" fill="${ink}"/>`;
 const line = (d: string, ink: string, w = 5): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (x: number, y: number, r: number, ink: string): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`;

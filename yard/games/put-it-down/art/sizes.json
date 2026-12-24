@@ -294,6 +294,34 @@
   "w": 81,
   "h": 188
  },
+ "girl.forty.cheers": {
+  "w": 54,
+  "h": 150
+ },
+ "girl.forty.looks": {
+  "w": 105,
+  "h": 118
+ },
+ "girl.forty.plays": {
+  "w": 59,
+  "h": 120
+ },
+ "lift.open": {
+  "w": 200,
+  "h": 230
+ },
+ "man.below.goes": {
+  "w": 83,
+  "h": 164
+ },
+ "man.below.hangs": {
+  "w": 118,
+  "h": 206
+ },
+ "man.below.leans": {
+  "w": 59,
+  "h": 150
+ },
  "mover.0.cheers": {
   "w": 74,
   "h": 262
@@ -381,6 +409,10 @@
    7,
    184
   ]
+ },
+ "note.house": {
+  "w": 90,
+  "h": 114
  },
  "relic.bowl": {
   "w": 75,
