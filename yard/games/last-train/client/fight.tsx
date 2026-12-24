@@ -67,7 +67,6 @@ import type { LessonSees, Taken } from "./lesson.tsx";
 import { LessonOn } from "./lesson.tsx";
 import { markOf } from "./held.ts";
 import { PlusAlone } from "./plus.tsx";
-import { ROPED_HEARD, rope } from "./rope.ts";
 import type { LaidPlace } from "./laid.tsx";
 import { LumpGhost, LumpPlaces, liftLump, lumpKey, lumpOf, useLumpDragged } from "./fling.tsx";
 import type { AshPanProps } from "./pan.tsx";
@@ -248,7 +247,7 @@ function playedFace(card: string, tier: number): readonly Act[] {
 }
 
 /**
- * Whether a card needs a foe, by the card and not by what stands: such a card is aimed with the rope the whole way, at a
+ * Whether a card needs a foe, by the card and not by what stands: such a card is aimed with the arrow the whole way, at a
  * foe and at a carriage alike, and never carried (the owner, 2026-12-24).
  */
 export const needsFoe = (card: string, tier: number): boolean => {
@@ -761,8 +760,8 @@ export function Fight(props: Props) {
   const pointer = useRef<Point | null>(null);
   usePointerMoves((p) => void (pointer.current = p));
   const [reads, setReads] = useState<Notch | null>(null);
-  /** Where the rope of an aimed card is drawn: over whoever stands there, under every plate, number and sign, and behind the hand. */
-  const [ropeIn, setRopeIn] = useState<HTMLElement | null>(null);
+  /** Where the arrow of an aimed card is drawn: over whoever stands there, under every plate, number and sign, and behind the hand. */
+  const [arrowIn, setArrowIn] = useState<HTMLElement | null>(null);
   const sayingAt = useRef<{ readonly text: string; readonly at: Rect & { readonly px?: number; readonly lines?: readonly Said[] } } | null>(null);
   const present = useContext(PresenceContext);
   const taught = useTaught();
@@ -802,12 +801,6 @@ export function Fight(props: Props) {
     addEventListener("click", on, true);
     return () => removeEventListener("click", on, true);
   }, []);
-  // The rope takes hold, of a foe or a carriage: heard once each time. Letting go is not.
-  const on = useHandNow((n) => (n === null || n.key === null || n.over === TABLE ? null : `${n.uid} ${n.over}`));
-  const ropedOn = held?.hand.some((h) => on?.startsWith(`${h.uid} `) === true && needsFoe(String(h.card), h.tier)) === true ? on : null;
-  useEffect(() => {
-    if (ropedOn !== null) sayTouch("back", { kind: "control", id: ROPED_HEARD });
-  }, [ropedOn]);
   const { near } = m;
   useLayoutEffect(() => {
     if (near === true) send({ kind: "local", msg: { t: "near" } });
@@ -954,13 +947,13 @@ export function Fight(props: Props) {
     // Regression (the kit, 2026-12-22): a card the game asked you to choose said it can't be played or laid now.
     return { ...face, answer, says: choiceSays(h.uid, answer), tip: { title: cardLabel(h), line: answer === null ? CHOOSE_LINE.no : CHOOSE_LINE[kind === "touch" ? "tap" : "press"] } };
   });
-  /** What the rope stops beside: the number a card held over a foe would do there; the mark round a carriage. */
-  const roped = (place: string): Rect | null => {
+  /** The number a card up would do to a foe, where a key has chosen him: its arrow points at him from under it. */
+  const told = (place: string): Rect | null => {
     const f = l.foes.find((x) => DROP.foe(x.uid) === place);
-    return f === undefined ? markOf(l, { name: place }) : nowHitRect(f.box, now?.foes[String(f.uid)], turn?.foes[String(f.uid)]?.falls != null);
+    return f === undefined ? null : nowHitRect(f.box, now?.foes[String(f.uid)], turn?.foes[String(f.uid)]?.falls != null);
   };
   const inHand = held.hand.find((h) => h.uid === heldUid);
-  const places = placesOf(l, { name: inHand === undefined ? "the card" : cardLabel(inHand), lays: heldUid === null ? [] : laysOf(m.legal, heldUid) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe).map((p) => { const holds = roped(p.name); return holds === null ? p : { ...p, holds }; });
+  const places = placesOf(l, { name: inHand === undefined ? "the card" : cardLabel(inHand), lays: heldUid === null ? [] : laysOf(m.legal, heldUid) }, new Map(cars.flatMap((f) => { const on = f.coupled ?? f.marked; return on === null ? [] : [[f.flatcar, on.name] as const]; })), nameOfFoe).map((p) => { const at = told(p.name); return at === null ? p : { ...p, told: at }; });
   const row = phone === null ? l.hand : phone.phone.tabs;
   const tabs = phone === null ? null : phoneHandTabs(row, held.hand.map((h) => cardLabel(h)), held.hand.map((h) => firstWide(givesOf(h.text)[0], TAB_SIGN.least)));
   const spots = tabs === null ? handSpots(cards.length, row.w) : tabSpots(tabs.slots);
@@ -1074,7 +1067,7 @@ export function Fight(props: Props) {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
         return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} line={plateOf(e, f.place).tip} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
       })}
-      <div ref={setRopeIn} data-rope="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
+      <div ref={setArrowIn} data-arrow-in="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
       {besideLever.map((r, i) => <span key={i} data-tip-clear="others" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
@@ -1123,7 +1116,7 @@ export function Fight(props: Props) {
             {!beaten && (eyed || sighted === f.uid) && several && stands(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightX(plateAt, [...meant.values(), ...l.foes.flatMap((x) => (x.uid === f.uid || !stands(x.uid) || !onPlate(x) ? [] : (badgeRect(x.plate, badgeOf(fight?.foes[String(foes.get(x.uid)?.enemy)])?.signs.length ?? 0) ?? [])))], onPlate(f) ? badgeWide(badge?.signs.length ?? 0) : 0)} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
             {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then !== null })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
-            {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={falls} over={f.box} />}
+            {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={falls} over={f.box} aimed={over === f.uid} wide={l.stage.w} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
             <span style={{ display: "contents" }} {...(sightKey === null ? {} : { onPointerEnter: () => setRest({ on: "foe", uid: f.uid, sight: true }), onPointerLeave: () => setRest({ on: "foe", uid: f.uid }), onClick: () => taught.tell("sight") })}>
                 <Plate plate={sightKey === null ? plate : { ...plate, tip: `${plate.tip}\n${AIM_HERE.mouse}` }} name={e.name} rect={plateAt} hung actionKey={key ?? sightKey} acts={phone === null && aims.size > 0 && sighted === f.uid ? true : undefined} style={beaten ? { ...layer, ...plateFalls(paceOf(m.shell)) } : layer} {...(phone === null ? {} : { u: PHONE.u })} />
@@ -1274,7 +1267,7 @@ export function Fight(props: Props) {
           places={places}
           // Held over one place, only that one is framed: the others' corners are out until it is off it.
           mark={(place, lit, over) => (over && !lit ? null : markFor(place, lit))}
-          arrow={{ draw: rope, in: ropeIn }}
+          arrow={{ ink: "var(--game-ink-bone)", on: "var(--game-ring)", in: arrowIn }}
           {...(tabs === null
             ? { spots, cantInk: "var(--game-devil)", look: READ }
             : {
