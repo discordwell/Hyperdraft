@@ -40,6 +40,7 @@ import { AIMED_LOOK, PlayHere, PlayRing, aims, draggedFromHand, playAt, playsOf,
 import { Boat } from "../boat.tsx";
 import { LightString } from "../string.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
+import { Faint } from "../faint.tsx";
 import { KeeperNames, NAME_H, isComing, namesOf } from "../keeper.tsx";
 import { signOf } from "../sign.ts";
 
@@ -157,6 +158,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} className="ph" data-dragging={dragged === null ? undefined : ""} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.phone}px`, ...scaled(box) } as CSSProperties}>
       <div aria-hidden="true" className="glade" style={{ top: lamp.y, "--lamp-x": `${lamp.x}px` } as CSSProperties} />
+      <Faint hp={hp} most={o.run.maxHp} />
       <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
       <Boat box={box} send={send} gold={o.run.gold} piles={hand} top={l.boat.y} />
 

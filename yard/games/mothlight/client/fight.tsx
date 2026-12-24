@@ -32,6 +32,7 @@ import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Burnt } from "./burnt.tsx";
+import { Faint } from "./faint.tsx";
 import { KeeperNames, NAME_H, isComing, namesOf } from "./keeper.tsx";
 import { HandFull, handFullAt, OnOne, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
@@ -250,6 +251,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   });
   return (
     <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} data-still-water={paceOf(m) === 0 ? "" : undefined} style={{ position: "absolute", inset: 0, "--sinks": `${SINKS.desk}px` } as CSSProperties}>
+      <Faint hp={hp} most={o.run.maxHp} />
       <LightString box={box} o={o} gust={m.gust} flares={m.flares} />
       <Boat box={box} send={send} gold={o.run.gold} piles={held} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}

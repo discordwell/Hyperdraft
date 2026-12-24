@@ -106,6 +106,12 @@ ${GOES_DARK} .ph-art { position: relative; }
 ${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
+/* With little health left the night closes in from the edges (faint.tsx), and breathes. */
+.faint { position: absolute; inset: 0; pointer-events: none; opacity: min(1, calc(var(--faint) * 1.2)); transition: opacity 700ms ease-out; }
+.faint > i { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 76% at 46% 42%, transparent 50%, rgba(20, 3, 16, 0.46) 76%, rgba(22, 2, 12, 0.88) 100%); animation: faints 1.7s ease-in-out infinite alternate; }
+@keyframes faints { from { opacity: 1; } to { opacity: 0.72; } }
+[data-region="fight"][data-still-water] .faint > i, [data-resting] .faint > i { animation: none; }
+
 /* The energy: flames afloat by the hand, and their number. */
 /* One layer, under what flies and under the dark of the lesson (filmed 2026-12-23: its count and candles stayed bright as the lantern went out). */
 .lights { position: absolute; z-index: calc(var(--z-flight) - 1); pointer-events: auto; }
