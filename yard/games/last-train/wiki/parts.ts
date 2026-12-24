@@ -205,6 +205,7 @@ export function runParts(): OwnPart[] {
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
         `There are ${many(cards, "common", "uncommon", "rare")} cards. Until you have found ${numberWord(LEAN.from)}, one is as likely as another of its rarity.`,
         `After that, the cards of the ${numberWord(LEAN.builds)} builds you hold most of come up ${LEAN.weight / LEAN.other} times as often as others of their rarity.`,
+        "After your first fight, no card you are offered works only with something your deck has none of, like Heat or cows.",
         ONLY_HEAT,
         `Some are offered already upgraded: ${and(better)}.`,
         `The shop's cards are ${odds(eco.offerOdds[eco.fence.odds ?? "normal"])}, whatever you hold.`,
