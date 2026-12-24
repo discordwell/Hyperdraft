@@ -67,7 +67,7 @@ describe("a word on a card that stands up under the mouse", () => {
     const { tips, card, word, next } = pointed();
     tips.hover(card);
     tips.hover(word);
-    tips.moved(mouse(50, 50));
+    tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
     tips.unhover(word.id, mouse(50, 50));
     tips.hover(next);
     tips.moved(mouse(52, 51));
@@ -83,7 +83,7 @@ describe("a word on a card that stands up under the mouse", () => {
     const { tips, card, word } = pointed();
     tips.hover(card);
     tips.hover(word);
-    tips.moved(mouse(50, 50));
+    tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
     tips.unhover(word.id, mouse(50, 70));
     vi.advanceTimersByTime(TIP_LATER_MS);
     expect(titles(tips)).toEqual([]);
@@ -306,6 +306,23 @@ describe("a word met while choosing", () => {
     expect(newOn(paired, [], [])).toContain("paired");
     expect(newOn(paired, [paired], [])).toContain("paired");
     expect(newOn(paired, [paired], cardTerms(paired).map((t) => wordRead(t.id)))).toBeNull();
+  });
+});
+
+describe("a card in a row of many", () => {
+  // Regression (2026-12-24): a hard case's five offers are a row that says nothing as the mouse passes over it, and two of them said "Paired:".
+  it("says a word that is new to him as the mouse rests on it, and nothing else", () => {
+    const tips = new Tips();
+    const ware = { ...el(), matches: () => true, closest: (q: string) => (q === "[data-card-list]" ? {} : null) } as unknown as HTMLElement;
+    const rest = (words: Partial<TipWords>) => {
+      tips.hover({ id: tips.id(), el: ware, words: () => ({ title: "Take Pick the Lock", line: "", ...words }), anchor: () => ware, reduced: true });
+      tips.moved({ pointerType: "mouse", clientX: 50, clientY: 50 });
+      const said = titles(tips);
+      tips.clear();
+      return said;
+    };
+    expect(rest({ only: ["paired"] })).toEqual(["Take Pick the Lock"]);
+    expect([rest({ only: [] }), rest({ only: null }), rest({})]).toEqual([[], [], []]);
   });
 });
 

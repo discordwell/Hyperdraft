@@ -50,10 +50,10 @@ export const TUTORIAL_ALONE = { ...TUTORIAL_TIP, line: "How the game is played, 
 export const SURE_MS = 500;
 
 /** The way the page asks about, and when it was last pressed (ms, by the page's own clock of events). */
-export type Asking = { readonly on: Difficulty; readonly at: number };
+export type Asking<W extends string = Difficulty> = { readonly on: W; readonly at: number };
 
-/** What a press on a difficulty does: it begins the run, or the page asks. `gives`: a saved run would be given up. */
-export function pressOn(asking: Asking | null, on: Difficulty, at: number, gives: boolean): "begin" | Asking {
+/** What a press on a way to begin does: it begins the run, or the page asks. `gives`: a saved run would be given up. */
+export function pressOn<W extends string>(asking: Asking<W> | null, on: W, at: number, gives: boolean): "begin" | Asking<W> {
   return !gives || (asking?.on === on && at - asking.at >= SURE_MS) ? "begin" : { on, at };
 }
 

@@ -48,6 +48,15 @@ export function thenOf(key: string): { readonly play: string; readonly then: Ord
 const planned = (inner: GameState, plan: FallPayload = NO_DRAFT): Looked => ({ inner, plan });
 const REFUSED = { ok: false, reason: "That is no longer possible." } as const;
 
+/**
+ * What still stands of a plan in this state. A Dazzle she put nowhere herself has no strike in it, and lies by the rule as the
+ * turn ends: the page holds it on the strike it came down on, which here, where the orders come last, is another strike.
+ */
+const standing = (plan: FallPayload, inner: GameState): FallPayload => {
+  const { light, ...left } = redraft(plan, inner) ?? NO_DRAFT;
+  return light === undefined || plan.light === undefined ? left : { ...left, light };
+};
+
 /** The hunter's strikes that a Dazzle lies on with these orders given, where she has put them on `put`, or on none. */
 const litOn = (inner: GameState, plan: FallPayload, put?: readonly StrikeRef[]): readonly StrikeRef[] => {
   const es = quiet(inner), s = fallOf(es);
@@ -57,7 +66,7 @@ const litOn = (inner: GameState, plan: FallPayload, put?: readonly StrikeRef[]):
 /** The end of the turn as the plan has it now, and where her Dazzles lie then: every order that can still be kept, and of the cards named those that are there and have to go. */
 function endOf({ inner, plan }: Looked): string {
   const es = quiet(inner), s = fallOf(es);
-  const left = redraft(plan, inner) ?? NO_DRAFT, kept = endDraft({ draft: left, lights: { lit: litOn(inner, left, left.light), may: [] } }), { orders } = kept;
+  const left = standing(plan, inner), kept = endDraft({ draft: left, lights: { lit: litOn(inner, left, left.light), may: [] } }), { orders } = kept;
   if (s === null || plan.spend.length === 0) return `${END}${payloadText(kept)}`;
   const { extra, comes } = handThen(es, s, orders);
   const there = new Set<number | null>([...es.enc.piles.hand.map((h) => h.uid as number), ...comes]);
@@ -107,7 +116,7 @@ function step(s: Looked, key: ActionKey) {
   const inner = packed(s.inner, key === END ? endOf(s) : play);
   if (inner === null) return REFUSED;
   if (key === END || !onTurn(inner)) return done(planned(inner));
-  const plan = redraft(s.plan, inner) ?? NO_DRAFT, next = planned(inner, { ...plan, spend: s.plan.spend });
+  const plan = standing(s.plan, inner), next = planned(inner, { ...plan, spend: s.plan.spend });
   const came = then === null ? [] : followers(inner).filter((id) => !followers(s.inner).includes(id));
   return done(came.length !== 1 ? next : { ...next, plan: withOrder(next.plan, came[0]!, then!) });
 }

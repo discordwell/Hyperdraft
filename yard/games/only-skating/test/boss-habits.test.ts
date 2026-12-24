@@ -8,19 +8,20 @@ import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, foe } from "../content/keys.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { landingOf, standsAt } from "../mechanics/line/landing.ts";
+import { FOE_STATUS, setStacks } from "../mechanics/line/foes.ts";
 import { managementNow } from "../mechanics/line/habits.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
 import { LORD } from "../mechanics/line/spots-bosses.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
-import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
+import { KINDS, LINE, LINE_EV, emptyBar } from "../mechanics/types.ts";
 import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
-import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, play, read } from "./helpers/fight.ts";
+import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { tricksFor, unhurt } from "./helpers/spots.ts";
-import { observe } from "../../../packages/core/src/index.ts";
+import { cardId, observe } from "../../../packages/core/src/index.ts";
 
 const start = (key: string, more: readonly string[] = []): GameState => fightOf(game, fight(key) as string, [...STARTER, ...more]);
 const habitN = (k: FoeKey): number => (game.content.enemies[foe(k)]!.mech![LINE] as unknown as FoeLine).habit!.n;
@@ -69,6 +70,25 @@ describe("Suet's hot fat", () => {
     expect(back).toBeGreaterThan(1);
     expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
     expect(hp(1, 0) - hp(3 * habitN("cook"), 0)).toBe(back);
+  });
+
+  it("is half of that from one who is Disarmed, as the Land button says", () => {
+    const yanked = (points: number): GameState => edit(game, lined(last("a2-boss"), points), (es) => es.enc.enemies.forEach((e) => setStacks(es, e, FOE_STATUS.yanked, 1)));
+    const s = yanked(3 * habitN("cook")), back = Math.floor(Math.floor(landsFor(s, "cook") / habitN("cook")) / 2);
+    expect(back).toBeGreaterThan(0);
+    expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
+    expect(land(yanked(1), "cook").run.hp - land(s, "cook").run.hp).toBe(back);
+  });
+
+  it("is answered by no trick of the line that is landing: Kick Out lands it on whoever hits her on a ride", () => {
+    const s = edit(game, lined(last("a2-boss"), 3 * habitN("cook")), (es) => {
+      const c = lineOf(es)!.cards[0]!;
+      c.key = "kick_out";
+      Object.assign(es.run.deck[c.uid as never]!, { card: cardId("kick_out") });
+    });
+    const after = endTurn(game, s, `land:${boss(s, "cook").uid as number}`);
+    expect(told(s, "cook").says).toContain("Hot fat hits you for");
+    expect(mechEvents(after.events).filter((e) => e.ev === LINE_EV.landed)).toHaveLength(1);
   });
 
   it("is stopped by Block, and a small landing spits nothing", () => {

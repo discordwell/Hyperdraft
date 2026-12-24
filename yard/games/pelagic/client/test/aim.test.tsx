@@ -164,7 +164,7 @@ describe("a follower that names one as it joins", () => {
 
 describe("a card that takes several things", () => {
   it("goes with those it has at the place that says it is done, as on the open water, and has no such place before it can go", () => {
-    const { s, uid } = holding(start, "no_vacancy");
+    const { s, uid } = holding({ inner: new Water({ hunt: "a1-shark", floor: ["krill"], hand: ["nip"] }).state, draft: NO_DRAFT, spending: false }, "no_vacancy");
     const [one, two] = viewIn(s, uid).aims.places.map(DROP.hollow) as [string, string];
     expect(given(s, uid, { uid, by: "up", over: null, key: null, marked: [] }).card.ways.map((way) => way.at)).not.toContain(DROP.done);
     const key = playKey(uid, [one, two]);

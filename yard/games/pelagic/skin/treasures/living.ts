@@ -11,11 +11,14 @@ const splash = 'M-12 -24C-10 -34 -20 -42 -11 -45C-1 -46 -4 -32 4 -27C12 -24 20 -
 const blot = [[38,-41,4],[41,29,5],[-34,-33,4]].map(([x,y,r]) => path(ring(x!,y!,r!),'#734477',p.drift,3)).join('') +
   path(splash,'url(#nacre)',p.drift,4) + ridge('M-17 -3Q-14 -14 -3 -15',p.foam,5) + glint(6,-14,3)
 
-const squirt = ridge('M9 -17C10 -34 22 -44 36 -40Q44 -37 44 -26',p.lure,8) + ridge('M12 -20C14 -30 22 -38 33 -36',p.foam) + spot(44,-14,4,p.lure,5) + spot(35,-22,3,p.lure,4) + spot(24,-26,3,p.lure) +
-  trim('M-46 45Q-42 32 -24 34H16Q30 32 34 45Z') +
-  body('M-29 39C-44 22 -40 2 -29 -6L-37 -20L-19 -30L-10 -14Q-6 -13 -3 -14L-3 -21H19L18 -8C32 12 28 32 16 39Q-6 44 -29 39Z') +
-  flat(ring(8,-21,12,5),p.wine) + `<g transform="rotate(-29 -28 -25)">${flat(ring(-28,-25,11,5),p.wine)}</g>` +
-  ridge('M-29 8Q-34 20 -26 31',p.foam,5) + ridge('M-13 -2V28M0 0V30M11 2V27',p.rose)
+// A big one and a small one on a stone, glassy, so that one sees them breathe: tall, with frilled mouths, and what they squirt goes straight up. Round, and pouring, it was a jug.
+const frilled = (rx: number, ry: number) => flat(`M${-rx} 0`+Array.from({ length: 5 },(_,i) => { const on = (k: number, w: number, h: number) => { const a = Math.PI*(1+k/5); return `${(w*rx*Math.cos(a)).toFixed(1)} ${(h*ry*Math.sin(a)).toFixed(1)}` }; return `C${on(i-.35,1.55,3.6)} ${on(i+1.35,1.55,3.6)} ${on(i+1,1,1)}` }).join('')+`Q0 ${2.4*ry} ${-rx} 0Z`,p.iris,2.4) + spot(0,0,rx*.62,p.wine,ry*.7)
+const gills = (w: number, top: number, foot: number) => ridge([-1,-.34,.34,1].map(k => `M${k*w*.8} ${top}Q${k*w*1.3} ${(top+foot)/2} ${k*w*.5} ${foot}`).join(''),p.paper,2.4) + ridge(`M${-w} ${top+7}Q0 ${top+12} ${w} ${top+7}M${-w} ${top+16}Q0 ${top+21} ${w} ${top+16}`,p.paper,1.6)
+const jet = ridge('M12 -28V-40M12 -38Q5 -49 -2 -37M12 -38Q19 -49 27 -36',p.lure,6) + ridge('M12 -30V-37',p.foam,2) + spot(-3,-28,2.6,p.lure,3.4) + spot(29,-27,2.8,p.lure,3.8) + spot(12,-46,2.4,p.lure)
+const squirt = jet + trim('M-44 45Q-42 34 -26 35Q-4 28 18 35Q40 32 44 45Z') +
+  at(27,7,body('M-6 31C-15 20 -14 4 -9 -7L-7 -15H7L9 -7C14 4 13 20 5 31Z') + gills(6,0,24) + at(0,-15,frilled(8,3)),13,.86) +
+  body('M-16 39C-27 24 -31 6 -23 -8C-28 -13 -31 -16 -31 -21L-19 -27C-15 -21 -9 -18 -3 -18L4 -26H21L18 -11C22 6 16 26 6 39Z') + gills(13,-3,29) +
+  at(-25,-24,frilled(8,3.4),-27) + at(12.5,-26,frilled(9,3.4)) + ridge('M-22 -1Q-25 9 -20 21',p.foam,4.5)
 
 const rod = halo(24,6,24) + cord('M-32 44C-40 -8 -22 -42 6 -40C24 -38 28 -24 25 -8','url(#nacre)',7) + ridge('M-32 34C-36 -4 -20 -34 2 -36',p.pink,2) +
   trim('M-43 37L-36 31L-31 35L-25 31L-20 39L-25 46H-38Z') + flat(ring(24,6,14),light) + spot(22,3,8,p.foam) + cord('M15 17L9 26M24 20V31M33 17L39 26',p.rose,2)
@@ -57,7 +60,7 @@ export const living: Treasures = {
   rolled_up_arm: { tint: '#c25a6c', shade: HOLD.hide, angle: -12, art: roll },
   yellow_bell: { tint: YOLK.bell, shade: '#e8a83c', angle: 9, art: yellow },
   blot: { tint: '#8d5695', shade: '#5b3368', art: blot },
-  squirt: { tint: p.pink, trim: p.grouper, art: squirt },
+  squirt: { tint: p.glass, shade: '#5d8f9c', trim: p.grouper, art: squirt },
   glims_rod: { tint: p.rose, trim: p.pink, art: rod },
   scrap_of_glims_light: { tint: p.pink, shade: p.rose, art: scrap },
 }

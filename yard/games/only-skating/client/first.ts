@@ -41,6 +41,9 @@ const missing = (list: readonly (string | null)[]): readonly string[] => list.fi
 /** Fetches those of these pictures that are not here, for a page further on: the one she goes to now does not wait for them. */
 const ahead = async (list: readonly (string | null)[]): Promise<void> => void (sparing() || (await preloadArt(missing(list), false)));
 
+/** Whoever she meets first as she stands now: she may have pressed REGULAR while her own body came. */
+const foesNext = (): void => void wantBodiesSoon((lessonFirst() ? TUTORIAL : FIGHT).bodies);
+
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
  * The first minute as she stands now, in errands, nearest first: the map; the place of her first fight with her body and the
@@ -53,7 +56,7 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), ahead(kerb)]) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS, foesNext), ahead(kerb)]) },
     { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];

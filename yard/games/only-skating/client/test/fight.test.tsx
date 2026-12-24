@@ -23,7 +23,9 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
@@ -42,7 +44,7 @@ import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER, useTermTip } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
@@ -497,6 +499,27 @@ describe("the line's terms", () => {
     const at = m.indexOf(tagsWith(m, "data-line-total")[0]!.tag);
     expect(m.slice(0, at)).toContain(`data-term-of="${TERM.line}"`);
     for (const id of new Set(tagsWith(m, "data-term-of").map((t) => t.value))) expect(terms.some((x) => x.id === id), id).toBe(true);
+  });
+
+  it("open their page on a click, and on no press that went off them and came back", async () => {
+    const Sum = () => {
+      const { tip, attrs } = useTermTip(TERM.line, () => ({ title: "42", line: "" }));
+      return createElement("span", { ...tip, ...attrs, "data-sum": "" });
+    };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const at = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sum)));
+    const mouse = { pointerType: "mouse", pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX: 5, clientY: 5, timeStamp: 1 };
+    const opens = async (between: () => Promise<unknown>): Promise<readonly (string | null)[]> => {
+      await at.point("data-sum", "", mouse);
+      await at.press("data-sum", "", mouse);
+      await between();
+      await at.click(mouse);
+      const stack = wiki.get()?.stack ?? [];
+      wiki.close();
+      return stack;
+    };
+    expect(await opens(async () => undefined)).toEqual([`t:${TERM.line}`]);
+    expect(await opens(async () => (await at.point("data-nothing", "", mouse), await at.point("data-sum", "", mouse)))).toEqual([]);
   });
 
   it("draws each kind on the bar as many times as it lies there, on the cards that put it there", () => {
