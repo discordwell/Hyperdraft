@@ -753,8 +753,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   blinds: {
     later: (own, at) => `At ${at(own.at)} health her second lamp opens, and she takes two colors at a time. Then she frenzies.`,
     now: ({ es, s }) => ((cs) => (cs.length === 0 ? null : `You are blind to ${andList(cs)} this turn: no mana from ${cs.length === 1 ? "it" : "them"}.`))(COLOURS.filter((c) => blindTo(es, s, c)).map((c) => COLOUR_WORD[c])),
-    // How many of her lamps are open.
-    figure: ({ s }) => (s.flags[TURNED] === undefined ? 1 : 2),
+    // What each of her lamps burns in: the colour she takes as things stand, 1 to 3 in their order and 0 for none, the second lamp's times 4.
+    figure: ({ es, s }) => blindNext(es, s).reduce((n, c, i) => n + (COLOURS.indexOf(c) + 1) * 4 ** i, 0),
     begins: ({ es, s, e }) => {
       const blind = blindNext(es, s);
       if (blind.length > 0 && blotted(es, s)) return goesWithout(es, s, e);

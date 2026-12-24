@@ -24,7 +24,7 @@ import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds,
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree, spentOn } from "./mana.ts";
-import { blindTo } from "./verbs/ground.ts";
+import { BLIND, blindTo } from "./verbs/ground.ts";
 import { fallEndTurn, strikeName } from "./payload.ts";
 import { TWIN, cloudsOf, fallActs, fallPlays, inkTakes, riseProblem, youngAsked } from "./play.ts";
 import type { Count } from "./scales.ts";
@@ -199,7 +199,7 @@ export type HunterView = {
 type FollowerNumbers = Pick<FollowerView, "printed" | "now" | "plate" | "growth" | "sword" | "pump" | "damage" | "holes" | "slimed" | "stung" | "strikes" | "young">;
 type KinNumbers = Pick<KinView, "printed" | "now" | "plate" | "growth" | "damage" | "stung" | "dazzled">;
 /** The numbers of a fight at one moment of a step (stand.ts): followers by id, kin by uid. */
-export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "fall"> & {
+export type Stand = Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind" | "fall"> & {
   readonly followers: Readonly<Record<string, FollowerNumbers>>;
   readonly kin: Readonly<Record<string, KinNumbers>>;
   readonly hunter: Pick<HunterView, "growth" | "stung" | "dazzled"> | null;
@@ -734,12 +734,14 @@ function packOf(told: readonly Told[]): readonly PackView[] {
 }
 
 /** Her sources, how many more she may lay, and what she may spend. */
-const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow"> => ({
+const purseOf = (es: EncSim, s: FallState): Pick<FallView, "sources" | "lays" | "mana" | "manaNow" | "blind"> => ({
   // One of two colours that she is blind to one of has given the other, as a source of that alone does.
   sources: s.sources.map((x) => ({ card: x.card, name: cardNamed(es, x.card), colours: [...x.colours], rested: x.rested && !(x.colours.length === 2 && x.colours.filter((c) => blindTo(es, s, c)).length === 1) })),
   lays: laysNow(s),
   mana: { ...s.mana },
   manaNow: manaNow(s),
+  // From the flash on a colour is dark, which is before the turn it gives nothing in.
+  blind: lampsNow(es, s) === 0 ? null : { spent: spentOn(s), now: COLOURS.filter((c) => (s.flags[`${BLIND}${c}`] ?? 0) >= es.enc.turn), next: blindNext(es, s) },
 });
 
 export function standOf(es: EncSim, s: FallState): Stand {
@@ -824,7 +826,6 @@ export function fallView(es: EncSim, s: FallState): FallView {
     covered: underInk(es, s).flatMap(lies),
     covers: end?.covers ?? [],
     inked: (s.inked ?? []).flatMap(lies),
-    blind: lampsNow(es, s) === 0 ? null : { spent: spentOn(s), now: COLOURS.filter((c) => blindTo(es, s, c)), next: blindNext(es, s) },
     loot: (s.loot ?? []).flatMap((uid) => lootOf(es, uid) ?? []),
     steals: end?.steals ?? null,
     crowded: end?.crowded ?? [],
