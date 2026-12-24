@@ -243,6 +243,8 @@ export function Inspect() {
   }, [told]);
 
   if (id === null || !card || !told) return null;
+  // A word whose sentence stands there already has nothing more to tell when it is touched ("Haste" under the sign of Haste).
+  const unsaid = Object.fromEntries(Object.entries(spoken).filter(([, says]) => !told.text?.includes(says)));
   const { Face } = game, close = pinned && <button type="button" className="t-icon t-close" aria-label="Close" onClick={() => look(null)}><CloseSign /></button>;
   return (
     <>
@@ -250,7 +252,7 @@ export function Inspect() {
       {shown && (
         <div ref={box} key={`${id} ${up}`} className="t-read" data-way={way} data-up={up ? '' : undefined} data-pinned={pinned ? '' : undefined} role={pinned ? 'dialog' : 'tooltip'} aria-label={card.name}>
           {up && <div className="t-read-face"><Face id={id} card={card} size="large" /></div>}
-          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={spoken} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
+          {hasWords(told) && <Strip told={{ ...told, again: notes?.at === thing(id) && notes.words === told.why ? notes.n : undefined }} draw={(text) => <Words text={text} terms={unsaid} draw={game.signs} onTerm={pinned ? (term) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined} />} close={close} />}
           {!hasWords(told) && close}
         </div>
       )}
