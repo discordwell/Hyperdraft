@@ -175,7 +175,8 @@ describe("the blessings the debt acts on (promise 43)", () => {
         s = edit(shipped, plantHand(shipped, s, [...deck.slice(-1), "ollie"]), (es) => (es.enc.player.energy = 9));
         for (const c of [...deck.slice(-1), "ollie"]) {
           const uid = inHand(shipped, s, c)[0];
-          if (uid !== undefined && observe(shipped, s).legal.some((l) => l.action.t === "play" && l.action.card === uid)) s = play(shipped, s, uid).state;
+          const can = observe(shipped, s).legal.find((l) => l.action.t === "play" && l.action.card === uid);
+          if (can !== undefined) s = act(shipped, s, can.key).state;
         }
         // Some ask her something first, or land by themselves: nothing to ride on with.
         if (observe(shipped, s).legal.some((l) => l.key === "endTurn:ride")) observe(shipped, endTurn(shipped, s, "ride").state);
@@ -230,7 +231,7 @@ describe("the blessings the debt acts on (promise 43)", () => {
     const next = endTurn(quiet, after, "ride").state;
     expect(costs(next)).toEqual(printed(next).map((c) => Math.max(0, c - 1)));
     // Regression (2026-12-23, a fresh player): every card showed one less until the first was played, and then all went up.
-    // What the page has is each card's price without it, and that there is one off the first (client/fight.tsx `plannedCost`).
+    // What there is to read is each card's price without it, and that there is one off the first; the page has it on the others while one is up (client/would.ts `costWith`).
     const once = (s: GameState) => (observe(quiet, s).screen as unknown as { mech: { line: LineView } }).mech.line.once;
     const full = (s: GameState) => read(quiet, s).enc.piles.hand.map((h, i) => once(s).full[String(h.uid)] ?? costs(s)[i]);
     expect([once(on).first, full(on)]).toEqual([1, printed(on)]);

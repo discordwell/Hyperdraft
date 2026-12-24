@@ -35,6 +35,7 @@ import { skin } from "../shared/theme/skin.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { ScrollMore } from "../shared/ui/ScrollMore.tsx";
+import { undoPlace } from "../shared/ui/Undo.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
@@ -163,12 +164,14 @@ const SOLD_LANDS = 110;
 const boughtIn = (x: LogEntry): readonly string[] => ("block" in x ? x.children.flatMap(boughtIn) : x.e === "cardGained" ? [x.def] : x.e === "relic" ? [x.relic] : []);
 
 /** The host behind the counter: their picture (their name its tooltip), their line and LEAVE (BACK in a look). */
-function Rosa(props: { readonly act: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
+function Rosa(props: { readonly frame: Frame; readonly act: number; readonly leave: string | null; readonly line: string; readonly look: boolean }) {
   const host = hostOf(props.act);
   const bust = useTip({ title: host.name, line: "", page: "t:fence" });
   const leave = useTip({ page: "t:fence", title: "Leave", line: "This ends the day." });
+  const undo = undoPlace(props.frame);
+  const wayOn = props.frame.size.w - undo.x - undo.w - 8;
   return (
-    <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10 }}>
+    <aside className="col fence-rosa" data-host={host.bust} style={{ gap: 10, ["--undo" as string]: `${undo.w + 16}px`, ["--way-on" as string]: `${wayOn}px` }}>
       <div {...bust} className="rosa-bust" role="img" aria-label={host.name} style={{ width: "100%", aspectRatio: "1", border: "var(--stroke) solid var(--paper)" }}>
         <Art assetKey={host.bust} act={props.act} />
       </div>
@@ -243,7 +246,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
       }
     >
       <div className="fence-grid" data-glide="">
-        <Rosa act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
+        <Rosa frame={props.frame} act={act} leave={keyOf(obs, "leaveFence")} line={hostLine(act as ActNo, obs.run.flags)} look={props.look !== undefined} />
         <section className="col fence-shelves" style={{ minWidth: 0 }}>
           <div ref={shelves} className="fence-list">
             <div data-region="fence-cards" data-card-list="" className="fence-cards" style={{ gridTemplateColumns: `repeat(${shelf.cols}, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
@@ -355,7 +358,7 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
   );
 }
 
-/** Why the shop won't take a card, said at the dialog's foot when it is pressed. Such a card is not `aria-disabled`: a press on a dead thing opens its page of the wiki instead (shared/ui/Tip.tsx). */
+/** Why the shop won't take a card, said at the dialog's foot when it is pressed. Such a card is not `aria-disabled`: a press on a dead thing holds its own words instead (shared/ui/Tip.tsx). */
 const staysLine = (c: CardView): string => (c.type === "attack" ? "The shop won't take your last Attack." : `${cardName(c)} can't be taken out of your deck.`);
 
 function RemoveDialog(props: { readonly obs: Observation; readonly price: number }) {

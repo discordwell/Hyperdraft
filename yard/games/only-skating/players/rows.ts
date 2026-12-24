@@ -246,7 +246,7 @@ export function playRow(row: string, runSeed: number, bot: Bot = playerOf(row), 
     }
   }
   const gods = debtRunOf(state.run);
-  const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, paid.get(b.debt) ?? null]);
+  const gifts = (gods?.blessings ?? []).map((b): [string, number, number | null] => [b.id, b.act, b.debt === 0 ? b.act : (paid.get(b.debt) ?? null)]);
   return { row, seed: runSeed, won, act: state.run.act, fights, deck: deckOf(), parts: [...state.run.relics], began, gold: state.run.gold, secs: (Date.now() - t0) / 1000, maxHp: state.run.maxHp, offers: (gods?.offers ?? []).filter((o) => o.shown > 0).length, gifts, overs, ...(fed.length === 0 ? {} : { fed }), got };
 }
 

@@ -11,13 +11,13 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
-import { RAISES } from "./raise.tsx";
+import { RAISES, laidDown } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { DEALS_MS, HOLDS } from "./turns.ts";
 
-/** The copy of a thing, and where it stood. */
-type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
+/** The copy of a thing, and where it stood; `begins`: how large it is there, of its own size. */
+type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly begins?: number; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
 
 /** Her deck's sign (corner.tsx): where a card she takes goes. */
 const DECK = `[data-region="corner"] [${ATTR.control}="${CONTROL.deck}"]`;
@@ -48,6 +48,14 @@ function lift(pressed: Element): Lifted | null {
   // Of the things one may be taken of, the others are left lying.
   const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
   return { copy: copyOf(thing), at: designRect(thing), from, rest };
+}
+
+/** The same of a card dragged to her board: it goes on from where it was let go, as large as it was carried there. */
+function liftLaid({ key, rect }: NonNullable<typeof laidDown.at>): Lifted | null {
+  const own = document.querySelector<HTMLElement>(`[${RAISES}="${CSS.escape(key)}"] > button`), thing = own === null ? null : lift(own);
+  if (thing === null || rect === null) return thing;
+  const { w, h } = thing.at;
+  return { ...thing, at: { x: rect.x + (rect.w - w) / 2, y: rect.y + (rect.h - h) / 2, w, h }, begins: rect.w / w };
 }
 
 /** Where the page a stop opens comes out of: that stop's middle in the window (turns.ts), or, off any other page, the pointer's own place. */
@@ -97,6 +105,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     const press = (e: MouseEvent): void => {
       if (!(e.target instanceof Element)) return;
       pressed.current = lift(e.target);
+      laidDown.at = null;
       ringOf(e.target);
     };
     addEventListener("click", press, true);
@@ -106,14 +115,14 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   // A step gives her a thing: while the page she pressed it on still stands, it flies.
   const gives = givesHer(m);
   useLayoutEffect(() => {
-    const [thing, over] = [pressed.current, layer.current];
+    const thing = gives !== null && laidDown.at !== null ? liftLaid(laidDown.at) : pressed.current, over = layer.current;
     if (gives === null || thing === null || over === null || pace === 0) return;
-    pressed.current = null;
+    [pressed.current, laidDown.at] = [null, null];
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
     const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : (bar.querySelector("[data-next-part]") ?? bar));
     if (goal === null) return;
-    const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
+    const to = designRect(goal), { at, begins = 1 } = thing, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
     const end = { x: sticks !== null ? to.x + to.w / 2 : to.x + (gives === "card" ? 14 : 0), y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
@@ -123,8 +132,8 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     const moves = [
       thing.copy.animate(
         [
-          { transform: "translate(0, 0) scale(1)", easing: "ease-out" },
-          { transform: "translate(0, -10px) scale(1.04)", offset: lifts / ms, easing: "cubic-bezier(.4,0,.6,1)" },
+          { transform: `translate(0, 0) scale(${begins})`, easing: "ease-out" },
+          { transform: `translate(0, -10px) scale(${1.04 * begins})`, offset: lifts / ms, easing: "cubic-bezier(.4,0,.6,1)" },
           { transform: `translate(${by.x}px, ${by.y}px) scale(${small})` },
         ],
         { duration: ms, fill: "forwards" },

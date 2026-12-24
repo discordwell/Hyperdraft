@@ -31,8 +31,11 @@ export function talk(was: Talk, said: readonly Said[], now: number): Talk {
   return on === undefined ? { ...SILENCE, heard: keys } : { on, until: now + readingTime(on.says), shared: rest.length > 0 || was.waiting.length > 0, waiting: rest, heard: keys };
 }
 
-/** Whether the line in the picture has had its time and another waits for it, or it has nothing left to wait for. */
-const turns = (t: Talk, now: number): boolean => t.shared && t.on !== null && now >= t.until && (t.waiting.length > 0 || !t.heard.includes(keyOf(t.on)));
+/** `said` while somebody else has the picture for as long as he likes: each comes once he is done. */
+export const waits = (said: readonly Said[]): Talk => ({ ...SILENCE, waiting: said, heard: said.map(keyOf) });
+
+/** Whether the line in the picture has had its time and another waits for it, or it has nothing left to wait for; or nobody has it, and somebody waits. */
+const turns = (t: Talk, now: number): boolean => (t.on === null ? t.waiting.length > 0 : t.shared && now >= t.until && (t.waiting.length > 0 || !t.heard.includes(keyOf(t.on))));
 
 /** How long until the picture is somebody else's, in ms, or null while nobody waits for it. */
 export const turnsIn = (t: Talk, now: number): number | null => (t.on !== null && t.shared && (t.waiting.length > 0 || !t.heard.includes(keyOf(t.on))) ? Math.max(0, t.until - now) : null);

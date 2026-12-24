@@ -1,12 +1,12 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
-// the introduction's; the kerb every page stands on; the cards of the deck; the foes' heads; who stands on the act's map; the act's scenes in the order the map plays
-// them, with the plate its pages stand on, and the next act's opening; the cards a win or the shop may offer; each later act's scenes; and at the end
+// the introduction's; the kerb every page stands on; the cards of the deck; what the page after a won fight stands on; who stands on the act's map; the act's
+// scenes in the order the map plays them, with the plate its pages stand on, and the next act's opening; the foes' heads; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
 
-import type { ShellState } from "../../../packages/shell/src/game.ts";
 import type { Condition } from "../../../packages/core/src/index.ts";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
@@ -14,8 +14,10 @@ import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import { printOf } from "./paper-map.tsx";
 import type { SkateObs } from "./shape.tsx";
-import { ART } from "./shape.tsx";
-import { bossFoe, standsAt } from "./stop-figure.tsx";
+import { ART, plateNow } from "./shape.tsx";
+import { heldAt, quitterOf } from "./quits.tsx";
+import { HER, bossFoe, standsAt } from "./stop-figure.tsx";
+import { told } from "./newcomer.ts";
 
 type Picture = string | null;
 
@@ -50,30 +52,31 @@ function storyOf(act: number, boss: string | undefined): readonly Picture[] {
   ];
 }
 
-/** Whoever stands on an act's map, and what its other stops are: of the bosses, those this run was dealt. */
+/** Who comes up with her past the map's one stop that holds him. */
+const heldOn = (o: SkateObs | null): Picture => {
+  const held = o?.run.map === undefined ? null : heldAt(o.run.map as MapFacts), who = held === null ? null : quitterOf(held.relic);
+  return who === null ? null : art.picture(who.art);
+};
+
+/** Whoever stands on an act's map, she first, and what its other stops are: of the bosses, those this run was dealt. */
 const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
+  art.picture(HER),
   ...[dealtAt(o, act), ...(o?.run.map?.bosses ?? []).map((b) => String(b.case))].map((kase) => (kase === undefined ? null : bossFoe(kase))).map((who) => (who === null ? null : art.picture(cutOut(who)))),
   ...[
     ...["shop", "rest", "stash"].map((kind) => standsAt({}, kind)),
     ...Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || o === null)).map((c) => standsAt(c, "fight")),
   ].map((who) => (who === null ? null : art.picture(who.art))),
+  heldOn(o),
 ];
-
-/** What the page's store says of the story: whether it was told here before, and where the page stands (app/store.ts). */
-type Told = { readonly story: boolean; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen"> } };
-let told: Told | null = null, isNew = false;
-/** The title gives its store (cover.tsx): a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with no title. */
-export const storyFrom = (store: Told | null, never = false): void => void ([told, isNew] = [store, never]);
-/** Whether nobody has played here, so that the tutorial is what comes first (first.ts). */
-export const neverPlayed = (): boolean => isNew;
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
 function storyLeft(before: boolean): readonly Picture[] {
   const pictures = INTRO.screens!.map((s) => art.picture(s.picture));
-  if (told === null) return before ? pictures : [];
-  const { shell } = told.getSnapshot();
+  const store = told();
+  if (store === null) return before ? pictures : [];
+  const { shell } = store.getSnapshot();
   if (shell.intro) return pictures.slice(shell.introAt + 1);
-  return shell.screen === "game" || told.story ? [] : pictures;
+  return shell.screen === "game" || store.story ? [] : pictures;
 }
 
 const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === null ? game.content.starterDeck.map(String) : o.run.deck.map((c) => String(c.card)))].map(card);
@@ -87,14 +90,23 @@ export const headsOf = (foes: readonly string[]): readonly string[] => [...new S
 /** What an act's map is drawn with: the wall, the paper, the act's ground printed on it, the dome, and whoever may stand on it. */
 const pageOf = (act: number, o: SkateObs | null): readonly Picture[] => [...["wall", "paper", printOf(act), "dome"].map((n) => art.picture(`thing/${n}`)), ...mapOf(act, o)];
 
+/** What a page after a won fight stands on, and with a run's first parts who gives them: she comes to it before the map. */
+const wonOn = (o: SkateObs): readonly Picture[] => [
+  plateNow(o),
+  "thing/her_board",
+  "thing/wall",
+  ...(o.run.relics.length > 0 ? [] : ["person/wheels/home", "thing/bolt", ...(game.content.firstChoice?.relics ?? []).map((id) => ART.part(String(id)))]),
+].map((key) => art.picture(key));
+
 /** The kerb at the foot of a fight and of every page after it, half of what a first fight brings: it came in under the cards. */
 const kerb = (): readonly Picture[] => KERB_PIECES.map((name) => art.picture(name));
 
-/** The pictures of a new run's first minute as she comes to them: the map, where her run opens on it (every one after her very first), what of the story is before her, and what her first fight is drawn with. */
-export const firstPictures = (): { readonly map: readonly Picture[]; readonly story: readonly Picture[]; readonly fight: readonly Picture[] } => ({
-  map: told?.story === true ? pageOf(1, null) : [],
+/** The pictures of a new run's first minute as she comes to them: the map, where her run opens on it (every one after her very first), what of the story is before her, the kerb her first fight stands on, and her cards. */
+export const firstPictures = (): { readonly map: readonly Picture[]; readonly story: readonly Picture[]; readonly kerb: readonly Picture[]; readonly cards: readonly Picture[] } => ({
+  map: told()?.story === true ? pageOf(1, null) : [],
   story: storyLeft(true),
-  fight: [...kerb(), ...cardsOf(null)],
+  kerb: kerb(),
+  cards: cardsOf(null),
 });
 
 export function nextPictures(o: SkateObs | null): readonly Picture[] {
@@ -105,11 +117,13 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
     ...storyLeft(o === null),
     ...kerb(),
     ...cardsOf(o),
-    ...CUT_OUTS.filter((n) => n.startsWith("sign/")).map(final),
+    ...(o === null ? [] : wonOn(o)),
     ...pageOf(act, o),
     ...storyOf(act, boss),
     // The next act's opening is the page after this act's closing.
     ...later.slice(0, 1).flatMap((a) => storyOf(a, dealtAt(o, a)).slice(0, 1)),
+    // A fight asks for the heads it needs itself (first.ts `needs`).
+    ...CUT_OUTS.filter((n) => n.startsWith("sign/")).map(final),
     ...OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => card(String(c.id)))),
     ...Object.keys(game.content.relics).map((id) => art.picture(ART.part(id))),
     ...later.flatMap((a) => storyOf(a, dealtAt(o, a))),
