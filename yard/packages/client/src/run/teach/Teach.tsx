@@ -8,6 +8,7 @@ import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
+import { signsOf } from "../../shared/ui/Corner.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
@@ -128,10 +129,11 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const to = marks === null ? null : ti >= 0 ? m.layout.enemyPlates[ti] : marks.spend.length > 0 ? m.layout.clip : marks.card !== null ? m.playPoint : null;
   // After the last position the way out is the one button.
   const end = over && said.at + 1 === said.of;
-  const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
+  const phone = m.layout.phone === true;
+  const text = right === null ? ((phone ? lesson.taps : undefined) ?? lesson.asks) : right ? lesson.answer : lesson.wrong;
   // On a phone the card he has picked up stands where the words do, with its PLAY and SPEND beside it, and lies over them.
   // Regression (a new player's phone, 2026-12-24): the words lay over PLAY, and nothing in sight played the card.
-  const raised = m.layout.phone === true && !over && snap.selected !== null;
+  const raised = phone && !over && snap.selected !== null;
   return (
     <>
       {over && (snap.obs?.screen.view === "encounter" ? <Rests /> : <div data-region="lesson-over" style={{ position: "absolute", inset: 0, zIndex: "var(--z-preview)" }} />)}
@@ -141,7 +143,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
             <span>
               TUTORIAL <span className="teach-at">{said.at + 1} OF {said.of}</span>
             </span>
-            {!end && <LeaveTutorial />}
+            {!end && !phone && <LeaveTutorial />}
           </div>
           {!playing && (
             <p>
@@ -167,6 +169,12 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
           )}
         </aside>
       </div>
+      {/* On a phone the way out hangs left of the corner's signs, where no card he picks up comes. Regression (a look at a phone, 2026-12-24): the third and the fourth card lay over it. */}
+      {!end && phone && (
+        <div className="teach-out" style={{ right: `calc(var(--tabs-right) + ${signsOf(snap, true).length} * (var(--tab-w) + var(--tab-gap)))` }}>
+          <LeaveTutorial />
+        </div>
+      )}
       {from != null && to != null && !snap.busy && <Leader from={{ x: from.x + from.w * 0.7, y: from.y + 2 }} to={to} frame={frame} />}
     </>
   );
