@@ -32,6 +32,7 @@ import { FIG, ZONE, mechOf } from "../shape.tsx";
 import { LET_OFF_MS } from "../let-off.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
+import { blowSays } from "../sum.tsx";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
 import { fightIn, position } from "../lesson.ts";
@@ -271,6 +272,17 @@ describe("a landing", () => {
     expect(deals).toBeGreaterThan(2);
     const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
     expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+  });
+
+  it("says what stood on him while she pointed at it, through some Block, through none and where nothing comes through", () => {
+    const l = lineOfThree(), deals = landingOn(observe(game, l.state), 1)!.deals;
+    for (const [hp, block] of [[999, 0], [999, 1], [999, deals], [999, deals + 9], [1, 0], [1, 1]] as const) {
+      const s = edit(game, l.state, (es) => {
+        Object.assign(es.enc.enemies[0]!, { hp, maxHp: 999, block });
+      });
+      const end = turnOf(s)!.ends.find((e) => e.key === "endTurn:land:1")!;
+      expect(beatsOf(take(s, "endTurn:land:1").laid, "hit")[0]!.amount, `${hp} health, ${block} Block`).toBe(blowSays(end, block));
+    }
   });
 
   it("puts what it set off before its blow on the blow, so nothing stands between her wind-up and the hit", () => {
