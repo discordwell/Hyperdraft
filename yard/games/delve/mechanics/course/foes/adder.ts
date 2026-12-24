@@ -41,7 +41,7 @@ const settle = (x: FoeCtx): readonly number[] => (x.me.pieces = piecesOf(x.me, h
 function bites(x: FoeCtx): number {
   const e = enemyByUid(x.es, x.foe as EnemyUid);
   if (e === null) return 0;
-  const toCome = x.es.enc.phase === "player" ? (e.statuses[CRACKS] ?? 0) : 0;
+  const toCome = x.me.own?.["bled"] === x.es.enc.turn ? 0 : (e.statuses[CRACKS] ?? 0);
   return piecesOf(x.me, Math.max(0, e.hp - toCome)).filter((n) => n > 0).length;
 }
 
@@ -71,6 +71,8 @@ export const adder: Foe = {
     x.me.pieces = (x.me.pieces ?? []).map((n, i) => (i === at ? n - dealt.lost : n));
     x.sign("piece", { block: at }, x.me.pieces[at]!, hit.card);
   },
+  // Her Cracks have had what they take this turn.
+  acts: (x) => void (x.me.own = { bled: x.es.enc.turn }),
   blow: (x, as) => ({ amount: as.amount, times: bites(x) }),
   blows: (x) => bites(x) * (BITE + x.rise),
 };

@@ -119,7 +119,7 @@ const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, 
   wolf: ["Bite", 6], tor: ["Slam", 14],
 };
 /** 2.11: what the dark woke, every act's: the King, his folk and the Mason's crew are not. */
-const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
+const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "adder", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. Each one's own test holds its health. */
@@ -194,7 +194,7 @@ describe("the probe pack ports the simulation", () => {
 // ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
-  pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
+  pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", adder: "The Adder", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King", kinghouse: "The King", kinggold: "The King",

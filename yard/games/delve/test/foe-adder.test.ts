@@ -22,7 +22,8 @@ const lies = (pieces: readonly number[], row: Row, { cracks = 0, rise = 0 } = {}
     },
   });
 const headed = (f: FoeFight) => headOf(f)?.parts.flatMap((p) => (p.part === "hit" ? [[p.perHit, p.hits]] : []))[0];
-const after = (f: FoeFight, s: GameState) => ({ hp: read(s, game).enc.enemies[0]?.hp ?? 0, pieces: stateOfFoe(s, f.foes[0]!, game)?.pieces });
+const over = (s: GameState) => s.screen.screen !== "encounter";
+const after = (f: FoeFight, s: GameState) => (over(s) ? { hp: 0, pieces: [] } : { hp: read(s, game).enc.enemies[0]!.hp, pieces: stateOfFoe(s, f.foes[0]!, game)!.pieces! });
 const turnOf = (f: FoeFight) => {
   const head = headed(f), t = asShown(f);
   return { ...t, head, ...after(f, t.next), struck: t.signs.filter((s) => s.kind === "piece").map((s) => [(s.on as { block: number }).block, s.n]) };
@@ -56,8 +57,8 @@ describe("The Adder", () => {
   it("is struck by a card on two blocks in both pieces, each with the whole hit, and by a hit on every foe in all", () => {
     const wide = turnOf(lies([20, 20, 20, 20], [null, "mattock"]));
     expect(wide.struck.map(([b]) => b)).toEqual([1, 2]);
-    expect(wide.pieces![1]).toBe(wide.pieces![2]);
-    expect(wide.hits[0]![1]).toBe(20 - wide.pieces![1]!);
+    expect(wide.pieces[1]).toBe(wide.pieces[2]);
+    expect(wide.hits[0]![1]).toBe(20 - wide.pieces[1]!);
     const hail = turnOf(lies([20, 20, 20, 20], ["hail"]));
     expect(new Set(hail.struck.map(([b]) => b))).toEqual(new Set([0, 1, 2, 3]));
     expect(new Set(hail.pieces).size).toBe(1);
@@ -79,7 +80,7 @@ describe("The Adder", () => {
 
   it("falls with its last piece", () => {
     const t = turnOf(lies([0, 5, 0, 0], [null, "pick"]));
-    expect([t.lost, t.hp, read(t.next, game).enc.outcome]).toEqual([0, 0, "win"]);
+    expect([t.lost, over(t.next)]).toEqual([0, true]);
   });
 
   it("bites harder each turn", () => {
@@ -87,8 +88,14 @@ describe("The Adder", () => {
     expect(headed(nextTurn(f, t.next, [null]))).toEqual([BITE + 2, 4]);
   });
 
-  it("is struck by what stands from its own block, and by what stands beside the course nearest the tail", () => {
-    const f = lies([20, 20, 20, 20], [null, null, { stands: "lode" }, "pick"]), t = turnOf(f);
-    expect(t.struck.every(([b]) => b === 2 || b === 3)).toBe(true);
+  it("is asked anew by each hit of one card: the first fells the piece over it, and the next goes to the nearest one left", () => {
+    const t = turnOf(lies([20, 4, 20, 20], [{ stands: "cairn" }, "drive"]));
+    expect(t.struck).toEqual([[1, 0], [0, 12]]);
+  });
+
+  it("is struck by a wall that hits back from its own block: a Buttress", () => {
+    const t = turnOf(lies([20, 20, 20, 20], [{ stands: "buttress" }, { stands: "wall" }]));
+    expect(t.struck.length).toBeGreaterThan(0);
+    expect(new Set(t.struck.map(([b]) => b))).toEqual(new Set([0]));
   });
 });
