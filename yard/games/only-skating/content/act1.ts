@@ -434,7 +434,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   if (f === undefined) throw new Error(`content: no fight ${key}`);
   const s = sceneOf(key);
   const id = fight(key);
-  const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
+  const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(f.way?.opens === undefined ? s.opening : { ...s.opening, text: f.way.opens }, room);
   const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
