@@ -8,7 +8,9 @@ import { faceOf, named } from "../client/face.ts";
 import { rowsOf } from "../client/fit.ts";
 import { signalWords } from "../client/say.ts";
 import { COMES_BACK } from "../content/words.ts";
+import { SIGNALS } from "../story/signals.ts";
 import { CALLS } from "../look/calls/index.ts";
+import { litBy } from "../look/calls/usher-last.ts";
 import { fitted, onThem } from "../look/calls/call.ts";
 import { FOOT, footAt } from "../look/calls/foot.ts";
 import { BODY } from "../look/body/sperm.ts";
@@ -90,4 +92,13 @@ describe("a signal played by hand", () => {
     const out = Object.keys(CALLS).flatMap((id) => placesOf(id, got.box)).filter((r) => !(r.x >= 0 && r.y >= 0 && r.right <= w && r.foot <= h));
     expect(out).toEqual([]);
   });
+});
+
+// Asked for so, 2026-12-24.
+test("the city of The Officer Deserts has the lights that are left, and as many more by the end of the second answer as it gives, up to all of them", () => {
+  const gives = SIGNALS.usherLast.choices[1].gain[0].n;
+  for (const lit of [0, 4, 22, 34, 37, 40]) {
+    const city = { lit, of: 40, drawn: 7 }, by = Array.from({ length: 41 }, (_, i) => litBy(city, i * 25));
+    expect(by[0]).toBe(lit); expect(by.at(-1)).toBe(Math.min(40, lit + gives)); by.slice(1).forEach((n, i) => expect(n - by[i]!, `${lit} lit, after ${(i + 1) * 25} ms`).toBeLessThanOrEqual(1));
+  }
 });

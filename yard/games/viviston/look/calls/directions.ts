@@ -6,8 +6,8 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { type Call, hung } from './call.ts';
 
-/** In dots of the ship, that is seen the other way round, for they go her way: its size, its middle, where a hand has it by its keel, its engine, and how large it is drawn. */
-const ROOK = { w: 482, mid: [262, 78], keel: [250, 122], fire: [478, 93], glass: [300, 86], k: 0.4 } as const;
+/** In dots of the ship, that is seen the other way round, for they go her way: its middle, its engine, and how large it is drawn. */
+const ROOK = { mid: [262, 78], fire: [478, 93], k: 0.4 } as const;
 /** Where each of them is, from their middle, in the pixels of the widest page, how far it is turned, and how near it is to us. */
 const TEN: readonly (readonly [x: number, y: number, turn: number, near: number])[] = [
   [-318, -36, 0.3, 0.86], [-128, -78, -0.34, 0.8], [72, -66, 0.16, 0.84], [262, -88, -0.12, 0.8], [-226, 58, -0.2, 0.98], [-20, 26, 0.42, 1], [186, 20, -0.4, 0.98], [370, 6, 0.24, 0.92], [-92, 122, 0.08, 1.1], [120, 116, -0.24, 1.12],

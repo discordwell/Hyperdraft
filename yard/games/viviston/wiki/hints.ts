@@ -81,8 +81,8 @@ export const hints: Hints = {
     "A hand that holds on gets 1 weaker each turn. Letting go costs nothing: a fresh hand comes next turn.",
     "Hold or stow the wrecks until the fight ends. Each one then gives you a part, blood or a container.",
     "What makes it hard: more blows come than you have hands for. Each turn you choose what to catch, what to stop and what to let through.",
-    "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder every blow is.",
-    "There are three acts, each with a great ship at its end. In the last fight each light burns the ships for 1 a turn, and each container aboard lights {relights} more.",
+    "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder the ships strike.",
+    "There are three acts, each with a great ship at its end. In the last fight each light burns a ship for 1 a turn, and each container aboard lights {relights} more.",
   ].map(say),
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [

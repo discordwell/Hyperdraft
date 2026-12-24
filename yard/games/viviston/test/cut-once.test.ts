@@ -7,9 +7,11 @@ vi.mock("../look/art.ts", async (original) => ({ ...(await original<object>()), 
 const all = new Map<string, object>(), painted = (name: string): object => { const had = all.get(name) ?? { width: 40, height: 60, naturalWidth: 40, naturalHeight: 60 }; all.set(name, had); return had; };
 /** Every piece of an arm that was drawn: on which sheet, and how high it begins and ends. */
 const laid: { readonly g: unknown; readonly from: number; readonly to: number }[] = [];
+/** Each tint that was asked for on any sheet. */
+const tints: string[] = [];
 const canvas = (): object => {
   const it = { width: 40, height: 60, cloneNode: () => ({ ...it }), getContext: () => g };
-  const g: unknown = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: () => true });
+  const g: unknown = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: (_, k, to) => { if (k === "filter") tints.push(String(to)); return true; } });
   return it;
 };
 
@@ -33,6 +35,21 @@ it("a hand on a high wall has all of its arm before that, and on any other hull 
     const all = laid.filter((q) => q.g === front.getContext("2d")); expect(all).toHaveLength(1); return all[0]!;
   };
   const wrist = before(false), arm = before(true); expect(arm.to).toBeCloseTo(wrist.to); expect(wrist.from - wrist.to).toBeLessThan(60); expect(arm.from, "from the line of her back").toBeGreaterThan(470);
+});
+
+// Regression (2026-12-24): what she holds out over her tail leans in over her, and as she rose and sank its arm slid off her stem: it began on her flukes, or in the black beside her.
+it("an arm begins on her, however the hand at its end lies over her tail or beside it", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), { herBack } = await import("../look/art.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement), was = { ...herBack }; arms.size(844, 390, 1);
+  Object.assign(herBack, { at: (x: number) => (x < 180 ? null : x < 256 ? 270 : 285), from: () => 260, post: () => false });
+  const foot = (x: number, y: number, leans: number): number => { const begins = { x, y }, whole = { x: x + 5 * Math.sin(leans), y: y - 5 * Math.cos(leans) }; arms.draw([{ id: "h0", looks: "plain", metal: false, root: { x: 260, y: 345 }, palm: begins, on: null, size: 10, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half: [6, 6], elbow: begins, shade: { of: canvas() as HTMLCanvasElement, x: 0, mid: 0, half: 1 }, past: false, dim: 0 } }], y, true); return arms.ends!("h0")!.foot.x; };
+  for (const sinks of [-6, -3, 0, 3, 6]) for (const [x, leans] of [[163, 0.93], [270, 0.8]] as const) expect(foot(x, 244 + sinks, leans), `at ${x}, ${sinks} lower`).toBeGreaterThan(250); Object.assign(herBack, was);
+});
+
+// "I thought it was done", said of a hand that could act (a stranger, 2026-12-24); and one that a ship had cut and that could do nothing hung there as pink as the others.
+it("a hand that hangs under her and can do nothing now has less colour than one that can", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement); arms.size(1440, 800, 1);
+  const colour = (limp: number): number => { arms.draw([], 0, true); tints.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: 1 }, palm: { x: 400, y: 600 }, on: null, size: 16, shut: 0, tremble: 0, tired: 0, limp, lit: 0, passes: false }], 1 + limp, true); return Math.min(1, ...tints.map((q) => Number(/saturate\(([\d.]+)\)/.exec(q)?.[1] ?? 1))); };
+  expect(colour(0)).toBe(1); expect(colour(1)).toBeLessThan(0.5);
 });
 
 /** The plain hand. */

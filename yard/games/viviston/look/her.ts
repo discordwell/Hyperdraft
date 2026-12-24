@@ -17,7 +17,7 @@ import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
 import { AFTER, doors, grownAt, knockedAt, knocksFor, lasts, type Now, nowAt, settles, shades } from './doors.ts';
 import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
-import { footAt, palmOf, restOf } from './stand.ts';
+import { FEET, footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -105,7 +105,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const lies = F.doors?.flat.map((q) => q.at[0] + q.cut[2] / 2) ?? [], armoured = bare.map((top, X) => { const l = F.armour; if (top === null || l === undefined || X < l[0]![0] || X > l.at(-1)![0]) return top; return Math.min(top, along(l, X)); });
   const lidAt = (X: number, shut = doorsNow().shut): number => clamp(shut[lies.reduce((a, x, i) => (Math.abs(x - X) < Math.abs(lies[a]! - X) ? i : a), 0)] ?? 0);
   const line = (X: number): number | null => { const top = bare[X], over = armoured[X]; return top == null || over == null ? null : moves === null ? (open ? top : over) : top + (over - top) * lidAt(X); };
-  herBack.from = () => (seen() ? ox + F.back[0]![0] * k + shift().x : -Infinity);
+  /* the stem of her tail: over her engines there is no hide for a foot */ herBack.from = () => (seen() ? ox + (F.bays === undefined ? F.back[0]![0] : FEET.back.from * F.w) * k + shift().x : -Infinity);
   herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line(Math.round(X)); return Y == null ? null : oy + Y * k + o.y; };
 
   if (F.bays !== undefined) herBack.stands = true;
@@ -327,7 +327,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** The number of a wound stands on it, and nothing of that is wider than the foot of the rib: beside it stand pieces (asked for so, 2026-12-23). */
   const bleeds = (rib: number): Place => { const { x, y, wide, high } = F.wounds[rib]!; return F.bays === undefined ? { x, y, r: 30 } : { x, y: y + BLEEDS, r: 30, half: [wide / 2, high / 2] }; };
   /** What is held before this rib hangs there: before the open bay beside it. */
-  const front = (rib: number): Place | undefined => (F.bays === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30 });
+  /** and as wide as its bay */ const front = (rib: number): Place | undefined => { const high = F.bays?.at[rib]?.storeys[1]; return F.bays === undefined || high === undefined ? undefined : { ...frontOf(F.bays, rib), r: 30, half: [high.wide / 2, high.high / 2] }; };
   /** Her belly under this rib. */
   const belly = (rib: number): Place | undefined => { const { x } = F.wounds[rib]!, y = F.bays?.at[rib]!.belly; return y === undefined ? undefined : { x, y, r: 6 }; };
   /** `arm:2/5`: where the third of five arms leaves her over her back, and `under:2/5` where it does so under her. */

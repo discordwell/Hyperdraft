@@ -11,7 +11,7 @@ import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { State } from "../fight/types.ts";
-import { BOOK, K, board, end } from "./board.ts";
+import { BOOK, K, board, end, press } from "./board.ts";
 
 const D = door(BOOK);
 const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
@@ -193,4 +193,11 @@ test("many small blows of one ship are told by the bays they fall on, and how ma
     expect(line, `seed ${seed}`).toContain(sentence); expect(line.split("Strikes"), `seed ${seed}`).toHaveLength(2); told.add(`${bays} of ${blows.length}`);
   }
   expect(told.size).toBeGreaterThan(1);
+});
+
+// "The hand went grey, nothing flew. I pointed at nine places" (a stranger at the first boss, 2026-12-24).
+test("a throw or a grab that a ship puts off says so at the hand and at what it has or takes, and whose doing it is", () => {
+  const why = "The Harrow puts off your first two grabs or throws of each turn.", was = board({ hand: ["palm:4", "palm:3"], foes: ["usualChannels"], crates: 3, turn: 2, things: [{ kind: "crate", n: 7, in: "a0" }] }), id = was.arms[0]!.on!, s = press(was, `throw:${id}:f1`, "grab:a1:c0") as unknown as Fight, now = (q: string): string => rules.tell(s, q)?.now ?? "";
+  expect(now("a0")).toContain(`Throws it next turn. ${why}`); expect(now(id)).toContain(`It is thrown next turn. ${why}`); expect(now("a1")).toContain(`Holds it next turn. ${why}`); expect(now("c0")).toContain(`A hand takes it next turn. ${why}`);
+  expect(rules.tell(was as unknown as Fight, id)?.now ?? "").not.toContain("next turn");
 });
