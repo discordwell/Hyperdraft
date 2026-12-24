@@ -35,4 +35,4 @@ Take a shot with the boat that loses least by it, or with the one whose return f
 
 ## Racing
 
-Under 10 hull count what they can do next turn: every loaded boat, its power less the distance, and one more for what they launch with Quick. If you are ahead in that count, fire everything at the Flagship and guard nothing.
+Matches are not lost bit by bit: from round 3 on one turn of theirs takes 8 to 19 hull, and nearly every lost match had one. So under 20 hull, not under 10, count what they can do next turn: every loaded boat, its power less the distance, one more for what they launch with Quick, and what loads or dives again. If you are ahead in that count, fire everything at the Flagship and guard nothing. If not, end the turn dark, with a loaded guard.

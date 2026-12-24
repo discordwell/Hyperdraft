@@ -1,0 +1,33 @@
+// The events of a turn as acts for the eye, one after another in the order they happened. Pure: it knows no picture and no second.
+// Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
+//   Turned twice on one spot is one long turn.
+//   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at, falls }     strike { id, at, on }
+//   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
+// `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
+export function acts(events, bodies) {
+  const out = [], at = new Map(bodies.map((b) => [b.id, b.at])), push = (a) => { const act = { with: [], does: [], ...a }; out.push(act); return act }
+  let now = null
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i], next = events[i + 1]
+    if (e.t === 'go') {
+      if (now?.do !== 'move' || now.id !== e.id) now = push({ do: 'move', id: e.id, from: at.get(e.id), n: 0 })
+      now.to = e.at; now.n++; at.set(e.id, e.at)
+    } else if (e.t === 'turn') { if (now?.do === 'turn' && now.id === e.id) { now.by += e.by; now.face = e.face } else now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
+    else if (e.t === 'shove' || e.t === 'crash') {
+      if (!['move', 'turn', 'push'].includes(now?.do)) now = push({ do: 'push' })
+      const had = now.with.find((w) => w.id === e.id)
+      if (e.t === 'crash') { if (had) had.crash = true; else now.with.push({ id: e.id, to: at.get(e.id), n: now.n ?? 0, crash: true }) }
+      else { if (had) had.to = e.at; else now.with.push({ id: e.id, to: e.at, n: now.n ?? 0 }); at.set(e.id, e.at) }
+    } else if (e.t === 'gun') {
+      if (now?.do !== 'side' || now.id !== e.id || now.side !== e.side) now = push({ do: 'side', id: e.id, side: e.side, face: e.face, lines: [] })
+      now.lines.push({ from: e.from, cells: e.cells }); if (e.shot) now.some = e.shot
+    } else if (e.t === 'shot') now = push({ do: 'shot', id: e.id, cells: e.cells, at: e.at, ...(e.falls ? { falls: e.falls } : {}) })
+    else if (e.t === 'held') now = next?.t === 'hit' && events.slice(i + 1, i + 8).some((g) => g.t === 'gone' && g.id === e.id) ? push({ do: 'strike', id: e.id, at: next.cell ?? at.get(e.by), on: e.by }) : push({ do: 'held', id: e.id, by: e.by })
+    else if (e.t === 'hit') { if (!now) now = push({ do: 'push' }); now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e, cell: e.cell ?? at.get(e.to) }) }
+    else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ n: now.n ?? now.lines?.length ?? 0, ...e }); else push({ do: 'gone', id: e.id, why: e.why }) }
+    else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece }) }
+    else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
+  }
+  for (const a of out) { const all = a.n ?? a.lines?.length ?? 0; for (const d of [...a.does, ...a.with]) { d.f = all ? d.n / all : a.do === 'shot' || a.do === 'strike' ? 1 : 0.6; delete d.n } }
+  return out
+}

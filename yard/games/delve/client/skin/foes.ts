@@ -1,0 +1,280 @@
+// What each kind of foe does as it strikes at Wren: a wolf springs and bites, a bear rears and falls on her, a stone
+// brings both fists down. The shell's director walks it out to her and home again; here is its body meanwhile, on the
+// same clock as her acts: 0 as it begins, 0.5 on the frame its first blow lands, 1 at its end.
+//
+// Every foe faces left. Angles are in degrees: above 0 a head goes up and back, an arm is raised, a standing thing
+// tips backward; below 0 they come down at her.
+
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import { COMES_UP, DIGS_SEAM, FREEZES, GNAWS, GOES_UNDER, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, STOPPED, TAKES_TOLL, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { poseAt, type Motion } from "./motions.ts";
+
+export type Blow = {
+  /** The trunk about its hips; the whole of it off the floor, and rolled over; its legs, bent by so many cells or apart. */
+  readonly tilt: number; readonly up: number; readonly spin: number; readonly low: number; readonly stride: number;
+  /** The head: back from her, up, about its neck; the jaw's gape; a long neck's bend. */
+  readonly reach: number; readonly rise: number; readonly nod: number; readonly jaw: number; readonly bend: number;
+  /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
+  readonly arm: number; readonly hand: number; readonly wrist: number;
+};
+export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
+
+const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
+const fall = (u: number) => u**2.6;
+const out = (u: number) => 1-(1-u)**3;
+
+const BLOWS = {
+  /** Down on its haunches, a spring, and the teeth; then it worries what it has. */
+  bite: { keys: [[0,STILL],[.2,{low:3,tilt:-5,reach:3,nod:12}],[.37,{low:0,up:7,tilt:16,stride:42,jaw:5,reach:-2,nod:16},out],[.5,{up:2,tilt:-8,stride:12,reach:-6,nod:-16,jaw:1},fall],[.6,{up:0,low:3,stride:-14,nod:12,jaw:0}],[.7,{nod:-12}],[.8,{nod:8,reach:-3}],[1,STILL]], backs: { nod: 18, jaw: 5, reach: 1, up: 0 } },
+  /** Quick and low, with a shake of the head for every tooth. */
+  nip: { keys: [[0,STILL],[.24,{low:2,reach:3}],[.4,{low:1,up:4,stride:44,jaw:3},out],[.5,{up:0,stride:0,reach:-6,nod:-10,jaw:1},fall],[.57,{nod:20}],[.64,{nod:-16}],[.71,{nod:18}],[.78,{nod:-10,reach:-4,jaw:0}],[1,STILL]], backs: { reach: 2, jaw: 3, nod: 12 } },
+  /** The mouth comes open as wide as the head is high, and shuts on her. */
+  gulp: { keys: [[0,STILL],[.32,{tilt:14,nod:30,jaw:10,reach:4,rise:3,low:1},out],[.5,{tilt:-12,nod:-10,jaw:1,reach:-9,rise:-3,stride:26,low:2},fall],[.66,{nod:-4,jaw:0,reach:-7}],[.8,{nod:26,rise:3,reach:-2,tilt:4,stride:0}],[1,STILL]], backs: { jaw: 9, nod: 22, reach: 1 } },
+  /** The head goes down, the horns go in, and up. */
+  gore: { keys: [[0,STILL],[.26,{nod:-30,low:2,reach:4,stride:-16,tilt:-4}],[.42,{nod:-34,low:1,stride:36,reach:-3}],[.5,{nod:-18,reach:-7,stride:22,tilt:-8},fall],[.62,{nod:44,rise:5,tilt:18,low:0,stride:0},out],[.76,{nod:30,tilt:10}],[1,STILL]], backs: { nod: -34, reach: 2, tilt: -4 } },
+  /** Up on its hind legs, and all its weight comes down with both paws. */
+  maul: { keys: [[0,STILL],[.16,{low:3,tilt:-6}],[.36,{low:0,tilt:62,stride:30,nod:-34,jaw:4},out],[.5,{tilt:10,stride:48,nod:-12,low:1,jaw:3},fall],[.58,{tilt:-7,stride:8,low:4,jaw:0}],[.76,{tilt:-4,low:3,stride:0,nod:0}],[1,STILL]], backs: { tilt: 44, stride: 34, jaw: 4, low: 0 } },
+  /** In at her bag, and away with a hop. */
+  snatch: { keys: [[0,STILL],[.24,{low:4,reach:4,nod:-10}],[.4,{low:0,tilt:34,stride:20,reach:0},out],[.5,{tilt:20,stride:50,reach:-8,nod:-22},fall],[.66,{tilt:-10,up:7,stride:-34,reach:3,nod:24},out],[.8,{up:0,low:3,stride:0,tilt:0}],[1,STILL]] },
+  /** Both fists up over its head, and down. */
+  slam: { keys: [[0,STILL],[.34,{arm:168,tilt:14,rise:1},out],[.5,{arm:62,tilt:-20,low:3,rise:-1,stride:14},fall],[.7,{arm:54,tilt:-18,low:3}],[1,STILL]], backs: { arm: 150, tilt: 6, low: 0 } },
+  /** It comes over and over, and off her back the way it came. */
+  roll: { keys: [[0,STILL],[.14,{low:1,spin:14}],[.36,{up:9,spin:-210,low:0}],[.5,{up:3,spin:-360},fall],[.7,{up:8,spin:-200},out],[.88,{up:0,spin:-30}],[1,STILL]], backs: { up: 9, spin: -250 } },
+  /** What it holds goes up behind its head and comes down on her. */
+  chop: { keys: [[0,STILL],[.33,{arm:166,wrist:-166,tilt:14,stride:-14,rise:-5},out],[.5,{arm:62,wrist:-152,rise:-2,tilt:-20,stride:30,low:1},fall],[.66,{arm:48,wrist:-150,tilt:-23}],[1,STILL]], backs: { arm: 160, tilt: 8, wrist: -160, rise: -5 } },
+  /** Drawn back level, and run in at her. */
+  jab: { keys: [[0,STILL],[.32,{hand:6,wrist:-70,tilt:10,stride:-10,arm:8},out],[.5,{hand:-9,wrist:-90,tilt:-16,stride:32,arm:4},fall],[.62,{hand:-7}],[1,STILL]], backs: { hand: 5, tilt: 4 } },
+  /** From down behind it, up into her. */
+  swing: { keys: [[0,STILL],[.32,{arm:-96,tilt:10,wrist:-20,stride:-10},out],[.5,{arm:38,tilt:-14,wrist:-8,stride:26},fall],[.68,{arm:66,tilt:-8}],[1,STILL]], backs: { arm: -70, tilt: 6 } },
+  /** A breath, and the horn is blown in her face. */
+  blare: { keys: [[0,STILL],[.34,{tilt:22,arm:86,wrist:-70,hand:2,nod:8},out],[.5,{tilt:-14,arm:112,hand:-3,wrist:-104,stride:20},fall],[.58,{tilt:-9,arm:106}],[.66,{tilt:-16,arm:114}],[.76,{tilt:-10,arm:106}],[1,STILL]], backs: { tilt: 8 } },
+  /** Behind its shield, and all of it into her. */
+  shove: { keys: [[0,STILL],[.3,{hand:5,tilt:12,low:2,stride:-10},out],[.5,{hand:-8,tilt:-24,stride:36,low:1},fall],[.66,{hand:-6,tilt:-20}],[1,STILL]], backs: { hand: 4, tilt: 0 } },
+  /** The neck goes back like a bow, and lets go. */
+  lash: { keys: [[0,STILL],[.34,{bend:52,nod:-26,jaw:1},out],[.44,{jaw:4}],[.5,{bend:-84,nod:48,jaw:2},fall],[.64,{bend:-78,nod:40,jaw:0}],[1,STILL]], backs: { bend: 24, nod: -8, jaw: 4 } },
+  /** The head goes in, the shell comes up, and down. */
+  drop: { keys: [[0,STILL],[.34,{reach:8,tilt:36,low:0},out],[.5,{reach:2,tilt:-8,low:1},fall],[.6,{reach:-4,tilt:-3}],[1,STILL]], backs: { tilt: 26, reach: 7 } },
+  /** Its front legs go up, and both points come down. */
+  stab: { keys: [[0,STILL],[.34,{tilt:34,arm:74,rise:3,stride:16},out],[.5,{tilt:-8,arm:-6,rise:-1,stride:-10,low:1},fall],[.68,{tilt:-6,low:2}],[1,STILL]], backs: { tilt: 24, arm: 60, low: 0 } },
+
+  /** What takes and does not strike: a step in, a hand out to hers; what was in it goes to the box, and he looks after it. */
+  pocket: { keys: [[0,STILL],[.3,{hand:-9,tilt:-15,stride:22,nod:-4},out],[.46,{hand:-11,tilt:-19,stride:26,nod:-8}],[.74,{hand:9,tilt:5,stride:0,nod:-24},out],[.88,{hand:9,low:2,nod:-20}],[1,STILL]] },
+
+  /** Over and over along the ground to where it is going, a knock back off what stands there, and home the way it came. */
+  tumble: { keys: [[0,STILL],[.1,{low:2,spin:22}],[.5,{low:0,spin:-720},fall],[.6,{up:6,spin:-690},out],[.7,{up:0,spin:-640},fall],[1,STILL]] },
+
+  /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
+  dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
+
+  /** At it with its mouth open; its teeth go in, it shakes its head from side to side, and what it has comes away. */
+  gnaw: { keys: [[0,STILL],[.3,{low:1,nod:4,jaw:2}],[.42,{nod:16,jaw:6,up:2},out],[.5,{up:0,nod:-14,jaw:1,reach:-5,low:2,tilt:-7},fall],[.55,{nod:10}],[.6,{nod:-16}],[.65,{nod:12}],[.7,{nod:-14,reach:-5}],[.78,{nod:18,reach:3,tilt:7,low:0},out],[.88,{nod:8,jaw:2}],[1,STILL]] },
+
+  /** Home first; then its mattock goes into the ground at its feet, and again, and it goes down after it. */
+  burrow: { keys: [[0,STILL],[.4,STILL],[.5,{arm:150,wrist:-160,tilt:10}],[.58,{arm:34,wrist:-140,tilt:-30,low:3},fall],[.68,{arm:146,wrist:-160,tilt:6}],[.76,{arm:34,wrist:-140,tilt:-28},fall],[.86,{arm:140,tilt:4}],[.95,{arm:40,tilt:-24},fall],[1,STILL]] },
+  /** Its mattock comes out first, over its head; then it shakes the earth off, and stands. */
+  erupt: { keys: [[0,STILL],[.02,{arm:172,wrist:-70,tilt:2}],[.31,{arm:168,wrist:-80,tilt:9}],[.38,{tilt:-9}],[.44,{tilt:7}],[.5,{arm:60,tilt:-4,wrist:-120}],[.62,STILL],[1,STILL]] },
+
+  /** Its head comes out first, and it is up with its mouth open; then it shakes the earth off. */
+  rouse: { keys: [[0,STILL],[.02,{nod:22,low:3}],[.34,{nod:26,low:2,jaw:2}],[.56,{nod:-6,low:0,up:3,tilt:10,reach:-3,jaw:7,arm:70},out],[.68,{up:0,low:2,nod:12,jaw:2,tilt:-4,arm:20}],[.76,{nod:-12}],[.84,{nod:10,low:1}],[1,STILL]] },
+
+  /** Its head goes back as it draws breath, and down and out as it blows, from one side to the other. */
+  breathe: { keys: [[0,STILL],[.34,{tilt:5,nod:13,reach:3,rise:0,jaw:1},out],[.5,{tilt:-9,nod:-16,reach:-5,rise:-1,low:1,jaw:5},fall],[.62,{nod:-24}],[.74,{nod:-10}],[.84,{nod:-20,jaw:5,tilt:-8,reach:-5}],[1,STILL]] },
+
+  /** A standing stone goes as one is walked along by hand: up on one corner, round on it, and down on the other. */
+  grind: { keys: [[0,STILL],[.1,{tilt:9,low:1}],[.28,{tilt:-8,up:2,low:0,stride:18}],[.46,{tilt:8,up:0,stride:-18}],[.64,{tilt:-8,up:2,stride:18}],[.82,{tilt:6,up:0,stride:-12}],[.92,{tilt:0,low:2,stride:0}],[1,STILL]] },
+  shuffle: { keys: [[0,STILL],[.34,{tilt:-8,up:2,stride:18}],[.62,{tilt:6,up:0,stride:-12}],[.86,{tilt:0,low:2,stride:0}],[1,STILL]] },
+
+  /** Struck, and none the worse: it is set back a hair and stands as it stood. */
+  jar: { keys: [[0,STILL],[.16,{tilt:5,reach:1}],[.42,{tilt:-2,reach:0}],[1,STILL]] },
+
+  /** The King's staff goes up in his hand, and its foot comes down on the floor once, and again: they come. */
+  summon: { keys: [[0,STILL],[.12,{arm:74,wrist:-74,rise:4,tilt:7,nod:8},out],[.2,{arm:14,wrist:-14,rise:-1,tilt:-5,low:2,nod:-6},fall],[.36,{arm:80,wrist:-80,rise:5,tilt:8,low:0,nod:14},out],[.5,{arm:12,wrist:-12,rise:-1,tilt:-6,low:3,nod:-8},fall],[.6,{low:2}],[.74,{arm:118,wrist:-118,tilt:6,low:0,nod:18},out],[.88,{arm:112,wrist:-112,nod:16}],[1,STILL]] },
+  /** He gathers the light in with his staff, and puts it out. */
+  snuff: { keys: [[0,STILL],[.3,{arm:146,wrist:-120,tilt:12,nod:16,stride:-10},out],[.4,{arm:150,wrist:-124,tilt:14,nod:18}],[.5,{arm:24,wrist:-96,tilt:-16,nod:-18,low:3,stride:22},fall],[.7,{arm:20,wrist:-90,tilt:-13,nod:-20,low:3}],[1,STILL]] },
+  /** The Great Blow: up off the floor with the staff behind his head, and all of him comes down with it. It is down before it lands on her: it goes through the floor to get there (king.ts). */
+  crash: { keys: [[0,STILL],[.08,{low:5,tilt:-8,nod:-8}],[.19,{arm:168,wrist:-160,tilt:18,up:13,low:0,rise:-5,stride:-20,nod:12},out],[.23,{arm:172,up:14,tilt:20}],[.3,{arm:62,wrist:-138,tilt:-30,up:0,low:6,rise:-3,stride:34,nod:-6},fall],[.5,{arm:60,low:5,tilt:-29}],[.74,{arm:58,low:5,tilt:-28,stride:30}],[1,STILL]], backs: { arm: 158, wrist: -160, tilt: 10, up: 8, low: 0, rise: -5 }, down: .52 },
+
+  /** The Mason hooks the course with his maul, and heaves it along (his maul stands on its head: its angle is told from there, cast.ts). */
+  haul: { keys: [[0,STILL],[.24,{arm:52,wrist:34,hand:-4,tilt:-20,stride:26,low:1},out],[.34,{tilt:-24}],[.74,{arm:-36,wrist:4,hand:3,tilt:24,stride:-30,low:2,nod:8}],[1,STILL]] },
+  /** From behind him along the floor, and up into her. */
+  heave: { keys: [[0,STILL],[.3,{arm:-78,wrist:-16,tilt:12,stride:-14,low:2},out],[.5,{arm:44,wrist:52,tilt:-16,stride:30,low:0},fall],[.66,{arm:96,wrist:66,tilt:-4},out],[1,STILL]], backs: { arm: -60, wrist: -16, tilt: 8 } },
+  /** His long bar drawn back level, and all the length of it run in. */
+  thrust: { keys: [[0,STILL],[.09,{wrist:-78}],[.3,{hand:10,wrist:-86,arm:6,tilt:10,stride:-16},out],[.5,{hand:-12,wrist:-92,arm:4,tilt:-19,stride:38},fall],[.62,{hand:-10}],[1,STILL]], backs: { hand: 9, tilt: 7, wrist: -88, stride: 6 } },
+  hammer: { keys: [[0,STILL],[.32,{arm:152,wrist:70,tilt:13,stride:-14},out],[.5,{arm:58,wrist:26,tilt:-20,stride:30,low:2},fall],[.68,{arm:54,wrist:28,tilt:-19}],[1,STILL]], backs: { arm: 140, wrist: 66, tilt: 8, low: 0 } },
+  /** Its head held out level before him, and in at her with it, short. */
+  poke: { keys: [[0,STILL],[.3,{arm:24,wrist:62,hand:8,tilt:9,stride:-12},out],[.5,{arm:34,wrist:55,hand:-9,tilt:-16,stride:32},fall],[.6,{hand:-7}],[1,STILL]], backs: { hand: 6, tilt: 5 } },
+  /** Round once behind him, over his head, and down with all of him under it. */
+  wheel: { keys: [[0,STILL],[.1,{arm:-42,wrist:16,tilt:9,low:3,stride:-10}],[.24,{arm:-168,wrist:-4,tilt:14,low:0,up:1}],[.36,{arm:-222,wrist:-6,tilt:16,up:4,stride:-16}],[.5,{arm:-298,wrist:26,tilt:-26,up:0,low:5,stride:36},fall],[.7,{arm:-301,tilt:-24,low:5,stride:30}],[1,{...STILL,arm:-360}]] },
+  /** His maul comes down on the floor at his feet, and again: the Watch hears it up the stair. */
+  knell: { keys: [[0,STILL],[.1,STILL],[.23,{arm:66,tilt:9,nod:8},out],[.34,{arm:3,tilt:-9,low:3,nod:-6},fall],[.49,{arm:80,tilt:11,low:0,nod:14},out],[.61,{arm:3,tilt:-10,low:3,nod:-6},fall],[.7,{low:2}],[.84,{low:0,tilt:4,nod:18}],[1,STILL]] },
+
+  /** The Great Tor rears back with both fists up, and all of it falls on her. */
+  topple: { keys: [[0,STILL],[.13,{low:3,tilt:-5}],[.34,{low:0,up:3,tilt:18,arm:172,stride:14},out],[.5,{tilt:-38,arm:74,up:0,low:3,rise:-3,stride:26},fall],[.7,{tilt:-34,low:4}],[1,STILL]], backs: { tilt: 10, arm: 160, up: 2, low: 0 } },
+  /** It goes down with both fists in the ground and shakes, as what it calls comes to it; and it stands up with that on. */
+  gather: { keys: [[0,STILL],[.16,{low:4,arm:38,tilt:-11,stride:10},out],[.24,{tilt:-7}],[.32,{tilt:-13}],[.4,{tilt:-7}],[.48,{tilt:-13}],[.56,{tilt:-8,low:4,arm:34}],[.78,{low:0,arm:132,tilt:9,rise:2},out],[.88,{arm:124,tilt:7}],[1,STILL]] },
+  /** Its shoulder down, and through whatever stands there. */
+  ram: { keys: [[0,STILL],[.2,{low:3,tilt:15,arm:-26,stride:-14},out],[.32,{tilt:-26,arm:-34,low:2,stride:24}],[.5,{tilt:-41,arm:-38,reach:-3,stride:40},fall],[.64,{tilt:-34,stride:-10}],[1,STILL]], backs: { tilt: 4, arm: -20, stride: -8, low: 2 } },
+  /** Both fists go into the ground, and what they had hold of goes up over its head. */
+  hurl: { keys: [[0,STILL],[.1,{low:5,tilt:-26,arm:34,stride:18},out],[.13,{tilt:-30}],[.22,{low:0,up:3,tilt:18,arm:176,stride:0},out],[.32,{up:0}],[.5,{tilt:11,arm:168}],[.7,{arm:148,tilt:7}],[1,STILL]], backs: { low: 5, tilt: -24, arm: 40, stride: 14 }, down: .5 },
+  /** A card of hers has struck it, and its fist is there: no wind-up worth the name. */
+  jerk: { keys: [[0,STILL],[.22,{tilt:11,arm:34,stride:-8},out],[.5,{tilt:-24,arm:98,reach:-6,stride:24},fall],[.64,{tilt:-14,arm:84}],[1,STILL]], backs: { arm: 40, tilt: 6 } },
+
+  /** A man has come down on his breast: he goes over backward with him, gets a foot behind him, stands bowed for a moment, and has himself in hand again. */
+  reel: { keys: [[0,STILL],[.13,{tilt:40,nod:34,arm:104,wrist:-50,reach:-3,stride:-40,low:2},out],[.3,{tilt:34,nod:22,arm:92,wrist:-40,stride:-46,low:5}],[.5,{tilt:-15,nod:-22,arm:22,wrist:-20,reach:2,stride:-18,low:6}],[.74,{tilt:-12,nod:-18,arm:16,low:4,stride:-8}],[1,STILL]] },
+
+  /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
+  howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
+  roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
+  stand: { keys: [[0,STILL],[.25,{up:4,tilt:6,arm:24,bend:12},out],[.42,{up:0,low:3,tilt:-6,stride:16,arm:-6,bend:-10},fall],[.76,{low:3,tilt:-5,stride:16,bend:-8}],[1,STILL]] },
+} as const satisfies Record<string, Motion<Blow>>;
+export type BlowName = keyof typeof BLOWS;
+export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
+
+/** Each foe's blow, and what it does when it strikes at no one. A foe with no row takes its family's (cast.ts). */
+export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
+  wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
+  bear: ["maul", "roar"], thaw: ["gore", "roar"],
+  stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
+  noonman: ["chop", "stand"], delver: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
+  hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
+  household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
+  eel: ["lash", "stand"], serpent: ["lash", "stand"],
+  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
+};
+
+/** The bosses' own turns: what each does with his blows in it, and with none (The King's rows have come by themselves, or what she wears keeps his dark off her). */
+export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
+  [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
+  [MASON_STEPS]: ["heave", "stand"], [MASON_SPEARS]: ["thrust", "stand"], [MASON_CALLS]: ["hammer", "stand"], [MASON_STANDS]: ["poke", "stand"], [MASON_BREAKS]: ["wheel", "wheel"],
+  [TOR_SLAMS]: ["topple", "stand"], [TOR_GATHERS]: ["gather", "gather"], [TOR_RAMS]: ["ram", "stand"], [TOR_HAILS]: ["hurl", "stand"], [TOR_SNAPS]: ["jerk", "jerk"],
+};
+
+/** The King under a Miner that has come down on him (2026-12-22, the coordinator: "it is plain that this hurt HIM"), and for how long (ms). */
+export const REELS = { blow: "reel", ms: 760 } as const satisfies { readonly blow: BlowName; readonly ms: number };
+
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), how far short of its block it stops, of its height, how much of it is over as it turns for home, where that is later than its beat's end, and whether it is there from the start, with no way to go. */
+export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number; readonly stays?: number; readonly there?: true; /** So long (ms) however long its beat is: the replay does not wait for it. */ readonly ms?: number }>> = {
+  [MASON_HAULS]: { blow: "haul", held: .55 },
+  [MASON_RINGS]: { blow: "knell", held: 1, ms: 1000 },
+  [TAKES_TOLL]: { blow: "pocket", held: 1 },
+  [STOPPED]: { blow: "jar", held: 1 },
+  [ROLLS_INTO]: { blow: "tumble", held: .5 },
+  [GNAWS]: { blow: "gnaw", held: .64, short: 1.2, stays: .84 },
+  [GOES_UNDER]: { blow: "burrow", held: 1 },
+  [COMES_UP]: { blow: "erupt", held: .5, there: true, stays: .96 },
+  [WAKES_UP]: { blow: "rouse", held: 1 },
+  [FREEZES]: { blow: "breathe", held: .8 },
+  [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
+};
+
+/**
+ * The ring of Standing Stones as it turns, from the blow that sends one to its back: what the struck one does and what
+ * each that comes up a place does, and for how long. The next has come up before a second blow of the same card lands
+ * (packages/shell/src/stage/timing.ts `hit`); the struck one is still on its way behind them.
+ */
+export const RING = { after: 30, struck: { blow: "grind", ms: 430 }, next: { blow: "shuffle", ms: 190 } } as const satisfies { readonly after: number } & Record<"struck" | "next", { readonly blow: BlowName; readonly ms: number }>;
+
+/** From its last blow to its end, and a call from its beginning. */
+const AFTER = 360, CALL = 680;
+
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+/** How far across and down from its own place, and how much of the act is over as it turns for home. */
+type Way = { readonly x: number; readonly y: number; readonly stays: number; /** It is there from the start: it comes up out of the ground. */ readonly there?: true };
+const NOWHERE = { x: 0, y: 0 } as const;
+/** A foe that was off its own place goes on from there over this long. */
+const ONWARD = 240, BLEND = 90;
+
+/** The foes that strike, each from its attack's beat until it is home again. */
+export class Foes {
+  private readonly acts = new Map<FigureId, Striking>();
+  private last: FigureId | null = null;
+
+  clear() { this.acts.clear(); this.last = null; }
+
+  /** A foe's attack begins at `t`, and each of its blows lands as its number shows (`lands`; 2026-12-22: the second swing of two was over before its number). With none it calls, or takes its stand. */
+  begin(who: FigureId, blows: readonly [BlowName, BlowName], lands: readonly number[], t: number) {
+    const hits = lands.length;
+    const off = this.off(who, t), body = this.acts.get(who)?.over === undefined ? null : this.body(who, t, 0);
+    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, ...(body === null ? {} : { from: { way: { ...off, stays: 0 }, body } }), of: hits, contacts: hits > 0 ? lands.map((at) => Math.max(at, t+1)) : [t+CALL/2], landed: hits > 0 ? 0 : 1 });
+    this.last = who;
+  }
+
+  /** A foe does a thing of its own from `t`, for `ms`, and strikes nobody; `way` is where that takes it. */
+  takes(who: FigureId, blow: BlowName, t: number, ms: number, way?: Way) {
+    this.acts.set(who, { blow, began: t, of: 0, contacts: [t+ms*.5], landed: 1, over: t+ms, ...(way === undefined ? {} : { way }) });
+  }
+
+  /** How far from its own place a thing it does by itself has `who` at `t`, across and down. */
+  off(who: FigureId, t: number): { readonly x: number; readonly y: number } {
+    const a = this.acts.get(who);
+    if (a?.from !== undefined) {
+      const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));
+      return { x: a.from.way.x*left, y: a.from.way.y*left };
+    }
+    if (a?.way === undefined || a.over === undefined) return NOWHERE;
+    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? a.way.there === true ? 1 : (at/.5)**1.8 : 1-Math.max(0, (at-a.way.stays)/(1-a.way.stays))**1.3;
+    return { x: a.way.x*u, y: a.way.y*u };
+  }
+
+  /** A blow on somebody of hers landed at `t`. */
+  landed(t: number) {
+    const a = this.last === null ? undefined : this.acts.get(this.last);
+    if (a === undefined || a.landed >= a.of) return;
+    a.contacts[a.landed++] = t;
+  }
+
+  /** It is struck itself: what it was about is over, but for its way home. */
+  struck(who: FigureId) { if (this.acts.get(who)?.way === undefined) this.acts.delete(who); }
+
+  /**
+   * The body of `who` at `t`, `gone` cells from its own place, or null while it stands idle. On the way there and back
+   * its legs go with the ground they cover.
+   */
+  body(who: FigureId, t: number, gone: number): Blow | null {
+    const a = this.acts.get(who);
+    if (a === undefined) return null;
+    const first = a.contacts[0]!, late = a.contacts[a.landed-1] ?? first;
+    let at: number, next = 0;
+    if (t < first || a.landed === 0) at = .5*Math.min(1, Math.max(0, (t-a.began)/(first-a.began)));
+    else if (a.landed < a.of) {
+      at = .5;
+      next = Math.min(1, Math.max(0, (t-late)/Math.max(1, a.contacts[a.landed]!-late)));
+    } else if (a.over !== undefined) at = Math.min(1, (t-a.began)/(a.over-a.began));
+    else at = Math.min(1, .5+.5*(t-late)/(a.of === 0 ? CALL/2 : AFTER));
+    if (at >= 1 && gone < 1) {
+      this.acts.delete(who);
+      return null;
+    }
+    const own = poseAt(BLOW[a.blow], at, next, STILL), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
+    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : a.way === undefined ? (at-.6)/.12 : (at-a.way.stays)/.04));
+    return gone < 1 || walks === 0 || (a.way?.there === true && at < .5) ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
+  }
+
+  /** Whether any foe is still about its blow. */
+  moving(): boolean { return this.acts.size > 0; }
+}
+
+/** How far a foe that goes by another steps toward the viewer, of its height: their feet stay over the plates; and how far away from the viewer one goes that goes round behind the others. */
+export const NEARER = .1, BEHIND = .26;
+
+/**
+ * Which foes go by one another now: how far each that is on its way steps nearer the viewer (0 to 1), and how far each
+ * that it goes by is behind it. Of two on their way the one further from its own place steps. Regression (2026-12-22,
+ * seen as the Toll-taker went by the Miner): both stood on one line, and the two bodies ran into one.
+ */
+export function passes(foes: readonly { readonly who: string; readonly x: number; readonly home: number; readonly wide: number }[]): { readonly steps: ReadonlyMap<string, number>; readonly passed: ReadonlyMap<string, number> } {
+  const steps = new Map<string, number>(), passed = new Map<string, number>();
+  for (const f of foes) {
+    const away = Math.abs(f.x-f.home);
+    if (away < 1) continue;
+    for (const o of foes) {
+      const lap = 1-Math.abs(f.x-o.x)/((f.wide+o.wide)*.5);
+      if (o === f || lap <= 0 || Math.abs(o.x-o.home) >= away) continue;
+      // It steps out as it leaves its place, and is out for the most of the way by.
+      const step = Math.min(1, lap*2)*Math.min(1, away/(f.wide*.25));
+      steps.set(f.who, Math.max(steps.get(f.who) ?? 0, step));
+      passed.set(o.who, Math.max(passed.get(o.who) ?? 0, step));
+    }
+  }
+  return { steps, passed };
+}

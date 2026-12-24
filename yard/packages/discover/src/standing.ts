@@ -1,7 +1,7 @@
 // What a measure's reading rests on, and whether one made on earlier content still stands (harness unit HZ-b; brief
 // 5.46, LN377 and LN378; the owner: "Can you measure the changed content only when you've done a fix round?").
 //
-// A reading is one arm of runs (a census arm, a growth arm), one card's row (strength), one fight (the boss reading).
+// A reading is one arm of runs (a growth arm), one card's row (strength), one fight (the boss reading).
 // It rests on:
 // - **how** it was asked: the tool, the arm or row, its player, its seeds; asked another way it is another reading;
 // - **own**: the definitions of the cards it adds or reads by name, and every card those name, read to the end;
@@ -78,7 +78,7 @@ export type ContentParts = {
   readonly pool: readonly string[];
   /** The cards `ids` name, read to the end, themselves included, in order. */
   closure(ids: readonly string[]): string[];
-  /** The hash of those cards' definitions (a card the content lacks, such as the census's dead card, as null). */
+  /** The hash of those cards' definitions (a card the content lacks, such as the dead card of an arm of whole runs, as null). */
   own(ids: readonly string[]): string;
   /**
    * What one fight of a case rests on besides the cards its deck holds: the content but the other cases and the foes

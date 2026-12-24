@@ -10,19 +10,13 @@ import { readLook } from "../built/look.ts";
 import type { Model } from "../built/model.ts";
 import { PALETTE, loadModel } from "../built/model.ts";
 import type { BuiltRecord } from "../built/record.ts";
-import { RECORD, recordStale } from "../built/record.ts";
+import { recordStale } from "../built/record.ts";
 import { bounds, footing } from "../built/render.ts";
 import { REPO } from "./game.ts";
 import type { BuiltFacts } from "./rules.ts";
 
 const PY = join(import.meta.dirname, "built.py");
 const PYTHON = process.env["YARD_PYTHON"] ?? "python3";
-
-/** The record beside a batch, or null for a painted batch. */
-export function readRecord(dir: string): BuiltRecord | null {
-  const f = join(dir, RECORD);
-  return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as BuiltRecord) : null;
-}
 
 type FinalsManifest = { readonly stage?: { readonly spritePxPerUnit?: number }; readonly characters?: Readonly<Record<string, { readonly height?: number; readonly poses?: readonly string[] }>> };
 

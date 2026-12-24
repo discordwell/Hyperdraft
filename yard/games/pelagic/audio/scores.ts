@@ -1,0 +1,416 @@
+// The beds' music, one score a bed, written on the tape (tape.ts) by the build.
+//
+// It is a place before it is a tune. Under every bed lies the water of its depth: the pressure, which grows as she goes
+// down, and what moves in it. The Blue has the last of the sun in it, a reef crackling far above, and a whale calling for
+// one that does not answer. The Sparks is black and alive, small lights that ring and are answered. The Bottom is wide
+// and nearly empty, a wind through ribs, bones that knock, a chimney breathing somewhere off to one side.
+//
+// A fight's bed is the same water with a pulse in it. A boss's is his own: Broadbill all speed and blade, Auntie Glim a
+// lullaby over an open mouth, Carmine a slow court dance with his pack flashing round it.
+//
+// All of it stands on D and keeps to D F G A C where a tune can be heard, the notes the sounds of the fight climb by
+// (patches.ts), so nothing she does is out of tune with the sea. A calm bed holds its tune back for its first 45 seconds:
+// the map comes back every few minutes and starts the bed again, and what is heard so often must be water alone.
+
+import type { BedId } from "./beds.ts";
+import type { Partial1, Place, Tape } from "./tape.ts";
+
+/** The note `st` semitones over the D below middle C. */
+const D = (st: number): number => 146.83 * 2 ** (st / 12);
+const FIVE = [0, 3, 5, 7, 10] as const;
+/** The `i`-th of the five notes over that D, on through the octaves. */
+const five = (i: number): number => D(12 * Math.floor(i / 5) + FIVE[((i % 5) + 5) % 5]!);
+
+/** `st`, or the half step over it where D minor has no such note. */
+const inKey = (st: number): number => ([1, 4, 6, 9, 11].includes(((st % 12) + 12) % 12) ? st + 1 : st);
+
+const SOFT: readonly Partial1[] = [[1, 1], [2, 0.42], [3, 0.2], [4, 0.1], [5, 0.05]];
+const DARK: readonly Partial1[] = [[1, 1], [2, 0.55], [3, 0.3], [4, 0.14]];
+const REED: readonly Partial1[] = Array.from({ length: 14 }, (_, k) => [k + 1, 1 / (k + 1)] as const);
+const GLASS = [[1, 1, 1], [2.76, 0.3, 0.45], [5.4, 0.1, 0.2]] as const;
+const BONE = [[1, 1, 1], [2.32, 0.5, 0.55], [4.25, 0.28, 0.3], [6.6, 0.12, 0.18]] as const;
+const DRUM = [[1, 1, 1], [1.52, 0.35, 0.6], [3.6, 0.22, 0.25]] as const;
+const BOX = [[1, 1, 1], [2, 0.3, 0.6], [3.01, 0.13, 0.4], [5.2, 0.06, 0.2]] as const;
+
+// ---- what the beds share -------------------------------------------------------------------------------------------------
+
+/** The water of a depth: its weight, two currents that never move together, and how far up the light in it goes. */
+function sea(t: Tape, o: { readonly weight: number; readonly current: number; readonly low: number; readonly light?: number }): void {
+  for (const pan of [-0.85, 0.85]) {
+    const w = t.wander(37);
+    const c = t.wander(53);
+    const g = t.wander(19);
+    t.water({ at: 0, dur: t.seconds, amp: o.weight, rise: 0.1, fall: 0.1, q: 0.6, centre: () => 88, swell: (s) => 0.55 + 0.45 * w(s), pan, send: 0 });
+    t.water({ at: 0, dur: t.seconds, amp: o.current, rise: 0.1, fall: 0.1, q: 0.75, centre: (s) => o.low * (0.7 + 1.1 * c(s)), swell: (s) => 0.3 + 0.7 * g(s) ** 1.5, pan, send: 0.25 });
+    if (o.light !== undefined) {
+      const h = t.wander(11);
+      t.water({ at: 0, dur: t.seconds, amp: o.light, rise: 0.1, fall: 0.1, q: 0.9, centre: (s) => 1100 + 1500 * h(s), swell: (s) => 0.15 + 0.85 * h(s) ** 2, pan: pan * 0.6, send: 0.3 });
+    }
+  }
+}
+
+/** A held chord: each note two voices a hair apart, one each side, its partials coming and going by themselves. */
+function chord(t: Tape, at: number, dur: number, notes: readonly number[], amp: number, o: { readonly partials?: readonly Partial1[]; readonly cut?: number; readonly send?: number; readonly rise?: number } = {}): void {
+  for (const st of notes)
+    for (const [pan, cents] of [[-0.55, -3.5], [0.55, 3.5]] as const) {
+      const f = D(st) * 2 ** ((cents + t.between(-1, 1)) / 1200);
+      const cut = o.cut;
+      t.tone({ at: at + t.between(0, dur * 0.06), dur, amp: (amp * 0.6) / Math.sqrt(1 + Math.max(0, st) / 12), f, rise: dur * (o.rise ?? 0.42), fall: dur * 0.48, partials: o.partials ?? SOFT, alive: 0.6, pan, send: o.send ?? 0.5, dry: 0.7, ...(cut === undefined ? {} : { cut: (u: number) => cut * (0.6 + 0.8 * Math.sin(Math.PI * u)) }) });
+    }
+}
+
+/** A great animal, far off: a breath whose pitch goes through `path` ([part of the breath, semitones over D]), heard by its echo. */
+function call(t: Tape, at: number, dur: number, path: readonly (readonly [number, number])[], amp: number, o: { readonly partials?: readonly Partial1[]; readonly dry?: number; readonly pan?: number } = {}): void {
+  // Each stretch of the path is its own glide, laid over the next so the breath is one.
+  for (let i = 0; i < path.length - 1; i++) {
+    const [a, from] = path[i]!;
+    const [b, to] = path[i + 1]!;
+    const lap = 0.05 * dur;
+    const span = (b - a) * dur + 2 * lap;
+    t.tone({ at: at + a * dur - lap, dur: span, amp: amp * (i === 0 ? 0.8 : 1), f: D(from), to: D(to), rise: i === 0 ? span * 0.5 : 2 * lap, fall: i === path.length - 2 ? span * 0.7 : 2 * lap, partials: o.partials ?? [[1, 1], [2, 0.5], [3, 0.28], [4, 0.1]], sway: { rate: 4.6, cents: 14 }, pan: o.pan ?? 0, dry: o.dry ?? 0.05, send: 1 });
+  }
+}
+
+/** Bubbles let go somewhere: a few drops going up. */
+function bubbles(t: Tape, at: number, n: number, from: number, amp: number, pan: number): void {
+  for (let i = 0; i < n; i++) t.struck({ at: at + i * t.between(0.05, 0.16), amp: amp * t.between(0.4, 1) * (1 - (0.5 * i) / n), f: from * (1 + (1.1 * i) / n) * t.between(0.9, 1.12), ring: t.between(0.05, 0.1), partials: [[1, 1, 1], [2.02, 0.2, 0.5]], bend: 1.35, pan: pan + t.between(-0.12, 0.12), send: 0.7 });
+}
+
+/** A low beat, its weight and the body a small speaker plays. */
+function beat(t: Tape, at: number, f: number, amp: number, pan = 0, send = 0.25): void {
+  t.struck({ at, amp, f, ring: 0.42, partials: DRUM, bend: 0.62, soft: 0.004, pan, send });
+  t.struck({ at, amp: amp * 0.5, f: Math.max(150, f * 2.7), ring: 0.2, partials: [[1, 1, 1]], bend: 0.7, soft: 0.004, pan, send });
+}
+
+/** A heart: two beats, the second the softer. */
+function heart(t: Tape, at: number, amp: number, gap = 0.26): void {
+  beat(t, at, 58, amp);
+  beat(t, at + gap, 52, amp * 0.6);
+}
+
+/** A plucked low string under water. */
+function pluck(t: Tape, at: number, f: number, amp: number, o: Place & { readonly ring?: number } = {}): void {
+  t.struck({ at, amp, f, ring: o.ring ?? 0.7, partials: [[1, 1, 1], [2, 0.6, 0.6], [3, 0.36, 0.4], [4, 0.16, 0.25], [5.02, 0.08, 0.15]], soft: 0.005, pan: o.pan ?? 0, send: o.send ?? 0.4, dry: o.dry ?? 1 });
+}
+
+/** Wind through ribs: the current finding a note in a bone. */
+function rib(t: Tape, at: number, dur: number, f: number, amp: number, pan: number): void {
+  const w = t.wander(3.1);
+  t.water({ at, dur, amp, rise: dur * 0.45, fall: dur * 0.5, q: 42, centre: () => f, swell: (s) => 0.45 + 0.55 * w(s), pan, dry: 0.35, send: 0.9 });
+  t.water({ at, dur, amp: amp * 0.3, rise: dur * 0.5, fall: dur * 0.45, q: 30, centre: () => f * 2.01, swell: (s) => 0.3 + 0.7 * w(s + 1.3), pan, dry: 0.2, send: 0.8 });
+}
+
+/** The lights of the Sparks: one rings, and somewhere else another answers. */
+function spark(t: Tape, at: number, amp: number, high = 10): void {
+  const i = high + Math.floor(t.rng() * 7);
+  const pan = t.between(-0.9, 0.9);
+  t.struck({ at, amp, f: five(i), ring: t.between(1, 2.2), partials: GLASS, soft: 0.006, pan, dry: 0.45, send: 0.8 });
+  if (t.rng() < 0.7) t.struck({ at: at + t.between(0.45, 1.3), amp: amp * 0.6, f: five(i + t.pick([-2, -1, 1, 2, 3])), ring: t.between(1, 2.4), partials: GLASS, soft: 0.01, pan: -pan, dry: 0.25, send: 0.9 });
+}
+
+/** Colours running down a comb jelly: a quick quiet ripple of glass, crossing. */
+function ripple(t: Tape, at: number, amp: number): void {
+  const n = 11 + Math.floor(t.rng() * 7);
+  const first = 9 + Math.floor(t.rng() * 4);
+  const side = t.rng() < 0.5 ? -1 : 1;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    t.struck({ at: at + 1.5 * u + t.between(0, 0.02), amp: amp * Math.sin(Math.PI * (0.1 + 0.8 * u)), f: five(first + Math.round(7 * Math.sin(Math.PI * u))), ring: 0.9, partials: GLASS, soft: 0.004, pan: side * (1.7 * u - 0.85), dry: 0.4, send: 0.7 });
+  }
+}
+
+/** Every `gap` seconds or so from `from` to `to`, at no even pace. */
+function nowAndThen(t: Tape, from: number, to: number, gap: readonly [number, number], then: (at: number) => void): void {
+  for (let at = from + t.between(0, gap[0]); at < to; at += t.between(gap[0], gap[1])) then(at);
+}
+
+// ---- Act 1, The Blue -----------------------------------------------------------------------------------------------------
+
+/** The reef far up: shrimp snapping, thousands of them, each a click. */
+function crackle(t: Tape, rate: number, amp: number, until: number): void {
+  const w = t.wander(16);
+  for (let at = 0.2; at < until; at += -Math.log(1 - t.rng()) / (rate * (0.35 + w(at)))) t.struck({ at, amp: amp * 10 ** (-1.3 * t.rng()) * (1 - 0.6 * (at / until)), f: t.between(2300, 5600), ring: t.between(0.004, 0.012), partials: [[1, 1, 1], [1.7, 0.6, 0.7]], soft: 0.0004, pan: t.between(-1, 1), dry: 0.5, send: 0.35 });
+}
+
+/** The sun, what is left of it: a high soft chord with a shimmer in it. */
+function glint(t: Tape, at: number, amp: number): void {
+  const i = 13 + Math.floor(t.rng() * 6);
+  const dur = t.between(5, 9);
+  for (const k of [0, 2, 4]) t.tone({ at: at + k * 0.3, dur, amp: amp * (1 - k * 0.15), f: five(i + k), rise: dur * 0.4, fall: dur * 0.5, partials: [[1, 1], [2, 0.12]], shake: { rate: t.between(2.5, 6), depth: 0.6 }, pan: t.between(-0.8, 0.8), dry: 0.4, send: 0.7 });
+}
+
+function blue(t: Tape): void {
+  sea(t, { weight: 0.0179, current: 0.0127, low: 330, light: 0.0042 });
+  crackle(t, 13, 0.09, t.seconds);
+  const chords: readonly (readonly number[])[] = [[-12, -5, 0, 7], [-12, -5, 0, 10, 14], [-16, -9, -5, 0, 7], [-9, -2, 3, 7, 14], [-19, -7, 0, 8, 7], [-12, -5, 3, 14], [-16, -9, 3, 10], [-14, -7, 0, 5, 14], [-12, -5, 0, 7, 14]];
+  const each = (t.seconds - 8) / chords.length;
+  for (const [i, c] of chords.entries()) chord(t, i * each - 2, each * 1.75, c, 0.018 + (i > 1 ? 0.004 : 0));
+  nowAndThen(t, 5, t.seconds - 8, [9, 17], (at) => bubbles(t, at, 3 + Math.floor(t.rng() * 6), t.between(420, 900), 0.034, t.between(-0.8, 0.8)));
+  nowAndThen(t, 46, t.seconds - 12, [6, 12], (at) => glint(t, at, 0.012));
+  // One whale calls, twice, and waits. Nothing answers.
+  for (const [at, amp] of [[58, 0.02], [126, 0.018]] as const) {
+    call(t, at, 5.2, [[0, 0], [0.35, 10], [0.62, 7], [1, -5]], amp, { pan: -0.5 });
+    call(t, at + 7.5, 4, [[0, 7], [0.4, 12], [1, 3]], amp * 0.8, { pan: -0.4 });
+  }
+}
+
+function blueFight(t: Tape): void {
+  sea(t, { weight: 0.015, current: 0.0097, low: 270, light: 0.0018 });
+  crackle(t, 5, 0.03, t.seconds);
+  const beat1 = 60 / 63;
+  const bar = beat1 * 4;
+  const bars = Math.floor((t.seconds - 3) / bar);
+  const roots = [0, 0, -4, -2, 0, 0, 3, 1];
+  const figures: readonly (readonly (number | null)[])[] = [[0, null, 7, 10, null, 7, 12, null], [0, null, 7, null, 10, null, 5, 7], [0, 7, null, 10, null, 12, null, 7], [0, null, null, 7, 10, null, 7, null]];
+  for (let b = 0; b < bars; b++) {
+    const at = 1.4 + b * bar;
+    const root = roots[Math.floor(b / 4) % roots.length]!;
+    // How much is awake: it opens thin, fills, falls back to the pulse alone, and fills further.
+    const on = b < 4 ? 0 : b < 16 ? 1 : b < 20 ? 0.3 : 1.25;
+    heart(t, at, 0.1 + 0.02 * on);
+    if (b >= 20 || b % 4 === 3) heart(t, at + 2 * beat1, 0.07);
+    const fig = figures[(b + Math.floor(b / 7)) % figures.length]!;
+    if (on > 0.5) for (const [i, st] of fig.entries()) if (st !== null && t.rng() > 0.16) pluck(t, at + i * (beat1 / 2) + t.between(-0.008, 0.008), D(root === 1 ? st + 1 : inKey(root + st)), 0.05 * on * (i === 0 ? 1.25 : t.between(0.7, 1)), { pan: i % 2 === 0 ? -0.3 : 0.35 });
+    // A stroke of something big, every other bar: the water shoved past.
+    if (b % 2 === 1) t.water({ at: at + 2.6 * beat1, dur: bar * 0.55, amp: 0.02, rise: bar * 0.36, fall: bar * 0.16, q: 1, centre: (s) => 230 + 260 * s, pan: b % 4 === 1 ? -0.7 : 0.7, send: 0.5 });
+    if (b % 4 === 0) chord(t, at, bar * 5, root === 1 ? [-11, 1, 7] : [root - 12, root - 5, root + 3], 0.022, { partials: DARK, rise: 0.3 });
+  }
+  // Two notes a step apart, leaning on each other.
+  for (const [at, dur] of [[30, 16], [62, 14], [88, 20], [116, 20]] as const) for (const st of [12, 13]) t.tone({ at, dur, amp: 0.012, f: D(st), rise: dur * 0.6, fall: dur * 0.3, partials: SOFT, shake: { rate: 7.3, depth: 0.55 }, pan: st === 12 ? -0.5 : 0.5, send: 0.6, dry: 0.5 });
+}
+
+function broadbill(t: Tape): void {
+  sea(t, { weight: 0.0123, current: 0.0091, low: 380, light: 0.0032 });
+  const eighth = 60 / 92 / 3;
+  const bar = eighth * 6;
+  const bars = Math.floor((t.seconds - 3.5) / bar);
+  const roots = [0, 0, -4, -2, 0, 3, 5, -5];
+  for (let b = 0; b < bars; b++) {
+    const at = 1 + b * bar;
+    const root = roots[Math.floor(b / 4) % roots.length]!;
+    const part = Math.floor(b / 16);
+    const level = [0.55, 0.9, 1, 0, 0.85, 1.1, 0.9][part] ?? 0.7;
+    // The run: he never stops swimming, so it never quite rests, but it breathes.
+    if (level > 0) for (let i = 0; i < 6; i++) if (i % 3 === 0 || t.rng() > 0.14) pluck(t, at + i * eighth, D(inKey(root + [0, 12, 7, 0, 10, 7][(i + (b % 2) * 2) % 6]!) - (i % 3 === 0 ? 12 : 0)), 0.05 * level * (i % 3 === 0 ? 1.35 : t.between(0.6, 0.95)), { ring: 0.34, pan: -0.5 + (i / 5) * 1, send: 0.28 });
+    if (part !== 0) {
+      beat(t, at, 76, 0.085);
+      if (b % 2 === 1) beat(t, at + 3 * eighth, 96, 0.055, 0.3);
+      if (b % 4 === 3) for (const k of [4, 5]) beat(t, at + k * eighth, 112, 0.045, -0.3);
+    } else if (b % 2 === 0) beat(t, at, 70, 0.06);
+    if (b % 4 === 0) chord(t, at, bar * 5.5, [root - 12, root - 5, root, root + 7], 0.017, { partials: DARK, rise: 0.25 });
+    // The bill goes past: a thin edge of water from one side to the other.
+    if (b % 8 === 6 || (part >= 4 && b % 16 === 2)) blade(t, at + eighth * 2, b % 16 < 8 ? 1 : -1, 0.024);
+  }
+}
+
+/** A blade through water, from one side to the other, and the ring it leaves. */
+function blade(t: Tape, at: number, side: number, amp: number): void {
+  for (let i = 0; i < 6; i++) {
+    const u = i / 5;
+    t.water({ at: at + u * 0.75, dur: 0.42, amp: amp * Math.sin(Math.PI * (0.12 + 0.76 * u)), rise: 0.18, fall: 0.22, q: 7, centre: () => 900 + 2300 * Math.sin(Math.PI * (0.1 + 0.7 * u)), pan: side * (2 * u - 1), send: 0.5 });
+  }
+  t.tone({ at: at + 0.35, dur: 2.6, amp: amp * 0.13, f: D(36), to: D(37), rise: 0.3, fall: 2.1, partials: [[1, 1], [2.76, 0.2]], pan: side * 0.6, dry: 0.3, send: 1 });
+}
+
+// ---- Act 2, The Sparks -----------------------------------------------------------------------------------------------------
+
+/** The dark holding one low fifth that is never still. */
+function drone(t: Tape, amp: number, notes: readonly number[] = [-12, -5]): void {
+  const each = 34;
+  for (let at = -4; at < t.seconds; at += each * 0.62) for (const st of notes) for (const [pan, cents] of [[-0.6, -5], [0.6, 6]] as const) t.tone({ at, dur: each, amp: amp * (st === notes[0] ? 1 : 0.7), f: D(st) * 2 ** (cents / 1200), rise: each * 0.4, fall: each * 0.42, partials: DARK, alive: 0.8, pan, send: 0.35 });
+}
+
+function sparks(t: Tape): void {
+  sea(t, { weight: 0.0236, current: 0.0097, low: 215 });
+  drone(t, 0.017);
+  const pairs: readonly (readonly number[])[] = [[0, 7], [3, 10], [-4, 3, 13], [-2, 5, 12], [0, 6, 10], [-5, 3, 7], [0, 7, 14]];
+  const each = (t.seconds - 24) / pairs.length;
+  for (const [i, c] of pairs.entries()) chord(t, 16 + i * each, each * 1.35, c, 0.014, { cut: 900, send: 0.7 });
+  // The lights: a few at first, and later whole slopes of them.
+  nowAndThen(t, 7, 46, [4.5, 9], (at) => spark(t, at, 0.024, 11));
+  nowAndThen(t, 46, 92, [1.6, 4.6], (at) => spark(t, at, 0.036));
+  nowAndThen(t, 92, 112, [5, 9], (at) => spark(t, at, 0.026, 8));
+  nowAndThen(t, 112, t.seconds - 10, [1.3, 4], (at) => spark(t, at, 0.036));
+  for (const at of [51, 71, 88, 117, 131, 149]) ripple(t, at + t.between(-1.5, 1.5), 0.018);
+  // Under them something very large turns over.
+  for (const [at, pan] of [[62, 0.7], [104, -0.6], [140, 0.2]] as const) call(t, at, 6.5, [[0, -17], [0.4, -12], [1, -22]], 0.024, { partials: REED.slice(0, 7), pan });
+}
+
+function sparksFight(t: Tape): void {
+  sea(t, { weight: 0.0205, current: 0.0091, low: 200 });
+  drone(t, 0.014, [-12, -5, 1]);
+  const eighth = 60 / 76 / 2;
+  const bar = eighth * 10;
+  const bars = Math.floor((t.seconds - 4) / bar);
+  const lines: readonly (readonly number[])[] = [[5, 8, 7, 6], [5, 8, 9, 7], [5, 7, 6, 8], [6, 9, 8, 7]];
+  for (let b = 0; b < bars; b++) {
+    const at = 1.6 + b * bar;
+    const hush = b % 12 >= 10;
+    beat(t, at, 54, 0.15);
+    beat(t, at + 5 * eighth, 58, 0.1);
+    if (b % 2 === 1) beat(t, at + 8 * eighth, 64, 0.05);
+    // Five beats, felt as three, two, three, two: it never lands where it is waited for.
+    if (!hush && b >= 2) {
+      const line = lines[Math.floor(b / 2) % lines.length]!;
+      for (const [k, pos] of [0, 3, 5, 8].entries()) {
+        t.struck({ at: at + pos * eighth, amp: 0.052 * (k === 0 ? 1.2 : 0.9), f: five(line[k]!), ring: 0.55, partials: GLASS, soft: 0.004, pan: k % 2 === 0 ? -0.45 : 0.45, send: 0.45 });
+        if (b % 12 >= 6) t.struck({ at: at + (pos + 1) * eighth, amp: 0.0192, f: five(line[(k + 1) % 4]! + 5), ring: 0.35, partials: GLASS, soft: 0.004, pan: k % 2 === 0 ? 0.6 : -0.6, send: 0.5 });
+      }
+      for (let i = 0; i < 10; i++) if (t.rng() < 0.3) t.struck({ at: at + i * eighth, amp: 0.012 * t.between(0.4, 1), f: five(17 + Math.floor(t.rng() * 5)), ring: 0.16, partials: GLASS, pan: t.between(-0.9, 0.9), send: 0.5 });
+    }
+    if (hush && b % 12 === 10) ripple(t, at + eighth * 4, 0.012);
+  }
+  // Voices that slide against each other and will not settle.
+  for (let at = 14; at < t.seconds - 16; at += 21) for (const [st, to] of [[12, 13], [15, 13], [19, 20]] as const) t.tone({ at: at + t.between(0, 2), dur: 15, amp: 0.0085, f: D(st), to: D(to), rise: 7, fall: 6, partials: SOFT, sway: { rate: 0.23, cents: 22 }, pan: t.between(-0.7, 0.7), dry: 0.4, send: 0.8 });
+}
+
+function glim(t: Tape): void {
+  sea(t, { weight: 0.0221, current: 0.0075, low: 190 });
+  const beat1 = 0.9;
+  const bar = beat1 * 3;
+  // Her song, in the bright key that shares its notes with the dark one: [semitones over D, beats]. Its B is a step too high.
+  const song: readonly (readonly [number, number])[] = [[19, 2], [22, 1], [24, 2], [22, 1], [19, 1], [17, 1], [15, 1], [17, 3], [19, 2], [22, 1], [27, 2], [24, 1], [22, 1], [21, 1], [17, 1], [15, 3]];
+  const sing = (at0: number, amp: number, o: { readonly slow?: number; readonly sour?: number } = {}): void => {
+    let at = at0;
+    for (const [i, [st, beats]] of song.entries()) {
+      const last = i === 7 || i === 15;
+      t.struck({ at: at + t.between(0, 0.03), amp: amp * (last ? 0.85 : 1), f: D(st - (last ? (o.sour ?? 0) : 0)), ring: 1.7, partials: BOX, soft: 0.004, bend: last ? 0.985 : 0.998, pan: 0.15, dry: 0.7, send: 0.55 });
+      at += beats * beat1 * (o.slow ?? 1);
+    }
+  };
+  const B = (n: number): number => 1.2 + n * bar;
+  sing(B(3), 0.054);
+  sing(B(15), 0.06);
+  sing(B(27), 0.054, { sour: 1 });
+  sing(B(43), 0.056, { slow: 1.06, sour: 1 });
+  // Her light: a warm chord that sways, always there, and once it goes out.
+  for (const [at, dur] of [[0, 34], [24, 36], [52, 32], [100, 34], [124, 32]] as const) for (const [st, a] of [[3, 1], [7, 0.8], [10, 0.7], [15, 0.4]] as const) t.tone({ at, dur, amp: 0.0102 * a, f: D(st), rise: dur * 0.35, fall: dur * 0.4, partials: SOFT, shake: { rate: 0.21, depth: 0.5 }, alive: 0.4, pan: 0.2 * (st % 2 === 0 ? 1 : -1), send: 0.5 });
+  // The mouth round it, breathing in and out, a breath every four bars.
+  for (let b = 0; b * bar < t.seconds - 10; b += 4) {
+    const near = b >= 28 && b < 42 ? 1.5 : 1;
+    t.water({ at: B(b), dur: 4.6, amp: 0.028 * near, rise: 3.6, fall: 0.9, q: 1.6, centre: (s) => 170 + 75 * s, pan: -0.35, send: 0.5 });
+    t.water({ at: B(b) + 5, dur: 5, amp: 0.024 * near, rise: 0.9, fall: 3.9, q: 1.3, centre: (s) => 470 - 66 * s, pan: 0.35, send: 0.5 });
+    for (const st of [-24, -23]) t.tone({ at: B(b) + 4.2, dur: 6.2, amp: 0.018 * near, f: D(st), rise: 1.6, fall: 4, partials: REED, cut: (u) => 130 + 330 * Math.sin(Math.PI * u), pan: st === -24 ? -0.3 : 0.3, send: 0.35 });
+    heart(t, B(b), 0.13, 0.3);
+    heart(t, B(b + 2), 0.13, 0.3);
+  }
+  // Teeth, when she has finished a verse.
+  for (const n of [11, 23, 35, 38, 51]) for (let i = 0; i < 8; i++) t.struck({ at: B(n) + 0.4 + i * t.between(0.05, 0.13), amp: 0.06 * t.between(0.4, 1), f: t.between(1100, 2100), ring: 0.05, partials: BONE, soft: 0.0008, pan: t.between(-0.7, 0.7), send: 0.6 });
+  // The dance under it, from the second verse on: one low, two light.
+  for (let n = 13; n < 53; n++) {
+    if (n >= 36 && n < 41) continue;
+    const root = [0, 0, -4, -2, 0, -5, -2, 0][n % 8]!;
+    pluck(t, B(n), D(root - 12), 0.06, { ring: 0.8, pan: -0.25 });
+    for (const k of [1, 2]) for (const st of [7, 12]) pluck(t, B(n) + k * beat1, D(root + st), 0.024, { ring: 0.3, pan: 0.3 });
+  }
+  // The light is out, and what is left is the dark leaning in.
+  for (const st of [0, 1, 6]) t.tone({ at: B(33), dur: 26, amp: 0.017, f: D(st), rise: 14, fall: 9, partials: REED, cut: (u) => 300 + 900 * u, shake: { rate: 6.1, depth: 0.5 }, pan: st === 0 ? -0.5 : st === 1 ? 0.5 : 0, send: 0.6 });
+}
+
+// ---- Act 3, The Bottom ---------------------------------------------------------------------------------------------------------
+
+/** Bones knocking, some way off: one, or a few falling against each other. */
+function bones(t: Tape, at: number, amp: number, pan: number): void {
+  const n = t.pick([1, 1, 2, 3, 4]);
+  let when = at;
+  for (let i = 0; i < n; i++) {
+    t.struck({ at: when, amp: amp * (1 - i * 0.18), f: D(t.pick([-5, 0, 3, 7, 10])) * t.between(0.985, 1.015), ring: t.between(0.4, 0.8), partials: BONE, soft: 0.002, pan, dry: 0.35, send: 0.95 });
+    when += t.between(0.14, 0.42);
+  }
+}
+
+/** A chimney breathing on one side of the plain: a low roar that boils. */
+function chimney(t: Tape, at: number, dur: number, amp: number, pan: number): void {
+  const w = t.wander(7);
+  t.water({ at, dur, amp: amp * 1.6, rise: dur * 0.35, fall: dur * 0.45, q: 0.8, centre: (s) => 130 + 90 * w(s), swell: (s) => 0.5 + 0.5 * w(s + 2), pan, send: 0.4 });
+  for (let s = 1; s < dur - 1; s += -Math.log(1 - t.rng()) / 8) t.struck({ at: at + s, amp: amp * 0.8 * Math.sin((Math.PI * s) / dur) * t.between(0.25, 1), f: t.between(110, 340), ring: t.between(0.05, 0.13), partials: [[1, 1, 1], [2.1, 0.3, 0.6]], bend: 1.5, pan: pan + t.between(-0.1, 0.1), send: 0.45 });
+}
+
+function bottom(t: Tape): void {
+  sea(t, { weight: 0.0242, current: 0.0072, low: 165 });
+  drone(t, 0.016);
+  // The current over the plain: a hush that crosses from one side to the other.
+  for (let at = 0, side = -1; at < t.seconds - 10; at += 19, side = -side)
+    for (const [k, pan] of [-0.8, 0, 0.8].entries()) t.water({ at: at + k * 5, dur: 15, amp: 0.011, rise: 7, fall: 7.5, q: 1.1, centre: (s) => 620 + 40 * s, pan: pan * -side, send: 0.5 });
+  nowAndThen(t, 10, t.seconds - 14, [7, 13], (at) => rib(t, at, t.between(6, 10), five(t.pick([5, 6, 7, 8, 10])), 0.017, t.between(-0.8, 0.8)));
+  nowAndThen(t, 24, t.seconds - 8, [8, 17], (at) => bones(t, at, 0.075, t.between(-0.7, 0.7)));
+  chimney(t, 52, 36, 0.02, 0.75);
+  chimney(t, 128, 34, 0.018, -0.75);
+  // Half way over it opens: the garden in the bones. The one warm place in the three depths, and then the plain again.
+  const garden: readonly (readonly [number, number, readonly number[]])[] = [[88, 21, [-16, -4, 3, 7, 12]], [101, 20, [-9, 3, 7, 10, 15]], [113, 22, [-14, -2, 5, 10, 14]], [127, 24, [-12, 0, 7, 10, 15]]];
+  for (const [at, dur, notes] of garden) chord(t, at, dur, notes, 0.0165, { send: 0.75, cut: 1500 });
+  for (const [i, st] of [19, 22, 24, 22, 27, 24, 19, 17].entries()) t.struck({ at: 98 + i * 3.1 + t.between(-0.2, 0.2), amp: 0.02, f: D(st), ring: 2.6, partials: GLASS, soft: 0.02, pan: t.between(-0.5, 0.5), dry: 0.3, send: 0.9 });
+  // The whale's call as the bones would have it: lower, slower, and from everywhere.
+  call(t, 116, 8, [[0, -12], [0.35, -2], [0.62, -5], [1, -17]], 0.016, { partials: REED.slice(0, 6) });
+}
+
+function bottomFight(t: Tape): void {
+  sea(t, { weight: 0.0218, current: 0.0084, low: 175 });
+  drone(t, 0.013, [-12, -5, -11]);
+  const beat1 = 60 / 52;
+  const bar = beat1 * 4;
+  const bars = Math.floor((t.seconds - 4) / bar);
+  for (let b = 0; b < bars; b++) {
+    const at = 1.4 + b * bar;
+    const full = b >= 4 && b % 9 < 7;
+    beat(t, at, 50, 0.14);
+    if (b % 2 === 1) beat(t, at + 3.5 * beat1, 56, 0.075);
+    // Three, three, two, on bone.
+    if (full) for (const [k, pos] of [0, 3, 6].entries()) t.struck({ at: at + pos * (beat1 / 2) + t.between(0, 0.012), amp: 0.09 * [1, 0.7, 0.85][k]!, f: D([0, -5, [3, 1, 7, 5][b % 4]!][k]!), ring: 0.5, partials: BONE, soft: 0.0015, pan: [-0.5, 0.45, 0.05][k]!, send: 0.55 });
+    if (full && b >= 14) for (const pos of [1, 4, 5, 7]) if (t.rng() < 0.7) t.struck({ at: at + pos * (beat1 / 2), amp: 0.036, f: D(12 + t.pick([0, 3, 7])), ring: 0.22, partials: BONE, soft: 0.001, pan: t.between(-0.8, 0.8), send: 0.5 });
+    if (b % 4 === 2) groan(t, at + beat1, 0.026, b % 8 === 2 ? 0.6 : -0.6);
+    if (b % 3 === 0) for (const [st, pan] of [[12, -0.6], [13, 0.6]] as const) rib(t, at + t.between(0, 1), 9, D(st), 0.013, pan);
+    if (b % 6 === 4) chord(t, at, bar * 3, [-12, -11, 0, 7], 0.02, { partials: REED, cut: 420, rise: 0.55 });
+  }
+}
+
+/** Something old bends: a low note that sticks and slips. */
+function groan(t: Tape, at: number, amp: number, pan: number): void {
+  for (const [k, st] of [-12, -10.6].entries()) t.tone({ at: at + k * 0.5, dur: 2.6, amp: amp * (1 - k * 0.3), f: D(st), to: D(st - 1.8), rise: 0.7, fall: 1.4, partials: REED, cut: (u) => 260 + 420 * Math.sin(Math.PI * u), shake: { rate: 13 + k * 3, depth: 0.75 }, pan, dry: 0.4, send: 0.8 });
+}
+
+function carmine(t: Tape): void {
+  sea(t, { weight: 0.0269, current: 0.0096, low: 180 });
+  const beat1 = 60 / 66;
+  const bar = beat1 * 4;
+  const B = (n: number): number => 1.4 + n * bar;
+  const bars = Math.floor((t.seconds - 5) / bar);
+  const round = (at: number): number => Math.sin((2 * Math.PI * at) / 14.6);
+  for (let b = 0; b < bars; b++) {
+    const at = B(b);
+    const alone = b >= 21 && b < 25;
+    const late = b >= 29;
+    // The step of the dance.
+    if (!alone) {
+      beat(t, at, 46, 0.19);
+      beat(t, at + 2 * beat1, 60, 0.085);
+      if (b % 2 === 1) beat(t, at + 3.5 * beat1, 66, 0.06);
+      if (late) beat(t, at + 1.5 * beat1, 72, 0.05, 0.3);
+    } else beat(t, at, 46, 0.09);
+    // His pack in its ring, flashing red and white: two halves that answer each other, going round and round her.
+    if (b >= 2)
+      for (let i = 0; i < 16; i++) {
+        const red = "x..x..x...x..x..".charAt(i) === "x";
+        const white = "..x..x..x...x..x".charAt(i) === "x";
+        if (!red && !white) continue;
+        const when = at + (i * beat1) / 4 + t.between(0, 0.012);
+        const pan = Math.max(-0.95, Math.min(0.95, round(when) * (red ? 1 : -1)));
+        t.struck({ at: when, amp: (alone ? 0.075 : 0.052) * t.between(0.6, 1) * (0.7 + 0.3 * Math.sin(at)), f: (red ? 560 : 880) * t.between(0.96, 1.04), ring: 0.06, partials: BONE, soft: 0.001, pan, send: 0.4 });
+      }
+  }
+  // His horn: a step up from home, a step below, and home.
+  for (let b = 4; b < bars - 2; b += 8) {
+    if (b === 20) continue;
+    for (const [k, st] of [0, 1, -2, 0].entries()) for (const [m, a] of [[-12, 1], [-5, 0.55], [0, 0.4]] as const) t.tone({ at: B(b + k) - 0.15, dur: bar * 1.12, amp: 0.023 * a, f: D(st + m), rise: 0.8, fall: 1.7, partials: REED, cut: (u) => 240 + 520 * Math.sin(Math.PI * Math.min(1, u * 1.3)), sway: { rate: 4.8, cents: 9 }, pan: m === 0 ? 0.3 : -0.15, send: 0.45 });
+  }
+  // The court answers, hundreds of throats: open vowels, high and far.
+  for (const b of [8, 16, 25, 32, 36]) for (const [k, st] of [12, 13, 10, 12].entries()) for (const [d, pan] of [[0, -0.6], [0.05, 0.6], [7, 0]] as const) if (b + k < bars) t.tone({ at: B(b + k) + t.between(0, 0.12), dur: bar * 1.15, amp: 0.015 * (d === 7 ? 0.6 : 1), f: D(st + d), rise: 1.1, fall: 1.8, partials: VOWEL(D(st + d)), sway: { rate: t.between(4.4, 5.6), cents: 17 }, pan, dry: 0.35, send: 0.9 });
+  // The king, over them.
+  for (const [b, amp] of [[12.5, 0.017], [24, 0.021], [40, 0.016]] as const) call(t, B(b), 5.4, [[0, -5], [0.25, 8], [0.5, 6], [1, -14]], amp, { partials: REED.slice(0, 10), dry: 0.2 });
+  for (const b of [0, 21, 23]) t.water({ at: B(b), dur: bar * 2, amp: 0.022, rise: bar * 1.5, fall: bar * 0.45, q: 1.1, centre: (s) => 160 + 70 * s, pan: b === 21 ? -0.5 : 0.5, send: 0.5 });
+}
+
+/** The partials of an open throat singing `f`: loud where an "ah" is. */
+const VOWEL = (f: number): readonly Partial1[] => REED.slice(0, 12).map(([m, a]) => [m, a * (0.25 + Math.exp(-(((f * m - 640) / 170) ** 2)) * 1.6 + Math.exp(-(((f * m - 1080) / 200) ** 2)) * 1.1)] as const);
+
+export const SCORES: { readonly [K in BedId]: (t: Tape) => void } = { blue, "blue-fight": blueFight, broadbill, sparks, "sparks-fight": sparksFight, glim, bottom, "bottom-fight": bottomFight, carmine };

@@ -1,0 +1,15 @@
+// What a title's button on the saved run says, and whether it comes before NEW RUN. A run that goes on is gone back to,
+// first of all. One that is won has only its ending left, and is kept for its pictures and its numbers (ask G2-won-reload),
+// so a new run comes first there and the button says what it opens. Regression (2026-12-22, from play):
+// after a win CONTINUE stood first, and all it did was play the ending again.
+
+import type { ShellState } from "../game.ts";
+import type { TipWords } from "../ui/Tip.tsx";
+
+export type GoingOn = { readonly label: string; readonly words: TipWords; /** Before NEW RUN, as the page's first button. */ readonly first: boolean };
+
+const CONTINUE: GoingOn = { label: "CONTINUE", words: { title: "Continue", line: "Go back to your saved run, where you left it." }, first: true };
+const ENDING: GoingOn = { label: "SEE THE ENDING", words: { title: "See the ending", line: "Open the ending of the run you won once more." }, first: false };
+
+/** The button on the run the slot holds, or null where it holds none to go on with. */
+export const goingOn = (save: ShellState["save"]): GoingOn | null => (save.kind !== "ok" ? null : save.won === true ? ENDING : CONTINUE);

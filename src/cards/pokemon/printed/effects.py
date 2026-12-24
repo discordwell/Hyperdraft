@@ -147,11 +147,11 @@ def under_counters(g: Game, me: int) -> list[str]:
     return ids([s.active] if g.stadium_name() == "Battle Cage" else s.mons())
 
 
-def spread(n: int) -> Callable:
-    """Put ``n`` damage counters on the other seat's Bench in any way."""
-    def after(g: Game, me: int) -> None:
-        _spread(g, me, None, n)
-    return after
+def dive(g: Game, me: int, a: Attack) -> None:
+    """It does its damage, and puts damage counters on the other seat's Bench in any way. It is over once the rest could change
+    nothing: what falls is looked at after the attack all the same."""
+    strike(g, me, a)
+    _spread(g, me, None, a.spread)
 
 
 def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ...] = ()) -> None:
@@ -161,13 +161,13 @@ def _spread(g: Game, me: int, pick: Optional[str], left: int, put: tuple[str, ..
         g.hurt(g.mon(pick), 10)
         left, put = left - 1, tuple(sorted((*put, pick)))
         floor = next(i for i, m in enumerate(bench) if m.id == pick)
-    if left > 0 and bench and g.stadium_name() != "Battle Cage":
+    if left > 0 and g.stadium_name() != "Battle Cage" and not g.spent(me):
         g.ask(me, "counter", f"Put {left} more damage counter{'s' if left > 1 else ''} on their Bench", ids(bench),
               _spread, left, put, label="1 damage counter on {}", floor=floor)
 
 
 def ghost_eye(g: Game, me: int, a: Attack) -> None:
-    g.hurt(foe(g, me).active, 70)
+    g.hurt(foe(g, me).active, 10 * a.counters)
 
 
 def volt_cyclone(g: Game, me: int) -> None:
@@ -376,6 +376,8 @@ def _whirled(g: Game, me: int, got: tuple, target: str) -> None:
 def evolution(g: Game, me: int, a: Attack) -> None:
     """Technical Machine: Evolution, for up to two Pokémon of the Bench."""
     g.look_through(me, lambda card: False)
+    if not any([_grows_to(g, me, m) for m in g.seats[me].bench]):
+        g.beat("nothing", seat=me, where="deck", name="Evolution")
     _evolve_next(g, me, (), 2)
 
 
@@ -412,9 +414,9 @@ attack("Charizard ex", "Burning Darkness", amount=lambda g, me, m: 180 + 30 * g.
 attack("Pidgeot ex", "Blustery Wind", run=then_do(may_discard_stadium))
 attack("Duskull", "Come and Get You", run=call_duskulls)
 attack("Dusknoir", "Shadow Bind", run=then_do(lambda g, me: g.put_mark(foe(g, me).active, "held", g.turn + 1)))
-attack("Fezandipiti ex", "Cruel Arrow", run=strike_one(lambda g, me, m: 100), most=lambda g, me, m: 100)
+attack("Fezandipiti ex", "Cruel Arrow", run=strike_one(lambda g, me, m: 100), most=lambda g, me, m: 100, anywhere=True)
 attack("Chien-Pao ex", "Hail Blade", run=hail_blade, most=hail_most)
-attack("Radiant Greninja", "Moonlight Shuriken", run=shuriken, most=lambda g, me, m: 90)
+attack("Radiant Greninja", "Moonlight Shuriken", run=shuriken, most=lambda g, me, m: 90, anywhere=True)
 attack("Iron Bundle", "Refrigerated Stream", run=then_do(freeze_evolved))
 attack("Mew ex", "Genome Hacking", run=hack, most=hack_most)
 attack("Miraidon ex", "Photon Blaster", run=then_do(rest))
@@ -426,19 +428,19 @@ attack("Raikou", "Electro Fall", amount=lambda g, me, m: 30 + 90 * (
 attack("Gardevoir ex", "Miracle Force", run=then_do(cure_self))
 attack("Drifloon", "Balloon Blast", amount=lambda g, me, m: 30 * counters_on(m))
 attack("Scream Tail", "Roaring Scream", run=strike_one(lambda g, me, m: 20 * counters_on(m)),
-       most=lambda g, me, m: 20 * counters_on(m))
+       most=lambda g, me, m: 20 * counters_on(m), anywhere=True)
 attack("Munkidori", "Mind Bend", run=then_do(lambda g, me: g.afflict(foe(g, me).active, "confused")))
-attack("Flutter Mane", "Hex Hurl", run=then_do(spread(2)))
+attack("Flutter Mane", "Hex Hurl", run=dive, spread=2)
 attack("Lillie's Clefairy ex", "Full Moon Rondo", amount=lambda g, me, m: 20 + 20 * (
     len(g.seats[me].bench) + len(g.seats[1 - me].bench)))
-attack("Mimikyu", "Ghost Eye", run=ghost_eye)
+attack("Mimikyu", "Ghost Eye", run=ghost_eye, counters=7)
 attack("Chi-Yu", "Scorching Earth", run=then_do(scorch))
 attack("Zapdos", "Thunder Wave", run=thunder_wave)
 attack("Zapdos", "Thunderbolt", run=then_do(shed_everything))
 attack("Iron Thorns ex", "Volt Cyclone", run=then_do(volt_cyclone))
-attack("Dragapult ex", "Phantom Dive", run=then_do(spread(6)))
+attack("Dragapult ex", "Phantom Dive", run=dive, spread=6)
 attack("Bloodmoon Ursaluna ex", "Blood Moon", run=then_do(rest))
-attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30)
+attack("Applin", "Tumbling Attack", run=shoot, amount=lambda g, me, m: 10, most=lambda g, me, m: 30, flips=True)
 attack("Dipplin", "Do the Wave", amount=lambda g, me, m: 20 * len(g.seats[me].bench))
 attack("Rillaboom", "Drum Beating", run=then_do(drum))
 attack("Rillaboom", "Wood Hammer", run=then_do(recoil(50)))
@@ -454,6 +456,8 @@ def ability(name: str, **what: Any) -> None:
 
 def infernal_reign(g: Game, me: int, mid: str) -> None:
     fires = g.look_through(me, lambda card: card.name == "Fire Energy")
+    if not fires:
+        g.beat("nothing", seat=me, where="deck", name="Infernal Reign")
     _reign(g, me, None, min(3, len(fires)), 0)
 
 

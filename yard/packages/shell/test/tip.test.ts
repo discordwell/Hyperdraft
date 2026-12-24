@@ -172,6 +172,20 @@ describe("a tooltip and a press, and a replay", () => {
     expect(open()).toBe("Work");
   });
 
+  // Regression (the kit, 2026-12-22): a click on a card that costs more energy than is left took away the words that say so.
+  it("stays open on a press of a control that does nothing now, and opens at once where it had not yet", () => {
+    const poor = anchor("Costs 2 energy");
+    Object.assign(poor.el, { disabled: true });
+    tips.hover(poor);
+    move();
+    press();
+    expect(open(), "the press asked").toBe("Costs 2 energy");
+    press();
+    expect(open()).toBe("Costs 2 energy");
+    tips.unhover(poor.id);
+    expect(open()).toBeNull();
+  });
+
   it("cancels a tooltip still waiting to open when the control is pressed", () => {
     const work = anchor("Work");
     tips.hover(work);

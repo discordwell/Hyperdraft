@@ -1,0 +1,666 @@
+{
+ "unit": "owned",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "owned-1",
+   "name": "Magic: The Gathering, the game's name, and its short form",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "magic: the gathering",
+    "the gathering",
+    "mtg"
+   ],
+   "instead": "",
+   "why": "Wizards' rules list Magic: The Gathering and Magic among its trademarks [read R3]; the game took its subtitle because Magic alone was too generic to be a trademark [read R1]; the US register holds live Magic: The Gathering marks of Wizards of the Coast LLC in classes 9, 28 and 41 [read R22]; magic alone is no match string, since it is the plain word for what a spell does [judged]"
+  },
+  {
+   "id": "owned-2",
+   "name": "Wizards of the Coast, its name and short form",
+   "kind": "brand",
+   "owner": "a company (Wizards of the Coast)",
+   "match": [
+    "wizards of the coast",
+    "wotc"
+   ],
+   "instead": "",
+   "why": "the publisher, a subsidiary of Hasbro, named in every notice [read R3, R4]"
+  },
+  {
+   "id": "owned-3",
+   "name": "Hasbro, Wizards' parent company",
+   "kind": "brand",
+   "owner": "a company (Hasbro)",
+   "match": [
+    "hasbro"
+   ],
+   "instead": "",
+   "why": "Wizards of the Coast LLC is a subsidiary of Hasbro, Inc. [read R4]; Hasbro bought Wizards in 1999 [read R1]"
+  },
+  {
+   "id": "owned-4",
+   "name": "Magic: The Gathering Arena, the digital release, and its short forms",
+   "kind": "name",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [
+    "magic: the gathering arena",
+    "mtg arena",
+    "mtga"
+   ],
+   "instead": "",
+   "why": "Wizards' digital release of Magic [read R30]; this row holds the name only, and Arena's interface is listed in look rows of its own"
+  },
+  {
+   "id": "owned-5",
+   "name": "Magic: The Gathering Online, the older digital release, and its short forms",
+   "kind": "name",
+   "owner": "a video game (Magic: The Gathering Online)",
+   "match": [
+    "magic: the gathering online",
+    "magic online",
+    "mtgo"
+   ],
+   "instead": "",
+   "why": "Wizards' first full digital release of Magic [read R31]"
+  },
+  {
+   "id": "owned-6",
+   "name": "Magic's logo and Wizards of the Coast's logos",
+   "kind": "logo",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "the Magic: The Gathering wordmark as printed on packs, the card back and the site, and Wizards' own marks",
+   "instead": "a wordmark of Pelagic's own",
+   "why": "Wizards' rules list 'their respective logos' among its trademarks [read R3]; its Fan Content Policy asks fans not to use Wizards' logos and trademarks [read R29]"
+  },
+  {
+   "id": "owned-7",
+   "name": "Deckmaster, the word on Magic's card back",
+   "kind": "brand",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "deckmaster"
+   ],
+   "instead": "",
+   "why": "the word sits at the foot of every card back, added at the last minute by the chief executive [read R11]; Wizards' own filings for the word alone are dead and 'Magic the Gathering Deckmaster' is pending [read R22]"
+  },
+  {
+   "id": "owned-8",
+   "name": "Magic's card back",
+   "kind": "look",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a brown back with four red rivets, a blue oval holding the original Magic logo, the five-colour wheel and the word Deckmaster",
+   "instead": "a card back of Pelagic's own; a patterned back of one design is any card game's",
+   "why": "no legal card has a different back, so the back stayed unchanged even through the Eighth Edition frame revision; the oval is meant as the cover of a book of spells [read R11]"
+  },
+  {
+   "id": "owned-9",
+   "name": "Magic's card frame and where it puts each part",
+   "kind": "look",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a border coloured by the card's colour (gold for several), the name at the upper left, the cost as mana symbols at the upper right, the art over the upper half, the type line under the art with the set's symbol at its right, the text box over the lower half, and power and toughness as two numbers with a slash at the lower right",
+   "instead": "the parts are any card game's (a name, a cost, art, a type, rules text, attack and health); Pelagic places and draws them in a frame of its own",
+   "why": "each colour has its own frame [read R12]; the rules place each part [read R3]; Hex: Shards of Fate was sued as 'nearly a clone' of Magic [read R15]"
+  },
+  {
+   "id": "owned-10",
+   "name": "Magic's mana symbols: the five coloured symbols and the numbered generic ones",
+   "kind": "logo",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "the five coloured mana symbols and the numbered grey circles printed in a card's cost",
+   "instead": "a cost in a corner is any card game's; Pelagic draws its own marks for its own colours (LN2027)",
+   "why": "the rules define the mana symbols {W}, {U}, {B}, {R}, {G}, {C} and the numbered ones [read R3]; Scryfall's notice names mana symbols among the material that is Wizards' copyright [read R23]"
+  },
+  {
+   "id": "owned-11",
+   "name": "The tap symbol and the untap symbol",
+   "kind": "logo",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "tap symbol",
+    "untap symbol"
+   ],
+   "look": "the tap symbol, an arrow turning in a circle; the untap symbol, a white J-shaped arrow on a black circle",
+   "instead": "turning a card to show it is used is a rule any game may hold (Eternal calls it exhausted); Pelagic draws and names its own mark",
+   "why": "the rules define both symbols [read R3]; the untap symbol came in Shadowmoor and players read it as the tap symbol [read R10]; the patent that claimed rotating a card to bring it into play is ceased [read R2]"
+  },
+  {
+   "id": "owned-12",
+   "name": "The colour pie's words",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "color pie",
+    "colour pie",
+    "mechanical color pie",
+    "mechanical colour pie",
+    "council of colors",
+    "wubrg"
+   ],
+   "instead": "Pelagic's own words for how its colours share out the game's effects",
+   "why": "the colour pie names Magic's colours' flavour and mechanics, kept by a Council of Colors; WUBRG is the colours' order on the wheel [read R7]; Rosewater's Mechanical Color Pie articles of 2017 and 2021 list which effects each colour holds, updated 'from time to time' [read R8]"
+  },
+  {
+   "id": "owned-13",
+   "name": "The five colours' mottos",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "peace through structure",
+    "perfection through knowledge",
+    "power through opportunity",
+    "freedom through action",
+    "growth through acceptance"
+   ],
+   "instead": "each Pelagic colour says what it wants in its own words",
+   "why": "the MTG Wiki heads each colour with its motto [read R7]"
+  },
+  {
+   "id": "owned-14",
+   "name": "Allied and enemy colours",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "allied colors",
+    "allied colours",
+    "enemy colors",
+    "enemy colours"
+   ],
+   "instead": "Pelagic's own words for how its colours stand to each other",
+   "why": "neighbours on the wheel are allied, opposites enemies [read R7, R1]"
+  },
+  {
+   "id": "owned-15",
+   "name": "Magic's five colours as Magic arranges and means them",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "colours of mana are any card game's: Eternal has five factions with meanings of its own, Lorcana six inks; Pelagic's colours, their names and what they stand for are its own and none maps one to one onto Magic's five (LN2027)",
+   "why": "white, blue, black, red and green on a wheel, each with its philosophy, its basic land type and its mechanics [read R7]; blue is tied to water and air and draws mana from islands [read R1]"
+  },
+  {
+   "id": "owned-16",
+   "name": "Ravnica's ten guilds, the names players give Magic's colour pairs",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "azorius",
+    "dimir",
+    "rakdos",
+    "gruul",
+    "selesnya",
+    "orzhov",
+    "izzet",
+    "golgari",
+    "boros",
+    "simic"
+   ],
+   "common": "boros: the red-white guild of Ravnica, a name Magic players use for that colour pair; a deep-sea card game has no other use for it",
+   "instead": "Pelagic's own names for its colour pairs, if it names them",
+   "why": "the allied and enemy colour pages name each pair by its guild [read R32]"
+  },
+  {
+   "id": "owned-17",
+   "name": "Alara's shards and Tarkir's wedges, the names players give Magic's three-colour sets",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "bant",
+    "esper",
+    "grixis",
+    "jund",
+    "naya",
+    "abzan",
+    "jeskai",
+    "sultai",
+    "mardu",
+    "temur"
+   ],
+   "common": "bant: the green-white-blue shard of Alara, a name Magic players use for that colour set; a deep-sea card game has no other use for it",
+   "instead": "Pelagic's own names for its colour sets, if it names them",
+   "why": "the shard and wedge pages name each three-colour set [read R32]"
+  },
+  {
+   "id": "owned-18",
+   "name": "Five basic land types, each making one colour",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "the owner's basic mana (LN2005): sources free to add, named and drawn in Pelagic's world, not five land types tied one to one to five colours",
+   "why": "Plains, Islands, Swamps, Mountains and Forests each produce one colour [read R7]"
+  },
+  {
+   "id": "owned-19",
+   "name": "Basic land, Magic's term for its free sources",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "basic land",
+    "basic lands"
+   ],
+   "instead": "the owner's own words, basic mana (belongs/own.txt)",
+   "why": "the rules' supertype for the five land types [read R3]; Limited players get basic lands free [read R1]"
+  },
+  {
+   "id": "owned-20",
+   "name": "Planeswalker, Magic's coined word for its heroes and a card type",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "planeswalker",
+    "planeswalkers",
+    "planeswalk"
+   ],
+   "instead": "a hero or a card type under Pelagic's own word",
+   "why": "Wizards' rules list Planeswalker Decks among its trademarks [read R3]; its filing for PLANESWALKER alone is abandoned [read R22]; planeswalk is a keyword action and not a word of the dictionary [counted: CR 701 against the dictionary, section 3]; Wiktionary says planeswalker originated in Magic [read R36]"
+  },
+  {
+   "id": "owned-21",
+   "name": "Magic's coined evergreen keyword words",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "deathtouch",
+    "hexproof",
+    "lifelink"
+   ],
+   "instead": "the rules are any card game's: Hearthstone says Poisonous and Lifesteal, Eternal Deadly and Lifesteal, Runeterra Lifesteal, The Elder Scrolls: Legends Lethal and Drain (section 3)",
+   "why": "each is an evergreen keyword and none is a word of the dictionary [read R13; counted: CR 702 against the dictionary, section 3] or has an entry in Wiktionary [read R36]"
+  },
+  {
+   "id": "owned-22",
+   "name": "Magic's other coined keyword words",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "landwalk",
+    "islandwalk",
+    "swampwalk",
+    "mountainwalk",
+    "forestwalk",
+    "plainswalk",
+    "soulshift",
+    "gravestorm",
+    "fateseal",
+    "compleated",
+    "daybound",
+    "nightbound",
+    "fathomless descent"
+   ],
+   "instead": "the rule each names may be Pelagic's under a word of its own (LN2011)",
+   "why": "keyword abilities, actions and ability words of the rules that are no word of the dictionary [read R3; counted: CR 701, 702 and 207.2c against the dictionary, section 3]; Wiktionary has no entry for any but compleated, an old form of compleat that Magic uses in a sense of its own [read R36]"
+  },
+  {
+   "id": "owned-23",
+   "name": "Magic's planes, the worlds its sets are set on",
+   "kind": "place",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "alara",
+    "alacria",
+    "alkabah",
+    "amonkhet",
+    "antausia",
+    "aranzhur",
+    "arcavios",
+    "arkhos",
+    "avishkar",
+    "aykan",
+    "azgol",
+    "azoria",
+    "belenon",
+    "bloomburrow",
+    "cabralin",
+    "capenna",
+    "cridhe",
+    "diraden",
+    "dominaria",
+    "duskmourn",
+    "echoir",
+    "eldraine",
+    "equilor",
+    "ergamon",
+    "fabacin",
+    "fiora",
+    "gargantikar",
+    "gastal",
+    "gobakhan",
+    "ikoria",
+    "ilcae",
+    "innistrad",
+    "iquatana",
+    "ixalan",
+    "kaladesh",
+    "kaldheim",
+    "kamigawa",
+    "karsus",
+    "kephalai",
+    "kinshala",
+    "kodisha",
+    "kolbahan",
+    "kylem",
+    "kyneth",
+    "lorwyn",
+    "shadowmoor",
+    "luvion",
+    "mercadia",
+    "mirrankkar",
+    "mirrodin",
+    "moag",
+    "mongseng",
+    "muraganda",
+    "obsidias",
+    "parnash",
+    "phyrexia",
+    "new phyrexia",
+    "pyrulea",
+    "rabiah",
+    "ravnica",
+    "regatha",
+    "serra's realm",
+    "shenmeng",
+    "skalla",
+    "tarkir",
+    "tavelia",
+    "theros",
+    "thunder junction",
+    "tolvada",
+    "torwynn",
+    "ulgrotha",
+    "valla",
+    "vatraquaz",
+    "vryn",
+    "xerex",
+    "zendikar",
+    "strixhaven"
+   ],
+   "instead": "a world and places of Pelagic's own",
+   "why": "the MTG Wiki's named planes [read R26]; Wizards' rules list Mirrodin, Kamigawa, Lorwyn, Zendikar, Innistrad, Ravnica, Ixalan, Dominaria, Ikoria and Kaldheim among its trademarks [read R3]; Dominaria and Zendikar are live US registrations [read R22]"
+  },
+  {
+   "id": "owned-24",
+   "name": "Magic's coined peoples and creature types, the sea's first",
+   "kind": "creature",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "cephalid",
+    "cephalids",
+    "vodalian",
+    "vodalians",
+    "viscerid",
+    "viscerids",
+    "eldrazi",
+    "phyrexian",
+    "phyrexians"
+   ],
+   "instead": "real sea creatures (octopus, lobster, squid, shark, whale) and the myths (kraken, leviathan, sea serpent, merfolk) are nature's and every story's; Pelagic's peoples get names of its own",
+   "why": "Cephalids were octopus-folk made to stand in for merfolk in Odyssey; Homarids are lobster-folk of Dominaria's cold waters [read R27], but homarid is also zoology's word for a lobster of its family, so it is no match string [read R36]; the planes list names the Eldrazi and Phyrexians [read R26]"
+  },
+  {
+   "id": "owned-25",
+   "name": "Magic's characters: its planeswalkers and the sea's gods and heroes",
+   "kind": "character",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "jace beleren",
+    "jace",
+    "liliana vess",
+    "liliana",
+    "nicol bolas",
+    "vraska",
+    "urza",
+    "sorin markov",
+    "nahiri",
+    "garruk",
+    "ral zarek",
+    "niv mizzet",
+    "tezzeret",
+    "dovin baan",
+    "elspeth tirel",
+    "nissa revane",
+    "saheeli rai",
+    "elesh norn",
+    "vorinclex",
+    "arlinn kord",
+    "ob nixilis",
+    "davriel cane",
+    "kozilek",
+    "ulamog",
+    "valgavoth",
+    "xantcha",
+    "thassa",
+    "kiora",
+    "tatyova",
+    "talrand",
+    "aesi",
+    "koma",
+    "emry"
+   ],
+   "instead": "heroes and gods of Pelagic's own",
+   "why": "the planes page names these characters [read R26]; Thassa is the god of the sea on Theros and Kiora a merfolk planeswalker of Zendikar [read R28]; Tatyova, Talrand, Aesi, Koma and Emry are legendary merfolk and serpents among the sea cards Commander players use most [read R34]"
+  },
+  {
+   "id": "owned-26",
+   "name": "Nauctis, Magic's first underwater plane, and its set's title",
+   "kind": "place",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "nauctis",
+    "sunken realm"
+   ],
+   "instead": "a sea of Pelagic's own under its own name; the real sea's zones are nature's",
+   "why": "Nauctis: The Sunken Realm releases on 5 February 2027 as 'Magic's first underwater plane' [read R4, R5]; the name comes from 'nautical' [read R6]; the US register held no mark for it on 2026-12-19 [read R22]"
+  },
+  {
+   "id": "owned-27",
+   "name": "Nauctis's gods and named characters",
+   "kind": "character",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "cambra",
+    "salinae",
+    "lodea",
+    "lothea",
+    "ruptra",
+    "ethuo",
+    "kalekao",
+    "tecton",
+    "noble serpent",
+    "morgriff reven",
+    "morgriff",
+    "xeketh",
+    "goramou",
+    "captain howler"
+   ],
+   "instead": "Pelagic's own beings of the deep under its own names",
+   "why": "the five whale gods, the dead shark god, the first ruiner and the Revenists' leader [read R4]; the wiki spells one god Lothea where the guide says Lodea [read R6]; Scryfall lists The Noble Serpent, Xeketh, Goramou and Tecton among the set's first cards [read R24]; a Commander deck holds Captain Howler, Sea Scourge [read R33]"
+  },
+  {
+   "id": "owned-28",
+   "name": "Nauctis's peoples, orders and factions",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "pinneon",
+    "chordatan",
+    "chordatans",
+    "decalid",
+    "decalids",
+    "desolators",
+    "ruiners",
+    "stranders",
+    "fathom knight",
+    "fathom knights",
+    "revenist",
+    "revenists",
+    "revenist front",
+    "diluvian league",
+    "diluvian empire",
+    "catamarine"
+   ],
+   "common": "stranders and ruiners: Nauctis's surface peoples and its god-like desolators, each a faction name of the set; a deep-sea card game naming a faction either way takes the set's",
+   "instead": "Pelagic's own peoples and factions under its own names",
+   "why": "the guide's peoples: sealfolk, sharkfolk, squidfolk, magma elementals and their ruiners, the surface Stranders and their diving knights, the merfolk's League and the Revenist Front [read R4]"
+  },
+  {
+   "id": "owned-29",
+   "name": "Nauctis's places",
+   "kind": "place",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "grand marine",
+    "walking sea",
+    "aribamar",
+    "ferroan",
+    "hulldown",
+    "maratheon",
+    "piccia",
+    "halsia",
+    "bluefields",
+    "chasefields",
+    "howler's mount",
+    "feastmount",
+    "bulwark thermocline",
+    "hadalmaw",
+    "drowned world",
+    "noble serpent tower",
+    "blessed grove"
+   ],
+   "instead": "Pelagic's own places; thermocline, hadal and abyss are the real sea's words and free alone",
+   "why": "the guide's water column and places [read R4]"
+  },
+  {
+   "id": "owned-30",
+   "name": "Nauctis's coined things",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "hyper ox",
+    "deepcalling",
+    "godsong",
+    "godsongs",
+    "marine steel",
+    "cavitation sword",
+    "cuttleray",
+    "cuttlerays",
+    "years of crying bells",
+    "silk cucumber",
+    "silk cucumbers"
+   ],
+   "instead": "Pelagic's own gear, magic and history under its own words",
+   "why": "the fathom knights' liquid oxygen and sword, the Revenists' summoning, the whale gods' songs, the League's alloy and steeds, and the years of civil conflict [read R4]"
+  },
+  {
+   "id": "owned-31",
+   "name": "Dive, Nauctis's evasion mechanic in place of flying",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "evasion is any card game's (Runeterra's Elusive, Eternal's Unblockable); dive is a plain English verb, but a rule of Pelagic's that makes an attacker hard to block takes a keyword word of its own, not Dive",
+   "why": "Nauctis is the first premier set without flying; a creature that dives can't be blocked until it deals combat damage once while attacking [read R5]"
+  },
+  {
+   "id": "owned-32",
+   "name": "Flow, Nauctis's cycling with a +1/+1 counter",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "discarding a card to draw one is any game's; a rule of Pelagic's like it takes a word and a shape of its own",
+   "why": "pay, discard the card, draw a card, put a +1/+1 counter on a creature, only at sorcery speed [read R5]"
+  },
+  {
+   "id": "owned-33",
+   "name": "The five magics of Nauctis as the sea's colours",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "colours tied to the sea are any sea game's; Pelagic's colours are not air, tide, brine, sound and algae magic granted by five gods",
+   "why": "air, tide, brine, sonic and algae magic, each granted by one whale god [read R4]; the set keeps Magic's five colours, with Salinae a blue whale god [read R24]"
+  },
+  {
+   "id": "owned-34",
+   "name": "Nauctis's water column as the set's tiers of feel",
+   "kind": "look",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a sunlit, cosy shallows, a high-fantasy middle sea of merfolk cities, and an abyss of horror lit by bioluminescence, under a barrier that holds the monsters down",
+   "instead": "the real zones, their light and their pressure are nature's and free; the tiers as Nauctis names and stages them are this set's",
+   "why": "the shallows feel like Bloomburrow, the Grand Marine like Dominaria, the Abyss like Duskmourn and Innistrad, and bioluminescence lights the Abyss [read R5]; the Bulwark Thermocline holds the Abyss's horrors [read R4]"
+  },
+  {
+   "id": "owned-35",
+   "name": "Nauctis's expansion symbol, a manta ray",
+   "kind": "logo",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a manta ray as a set's symbol",
+   "instead": "a manta ray is nature's; as Pelagic's emblem or mark it would echo the set",
+   "why": "the set's symbol is a manta ray [read R5]"
+  },
+  {
+   "id": "owned-36",
+   "name": "Nauctis's products by name",
+   "kind": "name",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [
+    "terror of the abyss",
+    "merfolk regiment",
+    "abyssal lotus"
+   ],
+   "instead": "Pelagic's own names",
+   "why": "two of the set's four Commander decks, and its headliner card [read R5, R24]"
+  },
+  {
+   "id": "owned-37",
+   "name": "The bending verbs of Avatar: The Last Airbender, keywords on Magic's Avatar cards",
+   "kind": "phrase",
+   "owner": "a television series (Avatar: The Last Airbender)",
+   "match": [
+    "waterbend",
+    "waterbending",
+    "waterbender",
+    "airbend",
+    "airbending",
+    "earthbend",
+    "earthbending",
+    "firebend",
+    "firebending"
+   ],
+   "instead": "a word of Pelagic's own, if any of its rules shapes water",
+   "why": "the rules hold airbend, earthbend and waterbend as keyword actions and firebending as a keyword ability, and name Avatar: The Last Airbender and its related titles as Viacom's trademarks [read R3]"
+  },
+  {
+   "id": "owned-38",
+   "name": "Nauctis's fallen whale demigods: their carcasses as pockets of divinity across the ocean floor",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "a whale fall is nature's: a carcass on the floor that feeds a succession of life in stages (deep R22, R23); Pelagic's fall is that one, with no god or demigod in it and no divinity or power left where it lies",
+   "why": "whale demigods escort their chosen god, and 'when they die, their fallen carcasses create pockets of divinity across the ocean floor' [read R4]; the guide's five whale gods grant the set's five magics [read R4]"
+  },
+  {
+   "id": "owned-39",
+   "name": "Magic's card art, each piece as printed",
+   "kind": "look",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "the painting on any Magic card, as printed or as Scryfall and Arena show it, and a picture redrawn from one",
+   "instead": "art of Pelagic's own, built in code in the client (LN2033)",
+   "why": "Scryfall's notice names card images among the material about Magic that is Wizards' copyright [read R23]; the Fan Content Policy counts pictures and artwork as Wizards' IP and says not to use it in other games [read R29]"
+  },
+  {
+   "id": "owned-40",
+   "name": "Magic's rules text, as its cards word it",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a card's rules text that reads, word for word or nearly, as a Magic card's Oracle or printed text, Scryfall's text of the card read beside it",
+   "instead": "Pelagic's own wording for every rule, a rule any card game may hold included (LN2026, LN2027)",
+   "why": "Scryfall's notice names 'the literal and graphical information' it presents about Magic as Wizards' copyright [read R23]; the Fan Content Policy counts text as Wizards' IP and says not to use it in other games [read R29]"
+  }
+ ]
+}

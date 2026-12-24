@@ -145,6 +145,24 @@
      "to": "in shirtsleeves, his loosened tie a clear lamp gold, plainly gold and never red, listens"
     }
    ]
+  },
+  "bust/dunne": {
+   "why": "2026-12-21, the first try faced screen-left as his figure does; every bust faces screen-right.",
+   "replace": [
+    {
+     "from": "three-quarter view facing screen-right: the head,",
+     "to": "three-quarter view facing screen-right, his nose, eyes and chest all turned toward the picture's right-hand edge, the other way from the reference, which faces left: the head,"
+    }
+   ]
+  },
+  "close/ragman.roofs": {
+   "why": "2026-12-21, the first try gave the old man a second ledger on its chain.",
+   "replace": [
+    {
+     "from": "dying, and laughing up into the rain.",
+     "to": "dying, and laughing up into the rain, both his hands empty and open: the only book in the picture is the one the standing man holds."
+    }
+   ]
   }
  }
 }

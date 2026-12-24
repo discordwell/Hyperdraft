@@ -1,42 +1,62 @@
-// Delve's glyphs (the T7 unit "look", round 9, 2026-12-11): every name of shape.tsx `GLYPHS`, each an SVG body in a
-// 24-unit box, with its name for a tooltip and for label mode. Drawn in the voxel (docs/yard/delve/style/packet-voxel.md
-// section 8, `compose/screens.py` `glyph`): flat shapes cut square, each in an ink of its own with the keyline round it,
-// and lines in the current colour, so a glyph reads on a dark chip, the run bar and a paper tooltip alike. Intents are the
-// packet's: a falling pick-head for a hit, three stones for Guard, a horn for the call, a shut eye for an intent the dark
-// hides. Terrain and items are drawn in code; none is a row of hearts, a grey bevelled slot, a block with a question mark
-// or a top-and-two-sides cube (packet section 7, "What belongs to one game").
-
+// Named marks stay in the shell's 24-unit box. Shrink the real equipment
+// projections for the map and card faces. Keep abstract marks simple for
+// legibility at the smallest chip size.
+import { forge, monolith } from "./skin/cards.ts";
+import { courseStone } from "./skin/rooms.ts";
+import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers, whetted } from "./skin/equipment.ts";
+import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
 
+function miniature(r: Raster) {
+  return `<svg width="24" height="24" viewBox="0 0 ${r.w} ${r.h}" shape-rendering="crispEdges">${r.paths()}</svg>`;
+}
+
+function guard() {
+  const block = guardStone();
+  return [[0,12],[12,12],[6,0]].map(([x,y]) =>
+    `<svg x="${x}" y="${y}" width="12" height="12" viewBox="0 0 ${block.w} ${block.h}" shape-rendering="crispEdges">${block.paths()}</svg>`
+  ).join("");
+}
+
+function lampstone() {
+  const r = new Raster(18,18);
+  r.box(0,1,0,12,12,12,INK.amber,"glass");
+  r.fill(1,2,10,10,INK.lamp);
+  r.fill(4,5,4,4,INK.moss);
+  r.fill(0,0,15,1,INK.bark);
+  return miniature(r);
+}
+
 /** A shape in its own ink, with the keyline round it. */
-const inked = (d: string, fill: string, w = 1.4): string => `<path d="${d}" fill="${fill}" stroke="${INK.key}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const inked = (d: string, fill: string, w = 1.4): string => `<path d="${d}" fill="${fill}" stroke="${INK.key}" stroke-width="${w}" stroke-linejoin="miter"/>`;
 /** A line in the current colour, or an ink. */
-const line = (d: string, w = 2.2, ink = "currentColor"): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const line = (d: string, w = 2.2, ink = "currentColor"): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="miter"/>`;
+/** A flat shape in the current colour, no keyline. */
+const solid = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 /** A line in an ink with the keyline round it. */
 const keyed = (d: string, ink: string, w = 2.4): string => line(d, w + 1.8, INK.key) + line(d, w, ink);
 /** A flat square in an ink, no line: a cube's face, or a light on it. */
 const flat = (x: number, y: number, w: number, h: number, fill: string): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
 
 /** A block: a square, its face a shade lighter along its top (the light falls from above), the keyline round it. */
-const block = (x: number, y: number, w: number, h: number, ink: string): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0.8" fill="${ink}" stroke="${INK.key}" stroke-width="1.4"/>` + `<rect x="${x + 0.9}" y="${y + 0.9}" width="${Math.max(0.5, w - 1.8)}" height="${Math.max(0.5, Math.min(1.6, h * 0.2))}" fill="${INK.paper}" fill-opacity="0.35"/>`;
+const block = (x: number, y: number, w: number, h: number, ink: string): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${ink}" stroke="${INK.key}" stroke-width="1.4"/>` + `<rect x="${x + 0.9}" y="${y + 0.9}" width="${Math.max(0.5, w - 1.8)}" height="${Math.max(0.5, Math.min(1.6, h * 0.2))}" fill="${INK.paper}" fill-opacity="0.35"/>`;
 
 const PICK_HEAD = "M2.4 8.4L13.2 1.2L22.8 4.8L14.4 10.8L20.4 22.8L10.8 14.4L3.6 19.2Z";
 const HEART = "M12 22.8L1.2 10.8V4.8L7.2 1.2L12 6L16.8 1.2L22.8 4.8V10.8Z";
-const HORN = "M1.2 14.4L6 10.8L13.2 8.4L21.6 2.4L22.8 15.6L13.2 14.9L6 18Z";
 const FANG = "M2.4 2.4H21.6L16.8 9.6L12 22.8L7.2 9.6Z";
 const LUMP = "M12 1.2L22.1 9.6L16.8 22.1H7.2L1.9 9.6Z";
 const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
-  health: { svg: inked(HEART, INK.rose), title: "Health" },
+  health: { svg: inked(HEART, INK.health), title: "Health" },
   // A coin of gold with a square hole.
   gold: { svg: `<path d="M12 2.2a9.8 9.8 0 1 0 0.01 0ZM9.6 9.6V14.4H14.4V9.6Z" fill="${INK.gold}" fill-rule="evenodd" stroke="${INK.key}" stroke-width="1.4"/>` + line("M6.4 7.6A7 7 0 0 1 9 5.2", 1.4, INK.paper), title: "Gold" },
   // A lump of ore in its metal's ink where a page names its metal (bar.tsx `OreCount`, through `--ore-fill` and
   // `--ore-vein`; T7 r1 fixer, 2026-12-09, the verifier's finding 7), else bluesilver with a pale band.
   ore: {
-    svg: `<path d="${LUMP}" style="fill:var(--ore-fill, ${INK.bluesilver})" stroke="${INK.key}" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 12H10.4V9.6H14.4V12H18.4" fill="none" style="stroke:var(--ore-vein, ${INK.paper})" stroke-width="2" stroke-linejoin="round"/>`,
+    svg: `<path d="${LUMP}" style="fill:var(--ore-fill, ${INK.bluesilver})" stroke="${INK.key}" stroke-width="1.4" stroke-linejoin="miter"/><path d="M5.6 12H10.4V9.6H14.4V12H18.4" fill="none" style="stroke:var(--ore-vein, ${INK.paper})" stroke-width="2" stroke-linejoin="miter"/>`,
     title: "Ore",
   },
   deck: { svg: block(8.4, 1.2, 13.2, 16.8, INK.unread) + block(2.4, 6, 13.2, 16.8, INK.slate) + flat(5.4, 12, 7.2, 1.6, INK.paper), title: "Deck" },
@@ -48,16 +68,16 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
   // A wall of three stones.
-  guard: { svg: block(1.2, 13.2, 10.2, 9, INK.guard) + block(12.6, 13.2, 10.2, 9, INK.guard) + block(6.6, 2.4, 10.8, 9.6, INK.guard), title: "Guard" },
+  guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
-  reach: { svg: block(8.4, 13.2, 7.2, 8.4, INK.stone) + line("M2.4 19.2C3.6 4.8 20.4 4.8 21.6 16.8", 2.2) + line("M18.6 14.2L21.6 17.2L24 13.8", 2.2), title: "Passes walls" },
+  reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
-  rime: { svg: keyed(STAR, INK.rime, 2.6), title: "Rime" },
+  stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
   // A horn: the call that brings more in (packet section 8).
-  arrive: { svg: inked(HORN, INK.gold) + flat(19.6, 4.8, 1.6, 9, INK.workDeep), title: "Arrives" },
+  arrive: { svg: miniature(implement("horn")), title: "Arrives" },
   flee: { svg: block(15.6, 3.6, 7.2, 16.8, INK.unread) + line("M13.2 12H2.4M6.6 7.8L2.4 12L6.6 16.2", 2.2), title: "Flees" },
   act: { svg: inked("M12 1.2L14.4 9.6L22.8 12L14.4 14.4L12 22.8L9.6 14.4L1.2 12L9.6 9.6Z", INK.paperDim), title: "Acts" },
   // A foe just in (core rule 54): come in, and waiting out the foes' turn: an arrow to a slab with a pause on it (T7 r6
@@ -80,10 +100,14 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // letter K beside the other marks).
   front: { svg: line("M6 2.4V21.6", 2.4) + inked("M7.2 3H20.4L16.8 7.8L20.4 12.6H7.2Z", INK.rose) + line("M3 21.6H10.2", 2.2), title: "In front" },
   // A lampstone on its post, lit (packet section 4: "lampstone, pale green-white, on a post").
-  lit: { svg: block(7.2, 1.8, 9.6, 9.6, INK.lamp) + flat(10.2, 4.8, 3.6, 3.6, INK.moss) + block(10.2, 11.4, 3.6, 10.2, INK.slateDeep) + line("M2.4 6.6H4.2M19.8 6.6H21.6", 1.8, INK.moss), title: "Lit" },
-  dark: { svg: `<rect x="7.2" y="1.8" width="9.6" height="9.6" rx="0.8" fill="${INK.unread}" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.4 1.8"/>` + block(10.2, 11.4, 3.6, 10.2, INK.slateDeep), title: "In the dark" },
+  lit: { svg: miniature(construction("lamp")), title: "Lit" },
+  // A broad unlit core and cold rim stay visible on all three plates.
+  dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
+  // The dark drawing in: a wedge from each side, and what light is left between them. The wedges are the strike's rose: in
+  // the dark's own ink they could not be seen on a foe's plate.
+  closing: { svg: inked("M1.2 3.6H6L9.6 12L6 20.4H1.2Z", INK.rose) + inked("M22.8 3.6H18L14.4 12L18 20.4H22.8Z", INK.rose) + flat(10.8, 9, 2.4, 6, INK.gold), title: "Dark draws in" },
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },
   // A move lost, whatever took it: a light it shied from or a card's stone (T7 r1 p1 fixer, 2026-12-09, looker-rules 2,
   // looker-first-timer F4: a wolf that shied read "Turned to stone").
@@ -94,46 +118,87 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // its 30 words at rest.
   void: { svg: `<circle cx="12" cy="12" r="9.6" fill="${INK.paper}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.2"/>` + `<g transform="translate(5.4 5.4) scale(0.55)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + line("M5.4 18.6L18.6 5.4", 2.4, INK.text), title: "Fizzles" },
 
+  // ---- what a foe will do to a thing of Wren's (signs.tsx) ----
+  // Flat shapes in the tag's own ink, cut out of it where a part is told from another: read at 17 px on a phone.
+  spear: { svg: solid("M1.2 22.8L3 13.2L7.2 12L12 16.8L10.8 21Z") + line("M9 15L22.2 1.8", 2.8) + line("M7.2 9.6L14.4 16.8", 2.2), title: "Spear" },
+  jaws: { svg: solid("M1.2 1.8H22.8V7.8L19.8 13.8L16.2 8.4L12 14.4L7.8 8.4L4.2 13.8L1.2 7.8Z") + solid("M3 22.2V18.6L7.8 13.2L12 18L16.2 13.2L21 18.6V22.2Z"), title: "Bite" },
+  // A hand closing on it from above.
+  // A card in two arms.
+  carried: { svg: solid("M7.2 1.2H16.8V12.6H7.2Z") + line("M3.4 9V18.6H20.6V9", 3.6), title: "Carried off" },
+  claim: { svg: solid("M4.8 1.2H19.2V10.8H4.8Z") + line("M6.4 9.6V18M10.4 9.6V21.6M14.4 9.6V20.4M18.1 9.6V16.2M18.6 3.6L22.2 9.6", 3), title: "Taken" },
+  boulder: { svg: `<path d="M2.4 22.2L1.2 13.8L4.8 6L11.4 1.8L18.6 3.6L22.8 11.4V22.2ZM5.6 8.6L10 11.4L8.8 20.4L11.4 20.4L12.4 11.4L18.4 5.4L16.6 4.6L11 9.4L6.8 6.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stone" },
+  // A horn, its mouth to the left.
+  horn: { svg: solid("M1.2 4.8L6 3.6L10.2 9.6C13.2 13.2 16.8 13.8 22.8 12.6V16.2C15.6 18.6 9 17.4 4.8 13.2L1.2 12.6Z") + line("M4.2 17.4L1.8 20.4M8.4 19.8L7.2 22.8", 2.2), title: "Calls" },
+  // A rock on its way, what it leaves behind it on the right.
+  broken: { svg: `<path d="M1.2 7.2H22.8V22.2H1.2ZM10.8 7.2L7.2 12L11.4 15L8.4 22.2H12L15.6 14.4L11.4 11.4L14.4 7.2Z" fill="currentColor" fill-rule="evenodd"/>` + line("M12 1.8V5.4M6 2.4L7.8 5.4M18 2.4L16.2 5.4", 2.2), title: "Broken ground" },
+  rolls: { svg: `<path d="M8.4 5.4L14.4 8.4L16.2 14.4L13.2 20.4L7.2 22.2L2.4 18.6L1.2 12L3.6 7.2ZM6.6 10.2L9.6 12.6L8.4 17.4H10.8L12 12L8.4 9Z" fill="currentColor" fill-rule="evenodd"/>` + line("M13.2 3.6H22.8M18 9H22.8M18.6 15H22.8", 2.6), title: "Rolls here" },
+  // A shield with a bar across it: nothing gets in.
+  stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
+  // An arrow against a bar: a hit goes no further than the coil's end.
+  coil: { svg: line("M1.8 12H11.4", 3.6) + solid("M9.6 5.4L17.4 12L9.6 18.6Z") + line("M20.4 1.8V22.2", 3.6), title: "No further" },
+  // A ring grown on a shell, and one with a piece struck out of it.
+  ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
+  "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
+  pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
+  bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
+  crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
+  "got-up": { svg: solid("M12 1.2L20.4 10.2H15V16.2H9V10.2H3.6Z") + solid("M2.4 18.6H21.6V22.8H2.4Z"), title: "Got up" },
+  // A light falling out of the sack.
+  loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "Light falls out" },
+  turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
+  // A post going over.
+  topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
+  thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
+  // A card half sunk in a stone.
+  stuck: { svg: solid("M7.8 1.2H18V10.8H7.8Z") + solid("M1.8 22.8L3.6 13.2H6.6L9 15.6L13.2 13.2L18 14.4L21 12.6L22.2 22.8Z"), title: "Sticks" },
+  "foe-pick": { svg: line("M6 21.6L15.6 8.4", 3.2) + `<path d="M3.6 6C10.2 1.8 18 3.6 21.6 15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="butt"/>`, title: "His pick" },
+
   // ---- the course ----
   // One block under its span: a face repeats it once per block of width (table.tsx `faceLine`), so the blocks drawn are
   // the card's width (T7 r6 fixer, 2026-12-09, looker-rules 1). Its block is the one shape here in `slateLight`, which
   // the fight's test counts.
   width: { svg: block(4.8, 9.6, 14.4, 12, INK.slateLight) + line("M3.6 4.8H20.4M3.6 2.4V7.2M20.4 2.4V7.2", 1.8), title: "Width" },
   // Three steps of the ladder: wood, bluesilver, roots-metal.
-  tier: { svg: block(1.8, 15.6, 6.6, 6.6, INK.wood) + block(8.7, 9, 6.6, 13.2, INK.bluesilver) + block(15.6, 2.4, 6.6, 19.8, INK.rootsMetal), title: "Tier" },
+  tier: { svg: miniature(tiers()), title: "Tier" },
   twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Fires twice" },
-  // The seam: one vein of ore across its block (packet section 7: never flecks).
-  seam: { svg: block(1.8, 1.8, 20.4, 20.4, INK.slate) + flat(3.6, 13.2, 5.4, 3.6, INK.bluesilver) + flat(8.4, 10.8, 5.4, 3.6, INK.bluesilver) + flat(13.2, 12, 5.4, 3.6, INK.bluesilver) + flat(17.4, 8.4, 3.6, 3.6, INK.bluesilver) + flat(14.4, 12.6, 1.8, 1.2, INK.gold), title: "Seam" },
+  // The same exposed vein as in the row.
+  seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
-  wall: { svg: block(1.2, 15.6, 10.8, 6.6, INK.stone) + block(12, 15.6, 10.8, 6.6, INK.stone) + block(6.6, 9, 10.8, 6.6, INK.stone) + block(9, 2.4, 6, 6.6, INK.stone), title: "Wall" },
+  wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
-  lamp: { svg: block(5.4, 6, 13.2, 13.2, INK.lamp) + flat(9.6, 10.2, 4.8, 4.8, INK.moss) + line("M2.4 21.6H21.6", 1.8), title: "Lampstone" },
+  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Waymark or
+  // a Glowworm Jar too, and what a face counts by it is the lights lit, not the Lampstones.
+  lamp: { svg: lampstone(), title: "Light" },
   // Light the Room: the light that grows, never the Lampstone's block (LN108): a pane of lampstone in a frame of four
   // posts, its rays out past the frame.
-  "light-room": { svg: block(4.8, 4.8, 14.4, 14.4, INK.slateDeep) + flat(7.8, 7.8, 8.4, 8.4, INK.lamp) + flat(10.8, 10.8, 2.4, 2.4, INK.moss) + line("M1.2 1.2L3.6 3.6M22.8 1.2L20.4 3.6M1.2 22.8L3.6 20.4M22.8 22.8L20.4 20.4", 1.8, INK.moss), title: "Growing light" },
+  "light-room": { svg: miniature(construction("light-room")), title: "Growing light" },
   // A spike: a shard of ore rising off its block, with no top.
-  spike: { svg: inked("M8.4 18L10.8 2.4H13.2L15.6 18Z", INK.rootsMetal) + flat(12, 4.8, 1.2, 9.6, INK.paper) + block(4.8, 18, 14.4, 4.8, INK.stone), title: "Spike" },
+  spike: { svg: miniature(construction("spike")), title: "Spike" },
   frozen: { svg: block(2.4, 2.4, 19.2, 19.2, INK.rime) + keyed("M12 6V18M17.2 9L6.8 15M17.2 15L6.8 9", INK.guard, 1.6), title: "Frozen" },
   work: { svg: block(1.8, 13.2, 6, 7.2, INK.slateLight) + block(9, 13.2, 6, 7.2, INK.slateLight) + block(16.2, 13.2, 6, 7.2, INK.slateLight) + keyed("M3 6.6H19.2M16.2 3.6L19.2 6.6L16.2 9.6", INK.work, 2), title: "Work" },
   lift: { svg: block(4.8, 14.4, 14.4, 7.2, INK.stone) + line("M12 11.4V2.4M8.4 6L12 2.4L15.6 6", 2.2), title: "Lift" },
   // A thing that stands on its block for the fight: a post set on a block.
-  stands: { svg: block(3.6, 15.6, 16.8, 6.6, INK.stone) + block(9.6, 3, 4.8, 12.6, INK.slateLight) + flat(9.6, 3, 4.8, 1.8, INK.moss), title: "Stands" },
+  stands: { svg: miniature(monolith(INK.slateLight)), title: "Stands" },
   // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
-  idle: { svg: line("M1.8 12H10.2M7.2 8.4L10.8 12L7.2 15.6", 2.2) + `<rect x="13.2" y="4.8" width="9" height="14.4" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
-  // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; a worked edge, a blade of
-  // bluesilver with its bright edge.
-  cairn: { svg: block(3, 16.8, 18, 5.4, INK.stone) + block(6, 10.8, 12, 5.4, INK.stone) + block(8.4, 4.8, 7.2, 5.4, INK.stone) + flat(10.8, 1.8, 2.4, 2.4, INK.lamp), title: "Cairn" },
-  edge: { svg: inked("M2.4 19.2L16.8 4.8L21.6 2.4L19.2 7.2L4.8 21.6Z", INK.bluesilver) + line("M5.4 17.4L18 4.8", 1.2, INK.paper) + block(1.2, 18, 4.8, 4.8, INK.wood), title: "Worked edge" },
+  idle: { svg: line("M1.8 12H10.2M7.2 8.4L10.8 12L7.2 15.6", 2.2) + `<rect x="13.2" y="4.8" width="9" height="14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
+  // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
+  // with its bright edge (A4 r2, 2026-12-18, LN449: titled "Edge", since no edge is "worked").
+  cairn: { svg: miniature(construction("stands")), title: "Cairn" },
+  edge: { svg: miniature(cuttingEdge()), title: "Edge" },
 
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).
-  far: { svg: line("M3 19.2C4.8 7.2 14.4 4.8 19.2 12", 2.2) + line("M16.2 11.4L19.6 12.6L20.4 9", 2.2) + flat(2.4, 19.2, 3, 3, INK.rose) + inked("M16.8 22.8V16.8H22.8V22.8Z", INK.rose), title: "Farthest foe" },
+  far: { svg: miniature(farHit()), title: "Farthest foe" },
   // G2 r2 (looker-first-timer F5, F6): pictures of cards with none of their own, one for each card the forge raises. A
   // mattock: a wooden haft under a heavy head with an edge at each end.
-  mattock: { svg: line("M6 21.6L13.8 8.4", 2.6, INK.wood) + inked("M1.8 7.8L10.8 2.4L22.2 5.4L21 9.6L12 6.6L3.6 10.8Z", INK.iron), title: "Mattock" },
+  mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
   // A sledge: a haft under a block of a head.
-  sledge: { svg: line("M5.4 22.2L13.2 11.4", 2.6, INK.wood) + `<g transform="rotate(-30 15 7)">${block(8.4, 3, 13.2, 8.4, INK.stone)}</g>`, title: "Sledge" },
+  sledge: { svg: miniature(implement("maul")), title: "Sledge" },
+  // Hone and Read the Grain wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and a split board
+  // whose grain rises to the right.
+  hone: { svg: miniature(whetted()), title: "Honed" },
+  grain: { svg: block(1.8, 4.2, 20.4, 15.6, INK.wood) + line("M3.6 17.4H9C14.4 17.4 14.4 14.4 20.4 14.4M3.6 13.8H6.6C13.2 13.8 13.2 9.6 20.4 9.6M3.6 10.2H4.8C10.8 10.2 12 5.4 18.6 5.4", 1.6, INK.key), title: "Grain" },
   // A flash of the lamp's light.
   dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
   // A wall with an arrow rising from it: walls raised.
@@ -142,15 +207,28 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // ---- between fights ----
   // Two picks crossed.
-  fight: { svg: line("M4.8 21.6L16.8 6M19.2 21.6L7.2 6", 2.4, INK.wood) + `<g transform="translate(9.6 1.2) scale(0.45)">${inked(PICK_HEAD, INK.stone, 2.4)}</g>` + `<g transform="translate(14.4 1.2) scale(-0.45 0.45)">${inked(PICK_HEAD, INK.stone, 2.4)}</g>`, title: "Fight" },
+  fight: { svg: miniature(crossed(false)), title: "Fight" },
   // A harder fight: the picks crossed, in rose, with a star of gold over them.
-  elite: { svg: line("M4.8 22.8L16.8 8.4M19.2 22.8L7.2 8.4", 2.4, INK.wood) + `<g transform="translate(9.6 4.8) scale(0.42)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + `<g transform="translate(14.4 4.8) scale(-0.42 0.42)">${inked(PICK_HEAD, INK.hit, 2.4)}</g>` + inked("M12 0.6L13.2 3L15.6 3.4L13.8 5L14.4 7.4L12 6.2L9.6 7.4L10.2 5L8.4 3.4L10.8 3Z", INK.gold, 1), title: "Harder fight" },
+  elite: { svg: miniature(crossed(true)), title: "Harder fight" },
   // A shaft going down: dig on.
   on: { svg: block(1.2, 9.6, 7.2, 13.2, INK.turf) + block(15.6, 9.6, 7.2, 13.2, INK.turf) + line("M12 1.8V16.8M7.8 12.6L12 16.8L16.2 12.6", 2.4), title: "Dig on" },
   // Keld's forge: a block of stone with its warm mouth, a hammer over it (no flame: packet section 1).
-  forge: { svg: block(3.6, 10.8, 16.8, 12, INK.stone) + flat(8.4, 15.6, 7.2, 4.8, INK.gold) + inked("M13.2 1.2H21.6V6H13.2Z", INK.iron) + line("M16.8 6L9.6 10.2", 2.2, INK.wood), title: "Forge" },
+  forge: { svg: miniature(forge()), title: "Forge" },
   // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
+  // One for one: an arrow each way.
+  trade: { svg: line("M2.4 7.2H20.4M15 1.8L20.4 7.2L15 12.6", 2.6) + line("M21.6 16.8H3.6M9 11.4L3.6 16.8L9 22.2", 2.6), title: "Traded for" },
+  // A4 r3 (2026-12-19; LN469): an event's stop, a stone with a question on it, since which event stands there is drawn as
+  // the run comes to it.
+  event: { svg: block(3.6, 2.4, 16.8, 19.2, INK.stone) + keyed("M8.4 8.4C8.4 4.8 15.6 4.8 15.6 8.4C15.6 11.4 12 11.4 12 14.4", INK.paper) + flat(10.8, 16.8, 2.4, 2.4, INK.paper), title: "Event" },
+  // A4 carry (2026-12-19; ADDENDUM 10 item 3): a card's picture where it wore the hit's and hits nothing. Cast the Light:
+  // a block's one way out fanned to three in lamplight. Night Eyes: an eye under the lamp's rays.
+  spread: { svg: block(1.2, 8.4, 7.2, 7.2, INK.stone) + keyed("M8.4 12L20.4 3.6M8.4 12H21.6M8.4 12L20.4 20.4", INK.lamp, 1.8), title: "To every foe" },
+  reveal: { svg: line("M2.4 15.6C5.4 10.8 8.4 9.6 12 9.6C15.6 9.6 18.6 10.8 21.6 15.6C18.6 20.4 15.6 21.6 12 21.6C8.4 21.6 5.4 20.4 2.4 15.6Z", 1.8) + flat(10.2, 13.8, 3.6, 3.6, INK.bluesilver) + keyed("M12 1.8V5.4M4.8 3.6L7.2 7.2M19.2 3.6L16.8 7.2", INK.lamp, 1.6), title: "Shows their moves" },
+  // The hand's two marks (2026-12-22), on a card left in it and on the card that does it: a card pinned up in rose, and a
+  // card under the lamp's rays. "Just in" is a foe's word, and the Lampstone's lamp is worn by lights alone.
+  kept: { svg: block(4.2, 5.4, 15.6, 16.8, INK.paper) + flat(7.2, 12, 9.6, 1.8, INK.text) + flat(7.2, 16.2, 6, 1.8, INK.text) + block(9, 1.2, 6, 7.2, INK.rose), title: "Stays in your hand" },
+  fires: { svg: block(6.6, 9, 10.8, 13.2, INK.paper) + flat(9.6, 13.2, 4.8, 4.8, INK.hit) + keyed("M12 1.8V5.4M3.6 3L6.6 6.6M20.4 3L17.4 6.6", INK.lamp, 2), title: "Fires from your hand" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.

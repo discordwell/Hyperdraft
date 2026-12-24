@@ -13,6 +13,8 @@ import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, tagsWith } from "./helpers.ts";
 
+/** What a player reads: the marked words in a sentence are elements of their own. */
+const textOf = (markup: string): string => markup.replace(/<[^>]+>/g, "");
 const press = (store: Store, key: string): boolean => encounterKey({ key, altKey: false } as KeyboardEvent, store, store.getSnapshot());
 
 function firstRun() {
@@ -32,7 +34,7 @@ describe("E on a guarded end of turn", () => {
     expect(press(store, "e")).toBe(true);
     expect(enc(store).turn).toBe(turn);
     expect(store.getSnapshot().endArmed).toBe("ask");
-    expect(render(store)).toContain("End without spending? Your hand is discarded.");
+    expect(textOf(render(store))).toContain("End without spending? Your hand is discarded.");
     // Esc is BACK.
     store.cancel();
     expect(store.getSnapshot().endArmed).toBeNull();

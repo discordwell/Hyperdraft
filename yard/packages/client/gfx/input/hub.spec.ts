@@ -13,14 +13,14 @@ import { allFrames, frameObs, loadFrame, officeWithDaysOff as sharedOfficeWithDa
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
 import { dayWayOn } from "../../src/run/hub/way-on.ts";
 
-/** A case's district, for the first lead of an office frame with a lead in an open district. */
+/** A case's district, for the first lead of an office frame with a lead the city places. */
 function firstLead(o: Observation): { readonly lead: string; readonly district: string } | null {
   if (o.screen.view !== "board") return null;
   for (const l of o.screen.leads) {
     const t = noir.content.leads[l.lead]?.target;
     const c = t === undefined ? undefined : t.kind === "case" ? t.case : t.routes[0]!.case;
     const d = c === undefined ? undefined : noirCity.where[c]?.district;
-    if (d !== undefined && noirCity.acts[o.run.act].open.includes(d)) return { lead: l.lead, district: d };
+    if (d !== undefined) return { lead: l.lead, district: d };
   }
   return null;
 }

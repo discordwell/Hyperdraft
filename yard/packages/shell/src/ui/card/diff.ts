@@ -35,3 +35,52 @@ export function wordDiff(before: string, after: string): readonly DiffPart[] {
   }
   return out;
 }
+
+/** Pieces of a changed text with no space between them, each new on it or as it was. */
+export type NowRun = readonly { readonly text: string; readonly fresh: boolean }[];
+
+/** A word's glyphs, its numbers with their signs, and what stands between them. */
+const piecesOf = (word: string): readonly string[] => word.match(/\{[^}]*\}|[+\-\u2212]?\d+|[^{+\-\u2212\d]+|./gu) ?? [];
+const isNumber = (piece: string | undefined): boolean => piece !== undefined && /\d/.test(piece) && !piece.startsWith("{");
+
+/** A word that says what `was` did but for its numbers, piece by piece; null for one that says anything else. */
+function renumbered(was: string, now: string): NowRun | null {
+  const [a, b] = [piecesOf(was), piecesOf(now)];
+  if (a.length !== b.length || !b.every((x, i) => x === a[i] || (isNumber(x) && isNumber(a[i])))) return null;
+  const out: { text: string; fresh: boolean }[] = [];
+  b.forEach((text, i) => {
+    const last = out[out.length - 1];
+    if (last !== undefined && last.fresh === (text !== a[i])) last.text += text;
+    else out.push({ text, fresh: text !== a[i] });
+  });
+  return out;
+}
+
+/**
+ * A text as it now stands, read against what it was: the words that are new, and in a word that has only another number
+ * (a run of glyphs is one word, with no space in it) that number alone. Regression (LN528, 2026-12-22): a card that says
+ * "{glyph:hit}8\u00d71/2/4{glyph:cairn}" where it said 5 had the whole line marked, and the 8 in it could be overlooked.
+ */
+export function newIn(before: string, after: string): readonly NowRun[] {
+  const parts = wordDiff(before, after);
+  const runs: { text: string; fresh: boolean }[][] = [];
+  const word = (text: string, fresh: boolean): void => {
+    const last = runs[runs.length - 1];
+    if (last?.length === 1 && last[0]!.fresh === fresh) last[0]!.text += ` ${text}`;
+    else runs.push([{ text, fresh }]);
+  };
+  parts.forEach((p, i) => {
+    if (p.kind === "old") return;
+    if (p.kind === "same") return word(p.text, false);
+    const before = parts[i - 1];
+    let gone = before?.kind === "old" ? before.text.split(" ") : [];
+    for (const now of p.text.split(" ")) {
+      const at = gone.findIndex((was) => renumbered(was, now) !== null);
+      const run = at < 0 ? null : renumbered(gone[at]!, now)!;
+      if (at >= 0) gone = gone.slice(at + 1);
+      if (run === null || run.length === 1) word(now, true);
+      else runs.push(run.map((x) => ({ ...x })));
+    }
+  });
+  return runs;
+}

@@ -1,0 +1,156 @@
+{
+ "unit": "magic",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "magic-1",
+   "name": "Arena's phase ladder: the turn's steps as icons beside each avatar, with stops set by a click and lit orange on the player's turn and blue on the opponent's",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a column of small icons by each avatar: dots for the beginning and end, rectangles for the main phases, a sword, a shield and an explosion for combat's steps; a lit stop orange or blue",
+   "instead": "Showing a turn's steps in order, and letting a player stop in one, is any digital card game's; Pelagic's steps, their marks and their colours are its own",
+   "why": "Arena's own way of drawing Magic's steps and stops [read: magic R26, R27]."
+  },
+  {
+   "id": "magic-2",
+   "name": "Arena's pass button and pass-turn arrow: a large orange button at the bottom right that passes priority, and an orange arrow beside it that passes the whole turn",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a large orange button in the bottom right corner, which a guide calls Next, and a smaller orange arrow by it",
+   "instead": "A button that ends the player's part and moves the game on is any digital card game's; Pelagic's button, its place, colour and words are its own",
+   "why": "The button a player presses most in Arena [read: magic R26, R27]."
+  },
+  {
+   "id": "magic-3",
+   "name": "Arena's rope and timeouts: a timer called the rope, and banked timeouts shown as small hourglasses that each add thirty seconds",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a running timer players call the rope, and small hourglasses beside the player for timeouts earned",
+   "instead": "A turn timer is any online game's; Pelagic, one player against the computer, need not copy the rope or the hourglasses",
+   "why": "Arena's rule for stalling, as a developer set it out [read: magic R28, R38]."
+  },
+  {
+   "id": "magic-4",
+   "name": "Arena's Full Control and smart stops: priority passed for the player except where Arena judges an answer likely, and a key or a held avatar that takes every pass back",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "Ctrl for one priority pass and Ctrl with Shift to hold it; on mobile, press and hold the avatar; stops added by card in the patch notes",
+   "instead": "Passing for the player by default, with a way to hold for a response, is found in other digital card games; the names Full Control and smart stops, and Arena's rules for them, are Arena's",
+   "why": "Arena's answer to priority on a screen [read: magic R25, R26, R38]."
+  },
+  {
+   "id": "magic-5",
+   "name": "Arena's dress of the table: a portrait avatar for each player, an animated companion (once called a pet) at each side, a set-themed playing field, card sleeves and emotes",
+   "kind": "look",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "each side of the table with its avatar, an animated creature or object at the left for the player and the right for the opponent, and a moving backdrop themed to a set",
+   "instead": "A portrait for each side and a backdrop are any digital card game's; Arena's avatars, companions, playing fields and sleeves are its own and Magic's",
+   "why": "The look of Arena's table, which the MTG Wiki likens at its start to Hearthstone's [read: magic R22, R40]."
+  },
+  {
+   "id": "magic-6",
+   "name": "Arena's Suggest Lands: a deck-builder button that adds basic lands by the deck's colours, on by default and off once the player changes the lands",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a button by the land filter in the deck builder, named Suggest Lands",
+   "instead": "Adding basic lands by a deck's colour share is any deck builder's task; the owner's own button (LN2006, LN2030) sets sources from the run's mana mathematics and says why in one line, and its name and words are Pelagic's",
+   "why": "The control nearest the owner's mana button [read: magic R25, R38]."
+  },
+  {
+   "id": "magic-7",
+   "name": "Arena's best-of-one opening hand: drawn from two shuffles of the deck, leaning to the hand whose mix of lands and spells is nearest the deck's average",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "no look: the player sees one opening hand",
+   "instead": "A mulligan, and smoothing the opening hand, are rules any card game may hold; Arena's two-shuffle draw is its own",
+   "why": "A rule Arena's makers chose 'after working through lots of math' with the card designers [read: magic R22, R39]."
+  },
+  {
+   "id": "magic-8",
+   "name": "Arena's battlefield keyword icons: small icons on a creature in play for its evergreen keywords",
+   "kind": "look",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a small icon for each keyword on a creature on the battlefield, shown on the MTG Wiki in a picture this unit did not fetch",
+   "instead": "Marking a creature's keywords where it stands is any digital card game's; Pelagic's marks and the words they stand for are its own",
+   "why": "Arena's way of showing keywords in play [read: magic R22]."
+  },
+  {
+   "id": "magic-9",
+   "name": "Sparky, Arena's guide in the tutorial and its practice opponent: a small glowing sprite that comments on the board and answers emotes",
+   "kind": "look",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a little glowing sprite, described by the MTG Wiki as a cat and by Wizards as an orb",
+   "instead": "A guide who teaches the first fights, and a practice foe, are any game's; Arena's sprite, its look and its name are Arena's",
+   "why": "The face of Arena's teaching [read: magic R22, R40]."
+  },
+  {
+   "id": "magic-10",
+   "name": "Arena's Color Challenge: after the tutorial, a mono-colour deck for each colour, won through matches against planeswalker opponents to a final match",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "no look read: a series of matches by colour",
+   "instead": "Teaching colours one at a time, and a ladder of fights, are any card game's; Arena's challenge by colour against Magic's characters is Arena's and Magic's",
+   "why": "Arena's first steps for a new player [read: magic R22, R32]."
+  },
+  {
+   "id": "magic-11",
+   "name": "Arena's Play blade: a vertical pane at the right, opened by the Play button, split into Events and Find Match, with a switch to All Play Modes",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a scrollable pane at the right of Home, events above and free queues below",
+   "instead": "A menu of modes is any game's; Pelagic's run starts from its own screen",
+   "why": "Arena's way into its modes [read: magic R25, R38]."
+  },
+  {
+   "id": "magic-12",
+   "name": "Arena's wildcards and the Vault: a card traded for any card of its rarity, and a vault that fills with fifth copies and opens to wildcards",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a wildcard icon at the top of the client, coloured by the top rarity held, and a chest icon for the Vault",
+   "instead": "Arena's economy of owning cards; a run that offers cards between fights has no need of it",
+   "why": "Arena's crafting [read: magic R34, R22, R25]."
+  },
+  {
+   "id": "magic-13",
+   "name": "Arena's mastery track: a free track and a paid pass for each set, levelled by daily and weekly wins and quests, with orbs that unlock looks",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "two reward tracks, the lower one bought",
+   "instead": "A track of rewards for play is any free-to-play game's; Pelagic's rewards between fights are its own (LN2008)",
+   "why": "Arena's reward for play across a set [read: magic R35, R25]."
+  },
+  {
+   "id": "magic-14",
+   "name": "Arena's look-glow: a white glow on a card the other player is looking at, in play or in the graveyard",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a card outlined in white while the other player hovers it",
+   "instead": "With one person at the table, nobody else looks; Pelagic need not show it",
+   "why": "Arena's way to show each player the other's attention [read: magic R27]."
+  },
+  {
+   "id": "magic-15",
+   "name": "Arena's gameplay automation: Auto Tap with a preview of the sources it will use, Auto Order Triggered Abilities, Auto Choose Replacement Effects, Auto Assign Combat Damage, Evergreen Keyword Reminders and Gameplay Warnings",
+   "kind": "interface",
+   "owner": "a video game (Magic: The Gathering Arena)",
+   "match": [],
+   "look": "a set of switches in the options, named as listed",
+   "instead": "Letting the game pay costs and order effects, with the player able to take them back, is any digital card game's; the switches' names are Arena's",
+   "why": "Arena's help for a player who would rather not do every chore [read: magic R25, R38]."
+  }
+ ]
+}

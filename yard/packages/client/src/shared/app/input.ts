@@ -1,40 +1,20 @@
-// Which way the player last reached the page (ui-v2 D19, section 8): "Key
-// hints show as keycaps only while the keyboard was the last input." A key
-// press marks the page `data-input="keys"`; a pointer press marks it
-// `"pointer"`. A keycap (`.keycap`) is drawn only while the keyboard was the
-// last input, so a mouse or touch player never sees one (screen look 1: the
-// slot numbers showed with no key ever pressed). A letter's keycap (`.keycap
-// .letter`: D, X, S, Z, E) shows only on the control that has the keyboard's
-// focus, and in its tooltip: five letters at rest on every screen were five
-// words (screen look 2, defect 8). A number's keycap (a card's, a slot's)
-// shows whenever the keyboard was the last input.
+// Which way the player last reached the page (ui-v2 D19, section 8; the YARD kit's touch rules, DESIGN 1.3): the
+// mouse, a finger (or a pen), or the keys. The page's root carries it as `data-input="mouse" | "touch" | "keys"`, for
+// CSS (keycaps; the page under a finger, theme/touch.ts) and for the harness; `useInputKind` gives it to words that name
+// the gesture ("Tap" / "Click"). Before any input it is the device's: a coarse pointer is a finger. "Key hints show as
+// keycaps only while the keyboard was the last input" (KEYCAP_CSS).
+//
+// The shell's app/input.ts is this fork's old input.ts grown by the touch rules, and holds only React, so it is
+// imported whole: the attribute, the keycap rule and the tracking are one for both clients. Before it, this file marked
+// a pointer press "pointer"; only "keys" was ever read.
 
-export type InputWay = "keys" | "pointer";
+export type { InputKind } from "../../../../shell/src/app/input.ts";
+export { INPUT_ATTR, KEYCAP_CSS, inputKind, kindOfPointer, setInputKind, trackInput, useInputKind } from "../../../../shell/src/app/input.ts";
 
-/** The attribute on the page's root that says the last input. */
-export const INPUT_ATTR = "data-input";
+import type { InputKind } from "../../../../shell/src/app/input.ts";
 
-/** The rule that hides every keycap until a key is used. Installed with the encounter's styles and the run screens'. */
-export const KEYCAP_CSS = `:root:not([${INPUT_ATTR}="keys"]) .keycap { display: none !important; }
-.keycap.letter { display: none !important; }
-:root[${INPUT_ATTR}="keys"] :focus-visible .keycap.letter { display: inline-flex !important; }`;
-
-/** Marks the page with the last input from now on; returns the uninstall. A no-op without a document (Node). */
-export function trackInput(doc: Document | undefined = globalThis.document): () => void {
-  if (doc === undefined) return () => {};
-  const root = doc.documentElement;
-  const set = (way: InputWay) => {
-    if (root.getAttribute(INPUT_ATTR) !== way) root.setAttribute(INPUT_ATTR, way);
-  };
-  // Modifier keys alone (a screenshot shortcut, Shift held over a click) are not the keyboard being used.
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== "Shift" && e.key !== "Control" && e.key !== "Alt" && e.key !== "Meta") set("keys");
-  };
-  const onPointer = () => set("pointer");
-  doc.addEventListener("keydown", onKey, true);
-  doc.addEventListener("pointerdown", onPointer, true);
-  return () => {
-    doc.removeEventListener("keydown", onKey, true);
-    doc.removeEventListener("pointerdown", onPointer, true);
-  };
+/** The gesture a sentence names, by the input in use (touch rule 6): "Tap" for a finger, "Click" otherwise. */
+export function pressWord(kind: InputKind, capital = true): string {
+  const w = kind === "touch" ? "tap" : "click";
+  return capital ? w[0]!.toUpperCase() + w.slice(1) : w;
 }

@@ -11,26 +11,30 @@
 // 2026-12-13, the pitch (BRIEF 5.37), the owner's words, kept: the one line under the logo is the bible's `title/line`,
 // "You stole a locomotive from the Devil. He's noticed."
 //
-// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, NEW
-// RUN, SETTINGS, CREDITS for a game with credits, each with its tooltip; a save this build cannot load says why in one
-// line. No other words.
+// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, or after
+// NEW RUN the way to the ending of one that is won (app/going-on.ts), NEW RUN, SETTINGS, CREDITS for a game with credits,
+// each with its tooltip; a save this build cannot load says why in one line. No other words.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { HARD_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
+import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { LOGO } from "./art.tsx";
 import type { Shape } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
+import { StartLink } from "./start.tsx";
 
 /** The pitch's line, the bible's `title/line`. */
 export const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/line")?.text ?? "";
@@ -50,7 +54,7 @@ export const MARK_TIPS = {
 } as const;
 
 /** The place's picture in its own pixels (bg.low_country.line), and its rail's row in it (packet section 3: row 0.39). */
-const PLACE_PX = { w: 1672, h: 941, rail: 0.39 } as const;
+export const PLACE_PX = { w: 1672, h: 941, rail: 0.39 } as const;
 
 /** Where each part of the poster stands in the design box (W by H): a pure function of the box's size. */
 export function titleLayout(W: number, H: number) {
@@ -87,9 +91,16 @@ const Abs = (props: { readonly at: { readonly x: number; readonly y: number; rea
 
 export function Title(props: ViewProps<Shape>) {
   const { w: W, h: H } = props.box.size;
-  const words = useStore().game.words;
+  const store = useStore();
+  const words = store.game.words;
   const save = props.model.shell.save;
   const L = titleLayout(W, H);
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
+      {going.label}
+    </TipButton>
+  );
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Poster W={W} H={H} alt={words.title} />
@@ -100,14 +111,18 @@ export function Title(props: ViewProps<Shape>) {
             {TITLE_LINE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
-            CONTINUE
-          </TipButton>
-        )}
+        {going?.first === true && onward}
         <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
           NEW RUN
         </TipButton>
+        {going?.first === false && onward}
+        {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
+        {store.past.last.length > 0 && (
+          <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
+            <StreakLine />
+            <LastRuns />
+          </div>
+        )}
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           SETTINGS
         </TipButton>
@@ -116,27 +131,36 @@ export function Title(props: ViewProps<Shape>) {
             CREDITS
           </TipButton>
         )}
-        {save.kind === "stale" && (
-          <p className="small" data-save-stale="true" style={{ margin: 0 }}>
-            Save not loaded: {save.why}.
-          </p>
-        )}
+        {save.kind === "stale" && <SaveRefused save={save} />}
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 16, height: L.marks.railway.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        <StartLink send={props.send} style={{ fontSize: "var(--fs-md)", color: "var(--paper)", pointerEvents: "auto" }} />
       </div>
     </div>
   );
 }
 
+/** Whether the stage draws the poster's place and its train, going by (scene.tsx `titleScene`): where the page has one. */
+export function useStaged(): boolean {
+  return useParts().Stage !== null;
+}
+
 /** The poster behind the title and the new-run page: the place, the engine on the line and the logo, its marks at the foot. */
 function Poster(props: { readonly W: number; readonly H: number; readonly alt: string }) {
   const L = titleLayout(props.W, props.H);
+  const staged = useStaged();
   return (
     <>
-      <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
-        <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
-      </Abs>
-      <Abs at={L.engine}>
-        <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
-      </Abs>
+      {!staged && (
+        <>
+          <Abs at={{ x: 0, y: 0, w: props.W, h: props.H }}>
+            <Art artKey={TITLE_PLACE} w={props.W} h={props.H} fit="cover" style={{ objectPosition: "50% 0%" }} />
+          </Abs>
+          <Abs at={L.engine}>
+            <Art artKey={TITLE_ENGINE} w={L.engine.w} h={L.engine.h} fit="contain" />
+          </Abs>
+        </>
+      )}
       <h1 data-logo="title" style={{ position: "absolute", left: L.logo.x, top: L.logo.y, width: L.logo.w, height: L.logo.h, margin: 0 }}>
         <Art artKey={LOGO.title} w={L.logo.w} h={L.logo.h} alt={props.alt} fit="contain" />
       </h1>
@@ -147,15 +171,15 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 }
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
-const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
+  { v: "regular", label: "REGULAR", title: "Regular", line: REGULAR_LINE },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
-function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.d.title, line: props.d.line });
   return (
-    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
+    <button type="button" {...tip} style={props.style} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
       {props.d.label}
     </button>
   );
@@ -171,8 +195,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
   const { w: W, h: H } = props.box.size;
   const store = useStore();
   const variants = store.game.engine.variants;
-  const save = props.model.shell.save;
-  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
   const L = titleLayout(W, H);
   return (
@@ -184,6 +207,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
             <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
           ))}
         </div>
+        <StreakLine difficulty={difficulty} />
         {store.inTuning && variants.length > 1 && (
           <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
             {variants.map((v) => (
@@ -198,11 +222,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
             {RECORD_NOTICE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <p className="small" data-region="replaces-save" style={{ margin: 0 }}>
-            Starting a new run gives up the run you have saved.
-          </p>
-        )}
+        <GivesUp />
         <div className="row" style={{ gap: 10 }}>
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
             BACK

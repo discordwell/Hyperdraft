@@ -1,9 +1,0 @@
-{
-  "stage": "T3",
-  "verdict": "fail",
-  "why": "Part one, the module's contract fits, is not met on two paths the referee names (results/T3/r4/p0/referee.md list one): G1, a door shut in the middle of a turn is not heard by the risk module, so a dare cannot be judged at the next door as section 13.2 and promise 19 say; G2, a card playable only on a thing at half its nerve or more has no member, since aimable is not given the card and canPlay is not given the target, and A Hundred Days needs it. Parts two and three hold. The cage's design stands; the round mends the two paths and the findings LN201 names.",
-  "unmet": [
-    1
-  ],
-  "at": "2026-12-13T01:17:45.512Z"
-}

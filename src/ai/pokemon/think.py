@@ -27,6 +27,9 @@ class Effort:
     ahead: int  # turns played on after this one
     sure: float = 0.98  # a move the policy is this sure of is made without a thought
     doubt: float = 0.004  # a move it finds less likely than this is not looked at
+    win: int = 0  # positions looked at for a line that surely wins this turn
+    most: int = 99  # the moves such a line may have
+    safe: int = 0  # positions looked at in a turn for an end of it that does not lie open to a win in sight
 
 
 # ---------------------------------------------------------------- moves worth a look

@@ -107,6 +107,15 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot
 
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
 
+/** On a phone, where the odd rule's line starts and ends under the menu buttons (SpendClip.tsx), as wide as its letters come to. */
+function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
+  const { phone, runBar, u } = m.layout;
+  const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
+  if (phone !== true || room?.says == null) return null;
+  const size = Math.max(13, 17 * u);
+  return { from: runBar.x + runBar.w - 20 - 0.62 * size * room.says.short.length - (room.now?.left?.of ?? 0) * 9, foot: runBar.y + runBar.h + 1.5 * size };
+}
+
 /**
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
  * enemy's column. `crowded`: standing above `before` would put it under the run bar, where it is pushed back down.
@@ -117,16 +126,22 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const half = (s.w * u) / 2;
   const spot = s.spot;
   const enemies: Span[] = l.chips.flatMap((c) => (c === undefined ? [] : [{ from: c.over - COLUMN_HALF * u, to: c.over + COLUMN_HALF * u, foot: c.foot }]));
-  const columns = [...enemies, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
+  // On a phone the IN PLAY rail stands from the stage's top beside the left column: a row keeps off it as off a column
+  // (unit hermark-phone, mend r1: a wave's clock lay over the rail's MORE).
+  const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w, foot: l.inPlay.y + l.inPlay.h }] : [];
+  const columns = [...enemies, ...rail, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
   // The free stretches along the chips' line, between the columns and the screen's edges.
   const gaps: { from: number; to: number }[] = [];
-  let edge = 4;
+  // On a phone the left column (the piles under the left thumb) stands from the foot up: a row keeps right of it, so it
+  // never lies over the draw pile (unit hermark-phone, verify r1: the Coal Chute's "Boarded up" over the draw pile).
+  const left = l.phone === true ? l.leftColumn.x + l.leftColumn.w + 4 : 4;
+  let edge = left;
   for (const c of columns) {
     if (c.from - GAP * u > edge) gaps.push({ from: edge, to: c.from - GAP * u });
     edge = Math.max(edge, c.to + GAP * u);
   }
   gaps.push({ from: edge, to: l.backdrop.w - 4 });
-  const x0 = Math.max(4 + half, Math.min(l.backdrop.w - 4 - half, spot.x));
+  const x0 = Math.max(left + half, Math.min(l.backdrop.w - 4 - half, spot.x));
   const near = (g: { from: number; to: number }) => Math.abs(x0 - Math.max(g.from, Math.min(g.to, x0)));
   // Over its spot when no column stands there; else the nearest stretch the row fits in (drawn smaller to fit,
   // ChipRow) within a column's reach; else, in a row too crowded for that, over the chips' line astride the two columns
@@ -137,7 +152,7 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const free = gap !== undefined && near(gap) === 0 && x0 - half >= gap.from && x0 + half <= gap.to;
   const between = columns.slice(1).map((c, i) => (columns[i]!.to + c.from) / 2).sort((a, b) => Math.abs(a - x0) - Math.abs(b - x0))[0];
   const astride = !free && gap === undefined && between !== undefined;
-  const span = free || (gap === undefined && !astride) ? { from: Math.max(4, x0 - 2 * half), to: Math.min(l.backdrop.w - 4, x0 + 2 * half) } : astride ? { from: Math.max(4, between! - half), to: Math.min(l.backdrop.w - 4, between! + half) } : gap!;
+  const span = free || (gap === undefined && !astride) ? { from: Math.max(left, x0 - 2 * half), to: Math.min(l.backdrop.w - 4, x0 + 2 * half) } : astride ? { from: Math.max(left, between! - half), to: Math.min(l.backdrop.w - 4, between! + half) } : gap!;
   const room = Math.min(half, (span.to - span.from) / 2);
   const x = astride ? between! : Math.max(span.from + room, Math.min(span.to - room, x0));
   const under = (a: number, w: number) => a < x + half && a + w > x - half;
@@ -162,5 +177,10 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
   const off = Math.hypot(to.x - x, to.y - foot) >= 12 * u;
   const tail = s.tail === "far" ? off : off && Math.abs(x - x0) > 2;
+  // Lifted onto the odd rule's line, it stands beside that instead, where the case leaves it the room.
+  const rule = ruleLine(m);
+  const aside = rule === null ? x : rule.from - GAP * u - half;
+  if (rule !== null && aside < x && foot - CHIP_H * u < rule.foot && aside - half > l.band.x + l.band.w)
+    return { slot: { x: aside - half, w: 2 * half, foot, over: aside, align: "centre", spot: to, tail: true, rowW: 2 * half }, crowded };
   return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }

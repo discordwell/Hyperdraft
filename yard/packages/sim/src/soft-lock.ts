@@ -14,17 +14,25 @@
 // every turn), or both lose a fight the strongest player wins from its start while the hero still had half his most
 // health, and the state is a soft lock: the game's, which fails the gate with the run named. Both lose and
 // none of that holds: a lost position (a person at 1 health before a boss), listed.
+//
+// Before a state is called a soft lock, the harness tries its own lines from it (`triedLines`): the strongest player
+// with every aimed play turned on one foe while that foe stands, for each foe; and each first action the state allows,
+// the strongest player playing on after it. A line that wins shows a way out the strongest player missed: the state is
+// no trap, listed with the line (ask last-train A1-hook-car-blind: from the Hangman Express's turn 2 on dev seeds
+// 1000052 and 1000192, a Headbutt at the engine first and then the strongest player's own play wins, where its own
+// first play loses).
 
-import type { Action, Difficulty, Game, GameState } from "@yard/core";
-import { cloneState, newRun, observe, seed as toSeed, step } from "@yard/core";
+import type { Action, Difficulty, EnemyUid, Game, GameState } from "@yard/core";
+import { cloneState, legalAction, legalActions, newRun, observe, seed as toSeed, step } from "@yard/core";
 import { renderObservation } from "@yard/protocol";
 import type { Bot } from "./bots.ts";
 import { flat } from "./bot.ts";
 import type { FightPlay, StallWhy } from "./fight-ends.ts";
 import type { Played } from "./fight-ends-read.ts";
-import { playFightLog, stallWhy } from "./fight-ends-read.ts";
+import { playFightBy, playFightLog, stallWhy } from "./fight-ends-read.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
+import { publicModel } from "./model.ts";
 
 /** Whose a state no player wins from is: a soft lock (the game's), a lost position, or none (a player wins from it). */
 export type TrapFault = "soft-lock" | "lost" | "none";
@@ -47,6 +55,8 @@ export type Trap = {
   readonly why: readonly StallWhy[];
   readonly board: string;
   readonly says: string;
+  /** The line the harness tried that wins from the state the strongest player lost (`triedLines`), where one did. */
+  readonly line?: string;
 };
 
 const won = (p: FightPlay): boolean => p.end === "won";
@@ -94,7 +104,9 @@ export function playOn(game: Game, from: GameState, strongest: Bot, wider: Bot, 
     fromStart = playFightLog(game, cloneState(start), strongest, cap);
   }
   const healthy = healthyAt(from);
-  const { fault, why } = trapOf(mine, theirs, fromStart, healthy);
+  const judged = trapOf(mine, theirs, fromStart, healthy);
+  const line = judged.fault === "soft-lock" ? triedLines(game, from, strongest, cap + enc.turn) : null;
+  const { fault, why } = line === null ? judged : { fault: "none" as const, why: judged.why };
   const name = game.content.cases[enc.caseId]?.name ?? enc.caseId;
   const both = `from its turn ${enc.turn}${start === undefined ? "" : ` (the hero at ${from.run.hp} of the ${start.run.hp} health he began it with)`} the strongest player ${endSaid(mine.play)}, and a player ${where.width} times as wide ${endSaid(theirs.play)}${fromStart === undefined ? "" : `; from the fight's start the strongest player ${endSaid(fromStart.play)}`}`;
   const says =
@@ -102,7 +114,7 @@ export function playOn(game: Game, from: GameState, strongest: Bot, wider: Bot, 
       ? `${name} (act ${from.run.act}, ${enc.tier}) in ${where.run}, its fight ${where.fight + 1}: ${both}. No play wins it from there`
       : fault === "lost"
         ? `${name} in ${where.run}, its fight ${where.fight + 1}: ${both}, nothing repeating: a lost position`
-        : `${name} in ${where.run}, its fight ${where.fight + 1}: ${both}`;
+        : `${name} in ${where.run}, its fight ${where.fight + 1}: ${both}${line === null ? "" : `; the harness's line ${line.line} ${endSaid(line.play)}: a way out the strongest player missed`}`;
   return {
     run: where.run,
     seed: where.seed,
@@ -118,7 +130,58 @@ export function playOn(game: Game, from: GameState, strongest: Bot, wider: Bot, 
     why,
     board: renderObservation(observe(game, from)),
     says,
+    ...(line === null ? {} : { line: line.line }),
   };
+}
+
+/** The foe's name on `s`, its uid after it where two share a name. */
+function foeName(game: Game, s: GameState, uid: EnemyUid): string {
+  if (s.screen.screen !== "encounter") return `foe #${uid}`;
+  const e = s.screen.enc.enemies.find((x) => x.uid === uid);
+  return e === undefined ? `foe #${uid}` : (game.content.enemies[e.enemy]?.name ?? String(e.enemy));
+}
+
+/**
+ * The strongest player's action on `s`, each aimed play turned on `focus` while it stands and the same card can be aimed
+ * at it, in the way it named where the card has that way there, else in its first. Null where the player names an action
+ * the state does not take (its own plan, broken by a turned aim): the line stops there.
+ */
+const focused =
+  (game: Game, bot: Bot, focus: EnemyUid) =>
+  (s: GameState): Action | null => {
+    const d = bot.decide(observe(game, s), publicModel(game, s));
+    const a = legalAction(game, s, d.key)?.action ?? null;
+    if (a === null || a.t !== "play" || a.target === null || a.target === focus) return a;
+    if (s.screen.screen !== "encounter" || !s.screen.enc.enemies.some((e) => e.uid === focus)) return a;
+    const turned = legalActions(game, s).flatMap((l) => (l.action.t === "play" && l.action.card === a.card && l.action.target === focus ? [l.action] : []));
+    return turned.find((x) => x.how === a.how) ?? turned[0] ?? a;
+  };
+
+/**
+ * The lines the harness tries from a state the strongest player lost, in order, until one wins: for each foe standing,
+ * the strongest player with every aimed play turned on that foe while it stands; then each first action the state allows,
+ * the strongest player playing on after it. The first that wins, named, or null.
+ */
+export function triedLines(game: Game, from: GameState, strongest: Bot, cap: number): { readonly line: string; readonly play: FightPlay } | null {
+  if (from.screen.screen !== "encounter") return null;
+  const won = (p: Played): boolean => p.play.end === "won";
+  for (const foe of from.screen.enc.enemies) {
+    strongest.reset();
+    const p = playFightBy(game, cloneState(from), cap, focused(game, strongest, foe.uid));
+    if (won(p)) return { line: `of every aimed play at the ${foeName(game, from, foe.uid)} while it stands`, play: p.play };
+  }
+  const own = (s: GameState): Action | null => legalAction(game, s, strongest.decide(observe(game, s), publicModel(game, s)).key)?.action ?? null;
+  for (const first of legalActions(game, from)) {
+    strongest.reset();
+    let forced = true;
+    const p = playFightBy(game, cloneState(from), cap, (s) => {
+      if (!forced) return own(s);
+      forced = false;
+      return first.action;
+    });
+    if (won(p)) return { line: `"${first.key}", then the strongest player's`, play: p.play };
+  }
+  return null;
 }
 
 /**

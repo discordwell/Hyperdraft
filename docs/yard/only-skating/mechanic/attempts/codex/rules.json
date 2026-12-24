@@ -1,0 +1,3162 @@
+{
+  "version": "Codex 3",
+  "kinds": [
+    "spin",
+    "flip",
+    "hands",
+    "grind",
+    "plain"
+  ],
+  "ultimates": [
+    "720",
+    "Four Under",
+    "Dead Hang",
+    "Last Rail"
+  ],
+  "line": {
+    "spin": 8,
+    "flip": 0,
+    "hands": 0,
+    "grip": 0,
+    "grind": 0,
+    "combo": 6,
+    "wipe": 4,
+    "score": "Sum trick points including Shrine Nose. Add floor(points * Spin * (2 from four, otherwise 1) / 8). Divide by 6 at Spin spot instead. Add longest current kind count times (4 times longest count + 6 for mixed + 28 per ride). Ties count once. Trench Wheels doubles only the ride term. Add card effects, parts and blessings, subtract sand, floor at zero.",
+    "ride": "If you ride with two of one kind, add 5 Block once. One extra enemy hit through Block, 2,4,8,16,... per consecutive ride. At Hands spots subtract current Grip to zero. If health lost in this enemy phase spend one Grip or wipe out. A wipe costs 4 more and one energy next hand. Keep the line. Gain a Grip per new Hands symbol. Grip never decays, clears on landing.",
+    "decay": "Lose one symbol per held kind after riding. Choose distinct kinds to save. One per held Flip including itself. A Flip spot adds one per Flip. Folded Deck adds one per Flip. Cards and readers stay until landing.",
+    "draw": "No free leader. Draw five each turn. First plain reward card without a symbol in the draw gives one extra draw, once a turn outside Bailiff lines. Bonuses stack. Block and energy expire at turn end. Lock played tricks until landing. No locks on unused cards. Shuffle discard when needed.",
+    "count": "Points above zero make a card a trick. A free trick costs zero. Read the entire line after all plays including self. Only held symbols count. Printed pairs give one of each. No stamp or flat repeat damage. ",
+    "longestSquared": 4,
+    "ridePerLongest": 28,
+    "ridePairBlock": 5,
+    "wipeEnergy": 1,
+    "threshold": 4,
+    "spotSpinDivisor": 6,
+    "combat": "Play in any order within energy. Block for current turn only. Target one live enemy and spill to the right, wrapping once. Remove Block then HP. Clear line on landing. Empty line ends turn without landing. Lethal ends fight at once if skater lives. A wipe retains the line. Clear all temporary counters between fights.",
+    "rules": "Card effects with a damage number are added after Spin. Rail Block uses all Grinds after plays, current turn only. All readings include the card itself. Grip is read before spending. Decay follows the enemy phase using current spot bonuses. Grip and card points survive decay. Part and blessing effects stack. Opening means the first turn of each separate fight, phase or Bailiff encounter."
+  },
+  "effects": {
+    "rode": "if ridden",
+    "other": "if 2+ kinds",
+    "free": "per zero-cost trick including self",
+    "perRide": "per ride",
+    "gifts": "per blessing",
+    "rail": "Block per Grind held after plays this turn",
+    "grip": "per unspent Grip",
+    "pair": "print one each of indicated kinds, mask in kind order",
+    "call": "See debt.call.",
+    "spin": "per spin symbol on landing",
+    "flip": "per flip symbol on landing",
+    "hands": "per hands symbol on landing",
+    "grind": "per grind symbol on landing"
+  },
+  "spots": {
+    "icons": [
+      "Spin · round arrow",
+      "Flip · halfpipe",
+      "Hands · palm",
+      "Grind · rail",
+      "Ultimate · four-point star"
+    ],
+    "effects": [
+      "sixths then thirds",
+      "save two kinds per Flip",
+      "subtract Grip from ride hit",
+      "3 Block per new Grind",
+      "one matching extra at second printed symbol this turn, once per kind"
+    ],
+    "deal": "Each four fights shuffle the four main spots. Add another distinct one in fights 2,3,5,6,8. Star on 5 and 8. All five at the park. Before the next foe use its spots.",
+    "counts": {
+      "rideDiscountPerGrip": 1,
+      "grindBlock": 3,
+      "flipSaves": 2,
+      "ultimatePrintedThreshold": 2,
+      "ultimateExtra": 1,
+      "doubles": [
+        2,
+        3,
+        5,
+        6,
+        8
+      ],
+      "ultimate": [
+        5,
+        8
+      ]
+    }
+  },
+  "debt": {
+    "places": [
+      "stash after fight two",
+      "Rest before elite",
+      "Rest before boss",
+      "Act 4 single Rest"
+    ],
+    "shown": 2,
+    "maxPerAct": 2,
+    "limit": 8,
+    "duplicate": false,
+    "dose": 0,
+    "price": [
+      6,
+      6,
+      6
+    ],
+    "morePerGift": 0,
+    "finalPrice": 6,
+    "bailiffHP": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "hit": [
+      3,
+      4,
+      5,
+      4
+    ],
+    "hitStep": [
+      2,
+      3,
+      4,
+      9
+    ],
+    "cardBlood": 2,
+    "feat": [
+      "four of any kind or one each of three different kinds",
+      "four of one plus one each of other three",
+      "four of each",
+      "four of each"
+    ],
+    "packing": "For k payments Act 1 try all disjoint four-of-a-kind removals. For m Hat Tricks still needed require sum(min(remaining_i,m))>=3m. Act 2 require all u_i>=k and sum(floor((u_i-k)/3))>=k. Later require min(u)>=4k. Use largest legal k up to debts. Clear new first. Then oldest first.",
+    "help": "For next count generate all disjoint target multisets for k feats. Minimize sum(max(0,target_i-u_i)), ties in kind order. Show missing symbols at current landing. After first feat is live show next one if owed.",
+    "names": [
+      [
+        "Ultimate",
+        "Hat Trick"
+      ],
+      [
+        "4x4"
+      ],
+      [
+        "The Emperor's Own Groove"
+      ],
+      [
+        "The Emperor's Own Groove"
+      ]
+    ],
+    "targets": [
+      [
+        [
+          4,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          0
+        ]
+      ],
+      [
+        [
+          4,
+          1,
+          1,
+          1
+        ]
+      ],
+      [
+        [
+          4,
+          4,
+          4,
+          4
+        ]
+      ],
+      [
+        [
+          4,
+          4,
+          4,
+          4
+        ]
+      ]
+    ],
+    "allocation": "Permute a single target freely in its act. Sum k such targets before comparing against the held symbols. Use the same rule on the hint and on settlement. Hint counts symbols, never cards.",
+    "toll": [
+      10,
+      14,
+      18,
+      20
+    ],
+    "offer": "Two unowned distinct blessings uniformly. At a stash or Rest. In Acts 1 to 3 give up the Rest to take any. At last Rest heal, fix or erase first. Take up to two within remaining slots. Pay 6 current and maximum each. Leave at least 1 HP. Keep blessing immediately even on a miss. No slot carry.",
+    "due": "Before next fight the new Bailiffs attack in their own encounter. No HP. No target. One line. Fan all symbol cards in shuffled order, face up. Draw three plus normal draw bonuses. Play one or more. May concede for toll without trying. No refill. No empty passes. Last row or fifth turn forces a landing. Fresh deck for the foe. Printed effects, parts and spots work. At Velvet use the same procedure at 1.",
+    "settlement": "One feat per new debt then per older unpaid debt. Each new debt missed takes toll from HP and remains unpaid. No recurring charge. Later surplus feats can clear unpaid debts only in a new Bailiff encounter. At last Rest erase one instead of heal or fix. All eight must be clear after double Groove at one. No lasting gain from ordinary combat delay.",
+    "call": "Once per road fight, including elites and bosses, only when landing. Pay 2 HP on play. Miss this act’s feat and pay 4 more. No blessing or lasting debt. Cannot spend last HP to play. Sign Here follows the same rule. The Bought hit only.",
+    "callMiss": 4,
+    "baseHand": 3,
+    "maxHands": 5,
+    "timing": "On a ride all new Bailiffs attack for hit + hitStep times previous rides each. Velvet adds 4 at 1 health. Then take the riding hit. No attack on landing. No rewards here. Only a new blessing starts a line. Recheck even an older debt against the current act. Treat a stall with no legal play as a landing.",
+    "recovery": "Wheels may erase one old debt for the last Rest. No refund. May buy after erasing. The final two still need a double if no other debts remain.",
+    "landing": "Resolve all disjoint feats on that one landing. New debts first in purchase order. Apply toll for each unpaid new one, including on concession. Excess feats never carry forward."
+  },
+  "gods": [
+    {
+      "kind": "spin",
+      "name": "The Carver",
+      "want": "slaughter",
+      "face": "a face cut from a spinning saw, with an arrow for a mouth",
+      "mark": "round arrow"
+    },
+    {
+      "kind": "flip",
+      "name": "Encore",
+      "want": "excess",
+      "face": "a laughing mouth with a halfpipe for a lower lip",
+      "mark": "halfpipe"
+    },
+    {
+      "kind": "hands",
+      "name": "The Examiner",
+      "want": "schemes",
+      "face": "an eye under each nail of a raised hand",
+      "mark": "palm"
+    },
+    {
+      "kind": "grind",
+      "name": "The Orchard",
+      "want": "rot and endurance",
+      "face": "a skull growing roots through a length of rail",
+      "mark": "rail"
+    }
+  ],
+  "gifts": [
+    {
+      "name": "Speed",
+      "value": 1,
+      "text": "Gain 1 energy each turn.",
+      "god": "The Carver",
+      "kind": "spin"
+    },
+    {
+      "name": "Luck",
+      "value": 1,
+      "text": "Draw one extra card each turn.",
+      "god": "Encore",
+      "kind": "flip"
+    },
+    {
+      "name": "Nerve",
+      "value": 4,
+      "text": "Gain 4 Block each turn.",
+      "god": "The Orchard",
+      "kind": "grind"
+    },
+    {
+      "name": "Air",
+      "value": 5,
+      "text": "Gain 5 Block on a ride.",
+      "god": "The Examiner",
+      "kind": "hands"
+    },
+    {
+      "name": "Shelter",
+      "value": 9,
+      "text": "Start each fight with 9 Block.",
+      "god": "The Orchard",
+      "kind": "grind"
+    },
+    {
+      "name": "Hunger",
+      "value": 60,
+      "text": "Add 60 on your first landing.",
+      "god": "The Carver",
+      "kind": "spin"
+    },
+    {
+      "name": "Spite",
+      "value": 40,
+      "text": "Add 40 on every landing.",
+      "god": "The Carver",
+      "kind": "spin"
+    },
+    {
+      "name": "Silk",
+      "value": 7,
+      "text": "Gain 7 Block on a landing.",
+      "god": "The Examiner",
+      "kind": "hands"
+    },
+    {
+      "name": "Echo",
+      "value": 12,
+      "text": "Add 12 per symbol of your longest kind.",
+      "god": "Encore",
+      "kind": "flip"
+    },
+    {
+      "name": "Bone",
+      "value": 9,
+      "text": "Gain 9 Block when you play two kinds.",
+      "god": "The Orchard",
+      "kind": "grind"
+    },
+    {
+      "name": "Thorns",
+      "value": 12,
+      "text": "Add 12 per trick card.",
+      "god": "Encore",
+      "kind": "flip"
+    },
+    {
+      "name": "Wings",
+      "value": 2,
+      "text": "Draw two extra cards after riding.",
+      "god": "The Examiner",
+      "kind": "hands"
+    }
+  ],
+  "parts": [
+    {
+      "name": "Brass Kicktail",
+      "text": "Gain 2 Block per new Spin."
+    },
+    {
+      "name": "Folded Deck",
+      "text": "Each Flip saves one more symbol."
+    },
+    {
+      "name": "Slate Tape",
+      "text": "Start each line with 1 Grip."
+    },
+    {
+      "name": "Organ Trucks",
+      "text": "Gain 2 Block per new Grind."
+    },
+    {
+      "name": "Dark God’s Wheels",
+      "text": "Start each fight with 2 more energy."
+    },
+    {
+      "name": "Cracked Deck",
+      "text": "Add 2 per blessing per trick card."
+    },
+    {
+      "name": "Trench Wheels",
+      "text": "Double the damage bonus for riding."
+    },
+    {
+      "name": "Wire Pads",
+      "text": "Start each fight with 8 Block."
+    },
+    {
+      "name": "Bell Bearings",
+      "text": "Add 10 on your first landing."
+    },
+    {
+      "name": "Spare Axle",
+      "text": "Gain 5 Block on your first free trick each turn."
+    },
+    {
+      "name": "Hook Bearings",
+      "text": "Start each turn with 6 Block against Bailiffs or 2 elsewhere."
+    },
+    {
+      "name": "Patchwork Deck",
+      "text": "Gain 10 Block when you land three kinds."
+    },
+    {
+      "name": "Toe Caps",
+      "text": "Gain 3 Block each turn."
+    },
+    {
+      "name": "Shrine Nose",
+      "text": "First trick each turn adds 4 to the board."
+    },
+    {
+      "name": "Marble Bearings",
+      "text": "Gain 7 Block on an Ultimate landing."
+    },
+    {
+      "name": "Night Wheels",
+      "text": "Draw one more card after riding."
+    }
+  ],
+  "cards": [
+    {
+      "name": "Frontside 180",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 4,
+        "steps": 1,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 13,
+        "steps": 1,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Kick Turn",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 1,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 11,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Caballerial",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 2,
+        "add": 12,
+        "steps": 2,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 17,
+        "steps": 3,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Backside 180",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 9,
+        "steps": 1,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 14,
+        "steps": 1,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Alley Oop",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 3,
+        "effect": "rode",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 2,
+        "block": 3,
+        "effect": "rode",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Half Cab",
+      "kind": "spin",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 3,
+        "effect": "other",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 1,
+        "block": 3,
+        "effect": "other",
+        "amount": 5
+      }
+    },
+    {
+      "name": "360",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 2,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 12,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "One Foot 180",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 3,
+        "steps": 1,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 8,
+        "steps": 1,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Late Shove",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 3,
+        "effect": "hands",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 2,
+        "block": 3,
+        "effect": "hands",
+        "amount": 4
+      }
+    },
+    {
+      "name": "Pivot",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 1,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 10,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Switch 360",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 2,
+        "add": 9,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 14,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Kick Back",
+      "kind": "spin",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 4,
+        "steps": 1,
+        "block": 3,
+        "effect": "rode",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 9,
+        "steps": 2,
+        "block": 3,
+        "effect": "rode",
+        "amount": 11
+      }
+    },
+    {
+      "name": "540",
+      "kind": "spin",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 13,
+        "steps": 3,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 18,
+        "steps": 3,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Bigspin",
+      "kind": "spin",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 10,
+        "steps": 2,
+        "block": 8,
+        "effect": "other",
+        "amount": 7
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 15,
+        "steps": 3,
+        "block": 8,
+        "effect": "other",
+        "amount": 7
+      }
+    },
+    {
+      "name": "Blindside",
+      "kind": "spin",
+      "rarity": "shop",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 3,
+        "effect": "other",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 8,
+        "effect": "other",
+        "amount": 4
+      }
+    },
+    {
+      "name": "Axle Turn",
+      "kind": "spin",
+      "rarity": "shop",
+      "base": {
+        "cost": 2,
+        "add": 8,
+        "steps": 2,
+        "block": 3,
+        "effect": "perRide",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 3,
+        "effect": "perRide",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Heelflip",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 8,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Kickflip",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 10,
+        "steps": 1,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 15,
+        "steps": 2,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Pressure Flip",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 4,
+        "effect": "flip",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 12,
+        "steps": 2,
+        "block": 4,
+        "effect": "flip",
+        "amount": 7
+      }
+    },
+    {
+      "name": "Hospital Flip",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 1,
+        "block": 8,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 11,
+        "steps": 2,
+        "block": 8,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Impossible",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 2,
+        "add": 12,
+        "steps": 2,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 2,
+        "add": 17,
+        "steps": 3,
+        "block": 12,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Varial Flip",
+      "kind": "flip",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 4,
+        "effect": "other",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 13,
+        "steps": 2,
+        "block": 4,
+        "effect": "other",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Double Kickflip",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 2,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 18,
+        "steps": 2,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Late Flip",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 4,
+        "effect": "spin",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 2,
+        "block": 4,
+        "effect": "spin",
+        "amount": 4
+      }
+    },
+    {
+      "name": "Hardflip",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 4,
+        "steps": 1,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 14,
+        "steps": 2,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Inward Heel",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 13,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Dolphin Flip",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 2,
+        "add": 11,
+        "steps": 2,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 16,
+        "steps": 3,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Casper Flip",
+      "kind": "flip",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 4,
+        "effect": "other",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 4,
+        "effect": "other",
+        "amount": 10
+      }
+    },
+    {
+      "name": "Triple Flip",
+      "kind": "flip",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 16,
+        "steps": 3,
+        "block": 8,
+        "effect": "free",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 21,
+        "steps": 4,
+        "block": 8,
+        "effect": "free",
+        "amount": 4
+      }
+    },
+    {
+      "name": "Nightmare Flip",
+      "kind": "flip",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 9,
+        "effect": "rode",
+        "amount": 7
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 18,
+        "steps": 3,
+        "block": 9,
+        "effect": "rode",
+        "amount": 7
+      }
+    },
+    {
+      "name": "Feather Flip",
+      "kind": "flip",
+      "rarity": "shop",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 1,
+        "block": 4,
+        "effect": "rode",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 11,
+        "steps": 2,
+        "block": 4,
+        "effect": "rode",
+        "amount": 11
+      }
+    },
+    {
+      "name": "Dragon Flip",
+      "kind": "flip",
+      "rarity": "shop",
+      "base": {
+        "cost": 1,
+        "add": 9,
+        "steps": 1,
+        "block": 4,
+        "effect": "free",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 14,
+        "steps": 2,
+        "block": 4,
+        "effect": "free",
+        "amount": 5
+      }
+    },
+    {
+      "name": "Nose Hold",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 2,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Tail Hold",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Melon",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 2,
+        "effect": "rode",
+        "amount": 7
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 2,
+        "block": 2,
+        "effect": "rode",
+        "amount": 7
+      }
+    },
+    {
+      "name": "Indy",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 10,
+        "steps": 1,
+        "block": 2,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 15,
+        "steps": 2,
+        "block": 2,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Seatbelt",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 2,
+        "add": 12,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 17,
+        "steps": 3,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Benihana",
+      "kind": "hands",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 2,
+        "effect": "other",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 8,
+        "effect": "other",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Stalefish",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 7,
+        "steps": 1,
+        "block": 9,
+        "effect": "grip",
+        "amount": 3
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 2,
+        "block": 9,
+        "effect": "grip",
+        "amount": 3
+      }
+    },
+    {
+      "name": "Japan Air",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 2,
+        "effect": "rode",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 6,
+        "effect": "rode",
+        "amount": 5
+      }
+    },
+    {
+      "name": "Method",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 2,
+        "effect": "grind",
+        "amount": 4
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 13,
+        "steps": 2,
+        "block": 2,
+        "effect": "grind",
+        "amount": 4
+      }
+    },
+    {
+      "name": "Mute",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 4,
+        "steps": 1,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 14,
+        "steps": 2,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Rocket Air",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 9,
+        "steps": 2,
+        "block": 2,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 14,
+        "steps": 3,
+        "block": 8,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Madonna",
+      "kind": "hands",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 2,
+        "add": 12,
+        "steps": 2,
+        "block": 2,
+        "effect": "perRide",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 17,
+        "steps": 2,
+        "block": 2,
+        "effect": "perRide",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Triple Clutch",
+      "kind": "hands",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 17,
+        "steps": 3,
+        "block": 5,
+        "effect": "rode",
+        "amount": 9
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 22,
+        "steps": 4,
+        "block": 5,
+        "effect": "rode",
+        "amount": 9
+      }
+    },
+    {
+      "name": "Wide Air",
+      "kind": "hands",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 7,
+        "effect": "rode",
+        "amount": 10
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 18,
+        "steps": 3,
+        "block": 7,
+        "effect": "rode",
+        "amount": 10
+      }
+    },
+    {
+      "name": "Crail",
+      "kind": "hands",
+      "rarity": "shop",
+      "base": {
+        "cost": 0,
+        "add": 5,
+        "steps": 1,
+        "block": 2,
+        "effect": "other",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 7,
+        "effect": "other",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Airwalk",
+      "kind": "hands",
+      "rarity": "shop",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Slappy",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 3,
+        "steps": 1,
+        "block": 1,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 8,
+        "steps": 2,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "50-50",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 1,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 11,
+        "steps": 2,
+        "block": 3,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Boardslide",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 4,
+        "steps": 1,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 9,
+        "steps": 3,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Nosegrind",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 2,
+        "add": 8,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Lipslide",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 8,
+        "steps": 1,
+        "block": 1,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 13,
+        "steps": 2,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Smith Grind",
+      "kind": "grind",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 1,
+        "block": 1,
+        "effect": "other",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 11,
+        "steps": 2,
+        "block": 1,
+        "effect": "other",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Crooked Grind",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 1,
+        "block": 3,
+        "effect": "rail",
+        "amount": 2
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 10,
+        "steps": 2,
+        "block": 3,
+        "effect": "rail",
+        "amount": 2
+      }
+    },
+    {
+      "name": "Overcrook",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 3,
+        "steps": 1,
+        "block": 2,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 8,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Darkslide",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 2,
+        "block": 1,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 11,
+        "steps": 2,
+        "block": 7,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Tail Slide",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 4,
+        "steps": 1,
+        "block": 1,
+        "effect": "free",
+        "amount": 2
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 9,
+        "steps": 2,
+        "block": 6,
+        "effect": "free",
+        "amount": 2
+      }
+    },
+    {
+      "name": "Five-O",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 2,
+        "add": 9,
+        "steps": 2,
+        "block": 6,
+        "effect": "rail",
+        "amount": 1
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 14,
+        "steps": 3,
+        "block": 6,
+        "effect": "rail",
+        "amount": 1
+      }
+    },
+    {
+      "name": "Feeble",
+      "kind": "grind",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 1,
+        "block": 1,
+        "effect": "hands",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 11,
+        "steps": 2,
+        "block": 7,
+        "effect": "hands",
+        "amount": 5
+      }
+    },
+    {
+      "name": "Triple Kink",
+      "kind": "grind",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 12,
+        "steps": 3,
+        "block": 10,
+        "effect": "rail",
+        "amount": 1
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 17,
+        "steps": 4,
+        "block": 10,
+        "effect": "rail",
+        "amount": 1
+      }
+    },
+    {
+      "name": "Hurricane",
+      "kind": "grind",
+      "rarity": "rare",
+      "base": {
+        "cost": 1,
+        "add": 12,
+        "steps": 2,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 17,
+        "steps": 3,
+        "block": 6,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Waxed Rail",
+      "kind": "grind",
+      "rarity": "shop",
+      "base": {
+        "cost": 0,
+        "add": 3,
+        "steps": 1,
+        "block": 1,
+        "effect": "other",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 8,
+        "steps": 2,
+        "block": 6,
+        "effect": "other",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Salad Grind",
+      "kind": "grind",
+      "rarity": "shop",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 1,
+        "block": 5,
+        "effect": "rode",
+        "amount": 5
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 10,
+        "steps": 2,
+        "block": 5,
+        "effect": "rode",
+        "amount": 5
+      }
+    },
+    {
+      "name": "Carve",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 7,
+        "steps": 0,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 7,
+        "steps": 0,
+        "block": 10,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Duck",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 0,
+        "steps": 0,
+        "block": 9,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 0,
+        "steps": 0,
+        "block": 16,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Shove It",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 11,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 18,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Manual",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 0,
+        "block": 0,
+        "effect": "pair",
+        "amount": 3
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 9,
+        "steps": 0,
+        "block": 0,
+        "effect": "pair",
+        "amount": 3
+      }
+    },
+    {
+      "name": "Wallie",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "rode",
+        "amount": 18
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "rode",
+        "amount": 36
+      }
+    },
+    {
+      "name": "Lockdown",
+      "kind": "plain",
+      "rarity": "common",
+      "base": {
+        "cost": 1,
+        "add": 0,
+        "steps": 0,
+        "block": 16,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 0,
+        "steps": 0,
+        "block": 16,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Wind Up",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "spin",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "spin",
+        "amount": 11
+      }
+    },
+    {
+      "name": "Roll Away",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "flip",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "flip",
+        "amount": 11
+      }
+    },
+    {
+      "name": "Hang On",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "hands",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "hands",
+        "amount": 11
+      }
+    },
+    {
+      "name": "Pop Out",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "grind",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "grind",
+        "amount": 11
+      }
+    },
+    {
+      "name": "Mixtape",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 0,
+        "block": 0,
+        "effect": "pair",
+        "amount": 12
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 9,
+        "steps": 0,
+        "block": 0,
+        "effect": "pair",
+        "amount": 12
+      }
+    },
+    {
+      "name": "Ask Them",
+      "kind": "plain",
+      "rarity": "uncommon",
+      "base": {
+        "cost": 0,
+        "add": 12,
+        "steps": 0,
+        "block": 31,
+        "effect": "call",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 12,
+        "steps": 0,
+        "block": 48,
+        "effect": "call",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Everybody Falls",
+      "kind": "plain",
+      "rarity": "rare",
+      "base": {
+        "cost": 0,
+        "add": 14,
+        "steps": 0,
+        "block": 6,
+        "effect": "perRide",
+        "amount": 26
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 14,
+        "steps": 0,
+        "block": 6,
+        "effect": "perRide",
+        "amount": 48
+      }
+    },
+    {
+      "name": "Borrowed Air",
+      "kind": "plain",
+      "rarity": "rare",
+      "base": {
+        "cost": 0,
+        "add": 42,
+        "steps": 0,
+        "block": 10,
+        "effect": "call",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 68,
+        "steps": 0,
+        "block": 10,
+        "effect": "call",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Owe It",
+      "kind": "plain",
+      "rarity": "shop",
+      "base": {
+        "cost": 0,
+        "add": 8,
+        "steps": 0,
+        "block": 0,
+        "effect": "gifts",
+        "amount": 7
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 8,
+        "steps": 0,
+        "block": 0,
+        "effect": "gifts",
+        "amount": 14
+      }
+    },
+    {
+      "name": "Drop In",
+      "kind": "plain",
+      "rarity": "shop",
+      "base": {
+        "cost": 1,
+        "add": 5,
+        "steps": 0,
+        "block": 5,
+        "effect": "pair",
+        "amount": 6
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 9,
+        "steps": 0,
+        "block": 5,
+        "effect": "pair",
+        "amount": 6
+      }
+    },
+    {
+      "name": "Ollie",
+      "kind": "plain",
+      "rarity": "starter",
+      "base": {
+        "cost": 1,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 6,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Brace",
+      "kind": "plain",
+      "rarity": "starter",
+      "base": {
+        "cost": 1,
+        "add": 0,
+        "steps": 0,
+        "block": 5,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 1,
+        "add": 0,
+        "steps": 0,
+        "block": 11,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Boneless",
+      "kind": "plain",
+      "rarity": "starter",
+      "base": {
+        "cost": 1,
+        "add": 4,
+        "steps": 0,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 4,
+        "steps": 0,
+        "block": 4,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Pebble",
+      "kind": "plain",
+      "rarity": "junk",
+      "base": {
+        "cost": 99,
+        "add": 0,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 99,
+        "add": 0,
+        "steps": 0,
+        "block": 0,
+        "effect": "",
+        "amount": 0
+      }
+    },
+    {
+      "name": "Sign Here",
+      "kind": "plain",
+      "rarity": "special",
+      "base": {
+        "cost": 0,
+        "add": 3,
+        "steps": 0,
+        "block": 32,
+        "effect": "call",
+        "amount": 0
+      },
+      "fixed": {
+        "cost": 0,
+        "add": 3,
+        "steps": 0,
+        "block": 32,
+        "effect": "call",
+        "amount": 0
+      }
+    }
+  ],
+  "economy": {
+    "hp": 70,
+    "energy": 3,
+    "hand": 5,
+    "starter": {
+      "Ollie": 5,
+      "Brace": 4,
+      "Boneless": 1,
+      "Pebble": 1
+    },
+    "gold": 99,
+    "normal": [
+      10,
+      20
+    ],
+    "elite": [
+      25,
+      35
+    ],
+    "boss": [
+      50,
+      70
+    ],
+    "betweenActs": 0.9,
+    "rest": 0.3,
+    "offer": 3,
+    "weights": [
+      [
+        60,
+        32,
+        8
+      ],
+      [
+        40,
+        40,
+        20
+      ]
+    ],
+    "shop": {
+      "stock": [
+        5,
+        3
+      ],
+      "card": [
+        45,
+        70,
+        105,
+        65
+      ],
+      "remove": 75,
+      "removeStep": 25,
+      "parts": 2,
+      "partPrice": 135
+    },
+    "opening": [
+      3,
+      1
+    ],
+    "draw": "Discard unused cards. Lock played tricks until landing. Shuffle discard when needed. Exhaust Call. Pebble is unplayable. Fix one card once instead of healing.",
+    "rewards": "one of three or skip. Rarity per slot, uniform within rarity, reroll duplicate names. Richer row after elite, boss and in shop. Last three shop slots exclusive. Gold uniform inclusive. Elite and boss also one random unowned part. Independent rooms.",
+    "round": "Floor heals. Rest heals 30% max up to current maximum. After bosses heal 90% of missing including before Act 4.",
+    "parts": "First choice one of three uniformly sampled distinct parts. Elite or boss one unowned random part. Shop two random distinct unowned if possible, no restock. Removal can be canceled. Gold loss bottoms at zero.",
+    "drawOrder": "No free leader. Draw five each turn. First plain reward card without a symbol in the draw gives one extra draw, once a turn outside Bailiff lines. Bonuses stack. Block and energy expire at turn end. Lock played tricks until landing. No locks on unused cards. Shuffle discard when needed.",
+    "rarityOrder": [
+      "common",
+      "uncommon",
+      "rare",
+      "shop"
+    ],
+    "weightsOrder": [
+      "normal",
+      "elite, boss and first five shop cards"
+    ],
+    "terms": "Part means artifact. A fix replaces a card in place. One purchase per item, unlimited items if affordable. At most one removal per shop. Prices and pools are fixed. Shop slots drawn without replacement. No reroll.",
+    "focus": "Choose one of the four kinds at act start. First slot after ordinary fights restricted to that shelf. Other two slots and all elite and boss slots use all shelves. No starting draw bias."
+  },
+  "hard": {
+    "hpPct": [
+      160,
+      362,
+      855
+    ],
+    "hitPct": [
+      100,
+      137,
+      178
+    ],
+    "bossPct": [
+      185,
+      375,
+      725
+    ],
+    "road": "T3 fixed road. Full map and live encounter mix need testing.",
+    "foes": {
+      "trooper": {
+        "hp": 13,
+        "moves": [
+          [
+            "hit",
+            5,
+            6
+          ],
+          [
+            "hit",
+            7,
+            0
+          ]
+        ]
+      },
+      "sergeant": {
+        "hp": 28,
+        "moves": [
+          [
+            "hit",
+            6,
+            6
+          ],
+          [
+            "block",
+            8
+          ],
+          [
+            "hit",
+            9,
+            0
+          ]
+        ]
+      },
+      "provost": {
+        "hp": 34,
+        "moves": [
+          [
+            "whistle",
+            6,
+            8
+          ],
+          [
+            "hit",
+            11,
+            0
+          ]
+        ]
+      },
+      "sister": {
+        "hp": 24,
+        "moves": [
+          [
+            "penance",
+            3,
+            1
+          ],
+          [
+            "block",
+            9
+          ],
+          [
+            "hit",
+            7,
+            0
+          ]
+        ]
+      },
+      "wright": {
+        "hp": 22,
+        "moves": [
+          [
+            "seize",
+            5
+          ],
+          [
+            "mend_all",
+            5
+          ],
+          [
+            "hit",
+            6,
+            0
+          ]
+        ]
+      },
+      "attendant": {
+        "hp": 21,
+        "moves": [
+          [
+            "polish",
+            4,
+            1
+          ],
+          [
+            "rope",
+            5
+          ],
+          [
+            "hit",
+            7,
+            0
+          ]
+        ]
+      },
+      "unbending_lite": {
+        "hp": 40,
+        "moves": [
+          [
+            "block",
+            12
+          ],
+          [
+            "hit",
+            12,
+            0
+          ],
+          [
+            "turn"
+          ]
+        ]
+      },
+      "unbending": {
+        "hp": 60,
+        "moves": [
+          [
+            "block",
+            14
+          ],
+          [
+            "hit",
+            13,
+            0
+          ],
+          [
+            "turn"
+          ]
+        ]
+      },
+      "cathedral": {
+        "hp": 72,
+        "moves": [
+          [
+            "hits",
+            3,
+            3
+          ],
+          [
+            "blockhit",
+            10,
+            7
+          ]
+        ]
+      },
+      "the_provost": {
+        "hp": 52,
+        "moves": [
+          [
+            "whistle",
+            7,
+            10
+          ],
+          [
+            "hit",
+            12,
+            0
+          ],
+          [
+            "summon",
+            "trooper"
+          ]
+        ]
+      },
+      "pay_wagon": {
+        "hp": 120,
+        "moves": [
+          [
+            "blockhit",
+            16,
+            4
+          ],
+          [
+            "cannon",
+            8,
+            2
+          ],
+          [
+            "loadbox",
+            10
+          ],
+          [
+            "summonhit",
+            "trooper",
+            4
+          ],
+          [
+            "cannon",
+            8,
+            2
+          ]
+        ]
+      },
+      "greedygut": {
+        "hp": 46,
+        "moves": [
+          [
+            "grab",
+            6
+          ],
+          [
+            "bite",
+            10,
+            6
+          ],
+          [
+            "block",
+            8
+          ]
+        ]
+      },
+      "teeming": {
+        "hp": 9,
+        "moves": [
+          [
+            "hits",
+            2,
+            2
+          ],
+          [
+            "summon",
+            "teeming"
+          ]
+        ]
+      },
+      "owing": {
+        "hp": 32,
+        "moves": [
+          [
+            "share",
+            6
+          ],
+          [
+            "hit",
+            9,
+            0
+          ]
+        ]
+      },
+      "licensed": {
+        "hp": 34,
+        "moves": [
+          [
+            "fee",
+            9,
+            8
+          ],
+          [
+            "hit",
+            7,
+            0
+          ]
+        ]
+      },
+      "trooper2": {
+        "hp": 22,
+        "moves": [
+          [
+            "hit",
+            6,
+            8
+          ],
+          [
+            "hit",
+            8,
+            0
+          ]
+        ]
+      },
+      "attendant2": {
+        "hp": 32,
+        "moves": [
+          [
+            "polish",
+            6,
+            1
+          ],
+          [
+            "rope",
+            7
+          ],
+          [
+            "hit",
+            10,
+            0
+          ]
+        ]
+      },
+      "huntsman": {
+        "hp": 120,
+        "moves": [
+          [
+            "mark",
+            25,
+            20,
+            6
+          ],
+          [
+            "hit",
+            14,
+            0
+          ],
+          [
+            "mark",
+            25,
+            20,
+            6
+          ]
+        ]
+      },
+      "teeming_big": {
+        "hp": 30,
+        "moves": [
+          [
+            "hits",
+            3,
+            3
+          ],
+          [
+            "summon",
+            "teeming"
+          ]
+        ]
+      },
+      "cook": {
+        "hp": 200,
+        "moves": [
+          [
+            "grab",
+            8
+          ],
+          [
+            "pot",
+            22,
+            8
+          ],
+          [
+            "cleaver",
+            10,
+            4
+          ],
+          [
+            "bite",
+            10,
+            12
+          ]
+        ]
+      },
+      "attendant3": {
+        "hp": 44,
+        "moves": [
+          [
+            "polish",
+            8,
+            2
+          ],
+          [
+            "rope",
+            9
+          ],
+          [
+            "hit",
+            11,
+            0
+          ]
+        ]
+      },
+      "mummer": {
+        "hp": 38,
+        "moves": [
+          [
+            "cue",
+            8
+          ],
+          [
+            "block",
+            12
+          ],
+          [
+            "hit",
+            10,
+            0
+          ]
+        ]
+      },
+      "oathless": {
+        "hp": 150,
+        "moves": [
+          [
+            "offer"
+          ],
+          [
+            "hit",
+            22,
+            0
+          ],
+          [
+            "hit",
+            16,
+            0
+          ]
+        ]
+      },
+      "forewarned": {
+        "hp": 48,
+        "moves": [
+          [
+            "hit",
+            12,
+            0
+          ],
+          [
+            "blind",
+            8
+          ]
+        ]
+      },
+      "trooper3": {
+        "hp": 30,
+        "moves": [
+          [
+            "hit",
+            8,
+            10
+          ],
+          [
+            "hit",
+            11,
+            0
+          ]
+        ]
+      },
+      "bailiff": {
+        "hp": 20,
+        "moves": [
+          [
+            "hit",
+            8,
+            0
+          ]
+        ]
+      },
+      "lord": {
+        "hp": 240,
+        "moves": [
+          [
+            "heave",
+            9,
+            2
+          ],
+          [
+            "sand",
+            6
+          ],
+          [
+            "summon",
+            "attendant3"
+          ],
+          [
+            "growhit",
+            16,
+            4
+          ]
+        ]
+      }
+    },
+    "rooms": [
+      [
+        "boots",
+        1,
+        "plain",
+        "stairs",
+        [
+          "trooper",
+          "trooper",
+          "trooper"
+        ]
+      ],
+      [
+        "wrights_bottom",
+        1,
+        "plain",
+        "stairs",
+        [
+          "wright",
+          "wright"
+        ]
+      ],
+      [
+        "morning_bell",
+        1,
+        "plain",
+        "stairs",
+        [
+          "sister",
+          "sister"
+        ]
+      ],
+      [
+        "pressed_men",
+        1,
+        "plain",
+        "ledges",
+        [
+          "trooper",
+          "trooper",
+          "sergeant"
+        ]
+      ],
+      [
+        "holy_stair",
+        1,
+        "plain",
+        "stairs",
+        [
+          "sister",
+          "sister"
+        ]
+      ],
+      [
+        "shrine",
+        1,
+        "plain",
+        "rail",
+        [
+          "wright",
+          "wright"
+        ]
+      ],
+      [
+        "wanted",
+        1,
+        "plain",
+        "ramp",
+        [
+          "provost",
+          "trooper"
+        ]
+      ],
+      [
+        "bell_tower",
+        1,
+        "plain",
+        "ramp",
+        [
+          "trooper",
+          "trooper",
+          "sergeant"
+        ]
+      ],
+      [
+        "nave",
+        1,
+        "plain",
+        "floor",
+        [
+          "attendant",
+          "attendant"
+        ]
+      ],
+      [
+        "spoken_for",
+        1,
+        "plain",
+        "rail",
+        [
+          "attendant",
+          "attendant"
+        ]
+      ],
+      [
+        "closed_bridge",
+        1,
+        "plain",
+        "gap",
+        [
+          "unbending_lite"
+        ]
+      ],
+      [
+        "the_provost",
+        1,
+        "hard",
+        "ledges",
+        [
+          "the_provost"
+        ]
+      ],
+      [
+        "walking_cathedral",
+        1,
+        "hard",
+        "rail",
+        [
+          "cathedral"
+        ]
+      ],
+      [
+        "the_unbending",
+        1,
+        "hard",
+        "stairs",
+        [
+          "unbending"
+        ]
+      ],
+      [
+        "pay_wagon",
+        1,
+        "boss",
+        "gap",
+        [
+          "pay_wagon"
+        ]
+      ],
+      [
+        "scouts",
+        2,
+        "plain",
+        "ramp",
+        [
+          "greedygut"
+        ]
+      ],
+      [
+        "the_teeming",
+        2,
+        "plain",
+        "ramp",
+        [
+          "teeming",
+          "teeming",
+          "teeming"
+        ]
+      ],
+      [
+        "long_trench",
+        2,
+        "plain",
+        "ramp",
+        [
+          "greedygut",
+          "trooper2"
+        ]
+      ],
+      [
+        "licensed",
+        2,
+        "plain",
+        "ledges",
+        [
+          "licensed",
+          "trooper2"
+        ]
+      ],
+      [
+        "crater",
+        2,
+        "plain",
+        "bowl",
+        [
+          "attendant2",
+          "attendant2"
+        ]
+      ],
+      [
+        "floating_man",
+        2,
+        "plain",
+        "bowl",
+        [
+          "owing",
+          "owing"
+        ]
+      ],
+      [
+        "larder",
+        2,
+        "plain",
+        "ledges",
+        [
+          "greedygut",
+          "greedygut"
+        ]
+      ],
+      [
+        "field_kitchen",
+        2,
+        "plain",
+        "bowl",
+        [
+          "greedygut",
+          "teeming",
+          "teeming"
+        ]
+      ],
+      [
+        "flyover",
+        2,
+        "plain",
+        "gap",
+        [
+          "trooper2",
+          "trooper2",
+          "trooper2"
+        ]
+      ],
+      [
+        "huntsman",
+        2,
+        "hard",
+        "floor",
+        [
+          "huntsman"
+        ]
+      ],
+      [
+        "teeming_grown",
+        2,
+        "hard",
+        "floor",
+        [
+          "teeming_big",
+          "teeming",
+          "teeming",
+          "teeming"
+        ]
+      ],
+      [
+        "cook",
+        2,
+        "boss",
+        "bowl",
+        [
+          "cook"
+        ]
+      ],
+      [
+        "attendants",
+        3,
+        "plain",
+        "ledges",
+        [
+          "attendant3",
+          "attendant3"
+        ]
+      ],
+      [
+        "the_play",
+        3,
+        "plain",
+        "ramp",
+        [
+          "mummer",
+          "mummer"
+        ]
+      ],
+      [
+        "plaza",
+        3,
+        "plain",
+        "ledges",
+        [
+          "attendant3",
+          "mummer"
+        ]
+      ],
+      [
+        "forewarned",
+        3,
+        "plain",
+        "floor",
+        [
+          "forewarned",
+          "forewarned"
+        ]
+      ],
+      [
+        "ditch",
+        3,
+        "plain",
+        "ramp",
+        [
+          "attendant3",
+          "trooper3"
+        ]
+      ],
+      [
+        "bailiffs",
+        3,
+        "plain",
+        "floor",
+        [
+          "bailiff",
+          "bailiff",
+          "bailiff"
+        ]
+      ],
+      [
+        "long_way",
+        3,
+        "plain",
+        "gap",
+        [
+          "trooper3",
+          "trooper3",
+          "trooper3"
+        ]
+      ],
+      [
+        "stairs_of_old",
+        3,
+        "plain",
+        "stairs",
+        [
+          "attendant3",
+          "forewarned"
+        ]
+      ],
+      [
+        "oathless",
+        3,
+        "hard",
+        "bowl",
+        [
+          "oathless"
+        ]
+      ],
+      [
+        "lord",
+        3,
+        "boss",
+        "bowl",
+        [
+          "lord"
+        ]
+      ]
+    ],
+    "path": [
+      "plain",
+      "plain",
+      "stash",
+      "plain",
+      "plain",
+      "rest",
+      "hard",
+      "plain",
+      "shop",
+      "plain",
+      "rest",
+      "boss"
+    ],
+    "health": "Each room creature including summons uses act hpPct, except the three bosses use bossPct. Round each nearest, ties up. Each individual hit after intent arithmetic uses act hitPct with same rounding. Never scale the special ride hit or Bailiffs in their own encounter.",
+    "ids": "sim7 R2. Each rooms entry is id, act, tier, legacy spot (ignore), lineup. Independently draw encounters per act and tier without replacement. Uniform starting move per nonboss, first move on summons and bosses. Cycle thereafter. Enemy phase in seating order. Interpret tuples using sim-base/variant.cpp act().",
+    "exceptions": "Rope shuts the spot next turn. A swarm summon eats it for the fight. Sand accumulates to 12 until landing. A summon adds at most one foe up to five alive, six seats including corpses until turn end. Wagon spends 13 hp to a floor of one for a summon. Mark checks the carried points. Unhandled control moves are hits for their first number. No trick theft, forced landing, Winded or bail summons.",
+    "numbers": "Hard proposal. Experiment uses T3 bases in foes, not engine bases. Changes to content and map require a fresh calibration.",
+    "implementation": "Enemy IDs are T3 keys. Map bailiff is a guard. It does not claim debts. A health hit from a thief takes gold. Recompute next move for preview using act(). No Act 4 multipliers."
+  },
+  "park": {
+    "velvet": 12,
+    "hit": 4,
+    "threshold": 1,
+    "hand": 3,
+    "energy": 3,
+    "inner": 3880,
+    "attacks": [
+      19,
+      29,
+      39,
+      49
+    ],
+    "name": "The Deep End",
+    "tenant": "The Passenger",
+    "rule": "One Rest after Lord, last blessings, all spots. Velvet 12 to 1. New Bailiffs attack with Velvet at 1. One line may ride. Pay on the single landing. Redeem with all eight clear and eight of each before hitting. Otherwise hit and fight Passenger. Fresh piles each phase. No spill, no attack on transformation.",
+    "pierce": 9,
+    "ride": "At one health each new Bailiff hits for 4 then +9 per ride and Velvet hits for 4. Use the Bailiff deck rules. At the landing if still alive, check all eight and 8x4. Allow Redeem instead of Hit. With no new debt Hit immediately. Hit releases Passenger. Restart the deck and opening effects each phase. No Call in the park.",
+    "passenger": "Add 9 HP loss through Block after each listed attack. Repeat last attack."
+  },
+  "interface": {
+    "preview": "Resolve on state copy. Itemize points, Spin, longest, card effects, parts, blessings and sand. List attacks, Block, Grip, wipe, decay, HP. Update on every edit. Right-click or hold for fix. Pin a kind for wiki.",
+    "receipt": "Land X more to clear both debts. Use current icons after bonuses. No upfront spoiler.",
+    "glossary": "Land, Ride, symbol, blessing, Bailiff, Hat Trick, points, part, fix. Never label Hands as Grip."
+  }
+}

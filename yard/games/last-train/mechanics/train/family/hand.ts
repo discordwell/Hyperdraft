@@ -1,0 +1,372 @@
+// The hand: what is drawn, gained, spent and lost of cards, energy, health and money; what a card drawn is heard as; and
+// what holds of the hand and the draw. Playing a card and laying one are play.ts.
+//
+// - A draw is one thing: every card of it is in the hand before the first of them is heard, and each is heard with its
+//   own number, so "your third card this turn" is one card.
+// - Cards drawn and energy gained once the turn is ending are kept for the next turn, for they would go with the hand.
+//   They are drawn cards all the same: counted, and heard. What is promised for the next turn (`next`) is not drawn now.
+// - The cards a `couple` takes from the hand, the discard pile or among those destroyed are chosen as it begins, so a card
+//   that one of them puts there as it activates is not one of them; each still has to be there as its turn comes. Off the
+//   draw pile it is the top card each time.
+
+import type { ActOf, By, Drew, TrainCtx } from "../../types.ts";
+import { SCALE_COUNTS, at, countOf } from "../../types.ts";
+import type { Doing } from "../acts.ts";
+import { amount, cowsOf, doAll } from "../acts.ts";
+import { couple, settleIn } from "../couple.ts";
+import { counted, inner, withCows } from "../face.ts";
+import { happens, hear, tallied } from "../hear.ts";
+import { laysCounted } from "../lays.ts";
+import type { Family, Part } from "../rows.ts";
+import type { Chain } from "../run.ts";
+import { giveEnergy, startChain } from "../run.ts";
+import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
+import { MEANS, ONE_MORE, PRICE, TURNS } from "../worth.ts";
+
+/** In a reading of the turn ahead nobody knows which cards these are, off the draw pile (types.ts `blind`). */
+export const nobodyKnows = (ctx: TrainCtx, cards: readonly { readonly uid: number }[]): void => void ctx.s.blind?.push(...cards.map((c) => c.uid));
+
+/** Cards the train draws: now, or as the turn ends for the next turn, told at once in the foes' turn (types.ts `next`). */
+function draws(ctx: TrainCtx, n: number): Drew {
+  if (n <= 0) return { n: 0, cinders: 0 };
+  if (ctx.s.turn.ending === null) {
+    const had = ctx.port.hand().length;
+    const drew = ctx.port.draw(n);
+    nobodyKnows(ctx, ctx.port.hand().slice(had));
+    return drew;
+  }
+  ctx.s.next.draw += n;
+  if (ctx.s.turn.lineup !== null) ctx.port.emit("later", n);
+  return { n, cinders: 0 };
+}
+
+/** Each time the discard pile has gone into the draw pile since the last look is heard: a draw that ran out sent it, core's own as a turn starts among them, or an act did. */
+export function hearShuffles(ctx: TrainCtx, chain: Chain): void {
+  while (countOf(ctx.s.fight, "shuffled") < ctx.port.shuffles()) happens(ctx, "shuffled", {}, chain);
+}
+
+/** Each card of a draw is counted and heard, `past` for one past the turn's first hand; the shuffle it made, if any, before them. */
+function hearDrawn(ctx: TrainCtx, drew: Drew, past: boolean, chain: Chain): void {
+  hearShuffles(ctx, chain);
+  if (drew.n <= 0) return;
+  const nth = tallied(ctx, "drawn", drew.n);
+  const nthPast = past ? tallied(ctx, "drawnPast", drew.n) : null;
+  const nthCinder = drew.cinders > 0 ? tallied(ctx, "cinderDrawn", drew.cinders) : null;
+  const each = (n: number, times: { readonly turn: number; readonly fight: number }, what: "drawn" | "drawnPast" | "cinderDrawn"): void => {
+    if (!ctx.port.uses(what)) return;
+    for (let i = 0; i < n; i++) hear(ctx, what, {}, { turn: times.turn + i, fight: times.fight + i }, chain);
+  };
+  each(drew.n, nth, "drawn");
+  if (nthPast !== null) each(drew.n, nthPast, "drawnPast");
+  if (nthCinder !== null) each(drew.cinders, nthCinder, "cinderDrawn");
+}
+
+/** Draws n cards past the turn's first hand. Returns how many there were. */
+export function drawCards(ctx: TrainCtx, n: number, chain: Chain): number {
+  const drew = draws(ctx, n);
+  hearDrawn(ctx, drew, true, chain);
+  return drew.n;
+}
+
+/**
+ * The turn's first hand, heard as the turn's pass hears it: a carriage that will sit out the pass (Drag, a boarder) does
+ * not hear it (promise 6; T5 r1 finding 5: a Dining Car the screen said sat out for Drag paid its energy, as the opening
+ * draw was heard outside the run).
+ */
+export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx, drew, false, startChain());
+
+/** Whose an act is, as the log credits it. */
+const byOf = (d: Doing): By => (d.at.face === "bolted" ? d.at.key : d.at.card);
+
+/** The whole hand, or one Cinder of it, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
+function discards(ctx: TrainCtx, a: ActOf<"discard">, d: Doing): void {
+  laysCounted(ctx);
+  const hand = ctx.port.hand();
+  const going = a.what === "hand" ? hand : hand.filter((c) => c.cinder).slice(0, 1);
+  d.took = going.length;
+  for (const c of going) ctx.port.toDiscard(c.uid);
+  if (going.length > 0 && a.then !== undefined) doAll(ctx, a.then, d);
+}
+
+/** Draws until the hand holds n. The cards laid this turn have left it, so they stay laid. */
+function drawsTo(ctx: TrainCtx, a: ActOf<"drawTo">, d: Doing): void {
+  laysCounted(ctx);
+  drawCards(ctx, a.n - ctx.port.hand().length, d.chain);
+}
+
+function shuffles(ctx: TrainCtx, chain: Chain): void {
+  ctx.port.shuffle();
+  hearShuffles(ctx, chain);
+}
+
+/** The first carriage with no card on it, coupled or laid, or null. */
+function firstEmpty(ctx: TrainCtx): number | null {
+  const { s } = ctx;
+  for (let f = 1; f <= s.flatcars; f++) if (s.cars[at(f)] === undefined && !s.laid.some((l) => l.flatcar === f)) return f;
+  return null;
+}
+
+/** The top card of the draw pile, the discard pile shuffled in first where it has none; null with no card in either, and where nobody can say which it is (value.ts). */
+function topCard(ctx: TrainCtx, chain: Chain): number | null {
+  const top = ctx.port.topCard();
+  if (top !== null) return top;
+  shuffles(ctx, chain);
+  return ctx.port.over() ? null : ctx.port.topCard();
+}
+
+/** Cards couple on the empty carriages from the front, free. Which carriages were empty was read, so the cards laid this turn stay laid. */
+function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
+  const { s, port, t } = ctx;
+  laysCounted(ctx);
+  // As a turn starts none activates: its pass is about to come to it.
+  const fires = d.chain.how === "run" || !t.firesAtCoupling ? 0 : (a.times ?? 1);
+  /** One card couples; false where it can't, for the fight is over or no carriage is empty. */
+  const one = (card: number): boolean => {
+    const flatcar = port.over() ? null : firstEmpty(ctx);
+    if (flatcar === null) return false;
+    if (a.from === "draw") nobodyKnows(ctx, [{ uid: card }]);
+    couple(ctx, { card, flatcar });
+    settleIn(ctx, card, fires, d.chain);
+    return true;
+  };
+  if (a.from === "draw") {
+    for (let left = a.n === "all" ? s.flatcars : a.n; left > 0 && !port.over() && firstEmpty(ctx) !== null; left--) {
+      const card = topCard(ctx, d.chain);
+      if (card === null || !one(card)) return;
+    }
+    return;
+  }
+  const inHand = (): readonly number[] => port.hand().map((c) => c.uid);
+  const there = a.from === "hand" ? inHand : port.discarded;
+  const all = a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter((card) => port.discarded().includes(card));
+  for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there().includes(card) && !one(card)) return;
+}
+
+/** This card, or the one heard, comes back from the discard pile: to the hand, or to its place on the train as the next turn starts. One the Hangman's hook holds stays there. */
+function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
+  const { s, port } = ctx;
+  const card = a.who === "heard" ? (d.about?.card ?? null) : d.at.face === "bolted" ? null : d.at.card;
+  if (card === null) return;
+  const held = port.hand().some((c) => c.uid === card);
+  if (!held && !port.discarded().includes(card)) return;
+  if (a.to === "train") {
+    const flatcar = (a.who === "heard" ? d.about?.flatcar : null) ?? (d.at.face === "coupled" ? d.at.flatcar : null);
+    // Two that bring back one card bring it once, to where it stood last.
+    if (flatcar !== null) s.next.back = [...s.next.back.filter((b) => b.card !== card), { card, flatcar }];
+    return;
+  }
+  // The hand is about to go: it is in the next one's.
+  if (s.turn.ending !== null && s.turn.lineup === null) {
+    if (!s.next.hand.includes(card)) s.next.hand.push(card);
+    return;
+  }
+  if (held || port.room() <= 0) return;
+  port.toHand(card);
+  port.emit("returned", 0, { card });
+}
+
+/** What is told of a promise made in the foes' turn; one made before is told as the turn ends, its whole (whistle.ts). */
+const LATER = { draw: "later", energy: "laterEnergy", block: "laterBlock" } as const;
+
+function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
+  const { next, turn } = ctx.s;
+  if (a.what === "noPass") {
+    next.noPass = true;
+    return;
+  }
+  const n = amount(ctx, d, a, a.what === "block" ? cowsOf(ctx, d) : 0);
+  if (n <= 0) return;
+  next[a.what] += n;
+  if (turn.lineup !== null) ctx.port.emit(LATER[a.what], n);
+}
+
+/** What a `couple` says: where the cards come from, and the empty carriages they couple on. */
+function coupleSays(a: ActOf<"couple">): Part {
+  const one = a.n === 1;
+  const on = one ? "an empty carriage" : "your empty carriages";
+  const some = (which: string): string => (a.n === "all" ? "every card" : one ? `the ${which} card` : `the ${which} ${a.n} cards`);
+  const said = {
+    draw: `couple ${some("top")} of your draw pile on ${on}`,
+    discard: `couple ${some("last")} in your discard pile on ${on}`,
+    lost: `${some("last")} destroyed this fight ${one || a.n === "all" ? "couples" : "couple"} again on ${on}`,
+    hand: `couple ${a.n === "all" ? "the rest of your hand" : `${some("first")} in your hand`} on ${on}${one ? "" : ", front to back"}`,
+  }[a.from];
+  return (a.times ?? 1) === 1 ? alone(said) : alone(said, `${one ? "it" : "each"} activates ${times(a.times!)} as it couples`);
+}
+
+/** The cards a `couple` finds room for in a typical fight, and those still in the hand as one is played. */
+const ROOM = 2;
+const HELD = 3;
+
+export const HAND: Family<
+  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "return" | "next",
+  "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
+  "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
+  "moreDraw" | "keepHand" | "handBack" | "moreEnergy"
+> = {
+  acts: {
+    draw: {
+      does: (ctx, a, d: Doing) => void drawCards(ctx, amount(ctx, d, a), d.chain),
+      // 2026-12-13, LN216: one card is "a card", as the owner's Salvage Crew says it.
+      says: (a, w, prev) => {
+        // The hand has just been thrown away, card for card: "draw that many cards and 2 more".
+        if (a.per === "took" && a.n === 1 && a.every === undefined && prev?.do === "discard" && prev.what === "hand") return alone(`draw that many cards${a.plus === undefined ? "" : ` and ${a.plus} more`}`);
+        return counted(a, w, (n) => `draw ${cards(n)}`, (n) => `${numberWord(n)} more`);
+      },
+      worth: (a, v) => v.count(a) * PRICE.draw,
+    },
+    energy: {
+      does: (ctx, a, d: Doing) => giveEnergy(ctx, amount(ctx, d, a)),
+      says: (a, w) => counted(a, w, (n) => `gain ${n} energy`),
+      worth: (a, v) => v.count(a) * PRICE.energy,
+    },
+    // What it costs stands by itself: "Lose 6 health. Draw 3 cards and gain 1 energy."
+    loseHealth: {
+      does: (ctx, a, d: Doing) => ctx.port.loseHp(amount(ctx, d, a), byOf(d)),
+      says: (a, w) => {
+        const said = counted(a, w, (n) => `lose ${n} health`);
+        return said.alone ? said : alone(said.clause);
+      },
+      worth: (a, v) => -v.count(a) * PRICE.health,
+    },
+    heal: {
+      does: (ctx, a, d: Doing) => ctx.port.heal(amount(ctx, d, a)),
+      says: (a, w) => counted(a, w, (n) => `heal ${n}`),
+      worth: (a, v) => v.count(a) * PRICE.health,
+    },
+    scrip: {
+      does: (ctx, a, d: Doing) => ctx.port.gainMoney(amount(ctx, d, a)),
+      outlives: true,
+      says: (a, w) => counted(a, w, (n) => `gain ${n} money`),
+      worth: (a, v) => v.count(a) * PRICE.money,
+    },
+    discard: {
+      does: discards,
+      says: (a, w) => {
+        const then = a.then === undefined ? "" : inner(a.then, w);
+        if (a.what === "hand") return alone("discard your hand", ...(then === "" ? [] : [then]));
+        return then === "" ? clause("discard a Cinder from your hand") : alone(`if you hold a Cinder, discard it and ${then}`);
+      },
+      // A card thrown away costs most of what drawing it is worth; a Cinder is a burn she is spared.
+      worth: (a, v) => {
+        v.took = a.what === "hand" ? HELD : 1;
+        const then = v.acts(a.then ?? []);
+        return a.what === "hand" ? then - (2 / 3) * HELD * PRICE.draw : MEANS.cinders * (PRICE.health + then);
+      },
+      grows: (a) => (a.what === "hand" ? SCALE_COUNTS.hand : undefined),
+    },
+    drawTo: {
+      does: drawsTo,
+      says: (a) => clause(`draw until you hold ${a.n} cards`),
+      worth: (a) => Math.max(0, a.n - HELD) * PRICE.draw,
+    },
+    shuffle: { does: (ctx, _a, d: Doing) => shuffles(ctx, d.chain), says: () => alone("shuffle your discard pile into your draw pile"), worth: () => 1 },
+    couple: {
+      does: couples,
+      says: coupleSays,
+      // Each is a card laid for nothing: an activation or more now, and one in each pass to come.
+      worth: (a) => Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1)),
+    },
+    return: {
+      does: comesBack,
+      says: (a) => clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? "comes back to your hand" : "couples again as your next turn starts"}`),
+      worth: (a) => (a.to === "hand" ? PRICE.draw : 2 * ONE_MORE),
+    },
+    next: {
+      does: promises,
+      says: (a, w) => {
+        if (a.what === "noPass") return alone("your train makes no pass as your next turn starts");
+        const { what } = a;
+        const said = counted(what === "block" ? withCows(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
+        return said.alone ? said : alone(said.clause);
+      },
+      // Tomorrow's is worth a little less than today's. A pass missed is one activation of each carriage.
+      worth: (a, v) => (a.what === "noPass" ? -3 * ONE_MORE : 0.9 * v.count(a) * PRICE[a.what]),
+    },
+  },
+  tallies: {
+    drawnPast: {
+      reads: (ctx) => ctx.s.turn.count.drawnPast ?? 0,
+      each: "card drawn this turn past your hand",
+      many: "cards drawn this turn past your hand",
+      asks: (least) => (least === 1 ? "if you've drawn past your hand this turn" : `if you've drawn ${numberWord(least)} cards past your hand this turn`),
+      mean: 1,
+      found: 0.5,
+      grows: SCALE_COUNTS.drawnPast,
+    },
+    drawn: {
+      reads: (ctx) => ctx.s.turn.count.drawn ?? 0,
+      each: "card you've drawn this turn",
+      many: "cards you've drawn this turn",
+      asks: (least) => `if you've drawn ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
+      mean: 6.5,
+      found: 1,
+      grows: SCALE_COUNTS.drawn,
+    },
+    // A card being played has left the hand, so to the player who holds it these are the other cards. Cinders are cards.
+    hand: {
+      reads: (ctx) => ctx.port.hand().length,
+      each: { played: "other card in your hand", coupled: "card in your hand" },
+      many: "cards in your hand",
+      asks: (least) => `if you hold ${least === 1 ? "a card" : `${numberWord(least)} cards or more`}`,
+      mean: HELD,
+      grows: SCALE_COUNTS.hand,
+    },
+    energy: {
+      reads: (ctx) => ctx.port.energy(),
+      each: "energy you have left",
+      many: "energy you have left",
+      whole: "your energy",
+      asks: (least) => `if you have ${least} energy or more left`,
+      mean: 1,
+      found: 0.5,
+      grows: SCALE_COUNTS.energy,
+    },
+    scrip: {
+      reads: (ctx) => ctx.port.money(),
+      each: "money you have",
+      many: "money you have",
+      whole: "your money",
+      asks: (least) => `if you have ${least} money or more`,
+      mean: 90,
+      grows: SCALE_COUNTS.money,
+    },
+    health: {
+      reads: (ctx) => ctx.port.health(),
+      each: "health you have",
+      many: "health you have",
+      whole: "your health",
+      asks: (least) => `if you have ${least} health or more`,
+      mean: 45,
+      grows: SCALE_COUNTS.health,
+    },
+  },
+  hears: {
+    // 2026-12-13, LN217: the owner's Dining Car, "Whenever you draw your third card this turn, gain 1 energy."
+    drawn: { says: () => "you draw a card", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn`), often: 6 },
+    drawnPast: { says: () => "you draw a card past your hand", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn past your hand`), often: 1, grows: SCALE_COUNTS.drawnPast },
+    cinderDrawn: { says: () => "you draw a Cinder", often: 0.6 },
+    shuffled: { says: () => "you shuffle your deck", often: 0.3 },
+    // Each once in a fight of five turns or so.
+    fight: { says: () => "a fight starts", opens: () => "as each fight starts", often: 0.2 },
+    won: { says: () => "you win a fight", opens: () => "after each fight", often: 0.2 },
+  },
+  holds: {
+    moreDraw: {
+      stack: "add",
+      says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
+      worth: (a) => (a.n * PRICE.draw * (TURNS + 1 - (a.from ?? 1))) / TURNS,
+    },
+    keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
+    handBack: {
+      stack: "add",
+      says: (a) => alone(`your next turn starts with the last ${a.n === 1 ? "card" : `${a.n} cards`} you played back in your hand`),
+      worth: (a) => a.n * PRICE.draw,
+    },
+    moreEnergy: {
+      stack: "add",
+      says: (a) => alone(`gain ${Math.abs(a.n)} ${a.n > 0 ? "more" : "less"} energy ${a.till === undefined ? "each turn" : a.till === "turnEnd" ? "this turn" : `each turn ${LASTS[a.till]}`}${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
+      worth: (a) => a.n * PRICE.energy,
+    },
+  },
+};

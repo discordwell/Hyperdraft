@@ -1,18 +1,17 @@
-// Section 9's fight, replayed card for card through the engine (T4 unit pack; docs/yard/last-train/mechanic/synthesis.md
-// section 9): The Rail Gang, 75 health, against Daisy at 80 with four flatcars and the starter with the owner's three
-// (content/keys.ts `EXAMPLE`). The deck's order is stated as a worked example states it (core `forced` shuffles), so
-// each hand is section 9's; every other number is the pack's and the modules'. The replay is a function of the game, so
-// a planted copy of the game runs the same script.
+// The design's worked fight (docs/yard/last-train/mechanic/synthesis.md section 9), played card for card through the
+// engine at the pack's numbers: The Rail Gang against Daisy at 80 with four flatcars and the starter with the owner's
+// three (content/keys.ts `EXAMPLE`). The deck's order is stated as a worked example states it (core `forced` shuffles),
+// so each hand is section 9's; the cards' numbers are the train's, and the Gang's health and hits are read off the fight.
 //
-// | Turn | The run | The hand | The whistle, then the Gang |
+// | Turn | The pass | The hand | The turn's end |
 // |---|---|---|---|
-// | 1 | bare | lays Coal Shovel on 1 and Steam Hammer on 2, plays a Brace | 2 Heat, then 12 (63); Drag 1; Daisy blocks 5 of 6 (79) |
-// | 2 | Shovel: Heat 2; the Hammer sits out | lays Salvage Crew on 4, plays two Headbutts (51) | Daisy takes 9 (70) |
-// | 3 | Heat 4, the Hammer 12 (39), Heat 2; the crew sits out | a Headbutt (33), highballs | the whole train: 12 (21), the crew draws; Drag gone, then 1; Daisy takes 7 (63) |
-// | 4 | three Cinders in the hand; Heat 4, 12 (9) | a Headbutt (3), highballs | the Hammer fells the Gang: won at 63 |
+// | 1 | bare | lays Coal Shovel on 1 and Steam Hammer on 2, plays a Brace | 3 Heat, then the Hammer's 16; the Gang lays Drag 1 |
+// | 2 | Shovel: Heat 4; the Hammer sits out | lays Salvage Crew on 4, plays two Headbutts | the crew has nothing to hear |
+// | 3 | Heat 7, the Hammer 16, Heat 5; the crew sits out | two Headbutts, highballs | the whole train: the Hammer 16, and the card the crew draws is kept for turn 4; Drag gone, then 1 |
+// | 4 | two Cinders and one card more in the hand; the Hammer 16 | two Headbutts, highballs | the Hammer fells the Gang |
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameState, RngKey } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, GameEvent, GameState, LogEntry, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, cloneState, contentHash, createLog, encSim, encounterKey, initialRun, legalAction, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -31,7 +30,7 @@ const [SHOVEL, HAMMER, CREW] = [11, 12, 13] as const;
 
 /** The first draw pile, top first: turn 1's hand, turn 2's, then the three left for turn 3. */
 const FIRST: readonly number[] = [SHOVEL, HAMMER, HB[0], BR[0], BR[1], CREW, HB[1], HB[2], HB[3], BR[2], HB[4], BR[3], BR[4]];
-/** The discard pile shuffled at turn 3's draw (turn 1's Brace, Headbutt and Brace; turn 2's three Headbutts and Brace): two Headbutts for turn 3, the Brace the crew draws in the highball, then turn 4's Brace and Headbutt. */
+/** The discard pile shuffled at turn 3's draw (turn 1's Brace, Headbutt and Brace; turn 2's three Headbutts and Brace): two Headbutts for turn 3, then turn 4's, the crew's card among them. */
 const SECOND: readonly number[] = [HB[0], HB[1], BR[0], BR[1], HB[2], HB[3], BR[2]];
 
 const shuffle = (n: number): RngKey => rngKeys.shuffle(encounterKey(CASE, null), n);
@@ -99,8 +98,8 @@ function reading(g: Game, s: GameState): Reading {
 const gangUid = (g: Game, s: GameState): number => read(g, s).enc.enemies[0]!.uid;
 const play = (g: Game, s: GameState, uid: number, aimed: boolean): GameState => act(g, s, aimed ? `play:${uid}:e${gangUid(g, s)}` : `play:${uid}`);
 
-/** The replay: each turn's reading after its run, and the state the fight ends in. */
-function replay(g: Game): { readonly turns: readonly Reading[]; readonly end: GameState } {
+/** The replay: each turn's reading after its pass, the fight as turn 4 starts, and the state it ends in. */
+function replay(g: Game): { readonly turns: readonly Reading[]; readonly atFour: GameState; readonly end: GameState } {
   const turns: Reading[] = [];
   let s = exampleStart(g);
   // Turn 1: lay the Shovel on flatcar 1 and the Hammer on 2, play a Brace.
@@ -114,16 +113,22 @@ function replay(g: Game): { readonly turns: readonly Reading[]; readonly end: Ga
   s = cloneState(s);
   (s.run.forced as Record<string, unknown>)[shuffle(2)] = { forced: "order", uids: SECOND };
   s = act(g, s, `endTurn:${CREW}@4`);
-  // Turn 3: a Headbutt, then a highball with the last 2 energy.
+  // Turn 3: two Headbutts, then a highball with the last energy.
   turns.push(reading(g, s));
   s = play(g, s, HB[4], true);
+  s = play(g, s, HB[0], true);
   s = act(g, s, "endTurn::hb");
-  // Turn 4: a Headbutt, then a highball that fells the Gang.
+  // Turn 4: two Headbutts, then a highball that fells the Gang.
   turns.push(reading(g, s));
+  const atFour = s;
   s = play(g, s, HB[2], true);
+  s = play(g, s, HB[3], true);
   s = act(g, s, "endTurn::hb");
-  return { turns, end: s };
+  return { turns, atFour, end: s };
 }
+
+/** Every event of a step, out of its blocks. */
+const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 const kinds = (...ks: readonly (CardKey | "cinder")[]): string[] => [...ks].sort();
 
@@ -131,22 +136,21 @@ const kinds = (...ks: readonly (CardKey | "cinder")[]): string[] => [...ks].sort
 const wonAt = (s: GameState): number => s.run.hp - game.content.economy.healAfterCase.regular;
 
 describe("section 9's fight, card for card", () => {
-  const { turns, end } = replay(game);
+  const { turns, atFour, end } = replay(game);
   const [t1, t2, t3, t4] = turns as [Reading, Reading, Reading, Reading];
 
   it("deals section 9's hands from the stated order, with the Gang's hits growing a cycle", () => {
     expect(t1.hand).toEqual(kinds("coal_shovel", "steam_hammer", "headbutt", "brace", "brace"));
     expect(t2.hand).toEqual(kinds("salvage_crew", "headbutt", "headbutt", "headbutt", "brace"));
     expect(t3.hand).toEqual(kinds("headbutt", "headbutt", "headbutt", "brace", "brace"));
-    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 1, 1]);
+    expect([t1.strength, t2.strength, t3.strength, t4.strength]).toEqual([0, 0, 2, 2]);
   });
 
-  it("promise 3: at the whistle the laid cards couple and each fires once in flatcar order: the Shovel's 2 Heat, then the Hammer spends it for 12", () => {
-    // Turn 1's whistle: the Gang falls from 75 to 63; turn 2's run then adds the Shovel's 2 and the Hammer sits out.
-    expect([t1.gang, t2.gang]).toEqual([EXAMPLE.foeHp, 63]);
+  it("promise 3: at the whistle the laid cards couple and each activates once in carriage order: the Shovel's 3 Heat, then the Hammer spends 2 for 16", () => {
+    expect(t1.gang - t2.gang).toBe(16);
     expect(t2.cars).toEqual({ "1": "coal_shovel", "2": "steam_hammer" });
-    expect(t2.heat).toBe(2);
-    expect(t1.hp - t2.hp).toBe(1);
+    // The 1 Heat left, and turn 2's Shovel; the Hammer sits out under the Gang's Drag.
+    expect([t2.drag, t2.heat]).toEqual([1, 4]);
   });
 
   it("promise 4: a deck of thirteen draws as ten while three are coupled, and the next fight starts with thirteen", () => {
@@ -164,50 +168,44 @@ describe("section 9's fight, card for card", () => {
     expect(trainOf(game, next).cars).toEqual({});
   });
 
-  it("promise 8: Heat stays between turns: turn 3's Shovel adds to the 2 kept from turn 2, the Hammer spends 2, and 2 are kept again", () => {
-    expect([t2.heat, t3.heat, t4.heat]).toEqual([2, 2, 2]);
-    expect([t2.gang, t3.gang]).toEqual([63, 39]);
+  it("promise 8: Heat stays between turns: turn 3's Shovel adds to the 4 kept from turn 2 and the Hammer spends 2; turn 3's highball and turn 4's pass each do the same", () => {
+    expect([t2.heat, t3.heat, t4.heat]).toEqual([4, 5, 7]);
+    // Two Headbutts from the hand, then turn 3's Hammer.
+    expect(t2.gang - t3.gang).toBe(6 + 6 + 16);
   });
 
-  it("promise 9: turn 3's highball costs 2 energy, runs the whole train past Drag 1 and clears it: the crew runs and draws, and the Gang's next Drag starts from none", () => {
-    expect(t3.drag).toBe(1);
-    expect(t3.energy).toBe(3);
-    // The highball's Hammer: 33 to 21; turn 4's run, under the one Drag the Gang laid after it, fires the Hammer again.
-    expect([t4.drag, t4.gang]).toEqual([1, 9]);
-    // The crew drew the Brace the shuffle put first after turn 3's two Headbutts: it went to the discard pile with the hand.
-    expect(t4.hand).toEqual(kinds("cinder", "cinder", "cinder", "brace", "headbutt"));
-    // With 1 energy the highball is refused.
+  it("promise 9: turn 3's highball costs 1 energy, activates the whole train past Drag 1 and clears it, and the Gang's next Drag starts from none", () => {
+    expect([t3.drag, t3.energy]).toEqual([1, 3]);
+    // Two Headbutts, the highball's Hammer, and turn 4's under the one Drag the Gang laid after it.
+    expect([t4.drag, t3.gang - t4.gang]).toEqual([1, 6 + 6 + 16 + 16]);
+    // With no energy the highball is refused.
     const poor = cloneState(exampleStart(game));
-    read(game, poor).enc.player.energy = 1;
+    read(game, poor).enc.player.energy = 0;
     expect(legalAction(game, poor, "endTurn::hb")).toBeNull();
   });
 
-  it("promise 10: the highball's three cars throw three Cinders, on top of turn 4's draw; the fight ends at the whistle and none burns; none is left after it", () => {
-    expect(t4.hand.filter((k) => k === "cinder")).toHaveLength(3);
-    expect([t3.hp, t4.hp, wonAt(end)]).toEqual([70, 63, 63]);
+  it("a card the crew draws as turn 3 ends is in turn 4's hand, over its five", () => {
+    expect(t4.hand.filter((k) => k !== "cinder")).toEqual(kinds("brace", "brace", "headbutt", "headbutt"));
+    expect(t4.hand).toHaveLength(5 + 1);
+  });
+
+  it("promise 10: the highball's three carriages throw two Cinders, on top of turn 4's draw; the fight ends at the whistle and none burns; none is left after it", () => {
+    expect(t4.hand.filter((k) => k === "cinder")).toHaveLength(2);
+    expect(wonAt(end)).toBe(t4.hp);
     expect(Object.values(end.run.deck).some((c) => c.card === CINDER)).toBe(false);
   });
 
-  it("promise 10: three Cinders held at a plain whistle on turn 4 burn at turn 5's start for 2 each, before the train's run fells the Gang", () => {
-    // Turn 4 again, ended with nothing played and no highball: the Gang hits for 10, then the three held Cinders burn.
-    let s = exampleStart(game);
-    s = play(game, s, BR[0], false);
-    s = act(game, s, `endTurn:${SHOVEL}@1,${HAMMER}@2`);
-    s = play(game, s, HB[1], true);
-    s = play(game, s, HB[2], true);
-    s = cloneState(s);
-    (s.run.forced as Record<string, unknown>)[shuffle(2)] = { forced: "order", uids: SECOND };
-    s = act(game, s, `endTurn:${CREW}@4`);
-    s = play(game, s, HB[4], true);
-    s = act(game, s, "endTurn::hb");
-    expect(reading(game, s).hp).toBe(63);
-    s = act(game, s, "endTurn:");
-    // Turn 5's run: Heat 2 and 2 more, the Hammer's 12 fells the Gang at 9.
-    expect(s.run.lastEncounter?.result).toBe("victory");
-    expect(wonAt(s)).toBe(63 - 10 - 3 * 2);
+  it("promise 10: two Cinders held at a plain whistle on turn 4 burn for 2 each as the turn ends, before the Gang hits", () => {
+    const plain = legalAction(game, atFour, "endTurn:")!;
+    const r = step(game, atFour, plain.action, { events: true });
+    if (!r.ok) throw new Error("the plain end was refused");
+    const lost = flat(r.events).flatMap((e) => (e.e === "hp" && e.unit.unit === "player" ? [e] : []));
+    expect(lost[0]).toMatchObject({ delta: -2 * 2, by: { src: "card" } });
+    expect(lost.slice(1).every((e) => e.by?.src !== "card")).toBe(true);
+    expect(lost.length).toBeGreaterThan(1);
   });
 
-  it("is won on turn 4 at 63 health", () => {
-    expect([t4.turn, wonAt(end), end.run.lastEncounter?.result, end.run.lastEncounter?.turns]).toEqual([4, 63, "victory", 4]);
+  it("is won on turn 4", () => {
+    expect([t4.turn, end.run.lastEncounter?.result, end.run.lastEncounter?.turns]).toEqual([4, "victory", 4]);
   });
 });

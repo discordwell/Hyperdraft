@@ -21,13 +21,13 @@ import { SYMBOLS } from "@yard/core";
 /** What a spend puts on the case: real symbols (wilds from cards already removed) and wilds. */
 export type Pool = { readonly symbols: readonly Sym[]; readonly wilds: number };
 
-/** Where symbols go: the optional step first if chosen, then steps left to right. */
+/** Where symbols go: the steps left to right, and the optional step, first if chosen and otherwise with what the case has no use for. */
 export type Allocation = {
   readonly optional: number;
   readonly steps: readonly { readonly key: StepKey; readonly n: number }[];
   /** Rule 28: symbols no open step takes that later steps hold. */
   readonly held: number;
-  /** Rule 28: symbols the case cannot use. */
+  /** Rule 28: symbols neither the case nor the optional step can use. */
   readonly lost: number;
 };
 
@@ -55,7 +55,8 @@ export type PlacementPlan = {
  * take progress (31, 183); when its last step fills the rest moves on to the
  * next beat (33), where a step that does not take symbols takes none unless it
  * fills at once (a Defeat already true, `defeatDoneKeys` lists those, 35).
- * With `optionalFirst`, the optional step takes what it can first (42).
+ * With `optionalFirst`, the optional step takes what it can first (42);
+ * otherwise it takes what the case has no use for, never one it could use.
  */
 export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[]): Allocation {
   const plan = planPlacementDetail(progress, pool, optionalFirst, defeatDoneKeys);
@@ -112,7 +113,7 @@ function idOf(x: StepKey | SymbolsGoal): number {
   return n;
 }
 
-/** Everything planPlacementDetail reads, as numbers: whether the optional step goes first and the placement holds; the Defeat ways already true; the pool; each beat's steps (key, filled, symbols placed, symbol goal); the optional step when it goes first. */
+/** Everything planPlacementDetail reads, as numbers: whether the optional step goes first and the placement holds; the Defeat ways already true; the pool; each beat's steps (key, filled, symbols placed, symbol goal); the optional step. */
 function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean): number[] {
   const k = scratch;
   k.length = 0;
@@ -120,17 +121,15 @@ function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defea
   for (const d of defeatDoneKeys) k.push(idOf(d));
   k.push(bag.wilds, ...bag.counts, progress.beats.length);
   for (const b of progress.beats) {
-    k.push(b.steps.length);
+    k.push(b.any === true ? -b.steps.length : b.steps.length);
     for (const st of b.steps) {
       const goal = symbolGoalOf(st.def);
       k.push(idOf(st.key), st.filled ? 1 : 0, st.placed, goal === null ? 0 : idOf(goal));
     }
   }
-  if (optionalFirst) {
-    const o = progress.optional;
-    if (o === null) k.push(-1);
-    else k.push(o.filled ? 1 : 0, o.placed, idOf(o.def.goal));
-  }
+  const o = progress.optional;
+  if (o === null) k.push(-1);
+  else k.push(o.filled ? 1 : 0, o.placed, idOf(o.def.goal), o.def.asked === true ? 1 : 0);
   return k;
 }
 
@@ -153,10 +152,11 @@ function searchPlacement(progress: CaseProgress, bag: Bag, optionalFirst: boolea
   const total = bagSize(bag);
   const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold);
   const start = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
-  const optional = optionalFirst ? openOptional(progress.optional) : null;
+  const optional = openOptional(progress.optional, optionalFirst);
 
-  // Rule 42: the optional step takes as many as it can; which ones it takes is chosen for the case's sake.
-  const optionalTakes = optional === null ? [EMPTY_TAKE] : takesOf(bag, optional.goal, optional.left);
+  // Rule 42: put first, the optional step takes as many as it can, which ones chosen for the case's sake. Otherwise the
+  // case goes first, and of its equal plans the one that leaves the optional step the most (upTo lists the most first).
+  const optionalTakes = optional === null ? [EMPTY_TAKE] : optionalFirst ? takesOf(bag, optional.goal, optional.left) : upTo(bag, optional.goal, optional.left);
   let best: { optional: Take; walk: Walk } | null = null;
   for (const ot of optionalTakes) {
     const walk = start === -1 ? NO_WALK : search.from(start, minus(bag, ot));
@@ -196,6 +196,7 @@ export function holdable(progress: CaseProgress, pool: Pool, defeatDoneKeys: rea
 export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKey[]): boolean {
   const done = new Set(defeatDoneKeys);
   for (const b of progress.beats) {
+    if (b.any === true && b.steps.some((s) => s.filled || done.has(s.key))) continue;
     const waiting = b.steps.filter((s) => {
       if (s.filled || done.has(s.key)) return false;
       const goal = symbolGoalOf(s.def);
@@ -205,6 +206,12 @@ export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKe
     return waiting.every((s) => symbolGoalOf(s.def) === null);
   }
   return false;
+}
+
+/** Rule 42: what the optional step takes of symbols the case has no use for, as many as it needs and its wilds last. */
+export function spareTake(progress: CaseProgress, waste: Pool): Take {
+  const optional = openOptional(progress.optional, false);
+  return optional === null ? EMPTY_TAKE : upTo(bagOf(waste), optional.goal, optional.left)[0]!;
 }
 
 /** The symbol goal of a step, or null (rule 37: at most one way takes symbols). */
@@ -264,8 +271,9 @@ function leftmost(a: readonly Placement[], b: readonly Placement[]): number {
   return 0;
 }
 
-function openOptional(o: OptionalState | null): { goal: SymbolsGoal; left: number } | null {
-  if (o === null || o.filled) return null;
+/** The optional step's need, or null when it takes nothing: filled, or put last where it takes symbols only when asked. */
+function openOptional(o: OptionalState | null, first: boolean): { goal: SymbolsGoal; left: number } | null {
+  if (o === null || o.filled || (!first && o.def.asked === true)) return null;
   return { goal: o.def.goal, left: Math.max(0, o.def.goal.count - o.placed) };
 }
 
@@ -347,6 +355,11 @@ class BeatSearch {
         progress += o.placed + n;
       }
     });
+    if (this.beats[bi]!.any === true) {
+      // Any one is enough: one that fills closes the beat, and otherwise what counts is how near the nearest of them is.
+      complete = filled > 0;
+      progress += 100 * Math.max(...open.map((o, j) => (o.takes === null ? 0 : 50 - o.takes.left + takeSize(chosen[j] ?? EMPTY_TAKE))));
+    }
     if (!complete) {
       // Rule 28: what this beat leaves, the later beats hold, as progress on them, on a placement that holds (ruling 16).
       const held = this.hold ? holdFrom(this.beats, bi + 1, rest, this.done) : EMPTY_TAKE;

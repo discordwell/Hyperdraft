@@ -1,0 +1,46 @@
+// A place before anyone can be drawn in it: its small copy (shared/assets/tiny.ts), then the painting itself, laid where the
+// stage will draw it. It stands under the stage's canvas while the stage comes (StageCanvas.tsx), and by itself while the
+// fight's whole screen is still on its way (`ComingFight`).
+
+import { useEffect } from "react";
+import { useSnap } from "../shared/app/context.tsx";
+import { plateOf, resolveAsset } from "../shared/assets/resolve.ts";
+import { tinyOf } from "../shared/assets/tiny.ts";
+import { encounterLayout } from "../shared/layout/encounter.ts";
+import type { Frame, Rect } from "../shared/layout/screens.ts";
+
+export type Place = { readonly plateKey: string; readonly act: number; readonly mirror: boolean; readonly picture: Rect };
+
+/** `painted`: the painting too, not its small copy alone. `onHere`: the painting has come, or cannot. */
+export function SoftPlace(props: { readonly place: Place; readonly painted: boolean; readonly onHere: () => void }) {
+  const s = props.place;
+  const tiny = tinyOf(s.plateKey, s.act);
+  const url = resolveAsset(s.plateKey, s.act)?.url ?? null;
+  const none = props.painted && url === null;
+  useEffect(() => {
+    if (none) props.onHere();
+  }, [none]);
+  if (tiny === null && !props.painted) return null;
+  return (
+    <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: tiny === null ? undefined : `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }}>
+      {props.painted && url !== null && <img src={url} alt="" draggable={false} fetchPriority="high" decoding="sync" onLoad={props.onHere} onError={props.onHere} style={{ display: "block", width: "100%", height: "100%" }} />}
+    </div>
+  );
+}
+
+/** Who stands in the row moves nobody's place: the picture's rectangle is the window's alone. */
+const NOBODY = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 } as const;
+
+/** The fight's place, while the fight's own screen is on its way. */
+export function ComingFight(props: { readonly frame: Frame; readonly onHere: () => void }) {
+  const snap = useSnap();
+  const enc = snap.encounter;
+  if (enc === null) return null;
+  const act = snap.obs?.run.act ?? 1;
+  const place = snap.stage?.place ?? enc.stage.place;
+  return (
+    <div data-region="encounter-coming" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <SoftPlace place={{ plateKey: plateOf(place.plate, enc.case.id, act), act, mirror: place.mirror, picture: encounterLayout(props.frame, NOBODY).picture }} painted onHere={props.onHere} />
+    </div>
+  );
+}

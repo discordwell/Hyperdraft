@@ -3,14 +3,14 @@
 
 import { execFile, spawn, spawnSync } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, existsSync, readdirSync, rmSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { threadId } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POLL_MS, capacity, fastCores, holders, lease, machineSlots, withSlots } from "../src/index.ts";
 import type { Lease } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const FIX = fileURLToPath(new URL("./fixtures/", import.meta.url));
 const SLOTS = 3;
@@ -21,7 +21,7 @@ const leases: Lease[] = [];
 const saved = { ...process.env };
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "yard-lock-test-"));
+  dir = testDir("yard-lock-test-");
   process.env["YARD_LOCK_DIR"] = dir;
   process.env["YARD_LOCK_SLOTS"] = String(SLOTS);
   delete process.env["YARD_LOCK_COVER"];

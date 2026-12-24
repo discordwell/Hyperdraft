@@ -1,9 +1,8 @@
 // The seam between two acts as the client plays it (rule 186; story v3 7; story-v3 BUILD 5, K1 and K2). The engine does
 // the whole seam in the step that answers an Act 1 or 2 boss's last reward choice: the leads going cold, `actEnded`
-// with the act's closing, the heal between acts, `actStarted` with the next act's name and opening, then day 1 and its
-// cold open. The client plays it in that order and holds the cold open behind it: the boss's close typed in full, the
-// closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then the cold open's fight with
-// its name over the first frame. Day 1 has no office (BUILD-WORDS W3; WORDS rule 8: its one choice was the cold open).
+// with the act's closing, the heal between acts, `actStarted` with the next act's name and opening, then day 1 as it
+// opens (rule 107). The client plays it in that order and holds day 1 behind it: the boss's close typed in full, the
+// closing cutscene, the heal (the HP bar filling), the act card, the opening cutscene, then the office with day 1's leads.
 
 import type { EndingPanel, Game, GameEvent, LogEntry, Observation, RunState } from "@yard/core";
 import { panelsOf } from "@yard/core";
@@ -17,7 +16,7 @@ export type CutsceneId = `${number}-${"closing" | "opening"}` | "ending";
 /** A cutscene as it plays: its pictures in order and the one on screen (`at`); `act` grades its art. */
 export type Cutscene = { readonly id: CutsceneId; readonly act: number; readonly panels: readonly EndingPanel[]; readonly at: number };
 
-/** The seam's beats, in rule 186's order; the cold open's fight follows the last. */
+/** The seam's beats, in rule 186's order; the act's day 1 follows the last. */
 export type SeamPhase = "close" | "closing" | "heal" | "act" | "opening";
 
 /** What a seam plays, read from the step's events: each part null when it has nothing to show. */
@@ -57,7 +56,7 @@ function shows(plan: SeamPlan, phase: SeamPhase): boolean {
 /** The first beat of a seam that has one to show. */
 export const firstPhase = (plan: SeamPlan): SeamPhase => ORDER.find((p) => shows(plan, p))!;
 
-/** The beat after `phase` that has one to show, or null after the last: the cold open's fight. */
+/** The beat after `phase` that has one to show, or null after the last: the act's day 1. */
 export function nextPhase(plan: SeamPlan, phase: SeamPhase): SeamPhase | null {
   return ORDER.slice(ORDER.indexOf(phase) + 1).find((p) => shows(plan, p)) ?? null;
 }

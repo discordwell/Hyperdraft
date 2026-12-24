@@ -249,6 +249,19 @@ def test_agreed_keeps_what_every_deal_shares():
     assert agreed([{"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 3]}]) == {"a": 1, "b": [1, {"unsure": True}]}
 
 
+def test_in_a_watched_match_the_clock_begins_again_when_the_other_side_is_to_move():
+    """It ran from the deal and ever faster, so after half a minute both bots only ended their turns (as-printed, 2026-12-22)."""
+    match = Match("0" * 16, Setup("mtg", ("mono_red_netdeck",) * 2, None, "hard", 1))
+    match.patience.since -= 1000
+    late, mover = match.patience(), match.now.mover
+    while match.now.mover == mover:
+        assert match.foe_step()
+        assert match.patience() < late, "the first to move"
+    match.patience.since -= 1000
+    match.foe_step()
+    assert match.patience() < late, "the other"
+
+
 @pytest.mark.parametrize("game", GAMES)
 def test_the_opponent_is_on_the_clock(game):
     """A person is waiting: the search bots sat at the table for a day without the clock that holds them to a second

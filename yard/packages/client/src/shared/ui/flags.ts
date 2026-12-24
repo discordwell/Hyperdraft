@@ -5,6 +5,9 @@
 // cufflink in the Ashworth study". Regression (2026-12-03, VERIFY-client
 // defect 6): the side column and the LOG printed raw flag ids.
 
+/** What the Casebook counts: what you have learned, and what you were promised and have not had yet. */
+export const inCasebook = (run: { readonly flags: readonly string[]; readonly promises?: readonly { readonly open: boolean }[] }): number => run.flags.length + (run.promises ?? []).filter((p) => p.open).length;
+
 export type FlagPart = { readonly text: string } | { readonly meaning: string };
 
 const meaningOf = (id: string, meanings: Readonly<Record<string, string>>): string => (meanings[id] ?? id.replace(/_/g, " ")).replace(/\.$/, "");

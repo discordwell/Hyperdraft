@@ -4,10 +4,10 @@
 
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_FOUND } from "../flags.ts";
-import { SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
+import { LETTER_FOUND } from "../act1/flags.ts";
+import { RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN } from "./flags.ts";
 import { A2_8, BENNYS_ENVELOPE, DEACONS_FURNACE, GLASS_PLATES, HILL_ACCOUNT, LAST_CALL_AT_THE_GILDED_BELL, MOLLY_B, POUR_NIGHT, ROSA_HEARS, STEWARD } from "./cases.ts";
-import { DOWN_NUMBER_NINE } from "./spine.ts";
+import { DOWN_NUMBER_NINE, SECTION_FOUR } from "./spine.ts";
 
 export { A2_8 };
 /** Story v2 C4 (the split's ruling 5): every lead's id names its case. */
@@ -20,6 +20,8 @@ export const A2_3B = leadId("a2_3b_the_sergeants_game");
 export const A2_4 = leadId("a2_4_the_hill_account");
 /** Story v2 C3: Last Call at the Gilded Bell, moved from the cold open to the pool. */
 export const A2_10 = leadId("a2_10_last_call_at_the_gilded_bell");
+/** Rule 107: the act's first case, on its board from day 1. */
+export const A2_11 = leadId("a2_11_section_four");
 export const A2_5 = leadId("a2_5_the_deacons_furnace");
 export const A2_6 = leadId("a2_6_pour_night");
 export const A2_7 = leadId("a2_7_bennys_envelope");
@@ -28,10 +30,11 @@ export const A2_7 = leadId("a2_7_bennys_envelope");
 export const ACT2_CALENDAR = [SPECIAL_POLICE, STRIKE_BROKEN] as const;
 
 export const act2Leads: readonly LeadDef[] = [
-  // Down Number Nine brings no calendar people (story v2 C4's table), so its lead shows no calendar flag (rule 105).
+  // Down Number Nine brings no calendar people (story v2 C4's table), so its lead shows no calendar flag (rule 105). The man
+  // on the Hill who was rung from the Night Exchange sends one more.
   {
     id: A2_MIDPOINT, act: 2, kind: "midpoint", title: "Down Number Nine",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: DOWN_NUMBER_NINE }, reads: [],
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: DOWN_NUMBER_NINE }, reads: [RANG_MIDPOINT],
   },
   {
     id: A2_1, act: 2, kind: "pool", title: "Crates Off the Molly B.",
@@ -43,7 +46,7 @@ export const act2Leads: readonly LeadDef[] = [
   },
   {
     id: A2_2, act: 2, kind: "pool", title: "The Steward's Report",
-    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: STEWARD }, reads: ACT2_CALENDAR,
+    lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: STEWARD }, reads: [STRIKE_BROKEN],
   },
   {
     id: A2_3, act: 2, kind: "pool", title: "Rosa Hears Things",
@@ -67,6 +70,10 @@ export const act2Leads: readonly LeadDef[] = [
     lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: LAST_CALL_AT_THE_GILDED_BELL }, reads: [],
   },
   {
+    id: A2_11, act: 2, kind: "pool", title: "Section Four",
+    lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: SECTION_FOUR }, reads: [],
+  },
+  {
     id: A2_5, act: 2, kind: "elite", title: "Coyle's Furnace",
     lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: DEACONS_FURNACE }, reads: [],
   },
@@ -80,6 +87,6 @@ export const act2Leads: readonly LeadDef[] = [
   },
 ];
 
-export const act2PoolLeads = [A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_10] as const;
+export const act2PoolLeads = [A2_1, A2_1B, A2_2, A2_3, A2_3B, A2_4, A2_10, A2_11] as const;
 /** Rules 121, 132: early, late, then the Hard-only elite. */
 export const act2EliteLeads = [A2_5, A2_6, A2_7] as const;

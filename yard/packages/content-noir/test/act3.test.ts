@@ -5,9 +5,10 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, FlagId, Person } from "@yard/core";
 import { caseSteps, createLog, newRun, peopleAt, seed, startDay } from "@yard/core";
+import { exhibitFlags } from "../src/exhibits.ts";
 import { content, noir } from "../src/index.ts";
 import { BALL_EXHIBITS } from "../src/act3/spine.ts";
-import { enc, start } from "./verify/helpers.ts";
+import { enc, printed, start } from "./verify/helpers.ts";
 
 const caseOf = (id: string): CaseDef => {
   const c = content.cases[id as CaseId];
@@ -22,18 +23,19 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
   const serve = (flags: readonly string[]) => enc(start(noir, { case: ball.id, deck: DUCKS, flags: [...flags] })).progress.beats[0]!.steps[0]!;
   const exhibits = (n: number) => BALL_EXHIBITS.slice(0, n);
 
-  it("asks 6 of boot or lips, and starts at 0, 2 and 3 with 0, 2 and 5 exhibits, and 1 more with lapel_lamp (rule 141)", () => {
+  it("asks 5 of boot or lips, and starts at 0, 2 and 3 with 0, 2 and 5 exhibits, and 1 more with lapel_lamp (rule 141)", () => {
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
-    expect([step.name, step.goals]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 6 }]]);
+    expect([step.name, printed(step.goals)]).toEqual(["Serve the papers", [{ goal: "symbols", accepts: ["boot", "lips"], count: 5 }]]);
     expect([0, 2, 5].map((n) => serve(exhibits(n)).placed)).toEqual([0, 2, 3]);
     expect([0, 2, 5].map((n) => serve([...exhibits(n), "lapel_lamp"]).placed)).toEqual([1, 3, 4]);
-    // All eight exhibits and the pin: still 3 from the group, so 4.
+    // Every exhibit and the pin: still 3 from the group, so 4.
     expect(serve([...BALL_EXHIBITS, "lapel_lamp"]).placed).toBe(4);
   });
 
   // Story v2 C1 (Her Mark 4d): sal_page, the plan's eighth exhibit, which wave c's ruling 9 left for Act 1's C1.
-  it("starts from the eight exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
-    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read"]);
+  it("starts from the exhibits Acts 1 and 2 set, each a flag of the game with a name, at 1 each up to 3", () => {
+    // Those the cases set, and those a kind of lead or a caller gives (exhibits.ts).
+    expect([...BALL_EXHIBITS].sort()).toEqual(["coyle_pages", "hill_signed", "letter_found", "payroll_figure", "plates_read", "sal_page", "sorkin_tickets", "survey_read", "sids_testimony", "burial_slip", ...exhibitFlags.map((f) => f.id)].sort());
     for (const f of BALL_EXHIBITS) expect(content.flags[f as FlagId]?.name, f).toBeDefined();
     const step = caseSteps(ball).find((s) => s.key === "serve_the_papers")!;
     expect(step.startFrom).toEqual([{ flags: BALL_EXHIBITS, amount: 1, cap: 3 }]);
@@ -78,7 +80,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   it("turns the way out into Back away from the mirror as the papers are served, and brings the glass's wave", () => {
     const serve = ball.beats[0]!.steps[0]!;
-    expect(serve.onFill).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 4 }], onFill: [], startProgress: [] } }]);
+    expect(printed(serve.onFill)).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 2 }], onFill: [], startProgress: [] } }]);
   });
 });
 
@@ -125,6 +127,8 @@ describe("Ashworth's Mirrors (story v2 C9): Graves at the door", () => {
     expect(graves.pattern.actions.find((a) => a.id === "carving_knife")!.effect).toEqual([{ op: "attack", amount: 18, times: 1 }]);
     expect(graves.pattern.actions.find((a) => a.id === "ring_for_help")!.effect).toEqual([{ op: "summon", enemy: "guest_from_below", count: 1, upTo: 1 }]);
     expect(graves.pattern.swaps.map((s) => [s.when, name(s.to)])).toEqual([
+      // Once the mirror is broken nobody comes out of it for him.
+      [{ swap: "stepFilled", step: "break_it" }, "Hesitate"],
       [{ swap: "flag", flag: "letter_found" }, "Hesitate"],
       [{ swap: "flag", flag: "letter_burned" }, "Stand Firm"],
     ]);
@@ -137,6 +141,8 @@ describe("the finds (story v2 C9, rule 190): what each case gives the kit", () =
   it("names each by the words table, each a kind and a picture", () => {
     expect(Object.fromEntries(finds.map((c) => [c.id, c.find]))).toEqual({
       the_reading_room: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
+      lot_thirty_one: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
+      the_midnight_reading: { kind: "chant", name: "The last hymn on the air" },
       the_man_in_the_rain: { kind: "chalk", name: "Yellow chalk" },
       the_lamplighters_round: { kind: "candle", name: "A lamplighter's taper", picture: "piece/taper" },
       stop_press: { kind: "chant", name: "A hymn verse" },
@@ -149,10 +155,10 @@ describe("the finds (story v2 C9, rule 190): what each case gives the kit", () =
     });
   });
 
-  it("are in Act 3 only: the midpoint, six pool and street cases and the three elites; the Ball, the truck and the house carry none", () => {
+  it("are in Act 3 only: the two midpoints, seven pool and street cases and the three elites; the Ball, the truck and the house carry none", () => {
     expect(finds.every((c) => c.act === 3)).toBe(true);
     expect(finds.filter((c) => c.tier === "elite").map((c) => c.id).sort()).toEqual(["ashworths_mirrors", "every_death_in_harrow", "the_athenaeum_choir"]);
-    expect(finds.filter((c) => c.tier === "normal" && c.id !== "the_reading_room")).toHaveLength(6);
+    expect(finds.filter((c) => c.tier === "normal" && c.id !== "the_reading_room" && c.id !== "lot_thirty_one")).toHaveLength(7);
     for (const id of ["the_civic_improvement_ball", "a_truck_off_pier_nine_act3"]) expect(caseOf(id).find, id).toBeUndefined();
     expect(Object.values(content.cases).filter((c) => c.tier === "boss" && c.find !== undefined)).toEqual([]);
   });
@@ -188,7 +194,7 @@ describe("Act 3's street (rule 122): each tells one event, so none comes back wh
   it("marks every Act 3 street case once, and no other act's", () => {
     const street = Object.values(content.cases).filter((c) => c.street);
     expect(street.filter((c) => c.act === 3).every((c) => c.once === true)).toBe(true);
-    expect(street.filter((c) => c.act === 3)).toHaveLength(8);
+    expect(street.filter((c) => c.act === 3)).toHaveLength(6);
     expect(street.filter((c) => c.act !== 3 && c.once === true).map((c) => c.id)).toEqual([]);
     expect(Object.values(content.cases).filter((c) => !c.street && c.once !== undefined).map((c) => c.id)).toEqual([]);
   });

@@ -6,6 +6,8 @@
 // `glyph` names the game's own symbol drawing (the client's symbol table).
 
 import type { WikiTerm } from "@yard/core";
+import { goldText } from "@yard/core";
+import { economy } from "../economy.ts";
 
 export const glossary: readonly WikiTerm[] = [
   // The five symbols and the wild
@@ -14,10 +16,10 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lips", name: "Lips", kind: "symbol", glyph: "lips", short: "One of the five symbols: talking.", forms: ["lips"], rules: [1] },
   { id: "key", name: "Key", kind: "symbol", glyph: "key", short: "One of the five symbols: getting in.", forms: ["keys?"], rules: [1] },
   { id: "book", name: "Book", kind: "symbol", glyph: "book", short: "One of the five symbols: knowing.", forms: ["books?"], rules: [1] },
-  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It adds no kind to Hunch.", forms: ["wilds?"], rules: [2, 151, 92] },
+  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It is never one of the different symbols that a Hunch or a card counts.", forms: ["wilds?"], rules: [2, 151, 92] },
 
   // Statuses
-  { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the encounter.", rules: [73, 65] },
+  { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the case.", rules: [73, 65] },
   { id: "exposed", name: "Exposed", kind: "status", glyph: "exposed", canonical: "takeMore", short: "Takes 50% more attack damage. Drops by 1 as its owner's turn ends; one you put on an enemy skips its first drop.", rules: [74, 76, 65] },
   { id: "shaken", name: "Shaken", kind: "status", glyph: "shaken", canonical: "dealLess", short: "Deals a third less attack damage. Drops by 1 at the end of its owner's turn.", rules: [75, 76, 65] },
   { id: "bleeding", name: "Bleeding", kind: "status", glyph: "bleeding", canonical: "damageOverTime", short: "Loses HP equal to its stacks as its owner's turn starts, then drops by 1. Block does not stop it.", rules: [77] },
@@ -25,7 +27,7 @@ export const glossary: readonly WikiTerm[] = [
 
   // Card words
   { id: "block", name: "Block", kind: "keyword", glyph: "shield", canonical: "block", short: "Absorbs damage. Removed when its owner's turn starts; yours lasts through turn 1.", rules: [72, 66] },
-  { id: "exhaust", name: "Exhaust", kind: "keyword", glyph: "exhaust", canonical: "exhaust", short: "After you play it, the card leaves your deck until the encounter ends.", forms: ["Exhaust", "Exhausts", "Exhausted"], rules: [6, 97] },
+  { id: "exhaust", name: "Exhaust", kind: "keyword", glyph: "exhaust", canonical: "exhaust", short: "After you play it, the card leaves your deck until the case ends.", forms: ["Exhaust", "Exhausts", "Exhausted"], rules: [6, 97] },
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },
@@ -36,7 +38,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "scry", name: "Scry", kind: "keyword", glyph: "eye", canonical: "scry", short: "Reveal the next N unseen cards of your draw pile at once, then order them and your window, discarding any. A short draw pile shuffles your discard pile in.", forms: ["Scry", "scry", "scries", "scried"], rules: [86, 87, 90] },
   { id: "window", name: "Window", kind: "keyword", glyph: "eye", short: "The cards on top of your draw pile you have seen, in order. You draw from its front.", forms: ["window"], rules: [85, 88, 89] },
   { id: "fill", name: "Fill", kind: "keyword", short: "Fill N puts N wilds on the case at once.", forms: ["Fill(?= (?:\\d|N\\b))"], rules: [38] },
-  { id: "temporary", name: "Temporary", kind: "keyword", canonical: "temporary", short: "A card added to your hand for this encounter only. It is never drawn, so never Paired.", forms: ["temporary"], rules: [144] },
+  { id: "temporary", name: "Temporary", kind: "keyword", canonical: "temporary", short: "A card added to your hand for this case only. It is never drawn, so never Paired.", forms: ["temporary"], rules: [144] },
   { id: "draw", name: "Draw", kind: "keyword", canonical: "draw", short: "Take the next card of your draw pile into the right end of your hand. You draw 5 as your turn starts.", forms: ["Draw", "draws?", "drew", "drawn"], rules: [13, 14, 18, 19, 20] },
   { id: "discard", name: "Discard", kind: "keyword", canonical: "discard", short: "Move a card from your hand to your discard pile. The rest of your hand is discarded as your turn ends.", forms: ["Discard", "discards?", "discarded"], rules: [21, 16] },
   { id: "upgrade", name: "Upgrade", kind: "keyword", glyph: "upgrade", canonical: "upgrade", short: "Every card but Junk has one upgraded version, printed in full. A card can be upgraded once.", forms: ["upgrades?", "upgraded"], rules: [11, 110, 125] },
@@ -44,7 +46,7 @@ export const glossary: readonly WikiTerm[] = [
   // Card types
   { id: "attack", name: "Attack", kind: "term", canonical: "attackCard", short: "A card type. Its damage is an attack, which Grit, Exposed and Shaken change.", forms: ["Attack", "Attacks"], rules: [4, 64] },
   { id: "skill", name: "Skill", kind: "term", canonical: "skillCard", short: "A card type. Its damage is not an attack.", forms: ["Skill", "Skills"], rules: [4, 64] },
-  { id: "habit", name: "Habit", kind: "term", canonical: "power", short: "A card type that stays in play after you play it until the encounter ends; its text applies the whole time.", forms: ["Habit", "Habits"], rules: [5, 97] },
+  { id: "habit", name: "Habit", kind: "term", canonical: "power", short: "A card type that stays in play after you play it until the case ends; its text applies the whole time.", forms: ["Habit", "Habits"], rules: [5, 97] },
   { id: "junk", name: "Junk", kind: "term", glyph: "junk", canonical: "curse", short: "A card that cannot be played or spent and shows no symbols. Each says when it leaves your deck.", rules: [9, 63, 145] },
 
   // The turn and spending
@@ -56,17 +58,17 @@ export const glossary: readonly WikiTerm[] = [
   { id: "floor", name: "Floor", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
 
   // The case
-  { id: "case", name: "Case", kind: "term", glyph: "folder", short: "What every encounter is: steps you fill with symbols. It ends the moment its last step fills.", forms: ["case", "cases"], rules: [30, 39] },
+  { id: "case", name: "Case", kind: "term", glyph: "folder", short: "A day's work: steps you fill with symbols. It closes the moment its last step fills.", forms: ["case", "cases"], rules: [30, 39] },
   { id: "step", name: "Step", kind: "term", glyph: "pip", short: "A part of the case: a number of the symbols it lists, or an enemy's defeat. Progress on it stays.", forms: ["steps?"], rules: [32, 34, 35, 37] },
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
-  { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28] },
+  { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28, 194] },
   { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat.", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
-  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes symbols only if you choose to fill it first.", forms: ["optional steps?"], rules: [41, 42, 43] },
+  { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
   { id: "passed", name: "Passing by fighting", kind: "term", glyph: "folder", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
-  { id: "victory", name: "Victory", kind: "term", short: "The encounter ends the moment the last step fills or the case is passed. Nothing happens after.", rules: [39, 40] },
+  { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, everyone in it is beaten, or the elite or boss its last beat asks for is down. Nothing happens after.", rules: [39, 194, 40] },
 
   // Enemies and the room
   { id: "intent", name: "Intent", kind: "term", canonical: "intent", short: "What an enemy or the Scene will do on the next enemy turn, shown as a glyph and a number.", forms: ["intents?"], rules: [46, 47, 155] },
@@ -88,14 +90,14 @@ export const glossary: readonly WikiTerm[] = [
   // The run
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
-  { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the Fence instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
+  { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the shop instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
   { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
-  { id: "fence", name: "Fence", kind: "term", canonical: "shop", short: "Off duty: the shop. Cards, relics and a card removal, new stock every visit.", forms: ["Fence"], rules: [110, 126, 127] },
-  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the Fence sells them.", forms: ["relics?"], rules: [100, 101, 126] },
-  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: "A harder case ringed on its lead in red pencil. It pays 30 gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.", forms: ["elites?"], rules: [100, 112, 121, 132] },
+  { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
+  { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
+  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: `A harder case ringed on its lead in red pencil. It pays ${goldText(economy.gold.elite)} gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
-  { id: "cold-open", name: "Cold open", kind: "term", short: "Day 1's fixed case.", forms: ["cold open", "cold-open"], rules: [107] },
+  { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
   { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, 15 gold.", forms: ["hot tips?"], rules: [187] },
@@ -113,7 +115,7 @@ export const glossary: readonly WikiTerm[] = [
   // "the book" in the kit's rules is the piece, not the symbol, so the piece's entry takes those words whole.
   { id: "kit", name: "Kit", kind: "term", short: "The last act's ritual pieces: the book and up to three others, one of each kind.", forms: ["(?:kits?)"], rules: [189, 190, 191, 192, 193] },
   { id: "piece", name: "Piece", kind: "term", short: "Part of the kit: the book, a bell (boot), a candle (lens), a chant (lips) or chalk (key).", forms: ["(?:pieces?)", "(?:the book)"], rules: [189, 190, 193] },
-  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the Fence. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
+  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the shop. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
   { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
   { id: "profile", name: "Profile", kind: "term", short: "Your record of finished runs. It picks only which story scenes you see, never what a seed deals.", forms: ["profile"], rules: [150, 161] },

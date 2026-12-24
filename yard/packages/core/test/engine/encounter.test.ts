@@ -62,6 +62,18 @@ describe("starting an encounter", () => {
     expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[eid(1), 5, A.bite], [eid(2), 5, A.bite]]);
   });
 
+  it("a slot's `skip` starts its foe that many moves into its order, its first moves counted, so two of a kind are a move apart", () => {
+    const base = sim({});
+    const slot = (enemy: typeof E.dummy, skip?: number) => ({ enemy, cast: null, ownStep: null, ...(skip === undefined ? {} : { skip }) });
+    const kase = { ...base.game.content.cases[K.cast]!, enemies: [slot(E.mugger), slot(E.mugger, 1), slot(E.dummy), slot(E.dummy, 1)] };
+    const es = { ...base, game: { ...base.game, content: { ...base.game.content, cases: { ...base.game.content.cases, [K.cast]: kase } } } };
+    es.state.screen = { screen: "board" };
+    startEncounter(es, { caseId: K.cast, soured: false, street: null });
+    const screen = screenOf(es);
+    if (screen.screen !== "encounter") throw new Error("not in an encounter");
+    expect(screen.enc.enemies.map((e) => e.intent?.action)).toEqual([A.sizeUp, A.swing, A.jab, A.guard]);
+  });
+
   it("rule 146: a cast name is fixed, or chosen from closed cases with a fallback, and changes nothing else", () => {
     expect(start({}, K.cast).es.enc.enemies.map((e) => e.cast)).toEqual(["Big Sal", "Stranger", null]);
     const { es } = start({}, K.cast, (b) => b.run.closed.push(K.fight));

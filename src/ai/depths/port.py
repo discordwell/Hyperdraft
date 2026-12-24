@@ -250,7 +250,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             continue
         name = _capital(named(sea, boat, me))
         if boat.side == me and boat.card.kind == C.BOAT:
-            if boat.fresh:
+            if boat.fresh and not (boat.has("quick") and boat.loaded):
                 why = "Launched this turn. It fires and moves from your next turn on, and can guard before that"
             elif not boat.loaded:
                 why = "Its torpedo is gone until your next turn"
@@ -280,6 +280,15 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
 def heard(sea: Sea, a: Action) -> str:
     """What the other side is told of a move about to be made."""
     return words(sea, _move(sea, a.id), 1 - C.to_move(sea))
+
+
+def guessed(sea: Sea, a: Action) -> str:
+    """What the other side is told of a move that this deal would lead to: a dark shape keeps its number, for what it is is a guess."""
+    move, viewer = _move(sea, a.id), 1 - C.to_move(sea)
+    boat = sea.boats.get(move.source)
+    if move.kind in ("fire", "guard") and boat is not None and not boat.known:
+        return f"contact {boat.contact} " + ("guards" if move.kind == "guard" else f"fires at {named(sea, sea.boats[move.targets[0]], viewer)}")
+    return words(sea, move, viewer)
 
 
 def _move(sea: Sea, id_: str) -> Optional[Move]:

@@ -14,12 +14,11 @@
 //
 // Run: pnpm exec vitest run --config games/four-dollars/art/vitest.config.ts (from yard/).
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "../../../packages/content-noir/src/index.ts";
-import { BUSTS, buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
+import { ART_OF, BUSTS, buildCatalog } from "../../../packages/client/src/shared/assets/catalog.ts";
 import type { EnemyDef } from "../../../packages/core/src/index.ts";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { packetPath as packetOf, readAmendments, readSubjects } from "../../../tools/art/catalog.ts";
@@ -41,6 +40,7 @@ import { ENEMY_NAMES, EXTRA_POSES, OWN_SKINS } from "./skins.ts";
 import { WORDS } from "./words.ts";
 import { COMPOSED, HUB, HUB_PARTS, MAP_CLOSING, ROOM_CLOSING, TILES, hubFile } from "./hub.ts";
 import { HUB_SPOTS, hubSpec, readDesign } from "./hubspots.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 /** The first game, read through its manifest as the art catalog reads it (tools/art/catalog.ts). */
 const M = readManifest("four-dollars");
@@ -69,11 +69,8 @@ const shownAs = (id: string): string => (id === "debtor" || drawn.some((d) => d.
 const extraCards = EXTRA_CARDS.filter((id) => content.cards[id as keyof typeof content.cards] === undefined);
 const briefs = readSubjects(SUBJECTS_DIR);
 
-function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "yard-art-"));
-}
 function tempPaths(): ArtPaths {
-  const root = tempDir();
+  const root = testDir("yard-art-");
   const p = { jobsDir: join(root, "catalog"), rawDir: join(root, "raw"), finalDir: join(root, "final"), lockedDir: join(root, "locked"), rejectedDir: join(root, "rejected") };
   for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
   return p;
@@ -596,7 +593,8 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
     // Top-up 2 (2026-12-04): the screen draws a speaker's face from `bust.<id>` (PersonFace); the voices and the landlady and the drifter speak.
     const ahead = Object.entries(PEOPLE).filter(([, p]) => p.bust !== undefined);
-    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "chairman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "nell", "super", "vendor"]);
+    // Harrow art (2026-12-20): Dunne and Ashworth speak and their figures came first, so their busts are painted from them.
+    expect(ahead.map(([id]) => id).sort()).toEqual(["ashworth", "brakeman", "chairman", "desk_sergeant", "drifter", "dunne", "housekeeper", "landlady", "motorman", "nell", "super", "vendor"]);
     // The voices with a bust and no figure (art-acts): each painted from its words alone, or (words-art) from the picture of the same person it names.
     for (const [id, v] of Object.entries(VOICES)) {
       const b = job(`bust/${id}`);
@@ -615,7 +613,8 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
       if (p.bust === "fromFigure") {
         expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/person\\.${id}\\.png$`))]);
         expect(b.prompt.startsWith("The reference image is a full-length figure of this person."), id).toBe(true);
-        expect(job(`person/${id}`).refs ?? [], id).toEqual([]);
+        // The figure is painted from words, or from the full figure it names (Dunne's from his idle); a retired one has no job.
+        if (RETIRED[`person/${id}`] === undefined) expect(job(`person/${id}`).refs ?? [], id).toEqual(p.figure === undefined ? [] : [expect.stringMatching(new RegExp(`/${p.figure.replace(/[.]/g, "\\.")}\\.png$`))]);
       } else {
         expect(b.refs ?? [], id).toEqual([]);
         // Matt Gorski's own figure is retired (Her Mark 4d): his bust stays his face, his seat the figure he stands as.
@@ -1058,7 +1057,8 @@ describe("legs and shoes against every band a character can stand on (packet B, 
     const low: string[] = [];
     for (const [plate, who, why] of pairs) {
       const band = PLATE_SCENES[plate]!.band;
-      const l = legs.get(nameOf(who));
+      // A man who borrows another's paintings (the client's ART_OF) stands in that man's legs and shoes.
+      const l = legs.get(nameOf(who)) ?? legs.get(nameOf(ART_OF[who] ?? who));
       if (l === undefined) throw new Error(`packet B gives no legs and shoes for ${nameOf(who)} (${why})`);
       for (const [part, hex] of [["legs", l.legs], ["shoes", l.shoes]] as const) {
         const d = deltaE(hex, band.hex);
@@ -1238,7 +1238,7 @@ describe("the picture briefs", () => {
   });
 
   it("reads the briefs files, missing files as none, and refuses a brief that is not text", () => {
-    const dir = tempDir();
+    const dir = testDir("yard-art-");
     expect(readSubjects(dir)).toEqual({ card: {}, relic: {} });
     writeFileSync(join(dir, "cards.json"), JSON.stringify({ [someCard]: "  a brief  " }));
     expect(readSubjects(dir).card).toEqual({ [someCard]: "a brief" });
@@ -1290,7 +1290,7 @@ describe("per-image amendments (amendments.json: a looker's reject answered in t
   });
 
   it("reads one skin's amendments, none when the file or the skin is absent, and refuses one without a why or with a field it does not know", () => {
-    const path = join(tempDir(), "amendments.json");
+    const path = join(testDir("yard-art-"), "amendments.json");
     expect(readAmendments(path, "B")).toEqual({});
     writeFileSync(path, JSON.stringify({ C: { "card/x": { why: "y" } } }));
     expect(readAmendments(path, "B")).toEqual({});
@@ -1431,6 +1431,8 @@ describe("the screens between cases (art-hub, 2026-12-06: the hub design §10)",
     // Words-art (2026-12-09): Sal's card in the door, Act 1 day 9's chalked cage and the road kid at the glass.
     // And Act 2's glove and handbill, Act 3's pawn ticket, and four finds' pieces (taper, tallow, trolley bell, Tuesday's chalk).
     const words = ["office/prop/sal_card", "office/prop/chalk_cage", "office/glass/road_kid", "office/prop/glove", "office/prop/handbill", "office/prop/pawn_ticket", "piece/taper", "piece/tallow", "piece/trolley_bell", "piece/tuesday_chalk", "piece/page_one", "office/glass/super", "office/glass/motorman", "office/prop/landing_lamp", "office/window.3.lamps"];
+    // Harrow art (2026-12-20): Act 2's Nell Pacek at the glass and Pour Night's note.
+    words.push("office/glass/nell", "office/prop/note.pour_night");
     expect(hubJobs.map((j) => j.key).sort()).toEqual([...want, "office/prop/blotter", "piece/bell", "piece/book", "piece/candle", "piece/chalk", "piece/chant", ...words].sort());
     for (const j of hubJobs) expect(j.file, j.key).toBe(`${hubFile(j.key)}.png`);
     for (const id of ["doc", "ida", "vendor"]) expect(job(`person/${id}`).prompt, id).toContain(BYSTANDER);
@@ -1545,6 +1547,8 @@ describe("the image jobs, in every style", () => {
         // enemy painted under a person's id wears that person's (skins.ts ENEMY_NAMES: Benny Lusk).
         if (def.id === "debtor" || def.id === "runner" || ENEMY_NAMES[def.id] !== undefined) continue;
         const idle = c.jobs.find((j) => j.key === `char/${def.id}/idle`);
+        // One who borrows another's paintings has no job of his own until somebody paints him.
+        if (idle === undefined && ART_OF[def.id] !== undefined) continue;
         expect(idle, `${skin} ${def.id}`).toBeDefined();
         // Acts 2 and 3's figures and the own skins were painted from their own looks (acts.ts, skins.ts), ahead of content; Act 1's from the story's.
         const look = ACT_FIGURES[def.id]?.look ?? OWN_SKINS[def.id]?.look ?? story.enemyLook(def.name);

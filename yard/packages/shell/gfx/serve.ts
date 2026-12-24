@@ -28,6 +28,9 @@ const TYPES: Readonly<Record<string, string>> = {
   ".mp3": "audio/mpeg",
   ".md": "text/markdown; charset=utf-8",
   ".map": "application/json",
+  // The page's manifest (vite.config.ts `homeScreen`), as a host must serve it for a phone to add the game to its home
+  // screen: served as bytes before the YARD kit, which both engines read anyway.
+  ".webmanifest": "application/manifest+json",
 };
 
 /** Serves the build in `dir` on `port` under SUBPATH. */
@@ -50,7 +53,8 @@ export function serve(port: number, dir: string): Promise<{ readonly url: string
       res.writeHead(404).end("outside the subpath");
       return;
     }
-    const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)) || "index.html";
+    // A folder answers with its index, as the site does (the wiki's own address ends in a slash).
+    const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)).replace(/(^|\/)$/, "$1index.html");
     const file = normalize(join(root, rel));
     if (!file.startsWith(root)) {
       res.writeHead(403).end();

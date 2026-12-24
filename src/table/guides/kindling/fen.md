@@ -10,9 +10,9 @@ The turn before the king, leave the ghosts, unless they would eat them first. Th
 
 ## Lines
 
-A vast one by your second turn wins seven matches in ten: Second Helping, a Rot Stone and Sudden Spring can do it. Mirewyrm is the one that wins most.
+When the first vast one on the table is yours you win six matches in ten. Second Helping, a Rot Stone and Sudden Spring can make one by your second turn. Mirewyrm is the one that wins most.
 
-Whoever Eightlet hits cannot step back.
+Whoever Eightlet hits, or Follow the Lantern brings up, stays in front whatever they play; Webmother's hold gives way to a charm. Hold the front of First Light, who strike hardest in the turn they arrive. Only Sunplume breaks it.
 
 Second Helping on a creature that lacks any light at all; what comes from the deck is always leaf or moon.
 
@@ -28,6 +28,6 @@ Each small one you give away is still a candle. After the third, stop.
 
 Bad Bargain leaves a ghost and gives you one more feeding: eat it at once, or they will.
 
-## Against First Light
+## Against Thieves by Moonlight
 
-They strike hardest in the turn they arrive. Hold their front. What Eightlet or Follow the Lantern holds stays where it is, whatever they play; Webmother's hold gives way to a charm. Sunplume breaks both.
+Your worst match, and the longer it goes the worse it gets. Maskling hits as hard as the hardest of yours could, the ones on your bench too: fell it before you fill a Mirewyrm. Grow in the turn you have the lights, and eat your ghosts before Dreamthief does.

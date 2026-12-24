@@ -5,8 +5,7 @@
 //
 //   node_modules/.bin/vitest run --config tools/art/check/vitest.config.ts references   (from yard/)
 
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { acceptedFor, referencesFor } from "./check.ts";
@@ -16,6 +15,7 @@ import { BANDS, PICTURE_CODE, isCurrent } from "./pixels.ts";
 import { recordFrom } from "./record.ts";
 import { ReferencesError, asReferences, mergeReferences, parseReferences, referencesText } from "./references.ts";
 import { batchVerdict, batchWhy, busyness, hueSpread, vibrancy } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const RESEARCH = "docs/yard/delve/research/references/references.json";
 
@@ -113,7 +113,7 @@ describe("a style stage's file recorded over the research's", () => {
 // gate read only the harness's folder, so it failed "the game has no references recorded" until someone copied the
 // file onto the trunk by hand. A game's references are the game's: the file its manifest names, in this checkout.
 describe("a game's references are the file its manifest names", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-refs-"));
+  const root = testDir("yard-refs-");
   afterAll(() => rmSync(root, { recursive: true, force: true }));
   const art = (references: string | null): GameArt => ({ runs: "art-runs/yard-toy", style: "print", references, table: "content" });
 

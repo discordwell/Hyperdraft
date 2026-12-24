@@ -1,21 +1,22 @@
 // The ash's fixture game (T4 unit ash): the scaffold's chassis with last-train's risk module, `ash`, beside a stub
 // defining module with the train's id, as the X4 fixture's cairn stands beside its echo. The stub keeps a Heat of its
-// own that its turn start and its whistle move, so the engine's L62 comparison has the train's state to guard, and its
-// end-of-turn payload names what it emits at the whistle, as the train does: "hb:3" (a highball that ran 3 cars),
-// "throw:1" (1 Cinder an act threw), "fell" (every foe felled, so the whistle wins the fight), joined by commas; ""
-// is the plain end. So the ash is shown on the events it hears, with no car, flatcar or Drag under it.
+// own that its turn start and its whistle move, so the engine's L62 comparison has the train's state to guard. At the
+// whistle it does the train's part toward the ash: it burns each Cinder held and says so ("burned" each, then "held"),
+// then emits what its payload names: "hb:3" (a highball that ran 3 cars), "throw:1" (1 Cinder an act threw), "fell"
+// (every foe felled, so the whistle wins the fight), joined by commas; "" is the plain end. So the ash is shown on the
+// events it hears, with no car, flatcar or Drag under it.
 //
 // Its content is the scaffold's, the Cinder, and the ash's two fittings as relics with no passives under their ids.
 // Each case is won by clearing the room. Daisy has `HP` health, so ten turns of Cinders burning do not end a fight.
 
 import type { CardUid, CaseDef, EncSim, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic, RelicDef, Tuning } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, dealHit, emitMech, encSim, indexById, legalAction, legalActions, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, dealHit, emitMech, encSim, indexById, legalAction, legalActions, startEncounter, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SCAFFOLD_PREFIX, game as scaffold } from "../../../../harness/scaffold/content/index.ts";
-import type { FittingKey } from "../../content/keys.ts";
 import { CINDER, fitting } from "../../content/keys.ts";
+import { relicOf } from "../../content/relics.ts";
 import { ash } from "../../mechanics/ash/index.ts";
-import { ASH_TUNING } from "../../mechanics/ash/tuning.ts";
+import { ASH_TUNING, ashTuning } from "../../mechanics/ash/tuning.ts";
 import { CINDER_DEF } from "../../mechanics/train/cards.ts";
 import type { AshState, AshTuning } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
@@ -58,7 +59,7 @@ export const stubTrain: Mechanic = {
   id: TRAIN,
   role: "defining",
   secondWay: false,
-  writes: [TRAIN, "health"],
+  writes: [TRAIN, "piles", "health"],
   tuning: {},
   rules: [],
   check: () => [],
@@ -67,10 +68,16 @@ export const stubTrain: Mechanic = {
     turnStart: (_es, s) => {
       stubOf(s).heat += STUB_HEAT;
     },
-    // The whistle: what the payload names, emitted as the train emits it, so the ash hears it.
+    // The whistle: the held Cinders burned, then what the payload names, each said as the train says it.
     turnEnd: (es, s, end) => {
       const t = stubOf(s);
       t.whistles += 1;
+      const held = ashTuning(es.game).cinders === "burn" ? es.enc.piles.hand.map((h) => h.uid).filter((uid) => es.run.deck[uid]!.card === CINDER) : [];
+      for (const card of held) {
+        toExhausted(es, card);
+        emitMech(es, TRAIN, "burned", 1, undefined, { card });
+      }
+      if (held.length > 0) emitMech(es, TRAIN, "held", held.length);
       for (const p of partsOf(end.payload) ?? []) {
         if (p.kind === "hb") {
           t.highballs += 1;
@@ -97,11 +104,8 @@ export const HP = 200;
 
 const base = scaffold.content;
 
-const FITTINGS: readonly (readonly [FittingKey, string])[] = [
-  ["spark_arrestor", "Spark Arrestor"],
-  ["asbestos_gloves", "Asbestos Gloves"],
-];
-const RELICS: RelicDef[] = FITTINGS.map(([k, name]) => ({ id: fitting(k), name, rarity: "common", passives: { triggers: [], statics: [] } }));
+/** The game's two fittings the ash reads. */
+const RELICS: readonly RelicDef[] = (["spark_arrestor", "asbestos_gloves"] as const).map(relicOf);
 export const SPARK_ARRESTOR = fitting("spark_arrestor");
 export const GLOVES = fitting("asbestos_gloves");
 
@@ -203,6 +207,8 @@ export function byBlock(entries: readonly LogEntry[], kind: string, out: Record<
   return out;
 }
 
+/** The events of the end of turn `n` (core's "endTurn" block), before the foes act. */
+export const endOf = (events: readonly LogEntry[], n: number): GameEvent[] => byBlock(events, "endTurn")[`End of turn ${n}`] ?? [];
 /** The events of turn `n`'s start (core's "turnStart" block, "Turn n"). */
 export const startOf = (events: readonly LogEntry[], n: number): GameEvent[] => byBlock(events, "turnStart")[`Turn ${n}`] ?? [];
 

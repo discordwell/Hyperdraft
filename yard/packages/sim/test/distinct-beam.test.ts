@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { Action, CardId, Game, GameState } from "@yard/core";
 import { caseId, cardId } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import { T2_DEFAULTS, encounterState, searchTurn } from "../src/index.ts";
 
 const game = noir as unknown as Game;

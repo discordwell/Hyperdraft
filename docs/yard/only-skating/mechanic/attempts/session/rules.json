@@ -1,0 +1,2343 @@
+{
+ "note": "Only Skating, the session attempt's third design (the second, changed by its adversary's attack). Every number here is read from sim/gs.py by sim/dump.py, so the numbers a builder takes are the numbers that ran.",
+ "words": {
+  "trick": "a card that goes into the line",
+  "symbol": "what a trick puts on the bar: a 540 is three spin symbols",
+  "total": "the number the line hits for, before spin",
+  "ultimate": "four symbols of one kind on the bar",
+  "grip": "a number beside the bar, apart from the hands symbols on it",
+  "asleep": "a blessing whose debt is not cleared: it does nothing and nothing counts it",
+  "awake": "a blessing whose debt is cleared"
+ },
+ "line": {
+  "land": "the line hits one foe for (its total x the spin multiplier); what fells a foe carries on to the next; the line is then empty",
+  "ride": "she keeps the line; their hits land; they close in; then the bar decays",
+  "bar": "the symbols in the line by kind: spin, flip, grind, hands. A trick puts the symbols printed on it.",
+  "spin": {
+   "step": 0.25,
+   "at_four_times": 2.0,
+   "past_four_steps": 2.0,
+   "formula": "n<4: 1+step*n ; n>=4: (1+4*step)*at_four_times + past_four_steps*step*(n-4)",
+   "table": {
+    "0": 1.0,
+    "1": 1.25,
+    "2": 1.5,
+    "3": 1.75,
+    "4": 4.0,
+    "5": 4.5,
+    "6": 5.0,
+    "7": 5.5,
+    "8": 6.0,
+    "9": 6.5,
+    "10": 7.0
+   },
+   "spin_spot_step": 0.3334,
+   "spin_spot_table": {
+    "0": 1.0,
+    "1": 1.333,
+    "2": 1.667,
+    "3": 2.0,
+    "4": 4.667,
+    "5": 5.334,
+    "6": 6.001,
+    "7": 6.668,
+    "8": 7.334,
+    "9": 8.001,
+    "10": 8.668
+   }
+  },
+  "decay": {
+   "each_turn_ridden": "one spin, one grind and one hands symbol are due",
+   "flips": "for each symbol due she loses a flip in its place while she has flips; a flip lost pays for 1 symbol(s); spin is saved first, then grind, then hands; flips are lost in no other way",
+   "flipburn": 1,
+   "total": "the line's total never decays; only the bar does"
+  },
+  "grip": {
+   "gain": "1 for each hands symbol put on the bar",
+   "kept": "for the whole fight, through landings",
+   "use": "riding, if their hits take health she spends 1 Grip and keeps the line; one Grip covers the whole of their turn",
+   "takes_off_every_hit_per_cent": 0,
+   "none": "with no Grip, a hit that takes health while she rides wipes her out: the line is lost. The Ride on button says so first."
+  },
+  "ultimates": {
+   "spin": "the 720: the line lands for 2 times what four steps give (x4); each spin past it is 2 steps",
+   "grind": "none",
+   "hands": "none",
+   "flip": "none",
+   "note": "four symbols of one kind is an Ultimate: it is the word the feats use. Only spin's changes what the kind does. An effect for the other three was built, measured and dropped (DESIGN.md 8.3); the switches GS_ULTG, GS_ULTH, GS_ULTF remain."
+  },
+  "closing_in": {
+   "first": 2,
+   "times_each_turn": 2.0,
+   "how": "one more hit at the end of their turn, shown before she chooses",
+   "example": [
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+   ]
+  },
+  "player": {
+   "health": 70,
+   "energy": 3,
+   "hand": 5
+  }
+ },
+ "spots": {
+  "spin": "the spin step is a third (a 720 lands for x4.67)",
+  "grind": "3 Block for every grind symbol played",
+  "flip": "each flip she loses saves 1 more symbol",
+  "hands": "each Grip she holds takes 1 off the closing-in hit",
+  "ultimate_bonus": "the second trick of a kind she plays in a turn puts one more symbol of that kind (the last park only)",
+  "spots_by_fight": {
+   "boots": "flip",
+   "wrights_bottom": "flip",
+   "morning_bell": "flip grind",
+   "pressed_men": "grind",
+   "shrine": "grind hands",
+   "wanted": "spin",
+   "bell_tower": "spin flip",
+   "nave": "hands",
+   "spoken_for": "grind",
+   "closed_bridge": "flip hands",
+   "the_provost": "grind spin",
+   "walking_cathedral": "grind",
+   "the_unbending": "flip",
+   "pay_wagon": "flip spin",
+   "scouts": "spin",
+   "the_teeming": "spin hands",
+   "long_trench": "spin grind",
+   "licensed": "grind",
+   "crater": "spin",
+   "floating_man": "hands flip",
+   "larder": "grind",
+   "field_kitchen": "spin flip",
+   "flyover": "flip",
+   "huntsman": "hands",
+   "teeming_grown": "hands grind",
+   "cook": "spin grind",
+   "attendants": "grind",
+   "the_play": "spin hands",
+   "plaza": "grind flip",
+   "forewarned": "hands",
+   "ditch": "spin",
+   "long_way": "flip hands",
+   "stairs_of_old": "flip spin",
+   "oathless": "spin grind",
+   "lord": "spin hands",
+   "velvet": "spin flip grind hands u"
+  }
+ },
+ "feats": {
+  "rule": "a debt is its god's: the feat that clears it is led by that god's kind",
+  "act1": "an Ultimate of the god's kind, or a Hat Trick (three different kinds) with the god's kind in it",
+  "act2": "the 4x4: an Ultimate of the god's kind and one each of the other three",
+  "act3": "the Emperor's Own Groove: four of each kind (every god's)",
+  "act4": "the Emperor's Own Groove",
+  "symbols_needed_by_god": {
+   "1": {
+    "spin": [
+     {
+      "spin": 4,
+      "flip": 0,
+      "grind": 0,
+      "hands": 0
+     },
+     {
+      "spin": 1,
+      "flip": 0,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 0,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 1,
+      "hands": 0
+     }
+    ],
+    "flip": [
+     {
+      "spin": 0,
+      "flip": 4,
+      "grind": 0,
+      "hands": 0
+     },
+     {
+      "spin": 0,
+      "flip": 1,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 0,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 1,
+      "hands": 0
+     }
+    ],
+    "grind": [
+     {
+      "spin": 0,
+      "flip": 0,
+      "grind": 4,
+      "hands": 0
+     },
+     {
+      "spin": 0,
+      "flip": 1,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 0,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 1,
+      "hands": 0
+     }
+    ],
+    "hands": [
+     {
+      "spin": 0,
+      "flip": 0,
+      "grind": 0,
+      "hands": 4
+     },
+     {
+      "spin": 0,
+      "flip": 1,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 0,
+      "grind": 1,
+      "hands": 1
+     },
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 0,
+      "hands": 1
+     }
+    ]
+   },
+   "2": {
+    "spin": [
+     {
+      "spin": 4,
+      "flip": 1,
+      "grind": 1,
+      "hands": 1
+     }
+    ],
+    "flip": [
+     {
+      "spin": 1,
+      "flip": 4,
+      "grind": 1,
+      "hands": 1
+     }
+    ],
+    "grind": [
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 4,
+      "hands": 1
+     }
+    ],
+    "hands": [
+     {
+      "spin": 1,
+      "flip": 1,
+      "grind": 1,
+      "hands": 4
+     }
+    ]
+   },
+   "3": {
+    "spin": [
+     {
+      "spin": 4,
+      "flip": 4,
+      "grind": 4,
+      "hands": 4
+     }
+    ],
+    "flip": [
+     {
+      "spin": 4,
+      "flip": 4,
+      "grind": 4,
+      "hands": 4
+     }
+    ],
+    "grind": [
+     {
+      "spin": 4,
+      "flip": 4,
+      "grind": 4,
+      "hands": 4
+     }
+    ],
+    "hands": [
+     {
+      "spin": 4,
+      "flip": 4,
+      "grind": 4,
+      "hands": 4
+     }
+    ]
+   }
+  },
+  "several": "each feat's symbols are counted apart; a line clears as many standing debts as it holds feats for, the older first (at most 3)",
+  "which_act": "a debt asks the feat of the act she is in, not the act she took it in"
+ },
+ "gods": {
+  "names": {
+   "spin": "Mince",
+   "flip": "Encore",
+   "grind": "Mulch",
+   "hands": "Sleight"
+  },
+  "per_act": 2,
+  "shown_at_a_rest": 2,
+  "acts": 4,
+  "blessing": "asleep until its debt is cleared; then hers for good",
+  "bailiff": {
+   "first_comes": "her next fight",
+   "then": "every fight until the debt is cleared",
+   "health_by_act": [
+    30,
+    60,
+    120,
+    180
+   ],
+   "first_hit_by_act": [
+    4,
+    6,
+    8,
+    16
+   ],
+   "hit_times_each_turn": 2.0,
+   "first_hit_harder_per_blessing_already_held_per_cent": 35,
+   "bigger_each_visit_per_cent": 0,
+   "bigger_per_other_debt_per_cent": 0,
+   "beaten": "he leaves that fight; the debt stands; he is back next fight",
+   "his_cut_most_health_by_act": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "his_cut_floor": "her most health is never cut under 30",
+   "his_cut_when": "every fight she wins that he leaves unpaid, knocked out or not"
+  },
+  "clear": "landing the god's feat while that debt's Bailiff stands clears it; the line still hits for all it is worth; the blessing wakes",
+  "clear_only_while_he_stands": true,
+  "give_back": {
+   "where": "at a Rest, any blessing still asleep",
+   "costs_most_health": 0,
+   "spends_the_rest": false
+  },
+  "reads_awake_only": [
+   "Cracked Deck",
+   "The Dark Gods' Wheels",
+   "Owe It",
+   "Regrowth's health and heal"
+  ],
+  "blessings": {
+   "h_frenzy": {
+    "name": "Frenzy",
+    "god": "Mince",
+    "kind": "spin",
+    "says": "1 more energy every turn."
+   },
+   "h_edge": {
+    "name": "Edge",
+    "god": "Mince",
+    "kind": "spin",
+    "says": "Your landing counts 1 more spin. Your spins do not decay."
+   },
+   "h_blood": {
+    "name": "Blood In",
+    "god": "Mince",
+    "kind": "spin",
+    "says": "Every line lands for a third more. Each landing costs you 1 health."
+   },
+   "m_callus": {
+    "name": "Callus",
+    "god": "Mulch",
+    "kind": "grind",
+    "says": "Start every turn with 5 Block."
+   },
+   "m_moss": {
+    "name": "Overgrowth",
+    "god": "Mulch",
+    "kind": "grind",
+    "says": "You keep your Block between turns. Start every fight with 8 Block."
+   },
+   "m_regrow": {
+    "name": "Regrowth",
+    "god": "Mulch",
+    "kind": "grind",
+    "says": "15 more health. Heal 6 after every fight."
+   },
+   "e_more": {
+    "name": "More",
+    "god": "Encore",
+    "kind": "flip",
+    "says": "Draw 2 more cards every turn."
+   },
+   "e_again": {
+    "name": "Again",
+    "god": "Encore",
+    "kind": "flip",
+    "says": "Your first trick each turn puts its symbols on the bar twice."
+   },
+   "e_glow": {
+    "name": "Afterglow",
+    "god": "Encore",
+    "kind": "flip",
+    "says": "Each flip you lose saves 1 more symbol. After a ride, 1 more energy."
+   },
+   "s_sight": {
+    "name": "Foresight",
+    "god": "Sleight",
+    "kind": "hands",
+    "says": "Start every turn with 1 Grip."
+   },
+   "s_loophole": {
+    "name": "Loophole",
+    "god": "Sleight",
+    "kind": "hands",
+    "says": "They close in two turns late."
+   },
+   "s_free": {
+    "name": "Up the Sleeve",
+    "god": "Sleight",
+    "kind": "hands",
+    "says": "The first card you play each turn costs 1 less."
+   }
+  }
+ },
+ "act4": {
+  "velvet_health": 60,
+  "velvet_in_front": true,
+  "front": "every landing reaches Velvet first; what is left goes on into the Bailiffs",
+  "true_boss_health": 9000,
+  "true_boss_hits_per_cent": 100,
+  "true_boss_moves": [
+   [
+    "grow",
+    12,
+    9
+   ],
+   [
+    "hits",
+    7,
+    3
+   ],
+   [
+    "hb",
+    10,
+    30
+   ],
+   [
+    "grow",
+    12,
+    9
+   ]
+  ],
+  "bailiff_holding_eight": {
+   "health": 180,
+   "first_hit": 55
+  },
+  "redeem": "eight blessings held and all of them awake at the moment Velvet stands at 1 health",
+  "park_bonuses": [
+   "spin",
+   "flip",
+   "grind",
+   "hands",
+   "u"
+  ]
+ },
+ "foes": {
+  "health_per_cent_by_act": [
+   100,
+   220,
+   440,
+   100
+  ],
+  "hits_per_cent_by_act": [
+   70,
+   85,
+   100,
+   100
+  ],
+  "bosses_on_top_per_cent": [
+   130,
+   160,
+   200,
+   100
+  ],
+  "proposal": "the shape is proposed: health doubles by act and hits rise by a fifth; the true last boss has about eight times an Act 3 boss's health and its big hit grows each time round. The levels are per cent of the built game's foes (tools/pack.json) in this simulation and are set again in the built engine so that a focused deck taking no blessing on the greedy road wins about half its runs on Hard."
+ },
+ "run": {
+  "road": [
+   "plain",
+   "plain",
+   "stash",
+   "plain",
+   "plain",
+   "rest",
+   "hard",
+   "plain",
+   "shop",
+   "plain",
+   "rest",
+   "boss"
+  ],
+  "first_pick": "one of three random parts, before the first fight",
+  "rest_heals_per_cent": 30,
+  "between_acts_heals_per_cent_of_missing": 90,
+  "card_offer": "3 cards: common 60, uncommon 33, rare 7",
+  "hard_fight": "3 cards at 45/40/15 and one part of two",
+  "boss": "3 rares and one part of three",
+  "gold": "10-20 a fight, 25-35 a hard fight, 95-105 a boss",
+  "shop": "7 cards, 3 parts, one removal (75, then 25 more each time)"
+ },
+ "cards": [
+  {
+   "id": "ollie",
+   "name": "Ollie",
+   "kind": "none",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "+6.",
+   "fix": "+10",
+   "tricks": {},
+   "number": 6,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "brace",
+   "name": "Brace",
+   "kind": "none",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "5 Block.",
+   "fix": "9 Block",
+   "tricks": {},
+   "number": 0,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "boneless",
+   "name": "Boneless",
+   "kind": "none",
+   "rarity": "starter",
+   "cost": 1,
+   "text": "+4. 4 Block.",
+   "fix": "+8",
+   "tricks": {},
+   "number": 4,
+   "block": 4,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "fs180",
+   "name": "Frontside 180",
+   "kind": "spin",
+   "rarity": "common",
+   "cost": 0,
+   "text": "+4. Spin 1.",
+   "fix": "+8",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "kick_turn",
+   "name": "Kick Turn",
+   "kind": "spin",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+3. Spin 1. 7 Block.",
+   "fix": "Spin 2",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 3,
+   "block": 7,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "bs180",
+   "name": "Backside 180",
+   "kind": "spin",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+11. Spin 1.",
+   "fix": "Spin 2",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 11,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "pivot",
+   "name": "Pivot",
+   "kind": "spin",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+6. Spin 1. Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 6,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "revert",
+   "name": "Revert",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "+1. Spin 1. Draw 1.",
+   "fix": "+5",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 1,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "caballerial",
+   "name": "Caballerial",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+7. Spin 2.",
+   "fix": "+11",
+   "tricks": {
+    "spin": 2
+   },
+   "number": 7,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "three60",
+   "name": "360",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "+16. Spin 2.",
+   "fix": "costs 1",
+   "tricks": {
+    "spin": 2
+   },
+   "number": 16,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "wind_up",
+   "name": "Wind Up",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "If your line has a spin, 1 more spin.",
+   "fix": "Draw 1",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "carve_out",
+   "name": "Carve It Out",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+5. Spin 1. Your spins do not decay this turn.",
+   "fix": "Spin 2",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 5,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "whiplash",
+   "name": "Whiplash",
+   "kind": "spin",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. Spin 1. 4 more for each spin on the bar.",
+   "fix": "5 more",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "five40",
+   "name": "540",
+   "kind": "spin",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+10. Spin 3.",
+   "fix": "costs 1",
+   "tricks": {
+    "spin": 3
+   },
+   "number": 10,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "mctwist",
+   "name": "McTwist",
+   "kind": "spin",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+4. Spin 2. 6 more for each spin on the bar.",
+   "fix": "costs 1",
+   "tricks": {
+    "spin": 2
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "buzzsaw",
+   "name": "Buzzsaw",
+   "kind": "spin",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Spin 1. 10 more for each foe that has fallen this fight.",
+   "fix": "15 more",
+   "tricks": {
+    "spin": 1
+   },
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "heelflip",
+   "name": "Heelflip",
+   "kind": "flip",
+   "rarity": "common",
+   "cost": 0,
+   "text": "+9. Flip 1.",
+   "fix": "+13",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 9,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "kickflip",
+   "name": "Kickflip",
+   "kind": "flip",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+15. Flip 1. Draw 1.",
+   "fix": "Flip 2",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 15,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "pop_shove",
+   "name": "Pop Shove-It",
+   "kind": "flip",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+9. Flip 1. Draw 2.",
+   "fix": "Draw 3",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 9,
+   "block": 0,
+   "draw": 2,
+   "energy": 0
+  },
+  {
+   "id": "shove_it",
+   "name": "Shove-It",
+   "kind": "flip",
+   "rarity": "common",
+   "cost": 0,
+   "text": "+6. Flip 1. Draw 1.",
+   "fix": "+10",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 6,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "pressure_flip",
+   "name": "Pressure Flip",
+   "kind": "flip",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+13. Flip 1. 5 Block.",
+   "fix": "Flip 2",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 13,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "double_flip",
+   "name": "Double Flip",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+16. Flip 2. Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {
+    "flip": 2
+   },
+   "number": 16,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "hardflip",
+   "name": "Hardflip",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "+28. Flip 2. 6 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "flip": 2
+   },
+   "number": 28,
+   "block": 6,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "casper",
+   "name": "Casper Flip",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+10. Flip 1. Draw 2.",
+   "fix": "Draw 3",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 10,
+   "block": 0,
+   "draw": 2,
+   "energy": 0
+  },
+  {
+   "id": "late_flip",
+   "name": "Late Flip",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+12. Flip 1. 8 more if the line has a spin.",
+   "fix": "Flip 2",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 12,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "hang_time",
+   "name": "Hang Time",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+8. Flip 1. Nothing decays this turn.",
+   "fix": "Flip 2",
+   "tricks": {
+    "flip": 1
+   },
+   "number": 8,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "roll_away",
+   "name": "Roll Away",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. 11 more for each flip on the bar.",
+   "fix": "15 more",
+   "tricks": {},
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "showboat",
+   "name": "Showboat",
+   "kind": "flip",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+2. 4 more for each symbol on the bar.",
+   "fix": "5 more",
+   "tricks": {},
+   "number": 2,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "triple_flip",
+   "name": "Triple Flip",
+   "kind": "flip",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+22. Flip 3. Draw 1.",
+   "fix": "costs 1",
+   "tricks": {
+    "flip": 3
+   },
+   "number": 22,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "laser_flip",
+   "name": "Laser Flip",
+   "kind": "flip",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "+14. Flip 2. Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {
+    "flip": 2
+   },
+   "number": 14,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "impossible",
+   "name": "The Impossible",
+   "kind": "flip",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+4. Flip 2. The line lands for a fifth more for each flip on the bar.",
+   "fix": "costs 1",
+   "tricks": {
+    "flip": 2
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "one_more",
+   "name": "One More",
+   "kind": "flip",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "Your last trick this turn goes into the line again.",
+   "fix": "costs 0",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "lipslide",
+   "name": "Lipslide",
+   "kind": "grind",
+   "rarity": "common",
+   "cost": 0,
+   "text": "+2. Grind 1. 3 Block.",
+   "fix": "7 Block",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 2,
+   "block": 3,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "fifty_fifty",
+   "name": "50-50",
+   "kind": "grind",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+4. Grind 1. 5 Block.",
+   "fix": "Grind 2",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 4,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "boardslide",
+   "name": "Boardslide",
+   "kind": "grind",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+3. Grind 1. 7 Block.",
+   "fix": "11 Block",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 3,
+   "block": 7,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "nosegrind",
+   "name": "Nosegrind",
+   "kind": "grind",
+   "rarity": "common",
+   "cost": 2,
+   "text": "+7. Grind 1. 11 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 7,
+   "block": 11,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "smith",
+   "name": "Smith Grind",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. Grind 2. 5 Block.",
+   "fix": "9 Block",
+   "tricks": {
+    "grind": 2
+   },
+   "number": 3,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "feeble",
+   "name": "Feeble Grind",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "+6. Grind 2. 9 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "grind": 2
+   },
+   "number": 6,
+   "block": 9,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "crooked",
+   "name": "Crooked Grind",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+4. Grind 1. 4 Block. Draw 1.",
+   "fix": "Grind 2",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 4,
+   "block": 4,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "dig_in",
+   "name": "Dig In",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+2. Grind 1. 3 Block for each grind on the bar.",
+   "fix": "4 Block",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 2,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "pop_out",
+   "name": "Pop Out",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. 7 more for each grind on the bar.",
+   "fix": "10 more",
+   "tricks": {},
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "lean_on_it",
+   "name": "Lean On It",
+   "kind": "grind",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "Add your Block to the line.",
+   "fix": "costs 0",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "long_rail",
+   "name": "Long Rail",
+   "kind": "grind",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+5. Grind 3. 9 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "grind": 3
+   },
+   "number": 5,
+   "block": 9,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "darkslide",
+   "name": "Darkslide",
+   "kind": "grind",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "+3. Grind 2. Double your Block.",
+   "fix": "costs 0",
+   "tricks": {
+    "grind": 2
+   },
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "rust",
+   "name": "Rust Never Sleeps",
+   "kind": "grind",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "This fight, you keep your Block between turns. Once a fight.",
+   "fix": "costs 0",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "coping",
+   "name": "Barbed Coping",
+   "kind": "grind",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "+3. Grind 1. This turn, each hit your Block stops whole adds 6 to the line.",
+   "fix": "adds 9",
+   "tricks": {
+    "grind": 1
+   },
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "mute",
+   "name": "Mute Grab",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 0,
+   "text": "+6. Hands 1.",
+   "fix": "+10",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 6,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "tail_grab",
+   "name": "Tail Grab",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+12. Hands 1. 3 Block.",
+   "fix": "Hands 2",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 12,
+   "block": 3,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "tuck_knee",
+   "name": "Tuck Knee",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+7. Hands 1. 7 Block.",
+   "fix": "11 Block",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 7,
+   "block": 7,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "melon",
+   "name": "Melon",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+8. Hands 1. Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 8,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "nose_grab",
+   "name": "Nose Grab",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+8. Hands 1. 5 Block.",
+   "fix": "9 Block",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 8,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "chalk_up",
+   "name": "Chalk Up",
+   "kind": "hands",
+   "rarity": "common",
+   "cost": 1,
+   "text": "2 Grip. 7 Block.",
+   "fix": "3 Grip",
+   "tricks": {},
+   "number": 0,
+   "block": 7,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "stalefish",
+   "name": "Stalefish",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+9. Hands 2. 3 Block.",
+   "fix": "+13",
+   "tricks": {
+    "hands": 2
+   },
+   "number": 9,
+   "block": 3,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "tweak",
+   "name": "Tweak",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+4. Hands 1. 4 more for each Grip you hold.",
+   "fix": "5 more",
+   "tricks": {
+    "hands": 1
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "japan",
+   "name": "Japan Air",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "+16. Hands 2. 5 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "hands": 2
+   },
+   "number": 16,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "rocket",
+   "name": "Rocket Air",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 2,
+   "text": "+11. Hands 2. Draw 2.",
+   "fix": "costs 1",
+   "tricks": {
+    "hands": 2
+   },
+   "number": 11,
+   "block": 0,
+   "draw": 2,
+   "energy": 0
+  },
+  {
+   "id": "white_knuckles",
+   "name": "White Knuckles",
+   "kind": "none",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "4 Block. This turn each Grip you hold takes 1 off every hit.",
+   "fix": "8 Block",
+   "tricks": {},
+   "number": 0,
+   "block": 4,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "hang_on",
+   "name": "Hang On",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. 10 more for each turn the line has ridden.",
+   "fix": "14 more",
+   "tricks": {},
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "clutch",
+   "name": "Clutch",
+   "kind": "hands",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Spend 1 Grip. Draw 2.",
+   "fix": "Draw 3",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "palm_it",
+   "name": "Palm It",
+   "kind": "hands",
+   "rarity": "rare",
+   "cost": 0,
+   "text": "Spend 2 Grip. Gain 2 energy.",
+   "fix": "Draw 1",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "lien_air",
+   "name": "Lien Air",
+   "kind": "hands",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+13. Hands 3. 6 Block.",
+   "fix": "costs 1",
+   "tricks": {
+    "hands": 3
+   },
+   "number": 13,
+   "block": 6,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "method",
+   "name": "The Method",
+   "kind": "hands",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+4. Hands 2. The line lands for 10% more for each Grip you hold.",
+   "fix": "costs 1",
+   "tricks": {
+    "hands": 2
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "nosebone",
+   "name": "Nosebone",
+   "kind": "hands",
+   "rarity": "rare",
+   "cost": 1,
+   "text": "+9. Hands 2. Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {
+    "hands": 2
+   },
+   "number": 9,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "varial",
+   "name": "Varial Flip",
+   "kind": "bridge",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+4. Flip 1. Spin 1.",
+   "fix": "+8",
+   "tricks": {
+    "spin": 1,
+    "flip": 1
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "bigspin_slide",
+   "name": "Bigspin Boardslide",
+   "kind": "bridge",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+3. Grind 1. Spin 1. 4 Block.",
+   "fix": "8 Block",
+   "tricks": {
+    "spin": 1,
+    "grind": 1
+   },
+   "number": 3,
+   "block": 4,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "grab_rail",
+   "name": "Grab the Rail",
+   "kind": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+5. Grind 1. Hands 1. 3 Block.",
+   "fix": "7 Block",
+   "tricks": {
+    "grind": 1,
+    "hands": 1
+   },
+   "number": 5,
+   "block": 3,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "flip_in",
+   "name": "Flip In",
+   "kind": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+5. Flip 1. Grind 1. 3 Block.",
+   "fix": "7 Block",
+   "tricks": {
+    "flip": 1,
+    "grind": 1
+   },
+   "number": 5,
+   "block": 3,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "airwalk",
+   "name": "Airwalk",
+   "kind": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+5. Flip 1. Hands 1.",
+   "fix": "+9",
+   "tricks": {
+    "flip": 1,
+    "hands": 1
+   },
+   "number": 5,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "body_varial",
+   "name": "Body Varial",
+   "kind": "bridge",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+5. Spin 1. Hands 1.",
+   "fix": "+9",
+   "tricks": {
+    "spin": 1,
+    "hands": 1
+   },
+   "number": 5,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "the_works",
+   "name": "The Works",
+   "kind": "bridge",
+   "rarity": "rare",
+   "cost": 2,
+   "text": "+4. Spin 1. Flip 1. Grind 1. Hands 1.",
+   "fix": "costs 1",
+   "tricks": {
+    "spin": 1,
+    "flip": 1,
+    "grind": 1,
+    "hands": 1
+   },
+   "number": 4,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "power_slide",
+   "name": "Power Slide",
+   "kind": "none",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+10.",
+   "fix": "+14",
+   "tricks": {},
+   "number": 10,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "manual",
+   "name": "Manual",
+   "kind": "none",
+   "rarity": "common",
+   "cost": 1,
+   "text": "+5. 5 Block.",
+   "fix": "9 Block",
+   "tricks": {},
+   "number": 5,
+   "block": 5,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "pump",
+   "name": "Pump",
+   "kind": "none",
+   "rarity": "common",
+   "cost": 1,
+   "text": "Draw 2.",
+   "fix": "costs 0",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 2,
+   "energy": 0
+  },
+  {
+   "id": "scout",
+   "name": "Scout the Spot",
+   "kind": "none",
+   "rarity": "common",
+   "cost": 0,
+   "text": "Draw 1.",
+   "fix": "Draw 2",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 1,
+   "energy": 0
+  },
+  {
+   "id": "lockdown",
+   "name": "Lockdown",
+   "kind": "none",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "12 Block.",
+   "fix": "16 Block",
+   "tricks": {},
+   "number": 0,
+   "block": 12,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "mixtape",
+   "name": "Mixtape",
+   "kind": "none",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+2. 4 more for each kind in the line.",
+   "fix": "6 more",
+   "tricks": {},
+   "number": 2,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "owe_it",
+   "name": "Owe It",
+   "kind": "none",
+   "rarity": "uncommon",
+   "cost": 1,
+   "text": "+3. 4 more for each blessing you hold.",
+   "fix": "6 more",
+   "tricks": {},
+   "number": 3,
+   "block": 0,
+   "draw": 0,
+   "energy": 0
+  },
+  {
+   "id": "ask_them",
+   "name": "Ask Them",
+   "kind": "none",
+   "rarity": "uncommon",
+   "cost": 0,
+   "text": "Gain 2 energy. Draw 2. Next turn, 1 less energy.",
+   "fix": "Draw 3",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 2,
+   "energy": 2
+  },
+  {
+   "id": "second_wind",
+   "name": "Second Wind",
+   "kind": "none",
+   "rarity": "rare",
+   "cost": 0,
+   "text": "Gain 1 energy. Draw 1. Once a fight.",
+   "fix": "Draw 2",
+   "tricks": {},
+   "number": 0,
+   "block": 0,
+   "draw": 1,
+   "energy": 1
+  }
+ ],
+ "parts": [
+  {
+   "id": "bearings",
+   "name": "Bell-Metal Bearings",
+   "rarity": "uncommon",
+   "says": "Your first spin trick each turn is 1 more spin.",
+   "serves": "spin"
+  },
+  {
+   "id": "flywheel",
+   "name": "Flywheel",
+   "rarity": "rare",
+   "says": "Your landing counts 1 more spin than the line holds.",
+   "serves": "spin"
+  },
+  {
+   "id": "loose_trucks",
+   "name": "Loose Trucks",
+   "rarity": "uncommon",
+   "says": "Your first flip trick each turn is 1 more flip.",
+   "serves": "flip"
+  },
+  {
+   "id": "skate_key",
+   "name": "Skate Key",
+   "rarity": "rare",
+   "says": "Each flip you lose saves 1 more symbol.",
+   "serves": "flip"
+  },
+  {
+   "id": "trucks",
+   "name": "Organ-Pipe Trucks",
+   "rarity": "common",
+   "says": "Every grind trick gives 3 more Block.",
+   "serves": "grind"
+  },
+  {
+   "id": "moss",
+   "name": "Mossy Ledge",
+   "rarity": "uncommon",
+   "says": "You keep up to 10 Block between turns.",
+   "serves": "grind"
+  },
+  {
+   "id": "thorns",
+   "name": "Rusted Coping",
+   "rarity": "uncommon",
+   "says": "Each hit your Block stops whole adds 4 to the line.",
+   "serves": "grind"
+  },
+  {
+   "id": "grip_tape",
+   "name": "Slate Grip Tape",
+   "rarity": "common",
+   "says": "Start each fight with 2 Grip.",
+   "serves": "hands"
+  },
+  {
+   "id": "chalk",
+   "name": "Chalk Bag",
+   "rarity": "uncommon",
+   "says": "Every hands trick gives 1 more Grip.",
+   "serves": "hands"
+  },
+  {
+   "id": "wrist",
+   "name": "Wrist Guards",
+   "rarity": "rare",
+   "says": "The first turn a line rides costs no Grip.",
+   "serves": "hands"
+  },
+  {
+   "id": "nose_guard",
+   "name": "Shrine Nose",
+   "rarity": "common",
+   "says": "Your first trick each turn adds 4 more.",
+   "serves": "any"
+  },
+  {
+   "id": "kicktail",
+   "name": "Brass Kicktail",
+   "rarity": "common",
+   "says": "Every trick with a kind gives 1 Block.",
+   "serves": "any"
+  },
+  {
+   "id": "pads",
+   "name": "Wire Pads",
+   "rarity": "common",
+   "says": "15 more health.",
+   "serves": "any"
+  },
+  {
+   "id": "bandage",
+   "name": "Field Dressing",
+   "rarity": "common",
+   "says": "Heal 5 after every fight.",
+   "serves": "any"
+  },
+  {
+   "id": "candle",
+   "name": "Candle Wax",
+   "rarity": "uncommon",
+   "says": "The first turn a line rides, they do not close in and nothing decays.",
+   "serves": "ride"
+  },
+  {
+   "id": "trench",
+   "name": "Trench Wheels",
+   "rarity": "common",
+   "says": "A line adds 5 each turn it rides.",
+   "serves": "ride"
+  },
+  {
+   "id": "old_tape",
+   "name": "Old Tape",
+   "rarity": "uncommon",
+   "says": "The first turn of each fight: 1 more energy and 2 more cards.",
+   "serves": "any"
+  },
+  {
+   "id": "zine",
+   "name": "The Zine",
+   "rarity": "rare",
+   "says": "Draw 1 more card each turn.",
+   "serves": "any"
+  },
+  {
+   "id": "rocket_trucks",
+   "name": "Rocket Trucks",
+   "rarity": "rare",
+   "says": "1 more energy each turn. They close in from 4, not 2.",
+   "serves": "any"
+  },
+  {
+   "id": "patchwork",
+   "name": "Patchwork Deck",
+   "rarity": "rare",
+   "says": "A landing with all four kinds in it lands for a half more.",
+   "serves": "mix"
+  },
+  {
+   "id": "warm_up",
+   "name": "Warm-Up Wheels",
+   "rarity": "uncommon",
+   "says": "Every line starts with 1 symbol of each of the spot's kinds.",
+   "serves": "mix"
+  },
+  {
+   "id": "scorecard",
+   "name": "Scorecard",
+   "rarity": "uncommon",
+   "says": "Landing a feat heals 8.",
+   "serves": "gods"
+  },
+  {
+   "id": "cracked_deck",
+   "name": "Cracked Deck",
+   "rarity": "uncommon",
+   "says": "Every trick adds 1 more for each blessing awake.",
+   "serves": "gods"
+  },
+  {
+   "id": "god_wheels",
+   "name": "The Dark Gods' Wheels",
+   "rarity": "rare",
+   "says": "Every line lands for a tenth more for each blessing awake.",
+   "serves": "gods"
+  },
+  {
+   "id": "receipt",
+   "name": "Bailiff's Receipt",
+   "rarity": "uncommon",
+   "says": "A Bailiff comes in at half his health.",
+   "serves": "gods"
+  },
+  {
+   "id": "hook",
+   "name": "Hook Bearings",
+   "rarity": "uncommon",
+   "says": "While a Bailiff stands, every trick adds 3 more.",
+   "serves": "gods"
+  }
+ ],
+ "kits": {
+  "spin": {
+   "deck3": [
+    "five40+",
+    "five40",
+    "fs180+",
+    "fs180",
+    "bs180+",
+    "caballerial",
+    "pivot",
+    "revert",
+    "three60+",
+    "mctwist",
+    "kick_turn",
+    "varial",
+    "heelflip",
+    "double_flip",
+    "mute",
+    "lipslide",
+    "boneless",
+    "brace",
+    "brace",
+    "ollie"
+   ],
+   "deck4": [
+    "five40+",
+    "five40+",
+    "fs180+",
+    "fs180+",
+    "bs180+",
+    "caballerial+",
+    "pivot+",
+    "revert",
+    "three60+",
+    "mctwist",
+    "kick_turn",
+    "carve_out",
+    "varial",
+    "double_flip",
+    "hang_time",
+    "laser_flip",
+    "stalefish",
+    "nosebone",
+    "smith",
+    "flip_in",
+    "the_works",
+    "body_varial",
+    "second_wind",
+    "boneless",
+    "brace"
+   ],
+   "parts3": [
+    "bearings",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "kicktail"
+   ],
+   "parts4": [
+    "bearings",
+    "flywheel",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "kicktail",
+    "zine",
+    "cracked_deck",
+    "candle"
+   ],
+   "bless": [
+    "h_frenzy",
+    "h_edge",
+    "e_more",
+    "s_free",
+    "m_callus",
+    "e_again"
+   ]
+  },
+  "flip": {
+   "deck3": [
+    "triple_flip+",
+    "double_flip+",
+    "double_flip",
+    "kickflip+",
+    "heelflip+",
+    "heelflip",
+    "pop_shove",
+    "casper",
+    "laser_flip",
+    "hang_time",
+    "roll_away",
+    "showboat",
+    "varial",
+    "fs180",
+    "flip_in",
+    "airwalk",
+    "boneless",
+    "brace",
+    "brace",
+    "ollie"
+   ],
+   "deck4": [
+    "triple_flip+",
+    "triple_flip+",
+    "double_flip+",
+    "double_flip+",
+    "kickflip+",
+    "heelflip+",
+    "casper+",
+    "laser_flip+",
+    "hang_time",
+    "showboat",
+    "one_more",
+    "varial",
+    "fs180",
+    "caballerial",
+    "five40",
+    "flip_in",
+    "airwalk",
+    "smith",
+    "stalefish",
+    "nosebone",
+    "the_works",
+    "second_wind",
+    "long_rail",
+    "boneless",
+    "brace"
+   ],
+   "parts3": [
+    "loose_trucks",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "kicktail"
+   ],
+   "parts4": [
+    "loose_trucks",
+    "skate_key",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "kicktail",
+    "zine",
+    "cracked_deck",
+    "god_wheels"
+   ],
+   "bless": [
+    "e_again",
+    "e_more",
+    "h_frenzy",
+    "e_glow",
+    "s_free",
+    "m_callus"
+   ]
+  },
+  "grind": {
+   "deck3": [
+    "long_rail+",
+    "smith+",
+    "smith",
+    "feeble+",
+    "fifty_fifty+",
+    "boardslide",
+    "lipslide",
+    "crooked",
+    "dig_in",
+    "lean_on_it",
+    "pop_out",
+    "rust",
+    "bigspin_slide",
+    "grab_rail",
+    "flip_in",
+    "fs180",
+    "boneless",
+    "brace",
+    "brace",
+    "ollie"
+   ],
+   "deck4": [
+    "long_rail+",
+    "long_rail+",
+    "smith+",
+    "smith+",
+    "feeble+",
+    "fifty_fifty+",
+    "lipslide+",
+    "crooked+",
+    "dig_in",
+    "lean_on_it",
+    "pop_out",
+    "rust",
+    "coping",
+    "bigspin_slide",
+    "grab_rail",
+    "flip_in",
+    "five40",
+    "caballerial",
+    "double_flip",
+    "laser_flip",
+    "stalefish",
+    "the_works",
+    "second_wind",
+    "boneless",
+    "brace"
+   ],
+   "parts3": [
+    "trucks",
+    "moss",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape"
+   ],
+   "parts4": [
+    "trucks",
+    "moss",
+    "thorns",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "zine",
+    "cracked_deck",
+    "trench"
+   ],
+   "bless": [
+    "m_moss",
+    "m_callus",
+    "h_frenzy",
+    "e_more",
+    "s_free",
+    "m_regrow"
+   ]
+  },
+  "hands": {
+   "deck3": [
+    "lien_air+",
+    "stalefish+",
+    "stalefish",
+    "tail_grab+",
+    "mute+",
+    "melon",
+    "nosebone",
+    "rocket",
+    "tweak",
+    "hang_on",
+    "clutch",
+    "chalk_up",
+    "grab_rail",
+    "airwalk",
+    "body_varial",
+    "fs180",
+    "boneless",
+    "brace",
+    "brace",
+    "ollie"
+   ],
+   "deck4": [
+    "lien_air+",
+    "lien_air+",
+    "stalefish+",
+    "stalefish+",
+    "tail_grab+",
+    "mute+",
+    "melon+",
+    "nosebone+",
+    "rocket",
+    "tweak",
+    "hang_on",
+    "clutch",
+    "palm_it",
+    "grab_rail",
+    "airwalk",
+    "body_varial",
+    "five40",
+    "caballerial",
+    "double_flip",
+    "laser_flip",
+    "smith",
+    "the_works",
+    "second_wind",
+    "boneless",
+    "brace"
+   ],
+   "parts3": [
+    "grip_tape",
+    "chalk",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape"
+   ],
+   "parts4": [
+    "grip_tape",
+    "chalk",
+    "wrist",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "zine",
+    "cracked_deck",
+    "candle"
+   ],
+   "bless": [
+    "s_sight",
+    "h_frenzy",
+    "e_more",
+    "s_free",
+    "s_loophole",
+    "m_callus"
+   ]
+  },
+  "groove": {
+   "deck3": [
+    "the_works",
+    "five40",
+    "caballerial",
+    "double_flip+",
+    "laser_flip",
+    "triple_flip",
+    "smith+",
+    "long_rail",
+    "stalefish+",
+    "nosebone",
+    "varial",
+    "flip_in",
+    "airwalk",
+    "grab_rail",
+    "body_varial",
+    "hang_time",
+    "casper",
+    "heelflip",
+    "boneless",
+    "brace",
+    "brace"
+   ],
+   "deck4": [
+    "the_works+",
+    "the_works+",
+    "five40+",
+    "caballerial+",
+    "mctwist+",
+    "double_flip+",
+    "laser_flip+",
+    "triple_flip+",
+    "hang_time",
+    "one_more",
+    "smith",
+    "long_rail",
+    "feeble",
+    "stalefish",
+    "nosebone",
+    "lien_air",
+    "varial",
+    "flip_in",
+    "airwalk",
+    "grab_rail",
+    "body_varial",
+    "bigspin_slide",
+    "casper",
+    "second_wind",
+    "ask_them",
+    "boneless"
+   ],
+   "parts3": [
+    "warm_up",
+    "loose_trucks",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape"
+   ],
+   "parts4": [
+    "warm_up",
+    "loose_trucks",
+    "skate_key",
+    "patchwork",
+    "god_wheels",
+    "nose_guard",
+    "pads",
+    "bandage",
+    "old_tape",
+    "zine"
+   ],
+   "bless": [
+    "h_frenzy",
+    "e_more",
+    "e_again",
+    "s_free",
+    "e_glow",
+    "h_edge"
+   ]
+  }
+ },
+ "not_simulated": "parts/3e-more.md: 76 more cards and 22 more parts, in words"
+}

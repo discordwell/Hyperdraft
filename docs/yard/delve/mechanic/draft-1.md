@@ -336,9 +336,9 @@ answer is the light, not counting. No part of this draft changes the dark: the t
 dark is as built.
 
 **How much is hidden, and how often the answer is used** (B5.23-hidden; measured before this round, and unchanged by
-it). On the meadow every foe behind the front is hidden, in the Old Country every unlit foe: in the owner's runs every
-point of the 249 health he lost in the last act came from foes he could not read, 189 of them on a first turn (the
-balance read, LN53). The answer is used: the reference player lays a
+it). On the meadow every foe behind the front is hidden, in the Old Country every unlit foe. So a first turn there must
+cost a newcomer little: what will hit is read from the screen before it lands (LN53). The answer is used: the reference
+player lays a
 light in 61.3% of the meadow's several-foe fights (T5 round 6, fork fell-light) and, with the leaf T4 built, in 70.8%
 of the Old Country's fights and 68.9% of the caves' (the decided document, 13.13). This draft's smith and cairn roads
 hold no light of their own, so a deck that rides them still carries the starter's Lampstone, dealt by the first hand.
@@ -604,7 +604,7 @@ and Act 2 cleared). "Drafted" takes the road's scaler when offered and its partn
 
 ### 13.7 What it cannot say
 
-- **No person has played this rule.** The whole runs are the strong player's; the owner's own runs were on round 4.
+- **No person has played this rule.** The whole runs are the strong player's.
 - **The smith's whole runs rest on a player that plans one Work.** It sets Temper and builds Hones only through the
   leaf's terms (6.1), which this draft wrote for the probe; A2 fits the leaf.
 - **The forge's case** (LN58): the routes measure reads every card at the starter's tier. The whole runs forge, in a

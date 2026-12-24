@@ -9,7 +9,8 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf, sampleRuns } from "../../../packages/lint/src/story/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { chart, story } from "../bible/story.ts";
-import { FIGHTS } from "../content/keys.ts";
+import { game } from "../content/index.ts";
+import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
@@ -50,10 +51,11 @@ describe("the story's names", () => {
 });
 
 describe("the hook's home", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  it("is the manifest, beside the title, as who you are and then the main rule", () => {
     const m = readManifest("last-train");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    // Who you are, then the main rule: a sentence each (BRIEF 5.99, "The shelf says who you are and then the main rule").
+    expect(m.hook).toMatch(/^[A-Z][^.]*\. [A-Z][^.]*\.$/);
   });
 });
 
@@ -95,7 +97,7 @@ describe("the pool", () => {
 
   it("is largest in Act 1 (L15), and every act links a pair (L14)", () => {
     expect(pool(1).length).toBeGreaterThan(pool(2).length);
-    expect(pool(2).length).toBeGreaterThan(pool(3).length);
+    expect(pool(1).length).toBeGreaterThan(pool(3).length);
     for (const act of [1, 2, 3]) expect(pool(act).some((s) => s.follows !== undefined)).toBe(true);
   });
 
@@ -129,13 +131,13 @@ describe("the rows a run deals", () => {
     return [...n].map(([k, c]) => `${k} in ${c} of ${runs.length} runs`);
   }
 
-  it("has Buck speak in no scene shown while the hook has him, from The Back Car to the boss", () => {
+  it("has Buck speak in no scene shown while the hook has him, from The Back Carriage to the boss", () => {
     expect(shownBetween("a1-late", "a1-boss", (s) => linesOf(s).some((l) => l.by === "ox"))).toEqual([]);
   });
 
-  it("names the back car in no scene shown after the hook has taken it, until the boss", () => {
-    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text), ...(s.optional === undefined ? [] : [s.optional.name])];
-    expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback car\b/i.test(w)))).toEqual([]);
+  it("names the back carriage in no scene shown after the hook has taken it, until the boss", () => {
+    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text)];
+    expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback carriage\b/i.test(w)))).toEqual([]);
   });
 
   it("has the Devil speak in no scene shown after the intro leaves him on foot and before he rides up", () => {
@@ -165,16 +167,22 @@ describe("CowTrain and CowTrans", () => {
     expect(act1.some((t) => /\bCowTrans\b/.test(t))).toBe(true);
   });
   it("are said by the first fight every run meets, the cold open", () => {
-    const gate = story.scenes.find((s) => s.key === FIGHTS.a1_gate.scene);
-    expect(gate?.opening?.text ?? "").toMatch(/\bCowTrans\b/);
+    const [first] = game.content.acts[0].coldOpens;
+    const key = FIGHT_KEYS.find((k) => fight(k) === first)!;
+    expect(story.scenes.find((s) => s.key === FIGHTS[key].scene)?.opening?.text ?? "").toMatch(/\bCowTrans\b/);
   });
 });
 
-// The turn (7.4): the Devil makes the jokes for two acts and none in the third, until the cattle guard.
+// The turn (7.4): the Devil makes the jokes for two acts and none in the third, until the cattle guard. He is silent
+// from the last offer until he comes for the cab himself, where he speaks twice: as he comes, and as he falls.
 describe("the Devil's silence", () => {
-  it("gives him no line in Act 3 between the last offer and the ending", () => {
+  it("gives him no line in Act 3 between the last offer and his own fight, and there one as he comes and one as he falls", () => {
     const quiet = story.scenes.filter((s) => s.act === 3 && s.slot !== "cutscene" && s.slot !== "ending");
-    expect(quiet.filter((s) => linesOf(s).some((l) => l.by === "villain")).map((s) => s.key)).toEqual([]);
+    expect(quiet.filter((s) => linesOf(s).some((l) => l.by === "villain")).map((s) => s.key)).toEqual(["a3-boss"]);
+    const boss = quiet.find((s) => s.key === "a3-boss")!;
+    expect(boss.opening?.by).toBe("villain");
+    expect(boss.lines?.filter((l) => l.by === "villain").length).toBe(1);
+    for (const l of linesOf(boss)) if (l.by === "villain") expect(l.text).not.toMatch(/ma'am/i);
   });
 
   it("gives Daisy no for an answer three times", () => {

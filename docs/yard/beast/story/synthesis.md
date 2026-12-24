@@ -10,6 +10,18 @@ SCP Wiki, with a lead-up in Act 2 and three new pictures at the head of the endi
 story: Act 1 is as it was built and played, line for line. Section 13, "Decided in round 5", says what was kept and what
 changed, part by part.
 
+**A4 r3, 2026-12-21 (the integrator; LN696 to LN705, LN709, LN711, LN713, LN741).** The owner renamed and replaced
+four parts of the cast and the end of the night, and nothing else (LN713). Where a sentence below names the old part
+and is not amended in place, read it as the new part in the old one's place:
+
+| Was | Now | Row | What changes beside the name |
+|---|---|---|---|
+| the Porter, a small old man in a hall porter's coat | **the Doorman**, a tall, formal hotel doorman in livery, with his keys and a door of his own; a figure of our own (LN709) | LN696 | still the villain all night and still "After you."; he is now Act 3's boss and fought at the gate: alone at first, and the turn after he is shut in he unlocks his own cell, says his line and comes back as a second, bigger form |
+| the Counting Man | **the Grey Man**, of *There Is No Antimemetics Division* | LN701, LN716 | Act 1's boss in the same place and at the same size; he still counts, and he carries the weaker antimemetic field: every second card played in a turn throws a card from the hand at random |
+| the Director | **O-5**, in the owner's spelling, still the site director | LN702 | the name only, everywhere a player reads it |
+| the probe's Hard rooms (the thing with a thousand eyes, the Hall Monitor, and the acts' unnamed hard things) | **famous SCPs**, each with what it is known for as its rule in the fight, credited: Act 1 SCP-173, SCP-096, SCP-1048; Act 2 SCP-914, SCP-049, SCP-106; Act 3 SCP-079, SCP-035, SCP-682 | LN703, LN729, LN738 | one stands before each act's middle room and two after it; SCP-682 is met only in Act 3 |
+| SCP-3125 fought and caged at the front gate as the last boss | **SCP-3125, optional, after the Doorman** | LN697 to LN699, LN705, LN711, LN723, LN727 | after the Doorman the player chooses whether to go into its room; walking away is a whole ending. Inside, what he shuts in first is only a part of a vast spider-like thing, under its full antimemetic field (a card thrown from the hand for each card played); then the field drops and the scripted turns play, with Ruth at the terminal (LN727, LN728: the script's girl is Ruth, and nobody is renamed), to the closing cutscene |
+
 Everything the owner did not fault is carried: the hook, the title, the Porter and "After you.", the three acts and
 their bosses, the ending "Day one", Ruth, Nan and Gus, the book of pages, the send-up and the licence lines (LN12). What
 changed is drawn from the drafts: the Beast telling his own video is draft-2's, the camera's rule and price are
@@ -27,12 +39,13 @@ is `docs/yard/beast/words/VOICE.md`.
   breaks out, and instead of escaping you lock everybody back up, even the guards, and the scariest things in there
   are running away from you."
 - **The title.** *Everybody Back In*.
-- **The villain.** The Porter: a small, neat, very old man in a hall porter's coat, who smiles at doors and never at
-  you. Anything that locks, opens for him. He holds a door for whoever is behind him and goes through last. On the
-  first night of every run he is holding the Beast's own cell door: "After you."
+- **The villain.** The Doorman (A4 r3, LN696, LN709; was the Porter): a tall, formal hotel doorman in livery, with his
+  keys and a door of his own, who smiles at doors and never at you. Anything that locks, opens for him. He holds a door
+  for whoever is behind him and goes through last. On the first night of every run he is holding the Beast's own cell
+  door: "After you." He is Act 3's boss, fought at the gate in two forms.
 - **The last boss.** SCP-3125, the one thing the Site never caged: nobody who sees it is left remembering it. The Site's
-  book gives it a number and no name, and a page about a room. It is fought and caged at the front gate, with the Porter
-  still holding the gate, and it is finished on the Beast's video (LN196, LN197).
+  book gives it a number and no name, and a page about a room. Since A4 r3 (LN697 to LN699) it is optional: after the
+  Doorman the player may go into its room or walk away, and walking away is a whole ending.
 - **The premise in three sentences.** You are the Beast, a monster who loves a cell so much that yours has no lock,
   and you are on day ninety-nine of a hundred in it, talking to the camera on your wall. That night the Porter opens
   every door in the Site, and when you politely tell him to go first he does, all the way up toward the front gate,
@@ -41,14 +54,14 @@ is `docs/yard/beast/words/VOICE.md`.
   Director back in a cell, and last of all the one thing nobody is allowed to know about, which you beat at the gate and
   then show to everybody at once on your video, before you shut the gate from the inside.
 - **The run, act by act.** The run goes up, one floor an act, each travelled on the floor's own plan.
-  - Act 1, *The Deep Cells*. Your own floor, at the bottom of the Site. Fill the cells again, and catch the Counting
-    Man, which the Porter let out by hand and which found the whole night shift.
+  - Act 1, *The Deep Cells*. Your own floor, at the bottom of the Site. Fill the cells again, and catch the Grey Man
+    (A4 r3, LN701; was the Counting Man), who came out of a door the Doorman held and took the whole night shift.
   - Act 2, *The Offices*. The Foundation's own floor, under lights that never go off, where every screen is showing
-    your video. Cage the staff by their own rule, and cage the Director, who is opening the way out so that her people
-    can go home.
+    your video. Cage the staff by their own rule, and cage O-5 (A4 r3, LN702; was the Director), who is opening the
+    way out so that her people can go home.
   - Act 3, *The Yard*. The front gate, at night in the rain, with a town at the bottom of the hill. Cage everything
-    that got this far; then SCP-3125, the smudge that has been in the back of your video all night; and then the
-    Porter, who is holding the gate.
+    that got this far, and then the Doorman, who is holding the gate, twice. Then, if you choose to go in, SCP-3125
+    (A4 r3, LN696, LN697).
 - **What it costs.** Each floor's plan shows every room and the kind of every stop, and a route through it takes some
   rooms and leaves the rest. A hard fight left behind is not gone: its thing climbs ahead of you and is at the front
   gate in the last fight, so every hard room is a fight now or a fight at the end. Your own video costs you Ruth: the
@@ -244,14 +257,14 @@ LN19 through every act; the ninth is the last boss the owner named (LN196).
 | Person | Key | Who | Wants | Fears | A line of theirs | Introduced by, where |
 |---|---|---|---|---|---|---|
 | **The Beast** | `player` | the player; an anomaly the Site keeps in a cell with no lock, and the host of his own video | everything in the Site in a cell, with its days chalked on the door | a door left open behind him | "Right. Everybody back in." | himself, to his camera, the first picture |
-| **The Porter** | `villain` | section 3 | every door open, and everything out through it ahead of him | a room with no door | "After you." | his picture, the second picture; Nan names him |
-| **Ruth** | `keeper` | the junior who has brought his tray, read him his rules and watched his camera's monitor for six years; she carries the Site's book | to get through the night, and to see the Director answer for shutting her out | being shut in a cell, by anyone | "Morning. Same rules as always. No boxes, no locks, and no counting." | the first picture; the Beast names her at row 3 |
+| **The Doorman** (A4 r3, LN696; was the Porter) | `villain` | section 3, read with the A4 r3 table at the head | every door open, and everything out through it ahead of him | a room with no door | "After you." | his picture, the second picture; Nan names him |
+| **Ruth** | `keeper` | the junior who has brought his tray, read him his rules and watched his camera's monitor for six years; she carries the Site's book | to get through the night, and to see O-5 answer for shutting her out | being shut in a cell, by anyone | "Morning. Same rules as always. No boxes, no locks, and no counting." | the first picture; the Beast names her at row 3 |
 | **Nan** | `trader` | the oldest thing in the Site: a tiny old woman in a cardigan and an armchair, whose shadow on the wall is far too big. Sixty years in Cell One, and her door has stood open all night | to be left alone in Cell One with her door shut | being moved | "Shut the door behind you, dear. There's a draught." | the Beast, Act 1, at home |
-| **Gus** | `guard` | the night guard who was on the Beast's door and watched his camera from the guard post | to go home | the thing that counts, and after it anything that opens doors | "Don't look at me. I got out." | the Beast, Act 1's midpoint |
+| **Gus** | `guard` | the night guard who was on the Beast's door and watched his camera from the guard post | to go home | the man nobody remembers, and after him anything that opens doors | "Don't look at me. I got out." | the Beast, Act 1's midpoint |
 | **The Thing from the Bottom** | `runner` | the biggest thing in the Site: a heap of grey hide and far too many eyes that has lived under the bottom floor since before anyone wrote it a page. It runs from the Beast all night, up every stair ahead of him | to be as far from the Beast as the Site goes | the Beast, and a hundred days as his contestant | "Not him. Please, not him." | itself, Act 1's closing cutscene |
-| **The Counting Man** | `boss-1` | Act 1's boss | to finish its count and find whoever is hiding | something that will not hide | "Ninety-nine." | the call's picture; Ruth names it, Act 1's late scene |
-| **The Director** | `boss-2` | Act 2's boss; she has no name in the game, only her title | her two hundred staff out of the shelters and home, whatever walks out behind them | a cell of her own | "This is the Director." | herself, on the speakers, Act 1 |
-| **SCP-3125** | `boss-3` | Act 3's boss and the game's last (section 3); the Site's book gives it a number and no name | nobody left who knows what it is | everybody looking at it at once | "You have not seen me." | Ruth, reading its page, Act 3's late scene |
+| **The Grey Man** (A4 r3, LN701; was the Counting Man) | `boss-1` | Act 1's boss | to go where he likes, with nobody remembering he was there | somebody who looks at him and does not forget | "Don't mind me." | the call's picture; Ruth names it, Act 1's late scene |
+| **O-5** (A4 r3, LN702; was the Director) | `boss-2` | Act 2's boss, the site director; she has no name in the game, only O-5 | her two hundred staff out of the shelters and home, whatever walks out behind them | a cell of her own | "This is O-5." | herself, on the speakers, Act 1 |
+| **SCP-3125** | `boss-3` | the game's last boss, optional after the Doorman since A4 r3 (LN697); the Site's book gives it a number and no name | nobody left who knows what it is | everybody looking at it at once | "You have not seen me." | Ruth, reading its page, Act 3's late scene |
 
 **Voices of one scene.** Each is a person of the cast so that it can answer him in its own voice, met in its own scene
 by him: the thing in gold (*One Wish*), the thing with a thousand eyes (*A Thousand Eyes*), the thing in the old wing
@@ -978,7 +991,7 @@ four hits the list shows are in the pack, and are the pool stage's (section 15).
 |---|---|---|
 | *Everybody Back In* | the title | Clear of the titles; no game found |
 | the Beast | the player | The owner's word (LN6), bare, never with a common noun after it |
-| the Porter, the Counting Man, the Director | the villain and two bosses | Carried; clear. "The Doorman" (entry 303's title) stays dropped |
+| the Doorman, the Grey Man, O-5 | the villain and two bosses (A4 r3: LN696, LN701, LN702; were the Porter, the Counting Man, the Director) | The owner's words. "The Doorman" is also entry 303's title on the titles list, which this row dropped it for until A4 r3; the names check is asked about it (`A4-doorman`). The Grey Man is credited to *There Is No Antimemetics Division* |
 | SCP-3125 | the last boss | A real entry, taken on the owner's word (LN196). `entries.py` read its page on 2026-12-12 and marks it usable: its text is under CC BY-SA 3.0 and none of its 39 revisions shows a picture. The game's own entries check passes on the bible |
 | "The Escapee" | the wiki's title for that entry, on its Series 4 index | In the credit only. It is on the titles list, as every entry's title is, so no line, scene or key uses it |
 | the Antimemetics Division | the sign on one office door (*No Such Department*) | The entry's own text names the Division. Its hub page is recorded as unsettled, for one picture its licence box does not list; the game takes no picture and names no other page |
@@ -999,8 +1012,8 @@ four hits the list shows are in the pack, and are the pool stage's (section 15).
 entry's credit beside the line for the SCP Wiki and its authors. The words are in the bible's `strings`, at
 `credits/entries/scp-3125`, for the Credits drawer and the wiki's credits page to show:
 
-> "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. The last boss is
-> based on it.
+> "SCP-3125" ("The Escapee") by qntm, from the SCP Wiki, page scp-3125, licensed under CC BY-SA 3.0. A fight of
+> Act 3 is based on it.
 
 The entry is in `research/entries/entries.json` with its authors and its page, where ask `T1-credits` has the drawer
 read it; asks `T2-credit-3125` (to graphics) and `T2-credit-wiki` (to words) name the line.

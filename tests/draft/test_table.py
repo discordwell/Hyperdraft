@@ -6,6 +6,8 @@ from typing import Any
 import pytest
 
 from src.ai.draft.port import HAND, PORT, SEATS, DraftGame
+from src.ai.core.fork import fork
+from src.cards.cube import BENCH, CUBE
 from src.engine import draft_core as D
 from src.table.games import _draft_board as view
 from src.table.games.draft import GAME
@@ -54,6 +56,16 @@ def test_an_attack_goes_on_with_the_goblin_that_has_to_join_it():
     t.do("go:attack")
     assert len(t.game.g.att) == 3
     assert {t.game.g.obj[i].card.name for i in t.game.g.att} == {"Legion Warboss", "Attended Knight", "Goblin"}
+
+
+def test_a_card_they_lose_by_chance_is_shown_and_not_to_be_taken_back():
+    """Hypnotic Specter's hit named a card of their hand, and the attack could be taken back."""
+    t = Table(Scene(mine=("Hypnotic Specter",), their_hand=["Island", "Swamp"], colours="B"))
+    start = fork(t.game)
+    t.do(f'send:{t.named("Hypnotic Specter")}')
+    assert not GAME.shows(start, t.game, SEATS[0], None)
+    t.do("go:attack")
+    assert len(t.game.g.hand[1]) == 1 and GAME.shows(start, t.game, SEATS[0], None)
 
 
 def test_a_choice_still_open_is_a_range_and_not_a_promise():
@@ -106,11 +118,46 @@ def test_what_choosing_nothing_does_is_said():
     assert "a Treasure instead" in t.moves()['["pick",null]'].label
 
 
+def test_a_spell_cast_at_nobody_says_so():
+    """The button beside a graveyard's Travel Preparations said only "Flash back Travel Preparations", and cast it for nothing (2026-12-23)."""
+    t = Table(Scene(hand=("Travel Preparations", "Llanowar Elves"), mine=("Experiment One",), grave=("Travel Preparations",), colours="WG"))
+    said = {a.label for a in t.moves().values() if not a.targets}
+    assert {"Cast Travel Preparations without a target", "Flash back Travel Preparations without a target", "Cast Llanowar Elves"} <= said
+
+
 def test_letting_them_through_shows_the_life_before_the_blows():
     """"No blocks" showed the life after the damage for a moment, then the old one, then the new one: -7, +7, -7."""
     t = Table(Scene(mine=("Attended Knight",), theirs=("Vorstclaw",), colours="W"), attacks="Vorstclaw")
     lives = [h.board["you"]["life"] for h in t.do("go:block")]
     assert lives[0] == 20 and lives[-1] == 13 and lives == sorted(lives, reverse=True)
+
+
+def test_who_dies_in_a_fight_falls_with_the_blow_and_does_not_come_home():
+    """The core tells of the blows before it takes the dead away: they stood in their row again, whole, and only then were torn (2026-12-23)."""
+    s = Scene(mine=("Attended Knight", "Vorstclaw"), theirs=("Vorstclaw", "Elephant"), colours="W", life=3)
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    D.apply(s.g, ("attack", (s.id("Vorstclaw#2"), s.id("Elephant"))))
+    t, knight = Table(s), s.id("Attended Knight")
+    t.do(f'guard:{knight}>{s.id("Vorstclaw#2")}')
+    first, last = [h for h in t.do("go:block") if h.kind == "damage"]
+    assert [b["falls"] for b in first.beats] == [[]] and knight in first.board["you"]["creatures"]
+    assert [to for b in last.beats for to in b["falls"]] == [knight]
+    assert t.game.g.over is not None and last.board["you"]["life"] == 0     # in a match that ends with these blows, too
+    assert knight in last.board["you"]["graveyard"] and knight not in last.board["you"]["creatures"]
+
+
+def test_once_it_is_enough_the_rest_of_an_attack_comes_as_one_blow():
+    """Five more struck a player who was at nought, one after the other, down to -14 (2026-12-23)."""
+    s = Scene(mine=("Attended Knight",), theirs=("Healer's Hawk", "Vorstclaw", "Blade Splicer", "Grave Titan", "Elephant"), colours="W", life=8)
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    t = Table(s)
+    D.apply(s.g, ("attack", tuple(s.id(n) for n in ("Healer's Hawk", "Vorstclaw", "Blade Splicer", "Grave Titan", "Elephant"))))
+    fight = next(h for h in t.do("go:block") if h.kind == "damage")
+    assert [[n for _, _, n in b["blows"]] for b in fight.beats] == [[1], [7, 1, 6, 3]]
 
 
 def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
@@ -120,7 +167,15 @@ def test_the_ability_of_a_token_that_was_given_up_for_it_has_a_name():
     while s.g.stack:
         D.apply(s.g, D.PASS)
     t = Table(s)
-    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability happens"
+    assert [h.label for h in t.do("Clue: Sacrifice: draw a card")][-1] == "Clue's ability: you draw a card"
+
+
+def test_an_ability_says_what_it_did():
+    """"Hellrider's ability goes off", twice, and nowhere that each took a life (the critic, 2026-12-23)."""
+    t = Table(Scene(mine=("Hellrider",), colours="R"))
+    t.do(f'send:{t.named("Hellrider")}')
+    assert "Hellrider's ability: they lose 1 life" in [h.label for h in t.do("go:attack")]
+    assert [h.label for h in Table(Scene(hand=("Wall of Omens",), colours="W")).do("Cast Wall of Omens")][-1] == "Wall of Omens's ability: you draw a card"
 
 
 def test_a_block_that_is_told_says_what_the_fight_will_come_to():
@@ -207,3 +262,130 @@ def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir", "Whirler Rogue"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)
     s.cast("Looter il-Kor").cast("Gatekeeper of Malakir", kick=True).pick("them")
     assert s.count("Vorstclaw", 1) == 0
+
+
+def test_who_was_sent_to_attack_may_leave_before_the_attack():
+    """A creature already laid out for the attack was given up or blinked, and the other side let it happen: "this card
+    broke, so the move was taken back"."""
+    for others, hand, use, gone in (
+            (("Goblin Bombardment",), (), "Goblin Bombardment", "Mogg Fanatic"),
+            ((), ("Ephemerate",), "Cast Ephemerate → your Mogg Fanatic", None)):
+        t = Table(Scene(mine=("Mogg Fanatic", "Soul Warden", *others), hand=hand, their_hand=("Into the Roil",), their_lands=2, colours="RW"))
+        t.do("send_all")
+        t.do(next(i for i, a in t.moves().items() if a.label.startswith(use)))
+        if gone:
+            t.do(f'["pick","{t.named(gone)}"]')
+        while t.game.g.ask.seat == 1:
+            assert GAME.port.apply(t.game, PORT.legal(t.game, PORT.decision(t.game))[0]).ok
+        assert [lane["attacker"] for lane in t.fight["lanes"]] == [t.named("Soul Warden")], use
+        t.do("go:attack")
+        assert t.game.g.att == [t.named("Soul Warden")]
+
+
+def test_the_cards_a_scry_looks_at_are_seen_together_and_settled_with_one_answer():
+    """The first was asked about before the second was seen, and which goes on top was a third question."""
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Mulldrifter"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Island", "Mulldrifter"]
+    assert sorted(m.label for m in t.moves().values()) == [
+        "Leave Island on top and put Mulldrifter on the bottom", "Leave Island, then Mulldrifter on top",
+        "Leave Mulldrifter on top and put Island on the bottom", "Leave Mulldrifter, then Island on top",
+        "Put Island and Mulldrifter on the bottom"]
+    for m in t.moves().values():
+        assert GAME.heard(t.game, m) == f"Scry: {len(m.targets)} on top, {2 - len(m.targets)} on the bottom"
+    t.do("Leave Mulldrifter, then Island on top")
+    assert t.board["ask"]["kind"] == "main" and [t.board["cards"][i]["name"] for i in t.board["you"]["top"]] == ["Mulldrifter", "Island"]
+
+
+def test_two_cards_alike_leave_only_how_many_to_ask():
+    t = Table(Scene(hand=["Faerie Seer"], library=["Island", "Island"]).cast("Faerie Seer"))
+    while t.board["ask"]["prompt"] != "Scry":
+        t.do(next(iter(t.moves())))
+    assert [len(m.targets) for m in t.moves().values()] == [2, 1, 0]
+
+
+@pytest.mark.parametrize("said, top", [(("top", "top", 1), ["Swamp", "Island"]), (("bottom", "top"), ["Swamp", "Plains"])])
+def test_a_match_left_at_the_old_question_goes_on(said, top):
+    """Before 2026-12-22 the cards were asked about one by one, and a match may have been left there."""
+    s = Scene(hand=["Faerie Seer"], library=["Island", "Swamp"]).cast("Faerie Seer")
+    looked, ask = s.ask.options[0][1], s.g.ask
+    s.g.ask = D.Ask(0, "choice", (("top", looked[0]), ("bottom", looked[0])), "Scry", looked[0], (*ask.resume[:2], ()))
+    for word in said:
+        s.do(("pick", looked[word] if isinstance(word, int) else next(o for o in s.ask.options if o[0] == word)))
+    assert s.ask.kind == "main" and s.names("lib")[:2] == top
+
+
+def test_both_answers_to_an_explore_stand_by_its_card():
+    """Only "Leave it on top" did: the graveyard came up half a second later in a panel over the first."""
+    t = Table(Scene(hand=["Merfolk Branchwalker"], library=["Vorstclaw"], colours="G").cast("Merfolk Branchwalker"))
+    while t.board["ask"]["prompt"] != "Explore":
+        t.do(next(iter(t.moves())))
+    assert [(m.placement, m.targets) for m in t.moves().values()] == [("top", tuple(t.board["you"]["top"])), ("grave", tuple(t.board["you"]["top"]))]
+
+
+def _comes_at_once(card: D.Card) -> bool:
+    """Whether a creature can come to the table with this in their turn, or a tapped one stand up, in time to block."""
+    said = card.text.lower()
+    fast = "Instant" in card.types and "destroy" not in said
+    return card.creature and "flash" in card.kw or fast and ("create" in said and "creature token" in said or "return it to the battlefield" in said)
+
+
+def test_whatever_can_still_come_to_block_is_asked_for_when_they_attack():
+    """Spectral Sailor has flash, and the game went on from "they attack" to the blows without a word (2026-12-23)."""
+    cards = {name: D.CARDS[name] for name in (*CUBE, *BENCH)}
+    late = {name for name, card in cards.items() if _comes_at_once(card)}
+    assert late >= {"Spectral Sailor", "Shambleshark", "Briarhorn", "Pestermite", "Restoration Angel", "Raise the Alarm", "Ephemerate"}
+    assert [name for name in sorted(late) if "attack" not in cards[name].stops] == []
+    assert all("attack" in cards[name].acts[0].stops for name in ("Cemetery Reaper", "Imperious Perfect"))      # a token to block with
+
+
+def test_a_creature_with_flash_can_meet_their_attack():
+    t = Theirs(Scene(hand=["Spectral Sailor"], theirs=["Healer's Hawk"], colours="U", lands=1))
+    assert t.they("pass") == ""
+    assert t.they("attack", "Healer's Hawk") == "attack"
+    t.do("Cast Spectral Sailor")
+    t.do(f'guard:{t.named("Spectral Sailor")}>{t.named("Healer\'s Hawk")}')
+
+
+def test_what_waits_says_what_it_is_aimed_at():
+    """A spell on its way stands on the board as its card, and a counterspell named the place it had among the others;
+    an ability said only "use its ability"."""
+    t = Theirs(Scene(hand=["Mana Leak"], mine=["Kor Skyfisher"], theirs=["Goblin Bombardment", "Vorstclaw"], their_hand=["Soul Warden"], their_lands=1, colours="U"))
+    t.game.g.obj[next(i for i in t.game.g.bf if t.game.g.obj[i].card.name == "Island" and t.game.g.obj[i].ctl == 1)].card = D.card_named("Plains")
+    assert t.they("cast", "Soul Warden") == "stack"
+    leak = next(a for a in t.moves().values() if a.label == "Cast Mana Leak → Soul Warden")
+    assert list(leak.targets) == [t.board["stack"][0]["id"]]
+    t.do('["pass"]')
+    g, heard = t.game.g, []
+    g.witness = lambda kind, source, facts: heard.append(view.happening(t.game, 0, kind, source, facts, t.board))
+    D.apply(g, next(m for m in D.moves(g) if m[0] == "act" and m[3] == (t.named("Kor Skyfisher"),)))
+    D.apply(g, ("pick", t.named("Soul Warden")))        # whom they give up for it
+    assert [h.label for h in heard if h.kind == "act"] == ["Goblin Bombardment: use its ability → your Kor Skyfisher"]
+
+
+def test_a_creature_that_will_not_stand_up_again_shows_it():
+    """Glorybringer exerts itself, and nothing on the table said that it stays tapped through its next turn."""
+    s = Scene(mine=["Glorybringer"], theirs=["Vorstclaw"], colours="R")
+    s.attack("Glorybringer")
+    while s.g.ask.kind != "target":
+        D.apply(s.g, D.PASS)
+    s.do(("pick", s.id("Vorstclaw")))
+    t = Table(s)
+    assert "stays tapped" in t.board["cards"][t.named("Glorybringer")]["keywords"]
+
+
+def test_the_first_of_up_to_two_shows_what_it_will_get():
+    """Rishkar asks for one creature and then for the other: what the first gets showed only once both were chosen."""
+    t = Table(Scene(hand=["Rishkar, Peema Renegade"], mine=["Attended Knight", "Vorstclaw"], colours="G").cast("Rishkar, Peema Renegade"))
+    while t.board["ask"]["kind"] != "target":
+        t.do(next(iter(t.moves())))
+    knight, claw = t.named("Attended Knight"), t.named("Vorstclaw")
+    first = next(a for a in t.moves().values() if a.targets == (knight,))
+    ahead = t.game.copied()
+    ahead.g.quiet = 0
+    GAME.hand.apply(ahead, first)
+    board = GAME.board(ahead, SEATS[0])
+    assert (board["cards"][knight]["power"], board["cards"][claw]["power"], board["ask"]["picked"]) == (3, 7, [knight])
+    t.do(first.id)
+    assert (t.board["ask"]["picked"], t.board["ask"]["most"], t.board["cards"][knight]["power"]) == ([knight], 2, 2)

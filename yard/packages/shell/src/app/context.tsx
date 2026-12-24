@@ -3,7 +3,7 @@
 
 import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
-import type { GameShape, StageProps } from "../game.ts";
+import type { GameClient, GameShape, StageProps } from "../game.ts";
 import type { Snapshot, Store } from "./store.ts";
 
 export const StoreContext = createContext<Store<GameShape> | null>(null);
@@ -24,7 +24,11 @@ export function useSnap(): Snapshot<GameShape> {
  * The parts the boot hands the app that are not the store's: the stage (the stage builder's `Stage`, drawn behind the
  * fight from `views.stage`). A test hands a stand-in, or none.
  */
-export type ShellParts = { readonly Stage: ComponentType<StageProps> | null };
+export type ShellParts = {
+  readonly Stage: ComponentType<StageProps> | null;
+  /** Loads the pictures of figures the stage will stand (`Views.soon`), so it stands them as it opens. Absent: it loads each as it stands it. */
+  readonly load?: (game: Pick<GameClient<GameShape>, "art" | "stage">, figures: readonly string[]) => void;
+};
 
 export const PartsContext = createContext<ShellParts>({ Stage: null });
 
