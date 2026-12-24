@@ -16,7 +16,8 @@ import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe } from "../../content/keys.ts";
+import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
 import { heldOf } from "../../mechanics/line/fit.ts";
@@ -322,6 +323,11 @@ describe("a landing", () => {
     expect(deals).toBeGreaterThan(2);
     const hits = beatsOf(take(s, "endTurn:land:1").laid, "hit");
     expect(hits.slice(0, 2).map((h) => [h.who, h.amount])).toEqual([[FIG.foe(1), deals], [FIG.foe(2), deals - 1]]);
+    // With a Kicker what goes on counts for more, on him and in the number that lay there before (2026-12-24: both left it out).
+    const kicks = edit(game, s, (es) => void es.run.relics.push(part("kicker")));
+    const goesOn = (deals - 1) * lineTuning(game).parts.kicker;
+    expect(beatsOf(take(kicks, "endTurn:land:1").laid, "hit").slice(0, 2).map((h) => h.amount)).toEqual([deals, goesOn]);
+    expect(turnOf(kicks)!.ends.find((e) => e.key === "endTurn:land:1")!.over!.slice(0, 2)).toEqual([{ uid: 1, n: deals }, { uid: 2, n: goesOn }]);
   });
 
   it("says what stood on him while she pointed at it, through some Block, through none and where nothing comes through", () => {
