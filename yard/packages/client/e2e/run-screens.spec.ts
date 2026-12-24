@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import type { GameState } from "@yard/core";
 import { legalAction, newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { perform, waitIdle } from "./drive.ts";
+import { perform, performDraft, waitIdle } from "./drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "./helpers.ts";
 import { ByKeys, playOn } from "./legs.ts";
 
@@ -98,3 +98,41 @@ for (const size of [
     expect(errors).toEqual([]);
   });
 }
+
+// Regression (2026-12-24, an act played on the page at 1280 by 720): the ten relics of June Lacey's opening lay over the button that takes
+// them, so her run could not be begun in a small window.
+for (const size of [
+  { width: 1728, height: 934 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+])
+  test(`every page of June Lacey's opening is in sight with the button that takes it, at ${size.width} by ${size.height}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    await hooks(page, (y) => y.load({ newRun: { seed: 3, difficulty: "hard", tuning: "deal-june" } }, { save: true }));
+    const draft = page.locator("[data-region=draft]");
+    for (let n = 1; (await draft.count()) > 0; n++) {
+      await waitIdle(page);
+      await shot(page, `run-draft-${n}`);
+      const hidden = await page.evaluate(() => {
+        const list = document.querySelector("[data-region=options]")!;
+        const [take, ...lie] = [document.querySelector("[data-control=draft-take]")!, ...document.querySelectorAll("[data-drafts]")];
+        const over = (e: Element): boolean => {
+          const b = e.getBoundingClientRect();
+          return ![0.1, 0.5, 0.9].every((x) => [0.2, 0.5, 0.8].every((y) => e.contains(document.elementFromPoint(b.x + b.width * x, b.y + b.height * y))));
+        };
+        // What the list can be scrolled to is in reach; the button and the heading stand outside it.
+        const heading = document.querySelector(".draft-head")!.getBoundingClientRect().bottom;
+        return [...(over(take) ? ["the button"] : []), ...(list.getBoundingClientRect().top < heading - 15 ? ["the heading"] : []), ...(list.scrollHeight > list.clientHeight + 4 ? ["to be scrolled to"] : lie.filter(over).map((e) => e.getAttribute("data-drafts")!))];
+      });
+      expect(hidden, `page ${n}`).toEqual(size.width > 1100 ? [] : expect.not.arrayContaining(["the button", "the heading"]));
+      const picks = Number(await draft.locator("[data-picks]").getAttribute("data-picks"));
+      await performDraft(page, Array.from({ length: picks }, (_, i) => i));
+      await waitIdle(page);
+    }
+    expect((await hooks(page, (y) => y.observation())).screen.view).not.toBe("reward");
+    expect(errors).toEqual([]);
+  });

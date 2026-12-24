@@ -6,7 +6,7 @@ import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
 import type { CaseDef } from "../../../packages/core/src/index.ts";
-import { cardTextAt } from "../../../packages/core/src/index.ts";
+import { cardTextAt, enemiesOfCase } from "../../../packages/core/src/index.ts";
 import type { SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
@@ -435,8 +435,10 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
     const does = its.flatMap((s) => {
       const said = (fills: string | null): string => (fills === null || TOLD_THERE.includes(s.name) || /the next wave comes in\.$|nothing else happens\.$/.test(fills) ? "" : filled(fills));
       const does = said(s.onFill), onHard = s.hardOnFill === undefined ? does : said(s.hardOnFill);
-      const when = /^Defeat /.test(s.name) ? `hen you beat ${s.name.slice("Defeat ".length)}` : `hen “${s.name}” is full`;
-      return [...(does === "" ? [] : [`W${when}, ${does}`]), ...(onHard === "" || onHard === does ? [] : [`On Hard, w${when}, ${onHard}`])];
+      const when = /^Defeat /.test(s.name) ? `you beat ${s.name.slice("Defeat ".length)}` : `“${s.name}” is full`;
+      // Who gets up until all is done does so before it fills, and not as it does.
+      const tells = (on: string, x: string): string => (/^[^,]* gets up again /.test(x) ? cap(x) : `${on}hen ${when}, ${x}`);
+      return [...(does === "" ? [] : [tells("W", does)]), ...(onHard === "" || onHard === does ? [] : [tells("On Hard, w", onHard)])];
     });
     return [`${head}: ${b.any === true ? `any one of ${listed(asks)}` : listed(asks)}.${opensNext(b, def.beats[i + 1])}`, ...does];
   });
@@ -464,6 +466,15 @@ const ROOMS: Readonly<Record<string, readonly string[]>> = {
   the_old_mans_last_box: ["The Merchants' Vault: from turn 3 on somebody sees the light, and 2 Precinct Dicks come in every turn."],
 };
 
+/** Why a foe's health is told from the least to the most: a fight gets ready while its lead lies on the desk. */
+function growsLine({ def }: CaseFacts): readonly string[] {
+  if (def.grows === undefined || def.grows.healthBps[0] === def.grows.healthBps[1]) return [];
+  const [first, last] = def.grows.days;
+  const grow = def.tier === "normal" || def.grows.everybody === true ? [] : [...enemiesOfCase(noir.content, def)].map((e) => noir.content.enemies[e]!).filter((d) => d.role === "elite" || d.role === "boss").map((d) => d.name);
+  const who = grow.length === 0 ? "Everybody here has" : `${listed([...new Set(grow)])} ${grow.length === 1 ? "has" : "have"}`;
+  return [last - first === 1 ? `${who} more health from day ${last} on.` : `${who} more health each day you wait, until day ${last}.`];
+}
+
 const fightLines: OwnEntries["fightLines"] = (id) => {
   const f = facts.get(id)!, house = id.startsWith("the_ashworth_house");
   const odd = (noirOwn.caseParts?.(id, noir) ?? []).filter((p) => p.title === "The odd rule").flatMap((p) => p.lines);
@@ -471,8 +482,9 @@ const fightLines: OwnEntries["fightLines"] = (id) => {
     ...odd,
     ...stepLines(f),
     ...(house ? ["Every other turn a Faceless Guest steps out of the mirror."] : (ROOMS[id] ?? sceneLines(f))),
-    ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${f.optional.text}). ${cap(plainly(f.optional.reward))}${/[.!?]$/.test(plainly(f.optional.reward)) ? "" : "."}`]),
-    ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full: ${plainly(f.rival.result)}.`]),
+    ...(f.optional === null ? [] : [`You can leave this one: “${f.optional.name}” (${asked(f.optional.text)}). ${cap(filled(f.optional.reward.replace(/([^.!?])$/, "$1.")))}`]),
+    ...(f.rival === null || house || plainly(f.rival.result) === "" ? [] : [`${cap(f.rival.advancedBy)} fills the red track, ${f.rival.meter} boxes. When it is full, ${plainly(f.rival.result).replace(/^The /, "the ").replace(/"([^"]+)"/g, "“$1”")}.`]),
+    ...growsLine(f),
   ].map(comes);
 };
 
