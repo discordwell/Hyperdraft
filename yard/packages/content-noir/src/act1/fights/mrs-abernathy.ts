@@ -19,7 +19,9 @@ const takesIt = { symbol: "wild", does: { name: "Give him the glass", says: `Her
 const atYou = action("her_hatchet", "Her Hatchet", [attack(HATCHET)], "hatchet");
 const atHim = action("her_hatchet_for_him", "Her Hatchet", [{ op: "mech", id: "case", ev: "hatchet", n: HATCHET }]);
 const fills = stoppedBy(takesIt, action("fills_the_glass", "Fills the Glass", []));
-const swings = stoppedBy(takesIt, action("swings_wide", "Swings Wide", [attack(SWINGS)], "fist"));
+/** The glass in his hand keeps Regan from nothing. */
+const takesItAndSwings = { ...takesIt, does: { ...takesIt.does, says: `${takesIt.does.says} He swings all the same.`, acts: true } } as const;
+const swings = stoppedBy(takesItAndSwings, action("swings_wide", "Swings Wide", [attack(SWINGS)], "fist"));
 /** What each does with the glass in his own hand. */
 const stares = action("stares_at_the_glass", "Stares at the Glass", []);
 const swingsStill = action("swings_wide_glass_and_all", "Swings Wide", [attack(SWINGS)], "fist");

@@ -40,7 +40,7 @@ import { enemyShare } from "../shared/layout/figures.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { fallChips, intentChips, tellChips } from "./chips.ts";
+import { fallChips, intentChips, tellChips, tellComes } from "./chips.ts";
 import { StopLater } from "./AnswerSlot.tsx";
 import { Ahead, ChipRow } from "./IntentChips.tsx";
 import { drawnAt } from "./LineBubble.tsx";
@@ -130,7 +130,7 @@ type Row = {
   readonly first?: IntentView;
 };
 
-export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; readonly reduced: boolean }) {
+export function WayChips(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; /** Who comes in as soon as nobody is left standing (`fallsNow`). */ readonly falls: IfClearedView | null; /** What the card held out brings by felling the last of them, on whomever it is let go. */ readonly held: readonly IfClearedView[]; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, plan } = props;
@@ -151,9 +151,10 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
-    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
+    const comes = tellComes(tell, enc.ifCleared, props.held);
+    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }, comes);
     const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
-    rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
+    rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-comes": comes, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
   }
 
   const { falls } = props;

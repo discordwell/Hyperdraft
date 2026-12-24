@@ -5,11 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { Zone } from "../../src/encounter/drag.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import type { Zone } from "../../src/encounter/places.ts";
 import { arriving, figuresFor, waysAt } from "../../src/encounter/ways.ts";
-import { NOTES, comeNext } from "../../src/run/hub/Margin.tsx";
+import { NOTES, comeNext } from "../../src/run/hub/notes.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -31,6 +31,8 @@ const FIGHTS = {
   answer: { fight: "last_call_at_the_gilded_bell", card: "rough_up", who: "Bouncer", when: "this" },
 } as const;
 
+const HAND = { x: 700, y: 700, w: 150, h: 210 };
+
 /** The fight of `box` with that card held over `zone` of him. */
 async function held(box: keyof typeof FIGHTS, zone: Zone): Promise<{ readonly markup: string; readonly uid: number }> {
   await assets();
@@ -38,7 +40,7 @@ async function held(box: keyof typeof FIGHTS, zone: Zone): Promise<{ readonly ma
   const first = firstTurnState(noir, fight, { hard: true, day: 14, cards: Array<string>(12).fill(card) });
   const store = on(box === "ahead" ? first : end(noir, first));
   const { uid } = enc(store).enemies.find((e) => e.name === who)!;
-  dragOf(store).set({ uid: enc(store).hand.find((h) => h.card === card)!.uid, from: "hand", x: 900, y: 300, grab: { x: 0, y: 0 }, k: 1, zone, target: uid });
+  dragOf(store).set({ uid: enc(store).hand.find((h) => h.card === card)!.uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone, target: uid });
   return { markup: render(store), uid };
 }
 
@@ -52,10 +54,11 @@ afterAll(() => void vi.unstubAllGlobals());
 describe("a card in the air that is aimed at a man and whose symbol stops him", () => {
   for (const box of ["ahead", "answer"] as const) {
     const { who, when } = FIGHTS[box];
-    it(`over the box of ${when} turn's move shows the stop and nothing of the play: no status, no health falling, no ring`, async () => {
+    it(`over the box of ${when} turn's move shows the stop and nothing of the play: no status, no health falling, his ring open`, async () => {
       const { markup, uid } = await held(box, box);
       expect(tagsWith(markup, { "data-preview": "true" })).toEqual([]);
-      expect(markup).not.toContain("data-aim-ring");
+      expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
+      expect(markup).not.toContain('data-aim-solid="true"');
       // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);
@@ -70,6 +73,23 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       expect(markup).not.toContain('aria-label="Stopped.');
     });
   }
+});
+
+// Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
+describe("a card in the air over the box of a man who makes his move all the same", () => {
+  it("leaves his move whole, and strikes the doorman's beside him, whom it does stop", async () => {
+    await assets();
+    const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
+    const over = (who: string): string => {
+      const { uid } = enc(store).enemies.find((e) => e.name === who)!;
+      dragOf(store).set({ uid: enc(store).hand[0]!.uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "answer", target: uid });
+      return render(store);
+    };
+    const regan = over("Stumpy Regan");
+    expect(regan).not.toContain('aria-label="Stopped.');
+    expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
+    expect(over("The Doorman")).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+  });
 });
 
 describe("who comes in next", () => {

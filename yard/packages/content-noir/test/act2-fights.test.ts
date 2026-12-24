@@ -729,6 +729,16 @@ describe("Dutch Albrecht's Funeral", () => {
     expect(ones(t)).toEqual(Array(4).fill("mourns"));
     for (let i = 0; i < 4; i++) t = well(end(noir, t));
     expect(ones(t)).toEqual(Array(4).fill("mourns"));
+    // Regression (played on Hard, 2026-12-24): with him dead the sign still said that he has to say it twice more.
+    const now = observe(noir, t).screen as unknown as { readonly mech: { readonly case: { readonly now: { readonly left?: unknown; readonly sign: unknown } } } };
+    expect([now.mech.case.now.left, now.mech.case.now.sign]).toEqual([undefined, { off: true }]);
+  });
+
+  // Regression (played on Hard, 2026-12-24): one card dropped a man who was bleeding, as his sign asked, and they all came.
+  it("tells a man's own sign what one card does only while he is unhurt", () => {
+    const says = (x: GameState): string => (observe(noir, x).screen as { readonly enemies: readonly { readonly uid: number; readonly traits: readonly { readonly id: string; readonly says: string }[] }[] }).enemies.find((e) => e.uid === 1)!.traits.find((t) => t.id === "wont_go_first")!.says;
+    expect(says(jabs)).toContain("one card");
+    expect(says(off(jabs, 1, 5))).not.toContain("one card");
   });
 });
 
