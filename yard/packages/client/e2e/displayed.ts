@@ -62,9 +62,12 @@ export function stacks(o: Observation): ReadonlyMap<string, string> {
 /** Reads the page once React has drawn the settled state; `o`, the observation it is read beside: a button for equal cards then counts as the first one's. */
 export async function shown(page: Page, o?: Observation): Promise<Shown> {
   const read = passing(await readPage(page), o);
-  // Where he changes places with one of them the tag says what the swings take and then the health he gets, which the observation
-  // has in one number.
-  if (read.encounter !== undefined && o?.screen.view === "encounter" && (await page.locator("[data-heart-then]").count()) > 0) return { ...read, encounter: { ...read.encounter, heart: expected(o, false).encounter!.heart } };
+  // Two things the tag says are not in the observation's number: where he changes places with one of them, what the swings take and then
+  // the health he gets; and nothing at all, where some move is hidden but ending the turn closes the case before anybody acts.
+  if (read.encounter !== undefined && o?.screen.view === "encounter") {
+    const { heart } = expected(o, false).encounter!;
+    if ((heart === 0 && read.encounter.heart === null) || (await page.locator("[data-heart-then]").count()) > 0) return { ...read, encounter: { ...read.encounter, heart } };
+  }
   const as = o === undefined ? null : stacks(o);
   return as === null || read.keys === undefined ? read : { ...read, keys: read.keys.map((k) => as.get(k) ?? k).sort() };
 }
