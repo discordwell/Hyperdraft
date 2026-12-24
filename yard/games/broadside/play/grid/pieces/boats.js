@@ -115,6 +115,16 @@ const DO = {
       if (w) for (p.hull.lost ??= 0; p.hull.lost < Math.min(n, Math.ceil((t - T1) / 0.07)); p.hull.lost++) one(p, p.hull.lost, ux, uz)
       put(p, { x, z, hide: over && !w && !hollow, roll: w ? 0 : 0.14 * Math.sin(t * 40) * (1 - k), dark: hollow || w ? 0 : t > 0.05 && Math.sin(t * 74) > -0.2 ? 1 : 0 }); if (hollow && over) p.scale.set(p.k * (1 - 0.25 * k), p.k * (1 - 0.8 * k), p.k * (1 - 0.94 * quick(k))) } }
   },
+  /** Time is up, and whoever of his is left leaves: he comes round away from her, all he has goes to his engines, and he is off the picture. No two of them go at the same moment or on the same curve. (24 December 2026: they went one space and were not there any more, and with that a won fight ended.) */
+  leaves(p) {
+    const a = { ...p.at0 }, she = nearest(a.x, a.z), r = (n) => rnd(p.seed, n), [u, v] = she ? local(she, a.x, a.z) : [0, 0], away = she ? Math.atan2(Math.sign(v) || 1, clamp(u / 260, -0.9, 0.9)) - she.rotation.y : a.turn /* out from that side of her, and never over her */, h = wrap(away - a.turn) * (0.86 + 0.2 * r(3)), T0 = 0.05 + 0.3 * r(5), T1 = 1.7, fast = 950 + 250 * r(7), turned = (q) => a.turn + h * smooth(0, 0.42, q), way = (q) => 50 * q + fast * q ** 3 / 3; let went = false
+    fell = Math.max(fell, clock + T0 + T1 - 1.3) // the picture holds until he is gone, as it does for one who breaks (since)
+    return { len: T0 + T1, end: { sunk: true }, f: (t) => {
+      const q = clamp((t - T0) / T1); if (q > 0 && !went) { went = true; sound('dart', p) } let x = a.x, z = a.z; for (let i = 0; i < 16; i++) { const d = way(q * (i + 1) / 16) - way(q * i / 16), c = turned(q * (i + 0.5) / 16); x += Math.cos(c) * d * T1; z += Math.sin(c) * d * T1 }
+      put(p, { x, z, turn: turned(q), run: smooth(0, T0, t), roll: -0.5 * h * bump(q / 0.55), grow: 1 - 0.7 * smooth(0.75, 1, q), hide: q >= 1 }); if (q <= 0.02 || q >= 1) return
+      const c = Math.cos(turned(q)), n = Math.sin(turned(q)), l = Math.min(way(q) * T1, 20 + 210 * q); light.streak(V(x - c * l, 2, z - n * l), V(x - c * 8, 2, z - n * 8), (1.6 + 1.6 * q) * size, p.it.light.drive, 0.75 * (1 - smooth(0.85, 1, q)), 0)
+    } }
+  },
   /** It is hers now: its plates turn from where the pod sits, its engines catch, and it goes round her and away behind her */
   home(p, { by = [p.at0.x + S, p.at0.z] } = {}) {
     const a = { ...p.at0 }, [bx, bz] = local(p, ...by), on = [clamp(bx / p.k, -p.it.long / 2, p.it.long / 2), clamp(bz / p.k, -p.it.wide / 2, p.it.wide / 2)], most = p.it.long / 2 + Math.hypot(...on) + 3, T0 = 0.12, T1 = 0.62, T2 = 0.85, she = greats.find((g) => g.kind === 'her')

@@ -56,6 +56,9 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     for (const key of keys) {
       await turnsTo(key, at)
       await press(`.road [data-road="${key}"]`, `${at}, for ${key}`); now = R.step(now, key).state; const is = key === 'sail' ? null : JSON.stringify(now.want)
+      const wants = () => T((is) => JSON.stringify(window.table.road.state.want) === is, is)
+      if (is) for (let i = 0; i < 30 && !(await wants()); i++) await page.waitForTimeout(100)
+      if (is && !(await wants())) await press(`.road [data-road="${key}"]`, `${at}, for ${key} once more`) // while the wreck still slides in, the first press is only the end of that (road.js, `goes`)
       if (is) await until((is) => JSON.stringify(window.table.road.state.want) === is, is, `${at}, after ${key}`)
     }
     await page.waitForTimeout(150); if (await T(() => document.querySelector('.road').matches('.sailing'))) await (phone ? page.touchscreen.tap(400, 190) : page.mouse.click(800, 400)) // a press shows the end of the way
@@ -79,7 +82,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
     const at = `the end of the match, ${name}`, stands = () => !!document.querySelector('.tb-panel:not([hidden]) [data-do=on]'); await until(stands, null, at); const text = await T(() => document.querySelector('.tb-panel').innerText); must(!/undefined|NaN|\[object/.test(text), `${at} says ${text}`)
     const q = await saved(), next = q.at === 0 && !q.end; if (!done.page && !next) { done.page = true; await page.waitForTimeout(300); await shot('end of a match'); await looksBack(at, () => { const r = document.querySelector('.road'); return (!r.hidden && !r.matches('.unseen')) || !!document.querySelector('.tb-panel:not([hidden]) [data-road=new]') }) } else await press('.tb-panel [data-do=on]', `${at}, Go on`)
     // (23 December: the press on Go on that began the way into the next act was taken for one that ends it, and the map stood there with a cut.)
-    if (next) await until(() => document.querySelector('.road').matches('.coming'), null, `${at}, the way into act ${q.act + 1}`, 1500)
+    if (next) await until(() => document.querySelector('.road').matches('.along') && !window.table.moves, null, `${at}, the way into act ${q.act + 1}`)
   }
   /** Turn by turn to its end. Gives how it ended. */
   async function fights(s) {

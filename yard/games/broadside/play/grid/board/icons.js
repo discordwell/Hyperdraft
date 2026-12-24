@@ -107,7 +107,7 @@ export function icon(id, n = null, { turns = null, his = false, harm = false, pi
   const k = turns ?? n; return `<span class="ic${his ? ' his' : ''}${harm ? ' harm' : ''}${cls ? ` ${cls}` : ''}" ${on ? `data-on="${id}"` : told(id, { n, turns, ...how })}>${pic || drawn(id)}${turns === null ? '' : '<i class="in"></i>'}${k === null || k === '' ? '' : `<b>${esc(k)}</b>`}</span>`
 }
 /** A thing as one sees it from above, small: a small foe, a ship, a torpedo (table.js draws it; its rule fills --small), or the picture of a card or a part. */
-export const small = (id, his = false) => `<i class="ic-small" data-small="${his ? 'his' : 'her'}:${esc(id)}"></i>`
+export const small = (id, his = false, large = false) => `<i class="ic-small" data-small="${his ? 'his' : 'her'}:${esc(id)}${large ? ':large' : ''}"></i>`
 /** What makes an element that is there already open the box of a sign. */
 export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 
