@@ -16,10 +16,9 @@ import { SCENES } from "../content/map.ts";
 import { STARTS } from "../content/starts.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
 import type { Bosses } from "./chart.tsx";
-import { bossFight } from "./chart.tsx";
+import { bossFight, waitingAt } from "./chart.tsx";
 import { ALL_LAND, landOf, lineOf, mayStand, opensOn, ridesIn, scenePicture, stopOpens } from "./arrive.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
-import { waitingAt } from "./chart.tsx";
 import { INTRO } from "./intro.ts";
 import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
@@ -95,8 +94,7 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
-    ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours]),
-    ...(way === null ? [] : filesOf(art, waitingAt(act, o?.bosses).art)),
+    ...(met === null ? [] : [...met.flatMap(foePoses), ...move, ...ours, ...filesOf(art, waitingAt(act, o?.bosses).art)]),
     ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
     ...landOf(act),
     ...move,
