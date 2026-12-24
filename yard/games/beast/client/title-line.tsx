@@ -1,6 +1,6 @@
-// The title's picture (as the owner took it, 2026-12-24: "the Monsters Inc version" of the video's host): the
-// before-and-after of a video about a hundred days in a cell, alive. One hall, and two figures cut out on it in one pose
-// and at one place: left of a thin bright line the lanky young man who went in, with his money and his packed bag, right
+// The title's picture (as the owner took it, 2026-12-24: one line down the middle, the video's host on its left, the same
+// fellow as a big furry monster on its right): the before-and-after of a video about a hundred days in a cell, alive. One
+// hall, and two figures cut out on it in one pose and at one place: left of a thin bright line the lanky young man who went in, with his money and his packed bag, right
 // of it what came out, with his money and two guards in a cage. Their eyes, grins, collars and hands lie on each other
 // (art/title-line.py), so that nothing but he changes at the line.
 //
