@@ -1,18 +1,20 @@
-// A card held over a place (held.ts): what it is about to do is read on the page, so it stands over no number of it,
-// whole between the bar and the hand, clear of the mark round its place.
+// A card aimed at a place (rope.ts): what it is about to do is read on the page, so the hook of its rope takes hold beside
+// the number it makes there and over no other.
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/held.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { bowOf, reaches } from "../../../../packages/shell/src/ui/AimLayer.tsx";
 import { ROOMS } from "../../content/fights.ts";
+import { nowHitRect } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
-import { heldStands, markOf } from "../held.ts";
 import { chipBox, intentRect, plateRow, trainLayout } from "../layout.tsx";
 import { PLATE_ROW, intentPress, isPhoneLayout, phoneTrainLayout } from "../phone/fight.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
+import { beside } from "../rope.ts";
 import type { FoePlace, TrainLayout } from "../shape.tsx";
-import { ART, troubleOf } from "../shape.tsx";
+import { ART, DROP, troubleOf } from "../shape.tsx";
 import { dropsOf } from "../table.tsx";
 
 const DESKS: readonly Size[] = [[1024, 768], [1280, 720], [1440, 900], [1728, 934], [1920, 1080]].map(([w, h]) => ({ w: w!, h: h! }));
@@ -37,8 +39,6 @@ function* tables(form: "desk" | "phone", sizes: readonly Size[]): Generator<{ re
   }
 }
 
-const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
 /** The numbers themselves: every plate's row, what each foe means to do, the small cards, the Heat and the Drag. */
 function numbers(l: TrainLayout, coupled: readonly number[]): readonly Rect[] {
   const phone = isPhoneLayout(l);
@@ -50,25 +50,36 @@ function numbers(l: TrainLayout, coupled: readonly number[]): readonly Rect[] {
   return [l.hero.plate, ...l.foes.map((f) => f.plate)].map((r) => plateRow(r, phone ? PLATE_ROW : undefined)).concat(means, l.heat, l.drag, l.cars.filter((c) => coupled.includes(c.flatcar)).map((c) => (phone ? c.chip : chipBox(c.chip))));
 }
 
-describe("a card held over a place", () => {
+/** Where a card may stand as it is aimed: along the hand, from as high as one stands out of it to its row's own top. */
+const starts = (l: TrainLayout): readonly Point[] => [0.06, 0.25, 0.5, 0.75, 0.94].flatMap((q) => [l.bandTop - 40, l.hand.y].map((y) => ({ x: l.hand.x + q * l.hand.w, y })));
+
+/** The hook as it holds: as many points of it as tell where it lies, from its foremost to where the rope is tied. */
+function hookAt(from: Point, thing: Rect, small: boolean): readonly Point[] {
+  const to = reaches(from, thing, small), { turn } = bowOf(from, { x: thing.x + thing.w / 2, y: thing.y + thing.h / 2 }), k = small ? 0.62 : 1;
+  const [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return [[-0.5, 0], [-4, 9], [-4, -9], [-14.5, 13.5], [-14.5, -13.5], [-25, 12], [-25, -13], [-40, 4], [-40, -4], [-48, 0]].map(([along, off]) => ({ x: to.x + k * (c * along! - s * off!), y: to.y + k * (s * along! + c * off!) }));
+}
+const lies = (p: Point, r: Rect): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
+
+describe("the rope of a card that is aimed", () => {
   for (const [form, sizes] of [["desk", DESKS], ["phone", PHONE_SIZES]] as const)
-    it(`stands beside it, over no number, on a ${form}`, () => {
+    it(`takes hold beside what is read there, its hook on no number, on a ${form}`, () => {
       const bad: string[] = [];
       let n = 0;
-      for (const { name, l, coupled } of tables(form, sizes))
+      for (const { name, l, coupled } of tables(form, sizes)) {
+        const read = numbers(l, coupled);
         for (const d of dropsOf(l).slice(1)) {
-          n++;
-          const held = heldStands(l, d, coupled);
-          const card = held === null ? null : { ...held.at, w: held.w, h: held.h };
-          if (card === null) bad.push(`${name}: nowhere over ${d.name}`);
-          else {
-            const over = numbers(l, coupled).reduce((sum, r) => sum + shared(card, r), 0);
-            if (over > 1) bad.push(`${name}: over ${d.name}, ${Math.round(over)} px of numbers`);
-            if (shared(card, markOf(l, d)!) > 0) bad.push(`${name}: over ${d.name}, on its mark`);
-            if (card.y < l.bar.h || card.y + card.h > l.bandTop) bad.push(`${name}: over ${d.name}, out of the table`);
+          const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name), car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
+          const thing = beside(foe === undefined ? car!.chip : nowHitRect(foe.box, { took: 12, sure: true }, false));
+          for (const from of starts(l)) {
+            n++;
+            const hook = hookAt(from, thing, form === "phone");
+            const on = [...read, thing].filter((r) => hook.some((p) => lies(p, r))).length;
+            if (on > 0) bad.push(`${name}: ${d.name} from ${Math.round(from.x)},${Math.round(from.y)}, on ${on}`);
           }
         }
-      expect(n).toBeGreaterThan(100);
-      expect(bad).toEqual([]);
+      }
+      expect(n).toBeGreaterThan(1000);
+      expect({ bad: bad.length, of: n, some: bad.filter((_, i) => i % Math.ceil(bad.length / 25) === 0) }).toEqual({ bad: 0, of: n, some: [] });
     });
 });

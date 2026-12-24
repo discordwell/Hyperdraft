@@ -212,11 +212,11 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
 }
 
 /** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
-export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean }) {
+export function CarriageWork(props: { readonly chips: readonly WorkChip[]; readonly over: Rect; readonly gap: number; readonly under?: boolean; /** A card is held over the carriage: they stand over it, for one that goes with the pointer would lie on them. */ readonly held?: boolean }) {
   if (props.chips.length === 0) return null;
   const cx = props.over.x + props.over.w / 2;
   return (
-    <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+    <span data-work="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: "translate(-50%, 0)" } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
       {props.chips.map((c) => (
         <span key={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: 15.5, lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={14} />
@@ -531,13 +531,22 @@ export function PlainFire(props: { readonly car: Rect }) {
 
 // ---- small marks on the board -----------------------------------------------------------------------------------------
 
+/** Where the number a held card would do stands on a foe (`NowHit`), as wide as it is written: what an aimed card's rope stops beside. Pure. */
+export function nowHitRect(over: Rect, now: { readonly took: number; readonly sure: boolean } | undefined, falls: boolean): Rect {
+  const written = now === undefined ? 2 : now.sure ? String(now.took).length : now.took === 0 ? 1 : String(now.took).length + 1;
+  const w = 51 + 14 * written + (falls ? 31 : 0), h = 36;
+  return { x: over.x + over.w / 2 - w / 2, y: over.y + over.h * NOW_AT - h / 2, w, h };
+}
+/** How far down a foe's box the middle of that number stands. */
+const NOW_AT = 0.42;
+
 /**
  * What a card held over a foe takes off each foe it hits, over the foe: the number a release there does, and the skull
  * where the foe falls this turn then. Regression (played, 2026-12-22): it stood over the skull stamped on the foe.
  */
 export function NowHit(props: { readonly n: number; readonly sure: boolean; readonly falls: boolean; readonly over: Rect }) {
   return (
-    <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * 0.42, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
+    <span data-now-hit={props.n} aria-hidden="true" className="display" style={{ position: "absolute", left: props.over.x + props.over.w / 2, top: props.over.y + props.over.h * NOW_AT, transform: "translate(-50%, -50%)", display: "inline-flex", alignItems: "center", gap: 5, padding: "3px 10px", borderRadius: 8, background: "var(--plate)", color: "var(--on-plate)", border: "2px solid var(--game-ring)", fontSize: 26, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)" }}>
       <Glyph name="hit" size={22} />
       <span>{props.sure ? props.n : props.n === 0 ? "?" : `≥${props.n}`}</span>
       {props.falls && <Glyph name={FALLS} size={26} style={{ color: "var(--game-ring)" }} />}
