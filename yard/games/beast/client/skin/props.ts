@@ -190,11 +190,11 @@ const BUILDS = {
   // ---- the dark, and what is left of the house
   cord: (p) => { p.cord(cream, 1.6, [0, 0, 0], [0, 40, 0], [1, 92, 0]); p.ball(wood, 0, -4, 0, 5.4, 8, 5.4); p.ball(gold, 0, 5, 0, 3); },
   bulb: (p) => { p.cord(black, 1.3, [0, 16, 0], [1, 50, 0], [0, 88, 0]); post(p, black, 0, 8, 0, 5, 4, 10); p.ball(glow, 0, 0, 0, 10.5, 12, 10.5); },
-  /** A chart on a board: three columns, each higher than the last, and an arrow up over them. */
+  /** A chart on a board, held by its left edge: three columns, each higher than the last, and an arrow up over them. */
   chart: (p) => {
-    p.box(white, 6, 4, -8, 82, 70, 4); p.box(ink, 6, -26, -4, 72, 3, 5);
-    [16, 30, 46].forEach((h, k) => p.box(k === 2 ? gold : teal, k * 21 - 15, h / 2 - 25, 0, 14, h, 9));
-    p.cord(red, 2.6, [-26, 0, 8], [-3, 12, 8], [17, 28, 8]); p.shape(red, new THREE.ConeGeometry(7, 13, 16).rotateZ(-.8), 22, 32, 8);
+    p.box(white, 44, 4, -8, 82, 70, 4); p.box(ink, 46, -26, -4, 70, 3, 5);
+    [16, 30, 46].forEach((h, k) => p.box(k === 2 ? gold : teal, 25 + k * 21, h / 2 - 25, 0, 14, h, 9));
+    p.cord(red, 2.6, [14, 0, 8], [36, 12, 8], [56, 28, 8]); p.shape(red, new THREE.ConeGeometry(7, 13, 16).rotateZ(-.8), 61, 32, 8);
   },
   dial: (p) => { p.box(black, 0, 4, 0, 52, 50, 8); disc(p, steel, 0, 4, 5, 19, 6); disc(p, slate, 0, 4, 9, 15, 4); p.box(white, 7, 11, 12, 4, 15, 2, -.8); for (let k = 0; k <= 10; k++) { const a = -2.3 + k * .46; p.ball(k > 8 ? lit : pool, sin(a) * 23, 4 + cos(a) * 21, 5, k > 8 ? 3 : 1.8); } },
   curtain: (p) => { for (let k = 0; k < 7; k++) post(p, k % 2 === 0 ? red : 0xb52a3a, (k - 3) * 7.4, -34, k % 2 === 0 ? 2 : -1, 5.6, 4.6, 76); p.box(gold, 0, 43, 1, 60, 5, 7); p.box(gold, 0, -34, 2, 58, 4, 8); },
