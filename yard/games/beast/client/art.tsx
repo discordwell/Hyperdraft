@@ -1856,7 +1856,7 @@ export const look: Look = {
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
   // the later acts' on their act's plate until he steps through the open door.
   backdrop: (caseId, stage) =>
-    caseId === BOSSES_LATER.cases.gate && (stage === "part" || stage === "script" || stage === "done")
+    Object.values(BOSSES_LATER.cases.gates).some((c) => c === caseId) && (stage === "part" || stage === "script" || stage === "done")
       ? CONTAINMENT
       : roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   corridor: (act) => {

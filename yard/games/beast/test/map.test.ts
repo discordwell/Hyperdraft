@@ -310,13 +310,13 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     expect(PLAN.passed).toBe(LOOSE);
     expect(Object.keys(LOOSE).sort()).toEqual([...HARD].sort());
     // Every act's Hard rooms' flags, and Ruth held (Act 2's middle room, set as it closes). A4 r3: and the front gate's
-    // two, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
+    // two, the same whichever way he fights there, set by its fight and read by the ending (LN697, LN715: the script won, a spider entity in a cell).
     const gate = Object.values(pack.content.cases).flatMap((c) => {
       const g = caseDataOf(pack, c.id).gate;
       return g === undefined ? [] : [g.won, g.kept];
     });
-    expect(gate.length).toBe(2);
-    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...gate].sort());
+    expect(new Set(gate).size).toBe(2);
+    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...new Set(gate)].sort());
   });
 });
 
@@ -352,10 +352,13 @@ describe("the acts' cases", () => {
     const said: string[] = [];
     for (const p of PIECES) {
       const c = caseOf(pieceCaseId(p));
-      expect(c.name).toBe(story.scenes.find((x) => x.key === p.scene)!.title);
+      const { title } = story.scenes.find((x) => x.key === p.scene)!;
+      // The front gate is three cases, one for each way the Doorman fights there: the later two add theirs to the name.
+      const comes = caseDataOf(pack, c.id).gate?.comes;
+      expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss" && p.key !== "a3_gate") {
+      else if (p.kind === "boss" && comes === undefined) {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();

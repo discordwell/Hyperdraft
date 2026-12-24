@@ -24,8 +24,7 @@ import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
-import { PIECES } from "../../content/fights.ts";
-import { PREFIX, THING_KEYS } from "../../content/keys.ts";
+import { THING_KEYS } from "../../content/keys.ts";
 import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -379,8 +378,7 @@ describe("the fallen", () => {
       expect(f!.poses!["idle"], r).toMatch(/nothing of a wound or of blood/);
     }
     const places = tables.places ?? {};
-    expect(Object.keys(places).sort()).toEqual(PIECES.map((p) => `bg/case/${PREFIX}${p.key}`).sort());
-    expect(Object.keys(places).sort()).toEqual(Object.values(game.content.cases).map((c) => c.place.plate).sort());
+    expect(Object.keys(places).sort()).toEqual([...new Set(Object.values(game.content.cases).map((c) => c.place.plate))].sort());
     for (const [key, p] of Object.entries(places)) expect(p.scene, key).toMatch(/battle-damaged/);
   });
 });

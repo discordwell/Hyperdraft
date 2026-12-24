@@ -44,7 +44,7 @@ function twoActs(): Game {
 /** An observation of the pack's first page, moved to `act` on `day` with `flags`, read with no client fields beyond these. */
 function obsAt(act: number, day: number, flags: readonly string[] = []): BeastObs {
   const o = observe(game, newRun(game, { seed: seed(11), difficulty: "regular", profile: NEW_PROFILE }));
-  return { ...o, run: { ...o.run, act, day, flags: [...o.run.flags, ...flags] }, turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+  return { ...o, run: { ...o.run, act, day, flags: [...o.run.flags, ...flags] }, turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
 }
 
 const event = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
@@ -135,7 +135,7 @@ describe("the seam on the pack's acts", () => {
     const told = seamOf(shown as never);
     expect(told).not.toBeNull();
     expect(told!.pictures.length).toBeGreaterThan(0);
-    const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+    const o = { ...observe(gameOf(after), after), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
     expect(seamAt(o)).toEqual(told);
   });
 });
@@ -296,7 +296,7 @@ describe("the chapter while a seam plays", () => {
     const start = packRun({ seed: 7, difficulty: "regular", variant: null });
     for (const act of [2, 3] as const) {
       const s = atAct(start, act);
-      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
       const seam = seamAt(o)!;
       expect(seam.closing, `act ${act}`).toBeGreaterThan(0);
       const place = (a: number): string => gameOf(s).content.acts.find((x) => x.act === a)!.name;
