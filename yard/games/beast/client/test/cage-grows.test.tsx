@@ -21,7 +21,7 @@ it.each(["full", "reduced"] as const)("is drawn as tall as it is laid out, whoev
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(page as never);
   const drawn = async (h: number, up: number, more: number): Promise<number> => {
-    const cage = createElement(CageBars, { size: { w: 200, h }, inside: [], onLands: () => {}, tight: false, burst: false, up, old: up, wall: 0, more, onRod: () => {} });
+    const cage = createElement(CageBars, { size: { w: 200, h }, inside: [], onLands: () => {}, tight: false, burst: false, up, old: up, wall: 0, locked: false, more, onRod: () => {} });
     await act(async () => root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, cage)));
     await act(async () => clock.advance(2000));
     const bars = page.having("aria-hidden")[0] as unknown as { readonly innerHTML: string };
