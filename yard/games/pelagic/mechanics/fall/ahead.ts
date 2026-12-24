@@ -171,8 +171,8 @@ export type Room = { readonly young: boolean; readonly goes: readonly Goes[] };
 /** With this many places open no card is asked: few bring more bodies at once. */
 const OPEN = 4;
 /**
- * Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first
- * card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
+ * Who would sink to make room, beside the one whose place she gives it, if she played this card now, or could pay for it:
+ * read off the play run ahead, up to the first card nobody has seen. One that she can cast both whole and young is asked both ways, for a young one is another size.
  * No card is asked while another is on its way to its place, as in a look it opened.
  */
 export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[] {
@@ -195,8 +195,10 @@ export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Room[]
     if (a === null) return [];
     // Who it was is told as it sinks.
     const was = (id: number): Was | undefined => a.told.find((t) => t.ev === FALL_EV.sink && t.who !== undefined && "f" in t.who && t.who.f === id)?.was;
+    const read = parseHow(way!.how);
+    const place = isRefused(read) ? undefined : read.place;
     const goes = a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t): Goes[] => {
-      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who)) return [];
+      if (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who) || t.who.f === place) return [];
       if (t.who.f < s.nextId) return [t.who.f];
       const it = was(t.who.f);
       return it === undefined || it.card === (uid as number) ? ["itself"] : [{ brings: creatureName(es.game, it.key, it.tier) }];

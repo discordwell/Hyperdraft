@@ -3,7 +3,7 @@
 //
 //   play.how   [WAY;][in=f3;]THING.THING…     WAY: `young`, or `on=f3`; `in`: whose place it takes on a full floor; "" for a plain play
 //   act        act:f4[>e2][:THING.THING…]
-//   ink        ink:c12.c15h…          a card of no colour is followed by the colour she picks: g, d or h
+//   ink        ink:c12.c15h…[;in=f3.f4]  a card of no colour is followed by the colour she picks: g, d or h; `in`: whose places the ghosts take that find none free
 //   stones     stones:glow.heat
 //   THING      f<follower id>, c<card uid>, s<a laid source's card uid>
 
@@ -45,7 +45,7 @@ export function parseHow(s: string): How | Refused {
 
 export function actText(a: FallAct): string {
   if (a.act === "stones") return `stones:${a.colours.join(".")}`;
-  if (a.act === "ink") return `ink:${a.cards.map((c) => `c${c.card}${c.colour === undefined ? "" : LETTER[c.colour]}`).join(".")}`;
+  if (a.act === "ink") return `ink:${a.cards.map((c) => `c${c.card}${c.colour === undefined ? "" : LETTER[c.colour]}`).join(".")}${a.places === undefined || a.places.length === 0 ? "" : `;in=${a.places.map((id) => `f${id}`).join(".")}`}`;
   if (a.act === "rise") return `rise:f${a.follower}`;
   const named = a.things.map(thingText).join(".");
   return `act:f${a.follower}${a.target === null ? "" : `>e${a.target}`}${named === "" ? "" : `:${named}`}`;
@@ -61,14 +61,17 @@ export function parseAct(s: string): FallAct | Refused {
   }
   if (head === "ink") {
     const cards: { card: number; colour?: Colour }[] = [];
-    for (const part of rest.split(".").filter((x) => x !== "")) {
+    const [given = "", ins, ...more] = rest.split(";");
+    const at = ins === undefined ? [] : things(ins.replace(/^in=/, ""));
+    if (more.length > 0 || (ins !== undefined && !ins.startsWith("in=")) || isRefused(at) || at.some((x) => x.t !== "f")) return { refused: `"${s}" does not say whose places its ghosts take` };
+    for (const part of given.split(".").filter((x) => x !== "")) {
       const m = /^c([1-9]\d*)([gdh])?$/.exec(part);
       if (m === null) return { refused: `"${part}" is not a card to ink` };
       if (cards.some((c) => c.card === Number(m[1]))) return { refused: `"${part}" is given twice` };
       const colour = COLOURS.find((c) => LETTER[c] === m[2]);
       cards.push({ card: Number(m[1]), ...(colour === undefined ? {} : { colour }) });
     }
-    return cards.length === 0 ? { refused: "an ink gives at least one card" } : { act: "ink", cards };
+    return cards.length === 0 ? { refused: "an ink gives at least one card" } : { act: "ink", cards, ...(at.length === 0 ? {} : { places: at.map((x) => x.id) }) };
   }
   if (head === "rise") {
     const m = /^f([1-9]\d*)$/.exec(rest);
