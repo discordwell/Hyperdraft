@@ -247,8 +247,8 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
 /** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
 const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
 
-/** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one as tall in there as out of it, which is alone in it. */
-export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number): number => (of.lies?.whole === true ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
+/** How far a thing in the cage lies to either side of its place, in its heights: as far as its box (`half`) at the least, but for one `alone` in there as tall as out of it. */
+export const halfIn = (of: { readonly reach: number; readonly lies?: { readonly reach: number; readonly whole?: true } }, half: number, alone: boolean): number => (of.lies?.whole === true && alone ? of.lies.reach : Math.max(half, of.lies?.reach ?? of.reach));
 
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of

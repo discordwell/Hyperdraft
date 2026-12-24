@@ -318,7 +318,8 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const tall = (uid: number): number => (size(uid).lies?.whole === true ? styled(uid) : Math.min(styled(uid), cageMost - 2 * CAGE_PAD));
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF) * tall(uid), (uid) => size(uid).small === true);
+  const alone = i.roster.filter((uid) => i.stands.get(uid) === "cage").length === 1;
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * halfIn(size(uid), BOX_HALF, alone) * tall(uid), (uid) => size(uid).small === true);
   const inCage = caged.map((x) => x.uid);
   let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
   caged.forEach(({ uid, fit, x, up }) => {
