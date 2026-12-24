@@ -288,9 +288,9 @@ const answers = (a: Action | null): boolean => a !== null && ["takeCard", "skipC
 
 /** A card offered: the button that takes it. */
 function Offer(props: { readonly nth: number; readonly taken: boolean; readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void; readonly textFloor?: number | undefined }) {
-  const deck = useSnap().obs?.run.deck ?? [];
+  const { obs, profile } = useSnap();
   useTerms();
-  const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, deck) });
+  const tip = useTip({ ...cardWords(props.face), title: `Take ${cardName(props.face)}`, only: newOn(props.face, obs?.run.deck ?? [], profile.taught) });
   return (
     <div className="offer" data-offer={props.face.card} data-taken={props.taken ? "true" : undefined} style={nth(props.nth)} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
       <Clip className="offer-clip" />

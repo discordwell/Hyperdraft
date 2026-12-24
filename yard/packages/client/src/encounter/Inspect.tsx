@@ -33,7 +33,7 @@ function Definitions(props: { readonly list: readonly string[] }) {
           <button type="button" className="kw kw-link display" data-wiki-link={termPage(t.id)} onClick={() => openWiki(termPage(t.id))} style={{ fontSize: "var(--fs-md)" }}>
             {t.name}
           </button>{" "}
-          <Words text={t.short} not={t.id} way="link" />
+          <Words text={t.short} not={t.id} />
         </div>
       ))}
     </div>

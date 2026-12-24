@@ -5,7 +5,7 @@
 import type { JobView, PayingView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, sentence } from "../run/parts.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact, sentence } from "../run/parts.tsx";
 import { PAYS } from "../shared/layout/encounter.ts";
 import { cardName } from "../shared/ui/card/words.ts";
 import { Strike, Sym } from "../shared/ui/Sym.tsx";
@@ -25,7 +25,7 @@ function Pay(props: { readonly pay: PayingView; readonly size: number; /** The t
       <PayMark pay={pay} size={size} turn={turn} focusable={false} />
       <PayCoin pay={pay} size={size} focusable={false} />
       {pay.relic && <Fact sym="relic" size={size} focusable={false} tip={{ title: "A relic", line: "Yours as the case closes." }} />}
-      {pay.card && <Fact sym="gift" size={size} {...(pay.picks === undefined ? {} : { n: pay.picks })} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
+      {pay.card && <Fact {...pickFact(pay.picks)} size={size} focusable={false} tip={{ title: pay.picks === undefined ? "A card" : `${pay.picks} cards`, line: `Pick ${pay.picks ?? "a card"}${pay.picks === undefined ? " for your deck" : " of the cards offered"} when the case closes.` }} />}
       {pay.owes !== undefined && <Fact sym="owed" size={size} focusable={false} tip={owesTip(pay)} />}
       {pay.gives?.map((g) => (
         <Given key={g} said={g} size={size} />

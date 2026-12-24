@@ -141,6 +141,7 @@ function standing(p: Passives): Ways {
     }
     case "endOfTurnKeep": w.save += (m.which === "all" ? 2 : 1) * CARD; break;
     case "energyCarry": w.save += ENERGY; break;
+    case "bribe": w.deny += 2 * s.times; w.pays += 2 * PITCH * s.times; w.notes.push("any card stops him"); break;
     case "roomCarry": w.save += PITCH; break;
     case "blockStays": w.save += HALF; break;
     case "hunchBonus": w.save += m.n * aTurn("hunch"); break;

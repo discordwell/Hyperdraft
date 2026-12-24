@@ -59,8 +59,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const laid = useLaid(props.m, props.laidThen ?? null);
-  const kase = store.game.content.cases[enc.case.id];
-  const band = bandOf(enc, { laid, fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -328,7 +327,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           )}
         </>
       )}
-      {wakes && <CostsTomorrow u={u} />}
+      {wakes && <CostsTomorrow u={u} step />}
       {t.asks && <span className="enc-tile-asks" data-asks="true" aria-hidden="true" />}
       {/* Rule 193: the step wears the kit's piece it is worked with, in its corner, filled or not (K4). */}
       {t.piece !== null && (
@@ -412,7 +411,7 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       style={pad.style}
     >
       <TileView t={t} m={m} reduced={props.reduced} stamp={1} takes={fxOf(store).takes(t.key)} tears={torn} rewritten={false} optional named={props.named} onInspect={null} />
-      {wakes && <CostsTomorrow u={u} />}
+      {wakes && <CostsTomorrow u={u} step />}
       {t.reward.length > 0 && (
         <span className="enc-pay" data-optional-pay="true">
           {t.reward.map((r, i) => (

@@ -605,6 +605,14 @@ export const SYMBOLS = {
     title: "Counts twice tomorrow",
     line: "Spend no card this turn, and what you put on the case next turn counts twice.",
   },
+  bribe: {
+    family: "table",
+    // Every Man Has His Price: an envelope, in the slot of whoever takes any card at all.
+    svg: `<path d="M1.8 4.8h20.4v14.8H1.8Z"/><path d="M2.6 5.8 12 13.6 21.4 5.8" fill="none" stroke="var(--cut)" stroke-width="2" stroke-linejoin="round"/>`,
+    name: "Pay him off",
+    title: "Pay him off",
+    line: "Spend any card on him, and he does nothing this turn.",
+  },
   undo: {
     family: "table",
     svg: `<path d="M8.2 6.8h7a5.6 5.6 0 0 1 0 11.2H8.4" ${S} stroke-width="2.8"/><path d="M3 6.8 9.2 1.8v10Z"/>`,
@@ -661,6 +669,22 @@ export const SYMBOLS = {
     name: "Remove a card",
     title: "Remove a card",
     line: "Take one card out of your deck for good.",
+  },
+  // What a case's cards are paid as: three lying there, and as many taken up as you keep. Regression (a stranger, 2026-12-24): a
+  // card with a spark and a 2 beside it was read as two cards made better, and it meant to take two.
+  pickOne: {
+    family: "run",
+    svg: `<rect x="1" y="9" width="5.6" height="12.6" rx="1.1" ${S} stroke-width="1.5"/><rect x="17.4" y="9" width="5.6" height="12.6" rx="1.1" ${S} stroke-width="1.5"/><rect x="7.4" y="1.4" width="9.2" height="14.6" rx="1.4"/><path d="M12 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/>`,
+    name: "A card",
+    title: "A card",
+    line: "Pick a card for your deck.",
+  },
+  pickTwo: {
+    family: "run",
+    svg: `<rect x="17.4" y="8.6" width="5.6" height="13" rx="1.1" ${S} stroke-width="1.5"/><rect x=".6" y="2" width="7.2" height="13.4" rx="1.3"/><rect x="8.9" y="2" width="7.2" height="13.4" rx="1.3"/><path d="M4.2 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/><path d="M12.5 6.1l-1.6 2.6 1.6 2.6 1.6-2.6Z" ${CUT(1.1)}/>`,
+    name: "Two cards",
+    title: "Two cards",
+    line: "Pick 2 of the cards offered.",
   },
   copy: {
     family: "run",
@@ -733,12 +757,12 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
   drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
-  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward",
+  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
   hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", undo: "t:undo",
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", bribe: "t:stop-move", undo: "t:undo",
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
@@ -752,11 +776,11 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "gift", "relic", "exposed", "shaken", "hesitate"],
+  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
   /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
   health: ["heart", "loss", "heal", "maxHp", "shield"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
@@ -768,7 +792,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
   /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "sour", "consequence", "link", "flee", "tip"],
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "pickOne", "pickTwo", "relic", "sour", "consequence", "link", "flee", "tip"],
   /** The days off: what each gives and a closed one; the calendar's past days; and the days off left. */
   duty: ["heal", "upgrade", "coin", "closed", "dayOff", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
@@ -796,6 +820,9 @@ export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed
 
 export const CARD_SYMBOL: { readonly [S in CardSymbol]: SymbolName } = { boot: "boot", lens: "lens", lips: "lips", key: "key", book: "book", wild: "wild" };
 
+/** So many cards to keep of those offered, as a sign, and the number where no sign shows as many. */
+export const pickSign = (n: number): { readonly sym: SymbolName; readonly n: string | null } => ({ sym: n === 1 ? "pickOne" : "pickTwo", n: n > 2 ? `${n}` : null });
+
 /**
  * What a reward is drawn as and its number, null where it is one thing: the same picture on a step's tab, after the
  * optional step, on a move and in what a case pays (run/parts.tsx `Given`).
@@ -814,9 +841,9 @@ export function grantMark(g: RewardGrant): { readonly sym: SymbolName; readonly 
     case "upgraded":
       return { sym: "upgrade", n: many(g.n) };
     case "more":
-      return { sym: g.of === "picks" ? "gift" : "relic", n: `+${g.n}` };
+      return g.of === "picks" ? pickSign(1 + g.n) : { sym: "relic", n: `+${g.n}` };
     case "card":
-      return { sym: "gift", n: null };
+      return pickSign(1);
     case "favor":
       return { sym: "owed", n: null };
     case "rest":
