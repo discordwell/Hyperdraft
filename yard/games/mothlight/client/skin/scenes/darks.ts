@@ -4,6 +4,7 @@
 import type { Scene } from "./scene.ts";
 // Glass Harbour
 import { cat } from "./dark-cat.ts";
+import { falselight } from "./dark-falselight.ts";
 import { fire } from "./dark-fire.ts";
 import { net } from "./dark-net.ts";
 import { window } from "./dark-window.ts";
@@ -15,7 +16,7 @@ import { wreck } from "./dark-wreck.ts";
 
 export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   // Glass Harbour
-  gap, cat, window, fire, net,
+  falselight, window, gap, fire, cat, net,
 
   // The Drowned Choir
 

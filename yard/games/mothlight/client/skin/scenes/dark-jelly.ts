@@ -2,7 +2,7 @@
 // is by the clock, and is seen through.
 
 import * as THREE from "three";
-import type { Light, V3 } from "./cove-stuff.ts";
+import type { Light } from "./cove-stuff.ts";
 import { TAU, times } from "./cove-stuff.ts";
 
 export type Jelly = { readonly root: THREE.Group; /** 0 to 1: it stings, and is white with it. */ readonly flash: THREE.IUniform<number>; /** How much of it is seen. */ readonly much: THREE.IUniform<number>; dispose(): void };
