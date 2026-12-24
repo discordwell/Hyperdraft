@@ -5,7 +5,8 @@ import { book, tongue } from "../content/index.ts";
 import { looks, saves } from "../content/worths.ts";
 import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
-import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
+import { shownAt } from "../rules/stock.ts";
+import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../rules/types.ts";
 
 /**
  * What the player holds dear, in points of blood. `day`: a quarter of the city gone dark. `part`: what a
@@ -75,6 +76,19 @@ function leastMissed(s: RunState, h: Habits): { key: string; worth: number } {
 export const partWorth = (s: RunState, c: CardOffer, h: Habits): number => having(s, c, h) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth);
 const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: CardOffer; worth: number } | null =>
   cards.map((card) => ({ card, worth: partWorth(s, card, h) })).sort((a, b) => b.worth - a.worth)[0] ?? null;
+
+/** What the best of the parts she would be shown is worth to her on average, or nothing when it is worth less: she may take none. */
+function grownWorth(s: RunState, h: Habits): number {
+  const { weight, rules } = book.numbers, better = book.numbers.furthered[s.act - 1] ?? 0;
+  const all = shownAt(book, "quiet", "grown", null).flatMap((id) => {
+    const card = book.cards[id] as Card, w = weight[card.rarity as Shown], at = (way: Way | null): number => partWorth(s, { id, level: way === null ? 0 : 1, way }, h);
+    return card.ways === null ? [{ w, worth: at(null) }] : [{ w: w * (1 - better), worth: at(null) }, { w: (w * better) / 2, worth: at("own") }, { w: (w * better) / 2, worth: at("metal") }];
+  }).sort((a, b) => a.worth - b.worth);
+  const sum = all.reduce((n, x) => n + x.w, 0);
+  let below = 0, mean = 0;
+  for (const { w, worth } of all) { const was = below; below += w / sum; mean += Math.max(0, worth) * (below ** rules.grown - was ** rules.grown); }
+  return mean;
+}
 
 /** Whether somebody aboard gives a second one of each part that grows further. */
 const twins = (s: RunState): boolean => s.people.some((p) => book.people[p.id]?.run?.when?.some((w) => w.on === "furthered" && w.does.some((u) => u.v === "twin")));
@@ -159,7 +173,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
       const ways = [
         { key: "heal", worth: bloodWorth(s, healOf(book, s)) },
         { key: "further", worth: bestFurther(s, h)?.worth ?? 0 },
-        { key: "grow", worth: 11 * ahead(s) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth) },
+        { key: "grow", worth: grownWorth(s, h) },
       ].filter((w) => has(legal, w.key)).sort((a, b) => b.worth - a.worth);
       return ways[0] && ways[0].worth > cost ? ways[0].key : "leave";
     }

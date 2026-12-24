@@ -63,6 +63,8 @@ export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.sign
 const poolAt = { port: undefined, graveyard: "taken", quiet: "grown" } as const;
 /** The list such a stop shows parts from in an act: some parts have one place of their own, and a port sells common ones only up to an act. */
 export const poolOf = (b: Lists, at: keyof typeof poolAt, act = 1): string[] => [...partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at) && (at !== "port" || act <= b.numbers.port.commons || rarityOf(b, id) !== "common")), ...(at === "graveyard" ? b.lies(act) : [])];
+/** Her own new parts: one of those a port sells is always of these, in every act. */
+export const hersAtPort = (b: Lists): string[] => partsOf(b, "grown").filter((id) => b.mayShow(id, "port"));
 /** Who is locked up in a group's ships. */
 export const lockedIn = (b: Lists, group: string): string | null => b.groups[group]?.foes.map((f) => b.foes[f]?.frees).find((p) => p !== undefined) ?? null;
 export const showsOf = (b: Lists, rank: Rank): number => b.numbers.shows[rank] + b.numbers.rules.shown;
@@ -109,6 +111,15 @@ export function among(b: Lists, list: readonly string[], n: number): Map<string,
   const { of, mean } = drawnOf(b, list, n);
   return new Map(of.flatMap((l, k) => l.map((id) => [id, (mean[k] as number) / l.length] as const)));
 }
+
+/** The chance of each part to lie at a port of an act: one of her own first, and then others of all that is sold there. */
+export function atPort(b: Lists, act: number): Map<string, number> {
+  const all = poolOf(b, "port", act), first = among(b, hersAtPort(b), 1), out = new Map(first);
+  for (const [one, p] of first) for (const [id, q] of among(b, all.filter((x) => x !== one), b.numbers.port.deals.part - 1)) out.set(id, (out.get(id) ?? 0) + p * q);
+  return out;
+}
+/** How many common, uncommon and rare ones such a port has, on average. */
+export const raritiesAtPort = (b: Lists, act: number): readonly number[] => SHOWN.map((k) => [...atPort(b, act)].reduce((n, [id, p]) => n + (rarityOf(b, id) === k ? p : 0), 0));
 
 /** How many common, uncommon and rare ones are shown, on average, by every one of these lists together. */
 export const rarities = (b: Lists, lists: readonly (readonly string[])[], n: number): readonly number[] => lists.map((l) => drawnOf(b, l, n).mean).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
@@ -266,7 +277,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     const all = open(act, "fight"), soft = all.filter(isSoft).map(q), others = all.filter((g) => !isSoft(g)), hard = others.map(q), often = others.map((g) => oftenOf(b, g)), one = first ? 1 : 0;
     return softLater(b, act, soft.length, often.reduce((x, y) => x + y, 0), first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanWeighed(hard, often, later - n)), 0);
   };
-  const ports = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "port", i + 1), numbers.port.deals.part));
+  const ports = Array.from({ length: numbers.acts }, (_, i) => atPort(b, i + 1));
   const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
   const grown = among(b, poolOf(b, "quiet"), numbers.rules.grown);
   const hands = numbers.start.arms;
@@ -382,7 +393,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
   const named = turns.flatMap((t) => (t.group === null ? [] : [t.group]));
   const w = new Map(partsOf(b).map((id) => [id, numbers.weight[rarityOf(b, id) as Shown]]));
   const weight = (id: string): number => w.get(id) ?? 0;
-  const pools = { port: Array.from({ length: numbers.acts }, (_, i) => poolOf(b, "port", i + 1)), graveyard: Array.from({ length: numbers.acts }, (_, i) => poolOf(b, "graveyard", i + 1)), quiet: poolOf(b, "quiet") };
+  const pools = { hers: hersAtPort(b), port: Array.from({ length: numbers.acts }, (_, i) => poolOf(b, "port", i + 1)), graveyard: Array.from({ length: numbers.acts }, (_, i) => poolOf(b, "graveyard", i + 1)), quiet: poolOf(b, "quiet") };
   const plain = peopleOf(b), hands = numbers.start.arms, ahead = boatsAhead(b, turns);
   const cost = ([lo, hi]: Range): number => lo + Math.floor(d() * (hi - lo + 1));
   for (let r = 0; r < runs; r++) {
@@ -422,10 +433,14 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         const who = g === undefined || !pays(b, t) ? null : lockedIn(b, g);
         if (who !== null && !freed.has(who)) { freed.add(who); note(who, true); } else if (t.kind === "hard") meet(() => true);
       } else if (t.kind === "port") {
-        weighed(d, pools.port[t.act - 1] ?? [], weight, numbers.port.deals.part, (id) => {
+        let own: string | null = null;
+        const sells = (id: string): void => {
+          own ??= id;
           const more = b.cards[id]?.ways !== null && d() < (numbers.port.grown[t.act - 1] ?? 0) ? numbers.port.furthered : 0;
           note(id, cost(numbers.port.part[rarityOf(b, id) as Shown]) + more <= means.containers);
-        });
+        };
+        weighed(d, pools.hers, weight, 1, sells);
+        weighed(d, (pools.port[t.act - 1] ?? []).filter((id) => id !== own), weight, numbers.port.deals.part - 1, sells);
         for (let n = 0; n < numbers.port.deals.person; n++) meet(() => cost(numbers.port.person) <= means.containers);
       } else if (t.kind === "graveyard") weighed(d, pools.graveyard[t.act - 1] ?? [], weight, numbers.graveyard.parts, (id) => note(id, numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands));
       else if (t.kind === "quiet") for (let n = 0; n < t.grow; n++) weighed(d, pools.quiet, weight, numbers.rules.grown, (id) => note(id, true));

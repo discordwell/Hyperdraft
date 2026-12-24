@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useContext, useMemo, useState } from "react";
 import type { Shown, Way } from "../../rules/types.ts";
-import { among, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
+import { among, atPort, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
@@ -25,7 +25,7 @@ const { numbers, cards } = book;
 const ALL = PART_IDS;
 const shown = new Set(partsOf(book));
 type From = keyof typeof PARTS_SAY.from;
-const pools = { port: new Set(ACTS.flatMap((_, i) => poolOf(book, "port", i + 1))), graveyard: new Set(ACTS.flatMap((_, i) => poolOf(book, "graveyard", i + 1))), quiet: new Set(poolOf(book, "quiet")) };
+const pools = { port: new Set(ACTS.flatMap((_, i) => [...atPort(book, i + 1).keys()])), graveyard: new Set(ACTS.flatMap((_, i) => poolOf(book, "graveyard", i + 1))), quiet: new Set(poolOf(book, "quiet")) };
 /** Signals that hand it over and that anybody can meet. */
 const openSignals = (id: string): string[] => signalsWith(id).filter((s) => book.signals[s]?.after === undefined);
 /** Signals show parts of a family and a rarity; a few parts are never among them. */
@@ -127,7 +127,7 @@ function Sources({ id }: { readonly id: string }) {
   const add = (to: string, p: number | null, line: string): void => { if (p !== null) rows.push({ to, p, line }); };
   /** What a port can sell changes with the act: a line for each chance there is, with the acts it holds in. */
   const inPorts = new Map<number, string[]>();
-  for (const [i, act] of ACTS.entries()) { const p = among(book, poolOf(book, "port", i + 1), port.deals.part).get(id) ?? 0; if (p > 0) inPorts.set(p, [...(inPorts.get(p) ?? []), act]); }
+  for (const [i, act] of ACTS.entries()) { const p = atPort(book, i + 1).get(id) ?? 0; if (p > 0) inPorts.set(p, [...(inPorts.get(p) ?? []), act]); }
   for (const [p, acts] of inPorts) add("t:port", p, PARTS_SAY.perPort(acts.length === ACTS.length ? null : acts, ...(port.part[rarity] ?? [0, 0]), port.grown.some((x) => x > 0) ? port.furthered : 0));
   add("t:graveyard", at("graveyard", numbers.graveyard.parts), PARTS_SAY.perGrave(numbers.graveyard.hands[rarity] ?? 0, grave > 1 ? (ACTS[grave - 1] ?? null) : null));
   add("t:quiet", at("quiet", numbers.rules.grown), PARTS_SAY.perGrow);
