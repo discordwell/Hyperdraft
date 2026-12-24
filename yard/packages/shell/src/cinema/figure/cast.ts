@@ -67,6 +67,8 @@ export type Stands = {
   readonly looks?: number | undefined;
   /** How far its front is turned from the one who plays, to the side it goes off to for good, degrees: less for one whose file shows nothing of its back. */
   readonly away?: number | undefined;
+  /** How much of the light behind him is left on him as his blow lands, 0 to 1: one in flat plates turns them to it with his back, and all of each is as bright then as that lamp is. Absent: all of it. */
+  readonly rim?: number | undefined;
   /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
   readonly copies?: ((name: string) => Copy | null) | undefined;
   /** What it does once in a while as it only stands there and is not ready for a blow (idles.ts). Absent: it breathes. */
@@ -682,7 +684,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
       opens?.(felled ? soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left : 0);
       makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && waits.far === 0 }));
-      behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
+      behind.value = THREE.MathUtils.lerp(swing && blow ? THREE.MathUtils.lerp(1, as.rim ?? 1, soft(swing.at) * swing.left) : 1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       pictures?.follows();
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0);

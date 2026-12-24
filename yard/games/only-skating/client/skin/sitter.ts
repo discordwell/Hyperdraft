@@ -37,6 +37,8 @@ const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'pla
 const partOf = (bone: string): string => /^(curl|thumb)/.test(bone) ? `fist${bone.endsWith('-1') ? '-1' : '1'}` : bone;
 /** Whether the joints of the one whose root this is are no picture's to put anywhere: he moves by himself. */
 export const byHimself = (root: T.Object3D): boolean => root.userData['moves'] === 'by himself';
+/** How far into his blow a picture has him: just before it lands, and one whose arm goes past before his face till then, as it lands. */
+const STRIKING = .92, LANDING: Readonly<Record<string, number>> = { oathless: 1 };
 /** Every so many corners of him are asked where they are. */
 const EVERY = 6;
 
@@ -198,7 +200,7 @@ function byItself(key: string, high: number, cast: NonNullable<ReturnType<typeof
     root,
     pose(move, time, attack = +(move === 'attack'), hit = +(move === 'hit')) {
       cast.animate(time, 0, 0, null, PLAIN);
-      cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: .92*attack, left: 1 } } : {}), ...(move === 'march' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
+      cast.animate(time+1, 0, move === 'recover' ? .3 : hit, null, { ...PLAIN, ...(attack > 0 ? { swing: { by: 'blow', with: null, at: (LANDING[key] ?? STRIKING)*attack, left: 1 } } : {}), ...(move === 'march' ? { steps: { at: 1.4+time%1, of: 6, way: -1 } } : {}), ...(move === 'defeat' ? { felled: { ms: 4000, left: 1 } } : {}) } as unknown as Told);
       cast.root.position.y = -.5-(FEET_DROP-.53/DRAWN_SHARE)*size;
     },
     settle() { settle(root); },
