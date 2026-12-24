@@ -200,6 +200,8 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 27); from 30 to 44 health, 69% and 94%.
   // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
   { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], says: "This is O-5.", calls: ["security"], plain: ["security"] },
+  // The act's second boss (2026-12-24), alone. It says nothing of its own.
+  { key: "a2_boss_1471", scene: "a2-boss-1471", kind: "boss", things: ["scp_1471"] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss" };
