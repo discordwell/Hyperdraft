@@ -6,7 +6,7 @@ import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
-import type { LitThing } from "../lit.ts";
+import type { LitThing, Stands } from "../lit.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
 
@@ -61,7 +61,7 @@ export const useReading = (): Reading => useSyncExternalStore(reading.subscribe,
 export type LitPage = {
   readonly things: readonly LitThing[];
   /** Where each stands now, in the page's own px; null for what is no longer drawn. */
-  readonly stands: () => readonly ({ readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null)[];
+  readonly stands: () => readonly (Stands | null)[];
   /** The page as it stands in the frame: its place and how large it is drawn. */
   readonly at: { readonly x: number; readonly y: number; readonly k: number };
   /** The turn the fight on it has come to, and which fight it is. */

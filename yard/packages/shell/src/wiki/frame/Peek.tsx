@@ -75,8 +75,9 @@ const signNames = (signs: readonly { readonly sign: string }[]): string => signs
 
 /**
  * The turns a foe's short answer shows: from the one the fight has come to, where its row in the fight is known, else the
- * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn. Of two of a kind that go by
- * two orders, and of a fight that can open in several ways, it is the row whose turn is what stands over the foe.
+ * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn, and that turn is always what
+ * stands over the foe (`over`), whatever its book says. Of two of a kind that go by two orders, and of a fight that can
+ * open in several ways, it is the row whose turn is what stands there; where none is, what comes after it is not known.
  */
 export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean } {
   const here = fight === null ? undefined : w.fights.get(fight.id);
@@ -85,8 +86,9 @@ export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fi
     const ways = openings(here).flatMap(rowsIn).map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, 4)).filter((t) => t.length > 0);
     const fits = over === null ? ways : ways.filter((t) => signNames(t[0]!.signs) === signNames(over));
     const [one, other] = new Map(fits.map((t) => [JSON.stringify(t), t])).values();
-    if (one !== undefined && other === undefined) return { turns: one, now: true };
+    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true };
   }
+  if (over !== null && over.length > 0) return { turns: [{ signs: over }], now: true };
   const row = (here === undefined ? undefined : rowsIn(here.rows)[0]) ?? rowsIn(w.fights.get(f.fights[0] ?? "")?.rows ?? [])[0] ?? f.alone;
   return { turns: row === undefined ? [] : courseOf(row, hard).turns.slice(0, 4), now: false };
 }
@@ -152,7 +154,6 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     case "e": {
       const over = thing?.who === undefined ? null : props.lit.over(thing.who);
       const { turns, now } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
-      const live = now && over !== null && over.length > 0;
       return (
         <>
           <h4>
@@ -165,7 +166,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
                 <li key={i} {...(i === 0 ? { className: "wk-now" } : {})}>
                   <em>{now ? WHEN[i] : i + 1}</em>
                   <span className="wk-signs">
-                    <TurnSigns turn={i === 0 && live ? { ...t, signs: over } : t} />
+                    <TurnSigns turn={t} />
                   </span>
                 </li>
               ))}

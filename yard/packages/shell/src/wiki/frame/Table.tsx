@@ -5,14 +5,15 @@
 // The owner's Mac, 2026-12-24, of the design the owner had seen: "one presses the book, the fight steps back, the light goes
 // down, and everything that has an entry stays lit with its name; one points at a thing and its answer stands beside it".
 
-import { useLayoutEffect, useMemo, useState } from "react";
-import type { LitThing } from "../lit.ts";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { LitThing, Stands } from "../lit.ts";
 import { cls, useShut } from "./bits.tsx";
 import { cap } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { useFrame } from "./state.ts";
 
-type Box = NonNullable<ReturnType<LitPage["stands"]>[number]>;
+type Box = Stands;
+type Flat = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 /** The page may still be settling as the light goes down (a card held up sinks back half a second after the pointer left it): it is looked at again so long after, ms. */
 const SETTLES = [0, 60, 130, 220, 340, 540, 780, 1050] as const;
@@ -46,6 +47,34 @@ export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, 
   return ` ${plain(t.wears)} `.includes(` ${plain(name)} `) ? null : name;
 }
 
+/** A name to be written: how large it is, on what, and where the plate under a figure begins. */
+export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly seam?: number; readonly foe: boolean };
+const cut = (a: Flat, b: Flat): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/**
+ * Where each name is written, at its thing: under a foe, else on the seam between it and its plate, else over its head; on
+ * the lower edge of anything else, else inside it, else on its upper edge. The first of these that covers nothing one reads
+ * there (`keep`: the cards and the small signs) and no name written before it; where there is none, the one that covers least.
+ */
+export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { readonly w: number; readonly h: number }): readonly { readonly x: number; readonly y: number }[] {
+  const put: Flat[] = [];
+  return names.map(({ w, h, of, seam, foe }) => {
+    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2));
+    const low = of.y + of.h, ways = foe ? [low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h] : [low - h / 2, low - h - 3, of.y - h / 2];
+    let best: { readonly at: Flat; readonly hides: number } | null = null;
+    for (const y of ways) {
+      if (y < 0 || y + h > room.h) continue;
+      const at = { x, y, w, h };
+      const hides = keep.reduce((n, b) => n + cut(at, b), 0) + put.reduce((n, b) => n + 2 * cut(at, b), 0);
+      if (best === null || hides < best.hides - 1) best = { at, hides };
+      if (hides < 1) break;
+    }
+    const at = best?.at ?? { x, y: Math.max(0, Math.min(room.h - h, low - h)), w, h };
+    put.push(at);
+    return { x: at.x, y: at.y };
+  });
+}
+
 /** `on`: which thing is pointed at, -1 for none. */
 export function Table(props: { readonly lit: LitPage; readonly on: number; readonly onPoint: (i: number) => void }) {
   const { w, draw, box } = useFrame();
@@ -59,6 +88,20 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     return new Map(by.map((i, n) => [i, n]));
   }, [at, order]);
   const seen = new Set<string>();
+  // The names are laid once their letters have a size, before they are seen. The foes choose first.
+  const table = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const tags = [...table.current!.querySelectorAll<HTMLElement>(".wk-tag")].map((el) => ({ el, i: Number(el.parentElement!.dataset["lit"]) }));
+    tags.sort((a, b) => Number(lit.things[b.i]!.kind === "foe") - Number(lit.things[a.i]!.kind === "foe"));
+    const drawn = (b: Box): Flat => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
+    const keep = order.filter((i) => lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign").map((i) => drawn(at[i]!));
+    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
+    namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
+      const { el } = tags[n]!, { of } = names[n]!;
+      el.style.left = `${p.x - of.x}px`;
+      el.style.top = `${p.y - of.y}px`;
+    });
+  });
   const holes = order.map((i) => {
     const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
     const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
@@ -66,7 +109,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);
   return (
-    <div className={cls("wk-table", on >= 0 && "wk-some")} style={{ left: lit.at.x, top: lit.at.y, width: box.w * k, height: box.h * k }}>
+    <div ref={table} className={cls("wk-table", on >= 0 && "wk-some")} style={{ left: lit.at.x, top: lit.at.y, width: box.w * k, height: box.h * k }}>
       <svg width="100%" height="100%" aria-hidden="true">
         <defs>
           <filter id="wk-soft" x="-10%" y="-10%" width="120%" height="120%">

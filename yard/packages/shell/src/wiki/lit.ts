@@ -132,11 +132,16 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
   });
 }
 
+/** Where a thing stands, and `seam`: where the plate under a figure begins, which is a place for its name. */
+export type Stands = Rect & { readonly seam?: number };
+/** A plate is so wide of the whole at the least, and begins so far down at the soonest. */
+const PLATE = { wide: 0.35, down: 0.4 } as const;
+
 /**
  * Where it stands now on the page, in the page's own px, or null where nothing of it is drawn any more. `page`: the page's
  * box as it stands in the window now, stepped back or not, and `w` its own width.
  */
-export function standsAt(t: Pick<LitThing, "parts">, page: Pick<DOMRect, "left" | "top" | "width">, w: number): Rect | null {
+export function standsAt(t: Pick<LitThing, "parts">, page: Pick<DOMRect, "left" | "top" | "width">, w: number): Stands | null {
   const scale = page.width / w;
   const boxes = t.parts.flatMap((part) => {
     for (const el of part) {
@@ -147,5 +152,7 @@ export function standsAt(t: Pick<LitThing, "parts">, page: Pick<DOMRect, "left" 
   });
   if (boxes.length === 0 || !(scale > 0)) return null;
   const l = Math.min(...boxes.map((r) => r.left)), top = Math.min(...boxes.map((r) => r.top));
-  return { x: (l - page.left) / scale, y: (top - page.top) / scale, w: (Math.max(...boxes.map((r) => r.right)) - l) / scale, h: (Math.max(...boxes.map((r) => r.bottom)) - top) / scale };
+  const wide = Math.max(...boxes.map((r) => r.right)) - l, high = Math.max(...boxes.map((r) => r.bottom)) - top;
+  const plate = Math.max(top, ...boxes.filter((r) => r.right - r.left >= PLATE.wide * wide).map((r) => r.top));
+  return { x: (l - page.left) / scale, y: (top - page.top) / scale, w: wide / scale, h: high / scale, ...(plate - top >= PLATE.down * high ? { seam: (plate - page.top) / scale } : {}) };
 }

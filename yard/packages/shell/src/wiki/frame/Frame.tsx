@@ -123,7 +123,13 @@ const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
 /** The page a run is planned on, a page of its own beside this one (packages/wiki/src/plan/). */
 const Plan = () => (
   <div className="wk-planned">
-    <iframe data-wiki-page="plan" title="Plan a run" src="plan.html?in" />
+    <iframe
+      data-wiki-page="plan"
+      title="Plan a run"
+      src="plan.html?in"
+      // It lies on the wiki's own ground.
+      onLoad={(e) => e.currentTarget.contentDocument?.body.style.setProperty("--pl-paper", getComputedStyle(e.currentTarget).getPropertyValue("--w-leaf"))}
+    />
   </div>
 );
 

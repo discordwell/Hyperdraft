@@ -80,8 +80,6 @@ export type WikiRootProps = {
 const WORD_MS = 90, LEAVES_MS = 170;
 /** From one lit thing to the next with an answer open: the pointer may only be on its way to that answer. */
 const NEXT_MS = 60;
-/** What an example of a question stands in the search, ms. */
-const EXAMPLE_MS = 3200;
 
 /** What has an answer of its own beside it when it is pointed at; a card, a row and a button say by themselves what they are. */
 const WORDS = ".wk-k, .wk-rl a, .wk-allw a, .wk-wd dt a, [data-term]";
@@ -318,7 +316,7 @@ export function WikiRoot(props: WikiRootProps) {
           <label className="wk-ask">
             <FrameSign name="find" size={form === "phone" ? 20 : 25} />
             <input ref={input} className="wk-q" type="text" value={line} aria-label="Search the wiki" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go" onChange={(e) => setLine(e.currentTarget.value)} />
-            {line === "" && <Ghost table={table && lit.things.length > 0} />}
+            {line === "" && <Ghost />}
             {line !== "" && (
               <button type="button" className="wk-qx" aria-label="Clear" onClick={() => (setLine(""), input.current?.focus({ preventScroll: true }))}>
                 <FrameSign name="x" size={17} />
@@ -371,7 +369,6 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "hints": return <HintsPage />;
         case "plan": return Plan === undefined ? <Nothing /> : <Plan />;
       }
-    // eslint-disable-next-line no-fallthrough
     case "entry": {
       const { to, ask } = place, x = w.at.get(to), id = to.slice(2);
       const why = shutBy(x?.it, reached, opened, to);
@@ -439,20 +436,10 @@ function Shelf(props: { readonly on: SectionId | null; readonly home: boolean })
   );
 }
 
-/** What stands in the search while nothing is typed: how to ask, and after it one question after another that has an answer. */
-function Ghost(props: { readonly table: boolean }) {
-  const { w, form } = useFrame();
-  const all = [...(props.table ? [form === "phone" ? "Tap anything, or ask here" : "Point at anything, or ask here"] : []), ...(w.e.say.examples ?? [])];
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    if (all.length < 2 || document.documentElement.hasAttribute("data-frozen")) return;
-    const t = setInterval(() => setAt((n) => n + 1), EXAMPLE_MS);
-    return () => clearInterval(t);
-  }, [all.length]);
-  const says = all[at % Math.max(1, all.length)] ?? "Search";
-  return (
-    <span className="wk-ghost" aria-hidden="true">
-      <span key={says}>{says}</span>
-    </span>
-  );
-}
+/** What the line asks while nothing is typed. The owner's Mac, 2026-12-24: "The line at the top says "What do you want to know?"". */
+const ASKS = "What do you want to know?";
+const Ghost = () => (
+  <span className="wk-ghost" aria-hidden="true">
+    {ASKS}
+  </span>
+);
