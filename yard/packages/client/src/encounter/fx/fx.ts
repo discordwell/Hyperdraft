@@ -748,7 +748,8 @@ export class EncounterFx {
           if (at === null) continue;
           this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: lay === null ? this.size : { w: at.w, h: at.h }, keys: [{ t: t0, r: at }], until: Number.POSITIVE_INFINITY, mini: lay !== null });
           const shown = (face?.symbols ?? []).filter((sym) => left.includes(sym) && left.splice(left.indexOf(sym), 1).length > 0);
-          shown.forEach((sym, k) => this.addToken(sym, { x: at.x + at.w / 2 + (k - (shown.length - 1) / 2) * ON_CARD, y: at.y + at.h * 0.82 }, t0, dur));
+          const over = (k: number, apart: number) => at.x + at.w / 2 + (k - (shown.length - 1) / 2) * apart;
+          shown.forEach((sym, k) => this.addToken(sym, { x: over(k, ON_CARD), y: at.y + at.h * 0.82 }, t0, dur, lay === null ? { x: over(k, WAITS.apart), y: at.y + at.h / 2 } : undefined));
         }
         const clip = this.locate("[data-region=clip]");
         if (clip !== null) for (const sym of left) this.addToken(sym, { x: clip.x + clip.w / 2, y: clip.y + 60 }, t0, dur);

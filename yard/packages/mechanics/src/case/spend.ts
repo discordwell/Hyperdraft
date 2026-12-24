@@ -298,8 +298,27 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" | "open
     ts.pooledWilds += n;
     return;
   }
-  const takes = ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
-  if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
+  const takes = roomLets(es, n);
+  if (takes <= 0) return;
+  ruleOf(es)?.hasFilled?.(es, ruleState(es), takes);
+  placePool(es, { symbols: [], wilds: takes }, false);
+}
+
+/** How many of so many wilds the room lets on to the case (one knock a turn, Knock Three Times). */
+const roomLets = (es: EncSim, n: number): number => ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
+
+/** How many of `n` wilds filled now go anywhere: on a step, held for a later one or on the optional step. The rest the room stops, or nothing here can take (rule 28). */
+export function fillsNow(es: EncSim, n: number): number {
+  const wilds = roomLets(es, n);
+  if (wilds <= 0) return 0;
+  const { progress } = es.enc;
+  const done = defeatDoneKeys(es);
+  const hold = holdsNow(progress, done);
+  const { steps } = planPlacementDetail(progress, { symbols: [], wilds }, false, done, hold);
+  const onSteps = steps.reduce((sum, s) => sum + takeSize(s.take), 0);
+  const { symbols, wilds: waiting } = progress.held;
+  const held = hold ? takeSize(holdable(progress, { symbols, wilds: waiting + wilds - onSteps }, done)) - symbols.length - waiting : 0;
+  return onSteps + held + takeSize(spareTake(progress, { symbols: [], wilds: wilds - onSteps - held }));
 }
 
 /** How many symbols the steps open now still ask. */

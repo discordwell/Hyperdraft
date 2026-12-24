@@ -281,7 +281,6 @@ export const hints: Hints = {
   pairs: {
     mind_palace: { cards: ["the_dirt_on_him", "the_big_picture", "train_of_thought"], line: "Three different symbols are in nearly every spend, so you get a Hunch almost every turn, and each of these pays for one." },
     police_gazette: { cards: ["the_big_picture"], line: "One Hunch hits everybody twice over, and the case opens with one." },
-    eureka: { cards: ["train_of_thought", "the_big_picture"], line: "One Hunch gives you 2 wilds, and these pay for it as well." },
     con_artist: { cards: ["mean_streak"], relics: ["two_headed_coin", "swizzle_stick"], line: "Each of these puts a status on everybody again and again, and Con Artist deals 5 each time." },
     master_plan: { cards: ["connections"], relics: ["matchbook", "two_headed_coin"], line: "Every card you draw is Paired, so every card you draw deals 3 to everybody, or gives you 2 Block, or makes everybody bleed." },
     connections: { cards: ["on_the_payroll"], relics: ["lamp_pin"], line: "Both draw you more cards, and each Paired one hits everybody." },

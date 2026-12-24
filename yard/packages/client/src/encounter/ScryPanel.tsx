@@ -25,6 +25,7 @@ import { TURNED } from "../shared/timeline/durations.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Card, CardBack } from "../shared/ui/card/Card.tsx";
 import { swallowReleaseClick } from "../shared/ui/click.ts";
+import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
@@ -184,7 +185,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     if (gap !== null) set(moveTo(a, a.picked, gap));
   };
   const grab = (uid: CardUid) => (e: ReactPointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.isPrimary === false) return;
     // The press that puts down a card he has in hand already lifts no other.
     if (held?.loose != null && held.loose === a) return;
     const took = tookFrom(e.currentTarget);
@@ -200,11 +201,9 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       holds({ uid, took, to: over(ev, uid), loose: null });
     };
     const stop = () => {
+      away();
       window.removeEventListener("pointermove", move, { capture: true });
       window.removeEventListener("pointerup", up, { capture: true });
-      window.removeEventListener("pointercancel", cancel, { capture: true });
-      window.removeEventListener("orientationchange", cancel);
-      document.removeEventListener("visibilitychange", hidden);
     };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
@@ -214,15 +213,11 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       swallowReleaseClick();
       letGo(uid, took, over(ev, uid));
     };
-    // A drag the browser takes (a pan, a turned phone, a hidden page) moves nothing: the card goes back where it was.
-    const cancel = (ev: Event) => {
-      if ("pointerId" in ev && ev.pointerId !== e.pointerId) return;
+    // A drag that is taken away (Escape, the mouse's other button, a pan, a turned phone, a hidden page) moves nothing: the card goes back where it was.
+    const away = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost: () => {
       stop();
       if (moved) letGo(uid, took, null);
-    };
-    const hidden = (ev: Event) => {
-      if (document.visibilityState === "hidden") cancel(ev);
-    };
+    } });
     // A finger's press is held to what it pressed, the innermost part (as encounter/drag.ts holds a hand card's): held to
     // the card's frame instead, its release never reached the face inside, whose long-press then opened on every
     // tap. Regression (unit hermark-phone, 2026-12-19; gfx/input/scry.spec.ts "by touch"): a tap picked the card and
@@ -236,9 +231,6 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     }
     window.addEventListener("pointermove", move, { capture: true });
     window.addEventListener("pointerup", up, { capture: true });
-    window.addEventListener("pointercancel", cancel, { capture: true });
-    window.addEventListener("orientationchange", cancel);
-    document.addEventListener("visibilitychange", hidden);
   };
   const glyph = Math.max(16, 24 * layout.u);
   // On a phone the cards' rules stay at 12 px (DESIGN 1.1 sizes; verify r1: 11), their art giving the room.

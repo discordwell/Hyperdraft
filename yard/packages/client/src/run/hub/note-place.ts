@@ -156,6 +156,21 @@ const GRID = 24;
 export type Place = { readonly note: Box; readonly from: Point; readonly to: Point };
 
 /**
+ * How large each note was as it was drawn, on a page as wide as this one; null before it has been. Each has its own.
+ * Regression (2026-12-24, an act played by a finger): every note was taken to be as large as the one that stood there. A long one that
+ * had no room gave way to a short one, whose size then gave it room again, and so on without end, until the page went blank for good.
+ */
+export class NoteSizes {
+  private readonly known = new Map<string, { readonly w: number; readonly h: number }>();
+  drawn(line: string, page: number, size: { readonly w: number; readonly h: number }): void {
+    if (size.w > 0 && size.h > 0) this.known.set(`${page} ${line}`, size);
+  }
+  of(line: string, page: number): { readonly w: number; readonly h: number } | null {
+    return this.known.get(`${page} ${line}`) ?? null;
+  }
+}
+
+/**
  * The note's box and its line, from the note's edge nearest the thing to just inside the thing's own edge. The one rule
  * for every note: it never lies over what it names, nor on one of `never`, and its line ends on what it names. The places
  * tried, nearest first and then in order of preference: above the thing, below it, to its right, to its left, each
