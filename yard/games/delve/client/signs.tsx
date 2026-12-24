@@ -267,8 +267,8 @@ const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
     const count = COUNTED[s.kind];
     if (count === undefined) return [s];
-    const same = signs.filter((x) => x.kind === s.kind && x.foe === s.foe && sameThing(x.on, s.on));
-    return same[0] === signs[i] ? [{ ...s, n: same.reduce((sum, x) => sum + count(x), 0) }] : [];
+    const same = (x: Sign) => x.kind === s.kind && x.foe === s.foe && sameThing(x.on, s.on);
+    return signs.findIndex(same) === i ? [{ ...s, n: signs.filter(same).reduce((sum, x) => sum + count(x), 0) }] : [];
   });
 
 export function signsOn(signs: readonly Sign[]): SignsOn {

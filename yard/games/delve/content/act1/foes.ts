@@ -24,9 +24,11 @@
 //   looker-first-timer); the story says only that it thaws.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
 //   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
-// - Leaning Stone (2026-12-23: Standing Stone is the card's name): the Stone Ring, the act's second harder fight.
-//   Three stand in the ring and move as one: they face in (Guard and Rise), lean on you, then topple onto your walls. One that is struck goes to the back of the ring
-//   (2026-12-22, course/foes/ringstone.ts). A Lampstone set down makes every one of them shy.
+// - Leaning Stone (2026-12-23: Standing Stone is the card's name): the Stone Ring, the act's second harder fight. Three
+//   stand in the ring and move as one: they face in (Guard and Rise) once, as they open, then lean on you and topple onto
+//   your walls by turns (2026-12-23, as asked: until then they faced in again on every third turn, all three idle in the
+//   middle of the fight). One that is struck goes to the back of the ring (2026-12-22, course/foes/ringstone.ts). A
+//   Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
@@ -82,7 +84,6 @@ const ROLL = move("Roll", "earth", hit(9, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
 /** The Root Gnawer's own rule does it (course/foes/gnawer.ts). */
 const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
-const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 /** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
 export const BITE = 3;
@@ -103,7 +104,7 @@ const FOES = {
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
-  ringstone: { name: "Leaning Stone", role: "elite", hp: 26, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
+  ringstone: { name: "Leaning Stone", role: "elite", hp: 26, night: true, first: [move("Face In", null, guard(6), rise(1))], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter"))] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },

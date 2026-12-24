@@ -50,8 +50,15 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
   });
 
   // 2026-12-23, as asked: "in a line of its own what Hard does ... without pointing at anything".
-  it("says what Hard does in a line of its own, before Hard is picked", () => {
-    for (const [w, h] of SIZES) expect(page("newRun", w, h)).toMatch(/<p data-region="hard-says"><b>HARD<\/b> Wounds heal slower\. In Acts 2 and 3 more come in, and the wall behind you opens\.<\/p>/);
+  // 2026-12-24, as asked: under HARD's own button and nowhere else, whichever is picked.
+  it("says what Hard does under HARD's own button, before Hard is picked, and nothing under REGULAR", () => {
+    const says = "Wounds heal slower. In Acts 2 and 3 more come in, and the wall behind you opens.";
+    for (const [w, h] of SIZES) {
+      const m = page("newRun", w, h);
+      expect(m).toMatch(new RegExp(`<div data-does="hard"><button[^>]*data-setting="difficulty-hard"[^>]*>HARD</button><p>${says.replaceAll(".", "\\.")}</p></div>`));
+      expect(m).toMatch(/<div data-does="regular"><button[^>]*>REGULAR<\/button><\/div>/);
+      expect(m.split(`<p>${says}`).length).toBe(2);
+    }
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
