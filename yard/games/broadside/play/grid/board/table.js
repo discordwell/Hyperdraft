@@ -769,7 +769,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   function point(id, side = null) { if (id === focus && side === flank) return; focus = id; flank = side; about(); draw() }
   /** Whom it is pointed at, and of him which side: `options.flank`. */
-  function points(x, y) { const id = !ready(x, y).length && options.taps?.(api, x, y) || whoAt(x, y), side = options.flank?.(api, x, y, id) ?? null; point(side ? 'him' : id, side) }
+  function points(x, y) { const id = !(phone ? ready(x, y).length : oneOf(x, y)) /* with the mouse a sign that is seen there is what is told, also a hair beside a ship (act 2 by hand, 2026-12-23) */ && options.taps?.(api, x, y) || whoAt(x, y), side = options.flank?.(api, x, y, id) ?? null; point(side ? 'him' : id, side) }
   /** A card is taken up or put down again; a grey one is taken up too, for its words, and says that it does not go. */
   const picked = (c) => { if (lifted && c?.classList.contains('off')) hit.balks(c); else sc.sound(lifted ? 'lifted' : 'pressed') }
   const drop = (e) => {
