@@ -427,6 +427,9 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
   Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
   the fight is drawn with comes before the stories of the stops after it.
+- Music that is files comes after what is seen (`src/audio/player.ts`). The track of the page he is on is asked for once the page
+  has its pictures. One nobody has heard yet is let go as its page is left, or as the page waits for a picture again. What
+  `GameAudio.fetches` and `soon` name comes one at a time, after all of `nextPictures`. A game writes nothing for this.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
   has its canvas behind the title's own pictures.
