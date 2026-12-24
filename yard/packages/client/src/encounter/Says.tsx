@@ -27,6 +27,7 @@ import { TUNE_TALL, tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, SignHead, headLetters, signWords } from "./RuleSign.tsx";
 import { habitsAt, payRect, rowsAt, waysAt } from "./ways.ts";
+import { fileDrawn } from "./WayChips.tsx";
 import { lastBlows } from "./plan.ts";
 import { useLaid } from "./laid.ts";
 
@@ -53,13 +54,13 @@ const NARROW = { rows: 8, letters: 13 } as const;
 /**
  * The slip with its words at the first of `sizes`, the largest first, at which it lies on nobody's signs and none of `names`,
  * and ends over his health; at the last where there is none. On a phone where it would lie over a face even so, a step or two
- * smaller where that frees the face, or the signs.
+ * smaller where that frees the face, or the signs. `first`: the letters of the step's own line, which stands over the rule.
  */
-export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, sizes: readonly number[], file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[] = []): Slip {
+export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number, sizes: readonly number[], file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[] = [], first = 0): Slip {
   const set = (size: number) => {
-    const { clear, free, ...lies } = liesAt(m, ways, letters, size, file, top, names);
+    const { clear, free, ...lies } = liesAt(m, ways, letters, size, file, top, names, first);
     const at: Slip = { ...lies, size };
-    const off = clear && bottom(slipRect(m, at, letters)) <= m.layout.playerPlate.y;
+    const off = clear && bottom(slipRect(m, at, letters, first)) <= m.layout.playerPlate.y;
     return { at, clear: off, free: off && free };
   };
   const all = sizes.map(set);
@@ -71,7 +72,7 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
 }
 
 /** The whole of the slip on the page. */
-export const slipRect = (m: EncounterModel, at: Slip, letters: number): Rect => ({ x: m.layout.band.x + at.x, y: m.layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) });
+export const slipRect = (m: EncounterModel, at: Slip, letters: number, first = 0): Rect => ({ x: m.layout.band.x + at.x, y: m.layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top, first) });
 
 /**
  * Everything of ours that would lie on the slip, whatever the room and however many are in it: his health, what the band plays, every man's own row of chips and his bar, the Habits in play, what the case
@@ -98,7 +99,7 @@ export function oursAt(m: EncounterModel, names: readonly Rect[] = []): Rect[] {
 }
 
 /** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
-function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[]): Lies & { /** Off all signs. */ readonly clear: boolean; /** And off everybody's face. */ readonly free: boolean } {
+function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[], first: number): Lies & { /** Off all signs. */ readonly clear: boolean; /** And off everybody's face. */ readonly free: boolean } {
   const { u, band, backdrop, augie, runBar } = m.layout;
   const phone = m.layout.phone === true;
   const stands = (feet: { readonly x: number }, up: number, h: number): Rect => faceBox(feet.x, up, h);
@@ -117,7 +118,7 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
   const signs = [...own, ...ways];
   const covers = (l: Lies): { readonly all: number; readonly signs: number; readonly faces: number } => {
     const [x, y] = [band.x + l.x, band.y + l.y];
-    const foot = y + slipTall(letters, l.w, size, l.top);
+    const foot = y + slipTall(letters, l.w, size, l.top, first);
     const on = (of: readonly Rect[], from: number) => of.reduce((n, f) => n + Math.max(0, Math.min(x + l.w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(foot, f.y + f.h) - Math.max(from, f.y)), 0);
     // One whose words stand lower has the signs in `ways` on its blank head, off its words.
     const marks = on(own, y) + on(ways, l.beside || l.top <= top ? y : y + l.top);
@@ -135,12 +136,12 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
   const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
-  const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
+  const wide = ((Math.ceil((letters + first) / rows) + SLIP.waste) * SLIP.wide + 2 * SLIP.side) * size;
   const beside: Lies[] = phone || band.x + file.w + wide > runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide, top: SLIP.foot * size }];
   // On a phone, where the detective's head stands right under a short file: beside the file, over the bare top of the picture,
   // or under it in as few rows as leave the head free. Regression (a first player's very first turn, 2026-12-24): in three rows
   // it lay over his head.
-  const narrow = Array.from({ length: NARROW.rows }, (_, i) => Math.ceil(letters / (i + 1)) + SLIP.waste).filter((n) => n >= NARROW.letters).map((n) => (n * SLIP.wide + 2 * SLIP.side) * size);
+  const narrow = Array.from({ length: NARROW.rows }, (_, i) => Math.ceil((letters + first) / (i + 1)) + SLIP.waste).filter((n) => n >= NARROW.letters).map((n) => (n * SLIP.wide + 2 * SLIP.side) * size);
   const thin = (NARROW.letters * SLIP.wide + 2 * SLIP.side) * size;
   const more: Lies[] = [
     ...narrow.filter((w) => band.x + file.w + w <= runBar.x).map((w): Lies => ({ beside: true, x: file.w, y: 0, w, top: SLIP.foot * size })),
@@ -227,6 +228,12 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
   return line === null ? null : { line, rule, tells, out, there: !waits && (out || !back), waits };
 }
 
+/** What is drawn of the file (WayChips.tsx `fileDrawn`), its corner at `at`, wherever it is on its way there. */
+function atRest(file: readonly Rect[], at: { readonly x: number; readonly y: number }): readonly Rect[] {
+  const [first] = file;
+  return first === undefined ? [] : file.map((r) => ({ ...r, x: r.x - first.x + at.x, y: r.y - first.y + at.y }));
+}
+
 /** The sign's picture, and the paper round it, in parts of the screen's u; and the least its picture is drawn at, in pixels on the glass. */
 const SIGN = { pic: 26, wide: 120, least: 20 } as const;
 
@@ -241,11 +248,11 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const slip = useSlip(m);
   const el = useRef<HTMLDivElement>(null);
   const tab = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<{ readonly w: number; readonly h: number; readonly slip: number; readonly sign: number } | null>(null);
+  const [drawn, setDrawn] = useState<{ readonly w: number; readonly h: number; readonly slip: number; readonly sign: number; /** The file and the tabs that hang from it, where they stand once it is down. */ readonly file: readonly Rect[] } | null>(null);
   useLayoutEffect(() => {
     const file = (el.current ?? tab.current)?.offsetParent;
     if (!(file instanceof HTMLElement)) return;
-    const now = { w: file.offsetWidth * fit, h: file.offsetHeight * fit, slip: el.current?.offsetHeight ?? 0, sign: tab.current?.offsetWidth ?? 0 };
+    const now = { w: file.offsetWidth * fit, h: file.offsetHeight * fit, slip: el.current?.offsetHeight ?? 0, sign: tab.current?.offsetWidth ?? 0, file: atRest(fileDrawn(), m.layout.band) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
   const { u, phone, band, runBar } = m.layout;
@@ -254,16 +261,17 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
   const top = (tabs ? PAYS.tabs * fit : 1.6 * PAYS.bare) * u;
   // Once out it stays where it lies, whoever moves, and goes back from there.
   const kept = useRef<{ readonly key: string; readonly out: boolean; readonly at: Slip } | null>(null);
-  const letters = slip === null ? 0 : slip.line.length + (slip.rule ? headLetters(viewOf(m)) : 0) + (slip.tells ? STEP_LINE.length : 0);
-  const key = [slip?.line, slip?.tells, drawn?.w, drawn?.h, u, sizes[0], m.layout.backdrop.w].join();
+  const letters = slip === null ? 0 : slip.line.length + (slip.rule ? headLetters(viewOf(m)) : 0);
+  const first = slip?.tells === true ? STEP_LINE.length : 0;
+  const key = [slip?.line, slip?.tells, JSON.stringify(drawn?.file), drawn?.w, drawn?.h, u, sizes[0], m.layout.backdrop.w].join();
   const was = kept.current?.out === true;
   const store = useStore();
   if (slip !== null && !(was && (!slip.out || kept.current?.key === key))) {
     const file = drawn ?? band;
     // Asked of the fight itself, which knows who comes in before the deal has been shown.
     const ends = slip.out ? (store.currentSession()?.plan([], false) ?? null) : null;
-    const ways = waysAt(m, store.game.content, ends === null ? null : { plan: ends, staged: false }, [{ x: band.x, y: band.y, w: file.w, h: file.h }]);
-    kept.current = { key, out: slip.out, at: slipAt(m, ways, letters, sizes, file, top, namesAt(m, his(nameSize(m)))) };
+    const ways = waysAt(m, store.game.content, ends === null ? null : { plan: ends, staged: false }, drawn === null || drawn.file.length === 0 ? [{ x: band.x, y: band.y, w: file.w, h: file.h }] : drawn.file);
+    kept.current = { key, out: slip.out, at: slipAt(m, ways, letters, sizes, file, top, namesAt(m, his(nameSize(m))), first) };
   }
   const at = slip?.there === true ? (kept.current?.at ?? null) : null;
   const down = slip?.out === true && drawn !== null && at?.beside === false ? drawn.slip / fit : 0;

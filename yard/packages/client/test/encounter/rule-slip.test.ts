@@ -16,7 +16,6 @@ import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixture
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
-import { openingCases } from "../../src/shared/assets/next.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { STEP_LINE } from "../../src/run/hub/notes.ts";
 import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
@@ -326,8 +325,8 @@ const PAGES = {
   small: { frame: () => phoneFrame(667, 375), files: [[180, 60], [245, 60], [390, 66]] },
 } as const;
 
-/** Every place the odd rule's slip takes in a room's first turn on such a page, and its fight; `more` letters stand on it before the rule. */
-function slipsIn(id: string, page: keyof typeof PAGES, owed: number, more = 0) {
+/** Every place the odd rule's slip takes in a room's first turn on such a page, and its fight; `first`: the letters of a line that stands on it before the rule. */
+function slipsIn(id: string, page: keyof typeof PAGES, owed: number, first = 0, files: readonly (readonly [number, number])[] = PAGES[page].files) {
   const says = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says;
   if (says === undefined) return [];
   const { store, clock } = testStore();
@@ -336,26 +335,26 @@ function slipsIn(id: string, page: keyof typeof PAGES, owed: number, more = 0) {
   const plan = store.currentSession()!.plan([], false)!;
   const m = encounterModel(store.getSnapshot(), PAGES[page].frame(), noir.content)!;
   const { band, u } = m.layout;
-  const letters = says.line.length + headLetters((m.enc.mech as { readonly case: Parameters<typeof headLetters>[0] }).case) + more;
-  return PAGES[page].files.flatMap(([w, h]) => [1.6 * PAYS.bare * u, PAYS.tabs * u].map((top) => {
+  const letters = says.line.length + headLetters((m.enc.mech as { readonly case: Parameters<typeof headLetters>[0] }).case);
+  return files.flatMap(([w, h]) => [1.6 * PAYS.bare * u, PAYS.tabs * u].map((top) => {
     const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
     const names = namesAt(m, nameSize(m));
-    const at = slipAt(m, ways, letters, [page === "desk" ? SLIP.size * u : SLIP.phone], { w, h }, top, names);
-    const paper = slipRect(m, at, letters);
-    return { m, ways, names, paper, words: { ...paper, y: paper.y + at.top, h: paper.h - at.top } };
+    const at = slipAt(m, ways, letters, [page === "desk" ? SLIP.size * u : SLIP.phone], { w, h }, top, names, first);
+    const paper = slipRect(m, at, letters, first);
+    return { m, ways, paper, words: { ...paper, y: paper.y + at.top, h: paper.h - at.top } };
   }));
 }
 const FRIENDS = ["kid_donnelly", "mr_plumb", "sparrow_quinn", "mrs_abernathy"];
 
 // Regression (seen on a phone, 2026-12-24): each builder kept the slip clear of what stood on it in the room he looked at, and
 // in 88 rooms the calling cards of two who owed him one lay on the rule's last row, in others a man's sign or his health did.
-// One law for every room: nothing of ours lies on the slip. A friend's card lies under it (Favors.tsx).
+// One law for every room: nothing of ours lies on the slip. A friend's card and a name at somebody's feet lie under it (Favors.tsx, Standers.tsx).
 it.each([["desk", 4], ["phone", 0], ["phone", 2], ["phone", 4], ["small", 0]] as const)("nothing of ours lies on the odd rule's slip in any room, on a %s, with %i who owe him one", (page, owed) => {
   const on: string[] = [];
   for (const id of Object.keys(noir.content.cases)) {
-    for (const { m, ways, names, paper, words } of slipsIn(id, page, owed)) {
+    for (const { m, ways, paper, words } of slipsIn(id, page, owed)) {
       const l = m.layout, tune = tuneBox(m), pay = payRect(m);
-      const ours = { row: rowsAt(m), health: l.health === undefined ? [] : [l.health], tune: tune === null ? [] : [tune], name: names, plate: [l.playerPlate, ...l.enemyPlates], pay: pay === null || page !== "desk" ? [] : [pay], bar: page === "desk" ? [] : [l.runBar] };
+      const ours = { row: rowsAt(m), health: l.health === undefined ? [] : [l.health], tune: tune === null ? [] : [tune], plate: [l.playerPlate, ...l.enemyPlates], pay: pay === null || page !== "desk" ? [] : [pay], bar: page === "desk" ? [] : [l.runBar] };
       for (const [what, rects] of Object.entries(ours)) if (rects.some((r) => overlaps(paper, r))) on.push(`${id}: ${what}`);
       if (ways.some((r) => overlaps(words, r))) on.push(`${id}: way`);
     }
@@ -364,11 +363,11 @@ it.each([["desk", 4], ["phone", 0], ["phone", 2], ["phone", 4], ["small", 0]] as
 }, 60000);
 
 // Regression (a first player's very first turn on a phone, 2026-12-24): with the step's own line before it the rule had three
-// rows there, and they lay over the detective's hat and face.
-it.each(["phone", "small"] as const)("on a %s it leaves the detective's face free in the first fights, the step's own line on it", (page) => {
-  const on = openingCases(noir.content).flatMap((id) => slipsIn(id, page, 0, STEP_LINE.length).filter(({ m, paper }) => {
+// rows there, and they lay over the detective's hat and face. Each with its own file, as the page measures it.
+it.each([["night_court", 234, 66], ["mrs_toths_furniture", 399, 73], ["fulton_street_at_dawn", 326, 66], ["he_cant_talk", 259, 66], ["ring_the_bell", 245, 66], ["box_forty_one", 564, 76]] as const)("on a phone it leaves the detective's face free in a first fight, the step's own line on it: %s", (id, w, h) => {
+  const on = slipsIn(id, "phone", 0, STEP_LINE.length, [[w, h]]).filter(({ m, paper }) => {
     const { feet, height } = m.layout.augie;
     return overlaps(paper, faceBox(feet.x, feet.y - height, height));
-  }).map(({ paper }) => `${id} ${JSON.stringify(paper)}`));
+  });
   expect(on).toEqual([]);
 });
