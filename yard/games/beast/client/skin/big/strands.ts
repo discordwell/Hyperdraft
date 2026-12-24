@@ -362,7 +362,7 @@ void main() {
 	vec3 was = late.at + turned(late, stands + vec3(dot(bend, a.t), dot(bend, a.u), dot(bend, a.a))) - a.at - turned(a, stands + vec3(dot(bend, a.t), dot(bend, a.u), dot(bend, a.a)));
 	vec3 off = was + vec3(0., -hangs, 0.) * L + L * .05 * vec3(sin(time * 1.5 + root.y + root.x), 0., cos(time * 1.2 + root.x * 1.7));
 	off -= N * min(0., dot(off, N)) * .8;
-	float far = length(off), most = L * .95;
+	float far = length(off), most = L * max(.95, hangs);
 	if (far > most) off *= most / max(far, 1e-6);
 	vec3 bent = bend + off * t * t;
 	bent *= mix(1., length(bend) / max(1e-6, length(bent)), .85);
