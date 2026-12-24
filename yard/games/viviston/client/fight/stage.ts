@@ -3273,7 +3273,8 @@ export class Stage {
     const waits = m?.verb === "throw" && this.sat > 0.8 && handOf(v, grab.by) !== undefined && foeOf(v, m.to) !== undefined && handOf(v, m.who) === undefined && this.o.rules.reach(v, foeOf(v, m.to) as Foe) === null;
     const whole = waits ? `${says}${/[.]$/.test(says ?? "") ? "" : "."} To hold this ship, use another hand.` : says;
     // Where the place under the hand has its name written already, that is not said again beside it (asked for so, 2026-12-23).
-    const text = whole !== null && this.iconic && m !== null && this.calls.has(m.key) ? whole.replace(/^(Holds this hand( instead)?|Takes it over)(\. |\.?$)/, "") || null : whole;
+    // What stands in its bay already, with what it stops, is not said as well (asked for so, 2026-12-24).
+    const text = whole !== null && this.placed !== null ? whole.replace(/^(Stands here|Stops \d+( of \d+)?)(\. |\.?$)/, "") || null : whole !== null && this.iconic && m !== null && this.calls.has(m.key) ? whole.replace(/^(Holds this hand( instead)?|Takes it over)(\. |\.?$)/, "") || null : whole;
     // Under a finger its hull cannot be read: what is left of it stands with the word (asked for so, 2026-12-23).
     const ship = this.finger && m !== null && (m.verb === "grab" || m.verb === "move") ? foeOf(v, m.to) : undefined, left = ship === undefined || o.end === null ? undefined : (foeOf(o.end.state, ship.id)?.hull ?? 0), hull = ship === undefined || left === undefined || left === ship.hull ? [] : [left > 0 ? `${ship.hull} → ${left}` : "Breaks"];
     this.pill = text === null ? null : [text, ...hull].join(" ");
