@@ -7,6 +7,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
+import { TURNED } from "./card/flat.ts";
 import type { DragBack, DragState, DragStore } from "./drag.ts";
 import { drags, refit } from "./drag.ts";
 
@@ -48,7 +49,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div {...TURNED} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

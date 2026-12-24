@@ -121,7 +121,7 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
 
   it("has its number on the wall's block and says why the wall is no help", () => {
     const s = miner(2);
-    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
+    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall+++, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
       ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
       ["Pick", "The Miner's pick activates on block 2 for 18."],
@@ -334,7 +334,7 @@ describe("The King's staff on the page before Work", () => {
       return signsListed(signsAt(signsOn(signsOf(m)), at, uid), namesOn(m)).map((l) => l.line);
     };
     expect(says(s, 1, null)).toEqual([`The King's blow comes up through block 2 at you for 19, past your walls and your Guard. What stands here holds off ${KING.held}, a wall as much as it has health if that is more.`, "The King's staff breaks block 2 open. His next blow comes up through it, harder than the last, unless something stands there."]);
-    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall holds 19 of The King's blow off you.");
+    expect(says(lay(s, wall, 1), 1, wall)).toContain("Drystone Wall++ holds 19 of The King's blow off you.");
     expect(says(lay(s, pick, 3), 3, pick)).toContain("The King's staff breaks block 4 open. His next blow comes up through it, harder than the last, unless something stands there.");
   });
 

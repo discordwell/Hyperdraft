@@ -13,6 +13,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { FaceAhead } from "../../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
 import { engine, turnsNext } from "../engine.tsx";
@@ -20,7 +21,7 @@ import { facesOn, laidOn, raisedOn } from "../faces.ts";
 import client from "../index.tsx";
 import { aheadOf, firstAhead } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
 import { encounterOf } from "../table.tsx";
 import { script } from "./scripted.ts";
 
@@ -113,6 +114,29 @@ describe("the faces set ahead", () => {
         expect(all(card === null ? facesOn(model, then, b).slice(0, drawn.length) : laidOn(model, then, card, b))).toEqual(drawn);
         expect(ahead).toEqual(expect.arrayContaining(drawn));
       }
+    }
+  });
+
+  // Regression (a test player, 2026-12-24): the card in the air over a block was another face of its size than the one that lies
+  // there, and most of them had no room for a picture. What one lets go of is what one saw.
+  it.each(fights)("of %s are, held over a block, the ones that will lie there", (id) => {
+    const at = storeOf(save(id)), o = at.obs()!;
+    for (const b of BOXES.slice(0, 3)) {
+      let held = 0;
+      for (const uid of encounterOf(o.inner)!.hand.map((c) => c.uid as unknown as number)) {
+        const lay = o.legal.find((l) => l.action.t === "lay" && l.action.card === uid)?.action;
+        if (lay?.t !== "lay") continue;
+        drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: DROP.block(lay.at), on: null });
+        try {
+          drawnIn(at, b, /./);
+          const own = (seen.cards as Drawn[]).filter((c) => c.face.uid === uid), there = own.filter((c) => c.zone === ZONE.block(lay.at)), inAir = own.filter((c) => c.zone === undefined);
+          expect(inAir.map(by), `${uid} of ${id} at ${b.size.w} by ${b.size.h}`).toEqual(there.map(by));
+          held += inAir.length;
+        } finally {
+          drags.set(null);
+        }
+      }
+      expect(held).toBeGreaterThan(1);
     }
   });
 

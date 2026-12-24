@@ -510,6 +510,28 @@ export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead
   return { face, w, h, kindWord: false, short: "first" };
 }
 
+/** What of a laid card a foe stops, as `rowFace` finds it. */
+type StoppedAs = NonNullable<ReturnType<typeof stoppedOn>>;
+
+/** The card as it lies on its blocks: its box, its paper and what a foe strikes through on it. `children`: its face, and what a press on it does. */
+function Lying(props: { readonly face: CardFace; readonly stopped: StoppedAs | null; readonly r: Pick<Rect, "w" | "h">; readonly children: ReactNode }) {
+  const box = laidBox(props.r);
+  return (
+    <span data-stopped={props.stopped ?? undefined} data-stopped-line={hitLine(props.face, props.stopped)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+      {props.children}
+    </span>
+  );
+}
+
+/** A card held over its blocks: the one that will lie there, as it will lie there. Regression (a test player, 2026-12-24): it was drawn as another face of its size, whose words had no room for a picture. */
+export function HeldOver(props: { readonly o: DelveObs; readonly face: CardFace; readonly w: number; readonly h: number }) {
+  return (
+    <Lying face={props.face} stopped={stoppedOn(props.o, props.face.uid)} r={props}>
+      <Card {...laidFace(props.face, props)} />
+    </Lying>
+  );
+}
+
 /** How much of a marked card grows with the tier it fires at. */
 function growsBy(o: DelveObs, mark: FireMark): Grows {
   const played = playedGame(o.inner), card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === mark.uid);
@@ -637,17 +659,17 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
   const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
-  const stopped = stoppedOn(o, laid.uid) ?? undefined;
-  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped} raised={raisedTo(o, laid.uid)} style={step} />;
+  const stopped = stoppedOn(o, laid.uid);
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2, ...step }}>
-      <span data-stopped={stopped} data-stopped-line={hitLine(faced.face, stopped ?? null)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
+      <Lying face={faced.face} stopped={stopped} r={r}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
           <Card {...laidFace(faced.face, r)} zone={ZONE.block(laid.at)} />
         </Peekable>
-      </span>
+      </Lying>
     </ActionButton>
   );
 }

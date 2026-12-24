@@ -29,6 +29,7 @@ import { useTerms } from "../../wiki/terms.ts";
 import type { NowRun } from "./diff.ts";
 import { newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
+import { flat } from "./flat.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
 import { NAME_IN_SIGHT } from "../hand.ts";
@@ -1022,6 +1023,10 @@ export function Card(props: CardProps) {
     const text = textRef.current;
     const pic = windowRef.current;
     if (name === null || text === null || pic === null) return;
+    flat(text, () => fitFace(name, text, pic));
+  }, [fitKey, now]);
+  /** Tries the face as it is drawn now, and draws it anew where another step fits it better. */
+  function fitFace(name: HTMLElement, text: HTMLElement, pic: HTMLElement): void {
     let next: Fit = now;
     // On a page that is not laid out every size fits, so nothing measured there is kept.
     const laid = text.clientWidth > 0;
@@ -1066,7 +1071,7 @@ export function Card(props: CardProps) {
     settle();
     // A title still stepping down gives the words more room yet, and so do names not yet written after their glyphs.
     if ((!t.fits || sizeAt(t.text) < (props.readAt ?? 0)) && next.name === now.name && next.names === now.names) props.onCut?.();
-  }, [fitKey, now]);
+  }
   if (props.faceDown === true) return <CardBack w={w} h={h} />;
   const stroke = 3;
   const marksIn = props.marksIn ?? props.inSight ?? 0;
