@@ -19,8 +19,8 @@ export type Skin = {
   readonly index: number[];
 };
 
-/** Numbers a lump: its start, its way, its length, its side, its two thicknesses and widths, how soft it is, its bone, its tint, whether it is cut. */
-const N = 18;
+/** Numbers a lump: its start, its way, its length, its side, its two thicknesses and widths, how soft it is, its bone, its tint, whether it is cut; and what is divided by most: one over its length, and over four times its softness. */
+const N = 20;
 const NONE = -1, EMPTY = 1e6;
 /** How many tints there are at the most. */
 export const TINTS = 6;
@@ -47,7 +47,7 @@ export class Clay {
     const l = sqrt(sx * sx + sy * sy + sz * sz);
     if (l < 1e-3) [sx, sy, sz] = abs(dx) < .8 ? [1, 0, 0] : [0, 1, 0]; else { sx /= l; sy /= l; sz /= l; }
     const [w0, w1] = typeof wide === 'number' ? [wide, wide] : wide;
-    this.lumps.push(a[0], a[1], a[2], dx, dy, dz, max(long, 1e-6), sx, sy, sz, thick, end, thick * w0, end * w1, soft, bone, tint, cut === true ? 1 : 0);
+    this.lumps.push(a[0], a[1], a[2], dx, dy, dz, max(long, 1e-6), sx, sy, sz, thick, end, thick * w0, end * w1, soft, bone, tint, cut === true ? 1 : 0, 1 / max(long, 1e-6), 1 / (4 * soft));
     return this;
   }
   /** A rounded cord of lumps through points, each with its thickness there. */
@@ -67,13 +67,12 @@ export class Clay {
   private off(i: number, x: number, y: number, z: number): number {
     const p = this.p, qx = x - p[i]!, qy = y - p[i + 1]!, qz = z - p[i + 2]!, long = p[i + 6]!;
     const t = qx * p[i + 3]! + qy * p[i + 4]! + qz * p[i + 5]!, v = qx * p[i + 7]! + qy * p[i + 8]! + qz * p[i + 9]!;
-    const u = t < 0 ? 0 : t > long ? long : t, over = t - u, s = u / long;
-    const r = p[i + 10]! + (p[i + 11]! - p[i + 10]!) * s, w = p[i + 12]! + (p[i + 13]! - p[i + 12]!) * s;
-    const up = qx * qx + qy * qy + qz * qz - t * t - v * v, across = up > 0 ? up : 0;
+    const u = t < 0 ? 0 : t > long ? long : t, over = t - u, s = u * p[i + 18]!, r0 = p[i + 10]!, w0 = p[i + 12]!;
+    const r = r0 + (p[i + 11]! - r0) * s, w = w0 + (p[i + 13]! - w0) * s, up = qx * qx + qy * qy + qz * qz - t * t - v * v, across = up > 0 ? up : 0;
     if (r === w) return sqrt(across + v * v + over * over) - r;
-    const c = r < w ? r : w, ar = across / (r * r), av = v * v / (w * w), ac = over * over / (c * c), k0 = sqrt(ar + av + ac);
-    if (k0 < 1e-5) return -c;
-    return k0 * (k0 - 1) / sqrt(ar / (r * r) + av / (w * w) + ac / (c * c));
+    const a = 1 / r, b = 1 / w, c = a > b ? a : b, aa = a * a, bb = b * b, cc = c * c, ar = across * aa, av = v * v * bb, ac = over * over * cc, k0 = sqrt(ar + av + ac);
+    if (k0 < 1e-5) return -1 / c;
+    return k0 * (k0 - 1) / sqrt(ar * aa + av * bb + ac * cc);
   }
   /** How far a point is from the skin, by the lumps in `list`. */
   private far(list: Int32Array, from: number, to: number, x: number, y: number, z: number): number {
@@ -81,7 +80,7 @@ export class Clay {
     let d = EMPTY;
     for (let n = from; n < to; n++) {
       const i = list[n]!, e = this.off(i, x, y, z), k = p[i + 14]!;
-      if (p[i + 17] === 0) { const g = d - e, h = k - (g < 0 ? -g : g); d = g > 0 ? e : d; if (h > 0) d -= h * h / (4 * k); } else { const g = d + e, h = k - (g < 0 ? -g : g); d = g > 0 ? d : -e; if (h > 0) d += h * h / (4 * k); }
+      if (p[i + 17] === 0) { const g = d - e, h = k - (g < 0 ? -g : g); d = g > 0 ? e : d; if (h > 0) d -= h * h * p[i + 19]!; } else { const g = d + e, h = k - (g < 0 ? -g : g); d = g > 0 ? d : -e; if (h > 0) d += h * h * p[i + 19]!; }
     }
     return d;
   }
@@ -219,11 +218,15 @@ export class Clay {
       position[n * 3] = x; position[n * 3 + 1] = y; position[n * 3 + 2] = z;
       normal[n * 3] = gx; normal[n * 3 + 1] = gy; normal[n * 3 + 2] = gz;
       for (let k = 0; k < TINTS; k++) tints[n * TINTS + k]! /= sum;
-      had.sort((a, b) => hang[b]! - hang[a]!);
       let held = 0;
-      for (let k = 0; k < 4 && k < had.length; k++) held += hang[had[k]!]!;
+      for (let k = 0; k < 4 && k < had.length; k++) {
+        let most = k;
+        for (let j = k + 1; j < had.length; j++) if (hang[had[j]!]! > hang[had[most]!]!) most = j;
+        const bone = had[most]!;
+        had[most] = had[k]!; had[k] = bone; held += hang[bone]!;
+      }
       for (let k = 0; k < 4 && k < had.length; k++) { bones[n * 4 + k] = had[k]!; shares[n * 4 + k] = hang[had[k]!]! / held; }
-      for (const bone of had) hang[bone] = 0;
+      for (let k = 0; k < had.length; k++) hang[had[k]!] = 0;
       had.length = 0;
       // How open it lies: near it by the lumps themselves, further off by the coarse measure.
       let dark = .6 * max(0, 1 - this.far(few, 0, many, x + gx * near1, y + gy * near1, z + gz * near1) / near1);

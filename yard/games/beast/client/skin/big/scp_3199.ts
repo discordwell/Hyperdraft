@@ -3,7 +3,7 @@ import type { Build } from '../kit.ts';
 import { ease } from '../foe-pose.ts';
 import { Clay, type V3 } from './clay.ts';
 import { Gait, toward } from './gait.ts';
-import { Creature, type Flesh, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
+import { Creature, lensOf, type Flesh, type Shape, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
 
 const { sin, cos, PI, min, max, abs, floor, sqrt, hypot, atan2, exp } = Math;
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -46,7 +46,7 @@ function body(): Clay {
     for (let k = 0; k < 4; k++) { const w = z(10.2 + 1.3 * k), long = [2.6, 3.2, 3, 2.3][k]!; c.lump(o(B.hand), [-14.4, 41, w], [-14.6 - long, 40 + .3 * k, w], .92, .86, { soft: .5 }); c.lump(o(B.hand), [-14.6 - long, 40 + .3 * k, w], [-14.2 - long * .7, 37.4 + .3 * k, w], .84, .74, { soft: .4 }); }
     c.lump(o(B.hand), [-12, 42.4, z(10)], [-15.6, 43.4, z(8.8)], .95, .8, { soft: .7 });
     // A bird's leg: the shin out of the shell, a joint that goes backward, a shank in rings, three toes and a spur.
-    c.lump(o(B.shin), [1, 37, z(7)], [3.4, 27, z(8.8)], 6, 3.6, { soft: 2.6, tint: T.leg });
+    c.lump(o(B.shin), [1, 37, z(8)], [3.4, 27, z(8.8)], 4.9, 3.6, { soft: 2.6, tint: T.leg });
     c.lump(o(B.shank), [4.6, 25.4, z(9)], [3.6, 24, z(9)], 3.3, 3.3, { soft: 1.6, tint: T.leg });
     c.lump(o(B.shank), [3.6, 24, z(9)], [-1, 8, z(10)], 2.8, 2.3, { soft: 1.6, tint: T.leg });
     c.lump(o(B.heel), [-1.2, 7.4, z(10)], [-4, 4, z(10.3)], 3.1, 3, { soft: 1.6, tint: T.leg });
@@ -78,18 +78,23 @@ function skull(c: Clay): void {
     c.cord(B.head, [[x - 4.2, y + 4.6, s * 4.8, .5], [x - 3.6, y + 9.6, s * 4.3, .7], [x - 3.2, y + 14, s * 3.8, .7]], { soft: .7, cut: true });
   }
 }
-/** The two halves of the beak: the upper one deep, heavy and hooked over the lower. */
-function beak(upper: boolean): Clay {
-  const c = new Clay(), x = ROOT[0], y = TOP, bone = upper ? B.head : B.jaw;
-  if (upper) {
-    c.cord(bone, [[x + .7, y + 11, 0, 4.7], [x + .8, y + 15, 0, 4.7], [x + .9, y + 18.6, 0, 4.2], [x + .5, y + 22, 0, 3.5], [x - .5, y + 25, 0, 2.6], [x - 2, y + 27.4, 0, 1.75], [x - 3.6, y + 29, 0, 1], [x - 4.8, y + 29.8, 0, .4]], { wide: .74, soft: .35, tint: T.beak });
-    c.lump(bone, [x - 6.9, y + 4, 0], [x - 6.3, y + 22.6, 0], 3.6, 3.2, { wide: 2, soft: .5, cut: true });
-    for (const s of [1, -1]) c.lump(bone, [x + 2, y + 14.6, s * 3.7], [x + 1.6, y + 16.4, s * 3.7], .9, .7, { soft: .5, cut: true });
-  } else {
-    c.cord(bone, [[x - 3.2, y + 7, 0, 3], [x - 3.6, y + 13, 0, 2.6], [x - 3.9, y + 19, 0, 1.8], [x - 4.2, y + 23, 0, 1], [x - 4.3, y + 24.8, 0, .4]], { wide: 1.05, soft: .35, tint: T.beak });
-    c.lump(bone, [x + .4, y + 8, 0], [x - .4, y + 25, 0], 3.2, 3.2, { wide: 1.6, soft: .4, cut: true });
+/** A place along a half of its beak: its ridge, its edge at the mouth, and half as wide as it is there. */
+type Bill = readonly [ridgeX: number, ridgeY: number, edgeX: number, edgeY: number, wide: number];
+/** The two halves of the beak, in clay with their points to the ceiling: the upper one deep and hooked over the lower. */
+const UPPER: readonly Bill[] = [[4.8, 8, -2.4, 7.4, 4.2], [5.6, 12.6, -2.9, 11.6, 4.15], [5.7, 17, -3.1, 15.6, 3.7], [4.9, 21.2, -3.2, 19.6, 3], [3, 25, -3.5, 23.2, 2.1], [.2, 27.8, -4.1, 26.2, 1.25], [-2.8, 29.5, -4.9, 28.6, .55], [-5.2, 30, -5.2, 30, .02]];
+const LOWER: readonly Bill[] = [[-6.4, 5, -1.4, 5.4, 3.7], [-6.9, 9.6, -1.5, 9.6, 3.5], [-6.6, 14, -1.7, 14, 3], [-5.9, 18.4, -2, 18.2, 2.3], [-5, 22.2, -2.6, 22, 1.4], [-3.9, 25, -3.9, 25, .02]];
+/** One of them as a shape: round over its ridge, flat along the mouth. */
+function bill(at: readonly Bill[]): THREE.BufferGeometry {
+  const rows = 26, round = 20, points: number[] = [], index: number[] = [], last = at.length - 1, turned = at[0]![0] > at[0]![2];
+  const on = (t: number, k: number): number => { const u = t * last, i = min(last - 1, floor(u)), f = u - i, p = (n: number): number => at[min(last, max(0, n))]![k]!, [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); };
+  for (let i = 0; i <= rows; i++) {
+    const t = i / rows, rx = on(t, 0), ry = on(t, 1), ex = on(t, 2), ey = on(t, 3), w = max(.01, on(t, 4));
+    for (let k = 0; k < round; k++) { const a = k / round * 2 * PI, c = cos(a), down = (1 - c) / 2, flat = min(1, down * 1.16), side = abs(sin(a)) ** .82 * (down > .86 ? .82 : 1); points.push(ROOT[0] + rx + (ex - rx) * flat, TOP + ry + (ey - ry) * flat, Math.sign(sin(a)) * side * w * (.72 + .28 * sin(PI * min(1, down * 1.2)))); }
   }
-  return c;
+  for (let i = 0; i < rows; i++) for (let k = 0; k < round; k++) { const a = i * round + k, b = i * round + (k + 1) % round, c = a + round, d = b + round; if (turned) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.computeVertexNormals();
+  return g;
 }
 
 /** The cords its neck is twisted of, its ribs, and the rings round its shanks and its toes. */
@@ -98,6 +103,10 @@ function relief(x: number, y: number, z: number): number {
   if (y > 71 && y < TOP + 3) {
     const a = atan2(z, x - ROOT[0]), k = step(y, 71, 80) * (1 - step(y, TOP - 5, TOP + 3));
     return k * (1.5 * round(a * 6 / (2 * PI) + .05 * (y - 73) + .2 * sin(y * .15 + .8), .985) + .5 * round(a * 13 / (2 * PI) - .02 * y + .3 * sin(y * .22), .9) * (.4 + .6 * step(y, 73, 95)));
+  }
+  if (y >= TOP + 3 && y < TOP + 14) {
+    const u = x - ROOT[0], v = y - TOP, w = abs(z);
+    return .34 * round((hypot(u + 1, (v - 8) * .8, w * .3) + .5 * sin(v * .9 + w)) / 1.5, .9) * step(v, 3, 5) * (1 - step(v, 11, 14)) * step(hypot(u + 1.2, v - 7.8), 1.8, 3.2);
   }
   if (y > 47 && y <= 71 && abs(z) < 7.6 && x < 4) {
     const w = abs(z), here = step(y, 47, 50) * (1 - step(y, 67, 70)) * step(w, .9, 2) * (1 - step(w, 6.8, 7.6)) * step(-x, -4, -1);
@@ -117,9 +126,10 @@ const skinned: Paint = (p, out) => {
   out.metal = -.2; out.rim = 1.2 * p.open * p.open - 1; out.deep = .75; out.wet = (.62 - .2 * p.tint[T.leg]!) * p.open; out.thin = .05;
 };
 const beaked: Paint = (p, out) => {
-  const y = p.y - TOP, k = step(y - .5 * (p.x - ROOT[0]), 10.6, 13), streak = .5 + .5 * sin(p.z * 2.4 + p.x * 1.1 + .7 * sin(y * .8));
-  put(out, mixed(FLESH, mixed(HORN, HORNDARK, min(1, .55 * streak * (1 - step(y, 14, 27)) + .5 * (1 - step(y, 10, 17)) + .6 * (1 - p.open))), k), .8 + .2 * p.open);
-  out.metal = -.05; out.deep = .22; out.wet = .62; out.rim = .2 * p.open - .4;
+  // Old horn: dark where it comes out of the skin and along its ridge, worn pale down its sides, in streaks; and its nostril.
+  const x = p.x - ROOT[0], y = p.y - TOP, w = abs(p.z), streak = .5 + .5 * sin(w * 3.1 + x * 1.7 + .9 * sin(y * .7 + x)), hole = 1 - step(hypot((x - 2.3) * .8, (y - 14.8) * .55), .5, .9);
+  put(out, mixed(mixed(HORN, HORNDARK, min(1, .4 * streak + .85 * (1 - step(y - .3 * x, 9, 20)) + .4 * step(x, 3, 5.6))), BLACK, hole * step(w, 1.5, 2.5)));
+  out.metal = -.05; out.deep = .2; out.wet = .66; out.rim = -.35;
 };
 const clawed: Paint = (p, out) => { put(out, mixed(HORNDARK, HORN, step(p.n % 7 / 7 + p.y * .2, .2, 1.2))); out.wet = .5; };
 
@@ -127,10 +137,9 @@ const make = (flesh: Flesh): void => {
   const clay = body(), far = 1000;
   flesh.clay(clay.skin(.95, { to: [far, TOP - 1.6, far], reach: 9, relief, half: true }), skinned, other);
   flesh.clay(clay.skin(.62, { from: [-far, TOP - 3, -far], reach: 8, relief, half: true }), skinned, other);
-  flesh.clay(beak(true).skin(.62, { reach: 5, half: true }), beaked, other);
-  flesh.clay(beak(false).skin(.62, { reach: 5, half: true }), beaked, other);
+  flesh.shape(bill(UPPER), B.head, beaked).shape(bill(LOWER), B.jaw, beaked);
   for (const s of [1, -1]) {
-    const o = (bone: number): number => (s > 0 ? bone : other(bone)), eye: V3 = [ROOT[0] - 1, TOP + 7.8, s * 4.75];
+    const o = (bone: number): number => (s > 0 ? bone : other(bone)), eye: V3 = [ROOT[0] - .55, TOP + 7.8, s * 4.8];
     flesh.shape(new THREE.SphereGeometry(1.25, 14, 10).scale(.8, 1, .8).translate(...eye), B.head, (p, out) => { const u = (p.x - eye[0]) / 1.25, v = (p.y - eye[1]) / 1.25 - .35, r = hypot(u, v); put(out, r < .3 ? BLACK : r < .55 ? mixed(HORNDARK, WHITE, .5) : mixed(HORNDARK, WHITE, .85)); out.wet = 1; out.glow = r < .3 ? 0 : .1; });
     for (const [turn, long] of TOES) { const [rx, rz] = toeAt(s, turn, long + .2), [px, pz] = toeAt(s, turn, long + 7.6); flesh.thorn(o(B.toes), [rx, 2.8, rz], [px, .2, pz], 1.7, clawed, { bend: [0, 1.4, 0], round: 7, rows: 6 }); }
   }
@@ -240,8 +249,8 @@ const RESTS: Way = {
 };
 /** Before it pecks: its neck drawn back over it, its beak level on him, a foot off the floor. */
 const CRANES: Way = {
-  ...RESTS, trunk: [5, 1, -.12, .8],
-  neck: [-.34, -.3, -.12, .28, .66, .78, .66, .36, .04, -.1], head: -.32, jaw: .16,
+  ...RESTS, trunk: [6, -11, -.14, .8],
+  neck: [-.5, -.44, -.16, .34, .8, .9, .7, .32, .04, -.06], head: -.36, jaw: .16,
   hands: [[-9, -4, 0, 1.2], [-11, -5, 2, 1.1]], feet: [[7, 3, 11, 0, 0], [-12, 12, -10, .5, .6]],
 };
 /** The peck: its neck straight out, its arms thrown back, all of it over its front foot. */
@@ -266,8 +275,8 @@ const PEERS: Way = {
   neck: [-.06, .02, .12, .24, .34, .42, .42, .32, .16, .04], head: -.04, jaw: .04,
   hands: [[-13, 0, 2, 1.1], [-14, 0, -1, 1]], feet: [[5, 3, 12, 0, 0], [-10, 3, -11, 0, 0]],
 };
-/** The others in there with it: one with its neck straight up, and one with its neck out over the other side. */
-const PEERING: readonly Way[] = [PEERS, { ...PEERS, neck: [-.05, 0, .02, .06, .1, .16, .3, .4, .4, .2], head: .06 }, { ...PEERS, neck: [-.1, -.14, -.24, -.34, -.4, -.4, -.34, -.24, -.12, -.06], head: -.06 }];
+/** The others in there with it: one that holds its head higher, and one with its neck drawn back over it. */
+const PEERING: readonly Way[] = [PEERS, { ...PEERS, long: .94, neck: [-.12, -.08, .02, .1, .24, .4, .44, .34, .2, .06], head: -.02 }, { ...PEERS, long: .9, neck: [-.2, -.24, -.12, .2, .5, .66, .5, .26, .06, -.06], head: -.1 }];
 /** The smallest: its neck short, its head large, its feet close. */
 const little = (so: Way): Way => ({ ...so, ...(so === RESTS ? { neck: [-.1, 0, .12, .24, .34, .34, .26, .18, .08, .02], head: -.06 } : {}), trunk: [so.trunk[0] * .7, so.trunk[1] - 5, so.trunk[2], so.trunk[3]], long: .58, size: 1.95, feet: so.feet.map(([x, y, z, a, b]) => [x * .8, y, z * .86, a, b] as const) as unknown as Way['feet'] });
 const waysOf = (as: (so: Way) => Way) => ({ rests: flat(as(RESTS)), cranes: flat(as(CRANES)), pecks: flat(as(PECKS)), starts: flat(as(STARTS)), ducks: flat(as(DUCKS)), peers: PEERING.map((so) => flat(as(so))) });
@@ -280,19 +289,24 @@ const COMES = { cracks: .2, steps: .42, out: .52, stands: .82 } as const;
 /** How much larger than what is left of it the whole egg stands: all of its neck is in there. */
 const EGG = 1.86;
 
-/** How many have been built. */
-let brood = 0;
+/** What is shaped once for all of its kind (ahead.ts). */
+export const SHAPES = [{ name: 'a2_scp_3199', make }, { name: 'a2_scp_3199 shell', make: makeShell }] as const satisfies readonly Shape[];
 
+/** How far it is turned to the lens as it stands, in radians. */
+const TURNED = .1;
 export const layer: Build = kit => {
   const { mood } = kit;
-  kit.turn(0);
-  const it = new Creature(kit, 'a2_scp_3199', REST, { hide: 'bare', size: .05, fine: .19 }, make), go = new Gait(it), shell = new Creature(kit, 'a2_scp_3199 shell', SHELLS, { hide: 'shell', size: .03, fine: .1 }, makeShell), w = LARGE.rests.slice(), w2 = LARGE.rests.slice();
+  const it = new Creature(kit, SHAPES[0], REST, { hide: 'bare', size: .05, fine: .19 }), go = new Gait(it), shell = new Creature(kit, SHAPES[1], SHELLS, { hide: 'shell', size: .03, fine: .1 }), w = LARGE.rests.slice(), w2 = LARGE.rests.slice();
   const from = new THREE.Vector3(), p = new THREE.Vector3(), yaw = new THREE.Quaternion(), turned = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), beakAt = new THREE.Vector3();
-  // No two of a brood do the same at once.
-  const mate = brood++, own = 1.7 * mate, peering = floor(3 * (mate * .618 % 1));
+  // No two of a brood do the same at once: each goes by where it stood as it was first seen to live.
+  let own = 0, peering = 0, lived = false;
   /** A piece of shell at a place, turned and as large; out of sight it is as good as nothing. */
   const lays = (bone: number, size: number, x = 0, y = 0, z = 0): THREE.Bone => { const b = shell.bones[bone]!; b.position.set(x, y, z); b.scale.setScalar(max(.0004, size)); return b; };
+  const lens = lensOf(kit, TURNED);
   kit.move((time, attack, hit) => {
+    // Pointed at it looks up at who does it.
+    const seen = lens(time);
+    if (!lived && time > 0) { lived = true; const x = abs(kit.body.getWorldPosition(p).x), apart = .5 + .5 * rough(Math.round(x * 40)); if (x > .05) { own = 9 * apart; peering = floor(2.99 * apart); } }
     const at = time === 0 ? 0 : time + own, tiny = kit.wears('tiny', time), hatch = mood.hatches, lay = mood.lays, shutIn = hatch === null ? kit.wears('egg', time) : 1 - ease(hatch, COMES.out, COMES.stands), inside = shutIn > .62;
     // In the cage it looks out, whatever it would do next out of there.
     const sleeps = kit.stands('sleeps', time), peers = kit.stands('peers', time), cranes = kit.stands('cranes', time) * (1 - peers), blow = min(1, max(0, attack)), fright = min(1, 1.7 * hit), ducks = max(min(1, mood.flees), mood.down, sleeps);
@@ -317,7 +331,7 @@ export const layer: Build = kit => {
     go.at[B.trunk]!.set(tx, 50 + ty - sunk, 0).sub(p.set(0, 0, 0)); go.turn[B.trunk]!.copy(turned);
     go.swell(B.trunk, 1 + .03 * breath * idle, 1, 1 + .03 * breath * idle);
     // The neck turns out of the way its trunk looks into the picture's own plane as it goes up, so its arch is seen from the side.
-    const long = w[I.long]!, looks = w[I.looks]! + .55 * mood.seeks + .22 * sways * look(0);
+    const long = w[I.long]!, looks = w[I.looks]! + .5 * seen + .55 * mood.seeks + .22 * sways * look(0);
     go.of(B.trunk, ROOT[0], ROOT[1], ROOT[2], p);
     let bent = tip;
     for (let k = 0; k < NECK; k++) {
@@ -330,7 +344,7 @@ export const layer: Build = kit => {
       p.add(from.set(0, LINK * long, 0).applyQuaternion(go.turn[bone]!));
     }
     const size = w[I.size]! * grown;
-    go.at[B.head]!.copy(p); go.turn[B.head]!.setFromAxisAngle(UP, looks + .4 * mood.seeks + .3 * sways * look(9)).multiply(turned.setFromAxisAngle(Z, bent + w[I.head]! + .12 * sways * look(40)));
+    go.at[B.head]!.copy(p); go.turn[B.head]!.setFromAxisAngle(UP, looks + .6 * seen + .4 * mood.seeks + .3 * sways * look(9)).multiply(turned.setFromAxisAngle(Z, bent + w[I.head]! - .5 * seen + .12 * sways * look(40)));
     go.swell(B.head, size, size, size);
     const jaw = max(0, w[I.jaw]! - .03 + .9 * 4 * blow * (1 - blow) * step(blow, 0, .3) + .012 * sways * (1 + breath));
     go.at[B.jaw]!.set(REST[B.jaw]![0] - ROOT[0], REST[B.jaw]![1] - TOP, 0).multiplyScalar(size).applyQuaternion(go.turn[B.head]!).add(p);

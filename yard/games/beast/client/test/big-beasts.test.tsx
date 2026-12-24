@@ -99,6 +99,16 @@ describe("the three of clay", () => {
     }
   });
 
+  // Seen while they were made: with longer toes a web of skin ran from one forepaw of SCP-939 to the other.
+  it("have no skin between a leg of one side and a leg of the other", () => {
+    for (const key of KEYS) {
+      const { geometry } = skinOf(makeCast(key)), on = geometry.getAttribute("skinIndex"), much = geometry.getAttribute("skinWeight"), half = LEGS[key].length / 2, near = new Set(LEGS[key].slice(0, half).flat()), other = new Set(LEGS[key].slice(half).flat());
+      let both = 0;
+      for (let i = 0; i < on.count; i++) { let [a, b] = [0, 0]; for (let k = 0; k < 4; k++) { const bone = on.getComponent(i, k), w = much.getComponent(i, k); if (near.has(bone)) a += w; if (other.has(bone)) b += w; } if (a > 0.05 && b > 0.05) both++; }
+      expect(both, key).toBe(0);
+    }
+  });
+
   it("keep their feet where they are while they only stand and breathe", () => {
     for (const key of KEYS) {
       const f = makeCast(key), at: THREE.Vector3[][] = [];

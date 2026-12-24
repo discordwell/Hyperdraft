@@ -1,4 +1,5 @@
 import type { Build } from '../kit.ts';
+import { shapeAhead } from './ahead.ts';
 import { layer } from './scp_3199.ts';
 import { reptile } from './scp_682.ts';
 import { hunter } from './scp_939.ts';
@@ -11,6 +12,9 @@ import { oldAI } from './scp_079.ts';
 import { spider } from './spider.ts';
 import { part } from './scp_3125.ts';
 import { unlocked } from './gate_two.ts';
+
+// Those out of clay are shaped beside the page before anybody meets one.
+shapeAhead();
 
 /**
  * The big, well-known SCPs as they are being made anew (2026-12-24), a file each, by the key behind `enemy/` and `beast_`

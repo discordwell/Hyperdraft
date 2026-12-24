@@ -122,7 +122,10 @@ function pictured(high: (u: number, v: number) => number, steep: number, drift: 
     data[at * 4 + 2] = 255 * min(1, max(0, h[at]!));
     data[at * 4 + 3] = 255 * min(1, max(0, drift(x / W, y / W)));
   }
-  const map = new THREE.DataTexture(data, W, W);
+  return textured(data);
+}
+function textured(data: Uint8Array): THREE.DataTexture {
+  const W = Math.sqrt(data.length / 4), map = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, W, W);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -200,7 +203,9 @@ export function worn(kit: Kit, { hide, size, fine, deep = 1 }: Coat): Worn {
           vTurn = normalMatrix * mat3(bindMatrixInverse * skinMatrix * bindMatrix);
         #else
           vTurn = normalMatrix;
-        #endif`);
+        #endif
+        // Only which way it is turned: a figure is drawn in another size on every stage.
+        vTurn /= max(1e-6, length(vTurn[0]));`);
     shader.fragmentShader = `uniform sampler2D hideMap; uniform vec3 hideSize; uniform float hideWarm; varying vec3 vRest, vRestUp; varying vec4 vHide; varying mat3 vTurn; vec3 hideSlope;
       vec4 hideAt(vec3 p, vec3 w, inout vec3 slope, float much) {
         // A little sharper than the card would have it from afar: the scales are what one knows a hide by.
@@ -234,8 +239,29 @@ export function worn(kit: Kit, { hide, size, fine, deep = 1 }: Coat): Worn {
 
 /** What is shaped already, by the name of the creature. */
 const SHAPED = new Map<string, THREE.BufferGeometry>();
-/** Whether a creature of this name is shaped by now, and how long it took, in ms (a test asks). */
-export const shapedIn = new Map<string, number>();
+/** A creature's skin: its name, and what puts it together. */
+export type Shape = { readonly name: string; readonly make: (flesh: Flesh) => void };
+/** Shapes a creature, or gives what is there already. */
+export function shaped({ name, make }: Shape): THREE.BufferGeometry {
+  let geometry = SHAPED.get(name);
+  if (geometry === undefined) { const flesh = new Flesh(); make(flesh); SHAPED.set(name, (geometry = flesh.done())); }
+  return geometry;
+}
+/** One that was shaped, or a picture of a hide that was reckoned, beside the page (ahead.ts), as numbers. */
+export type Numbers =
+  | { readonly name: string; readonly index: Uint16Array | Uint32Array; readonly all: readonly (readonly [attribute: string, numbers: Float32Array | Uint8Array, wide: number])[] }
+  | { readonly hide: Hide; readonly points: Uint8Array };
+export const numbersOf = (shape: Shape): Numbers => { const g = shaped(shape); return { name: shape.name, index: g.index!.array as Uint16Array, all: Object.entries(g.attributes).map(([name, a]) => [name, a.array as Float32Array, a.itemSize] as const) }; };
+export const pictureOf = (hide: Hide): Numbers => ({ hide, points: HIDES[hide]().image.data as Uint8Array });
+/** Puts such numbers where the page finds them, unless it was quicker. */
+export function takes(it: Numbers): void {
+  if ('hide' in it) { if (!MADE.has(it.hide)) MADE.set(it.hide, textured(it.points)); return; }
+  if (SHAPED.has(it.name)) return;
+  const g = new THREE.BufferGeometry();
+  g.setIndex(new THREE.BufferAttribute(it.index, 1));
+  for (const [name, numbers, wide] of it.all) g.setAttribute(name, new THREE.BufferAttribute(numbers, wide));
+  SHAPED.set(it.name, g);
+}
 
 /**
  * A creature: its bones, each where it begins as the creature stands in clay, and its skin on them. The bones hang side by side on
@@ -246,23 +272,29 @@ export class Creature {
   readonly rest: readonly V3[];
   readonly stage: THREE.Group;
   readonly worn: Worn;
-  constructor(kit: Kit, name: string, rest: readonly V3[], coat: Coat, make: (flesh: Flesh) => void) {
+  constructor(kit: Kit, shape: Shape, rest: readonly V3[], coat: Coat) {
     const stage = kit.joint(kit.body);
     this.stage = stage;
     this.rest = rest;
     this.bones = rest.map((at) => { const bone = new THREE.Bone(); bone.position.set(...at); stage.add(bone); return bone; });
     this.worn = worn(kit, coat);
-    let geometry = SHAPED.get(name);
-    if (geometry === undefined) {
-      const began = performance.now(), flesh = new Flesh();
-      make(flesh);
-      SHAPED.set(name, (geometry = flesh.done()));
-      shapedIn.set(name, performance.now() - began);
-    }
-    const mesh = new THREE.SkinnedMesh(join(geometry), this.worn.material);
+    const mesh = new THREE.SkinnedMesh(join(shaped(shape)), this.worn.material);
     // Its bones take it further than it was shaped.
     mesh.frustumCulled = false;
     stage.add(mesh);
     mesh.bind(new THREE.Skeleton([...this.bones], rest.map(([x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z))), new THREE.Matrix4());
   }
+}
+
+/**
+ * Has a creature stand `turned` to the lens, and says how far it is to look into that, 0 to 1, as one that is pointed at does. The cast has whoever
+ * it knows no head of stand square to the lens for it (cast.ts `lens`); a creature stays as it stands and turns its own neck.
+ */
+export function lensOf(kit: Kit, turned: number): (time: number) => number {
+  kit.turn(-turned);
+  return (time) => {
+    const stands = turned - .04 * sin(time * 1.7), held = 1 - kit.body.rotation.y / stands;
+    kit.body.rotation.y = stands;
+    return held < .004 ? 0 : min(1, held);
+  };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { Clay, type V3 } from './clay.ts';
-import { Creature, type Flesh, type Look, type Paint, lit, mixed, step } from './hide.ts';
+import { Creature, lensOf, type Flesh, type Shape, type Look, type Paint, lit, mixed, step } from './hide.ts';
 import { Gait, toward } from './gait.ts';
 import { ease } from '../foe-pose.ts';
 
@@ -50,7 +50,7 @@ function body(): Clay {
     c.lump(o(B.fore), [0, 30, z(11)], [-6.4, 18.6, z(11)], 2, 1.7, { wide: 1.15, soft: 1.6 });
     c.lump(o(B.fore), [1.6, 29, z(9.8)], [-4.6, 19, z(9.6)], .9, .8, { soft: .9 });
     c.lump(o(B.fore), [-1, 31, z(12.8)], [-6.8, 19, z(12.4)], .9, .7, { soft: .9 });
-    foot(c, o(B.hand), o(B.toes), [-7, 17.5, z(11)], [-14, 4.2, z(11.4)], z(1), 2.5, .55);
+    foot(c, o(B.hand), o(B.toes), [-7, 17.5, z(11)], [-14, 4.2, z(11.4)], z(1), 2.5, .42);
     // The hip bone, the thigh flat and hard in three cords, a hollow at its knee, the tendon free of the shin.
     c.cord(B.pelvis, [[29.6, 76, z(2.6), 1.6], [32.6, 77.6, z(5.8), 2.2], [37, 74.4, z(7.4), 1.8], [47, 71.6, z(5.6), 1.7]], { soft: 1.8 });
     c.lump(o(B.thigh), [38.6, 67, z(7)], [34.6, 48, z(10.6)], 7, 3.4, { wide: .5, soft: 3.4 });
@@ -83,7 +83,7 @@ function body(): Clay {
 }
 
 /** How long each toe is. */
-const LONG = [9, 11.4, 11, 8.6] as const;
+const LONG = [8.4, 10.8, 10.6, 8.6] as const;
 /** Its ribs under the skin, from the spine back and down and forward again to the breastbone, and the folds of its neck. */
 function ribs(x: number, y: number, z: number): number {
   const w = abs(z);
@@ -105,7 +105,7 @@ function foot(c: Clay, heel: number, toes: number, from: V3, ball: V3, side: num
   c.lump(heel, [from[0] + .8, from[1], from[2]], [from[0] - .4, from[1] - .8, from[2]], thick * 1.12, thick, { soft: 1.8 });
   c.lump(heel, from, [ball[0], ball[1] + .8, ball[2]], thick * .82, thick * .74, { wide: [1.05, 1.5], soft: 2 });
   for (let k = 0; k < 4; k++) {
-    const turn = (k - 1.5) * spread, out = side * sin(turn), on = -cos(turn), long = LONG[k]!, z0 = ball[2] + side * (k - 1.5) * 1.95;
+    const turn = (k - 1.5) * spread + .16, out = side * sin(turn), on = -cos(turn), long = LONG[k]!, z0 = ball[2] + side * (k - 1.3) * 1.95;
     c.lump(heel, [from[0] + (ball[0] - from[0]) * .3, from[1] + (ball[1] - from[1]) * .3, from[2] + side * (k - 1.5) * .9], [ball[0], ball[1] + .9, z0], .8, 1.1, { soft: 1.1 });
     const knuckle: V3 = [ball[0] + on * long * .46, ball[1] + 1.5, z0 + out * long * .42], tip: V3 = [ball[0] + on * long, 1.7, z0 + out * long];
     c.lump(toes, [ball[0], ball[1] + .3, z0], knuckle, 2.2, 1.8, { soft: 1.2, tint: T.paw });
@@ -115,7 +115,7 @@ function foot(c: Clay, heel: number, toes: number, from: V3, ball: V3, side: num
 }
 /** Where the claws of such a foot go: root, point and which way they bend. */
 const clawsOf = (ball: V3, side: number, spread: number): readonly (readonly [V3, V3])[] => [0, 1, 2, 3].map((k) => {
-  const turn = (k - 1.5) * spread, out = side * sin(turn), on = -cos(turn), long = LONG[k]!, z0 = ball[2] + side * (k - 1.5) * 1.95;
+  const turn = (k - 1.5) * spread + .16, out = side * sin(turn), on = -cos(turn), long = LONG[k]!, z0 = ball[2] + side * (k - 1.3) * 1.95;
   return [[ball[0] + on * (long + .3), 2.2, z0 + out * (long + .3)], [ball[0] + on * (long + 6.6), .2, z0 + out * (long + 6.6)]];
 });
 
@@ -188,7 +188,7 @@ const make = (flesh: Flesh): void => {
       flesh.thorn(B.jaw, [x + .8, 50 + 2.2 * t, s * (w - .3)], [x + 1.2, 50.4 + 2.2 * t + .82 * long, s * (w - .1)], .5, toothed(50.4 + 2.2 * t, -1), { round: 5, rows: 3 });
     }
     const o = (bone: number): number => (s > 0 ? bone : other(bone));
-    for (const [ball, spread, bone] of [[[-14, 4.2, s * 11.4], .55, B.toes], [[45, 4.6, s * 10.5], .42, B.claws]] as const) for (const [root, point] of clawsOf(ball, s, spread)) flesh.thorn(o(bone), root, point, 1.4, clawed(2.8), { bend: [0, 1.2, 0], round: 7, rows: 5 });
+    for (const [ball, spread, bone] of [[[-14, 4.2, s * 11.4], .42, B.toes], [[45, 4.6, s * 10.5], .42, B.claws]] as const) for (const [root, point] of clawsOf(ball, s, spread)) flesh.thorn(o(bone), root, point, 1.4, clawed(2.8), { bend: [0, 1.2, 0], round: 7, rows: 5 });
   }
 };
 
@@ -324,27 +324,35 @@ function ringing(): THREE.BufferGeometry {
 /** How many rings there can be: a bite for each (foe-acts.ts `loud_1` to `loud_5`). */
 const RINGS = [1, 2, 3, 4, 5] as const;
 
+/** How far it is turned to the lens as it stands, in radians. */
+const TURNED = .2;
 /** Its walk in, in ms from its first moment in the room: when it begins to turn to him, and has. */
 const COMES = { turns: 1150, there: 1600 } as const;
 
+/** What is shaped once for all of its kind (ahead.ts). */
+export const SHAPES = [{ name: 'scp_939', make }] as const satisfies readonly Shape[];
+
 export const hunter: Build = kit => {
   const { mood } = kit;
-  kit.turn(-.2);
-  const it = new Creature(kit, 'scp_939', REST, { hide: 'bare', size: .033, fine: .15 }, make), go = new Gait(it), w = WAYS.listens.slice(), from = new THREE.Vector3(), paw = new THREE.Vector3();
+  const it = new Creature(kit, SHAPES[0], REST, { hide: 'bare', size: .033, fine: .15 }), go = new Gait(it), w = WAYS.listens.slice(), from = new THREE.Vector3(), paw = new THREE.Vector3();
   // The pale rings of a sound that run into its ears: one for each Loud card he has played this turn, and so for each bite of its next move.
   const ring = ringing(), rings = RINGS.map(() => { const one = new THREE.Mesh(ring, new THREE.MeshBasicMaterial({ color: 0xfff0d6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); one.position.set(REST[B.head]![0], REST[B.head]![1], 0); one.scale.setScalar(.0001); it.stage.add(one); return one; });
   // Since when it has been in the room, in the stage's seconds: it comes in with its face to the lens, and turns to him.
   let came: number | null = null;
+  const lens = lensOf(kit, TURNED);
   kit.move((time, attack, hit) => {
+    // Pointed at, its head comes round to who does it, and both ears with it.
+    const heard = lens(time);
     const hears = kit.stands('hears', time), springs = kit.stands('springs', time), curls = max(kit.stands('curls', time), kit.stands('sleeps', time), mood.down), sleeps = kit.stands('sleeps', time), blow = min(1, max(0, attack)), fright = min(1, max(1.7 * hit, mood.flees));
     if (time > 0) came ??= time;
     const faces = came === null ? 0 : ease((time - came) * 1000, 0, 260) * (1 - ease((time - came) * 1000, COMES.turns, COMES.there)) * (1 - blow) * (1 - min(1, 2 * hit + mood.flees)) * (1 - curls);
     w.set(WAYS.listens);
     toward(w, WAYS.faces, faces); toward(w, WAYS.hears, max(hears, min(1, 4 * springs * (1 - springs)))); toward(w, WAYS.springs, springs); toward(w, WAYS.leaps, ease(blow, 0, .8)); toward(w, WAYS.lies, curls); toward(w, WAYS.shuts, fright);
+    for (let i = I.ears; i < I.ears + 6; i++) w[i]! += (WAYS.faces[i]! - w[i]!) * heard;
     const calm = (1 - fright) * (1 - blow), idle = calm * (1 - mood.down), breath = sin(time * 1.7);
 
     // It stands as still as if it were stuffed: only its flanks go, its raised paw trembles, and the end of its tail.
-    const bob = idle * .45 * breath, seeks = mood.seeks, turns = seeks * .34 + idle * (1 - springs) * (1 - .7 * hears) * (1 - curls) * .05 * sin(time * .7);
+    const bob = idle * .45 * breath, seeks = mood.seeks, turns = seeks * .34 + .42 * heard + idle * (1 - springs) * (1 - .7 * hears) * (1 - curls) * .05 * sin(time * .7);
     const up = (i: number): number => -w[i]!;
     go.put(B.pelvis, REST[0]![0] + w[0]!, REST[0]![1] + w[1]! + .5 * bob, 0, up(2));
     go.hang(B.loin, B.pelvis, up(I.loin)); go.hang(B.back, B.loin, up(I.back) - .012 * bob); go.hang(B.chest, B.back, 0);
@@ -371,7 +379,7 @@ export const hunter: Build = kit => {
     // One ear goes round to a sound, stays on it, and then the other: never both at once.
     for (const far of [0, 1]) {
       const e = I.ears + 3 * far, o = (bone: number): number => (far ? other(bone) : bone), s = far ? -1 : 1, beat = (time * .42 + far * .5) % 1, n = Math.floor(time * .42 + far * .5), to = (i: number): number => sin(i * 12.9898 + far * 4.1) * .5 + .5;
-      const snap = 1 - exp(-beat * 26), way = mix(to(n - 1), to(n), snap) - .5, twitch = beat < .3 ? sin(beat * 90) * exp(-beat * 24) : 0, free = idle * (1 - .85 * max(hears, springs)) * (1 - .4 * curls) * (1 - .8 * sleeps) * (1 - faces);
+      const snap = 1 - exp(-beat * 26), way = mix(to(n - 1), to(n), snap) - .5, twitch = beat < .3 ? sin(beat * 90) * exp(-beat * 24) : 0, free = idle * (1 - .85 * max(hears, springs)) * (1 - .4 * curls) * (1 - .8 * sleeps) * (1 - faces) * (1 - heard);
       const looks = w[e + 1]! + free * (.95 * way + .1 * twitch) + (far ? min(0, seeks) : max(0, seeks)) * .9, back = w[e]! + free * (.26 * way + .05 * twitch) + .9 * sleeps, shut = w[I.shut]!;
       go.hang(o(B.ear), B.head, -back, looks, s * (w[e + 2]! + free * .08 * way));
       go.hang(o(B.eartip), o(B.ear), -.1 * hears + .12 * free * twitch - .25 * shut);

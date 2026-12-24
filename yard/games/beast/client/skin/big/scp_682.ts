@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { Clay, type V3 } from './clay.ts';
 import { Gait, toward } from './gait.ts';
-import { Creature, type Flesh, type Hung, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
+import { Creature, lensOf, type Flesh, type Shape, type Hung, type Look, type Paint, type Rgb, lit, mixed, step } from './hide.ts';
 import { ease, heave } from '../foe-pose.ts';
 
 const { sin, cos, PI, min, max, abs, floor, hypot } = Math;
@@ -319,7 +319,7 @@ const I = { loin: 3, back: 4, neck: 5, nape: 6, head: 7, jaw: 8, turns: 9, feet:
 /** Low, one foot before the other, its head to him and its tail round it: as it is painted. */
 const RESTS: Way = {
   hips: [0, 0, 0], loin: 0, back: 0, neck: -.04, nape: -.04, head: .02, jaw: .1, turns: [.1, .14],
-  feet: [[-24, 4.6, 37, 0, 0], [-48.4, 4.6, -33, -.1, 0], [44, 5, 36, .1, 0], [22, 5, -34, -.1, 0]],
+  feet: [[-24, 4.6, 37, 0, 0], [-45.6, 4.6, -33, -.1, 0], [44, 5, 36, .1, 0], [22, 5, -34, -.1, 0]],
   round: [-.5, -.68, -.76, -.76, -.62, -.44], tail: [0, 0, .02, .04, .06, .05], bristles: 0,
 };
 /** Before it bites: all of it down and back on its haunches, its jaws coming open. */
@@ -331,7 +331,7 @@ const LOWERS: Way = {
 /** Before the worst of its bites: up on its hind legs, its claws off the floor, its jaws as wide as they go. */
 const REARS: Way = {
   ...RESTS, hips: [8, -6, .32], loin: .1, back: .1, neck: .02, nape: -.16, head: -.2, jaw: .86, turns: [.06, .12],
-  feet: [[-35, 30, 37, -.7, .5], [-45, 38, -31, -.8, .4], [50, 5, 38, .16, 0], [32, 5, -36, .02, 0]],
+  feet: [[-32, 30, 37, -.7, .5], [-45, 38, -31, -.8, .4], [50, 5, 38, .16, 0], [32, 5, -36, .02, 0]],
   round: [-.72, -.7, -.7, -.66, -.6, -.5], tail: [.3, .1, .04, .02, 0, 0], bristles: 1,
 };
 /** The bite: its whole weight goes into it. */
@@ -355,20 +355,27 @@ const LIES: Way = {
   round: [-.62, -.78, -.84, -.84, -.74, -.6], tail: [.02, .12, .1, .06, .04, 0], bristles: 0,
 };
 /** What grows, grows while it stands quite still: braced on all four, its head low and turned to its own flank. */
-const KNITS: Way = { ...RESTS, hips: [3, -3, 0], neck: -.12, nape: -.08, head: -.04, jaw: .2, turns: [.3, .42], bristles: .3 };
+const KNITS: Way = { ...RESTS, hips: [1, -3, .02], neck: .02, nape: -.02, head: -.02, jaw: .12, turns: [.3, .42], bristles: .3 };
 const WAYS = { rests: flat(RESTS), lowers: flat(LOWERS), rears: flat(REARS), bites: flat(BITES), flinches: flat(FLINCHES), runs: flat(RUNS), lies: flat(LIES), knits: flat(KNITS) } as const;
 
+/** How far it is turned to the lens as it stands, in radians. */
+const TURNED = .56;
 /** How long a plate that was struck off is in the air, and how long what is under it takes to be there, in seconds. */
 const FLIES = .62, GROWS = .5;
 
+/** What is shaped once for all of its kind (ahead.ts). */
+export const SHAPES = [{ name: 'a3_scp_682', make }] as const satisfies readonly Shape[];
+
 export const reptile: Build = kit => {
   const { mood } = kit;
-  kit.turn(-.56);
-  const it = new Creature(kit, 'a3_scp_682', rest(), { hide: 'scaled', size: .024, fine: .075 }, make), go = new Gait(it), w = WAYS.rests.slice(), from = new THREE.Vector3(), out = new THREE.Vector3();
+  const it = new Creature(kit, SHAPES[0], rest(), { hide: 'scaled', size: .024, fine: .075 }), go = new Gait(it), w = WAYS.rests.slice(), from = new THREE.Vector3(), out = new THREE.Vector3();
   // Since when each of the plates that sit loose is gone, struck off in this fight, in the stage's seconds; and whether a blow is on it now.
   const gone: (number | null)[] = COMES_OFF.map(() => null);
   let struck = false, shed: number | null = null;
+  const lens = lensOf(kit, TURNED);
   kit.move((time, attack, hit) => {
+    // Pointed at it turns its head to who does it, and nothing else of it.
+    const seen = lens(time);
     const lowers = kit.stands('lowers', time), rears = kit.stands('rears_up', time), knits = kit.stands('knits', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), caged = max(kit.stands('coiled', time), sleeps, mood.down), blow = min(1, max(0, attack)) * (1 - shoves), fright = min(1, 1.6 * hit), runs = min(1, abs(mood.flees)), grows = mood.own;
     w.set(WAYS.rests);
     toward(w, WAYS.knits, max(knits, step(grows, 0, .1) * (1 - step(grows, .85, 1)))); toward(w, WAYS.lowers, lowers); toward(w, WAYS.rears, rears);
@@ -389,7 +396,7 @@ export const reptile: Build = kit => {
     const up = (i: number): number => -w[i]!, sways = idle * (1 - .6 * max(lowers, rears)) * .035 * sin(time * .62);
     go.put(B.pelvis, SPINE[0]![0] + w[0]!, SPINE[0]![1] + w[1]! + .5 * heavy + 5 * runs * abs(sin(time * 11)), 0, up(2));
     go.hang(B.loin, B.pelvis, up(I.loin), sways, .1 * shakes); go.hang(B.back, B.loin, up(I.back) - .008 * heavy, .16 * runs * sin(time * 11), .16 * shakes); go.hang(B.chest, B.back, 0, -.2 * runs * sin(time * 11), .1 * shakes);
-    const [turn, more] = [w[I.turns]! + sways, w[I.turns + 1]! + idle * .05 * sin(time * .62 - .8) + .3 * mood.seeks];
+    const [turn, more] = [w[I.turns]! + sways + .22 * seen, w[I.turns + 1]! + .3 * seen + idle * .05 * sin(time * .62 - .8) + .3 * mood.seeks];
     go.hang(B.neck, B.chest, up(I.neck) + .012 * heavy, turn, -.12 * shakes); go.hang(B.nape, B.neck, up(I.nape), turn, 0); go.hang(B.head, B.nape, up(I.head) - .014 * heavy, more, .1 * shakes);
     // Its jaws open on the way over, and shut as it is there.
     const wide = blow * (1 - step(blow, .72, 1)) * 1.5;
