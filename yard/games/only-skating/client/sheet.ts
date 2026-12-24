@@ -153,8 +153,10 @@ ${RUN} > [data-deal] { order: 4; }
 ${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }
 ${RUN} > .small { order: 7; }
 [data-form="phone"] ${RUN} > [data-control="rules"] { display: none; }
-${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 26px 12px 34px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
+${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0 22px 12px 38px; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); font-family: var(--font-display); font-size: 56px; line-height: 1; letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 3px var(--game-night); }
 [data-form="phone"] ${ON} { padding: 0 16px 6px 22px; font-size: 27px; }
+/* What takes a thing has its price on it too, and is the wider for it: the word stands clear of the bolts. */
+[data-form="desk"] [data-region="closer"] ${ON} { padding-left: 50px; }
 /* The question is a line of ink on the rules' paper, in the page's own letters. */
 [data-wiki-ask] [data-wiki-question] { font: inherit; font-size: 18px !important; border: none; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
 [data-form="phone"] [data-wiki-ask] [data-wiki-question] { font-size: 16px !important; }
