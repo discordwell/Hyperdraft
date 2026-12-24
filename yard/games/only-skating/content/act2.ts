@@ -39,7 +39,7 @@ import type { Later, Orders } from "./act1.ts";
 import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FOES, foe } from "./keys.ts";
-import { LEVEL, REGULAR } from "./level.ts";
+import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -271,7 +271,7 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
 };
 
 /**
- * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
+ * Who swings as he steps in: his first hit at the act's level, and on Hard `STEPS_IN` of it. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
  * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
@@ -295,10 +295,8 @@ const LATER2: Readonly<Record<string, readonly Later[]>> = {
   "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
   "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
 };
-/** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
-const OPENS_IN: Readonly<Record<string, Readonly<Partial<Record<FoeKey, ActionId>>>>> = { "a2-first-scouts": { brute: does("brute", "Take a Bite")[0]! } };
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(OPENS_IN[k] === undefined ? {} : { opensOn: OPENS_IN[k] }), ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit), hard: swingsIn(foes, LEVEL[2].plain.hit) } } : {}) }]]));
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) } } : {}) }]]));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
 const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
@@ -314,8 +312,14 @@ const ORDERS2: Orders = {
   // His bite isn't the turn the other one hits hardest on.
   "a2-gravy": [BIB_FIRST],
   "a2-trench": [BIB_FIRST],
-  // Turn and turn about, from the second turn: one lashes out while the other passes it on.
+  // Turn and turn about, from the second turn: one lashes out while the other passes it on. So everywhere two or three of
+  // them have a hard move each: on Hard two at once would be 40 to 70 in a turn, more than a middling deck of this act can answer.
   "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
+  "a2-debt": [[], does("bought", "Pass It On")],
+  "a2-fees": [[], does("privateer", "Impound")],
+  "a2-seal": [[], does("front_trooper", "Snatch the Bag")],
+  "a2-bigger": [[], [], does("front_trooper", "Snatch the Bag")],
+  "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
 };
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */

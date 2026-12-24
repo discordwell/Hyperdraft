@@ -25,11 +25,12 @@ import { PageLife } from "./living-page.tsx";
 import { Tail } from "./kerb.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
+import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
  * tall, the room over its head left empty); each person's `shows` is the share of its canvas's height, from the foot,
- * that holds the figure, read off the look's finals (char.mentor.idle, char.villain.sit; 2026-12-20).
+ * that holds the figure, read off the look's finals (char.villain.sit; 2026-12-20).
  */
 export const PERSON_CANVAS = { aspect: 0.85 } as const;
 
@@ -37,10 +38,9 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * The home's people, each by the look's final in its pose, and who it is when pointed at (T7 r2, first-timer 4: at the
  * first offer nobody on the screen was named, and Velvet read as the one offering, with nothing to say she sells the dark
  * gods' gifts). Velvet's shadow lies on the flags bigger than she is (story 7.5; packet 5, `velvet-shadow`). `body` is
- * how far across her canvas she herself is (Wheels pulls her cart behind her).
+ * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  wheels: { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 },
   velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
 } as const;
 
@@ -82,6 +82,8 @@ const TRAY_HEAD = { desk: 40, phone: 22 } as const;
 /** What the page measures, in its own room over the kerb: what stays bare under the tray, the tray's height on a desk and the most of the page it takes, and the page's edge; and on a phone, the strip Wheels stands in. */
 const DESK = { way: 34, tray: 412 + TRAY_HEAD.desk, edge: 28, most: 1240 } as const;
 const HAND = { way: 6, edge: 8, seller: 92 } as const;
+/** How much is seen of the tray's top, which she stands on. */
+const LEDGE = 22;
 
 /** The first parts in Wheels's tray, one of them hers, and the way past them. */
 export function FirstParts(props: { readonly o: SkateObs; readonly parts: readonly Part[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The kerb's height, under it. */ readonly foot: number }) {
@@ -91,10 +93,12 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const leave = legal.find((l) => l.action.t === "leaveRelic")?.key ?? null;
   const fit = fitsOf(o);
+  const [mood, says] = useWheelsMood();
   const at = phone ? HAND : DESK;
   const wide = phone ? w - 2 * at.edge - HAND.seller : Math.min(DESK.most, w - 2 * at.edge);
   const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
   const high = phone ? h - at.way - at.edge : Math.min(DESK.tray, h - at.way - 180), top = h - at.way - high;
+  const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : Math.round(top - her * 0.03);
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
     return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it", free: true };
@@ -106,11 +110,13 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
       find={partClose}
       page={(look) => (
         <>
-          <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
+          <div data-region="reward" onClickCapture={(e) => e.target instanceof Element && e.target.closest('[data-action-key^="takeRelic:"]') !== null && says("glad")} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
             <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
               <Art artKey={ART.home} w={w} h={h} fit="cover" />
               <PageLife on="reward" />
-              <Person who={HOME_PEOPLE.wheels} x={phone ? HAND.seller * 0.52 : left + wide * 0.54} feet={phone ? h - 14 : top + 6} h={phone ? Math.round(h * 0.86) : top - 10} />
+              {!phone && <div style={{ position: "absolute", left, top: top - LEDGE, width: wide, height: LEDGE + 4, clipPath: `polygon(${LEDGE}px 0, calc(100% - ${LEDGE}px) 0, 100% 100%, 0 100%)`, background: "linear-gradient(color-mix(in srgb, var(--game-iron-edge) 26%, var(--ink)), color-mix(in srgb, var(--game-iron-edge) 58%, var(--ink)))" }} />}
+              {/* On a phone she stands at the page's left edge and gives to the right, her cart behind her out of sight. */}
+              <WheelsStands page="home" tall={her} mood={mood} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
               <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>

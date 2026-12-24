@@ -389,7 +389,7 @@ export const spotShows = (es: EncSim, s: LineState, uid: EnemyUid, picked: Actio
 };
 export const spotAttack = (es: EncSim, s: LineState, uid: EnemyUid, as: FoeAttack): SizedAttack | null => {
   const at = openAt(es, s), e = enemyByUid(es, uid);
-  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action);
+  const share = e === null || e.intent === null ? 1 : evenShare(es.game, es.enc.caseId, e.enemy, e.intent.action, es.run.difficulty);
   const his = share === 1 ? as : { ...as, amount: Math.round(as.amount * share) };
   return at?.row.attack?.(at, uid as number, his) ?? (share === 1 ? null : his);
 };

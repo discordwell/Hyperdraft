@@ -31,7 +31,6 @@ export const SPANS: Readonly<Record<string, Span>> = {
   lost: { left: 0.588, right: 0.647, canvas: [1760, 1360] },
   many: { left: 0.351, right: 0.372, canvas: [1264, 1392] },
   marshal: { left: 0.371, right: 0.317 },
-  mentor: { left: 0.558, right: 0.627, canvas: [976, 1200] },
   mummer: { left: 0.394, right: 0.208 },
   no_flip: { left: 0.188, right: 0.263, canvas: [1216, 1200] },
   no_grind: { left: 0.188, right: 0.263, canvas: [1216, 1200] },

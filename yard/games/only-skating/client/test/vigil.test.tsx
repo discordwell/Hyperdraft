@@ -1136,10 +1136,8 @@ describe("the look in the played game (T7 r5)", () => {
   // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
   // on the Holy Stair; the front's drop ships came only for the dotted key.
   it("chooses the Theatre's world by the plate key the client hands it", () => {
-    const park = makeWorld(PLATE["last-park"]);
-    expect("reflect" in park && park.reflect !== undefined, "the Last Park's mirrored concrete").toBe(true);
-    const stair = makeWorld(PLATE["holy-ground"]);
-    expect("reflect" in stair && stair.reflect !== undefined, "the Holy Stair is no park").toBe(false);
+    expect(makeWorld(PLATE["last-park"]).root.getObjectByName("dust-sheet"), "the sheet over the Last Park").toBeDefined();
+    expect(makeWorld(PLATE["holy-ground"]).root.getObjectByName("dust-sheet"), "the Holy Stair is no park").toBeUndefined();
     expect(makeWorld(PLATE["no-mans-land"]).root.getObjectByName("future:drop-ship"), "the front's drop ships").toBeDefined();
   });
 

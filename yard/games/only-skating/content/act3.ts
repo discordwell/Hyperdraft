@@ -160,7 +160,7 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
  * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
  * can keep some away.
  */
-const swingsIn = (foes: NonEmpty<FoeKey>, share: number, steps = STEPS_IN): readonly Op[] =>
+const swingsIn = (foes: NonEmpty<FoeKey>, share: number, steps: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d] : [])))[0];
     // A Trooper has his hand in her bag already.
@@ -179,7 +179,7 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
 );
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit, STEPS_IN[3].regular), hard: swingsIn(foes, 1, STEPS_IN[3].hard) } }) }))]));
 
 /** So much of their first hit, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
 const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit, share), hard: swingsIn(foes, 1, share) });

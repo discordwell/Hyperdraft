@@ -280,7 +280,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.03, down: -0.06, faces: 48 }, trunk: { bent: -26, turned: 0 }, head: { faces: 40, down: -34 }, front: foot(0, 44), back: foot(0, 48), hand: hand(-122, 0.94, 0.04), holds: 0, other: hand(-126, 0.94, 0.04), rides: { ahead: -0.02, up: 0.004, tips: 9 }, grips: { hand: -0.1, other: 0.1 } },
     hangs: { trunk: { bent: 10 }, head: { down: 20 } },
     ends: "nothing", frees: true, face: "bare",
-    waits: { pose: { hips: { ahead: 0, down: -0.036, faces: 58 }, trunk: { bent: 7, turned: 0 }, head: { faces: 46, down: 34 }, front: foot(0, 44), back: foot(0, 52), hand: hand(-94, 0.98), holds: 0, other: hand(-88, 0.98), rides: { ahead: 0, up: -0.014, tips: -3 }, grips: { hand: 0.42, other: 0.4 } }, open: 0, face: "bare", keeps: true },
+    waits: { pose: { hips: { ahead: 0, down: -0.036, faces: 58 }, trunk: { bent: 7, turned: 0 }, head: { faces: 50, down: 18 }, front: foot(0, 44), back: foot(0, 52), hand: hand(-108, 0.97, 0.05), holds: 0, other: hand(-88, 0.98), rides: { ahead: 0, up: -0.014, tips: -3 }, grips: { hand: 0.42, other: 0.4 } }, open: 0, face: "bare", keeps: true },
   },
   /** She sits, as high as her knees, her shins hanging before it and one hand open in her lap; no blow, only a way to be where nobody fights. */
   seated: {
