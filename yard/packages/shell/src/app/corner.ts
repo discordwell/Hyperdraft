@@ -17,6 +17,9 @@ export type CornerSign = (typeof CORNER)[number];
 /** What each is called on the page (`data-control`): the wiki's and the menu's have the names they had on the run bar. */
 export const CORNER_CONTROL: Readonly<Record<CornerSign, string>> = { deck: "deck", map: "map", wiki: "rules", menu: "settings" };
 
+/** The drawers of the corner's signs. One of them shut, a drawer of the page's own that it was opened over lies there again (app/store.ts `openDrawer`). */
+export const CORNER_DRAWERS: ReadonlySet<string> = new Set([CORNER_CONTROL.deck, CORNER_CONTROL.map, CORNER_CONTROL.menu]);
+
 /** The keys of the corner, as a keycap says them. */
 export const CORNER_KEY = { deck: "D", map: "M" } as const;
 

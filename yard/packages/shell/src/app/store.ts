@@ -31,6 +31,7 @@ import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
+import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -197,6 +198,8 @@ export class Store<G extends GameShape> {
   private leftWith: readonly Legal<G>[] | null = null;
   private local: LocalOf<G>;
   private drawer: string | null = null;
+  /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
+  private beneath: string | null = null;
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
@@ -994,7 +997,7 @@ export class Store<G extends GameShape> {
     if (this.coachedOver()) return this.endCoached();
     this.pushedAt = this.deps.clock.now();
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
-    if (this.drawer !== null) this.drawer = null;
+    if (this.drawer !== null) this.shutDrawer();
     else if (held !== null) this.local = held;
     else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
@@ -1193,9 +1196,24 @@ export class Store<G extends GameShape> {
   }
 
   openDrawer(name: string | null): void {
-    if (name !== null && this.drawer !== name) this.look(`drawer:${name}`);
-    this.drawer = this.drawer === name ? null : name;
+    if (name === null || this.drawer === name) this.shutDrawer();
+    else {
+      this.look(`drawer:${name}`);
+      const over = this.game.views.corner !== undefined && CORNER_DRAWERS.has(name);
+      if (!over) this.beneath = null;
+      else if (this.drawer !== null && !CORNER_DRAWERS.has(this.drawer)) this.beneath = this.drawer;
+      this.drawer = name;
+    }
     this.emit();
+  }
+
+  /**
+   * The page stands as it was once the map is shut (app/corner.ts, the owner's words), the pile open on it too.
+   * Regression (2026-12-24, walked): the map opened over the discard pile and shut, the pile was gone.
+   */
+  private shutDrawer(): void {
+    this.drawer = this.beneath;
+    this.beneath = null;
   }
 
   /** The scene the page's stage stands now (app/App.tsx), for what flies to a figure of it; null with none. */
@@ -1905,7 +1923,7 @@ export class Store<G extends GameShape> {
   }
 
   private clearUi(): void {
-    this.drawer = null;
+    this.drawer = this.beneath = null;
     this.intro = null;
     this.introAt = 0;
     this.status = null;
