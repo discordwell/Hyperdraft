@@ -163,9 +163,9 @@ describe("a scene the map plays after a choice", () => {
 });
 
 describe("a run saved with choices to take back", () => {
-  it("is opened with them after a reload, one taken back just before it included", () => {
+  it.each(DIFFICULTIES.flatMap((d) => [[d, "a reload"], [d, "a newer build"]] as const))("on %s is opened with them after %s, one taken back just before it included", (difficulty, after) => {
     const store = memoryStore(), expects = expectOf(client);
-    let state = begun(3, "regular"), checked = 0;
+    let state = begun(3, difficulty), checked = 0;
     const r = rand(9);
     for (let n = 0; n < 200 && checked < 12 && state.screen.screen !== "over"; n++) {
       if (state.screen.screen === "encounter") {
@@ -177,6 +177,8 @@ describe("a run saved with choices to take back", () => {
       if (env.kind !== "ok") throw new Error(env.kind);
       writeSlot(store, env.envelope);
       const reload = () => {
+        // As a build with another name for its content left it.
+        if (after === "a newer build") for (const [k, v] of store.data) store.data.set(k, v.replaceAll(engine.contentHash(variant), "an-earlier-build"));
         const slot = readSlot(store, expects as never);
         if (slot.kind !== "ok") throw new Error(slot.kind);
         return Session.resume(client, slot.envelope as never, { store });
