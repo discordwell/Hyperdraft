@@ -840,7 +840,7 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // They go at the train with the hit she then makes, and the next is set down.
     case "betMissed":
       return at.level === "off" ? [] : [heard("scrip.in", { after: RAKES_MS, gain: -2 })];
-    // At half her health she calls it off: she rakes her chips back over onto her deck, laughing, and sets one down of another colour.
+    // At two thirds of her health she calls it off: she rakes her chips back over onto her deck, laughing, and sets one down of another colour.
     case "newGame": {
       const foe = e.about?.foe as number | undefined;
       if (foe === undefined) return [];

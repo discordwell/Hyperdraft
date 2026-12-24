@@ -48,7 +48,7 @@ const PLACES: readonly (readonly [attr: string, said: string])[] = [
   ["data-sight", "on a foe: the sight"],
   ["data-burnt-of", "under a foe: after next turn"],
   ["data-becomes", "on a foe that falls: who comes"],
-  ["data-half-mark", "on a foe's bar: at half its health"],
+  ["data-bar-mark", "on a foe's bar: where it does something else"],
   ["data-hook-load", "on a foe: what it holds"],
   ["data-falls", "on a foe: it falls"],
   ["data-status", "on a plate: a status"],

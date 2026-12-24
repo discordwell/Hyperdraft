@@ -118,8 +118,10 @@ export const ACT1_FOES = {
     cycle: [move("Hook the Back Carriage", null, [word("hook:rear")]), move("Swing at the Cab", "hook", [hit(6)])],
   },
   // She bets each turn on the damage she will take (mechanics/train/foe-words/bets.ts); her word's number is her first bet.
+  // At 210 health her game on Block is there for 2.5 turns of 4.8, and she costs what the Hangman does: 11.8 of 48 trains'
+  // health to his 11.7 (2026-12-24). At 200 the short fights hardly see it, and at 220 she costs 14.
   riverboat_queen: {
-    name: "The Riverboat Queen", role: "boss", hp: 200, stands: { tall: 1.5, on: "water" }, data: { at: "alongside", bets: { first: 10, step: 2 } },
+    name: "The Riverboat Queen", role: "boss", hp: 210, stands: { tall: 1.5, on: "water" }, data: { at: "alongside", bets: { first: 10, step: 2 } },
     cycle: [move("Double or Nothing", null, [word("bet", 10)])],
   },
 } as const satisfies FoeRows;

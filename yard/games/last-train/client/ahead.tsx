@@ -34,7 +34,7 @@ import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
 import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
-import type { Badge, Half } from "./table.tsx";
+import type { Badge, BarMark } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
 import { cardSides } from "./sides.ts";
@@ -823,20 +823,20 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small sign on the line across its bar: a house with the health
- * that comes with beside it, or a chip with a shield (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * What a foe does once it is down to a part of its health, as a small sign on the line across its bar: a house with the health
+ * that comes with beside it, or a chip with a shield (table.tsx `barMarkOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
  * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
  * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
-export function HalfMark(props: { readonly half: Half; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
-  const { half, lit, goes, u } = props;
-  const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
+export function MarkOnBar(props: { readonly mark: BarMark; readonly lit: boolean; readonly goes: boolean; readonly u: number }) {
+  const { mark, lit, goes, u } = props;
+  const tip = useTip({ title: mark.title, line: mark.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.n === null ? half.title : `${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+    <span {...tip} data-bar-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={mark.n === null ? mark.title : `${mark.title}, ${mark.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
-      <Glyph name={half.glyph} size={17 * u} />
+      <Glyph name={mark.glyph} size={17 * u} />
       {/* Beside the house, which stands on its line. */}
-      {half.n !== null && <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>}
+      {mark.n !== null && <span className="num" data-bar-mark-n={mark.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{mark.n}</span>}
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />
