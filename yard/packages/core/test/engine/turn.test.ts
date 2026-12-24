@@ -146,16 +146,18 @@ describe("ending your turn", () => {
     expect(es.run.hp).toBe(70);
     expect(es.enc.turn).toBe(1);
   });
-});
 
-describe("the end of a turn as it is written", () => {
-  it("is read back with where a card was sent", () => {
-    expect(parseSpendPayload("4@the_night_gate,9:opt")).toEqual({ spend: [uid(4), uid(9)], optionalFirst: true, sent: { "4": "the_night_gate" } });
-  });
-
-  // Regression (24 December 2026): every end of a turn reads its payload here, whoever's module defines it. Last Train's says
-  // "9@2", card 9 on the second carriage: 2 is no step's name, and the turn stopped with "invalid StepKey".
-  it("is nobody's here, and no error, where another module writes it otherwise", () => {
-    for (const other of ["9@2", "9@2,12@4", "9@", "9@a@b", "lay", "0", "9@The Gate"]) expect(parseSpendPayload(other)).toBeNull();
+  // Regression (2026-12-24): the reader of the first game's spends threw on the numbers after the "@", so no turn with a
+  // card laid could be ended in Delve! or The Last Train.
+  it("ends on another game's payload, which is no list of cards spent", () => {
+    const base = sim({ deck: [C.jab, C.duck], hand: [1, 2], enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const laid: string[] = [];
+    const { defining: first } = base.game.rules.mechanics;
+    const defining: typeof first = { ...first, hooks: { turnEnd: (_, __, end) => void laid.push(end.payload) } };
+    const es = { ...base, game: { ...base.game, rules: { ...base.game.rules, mechanics: { ...base.game.rules.mechanics, defining } } } };
+    endTurn(es, "1@0,2@3:hb");
+    expect(laid).toEqual(["1@0,2@3:hb"]);
+    expect(es.enc.turn).toBe(2);
+    expect(["1@0", "1@0,2@3:hb", "1@a@b"].map(parseSpendPayload)).toEqual([null, null, null]);
   });
 });

@@ -7,10 +7,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
-import { behind, behindTitle, later } from "../src/app/later.ts";
+import { EARLY } from "../src/app/early.ts";
+import { TITLE_STOOD, behind, fetchBehind, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { installTurns } from "../src/app/turn.ts";
-import { NOTHING, askFor, awaited, drawnEarly, forgetComing, hasLanded, letGo } from "../src/art/coming.ts";
+import { NOTHING, askFor, awaited, drawnEarly, forgetComing, hasLanded, letGo, quiet } from "../src/art/coming.ts";
 import type { GameShape, StageProps } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
 import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
@@ -75,8 +76,8 @@ describe("a part that comes later", () => {
   it("comes after what the page draws, and the next after it", async () => {
     const [one, two] = [byHand(), byHand()];
     let still = () => {};
-    const quiet = () => new Promise<void>((r) => (still = r));
-    void behind([later(one.fetch), later(two.fetch)], quiet);
+    const calm = () => new Promise<void>((r) => (still = r));
+    void behind([later(one.fetch), later(two.fetch)], calm);
     await turns();
     expect(one.asks).toHaveLength(0);
     still();
@@ -88,40 +89,6 @@ describe("a part that comes later", () => {
     still();
     await turns();
     expect(two.asks).toHaveLength(1);
-  });
-
-  // Regression (2026-12-23): on the owner's line the wiki stood in the way of the first fight's own pictures for a second.
-  it("lets the page he has gone on to have its pictures first: only the stage comes at once, its turn having come", async () => {
-    let still = () => {};
-    const [stage, wiki] = [byHand(), byHand()];
-    let done = false;
-    void behindTitle(later(stage.fetch), [later(wiki.fetch)], Promise.resolve(), () => new Promise<void>((r) => (still = r))).then(() => (done = true));
-    await turns();
-    expect(stage.asks).toHaveLength(1);
-    stage.asks[0]!.come("the stage");
-    await turns();
-    expect(wiki.asks).toHaveLength(0);
-    still();
-    await turns();
-    expect(wiki.asks).toHaveLength(1);
-    wiki.asks[0]!.come("the wiki");
-    await turns();
-    expect(done).toBe(false);
-    still();
-    await turns();
-    expect(done).toBe(true);
-  });
-
-  // Regression (measured on the owner's line, 2026-12-24).
-  it("lets the pages before the run have their pictures first in a game with no stage too", async () => {
-    const wiki = byHand();
-    let clear = () => {};
-    void behindTitle(null, [later(wiki.fetch)], new Promise<void>((r) => (clear = r)), () => Promise.resolve());
-    await turns();
-    expect(wiki.asks).toHaveLength(0);
-    clear();
-    await turns();
-    expect(wiki.asks).toHaveLength(1);
   });
 
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
@@ -137,6 +104,56 @@ describe("a part that comes later", () => {
     const [leaves, stands] = [img(true, false), img(true, true)];
     letGo(true);
     expect([leaves.src, stands.src]).toEqual([NOTHING, "a.webp"]);
+  });
+});
+
+describe("all that comes behind the title", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** A title whose parts come as they are asked for, and a player who goes on by hand. `busy`: the page he is on still waits for a picture of its own. */
+  function title({ stage = true } = {}) {
+    const asked: string[] = [], page = { busy: false, at: "title" as "title" | "game" };
+    const part = (name: string) => later(async () => void asked.push(name));
+    let [clear, begins] = [() => {}, () => {}];
+    void fetchBehind({
+      stage: stage ? part("stage") : null, rest: part("rest"), wiki: [part("frame"), part("words")], pages: (soon) => void asked.push(soon ? "pages, soon" : "pages"),
+      clear: new Promise((on) => (clear = on)), begun: new Promise((on) => (begins = on)), onTitle: () => page.at === "title", still: () => quiet(() => (page.busy ? ["a picture"] : [])),
+    });
+    const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+    return { asked, page, pass, clear: () => clear(), story: () => void (page.at = "game"), plays: () => begins() };
+  }
+
+  // Regressions, measured on the owner's line: the wiki stood in the way of the first fight's own pictures for a second
+  // (2026-12-23), came before the story's second picture in a game with no stage, and at the story's last page came before the
+  // first fight's (2026-12-24).
+  it("is the stage and the rest of the game first, and the wiki once the first page he plays on has all of its own", async () => {
+    for (const stage of [true, false]) {
+      const t = title({ stage }), first = stage ? ["stage", "rest"] : ["rest"];
+      await t.pass(5000);
+      expect(t.asked).toEqual([]);
+      t.story();
+      t.clear();
+      // However long he reads the story.
+      await t.pass(20_000);
+      expect(t.asked).toEqual(first);
+      t.page.busy = true;
+      t.plays();
+      await t.pass(5000);
+      expect(t.asked).toEqual(first);
+      t.page.busy = false;
+      await t.pass(1000);
+      expect(t.asked).toEqual([...first, "frame", "words", "pages"]);
+    }
+  });
+
+  it("is the wiki too on a title he stands on for a while, with what a game draws it with", async () => {
+    const t = title();
+    t.clear();
+    await t.pass(TITLE_STOOD - 100);
+    expect(t.asked).toEqual(["stage", "rest"]);
+    await t.pass(1000);
+    expect(t.asked).toEqual(["stage", "rest", "frame", "words", "pages, soon"]);
   });
 });
 
@@ -211,6 +228,16 @@ describe("a fight he comes to before its stage", () => {
     const passing = (store: Store<GameShape>) => (store.closeIntro(), (store.passing = true));
     expect(built(passing)).toBe(0);
     expect(built((store) => (passing(store), store.stay()))).toBe(1);
+  });
+
+  // Regression (filmed 2026-12-24): a game lets a copy of its title fall away as a run begins, and it showed the ways he had
+  // not pressed lit up again: until then he had looked at the title before the script, on which only his own was.
+  it("draws a title that is only gone through as the one before the script stands over it, and as its own once he stays", () => {
+    const looks = (then: (store: Store<GameShape>) => void) => tagsWith(page(then), { "data-region": "app", [EARLY]: "" }).length;
+    expect(looks(() => {})).toBe(0);
+    expect(looks((store) => (store.passing = true))).toBe(1);
+    expect(looks((store) => ((store.passing = true), store.stay()))).toBe(0);
+    expect(looks((store) => ((store.passing = true), store.newRun("regular", { seed: 1 })))).toBe(0);
   });
 
   // Regression (a first visit at 75 KB a second, 2026-12-23): the page under a story the game draws over all of it asked
