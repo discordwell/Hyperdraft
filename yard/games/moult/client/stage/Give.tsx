@@ -22,7 +22,7 @@ export const GIVEN = "given";
 
 /** What the hand is asked, over its row. */
 export function askOf(q: Question): string {
-  if (q.choice === "exhaustFromHand") return "Press the cards to stuff in. They are gone for this fight.";
+  if (q.choice === "exhaustFromHand") return "Press the cards to stuff in";
   return q.remaining === 1 ? "Press the card that goes on top of your draw pile" : `Press ${q.remaining} cards for the top of your draw pile. The last one is drawn first`;
 }
 
@@ -53,8 +53,8 @@ export function GiveButton(props: { readonly q: Question; readonly keys: readonl
   // The engine asks no further once it has all it can take.
   const all = q.done === null || n >= Math.min(q.remaining, props.inHand) ? keys : [...keys, q.done];
   const gain = props.shell?.[n] ?? 0;
-  const words = short > 0 ? `PICK ${short}${n > 0 ? " MORE" : ""}` : q.choice === "topdeck" ? `PUT ${n} ON TOP` : n === 0 ? "KEEP ALL" : `STUFF IN ${n}`;
-  const tip = useTip({ title: q.choice === "topdeck" ? "Put them on top" : n === 0 ? "Stuff in none" : `Stuff in ${n}`, line: gain > 0 ? `${gain} more Shell.` : "" });
+  const words = short > 0 ? `Pick ${short}${n > 0 ? " more" : ""}` : q.choice === "topdeck" ? `Put ${n} on top` : n === 0 ? "Keep all" : `Stuff in ${n}`;
+  const tip = useTip({ title: q.choice === "topdeck" ? "Put them on top" : n === 0 ? "Stuff in none" : `Stuff in ${n}`, line: gain > 0 ? `${gain} more Shell. The cards are gone for this fight.` : "" });
   return (
     <ActionButton
       actionKey={short > 0 ? null : (all[all.length - 1] ?? null)}
