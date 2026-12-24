@@ -517,8 +517,12 @@ export type RunLayer<P> = {
  */
 export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
-/** Whether UNDO has a place on this page: on Regular it stays, grey where the way back begins, and on Hard it is there while something can go back. */
-export const undoStands = ({ shell }: { readonly shell: Pick<ShellState, "undoDepth" | "free" | "undoStood"> }): boolean => shell.undoStood ?? (shell.undoDepth > 0 || shell.free === true);
+/**
+ * Whether UNDO has a place on this page: on Regular it stays, grey where the way back begins, and on Hard it is there while
+ * something can go back, or forward again: its list alone leads there. Regression (2026-12-24): with all of a stop taken back
+ * on Hard the button went, and what was taken back could not be had again but by the keys.
+ */
+export const undoStands = ({ shell }: { readonly shell: Pick<ShellState, "undoDepth" | "aheadDepth" | "free" | "undoStood"> }): boolean => shell.undoStood ?? (shell.undoDepth > 0 || (shell.aheadDepth ?? 0) > 0 || shell.free === true);
 
 /** The page a route leads to, by one name for each: `fight`, `service:shop`, `reward:card`. */
 export const pageName = (r: Route): string => {
@@ -631,6 +635,12 @@ export type Views<G extends GameShape> = {
    * (`length` tells it from a list of names, which has a `map` of its own: the `box` of a drawer called so had no type.)
    */
   readonly full?: readonly string[] | (Readonly<Record<string, (box: DesignBox) => Rect | null>> & { readonly length?: never });
+  /**
+   * The act's map leaves the cards of the page under it in sight, or draws them in a place of its own (ui/Offered.tsx
+   * `OfferedCards`). Absent: while a page offers cards, the shell stands them small at the page's left beside the open map,
+   * which is drawn in the box that leaves (`ViewProps.box`).
+   */
+  keepsOffers?(model: ModelOf<G>, box: DesignBox): boolean;
   /**
    * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
