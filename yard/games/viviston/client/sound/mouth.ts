@@ -346,6 +346,12 @@ export const sound = {
   eaten(of: Fruit, i = 0): void { const after = i * RIPENS * 1.6; say("fruit.eaten", { after, gain: -2 * i, dip: 3 }); say(`fruit.${of}`, { after: after + 1000 * EATEN, rate: 0.75, gain: -1 - 2 * i }); },
   /** And one that still hung there as it was broken falls to her, the `i`th of them. */
   falls: (of: Fruit, i: number, how: How = {}): void => say(`fruit.${of}`, { gain: 1, ...how, after: (how.after ?? 0) + i * RIPENS * 1.4 }),
+  /** A pane of the Glasshouse has a crack and holds. */
+  creaks: (how: How = {}): void => say("pane.creaks", { dip: 3, ...how }),
+  /** One goes, and so many of the nine are left: the fewer, the lower. The `i`th of those that go at once. */
+  goes: (left: number, i = 0, how: How = {}): void => say("pane.goes", { rate: mix(0.84, 1.08, left / 8), gain: -1.5 * i, dip: 4, ...how, after: (how.after ?? 0) + 90 * i }),
+  /** The cracked one is whole again. */
+  heals: (how: How = {}): void => say("pane.heals", { dip: 3, ...how }),
   /** One of the three that Appeal has in its wall is seen in its niche: with what it struck her, as she remembers it, far off and a shade lower; and the niche shuts on it. */
   tried({ by, whose }: Case): void { recalls(by, whose, { gain: -9 }); say("appeal.shuts", { after: 260 }); },
   /** One of them is let out: its niche opens, and it is there with what it struck her with before (`OPENED` s later). */
