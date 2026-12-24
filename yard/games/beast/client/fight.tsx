@@ -157,6 +157,10 @@ export const takesThing = (plays: readonly { readonly target: number | null }[])
 /** The things a card can go to: the target of each of its plays (none for a card that takes no thing). */
 export const targetsOf = (plays: readonly { readonly target: number | null }[]): number[] => plays.flatMap((p) => (p.target === null ? [] : [p.target]));
 
+/** Whether a card can be dropped on a thing: any loose one, and one in the cage that a card of the hand can be played on now. */
+export const takesDrop = (legal: readonly Legal<Shape>[], t: { readonly uid: number; readonly stand: ThingStand }): boolean =>
+  t.stand === "loose" || legal.some((l) => l.action.t === "play" && (l.action.target as unknown as number | null) === t.uid);
+
 /** An end of the turn the pack offers now, by its payload (`press`, `hold`): its key, or null while it is not legal. */
 export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === payload)?.key ?? null;
@@ -1844,7 +1848,7 @@ const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none"
 
 /**
  * His health and his Block after a card held or pointed at (`PlayPreview`), each while it differs from what he has now, and
- * in the colour of harm where it is less: what Force It Shut's door costs him is seen before the play (2026-12-22). On a desk
+ * in the colour of harm where it is less: what Stage Dive with nobody to catch him costs is seen before the play. On a desk
  * in a row under his health, as large as that is; on a phone one over the other.
  */
 export function HeroAfter(props: { readonly preview: PlayPreview; readonly block: number; readonly hp: number; readonly rect: Rect; readonly px: number; readonly stacked?: boolean }) {

@@ -177,9 +177,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hypeLoud: NONE,
   premiere: scare(T.hype),
   mosh: scare(T.panic),
-  aimByNoise: scare(T.loud),
   stack: { later: [T.bars] },
   loudUp: NONE,
+  catcher: NONE,
   calmAfter: { clears: [T.panic], reads: [T.panic] },
   loudAsTop: NONE,
   // All the Loud of the cards before it, on everything.

@@ -61,7 +61,7 @@ const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByNo
 export const FRIGHTENS: ReadonlySet<string> = new Set([
   "scare", "scareLoose", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "reveal", "rattle", "scareByNoise", "scareByStar",
   "scareByAims", "scareByLost", "scareByStars", "scareByHeads", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
-  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "aimByNoise", "scareByCreep",
+  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "scareByCreep",
 ]);
 
 /** What a word that gives `n` gives with what is down: a card's bars (Deluxe Cage), a card's first Hype (Superfan). */

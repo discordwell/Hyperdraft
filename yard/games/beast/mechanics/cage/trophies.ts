@@ -172,7 +172,6 @@ function noiseRate(es: EncSim): number {
       const n = Number.isFinite(o.n) ? o.n : 0;
       if (o.ev === "scareByNoise") per += n * FOE_HP * loose;
       else if (o.ev === "barsByNoise") per += n * BAR;
-      else if (o.ev === "aimByNoise") per += n * FOE_HP;
     }
     best = Math.max(best, per);
   }

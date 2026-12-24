@@ -2,7 +2,7 @@
 // results/A3/r1/p1/author-5-p-volume.md). Each card at the shape content/pool/skeleton.ts names, its numbers the
 // synthesis's (results/A3/r1/p0/synthesis.md 5.5, as its fixer amended them: F2's floors on Speaker Stack and Ringing
 // Ears), every one a draft number set high for tuning to come down from. The new words are ops/volume.ts's (Shake It Off's
-// `mosh`, Stage Dive's `aimByNoise`, Speaker Stack's `stack`, Turn It Up's `loudUp`, Mic Drop's `calmAfter`); Ringing
+// `mosh`, Stage Dive's `catcher`, Speaker Stack's `stack`, Turn It Up's `loudUp`, Mic Drop's `calmAfter`); Ringing
 // Ears' `creepLoose` and `creepLooseByNoise` are the Dread's (ops/dread.ts), so that card plays once P-dread builds them.
 
 import type { Kind } from "../kind.ts";
@@ -12,9 +12,8 @@ export const VOLUME_KINDS = {
   // B2 (synthesis 3): a big card itself, so the turn it goes down is not a dead place, and a draw for its floor (draft-1
   // 146). 2026-12-24: its better face lands every Loud of 2 or more again. Copies stack: `amp` is P-rules' (rules.ts).
   make_noise: { name: "Make Some Noise!", group: "volume", route: "volume", role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(3, c("amp"), c("draw", 1)), upgraded: face(3, c("amp", 2), c("draw", 1)) },
-  // 2026-12-24: it, Wall of Sound and Stage Dive count every Loud of the turn, where they counted cards of Loud 3 or more
-  // (a player played Stage Dive a whole run for its bare 4). Read in 268 recorded fights on Hard: 3.5 to 4.3 Loud at the
-  // moment each was played, where 3.0 to 4.3 had counted, so a Loud gives one less than it did (Stage Dive+ two less).
+  // 2026-12-24: it and Wall of Sound count every Loud of the turn, where they counted cards of Loud 3 or more. Read in 268 recorded
+  // fights on Hard: 3.5 to 4.3 Loud at the moment each was played, where 3.0 to 4.3 had counted, so a Loud gives one less than it did.
   // T5 r7 (LN354): quiet, so its Fright reaches only what is loose. At Loud 2 it panicked a cage the big cards had
   // filled, and the reading's players held it in hand on 35 of the 71 turns the big noise stood: a reader the cage could
   // not afford to play. A3 r1 (synthesis 9.6, draft-1 142): it stays in hand at the turn's end (core `pocket`), so it is
@@ -36,10 +35,9 @@ export const VOLUME_KINDS = {
   // loud turn put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
   // Its upgrade is that Fright's rate.
   mosh_pit: { name: "Shake It Off", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 4), c("mosh", 100)), upgraded: face(0, c("scareLoose", 4), c("mosh", 150)) },
-  // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the turn's Loud lands on one thing.
-  // 2026-12-22: common, so the Volume starts on more than rares; and never past its thing's nerve, so the biggest noise ends
-  // in a clean break.
-  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("aimByNoise", 3), c("stopAtNerve")), upgraded: face(0, c("scare", 4), c("aimByNoise", 4), c("stopAtNerve")) },
+  // 2026-12-24: it counted the turn's Loud. The biggest scare a common card has, and it wants somebody small in the cage first.
+  // Never past its thing's nerve, so what it brings down runs in calm.
+  stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "maker", aimed: true, rarity: "common", base: face(0, c("scare", 18), c("stopAtNerve"), c("catcher", 5)), upgraded: face(0, c("scare", 26), c("stopAtNerve"), c("catcher", 5)) },
   // The bridge into the Dread (draft-2 342): a share of the turn's Loud, more at its better face, as Creeped Out on what is
   // loose (TT: the rule computes exactly the share it says), with a floor in its own coin (the fixer's F2).
   ringing_ears: { name: "Ringing Ears", group: "volume", route: "volume", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("creepLoose", 1), c("creepLooseByNoise", 33)), upgraded: face(0, c("creepLoose", 2), c("creepLooseByNoise", 50)) },

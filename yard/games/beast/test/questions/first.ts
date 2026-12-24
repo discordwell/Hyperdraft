@@ -213,10 +213,11 @@ export const PROOFS: Proofs = {
   },
   "loud-points": {
     says: "fact",
-    shows: "After one card, Hype Man with its Loud 3, Echo frightens 3 and 9 more, Wall of Sound puts up 6 bars and 6 more, and Stage Dive frightens 4 and 9 more. After Surprise!, one card of Loud 1, Stage Dive frightens 4 and 3 more, and after Duck, which is quiet, its 4.",
+    shows: "After one card, Hype Man with its Loud 3, Echo frightens 3 and 9 more, and Wall of Sound puts up 6 bars and 6 more. After Surprise!, one card of Loud 1, Echo frightens 3 and 3 more, and after Duck, which is quiet, its 3.",
     plays: [
-      { setup: WALL([c("Man", "hype_man"), c("Echo", "air_horn"), DUCK, c("Sound", "wall_of_sound"), c("Dive", "stage_dive")]), script: [play("Man"), now(...thing(0, { fright: 3 }), seen("noise", 3)), play("Echo"), now(...thing(0, { fright: 3 + 3 + 3 * 3 })), play("Sound"), now(bars(6 + 2 * 3)), play("Dive", "Wall"), now(...thing(0, { fright: 15 + 4 + 3 * 3 }))] },
-      { setup: WALL([...S(1), DUCK, ...many(3, "Dive", "stage_dive")]), script: [play("Duck"), play("Dive1", "Wall"), now(...thing(0, { fright: 4 })), play("Surprise1", "Wall"), now(...thing(0, { fright: 10 })), play("Dive2", "Wall"), now(...thing(0, { fright: 10 + 4 + 3 }))] },
+      { setup: WALL([c("Man", "hype_man"), c("Echo", "air_horn"), DUCK, c("Sound", "wall_of_sound"), ...S(1)]), script: [play("Man"), now(...thing(0, { fright: 3 }), seen("noise", 3)), play("Echo"), now(...thing(0, { fright: 3 + 3 + 3 * 3 })), play("Sound"), now(bars(6 + 2 * 3))] },
+      { setup: WALL([DUCK, ...many(2, "Echo", "air_horn"), ...S(2)]), script: [play("Duck"), play("Echo1"), now(...thing(0, { fright: 3 }))] },
+      { setup: WALL([DUCK, ...many(2, "Echo", "air_horn"), ...S(2)]), script: [play("Surprise1", "Wall"), now(...thing(0, { fright: 6 })), play("Echo1"), now(...thing(0, { fright: 6 + 3 + 3 }))] },
     ],
   },
   "buffering-stays": {

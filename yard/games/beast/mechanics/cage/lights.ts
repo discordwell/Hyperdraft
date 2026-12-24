@@ -20,8 +20,8 @@ const LIT = {
   loose: [
     "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
     "loud", "scareLoose", "prizeAll", "reveal", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
-    "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "onCamera", "onCameraLoose", "premiere",
-    "aimByNoise", "loudAsTop", "creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "tickNow", "scareByCreep",
+    "starLoose", "scareByStar", "unstar", "uncount", "onCamera", "onCameraLoose", "premiere",
+    "loudAsTop", "creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "tickNow", "scareByCreep",
     "creepByFright", "copyCreep", "creepGrowsNow", "creepLooseByNoise", "guest", "scareByHeads", "scareClass",
     "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "swap",
     "swapNear", "stopAtNerve", "passOver", "softNoise", "edge", "backIfCalm", "tug", "scareByUsed",
@@ -37,7 +37,7 @@ const LIT = {
     "blockByCreep", "contagion", "creepGrows", "doubleTick", "blockByHeads", "hypeByHeads", "usedUpOn", "blockByCalm",
     "drawByCells", "hypeByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "keepBlock", "blockByPlays",
     "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "hypeByMarks",
-    "blockByLoose",
+    "blockByLoose", "catcher",
   ],
 } as const satisfies Readonly<Record<string, readonly CageCardEv[]>>;
 type Lit = keyof typeof LIT;

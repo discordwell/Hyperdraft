@@ -133,6 +133,7 @@ const ROWS: readonly Row[] = [
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 3 * 4 }, better: { him: 3 + 4 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 2 * 4 }, better: { bars: 6 + 3 * 4 } },
   { card: "louder", from: { caged: [0] }, then: ["lights_out"], plain: { him: 2 * 1 + 2 * 5, noise: 1 + 5 }, better: { him: 3 * 1 + 3 * 5, noise: 1 + 5 } },
+  { card: "stage_dive", from: { caged: [0] }, plain: { him: 18, health: 70 }, better: { him: 26, health: 70 } },
   { card: "speaker_stack", then: ["lights_out"], plain: { bars: 4 + 5, him: 2 + 5 }, better: { bars: 4 + 7, him: 2 + 5 } },
   // The Dread.
   { card: "look_behind", from: { creep: 3 }, plain: { him: 5 + 1, creep: 6 }, better: { him: 9 + 1, creep: 6 } },

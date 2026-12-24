@@ -18,7 +18,7 @@ import { CAGE_POOL } from "../../mechanics/cage/tuning.ts";
 import type { CageView } from "../../mechanics/cage/words.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { betterBlock, cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
+import { cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
 import { EXTRA, HYPE } from "../../wiki/questions.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, WON, bars, block, board, card, choose, end, events, gold, hp, now, play, seen, thing, turn } from "../helpers/proof.ts";

@@ -80,28 +80,10 @@ describe("Shake It Off: the cage calmed, and its panic onto what is loose", () =
   });
 });
 
-describe("Stage Dive: a scare, and the turn's Loud on one thing", () => {
-  for (const tier of TIERS) {
-    it(`frightens its thing its floor and n for each Loud this turn (${tier})`, () => {
-      const r = fakeRoom([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }], { s: { noise: 5 } });
-      playKind(r, "stage_dive", 1, undefined, tier);
-      expect([r.fright(1), r.fright(2)]).toEqual([num("stage_dive", tier, "scare") + 5 * num("stage_dive", tier, "aimByNoise"), 0]);
-    });
-  }
-
-  it("after no loud card its floor lands, and it says there is none to count", () => {
-    const r = fakeRoom([{ nerve: 60, push: 3 }]);
-    playKind(r, "stage_dive", 1);
-    expect(r.fright(1)).toBe(num("stage_dive", "base", "scare"));
-    expect(ownEvents(r)).toEqual(["volume:noNoise:0"]);
-    expect(volume.line("volume:noNoise", 0, [])).toBe("You have made no noise this turn yet.");
-  });
-});
-
-// Regression (2026-12-24, a first-time player on Hard): a run was played with Stage Dive for its bare 4, since its words
+// Regression (2026-12-24, a first-time player on Hard): a run was played with a card that counted Loud for its bare floor, since its words
 // counted only a Loud of 3 or more. Three cards of Loud 1 count as one of Loud 3 does, for every card that counts them.
 describe("this turn's Loud, for every card that counts it", () => {
-  for (const [k, target] of [["stage_dive", 1], ["air_horn", null], ["wall_of_sound", null], ["going_live", null], ["ringing_ears", null]] as const)
+  for (const [k, target] of [["air_horn", null], ["wall_of_sound", null], ["going_live", null], ["ringing_ears", null]] as const)
     it(`${KINDS[k].name} gives as much after three cards of Loud 1 as after one of Loud 3`, () => {
       const gave = (louds: readonly number[]): readonly unknown[] => {
         const r = fakeRoom([{ nerve: 90, push: 3 }]);
@@ -311,8 +293,8 @@ describe("the Volume's words, as the cage renders them", () => {
       "Calm the cage. Frighten every loose thing 4, plus 1½ times the push calmed. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4, +3 for each Loud this turn, never more than it needs. Quiet.",
-      "Frighten a thing 4, +4 for each Loud this turn, never more than it needs. Quiet.",
+      "Frighten a thing 18, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
+      "Frighten a thing 26, never more than it needs. With nobody in the cage to catch you, lose 5 health. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
       "This fight, each Loud of 3 or more puts up as many bars. Put up 4 now. Used up. Loud 2.",

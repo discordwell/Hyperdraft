@@ -240,8 +240,6 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
     // Duck leaves 3 of the 7, so it calms 4.
     expect(said(s, 1)).toContain("Gain 5 Block, +2 for each push calmed (13 now).");
     expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
-    const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
-    expect(said(dive, 0)).toBe("Frighten a thing 4, +3 for each Loud this turn (19 now), never more than it needs. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {
@@ -374,18 +372,6 @@ describe("Cliffhanger: the cliffhanger", () => {
   });
 });
 
-describe("Stage Dive: the loud turn's clean finish", () => {
-  it("frightens a thing 4, and 3 (4) more for each Loud this turn, as far as its nerve", () => {
-    for (const [tier, each] of [[0, 3], [1, 4]] as const) {
-      const s = stand("eyes_alone", [["stage_dive", tier]], { change: (_es, c) => void (c.noise = 3) });
-      expect(frights(put(s, "stage_dive", thingAt(s, 0)).state)).toEqual([4 + 3 * each]);
-      const loud = stand("eyes_alone", [["stage_dive", tier]], { change: (_es, c) => void (c.noise = 30) });
-      const after = put(loud, "stage_dive", thingAt(loud, 0)).state;
-      expect([cagedOf(after), pushIn(after)]).toEqual([{ 0: 0 }, EYES.push]);
-    }
-  });
-});
-
 describe("a noise that makes no panic is still noise", () => {
   it("Scream in the Dark+ is Loud 7: it counts in the turn's Loud, frightens what is loose as far as its nerve, and leaves the cage as it was", () => {
     const s = stand("mixed", [["lights_out", 1]], { loose: { 0: 0, 1: 10 }, caged: { 2: 3 } });
@@ -488,7 +474,7 @@ describe("the Dread's two better faces", () => {
 // ---- what the page says is what the fight does -------------------------------------------------------------------------
 
 describe("what the page says of the turn's end after each card is what the turn's end does", () => {
-  const CARDS: readonly KindKey[] = ["surprise", "put_up_bars", "duck", "bump", "there_there", "cut_to_black", "stage_dive", "lights_out", "make_noise"];
+  const CARDS: readonly KindKey[] = ["surprise", "put_up_bars", "duck", "bump", "there_there", "cut_to_black", "lights_out", "make_noise"];
   for (const k of CARDS)
     it(`${k}, at both faces, over cages that hold and cages that do not`, () => {
       const seen = new Set<string>();

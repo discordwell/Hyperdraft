@@ -1558,8 +1558,8 @@ const hypeShown = (deck: ReadonlySet<string>, held: Trophies): boolean => held.t
  * have frightened everything into a cage its bars already hold, and neither reader then changes anything (LN172).
  */
 function noiseUsable(s: CageState, things: readonly ThingView[], port: CagePort, ctx: RuleCtx, hand: ReadonlySet<string>): boolean {
-  // A3 r1's integrator: Stage Dive and Ringing Ears read it onto a loose thing, and Going Live into Hype.
-  if (["scareByNoise", "aimByNoise", "creepLooseByNoise"].some((e) => hand.has(e)) && things.some((th) => !inCage(s, th.uid))) return true;
+  // A3 r1's integrator: Ringing Ears reads it onto a loose thing, and Going Live into Hype.
+  if (["scareByNoise", "creepLooseByNoise"].some((e) => hand.has(e)) && things.some((th) => !inCage(s, th.uid))) return true;
   if (hand.has("hypeByNoise")) return true;
   if (!hand.has("barsByNoise")) return false;
   return s.inCage.length === 0 || short(s, port, ctx) > 0 || keepsSpare(s, ctx);

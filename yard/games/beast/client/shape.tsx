@@ -192,7 +192,7 @@ export type PlayPreview = {
   /** Who sleeps in the cage after the play, and what they push with if it wakes them (`CageView.stored`). */
   readonly stored?: CageView["stored"];
   readonly block: number;
-  /** His health after the play: Force It Shut holds a short door for some of it (2026-12-22). */
+  /** His health after the play: Stage Dive with nobody in the cage costs some of it. */
   readonly hp: number;
   /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
   readonly hype: number | null;

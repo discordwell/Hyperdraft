@@ -31,7 +31,7 @@ import { GIVEAWAY_TROPHIES } from "../mechanics/cage/ops/giveaway.ts";
 import { cageOffer } from "../mechanics/cage/pays.ts";
 import { CAGE_POOL } from "../mechanics/cage/tuning.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
-import { acts, actsNamed, bagFree, betterBlock, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, face, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, listedAnd, loud, manyHits, more, numberWord, ownMarkup, readMakes, removal, restHeals, saying, share, trophyPrices, trophySays } from "./pack.ts";
 
 /** A card's page, and a trophy's page and name. */
 const c = (k: KindKey): string => `c:${kindId(k)}`;
@@ -811,8 +811,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "loud-points",
       q: `Does ${cardName("air_horn")} count loud cards or Loud points?`,
-      a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing. ${cardName("stage_dive")} and ${cardName("wall_of_sound")} count this turn's Loud the same way.`,
-      also: ["What does for each Loud this turn mean?", `Does ${cardName("stage_dive")} count every loud card or the numbers?`, `Why did ${cardName("stage_dive")} only do ${cardSays("stage_dive", "scare")}?`],
+      a: `The points: a Loud ${big} card counts as ${big}, and a quiet card as nothing. ${cardName("wall_of_sound")} counts this turn's Loud the same way.`,
+      also: ["What does for each Loud this turn mean?", `Does ${cardName("wall_of_sound")} count every loud card or the numbers?`],
     },
     {
       id: "echo-once",

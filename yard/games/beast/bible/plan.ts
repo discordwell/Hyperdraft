@@ -167,7 +167,7 @@ export const WAITING = {
  * common, 57 uncommon, 32 rare; the probe's 49 kept and 78 new, the last six of 2026-12-24. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-24: Tug of War, Hold It In and Just a Rehearsal; 2026-12-24, shorter faces: Take
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 81 scalers (2026-12-24: Stage Dive and Reaction Shot read no count now; 2026-12-24: Tug of War, Hold It In and Just a Rehearsal; 2026-12-24, shorter faces: Take
  * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Seeing Double read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or

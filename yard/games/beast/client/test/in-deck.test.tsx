@@ -81,7 +81,7 @@ describe("the sign of an offered card", () => {
   it("is on what a deck has to bring, and not on what every deck has", () => {
     const o = engine.observe(reward(["surprise"], DECK));
     const counts = (k: KindKey) => countedBy(o, cardOf(k))?.it ?? null;
-    expect((["contagious", "go_viral", "stage_dive", "double_up", "bury_tape"] as const).map(counts)).toEqual(["Chills", "Hype", "Loud", "bars", "cards used up"]);
+    expect((["contagious", "go_viral", "wall_of_sound", "double_up", "bury_tape"] as const).map(counts)).toEqual(["Chills", "Hype", "Loud", "bars", "cards used up"]);
     // Cells, things in the cage, cards played and aims.
     for (const k of ["surprise", "tally_marks", "head_count", "lean_on_it", "peekaboo", "put_up_bars"] as const) expect([k, counts(k)]).toEqual([k, null]);
     // Every card it is on has it in its words.
@@ -105,7 +105,7 @@ describe("the sign of an offered card", () => {
   // Regression (2026-12-24): its words lay over the card's own picture and over the next card's.
   it("says its words clear of every card and trophy offered beside it, on a desk", () => {
     const offered = (s: GameState): readonly string[] => page(s, 1728, 934).split('data-tip-clear="offer"').slice(1);
-    const three = offered(reward(["contagious", "go_viral", "stage_dive"], DECK));
+    const three = offered(reward(["contagious", "go_viral", "wall_of_sound"], DECK));
     expect(three.map((x) => x.includes("data-in-deck"))).toEqual([true, true, true]);
     const wares = offered(holding(saved(SHOP), DECK)), trays = page(holding(saved(SHOP), DECK), 1728, 934).match(/data-tray="/g)!.length;
     expect(wares.length).toBeGreaterThan(trays);
