@@ -326,6 +326,18 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     }
   });
 
+  // Warned he calls nobody and swings at once, so the debts take no swing from him.
+  it("warned, he swings the same whether the debts are read or not", () => {
+    const deck = [...Array<string>(5).fill("duck"), "t_lips", ...Array<string>(20).fill("duck")];
+    const s = endTurn(start(g, { case: "t_debts", deck, hp: 200, flags: ["ragman_warned"] }));
+    const read = step(g, s, spendAction([cardUid(6)]));
+    if (!read.ok) throw new Error("refused");
+    const his = (x: typeof s) => enc(x).enemies.find((e) => e.enemy === RAGMAN)!.intent!.action;
+    expect([his(s), his(read.state), his(endTurn(s))]).toEqual(["hooked_pole", "hooked_pole", "hooked_pole"]);
+    expect(enc(read.state).enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
+    expect(s.run.hp - read.state.run.hp).toBe(13);
+  });
+
   it("Debtor: 8 HP, always shoves for 4", () => {
     const { log } = watch(begin("t_debtor"), 3);
     expect(first(log)).toEqual(["Shove 4", "Shove 4", "Shove 4"]);

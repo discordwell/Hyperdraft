@@ -77,16 +77,17 @@ function stepFilled(es: EncSim, key: string): boolean {
  * Rule 139: the action after pattern swaps (by filled step or set flag) and `enc.swaps`.
  * Flag swaps are in force "from the start of the encounter", so startEncounter
  * copies the ones whose flag was set then into `enc.swaps`; step swaps are read
- * from the case now. Chained swaps apply in turn; a cycle of swaps stops after
- * one pass over every swap.
+ * from the case now, after them: a move changed as the case opened is not the one the step takes away (the warned Ragman
+ * swings where he would have called, and the debts read change nothing of it). Chained swaps apply in turn; a cycle of
+ * swaps stops after one pass over every swap.
  */
 export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId): ActionId {
   const pattern = patternOf(es.game, es, actor);
   // Most patterns swap nothing: the action as picked, without building the empty list (every intent of a searched turn asks).
   if ((pattern === null || pattern.swaps.length === 0) && es.enc.swaps.length === 0) return picked;
   const swaps: { readonly from: ActionId; readonly to: ActionId }[] = [
-    ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
     ...es.enc.swaps.filter((s) => swapActorIs(es, s, actor)),
+    ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
   ];
   let action = picked;
   for (let pass = 0; pass <= swaps.length; pass++) {
@@ -109,7 +110,7 @@ export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef
   const own = swap.when.swap === "stepFilled" ? swap.when.step : null;
   const steps = (withIt: boolean) =>
     pattern.swaps.filter((s) => s.when.swap === "stepFilled" && (withIt ? s === swap || (s.when.step !== own && stepFilled(es, s.when.step)) : s.when.step !== own && stepFilled(es, s.when.step)));
-  // effectiveAction's order: the pattern's filled step swaps, then the swaps in force.
+  // effectiveAction's order: the swaps in force, then the pattern's filled step swaps.
   const chain = (list: readonly { readonly from: ActionId; readonly to: ActionId }[]): ActionId => {
     let action = swap.from;
     for (let pass = 0; pass <= list.length; pass++) {
@@ -119,7 +120,7 @@ export function stepSwapChanges(es: EncSim, actor: ActorRef, pattern: PatternDef
     }
     return action;
   };
-  return chain([...steps(true), ...flagged]) !== chain([...steps(false), ...flagged]);
+  return chain([...flagged, ...steps(true)]) !== chain([...flagged, ...steps(false)]);
 }
 
 /**
