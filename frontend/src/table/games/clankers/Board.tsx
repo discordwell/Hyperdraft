@@ -239,6 +239,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
         <Place name="over" exact className="clk-over" data-hand={sent ? '' : undefined}>{half('foe')}</Place>
         {half('you')}
+        <div className="clk-light" aria-hidden />
         <Chalk hall={hall} goes={goes} places={places} seen={seen} cores={cores} />
         {board.yard.map((id, i) => <YardAt key={id} id={id} board={board} at={lying[i]} hall={hall} taken={hold?.source === id || (table.coming?.kind === 'yard' && table.coming.source === id)} torn={struck ? tornFrom(id, last.current, met) : null} />)}
       </Place>
