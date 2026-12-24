@@ -28,9 +28,9 @@ export function Item({ id, card, i, box }: { id: string; card: Card | undefined;
           <Cutout card={card} shade turn={isPart(card) ? LEAN[i % 6] : 0} className="clk-under" />
           <Cutout card={card} turn={isPart(card) ? LEAN[i % 6] : 0} />
         </span>
-      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} /></span>}
+      ) : <span className="clk-lies clk-print-box" style={{ transform: `rotate(${LEAN[i % 6]}deg)` }}><Photo card={card} does /></span>}
       <Price n={cost} then={preview && preview.move.kind !== 'end' ? preview.board.cards[id]?.cost : undefined} off={!can && !poor} poor={poor} />
-      <span className="clk-duo"><Duo card={card} /></span>
+      {cut && <span className="clk-duo"><Duo card={card} /></span>}
     </span>
   );
 }

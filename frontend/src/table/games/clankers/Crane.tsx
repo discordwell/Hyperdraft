@@ -7,9 +7,11 @@ import { say } from '../../audio';
 import { usePlay, Words } from '../../kit';
 import { still } from '../../kit/motion';
 import { aboutOf } from '../../module';
+import { recordOf } from '../../record';
 import type { Step, Who } from '../../types';
 import { bodyOf, cutOf, hangOf } from './art';
 import { programOf } from './beat';
+import { runsHeard } from './sound';
 import { machineSize, standsAt } from './Floor';
 import { across, homesOf, placesOf, sizeOf, type Hall, type Homes, type Spot } from './layout';
 import { bolted, Cutout, Duo, hung, Machine, partsOf, type Way } from './Machine';
@@ -107,9 +109,6 @@ interface Hangs { x: number; /** How large the load is, on its way to being as l
 const DONE = 0.6, GOES = 340;
 /** So far the chain may lean. */
 const LEANS = 0.42;
-/** So far the trolley runs from one tooth of its rail to the next, and no quicker is it heard. */
-const TOOTH = 44, QUICK = 58;
-
 /** What stands on their order or their program: its name, its price and the words that count now. */
 function Bill({ card, id, board }: { card: Card; id: string; board: Clankers }) {
   const { game } = usePlay(), { text: all, announced: text = all } = aboutOf(game, card, id, board);
@@ -139,7 +138,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
   const { pointer, by, table, aim, asked, sent, landed, el } = play;
   const [taken, isAway] = useTaken(board, places);
   const card = load ? table.coming?.board.cards[load.id] ?? board.cards[load.id] : undefined;
-  const { s, phone } = hall;
+  const { s, phone } = hall, [played] = useState(() => Object.values(recordOf('clankers').matches).reduce((n, { played }) => n + played, 0));
   const trolley = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLElement>(null);
   const hook = useRef<HTMLDivElement>(null);
@@ -320,10 +319,11 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
       // One hears it run while it carries something, not when it creeps to its place or goes home empty.
       const ran = Math.abs(at.cart - was) + (l.load?.theirs || goes ? Math.abs(at.y - high_) * 0.6 : 0); // and its winch, as it lets something down
       at.ran = (l.load || goes) && ran > (l.load && !l.load.theirs ? 90 : 30) * dt ? at.ran + ran : 0;
-      if (at.ran > TOOTH && t - at.said > QUICK) {
-        say('tick', { pan: ((at.cart / hall.w) * 2 - 1) * 0.7, theirs: l.load?.theirs });
+      const { tooth, quick, gain } = runsHeard(played, !!l.load?.theirs);
+      if (at.ran > tooth && t - at.said > quick) {
+        say('tick', { gain, pan: ((at.cart / hall.w) * 2 - 1) * 0.7, theirs: l.load?.theirs });
         at.said = t;
-        at.ran %= TOOTH;
+        at.ran %= tooth;
       }
       if (trolley.current) trolley.current.style.transform = `translateX(${at.cart * s}px)`;
       if (line.current) {
@@ -352,7 +352,7 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [hall, s, phone, pointer, landed, el]);
+  }, [hall, s, phone, pointer, landed, el, played]);
 
   // It strikes: out of the sheet itself.
   const { beat } = table;

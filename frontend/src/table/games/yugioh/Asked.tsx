@@ -116,7 +116,7 @@ export function Tray() {
   const [question = '', does, none = 'None'] = ASKS[what] ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
   const yes = asks ? yesOf(moves, table.ask, plain.length === 1 ? plain[0] : undefined) : undefined; // one card to say yes to
-  const answers = [yes && <MoveButton key={yes.id} move={yes}>{YES[what] ?? does}</MoveButton>, ...plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>)];
+  const answers = [yes && <MoveButton key={yes.id} move={yes}>{YES[what] ?? does}</MoveButton>, ...plain.map((m) => <MoveButton key={m.id} move={m} className={m.modes.length ? '' : 'yg-none'}>{word(m)}</MoveButton>)];
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');
   const groups = [...new Set(wanted.map(where))].map((name) => ({ name, cards: wanted.filter((id) => where(id) === name) }));
   // It keeps off the rows of what may be picked on the table too, and on a phone off the line with the buttons: under that, over your

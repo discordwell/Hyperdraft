@@ -34,6 +34,8 @@ function isBlow(all: Told[], at: number): boolean {
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
 const LASTS: Record<string, number> = { blow: 0.8, swallow: 1.3, fall: 1.35, draw: 0.45, take: 0.6, regain: 0.6, lay: 0.8, front: 1.2, light: 0.6, unlight: 0.6, hurt: 0.7, heal: 0.6, candles: 0.85, sleep: 0.8, hold: 0.8, burn: 0.8, guard: 0.8, rage: 0.8 };
+/** So long a card is held up that was looked for in the deck and came by itself. */
+const FOUND = 1.5;
 /** The number of a last blow is gone before the paper begins to burn, and is read by then. */
 const LAST_BLOW = 1;
 /** What has grown stands there with the light on it before it does anything: it is what everybody was waiting for. */
@@ -93,7 +95,7 @@ function closed(board: KinBoard): { board: KinBoard; set: Record<string, unknown
 export function beat(raw: Record<string, unknown>, shown: KinBoard, step: Step<KinBoard>): Beat | null {
   const { board, set: closes } = closed(shown);
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : b?.shows ? FOUND : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, set: { ...closes, ...(b.set as Record<string, unknown>) }, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -157,6 +159,8 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
         set['you.hand'] = [...(me.hand ?? []), ...ids.filter((d) => step.board.cards[d] || board.cards[d])];
         if (b.kind === 'regain') set['you.used'] = me.used.filter((d) => !ids.includes(d));
         if (step.kind === 'take') set.deciding = step.board.deciding; // what was asked is answered
+        // The one there was to find comes by itself, and went by like any card that is drawn (2026-12-24): it is held up on its way, and goes on into the hand.
+        if (step.kind === 'alone' && b.kind === 'take' && !after) return { ...raw, kind: 'take', shows: id, glance: true, set: { [`cards.${id}`]: later } };
       }
       return { ...raw, kind: b.kind, came: came.length, set };
     }
