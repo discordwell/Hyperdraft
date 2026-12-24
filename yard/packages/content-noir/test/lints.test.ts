@@ -83,13 +83,18 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
  * a first wave of two and the Miner, now brings two, the first wave one and the Miner.
  */
 const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    "lint 25: union_hall_the_last_rally: last wave 0 HP against the first's 54, and 0.0 a turn against 11.0",
+    "lint 25: union_hall_the_last_rally with special_police: last wave 18 HP against the first's 78, and 8.4 a turn against 15.7",
+    "lint 25: union_hall_the_last_rally with special_police, strike_broken: last wave 18 HP against the first's 78, and 8.4 a turn against 15.7",
+  ].map((x) => [x, "its squad comes one at a time, the Goon last"]).concat(
   // Act 2's old hits went up a quarter for the quiet first turn (fights.md section 2, rule 1), and the first wave's big
   // ones went up most: the Bouncer's 15 and the Bookkeeper's 10, each of which a pitch now stops.
   [
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-  ].map((x) => [x, "its first wave's swings can be answered"]).concat([
+  ].map((x) => [x, "its first wave's swings can be answered"]), [
     ["lint 25: the_dead_cart_act3: last wave 46 HP against the first's 79, and 19.0 a turn against 20.3", "one of the dead gets off the cart every turn besides"],
   ]),
 );
@@ -160,8 +165,8 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
   });
 
   // Rule 176: a step's on-fill effect calls the next wave (rule 138), and a room that holds so many calls until it is full
-  // (`upTo`: Going Up's car). No other case effect does.
-  it("only a step's on-fill effect calls the next wave, and a room that holds so many", () => {
+  // (`upTo`: Going Up's car). No other case effect does. A man does only where you can stop him (the Recorder's page).
+  it("only a step's on-fill effect calls the next wave, a room that holds so many, and a man you can stop", () => {
     const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call" && op.upTo === undefined);
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
@@ -169,7 +174,7 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
       ...(calls(c.onClose) ? [`${c.id} onClose`] : []),
       ...(c.scene.pattern?.actions.filter((a) => calls(a.effect)).map((a) => `${c.id} scene ${a.id}`) ?? []),
     ]);
-    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
+    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => a.answer === undefined && calls(a.effect)).map((a) => `${e.id} ${a.id}`));
     expect([...bad, ...enemies]).toEqual([]);
   });
 
@@ -710,7 +715,7 @@ describe("T1 (the doubled pool): no status triggers set each other off in a ring
       habit("Hot Head", [onEnemy("bleeding", [{ op: "gainGrit", n: 1 }])]),
       habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", when: null, effect: [apply("exposed", 1, allEnemies)] }]),
     ];
-    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Word Gets Around"]);
+    expect(rings(planted(chain))).toEqual(["Billy Club + Bleeder + Cool Head + Hot Head + Mean Streak + Words Cut Deep"]);
     const enemysOnly = habit("Cool Head", [{ on: "statusApplied", to: "player", status: "grit", by: "enemy", when: null, effect: [apply("exposed", 1, allEnemies)] }]);
     // Cool Head heard only for an enemy's Grit breaks the ring of four; Mean Streak and the planted Hot Head still close
     // their own, your Grit to Bleeding and back.

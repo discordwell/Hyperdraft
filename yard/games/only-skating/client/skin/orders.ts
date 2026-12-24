@@ -57,7 +57,7 @@ export function wheelLock(pistol:T.Group) {
   box(pistol,P.ion,-14,7,2.65,4,.72,.42);
 }
 
-export function handBell(parent: T.Group, x: number, y: number, z: number, scale=1) {
+function handBell(parent: T.Group, x: number, y: number, z: number, scale=1) {
   const bell=group(parent,x,y,z);
   bell.scale.setScalar(scale);
   rod(bell,P.bark,[0,0,0],[0,-6,0],1.28,.86);
@@ -143,7 +143,7 @@ export function wright(coat:T.Group, head:T.Group, cutters:T.Group, censer:T.Gro
     cord(coat,P.tyre,[[s*4,29,7],[s*10,20,13],[s*10,8,15],[s*6,2,11]],1.44);
     for (const y of [7,10,13]) ring(coat,P.brass,s*10,y,14.85,1.51,.41,true);
     // Bolt cutters, open jaws above a compound pivot and long rubber grips below.
-    const side=group(cutters); side.scale.x=s;
+    const side=group(cutters); side.scale.x=s; side.name='jaw';
     rod(side,P.steel,[5,-17,0],[2,23,0],1.37);
     rod(side,P.tyre,[5,-18,0],[4.07,-5,0],2.06);
     rod(side,P.brass,[5,-18,0],[5,-16,0],2.27);

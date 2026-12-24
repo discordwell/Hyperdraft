@@ -119,16 +119,16 @@ for (const size of [
     await page.keyboard.press("Escape");
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
 
-    // Study: the card as it is now, upgraded.
+    // Study: what the card becomes.
     await loadFrame(page, [frameObs(["screen:study"], (o) => o.screen.view === "study" && o.screen.upgrades.length > 0).id]);
     await waitIdle(page);
     obs = await hooks(page, (y) => y.observation());
     if (obs.screen.view !== "study") throw new Error("not in Study");
     const up = obs.screen.upgrades[0]!;
     await page.locator(`.study-slot[data-card-uid="${up.uid}"] [data-pick]`).click({ button: "right" });
+    // The slot's face is the card as it is, so its explanation holds only the upgraded one.
     await expect(heldCard(page, up.card).locator("[data-upgrade]")).toBeVisible();
-    // The slot's face is the upgraded one, so the card as it is now stands beside it.
-    await expect(heldCard(page, up.card).locator("[data-upgrade-faces] .enc-card")).toHaveCount(2);
+    await expect(heldCard(page, up.card).locator("[data-upgrade-faces] .enc-card")).toHaveCount(1);
     await shot(page, "study");
     await page.keyboard.press("Escape");
     expect(await hooks(page, (y) => y.observation())).toEqual(obs);
@@ -238,7 +238,7 @@ for (const size of [
     const days = await dayState(page);
     await openDayOff(page, "study");
     const study = page.locator("[data-region=dayoff-look][data-look=study]");
-    // Every card Study can upgrade, upgraded, and the day not yet taken.
+    // Every card Study can upgrade, and the day not yet taken.
     await expect(study.locator(".study-slot")).toHaveCount(look.screen.upgrades.length);
     await expect(study.locator("[data-day-mark=look]")).toBeVisible();
     await shot(page, "study-look");

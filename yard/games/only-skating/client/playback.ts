@@ -42,8 +42,12 @@ export function landingOn(o: Observation | null | undefined, foe: number | null)
   return (lands.find((l) => l.foe === foe) ?? lands[0])?.landing ?? null;
 }
 
-/** A trick of the line in the play-back: when it begins and how long it has, ms from the landing's start. */
-export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number };
+/**
+ * A trick of the line in the play-back: when it begins and how long it has, ms from the landing's start. `mark`: no trick
+ * of its own but a step of the place she comes up by (the Deep Pool): the one she reaches, and what she lands so far, which
+ * each step adds the whole landing to once more.
+ */
+export type PlayedStep = TallyStep & { readonly at: number; readonly ms: number; readonly mark?: { readonly on: number; readonly sum: number; readonly adds: number } };
 
 export type Playback = {
   readonly landing: Landing;
@@ -64,6 +68,9 @@ const FIRST_MS = 320;
 const CLOSES = 0.88;
 const LEAST_MS = 110;
 const LINE_MS = 1500;
+/** A step of the place on the way up, and all of them at most; of a very deep one the last are shown. */
+const MARK_MS = 190;
+const MARKS_MS = 950;
 /** From so many tricks on there is a sum to wait for. */
 const BREATH_FROM = 3;
 /** From the sum said to the blow: a small landing's, and what the biggest adds. The number flies with her for the last of it. */
@@ -89,6 +96,9 @@ function lengths(n: number): readonly number[] {
 /** How long nothing is said before the sum of a line of `n` tricks. */
 export const breathOf = (n: number): number => (n < BREATH_FROM ? 0 : PACE.breath);
 
+/** How many times over the place it is made in counts a landing whole (landing.ts): 1 where it doesn't. */
+export const placeTimes = (l: Pick<Landing, "items">): number => l.items.find((x) => x.what === "place")?.n ?? 1;
+
 /** How a landing plays back at a motion level. */
 export function playbackOf(landing: Landing, level: MotionLevel = "light"): Playback {
   const force = forceOf(landing.deals);
@@ -97,12 +107,19 @@ export function playbackOf(landing: Landing, level: MotionLevel = "light"): Play
   const shown = all.slice(Math.max(0, all.length - Math.floor(LINE_MS / LEAST_MS)));
   const each = lengths(shown.length);
   let counted = 0;
-  const steps = shown.map((s, i) => {
+  const steps = shown.map((s, i): PlayedStep => {
     const at = counted;
     counted += each[i]!;
     return { ...s, at, ms: each[i]! };
   });
-  const sum = counted + breathOf(all.length), hit = Math.round(sum + WIND_MS + WIND_MORE_MS * force);
+  // Up out of a place that counts it whole again for each step she is down: one step after another, and at each the same is added.
+  const n = placeTimes(landing), last = all.at(-1), once = landing.deals / n, first = Math.max(1, n - Math.floor(MARKS_MS / LEAST_MS));
+  for (let k = first; last !== undefined && k < n; k++) {
+    const ms = Math.round(Math.min(MARK_MS, MARKS_MS / (n - first)));
+    steps.push({ ...last, at: counted, ms, mark: { on: n - k, sum: once * (k + 1), adds: k === first ? once * k : once } });
+    counted += ms;
+  }
+  const sum = counted + breathOf(Math.max(all.length, steps.length)), hit = Math.round(sum + WIND_MS + WIND_MORE_MS * force);
   return { landing, steps, counted, sum, leaves: hit - FLIES_MS, hit, force };
 }
 

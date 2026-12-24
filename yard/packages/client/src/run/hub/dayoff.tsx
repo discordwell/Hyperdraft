@@ -3,6 +3,7 @@
 // about when a day off may be taken: a place is open exactly when its action is legal, and a closed one shows a padlock
 // and says the observation's own reason under the pointer (`offDutyNot`, ruling 22), in the words table's sentences.
 
+import type { CSSProperties } from "react";
 import { useContext, useMemo } from "react";
 import type { BoardView, Observation } from "@yard/core";
 import { actionNames } from "@yard/protocol";
@@ -58,17 +59,19 @@ export type DayOffFacts = {
   /** The number beside its symbol: the heal, the upgrades. The shop has none: his purse there read as its price (12-23). */
   readonly n: string | null;
   readonly title: string;
+  /** Where it is and what it gives; `line` says what it takes too. */
+  readonly gives: string;
   readonly line: string;
   readonly whyNot: string;
 };
 
 const TITLE: Readonly<Record<DayOffKind, string>> = { rest: "Rest", study: "Study", fence: "Shop" };
 
-/** A day off's facts on the board shown now. */
-export function useDayOff(off: DayOffKind): DayOffFacts {
+/** A day off's facts on the board shown now, or on `of`, one that is only looked at. */
+export function useDayOff(off: DayOffKind, of?: Observation): DayOffFacts {
   const store = useStore();
   const snap = useSnap();
-  const obs = (snap.shown ?? snap.obs)!;
+  const obs = of ?? (snap.shown ?? snap.obs)!;
   const live = obs === snap.obs;
   if (off === "study" && live && !dutyPreviews.has(obs)) {
     const session = store.currentSession();
@@ -98,10 +101,23 @@ export function useDayOff(off: DayOffKind): DayOffFacts {
     sym: OFF_DUTY_SYM[off],
     n: off === "rest" ? `+${heal}` : off === "study" ? (study === null ? "" : String(study)) : null,
     title: TITLE[off],
+    gives: line,
     // The owner, 2026-12-06: a day off is looked at before it is taken.
     line: `${line} ${off === "rest" ? "It takes" : off === "study" ? "Looking is free, but your first upgrade takes" : "Looking is free, but buying something or taking out a card takes"} today and one of your days off.`,
     whyNot: board === null ? "Not today." : offDutyWhyNot(board),
   };
+}
+
+/** The same sign on a map that is only looked at (MapOver.tsx): it says what is there and takes no press. */
+export function DayOffThere(props: { readonly off: DayOffKind; readonly obs: Observation }) {
+  const d = useDayOff(props.off, props.obs);
+  const tip = useTip({ title: d.title, line: d.gives, page: OFF_DUTY_PAGE[props.off] });
+  return (
+    <span {...tip} className="sign" data-dayoff={props.off} role="img" aria-label={`${d.title}. ${d.gives}`}>
+      <Sym name={d.sym} size={18} style={{ "--cut": "var(--ink)" } as CSSProperties} />
+      {d.title}
+    </span>
+  );
 }
 
 /**

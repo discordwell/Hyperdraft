@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, EnemyView, Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, FigureId, Intent, Legal, PlateModel, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Intent, Legal, PlateModel, Rect, StatusChip, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -78,7 +78,7 @@ import type { Needs } from "./stage/phone.tsx";
 import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots, skyOf, tagsAt } from "./stage/phone.tsx";
 import { CORNER, CORNER_CSS, Corner, cornerHigh } from "./stage/Corner.tsx";
 import { EmptyPlaces, JAR_CSS, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, rowWith, spotIn } from "./stage/Rack.tsx";
-import { BAR_H, COUNTERS, HERO, aheadOf, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, plateShown, presentedHand, signOfRule, standing, toldOf, withSigns } from "./table.tsx";
+import { BAR_H, COUNTERS, HERO, aheadOf, allOf, countField, encounterOf, enemyId, enemyPlate, faceOf, foeShown, heroPlate, intentOf, landing, layoutOf, meansAt, plateShown, presentedHand, signOfRule, standing, statusChips, toldOf, withSigns, wordOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -252,11 +252,19 @@ const AtOnce = (props: { readonly n: number; readonly style: CSSProperties }) =>
 /** What a hit does where it does no harm, by the rule that takes it: it misses, the door is shut, a body falls off. */
 const INSTEAD: Readonly<Record<string, string>> = { dodges: "slip", doors: "shutDoor" };
 
-function PlaySays(props: { readonly answer: number | undefined; /** What it does of itself, hit; and from its middle to the page's edge, which that does not go over. */ readonly heeds: Heeds | undefined; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
+/** What a play puts on somebody: how much of it there would be. */
+type Rise = { readonly glyph: string; readonly n: number; readonly was: number; readonly says: string; readonly bare: boolean };
+const more = (was: readonly StatusChip[], then: readonly StatusChip[]): readonly Rise[] => then.flatMap((c) => ((n) => (c.n > n ? [{ glyph: c.glyph, n: c.n, was: n, says: wordOf(c), bare: c.shown === "none" }] : []))(was.find((x) => x.glyph === c.glyph)?.n ?? 0));
+const Rises = (props: { readonly of: readonly Rise[]; /** Something is said before it. */ readonly after: boolean }) => props.of.map((r, i) => (
+  <span key={r.glyph} data-region="rises" role="img" aria-label={r.says} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: i > 0 || props.after ? 10 : 0 }}><Glyph name={r.glyph} size={24} />{!r.bare && (r.was > 0 ? <>{r.was} &rarr; {r.n}</> : r.n)}</span>
+));
+
+function PlaySays(props: { readonly answer: number | undefined; /** What it does of itself, hit; and from its middle to the page's edge, which that does not go over. */ readonly heeds: Heeds | undefined; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; /** Null: it takes nothing off it. */ readonly instead: ReactNode; /** What it puts on it. */ readonly gains?: readonly Rise[]; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
   const b = props.blows, h = props.heeds;
   return (
     <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
-      {props.instead ?? <>{props.hp} &rarr; {Math.max(0, props.after)}</>}
+      {props.instead === undefined ? <>{props.hp} &rarr; {Math.max(0, props.after)}</> : props.instead}
+      <Rises of={props.gains ?? []} after={props.instead !== null} />
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 7 }}>{b.times}×{b.n}</span>}
       {props.least && props.instead === undefined && <Glyph name="strikesFirst" size={22} style={{ marginLeft: 6 }} />}
       {props.answer !== undefined && <AtOnce n={props.answer} style={{ left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0" }} />}
@@ -266,12 +274,13 @@ function PlaySays(props: { readonly answer: number | undefined; /** What it does
 }
 
 /** What the held card brings down on her there and then: her health after it, or what it leaves of her Shell. On a phone it stands under her bar, beside her pearls, for the card itself lies over her. */
-function HerSays(props: { readonly took: Took; readonly hp: number; readonly shell: number; readonly at: Placed; readonly phone: boolean }) {
-  const { took, hp, shell, at: { feet, plate }, phone } = props;
-  if (took.health <= 0 && took.shell <= 0) return null;
+function HerSays(props: { readonly took: Took; /** What it puts on her. */ readonly gains: readonly Rise[]; readonly hp: number; readonly shell: number; readonly at: Placed; readonly phone: boolean }) {
+  const { took, gains, hp, shell, at: { feet, plate }, phone } = props, hurt = took.health > 0 || took.shell > 0;
+  if (!hurt && gains.length === 0) return null;
   return (
-    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
-      {took.health > 0 ? <>{hp} &rarr; {Math.max(0, hp - took.health)}</> : <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
+      {took.health > 0 ? <span>{hp} &rarr; {Math.max(0, hp - took.health)}</span> : took.shell > 0 && <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
+      <Rises of={gains} after={hurt} />
     </span>
   );
 }
@@ -490,6 +499,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const asked = (o !== m.obs && (encounterOf(m.obs)?.turn ?? ((m.obs?.run.hp ?? 0) > 0 ? enc.turn : null)) === enc.turn ? m.obs : o) as Tried;
   const inIt = (e: EnemyView): EnemyView => encounterOf(asked)?.enemies.find((x) => x.uid === e.uid) ?? e;
   const endsOf: NonNullable<Tried["ends"]> = (about) => asked.ends?.(about) ?? null;
+  /** The way the held card goes as it is held now: at the foe it is over, or where it needs none. And the fight as that leaves it. */
+  const lands = then !== null || o !== m.obs ? undefined : aimed ?? (heldWays[0]?.at === TABLE ? heldWays[0] : undefined), left = lands === undefined ? null : asked.after?.(lands.key) ?? null;
+  const onHer = (enc: EncounterView): readonly StatusChip[] => heroPlate(o, enc, null, hp, null).statuses.filter((c) => (c as { readonly rests?: true }).rests !== true);
+  /** What it costs is the same wherever it goes. */
+  const pays = then ?? left ?? (heldWays[0] === undefined || o !== m.obs ? null : asked.after?.(heldWays[0].key) ?? null);
   /** What the turn's end costs her: now, or after what she points at, a card read, held or aimed, or the moult. */
   const asks = then !== null ? [MOULT_KEY as ActionKey] : (aimed !== undefined ? [aimed] : heldWays.length > 0 ? heldWays : ((uid) => (uid === null ? [] : waysOf(m.legal, uid)))(read)).map((w) => w.key);
   const ends = choice !== null || end === null ? null : (asks.length === 0 ? null : endsOf(asks)) ?? endsOf(null);
@@ -548,10 +562,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const bare = (v?.block ?? enc.block) === 0;
     const now = nowIn(e), plate = plateShown(now.e, then, v, now.enc, (o as Tried).counts ?? [], phone);
     const sign = comes && does !== undefined && on !== null ? enemyPlate(does, null, on.intentsHidden, [], on, phone).intent : goes === "lit" ? fewer(plate.intent, signed.left) : plate.intent;
-    // One that answers her cards shows what it would come to with the card she points at.
-    const play = about ?? asks[0], after = told || then !== null || play === undefined || !(e.traits ?? []).some((t) => BY_CARDS.has(t.id)) ? null : (o as Tried).after?.(play as ActionKey) ?? null;
+    // With a card over it, or one that needs no aim held, it shows what it would then come with; one that answers her cards, with the card she points at.
+    const play = about ?? asks[0], after = left ?? (told || then !== null || play === undefined || !(e.traits ?? []).some((t) => BY_CARDS.has(t.id)) ? null : (o as Tried).after?.(play as ActionKey) ?? null);
     const foe = after?.enemies.find((x) => x.uid === e.uid && x.enemy === e.enemy), would = after === null || foe === undefined ? null : enemyPlate(foe, null, after.intentsHidden, [], after, phone).intent;
-    return { turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
+    return { gains: left === null || foe === undefined ? [] : more(statusChips(e.statuses), statusChips(foe.statuses)), turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
   };
   /** The shell he runs for where it stands behind him, as far as the picture goes. */
   const shellAway = (shell: string, f: Placed): Rect => {
@@ -581,7 +595,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={habits} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <FigureTip foe={false} name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
-      {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
+      {(hers !== undefined || left !== null) && <HerSays took={hers ?? { health: 0, shell: 0 }} gains={left === null ? [] : more(onHer(enc), onHer(left))} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={moulting} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} named={theirs || beasts?.measure == null ? null : { n: beasts.measure.n, off: ends?.misfit ?? 0 }} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {hurdle !== null && <HurdleSays at={hurdle} held={heldUid !== null} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger" && r.off !== true)} her={hero} under={tagged + tagsTo(habits, phone)} />}
@@ -598,14 +612,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             </div>
           );
         }
-        const { goes, turned, across, bare, plate, sign, name, ahead } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
+        const { goes, turned, across, bare, plate, sign, name, ahead, gains } = signs.get(e.uid)!, stands = heads.get(f.id), most = stands?.most ?? SWELLS;
         const plays = heldWays.flatMap((w) => {
           const after = tries?.[w.key as string]?.[e.uid];
           const was = inIt(e), shellLeft = asked.shells?.[w.key as string]?.[e.uid] ?? was.block;
           // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
           const breaks = asked.breaks?.[w.key as string]?.includes(e.uid) === true, none = asked.instead?.[e.uid];
-          const instead = breaks ? <>{plate.hp} &rarr; 0</> : after !== was.hp || !strikes ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : none === undefined ? undefined : <span role="img" aria-label={none.says} style={{ display: "inline-flex", padding: "2px 0" }}><Glyph name={INSTEAD[none.rule] ?? signOfRule(none.rule)} size={28} /></span>;
-          return after === undefined || (after === was.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={instead} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
+          const instead = breaks ? <>{plate.hp} &rarr; 0</> : after !== was.hp ? undefined : shellLeft < was.block ? <Lost from={was.block} to={shellLeft} /> : none === undefined || !strikes ? undefined : <span role="img" aria-label={none.says} style={{ display: "inline-flex", padding: "2px 0" }}><Glyph name={INSTEAD[none.rule] ?? signOfRule(none.rule)} size={28} /></span>;
+          return after === undefined || (after === was.hp && instead === undefined && gains.length === 0) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? [] : [<PlaySays key={w.key as string} answer={asked.answers?.[w.key as string]?.[e.uid]} heeds={((x) => (x?.foe === e.uid ? x : undefined))(asked.heeds?.[w.key as string])} room={l.window.x + l.window.w - f.feet.x - 8} instead={after === was.hp && instead === undefined ? null : instead} gains={gains} least={beasts?.floors[e.uid] === after} hp={plate.hp} after={after} blows={asked.blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />];
         });
         // One that ate last turn takes nothing of what this card gives: its sign says so before the card is let go (2026-12-23).
         if (feeding && (e.traits ?? []).some((t) => t.id === "sated")) plays.push(<PlaySays key="sated" answer={undefined} heeds={undefined} room={0} instead={<Glyph name="sated" size={phone ? 24 : 30} />} least={false} hp={plate.hp} after={plate.hp} blows={undefined} x={f.feet.x} y={f.plate.y - 44} />);
@@ -649,7 +663,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       >
         <div className="col plate" style={{ position: "absolute", left: l.counters.x, top: l.counters.y - l.bandTop, width: l.counters.w, height: l.counters.h, boxSizing: "border-box", padding: "8px 6px", justifyContent: "space-between", pointerEvents: "auto" }}>
           {/* X4b: a game with no energy pool shows none (core chassis.ts unusedParts, the observation's `unused`). */}
-          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} {...COUNTERS.energy} valueOf="energy" big then={then?.energy} />}
+          {enc.unused?.includes("energy") === true ? null : <Counter glyph="energy" n={v === null || v.turn === 0 ? null : v.energy} of={enc.energyPerTurn} {...COUNTERS.energy} valueOf="energy" big then={pays?.energy} />}
           <Counter glyph="draw" n={held.draw} {...COUNTERS.draw} valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} {...COUNTERS.discard} valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
@@ -701,7 +715,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", background: INK.vellum, boxShadow: `0 0 8px 4px ${INK.vellum}`, fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
-      <Dragged cards={cards} spots={spots} phone={phone} measure={letters} />
+      <Dragged cards={cards} jars={jarCards} pictures={jarred} spots={spots} phone={phone} measure={letters} />
     </div>
   );
 }

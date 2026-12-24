@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeLevel, placeOff, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -31,6 +31,17 @@ describe("a tooltip's place", () => {
     expect(placeLevel({ ...card, x: 200, w: 700 }, tip, ROOM, 36)).toBeNull();
     // Whole in the box, whatever that costs the level.
     expect(placeLevel({ ...card, y: 460 }, tip, ROOM, 36)).toEqual({ x: 262, y: 420 });
+  });
+
+  // A game may have a card's word explained beside the whole card (`Skin.tips.cardWord`): its foot over the neighbours' names.
+  it("stands beside a card for a word on it, on the side towards the page's middle, and covers none of it", () => {
+    const words = { w: 268, h: 90 }, left = { x: 160, y: 500, w: 190, h: 220 }, right = { ...left, x: 700 };
+    expect(placeOff(left, words, ROOM, 600)).toEqual({ x: 358, y: 510 });
+    expect(placeOff(right, words, ROOM, 600)).toEqual({ x: 424, y: 510 });
+    // The other side where that one has no room; nowhere where neither has.
+    expect(placeOff({ ...left, x: 60, w: 460 }, { ...words, w: 500 }, ROOM, 600)).toBeNull();
+    expect(placeOff({ ...left, x: 300, w: 400 }, words, ROOM, 600)).toEqual({ x: 708, y: 510 });
+    expect(placeOff({ ...left, x: 280, w: 480 }, { ...words, w: 260 }, ROOM, 600)).toEqual({ x: 12, y: 510 });
   });
 
   it("stays where it is while another opens from a word in it, unless it is no longer whole there", () => {
@@ -168,6 +179,21 @@ describe("a tooltip's place", () => {
 
 // Regression (a first-time player, 2026-12-22): what a thing of the Beast's pushes opened under its number, over two cards of
 // the hand, with the stage above it empty; and at 1024 by 768 a thing's hover lay over the cage's prices.
+// Regression (Only Skating's reward played by thumb, 2026-12-24): a held card's upgrade lay over the whole of the next card.
+describe("a tooltip of one of a few things weighed against each other", () => {
+  const room = { w: 844, h: 390 }, tip = { w: 300, h: 330 };
+  const cards = [86, 320, 557].map((x) => ({ x, y: 53, w: 201, h: 172 }));
+
+  it("stands on the thing held, and over no more than the edge of the next one", () => {
+    for (const c of cards) {
+      const others = cards.filter((o) => o !== c), at = placeOn(c, tip, room, others);
+      expect(hidden(at, tip, [c])).toBeGreaterThan(0.95);
+      for (const o of others) expect(hidden(at, tip, [o]), `the one at ${o.x}, held at ${c.x}`).toBeLessThan(0.1);
+      expect([at.x >= 8, at.y >= 8, at.x + tip.w <= room.w - 8, at.y + tip.h <= room.h - 8]).toEqual([true, true, true, true]);
+    }
+  });
+});
+
 describe("a tooltip on a page with parts it would rather not cover", () => {
   const room = { w: 1728, h: 934 };
   const words = { w: 312, h: 120 };
