@@ -740,7 +740,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[row.body];
       if (body.posed || body.falls !== "lets") continue;
       const strikes = { ...STRIKES, ...body.strikes }, of = (cast: Cast, name: string): number => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y, high = (cast: Cast): number => of(cast, "fist1") - of(cast, "sleeve1");
-      for (const ready of [undefined, ...Object.keys(body.strikes)]) for (const back of [false, true]) {
+      for (const ready of [undefined, ...Object.keys(body.strikes ?? {})]) for (const back of [false, true]) {
         const cast = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes }), told = { struck: null, walked: null, ...(ready === undefined ? {} : { ready }) };
         for (let i = 0; i < 40; i++) cast.animate(1 + i * 0.02, 0, 0, null, told);
         settle(cast.root);
