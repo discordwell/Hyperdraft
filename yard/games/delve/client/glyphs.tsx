@@ -210,10 +210,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
   // A sledge: a haft under a block of a head.
   sledge: { svg: miniature(implement("maul")), title: "Sledgehammer" },
-  // Hone and Staircase wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and a split board
-  // whose grain rises to the right.
+  // Hone and Staircase wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and steps that rise to
+  // the right.
   hone: { svg: miniature(whetted()), title: "Honed" },
-  grain: { svg: block(1.8, 4.2, 20.4, 15.6, INK.wood) + line("M3.6 17.4H9C14.4 17.4 14.4 14.4 20.4 14.4M3.6 13.8H6.6C13.2 13.8 13.2 9.6 20.4 9.6M3.6 10.2H4.8C10.8 10.2 12 5.4 18.6 5.4", 1.6, INK.key), title: "Grain" },
+  grain: { svg: block(1.2, 16.2, 7.2, 6, INK.slate) + block(8.4, 10.2, 7.2, 12, INK.stone) + block(15.6, 4.2, 7.2, 18, INK.gold), title: "Steps" },
   // A flash of the lamp's light.
   dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
   // A wall with an arrow rising from it: walls raised.
