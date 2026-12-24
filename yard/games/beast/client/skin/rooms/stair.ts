@@ -1,22 +1,21 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Paint, type Pen } from "../brush.ts";
-import { light as shines, orbit, type Part } from "../moves.ts";
+import { light as shines, swing } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk, placed } from "./strokes.ts";
 
-// The Moth Catcher (2026-12-23): the iron stair between the floors of the block. A Site Security hung his coat over the
-// landing's rail, under the only lamp, and went to get his net: by now there is more hole than coat, and the light comes
-// through every one.
-// It is the first room of all (asked for, 2026-12-23): the open cage, its money, the moth and the first hand are the lightest
-// things in it, and the coat comes second. So its lamp is a cold and a low one, and the moth the one warm thing here.
+// The Runaway (2026-12-24, asked for so): the iron stair between the floors of the block. Bed sheets are knotted into a rope
+// and tied to the landing's rail under the only lamp, one of the knots an orange overall; it swings a little yet.
+// It is the first room of all (asked for, 2026-12-23): the open cage, its money, who runs and the first hand are the lightest
+// things in it, and the sheets come second. So its lamp is a cold and a low one, and the overall the one warm thing here.
 
 const { deep, light, signal } = ROOM_INKS.stair;
 
 /** The landing, and the lamp over it. */
-const LAND = { x0: -960, x1: -196, y: 452 } as const, LAMP = { x: -500, y: 118 } as const;
-/** The rail over the landing's edge, and the coat over the rail: its middle. */
-const RAIL = LAND.y - 176, COAT = { x: -500, y: RAIL } as const, SIZE = 0.9;
+const LAND = { x0: -960, x1: -196, y: 412 } as const, LAMP = { x: -500, y: 104 } as const;
+/** The rail over the landing's edge, where the sheets are tied; and how long they are, down to the floor. */
+const RAIL = LAND.y - 176, TIED = { x: -492, y: RAIL } as const, LONG = FLOOR - RAIL;
 /** A flight's steps: how far across and up each is. */
-const STEP = { w: 62, h: 34 } as const;
+const STEP = { w: 62, h: 39 } as const;
 
 /** A flight from its foot (or its top) at `x`, `y`, `n` steps, going `to` right (1) or left (-1) and `up` or down; its rail with it. */
 function flight(b: Brush, x: number, y: number, n: number, to: 1 | -1, up: 1 | -1, iron: Paint, edge: Paint): void {
@@ -30,23 +29,77 @@ function flight(b: Brush, x: number, y: number, n: number, to: 1 | -1, up: 1 | -
   b.stroke(edge, 4, [x, y - 158], [ex, ey - 158]);
 }
 
-/** The coat, about the middle of its shoulders on the rail: a long heavy one, and its hem and one cuff are eaten too. */
-const CUT = "M-104 -16C-70 -34 -34 -40 -20 -46C-8 -36 8 -36 20 -46C34 -40 70 -34 104 -16C126 -2 136 40 142 96C146 142 150 176 150 210C146 204 134 200 130 212C124 218 114 216 110 208L100 118L108 300C96 304 92 290 78 292C62 294 66 318 50 322C36 326 34 312 22 314L6 330C-10 330 -10 306 -28 304C-46 302 -50 326 -68 324C-84 322 -84 306 -108 308L-100 118L-110 214C-116 224 -128 222 -134 214C-142 222 -150 218 -150 210C-150 176 -146 142 -142 96C-136 40 -126 -2 -104 -16Z";
-/** Where it is eaten through: the holes' middles, how wide and tall, and how they lie. */
-const EATEN = [[-54, 62, 24, 31, 0.5], [58, 96, 31, 25, -0.4], [-60, 176, 30, 36, -0.2], [46, 206, 27, 38, 0.35], [-16, 262, 24, 17, 0.2], [60, 24, 12, 9, 0.3], [-86, 116, 9, 12, 0], [24, 142, 10, 14, 0.6], [-26, 118, 7, 6, 0], [84, 158, 8, 11, 0.2], [-20, 214, 9, 8, 0], [126, 116, 9, 15, 0.1], [-126, 158, 9, 13, -0.1], [-84, 252, 11, 14, 0.3], [84, 262, 10, 12, 0], [14, 60, 6, 6, 0], [-32, 24, 6, 5, 0], [6, 186, 5, 6, 0]] as const;
-/** A hole's edge, `far` out from its own. */
-const bitten = ([x, y, w, h, lean]: (typeof EATEN)[number], k: number, far: number): string => `M${Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * Math.PI * 2, d = 1 + 0.13 * Math.sin(a * 3 + k * 1.9) + 0.07 * Math.sin(a * 5 + k), u = Math.cos(a) * (w * d + far), v = Math.sin(a) * (h * d + far); return `${(x + u * Math.cos(lean) - v * Math.sin(lean)).toFixed(1)} ${(y + u * Math.sin(lean) + v * Math.cos(lean)).toFixed(1)}`; }).join("L")}Z`;
+/** A sheet from one knot to the next, about its upper end, twisted: `full` to each side between them. `ends`: it is the last one, and its end falls open. */
+function sheet(b: Brush, tall: number, full: number, cloth: readonly [light: string, mid: string, dark: string], ends = false): void {
+  const w = full, out = ends
+    ? `M-12 -4C${-w} 12 ${-w - 3} 34 ${-w + 2} ${tall * 0.5}C${-w - 8} ${tall * 0.72} ${-w - 22} ${tall * 0.9} ${-w - 34} ${tall}L${-w + 6} ${tall - 7}L2 ${tall + 2}L${w - 4} ${tall - 8}L${w + 30} ${tall - 1}C${w + 16} ${tall * 0.86} ${w + 6} ${tall * 0.7} ${w - 1} ${tall * 0.5}C${w + 4} 34 ${w} 12 12 -4Z`
+    : `M-12 -4C${-w} 10 ${-w - 4} ${tall * 0.26} ${-w + 1} ${tall * 0.5}C${-w - 3} ${tall * 0.74} ${-w + 2} ${tall - 10} -11 ${tall + 3}H12C${w} ${tall - 12} ${w + 4} ${tall * 0.74} ${w - 1} ${tall * 0.5}C${w + 4} ${tall * 0.26} ${w - 2} 10 12 -4Z`;
+  b.within(new Path2D(out), () => {
+    b.rect(-90, -10, 180, tall + 20, b.across(-w, w, cloth[1], cloth[0], cloth[1], cloth[2]));
+    // Its folds go round it, each with the shade under it.
+    for (let y = -40; y < tall + 10; y += 27) {
+      const fall = ends && y > tall * 0.45 ? 30 : 0;
+      b.form("#0000", `M${-w - 8} ${y}C${-w * 0.4} ${y + 16} ${w * 0.4} ${y + 24 + fall} ${w + 8} ${y + 46 + fall}`, 0, 5, 1, [`${cloth[2]}66`, 10]);
+      b.form("#0000", `M${-w - 8} ${y}C${-w * 0.4} ${y + 16} ${w * 0.4} ${y + 24 + fall} ${w + 8} ${y + 46 + fall}`, 0, 0, 1, [cloth[2], 2.6]);
+    }
+  });
+}
+/** A knot of two ends, about its middle: each end's corner stands out of it, and one is drawn over the other. */
+function knot(b: Brush, over: readonly [light: string, mid: string, dark: string], under: readonly [light: string, mid: string, dark: string], lean: 1 | -1): void {
+  const ear = (side: number, c: readonly [string, string, string], down: number): void => {
+    b.form(b.across(side * 12, side * 62, c[1], c[0]), `M${side * 8} -7C${side * 26} ${-20 + down} ${side * 46} ${-16 + down * 1.6} ${side * 62} ${-20 + down * 2.4}C${side * 58} ${4 + down * 2} ${side * 48} ${20 + down * 1.7} ${side * 34} ${22 + down}C${side * 26} ${16 + down * 0.6} ${side * 18} 10 ${side * 8} 9Z`, 0, 0, 1);
+    b.stroke(c[2], 3, [side * 16, 0], [side * 34, 1 + down], [side * 50, down * 1.8]);
+  };
+  ear(-lean, under, 12);
+  ear(lean, over, 5);
+  b.form(b.shade(-18, 20, under[0], under[1], under[2]), "M-22 -8C-20 -20 18 -22 23 -8C27 4 24 18 14 21C2 25 -16 24 -22 15C-27 6 -25 -1 -22 -8Z", 0, 0, 1);
+  b.form(b.shade(-20, 18, over[0], over[1], over[2]), `M${-lean * 24} -13C${-lean * 10} -23 ${lean * 6} -20 ${lean * 26} 3C${lean * 25} 14 ${lean * 17} 20 ${lean * 10} 19C${lean * 2} 4 ${-lean * 12} -2 ${-lean * 25} 2Z`, 0, 0, 1);
+  b.stroke(over[2], 2.5, [-lean * 22, 3], [-lean * 6, 3], [lean * 9, 20]);
+}
 
-function coat(b: Brush): void {
-  b.form("#0a081899", CUT, 16, 14, 1);
-  // The lamp is behind it: dark, and bright along its shoulders.
-  b.form(b.shade(-46, 320, "#4a4f86", "#2b2f60", "#1c1c44"), CUT, 0, 0, 1);
-  b.form("#1a1a40", "M-20 -46C-30 -20 -14 4 0 20C14 4 30 -20 20 -46C8 -36 -8 -36 -20 -46Z", 0, 0, 1);
-  b.form("#565c96", "M-22 -45C-46 -30 -50 -6 -38 16L-4 34C-16 6 -24 -16 -22 -45ZM22 -45C46 -30 50 -6 38 16L4 34C16 6 24 -16 22 -45Z", 0, 0, 1);
-  b.stroke("#14143a", 4, [2, 34], [4, 120], [8, 316]);
-  for (const s of [-1, 1]) { b.stroke("#14143a", 4, [s * 100, 40], [s * 101, 206]); b.round(s * 60 - 28, 226, 56, 9, 3, "#14143a"); }
-  for (const s of [-1, 1]) b.stroke("#a59ce0", 4, [s * 128, 30], [s * 104, -14], [s * 60, -31], [s * 24, -44]);
-  for (const y of [70, 122, 236]) { b.oval(-12, y, 6.5, 6.5, "#8d86bd"); b.oval(-13.5, y - 1.5, 2.6, 2.6, "#c9c3ee"); }
+const WHITE = ["#f1eefc", "#c3bbe4", "#7268a4"] as const, TICKING = ["#dcd9f6", "#a7a1d6", "#5d5594"] as const, ORANGE = ["#ffab5c", "#ee7527", "#8f3a20"] as const;
+
+/** The overall, upside down about the knot one of its legs is tied into; the other leg has flopped over and one sleeve hangs loose, and the next sheet is tied to the other sleeve. */
+function overall(b: Brush): void {
+  const seam = "#9c401e", dark = "#7c321d";
+  // The loose sleeve behind, and its cuff.
+  b.form(b.shade(150, 246, "#d9641f", "#b04a1e"), "M-34 158C-56 166 -66 186 -66 206L-70 240L-42 244C-42 222 -34 206 -20 196Z", 0, 0, 1);
+  b.form(dark, "M-71 236L-41 240L-42 251L-73 247Z", 0, 0, 1);
+  // The tied leg, long and narrow, down to the seat; the waist, and the body to its shoulders.
+  b.form(b.across(-46, 50, "#ffa655", "#f07a2b", "#b94f20"), "M-11 -2C-16 22 -26 52 -30 82C-38 98 -40 114 -34 130C-40 146 -44 164 -40 182C-30 196 -18 200 -12 198H16C30 196 40 188 44 176C46 160 42 144 36 130C46 112 46 94 38 84C30 78 22 76 18 74C16 50 14 24 11 -2Z", 0, 0, 1);
+  b.stroke(seam, 3, [-3, 6], [-8, 40], [-14, 74]);
+  b.stroke(seam, 3, [5, 10], [6, 36]);
+  b.stroke(seam, 3, [18, 74], [8, 88], [-4, 96]);
+  // The waist is gathered; its front with the buttons, and a pocket with its flap.
+  b.form(dark, "M-36 126C-12 134 14 134 37 126L37 135C14 142 -12 142 -36 135Z", 0, 0, 1);
+  for (const x of [-26, -14, 12, 25]) b.stroke(seam, 2.5, [x, 142], [x * 1.1, 153]);
+  b.stroke(seam, 3.5, [0, 140], [2, 196]);
+  for (const y of [152, 167, 182]) b.oval(-6, y, 3.6, 3.6, "#ffe2b8");
+  b.form(seam, "M13 158L35 155L36 163L14 166Z", 0, 0, 1);
+  // The collar, open and hanging, with the dark in it.
+  b.form("#5c2417", "M-20 194C-8 190 12 190 24 194C14 202 -10 202 -20 194Z", 0, 0, 1);
+  b.form("#ff9a48", "M-25 188C-20 198 -8 202 -1 197L-9 214C-21 212 -29 202 -25 188ZM29 188C24 198 12 202 3 197L11 214C23 212 32 202 29 188Z", 0, 0, 1);
+  // The other leg, bent over its own knee and hanging, with its cuff.
+  b.form(b.shade(66, 182, "#ffa04c", "#ee7527", "#cf5f22"), "M10 100C14 70 40 52 64 62C84 72 88 96 86 122L90 172L56 176C56 150 54 128 46 112C36 116 20 114 10 100Z", 0, 0, 1);
+  b.form(dark, "M55 168L91 164L92 176L56 180Z", 0, 0, 1);
+  b.stroke(seam, 3, [48, 74], [60, 90], [62, 112]);
+  // The sleeve that is tied, from the shoulder down into the next knot.
+  b.form(b.across(8, 50, "#f58a38", "#c25522"), "M42 168C58 184 52 206 38 218C28 226 24 232 23 240H4C6 226 12 214 20 206C26 200 28 192 26 184Z", 0, 0, 1);
+  b.stroke(seam, 3, [40, 184], [38, 200], [22, 218]);
+}
+
+/** The whole rope, about the rail it is tied to: how far down its knots are. */
+const KNOTS = [132, 344] as const;
+function rope(pen: Pen): void {
+  const b = brush(pen, ROOM_INKS.stair);
+  placed(pen, 12, KNOTS[1], 0, 1, () => sheet(b, LONG - KNOTS[1], 23, TICKING, true));
+  placed(pen, 0, 0, 0, 1, () => sheet(b, KNOTS[0], 25, WHITE));
+  placed(pen, 0, KNOTS[0], 0, 0.89, () => overall(b));
+  placed(pen, 0, KNOTS[0], 0, 1, () => knot(b, WHITE, ORANGE, 1));
+  placed(pen, 12, KNOTS[1], 0, 1, () => knot(b, TICKING, ORANGE, -1));
+  // Twice round the rail, and a knot under it.
+  for (const x of [-20, 6]) b.form(b.across(x - 4, x + 26, "#ffffff", "#d3cdef", "#887eba"), `M${x} -13C${x + 4} -19 ${x + 18} -19 ${x + 22} -13L${x + 20} 16H${x + 3}Z`, 0, 0, 1);
+  placed(pen, 1, 17, 0, 1, () => knot(b, WHITE, TICKING, -1));
 }
 
 function wall(pen: Pen): void {
@@ -77,51 +130,35 @@ function wall(pen: Pen): void {
   // Its rail, with the light behind it.
   for (let x = LAND.x0; x <= LAND.x1; x += 47.75) b.rect(x - 4, RAIL, 8, LAND.y - RAIL, b.across(x - 4, x + 4, "#8a80c0", "#40345e"));
   b.rect(LAND.x0 - 8, RAIL - 10, LAND.x1 - LAND.x0 + 16, 18, b.shade(RAIL - 10, RAIL + 8, "#aba3e2", "#6a5f9c", "#352a54"));
-  // The lamp: a plain enamel shade on a rod, moths' dust on it.
+  // The lamp: a plain enamel shade on a rod.
   b.rect(LAMP.x - 4, 0, 8, LAMP.y - 60, "#191230");
   b.form(b.shade(-66, 8, "#6d5aa0", "#2d2352"), "M-20 -66H20L30 -44C84 -34 112 -14 118 8H-118C-112 -14 -84 -34 -30 -44Z", LAMP.x, LAMP.y, 1);
   b.oval(LAMP.x, LAMP.y + 8, 118, 13, "#a39ad8");
   b.oval(LAMP.x, LAMP.y + 14, 34, 20, "#cfc9f6");
   b.shape(b.shade(LAMP.y + 8, LAND.y, `${light}50`, `${light}08`), [LAMP.x - 116, LAMP.y + 8], [LAMP.x + 116, LAMP.y + 8], [LAMP.x + 330, LAND.y], [LAMP.x - 330, LAND.y]);
-  // What comes through goes on, down into the dark under the landing and out over the floor.
-  for (const [x, y, w] of EATEN.slice(0, 7)) {
-    const hx = COAT.x + x * SIZE, hy = COAT.y + y * SIZE, slope = ((hx - LAMP.x) * 1.5) / (hy - LAMP.y), to = hx + slope * (FLOOR - hy), r = w * SIZE;
-    b.shape(b.shade(hy, FLOOR, `${light}66`, `${light}20`), [hx - r, hy], [hx + r, hy], [to + r * 1.9, FLOOR], [to - r * 1.9, FLOOR]);
-  }
-  placed(pen, COAT.x, COAT.y, -0.02, SIZE, () => {
-    coat(b);
-    for (const [k, hole] of EATEN.entries()) { b.form("#0f0d2c", bitten(hole, k, 3.5), 0, -1.5, 1); b.form(b.shade(hole[1] - 40, hole[1] + 40, "#aba2e6", "#7f75c4"), bitten(hole, k, 0), 0, 0, 1); }
-  });
-  b.glow(COAT.x, COAT.y + 90, 250, 230, `${light}24`);
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}98`));
 }
 
-/** What the holes let through, on the floor before the landing: each a small light place, about its middle. */
-const SPOTS = EATEN.slice(0, 14).map(([x, y, w]) => `vec3(${((COAT.x + x * 2.1) / 100).toFixed(2)},${(-5.4 + y * 0.0064).toFixed(2)},${(w / 70).toFixed(2)})`);
+/** How the rope hangs: its shadow on the wall goes with it. */
+const SWINGS = swing({ by: 0.035, every: 5.6 });
+const ROPE = { w: 240, h: LONG + 40, hold: [120, 34], does: SWINGS } as const;
 
 export const stair: Room = {
   wall,
   tints: { tile: "#6a5c98", joint: "#120d24", lamp: "#a297ee" },
-  // Worn tiles in a chequer; under the landing the lamp lies on them in as many pieces as there are holes.
+  // Worn tiles in a chequer; the lamp lies on them before the landing.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec2 at = pos / vec2(1.5,1.2), w = abs(fract(at*.5)*2.-1.)-.5, s = clamp(w/(fwidth(at)*1.2+.001),-1.,1.);
     vec3 color = mix(joint*1.6, tile, .5+.32*s.x*s.y) * (.07 + .13*near);
     color *= .92 + .14*sin(pos.x*1.6+sin(pos.y*2.1))*sin(pos.y*1.8);
-    float lit = 0.;
-    vec3 spots[${SPOTS.length}];
-    ${SPOTS.map((s, i) => `spots[${i}] = ${s};`).join(" ")}
-    for (int k = 0; k < ${SPOTS.length}; k++) { vec2 off = (pos - spots[k].xy) * vec2(1.,2.1); lit += 1. - smoothstep(spots[k].z*.7, spots[k].z*1.9, length(off)); }
-    float over = length(vec2(pos.x + 5., (pos.y+5.)*1.4));
-    color += lamp * (.34*min(lit,1.) + .1*exp(-over*over*.1));
+    float over = length(vec2(pos.x + 4.9, (pos.y+5.2)*1.5));
+    color += lamp * .2*exp(-over*over*.16);
     color += shine(pos, vec2(.008,.05)) * (.1 + .12*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   moves: [
     { w: 840, h: 720, at: [LAMP.x, LAMP.y + 100], color: light, lit: true, does: shines({ seen: 0.12, by: 0.015, every: 4.3 }) },
-    // Small ones, at the lamp yet.
-    ...[[120, 44, 6.4, 0, 1], [90, 60, -7.6, 0.3, 0.8], [60, 34, 5.2, 0.6, 0.66]].map(([across, deep, every, late, size]): Part => ({
-      w: 48 * size!, h: 32 * size!, at: [LAMP.x, LAMP.y + 40], does: orbit({ across: across!, deep: deep!, every: every!, late: late!, strays: 9 }),
-      paint(pen) { pen.scale(size!, size!); const b = brush(pen, ROOM_INKS.stair); for (const s of [-1, 1]) b.form("#2a1c30", `M0 0C${s * 4} -14 ${s * 20} -14 ${s * 21} -4C${s * 21} 4 ${s * 8} 6 ${s * 4} 4C${s * 12} 8 ${s * 8} 14 0 8Z`, 24, 16, 1); },
-    })),
+    { ...ROPE, at: [TIED.x + 30, TIED.y + 16], paint(pen) { pen.translate(ROPE.hold[0], ROPE.hold[1]); const b = brush(pen, ROOM_INKS.stair); b.form("#0a08184d", `M-14 0C-42 30 -36 90 -14 ${KNOTS[0]}L-34 205C-44 230 -44 260 -44 290C-66 310 -70 330 -72 362H-42L-14 ${KNOTS[1]}C-24 400 -20 440 -6 ${LONG - 10}H34C46 440 46 400 26 ${KNOTS[1]}L46 296H90L86 236C86 200 60 170 40 180L14 ${KNOTS[0]}C40 80 38 30 14 0Z`, 0, 0, 1); } },
+    { ...ROPE, at: [TIED.x, TIED.y], paint(pen) { pen.translate(ROPE.hold[0], ROPE.hold[1]); rope(pen); } },
   ],
 };
