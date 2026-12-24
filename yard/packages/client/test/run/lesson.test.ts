@@ -13,7 +13,7 @@ import { memoryStore } from "../../src/shared/session/save.ts";
 import { closedAt } from "../../src/shared/layout/closed.ts";
 import { frameOf } from "../../src/shared/layout/screens.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { assets, phoneFrame, render, tagsWith } from "../encounter/helpers.ts";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 const END = actionKey(spendAction([]));
 
@@ -183,10 +183,12 @@ describe("the end of the lesson", () => {
   });
 
   it("lets a card picked up on a phone, and what plays it, lie over its words", () => {
+    const frame = frameOf({ w: 844, h: 390 });
+    if (!frame.ok) throw new Error("no frame");
     const { store, now } = page();
     startLessons(store, "title");
     store.select(now()!.lesson.way.flatMap((a) => (a.t === "play" ? [a.card] : []))[0]!);
-    const markup = render(store, phoneFrame());
+    const markup = render(store, frame.frame);
     const layer = (attr: string): number => {
       const [, less] = /z-index:(?:calc\()?var\(--z-preview\)(?: - (\d+)\))?/.exec(new RegExp(`<[a-z]+ [^>]*${attr}[^>]*>`).exec(markup)![0])!;
       return -Number(less ?? 0);
