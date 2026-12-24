@@ -1079,6 +1079,8 @@ function Ending(props: Props) {
   const { won, setOut, offer, fresh, laid, dug, room, measure } = useLastDig(o, props.box);
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone";
   const climb = useClimb(dug, measure, props.box, { ...overBelt(size, form), top: 0 });
+  // The lines of "Why did I lose?" stand where the one wager lies after a loss: it steps back for them. CHOOSE HOW HARD has it still.
+  const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   const { lit, send } = useLights(props.send);
   if (o === null) return <Page {...props} region="ending">{null}</Page>;
   // Closed rock under each of the quieter ways, so its words stand clear of the picture.
@@ -1152,7 +1154,7 @@ function Ending(props: Props) {
   const deals = (style: CSSProperties) =>
     offer ? (
       <DealOffer send={props.send} none={false} style={{ ...style, minHeight: DEALS_H[form] }} />
-    ) : fresh !== null ? (
+    ) : fresh !== null && !asked ? (
       <div className="row" style={{ ...style, justifyContent: "center", alignItems: "stretch", pointerEvents: "none" }}>
         <style>{SET_DOWN}</style>
         <OneDeal deal={fresh} send={props.send} style={{ flex: "none", width: phone ? 280 : 300, minHeight: DEALS_H[form], pointerEvents: "auto", animation: "delve-set-down 300ms steps(6) 450ms backwards" }} />

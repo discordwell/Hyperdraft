@@ -1512,7 +1512,7 @@ function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boo
 
 /** Where its lines stand: over the row's right end, on the picture. */
 const WHY_BOX = {
-  desk: { right: 0, bottom: "calc(100% + 14px)", width: 580 },
+  desk: { right: 0, bottom: "calc(100% + 14px)", width: 540 },
   phone: { right: 0, bottom: "calc(100% + 5px)", width: "min(100%, 560px)", fontSize: 14 },
 } as const;
 
@@ -1525,7 +1525,7 @@ function WhyKey(props: { readonly phone: boolean; readonly style: CSSProperties 
   const box: CSSProperties = { ...KEY_FACE, background: "var(--btn)", position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] };
   return (
     <span style={{ display: "grid", ...(props.phone ? { flex: "1.2 1 0" } : { flex: "none" }) }}>
-      <span aria-hidden="true" className="display" style={{ ...props.style, gridArea: "1 / 1", display: "grid", placeItems: "center", boxSizing: "border-box", padding: props.phone ? "2px 6px" : "0 14px", opacity: 0.55 }}>
+      <span aria-hidden="true" className="display" style={{ ...props.style, gridArea: "1 / 1", display: "grid", placeItems: "center", boxSizing: "border-box", ...(props.phone ? {} : { padding: "0 12px", fontSize: "var(--fs-lg)", lineHeight: 1 }), opacity: 0.55 }}>
         {ASKS}
       </span>
       <WhyLost style={{ ...props.style, gridArea: "1 / 1", position: "relative", background: "var(--btn)" }} box={box} />
@@ -1563,6 +1563,8 @@ function Ending(props: Dressed) {
   // The contract a run lost in Act 3 brought him, on both pages in one place: by the ways on, left of where his block is
   // pinned; on a phone along the picture's foot, and on the tape left of that column.
   const fresh = useFreshDeal();
+  // The lines of "Why did I lose?" take that place while they stand, over all that hangs in the room.
+  const why = useLostFight()?.answer, asked = why !== undefined && (why.thinking !== null || why.told !== null || why.failed);
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
@@ -1595,7 +1597,7 @@ function Ending(props: Dressed) {
       {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
       {blocked && <PinnedBlock block={o.block} rect={pinnable} rows={rows} lit={lit} />}
-      {fresh !== null && (
+      {fresh !== null && !asked && (
         // Over the tape's room, whose empty cage and whose dark at its foot lay over it on a phone (2026-12-23).
         <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: PHONE_CONTRACT.h } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }) }} />
       )}
@@ -1674,7 +1676,7 @@ function Ending(props: Dressed) {
       <Bar {...props} dress={woundBack(props.dress, tape)} />
       {tape !== null ? (
         <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : endingFoot(rows))} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
-          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: 1 }}>
+          <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: asked ? 4 : 1 }}>
             <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center" }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
             {foot}
           </div>

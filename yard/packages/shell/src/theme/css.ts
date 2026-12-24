@@ -237,14 +237,15 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
-/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
+/* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot a sign that it is still looking, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
 :where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 :where([data-region="why-lost"]) :where(p) { margin: 0; text-wrap: pretty; }
 :where([data-region="why-lost"]) > :where(div) > :where(p + p) { margin-top: 6px; }
 :where([data-region="why-lost"]) > :where(button) { flex: none; }
-:where([data-why-lost="thinking"]) { flex: none; width: 100%; font-size: var(--fs-sm); }
-:where([data-why-lost="thinking"]) > :where(progress) { display: block; width: 100%; height: 4px; margin-top: 6px; accent-color: var(--on-paper); }
+:where([data-why-lost="thinking"]) { flex: none; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+:where([data-why-lost="thinking"]) > :where(i) { width: 8px; height: 8px; background: currentColor; animation: yard-looks .7s ease-in-out infinite alternate; }
+@keyframes yard-looks { to { opacity: .2; } }
 :where([data-region="why-lost"][data-form="phone"]) { min-height: 0; padding: 8px 12px; line-height: 1.3; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {

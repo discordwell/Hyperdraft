@@ -1,6 +1,6 @@
 // "Why did I lose?" (the owner, 2026-12-24: "after a lost run one asks the game what went wrong, and it says so exactly ...
 // a button on the page of a lost run, and in the wiki under the fight that was lost"): the button, and once it is pressed
-// its lines as they are found, how far the workers are, and "Show me". The same part stands in both places and reads the
+// its lines as they are found, a small sign for as long as it goes on looking (no counter, as asked, 2026-12-24), and "Show me". The same part stands in both places and reads the
 // one answer (asking.ts). It draws nothing where there is nothing to ask about.
 
 import type { CSSProperties } from "react";
@@ -14,7 +14,7 @@ import { TipButton } from "../ui/Button.tsx";
 import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
-const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes a minute or two." } as const;
+const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes up to a minute." } as const;
 /** What the button says. A page whose row of keys keeps its place once it is pressed says it there again. */
 export const ASKS = "WHY DID I LOSE?";
 const SHOW = { title: "Show me", line: "See that turn as you played it, then the other way." } as const;
@@ -43,8 +43,8 @@ export function WhyLost(props: { readonly style?: CSSProperties | undefined; rea
       </div>
       {thinking !== null && (
         <p data-why-lost="thinking">
-          <span>{thinking.of === 0 ? `${thinking.doing} ...` : `${thinking.doing}, ${Math.min(thinking.n + 1, thinking.of)} of ${thinking.of}`}</span>
-          <progress max={Math.max(1, thinking.of)} value={thinking.n} aria-hidden="true" />
+          <i aria-hidden="true" />
+          {told === null ? "Looking at your last fight" : "Still looking"}
         </p>
       )}
       {failed && (

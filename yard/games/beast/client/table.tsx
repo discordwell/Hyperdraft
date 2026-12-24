@@ -15,7 +15,7 @@
 // (bars over push) stands under the cage.
 
 import type { CSSProperties } from "react";
-import type { ActionId, CardDef, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import type { ActionId, CardFaceView, CardUid, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { GREY_MAN, HIS_SIGN, WIPE_IT_CLEAN, unlit } from "./all-along.ts";
 import { nameOver } from "./quiet.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
@@ -40,14 +40,15 @@ import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, shownFace } from "../mechanics/cage/words.ts";
+import { cardPrinted, harder, holdsNoise, loudSaid, nameList, numberWord, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
-import type { MadeCard } from "../mechanics/types.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureFeet, figureReach, figureRight, figureScale, look, reachDrawn } from "./art.tsx";
 import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { asWho } from "./who.ts";
+import type { OfCard } from "./card-now.ts";
+import { cageOf, defOf, encounterOf, heldBy, madeHere, wordsNow } from "./card-now.ts";
 import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
@@ -63,7 +64,7 @@ import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cageLeast, cagedLines, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
@@ -85,9 +86,6 @@ export const enemyId = thingFigure;
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.shown ?? m.obs;
 
-/** The encounter the page draws, or null off a fight. */
-export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
-
 /** How SCP-914 stands for the move it makes next: its dial at that setting (skin/elites2.ts), by the moves' names (content/act2/things.ts). */
 const DIAL: Readonly<Record<string, Stance>> = { [EVEN]: "ajar", [COPIES]: "gapes", Fine: "fine", "Very Fine": "veryFine", Rough: "rough", Coarse: "coarse" };
 /** The setting SCP-914 stands on, null with its move lost; undefined for any other thing. */
@@ -97,22 +95,13 @@ export const dialOf = (e: Pick<EnemyView, "enemy" | "intent">): string | null | 
   return DIAL[name] === undefined ? null : name === COPIES ? EVEN : name;
 };
 
+export { cageOf, encounterOf, madeHere } from "./card-now.ts";
+
 /** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them; acts.ts `gameAt`). */
 export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
 /** The fight's turn the page draws: the presented observation's, else the newest's (a step's first observation is a moment of the replay). */
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
-
-/**
- * The cage's view as the page shows it: the turn's while a fight waits on the player, else the observation's own
- * (`screen.mech.cage`), so a page between turns (a pending choice, a save, a step being replayed) still draws its cage.
- */
-export function cageOf(o: BeastObs | null): CageTurn["cage"] | null {
-  if (o === null) return null;
-  if (o.turn !== null && o.turn !== undefined) return o.turn.cage;
-  const raw = encounterOf(o)?.mech?.["cage"];
-  return raw === undefined || raw === null ? null : (raw as unknown as CageTurn["cage"]);
-}
 
 /** The cards the things on the board took from him, by uid (mechanics/cage/foes `holds`; 2026-12-22). */
 export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.things.flatMap((x) => x.foe?.holds ?? []) ?? [];
@@ -1469,30 +1458,9 @@ export function pileCards(m: { readonly obs: Observation | null; readonly shown:
 
 // ---- a card's face -------------------------------------------------------------------------------------------------------
 
-/** A card's definition in the run's game, or null (a card the pack no longer has). */
-function defOf(o: Pick<Observation, "run"> | null, card: string): CardDef | null {
-  const g = gameAt(o);
-  return (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[card] ?? null;
-}
-
 /** The trophy that keeps one card of his hand as the turn ends, where he holds one. */
 export const keeperOf = (o: BeastObs): { readonly relic: string; readonly name: string } | null =>
   o.run.relics.find((r) => gameAt(o).content.relics[r.relic]?.passives.statics.some((s) => s.mod === "endOfTurnKeep")) ?? null;
-
-/** A card by its pack card and tier, and by its uid where it is one of his: what a thing made of that one for this fight is on its face (mechanics/cage/made.ts). */
-type OfCard = Pick<CardFaceView, "card" | "tier"> & { readonly uid?: number };
-
-/** What a thing on the board has made of a card of his for this fight; undefined for one that is as it always was. */
-export const madeHere = (o: Pick<Observation, "run"> | null, uid: number | undefined): MadeCard | undefined =>
-  o === null || uid === undefined || !("screen" in o) ? undefined : cageOf(o as BeastObs)?.made?.[String(uid)];
-
-const heldBy = (o: Pick<Observation, "run">): readonly string[] => o.run.relics.map((r) => r.relic as string);
-
-/** A card's words with these numbers in them (mechanics/cage/words.ts `cardWith`); null for one the cage does not word. */
-export function wordsNow(o: Pick<Observation, "run">, c: OfCard, numbers: readonly AmountNow[]): string | null {
-  const def = defOf(o, c.card as string);
-  return def === null ? null : cardWith(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, heldBy(o), numbers);
-}
 
 /** A card of his hand as it prints itself, where the numbers on it now are others: they are drawn in the colour of more or of less. */
 function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {

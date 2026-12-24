@@ -69,10 +69,13 @@ export function Stones(props: { readonly shuts?: () => void }) {
 /** The shell's drawers come out of the rock beside that column, where its own row would have them hang under it. */
 const DRAWERS_CSS = (w: number): string => `[data-region^="drawer-"]:not([data-spread], [data-region="drawer-settings"]) { --corner-h: 0px; --corner-w: 4px; margin-right: ${w}px; }`;
 
+/** What the shell says over a turn shown again ("Why did I lose?") stands beside that column, which stays in sight: its last button lay under the stones on a phone (2026-12-24). */
+const SAID_CSS = `[data-region="lesson"] { left: calc((100% - var(--corner-w, 0px)) / 2); max-width: calc(100% - var(--corner-w, 0px) - 12px); }`;
+
 /** The corner as the shell lays it over every page of a run (game.ts `Views.corner`). */
 export const RunCorner = () => (
   <>
-    <style>{DRAWERS_CSS(STONE[useForm() === "phone" ? "phone" : "desk"].w)}</style>
+    <style>{`${DRAWERS_CSS(STONE[useForm() === "phone" ? "phone" : "desk"].w)}\n${SAID_CSS}`}</style>
     <Stones />
   </>
 );

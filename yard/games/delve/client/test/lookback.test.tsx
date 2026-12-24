@@ -18,11 +18,11 @@ import { KEY } from "../shape.tsx";
 const { engine } = rules;
 const on = lostOnPurpose(rules, words);
 
-/** Act 1's fights with the first deck, by the health she comes with. */
-function* fights(hps: readonly number[] = [28, 36]): Generator<StateOf<Shape>> {
-  const deck = STARTER.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 1 }));
-  for (const hp of hps)
-    for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier !== "boss")) yield engine.pack!.enter!(encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 77));
+/** Act 1's fights, the first deck with a wall more, by the health she comes with and the shuffle. */
+function* fights(ways: readonly (readonly [hp: number, seed: number])[] = [[20, 82], [26, 82], [26, 81], [32, 81], [20, 80], [32, 80]]): Generator<StateOf<Shape>> {
+  const deck = [...STARTER, "wall" as const].map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 1 }));
+  for (const [hp, seed] of ways)
+    for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier !== "boss")) yield engine.pack!.enter!(encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, seed));
 }
 
 describe("a lost fight looked back at", () => {
@@ -30,15 +30,18 @@ describe("a lost fight looked back at", () => {
     const p = on.planted(fights(), "elsewhere", (card) => /wall/i.test(card)), all = await on.told(p.fight), t = all.at(-1)!;
     expect(t.end).toBe("found");
     expect(t.lines.length).toBeLessThanOrEqual(4);
-    expect(t.lines[0]).toMatch(new RegExp(`^Turn ${p.turn.n}\\. You laid ${p.card} on block \\d\\.$`));
-    expect(t.lines[1]).toMatch(/on block \d/);
+    expect(t.lines[0]).toMatch(new RegExp(`^Turn ${p.turn.n}\\. You laid `));
+    const [was, now] = t.lines.map((l) => new RegExp(`${p.card} on block (\\d)`).exec(l)?.[1]);
+    expect(was).toBeDefined();
+    expect(now).toBeDefined();
+    expect(now).not.toBe(was);
     const { state, ways } = t.show!;
     expect(state).toEqual(startOf(turnsOf(rules, p.fight)!.find((x) => x.n === p.turn.n)!));
     expect(ways).toHaveLength(2);
   });
 
   it("tells a row laid, lifted and laid again as it was worked, from the left", () => {
-    const base = fights([60]).next().value as StateOf<Shape>;
+    const base = fights([[60, 77]]).next().value as StateOf<Shape>;
     const lays = (s: StateOf<Shape>) => engine.legal(engine.observe(s)).flatMap((l) => (l.key.startsWith("lay:") ? [l.key] : []));
     // One card on the block furthest right it can have, lifted, laid on the first, and another laid beside it.
     const first = lays(base)[0]!, uid = Number(/^lay:(\d+)@/.exec(first)![1]);
