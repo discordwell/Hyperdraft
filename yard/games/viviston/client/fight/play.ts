@@ -294,8 +294,8 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
   /** What it takes off the ship it hits. */
   const harm = (): number => { const hits = later.filter((q) => q.e.t === "hurt" && q.e.id === e.to); return (hits.find((q) => q.e.by === (e.t === "throw" ? id : e.arm)) ?? hits[0])?.e.n ?? 0; };
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id)); break;
-    case "back": s.comesBack(id, takes / 1000); break;
+    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id && q.e.held !== true)); break;
+    case "back": s.comesBack(id, takes / 1000, e.held === true); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.

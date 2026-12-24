@@ -151,7 +151,7 @@ const TAIL = 4;
 const towed = (c: C, id: string | null, far: number): boolean => { const f = c.foe(id); return f !== undefined && f.rib !== null && f.rib >= TAIL - far && c.caught(f); };
 const tows = (c: C, a: Hand, far: number, b: Hand): boolean => a.on !== null && c.held(b).some((id) => towed(c, id, far));
 export const inTow = part({
-  id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: { far: 0, none: 0, more: 0 },
+  id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: { far: 0, none: 0 },
   text: "While it holds, hands on a caught ship in front of the bay nearest your tail take no place.",
   job: "a whole set of new hands while a ship stays caught",
   seat: {
@@ -159,8 +159,7 @@ export const inTow = part({
     n: (c, a, n, id) => (a.on !== null && towed(c, id, n.far) ? { x: c.holders(id).length } : null),
   },
   on: { places: (c, a, n, p) => (tows(c, a, n.far, a) ? n.none : p), placesOther: (c, a, n, p, b) => (tows(c, a, n.far, b) ? n.none : p) },
-  // Swung Round comes in its place: when that ship is thrown, no hand lets go of it. Until then a plain one (the lead, 2026-12-24).
-  own: { name: "Short Line", grip: 4, n: { more: 1 }, text: "While a ship is caught there, one more new hand comes each turn.", on: { room: (c, a, n, r) => (a !== null && a.on !== null && c.s.foes.some((f) => towed(c, f.id, n.far)) ? r + n.more : r) } },
+  own: { name: "Swung Round", grip: 4, text: "When you throw that ship, no hand lets go of it.", on: { keepsHold: (c, a, n, id) => a.on !== null && towed(c, id, n.far) } },
   metal: { name: "Long Tow", grip: 4, n: { far: 1 }, text: "It works in front of the bay beside that one, too." },
 });
 
