@@ -26,7 +26,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Grown, common.
   breastbone: {
-    as: "Whatever it holds, a container too, and whichever hands are on that ship. Half of its pull, rounded up. Two of them halve it once. A ship that no grip can catch keeps its pull. Taken away from that bay, a ship has its whole pull again at once, and comes loose if the grip on it is less.",
+    as: "Whatever it holds, a container too, and whichever hands are on that ship. The ship this hand holds itself need not be caught to be put there: until it is, it strikes as before, and its own blow at that bay goes past it. Half of its pull, rounded up. Two of them halve it once. A ship that no grip can catch keeps its pull. Taken away from that bay, a ship has its whole pull again at once, and comes loose if the grip on it is less.",
     own: "Each of them by itself.",
     metal: "By the pull before it was halved. On whatever this hand holds, and for as long as a ship stands there.",
   },

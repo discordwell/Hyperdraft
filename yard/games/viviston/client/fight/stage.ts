@@ -729,8 +729,8 @@ export class Stage {
   }
   /** It blocks for her, in the row over her back. The Harrow lies across all of her. */
   private rowed(f: Foe): boolean { return this.trial && f.rib !== null && moved(f) && !this.great(f); }
-  /** There it is only the ship: its ring, its catch and its name are said while it is pointed at, or when it would get loose (asked for so, 2026-12-23). */
-  private onlyShip(f: Foe, freed: boolean): boolean { return this.rowed(f) && !freed && this.hot !== f.id && this.grab === null; }
+  /** There it is only the ship: its ring, its catch and its name are said while it is pointed at, or when it would get loose (asked for so, 2026-12-23). One that is not caught there, with a Breastbone or a Dead Ahead, still says what it takes to catch it (asked for so, 2026-12-24). */
+  private onlyShip(f: Foe, freed: boolean): boolean { return this.rowed(f) && !freed && this.hot !== f.id && this.grab === null && this.o.rules.caught(this.view as Fight, f); }
   /** So low may the last word under a ship stand: over the row, and over the numbers of what blocks there. Null: there is no row. */
   private overRow(): number | null { return this.trial ? rowIn({ w: this.w, h: this.h }).top - 46 * this.z : null; }
   radius(id: string): number {

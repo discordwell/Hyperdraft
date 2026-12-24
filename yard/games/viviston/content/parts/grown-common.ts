@@ -350,7 +350,12 @@ export const breastbone = part({
     bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (Math.abs(rib - MIDDLE) <= n.wide ? [rib] : [])), text: "Pull {was} to {is}",
     n: (c, a, _n, id) => { const f = c.foe(id), is = f === undefined || halver(c, f)?.id !== a.id ? null : c.pullOf(f); return f === undefined || is === null || is >= f.pull ? null : { was: f.pull, is }; },
   },
-  on: { pull: (c, a, _n, p, f) => (halver(c, f)?.id === a.id ? halved(p) : p) },
+  on: {
+    pull: (c, a, _n, p, f) => (halver(c, f)?.id === a.id ? halved(p) : p),
+    // The ship this hand holds is brought there before it is caught, for half its pull was no help in catching it: the bay asked for the whole first (asked for so, 2026-12-24).
+    stands: (c, _a, n, id, rib) => Math.abs(rib - MIDDLE) <= n.wide && c.foe(id) !== undefined,
+    stop: (c, _a, _n, h) => { if (passes(c, h)) { h.loss = 0; h.through = h.n; } },
+  },
   own: { name: "Rib Cage", grip: 4, n: { wide: 1 }, text: "So have ships in front of the bays on both sides." },
   metal: {
     name: "Deep Keel", grip: 4, text: "This hand gains as grip what that ship loses in pull.",
