@@ -32,6 +32,7 @@ import { useThing, useTip } from "../ui/Tip.tsx";
 import { fileName, saveFile } from "./file.ts";
 import { KEEP_WORDS } from "./Keep.tsx";
 import type { KeptRun } from "./shelf.ts";
+import { keptDrawer } from "./shelf.ts";
 import type { CardKey, FightTold, Got, KeptStory, OfferTold, PartTold, StopTold } from "./story.ts";
 import { logOf, tellKept, useTold } from "./telling.ts";
 import { sameBuild } from "./tell.ts";
@@ -60,8 +61,8 @@ export function KeptRunPage(props: { readonly runId: string; readonly room: Room
   const store = useShell(), { shelf } = store;
   const runs = useSyncExternalStore(shelf.subscribe, shelf.runs, shelf.runs);
   const run = runs.find((r) => r.runId === props.runId) ?? null;
-  // Another tab may have deleted it.
-  useEffect(() => void (run === null && store.openDrawer(null)), [run === null, store]);
+  // Another tab may have deleted it. One he deletes here has the page go on to the next first (`Head`), which is drawn a moment after this one is.
+  useEffect(() => void (run === null && store.getSnapshot().shell.drawer === keptDrawer(props.runId) && store.openDrawer(null)), [run === null, store]);
   return run === null ? null : <Run key={`${run.runId} ${run.endedAt}`} {...props} run={run} runs={runs} />;
 }
 
@@ -108,8 +109,8 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
     if (asked === null) return ask(e.timeStamp);
     if (key !== null || e.timeStamp - asked < SURE_MS) return;
     const i = runs.indexOf(run), next = runs[i + 1] ?? runs[i - 1];
-    store.shelf.remove(run.runId);
     store.openKept(next?.runId ?? null);
+    store.shelf.remove(run.runId);
   };
   const strip = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => void strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center" }), []);
