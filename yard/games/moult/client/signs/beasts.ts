@@ -33,6 +33,9 @@ const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 
 /** A piece of leaf, cut clean to its size: what she names, and what she has named. */
 const LEAF = sign(m("green", 48, 4, 74, 18, 86, 46, 76, 76, 48, 92, 20, 76, 10, 46, 22, 18), z("ochre", 7, 48, 14, 48, 84), z("ochre", 5, 48, 40, 60, 34, 70, 24), z("ochre", 5, 48, 40, 36, 34, 26, 24), z("ochre", 5, 48, 62, 62, 56, 74, 46), z("ochre", 5, 48, 62, 34, 56, 22, 46));
 
+/** A hook, and a ring of hers hung on it. */
+const HOOK = sign(w("umber", 11, 46, 3, 46, 26), w("umber", 11, 46, 24, 66, 28, 66, 46, 48, 50, 34, 44, 33, 36), `<circle cx="50" cy="68" r="19" fill="none" stroke="#20282b" stroke-width="17"/><circle cx="50" cy="68" r="19" fill="none" stroke="#d9a441" stroke-width="9"/>`, dot("blue", 50, 88, 9));
+
 /** The quiet moves (glyphs.tsx `MOVES`). */
 const MOVES: Readonly<Record<string, string>> = {
   // The hit's own jaws thrown wide, and no colour on them yet.
@@ -86,6 +89,7 @@ const RULES: Readonly<Record<string, string>> = {
   // A pot on the boil.
   heats: sign(L(8, 26, 38, 20, 28, 30, 18, 24, 6), L(8, 48, 38, 42, 28, 54, 18, 48, 6), L(8, 70, 38, 64, 28, 76, 18, 70, 6), m("red", 7, 48, 7, 48, 89, 48, 89, 48, 82, 74, 62, 90, 34, 90, 14, 74)),
   measures: LEAF,
+  carries: HOOK, loosens: HOOK,
   // Four rings of a long body from above, and the legs of each.
   pairs: sign(...[17, 38, 59, 80].map((x) => L(7, x, 40, x - 7, 24, x - 1, 7) + L(7, x, 56, x - 7, 72, x - 1, 89)), ...[80, 59, 38, 17].map((x) => m("umber", x - 12, 48, x - 9, 35, x + 4, 33, x + 12, 48, x + 4, 63, x - 9, 61))),
   // A great ball with straw in it.

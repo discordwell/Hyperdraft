@@ -1,10 +1,12 @@
 // The rules of Act 2's beasts, Hasp.
 
-import type { CardId, EncSim, EnemyId, EnemyState } from "../../../../packages/core/src/index.ts";
+import type { CardId, EncSim, EnemyId, EnemyState, RelicId } from "../../../../packages/core/src/index.ts";
 import {
-  actionId, applyStatus, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyMaxHp, heldBy, isFavor, loseBlock, loseHp, pushEffect, raiseFallen, showMove, takeCard, toDiscard,
+  actionId, applyStatus, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, enemyMaxHp, heldBy, isFavor, loseBlock, loseHp, pushEffect, raiseFallen, showMove, takeCard, toDiscard,
 } from "../../../../packages/core/src/index.ts";
-import { MOULT } from "../kinds.ts";
+import type { Rule as FightRule } from "../kinds.ts";
+import { MOULT, ONCE } from "../kinds.ts";
+import type { ThingRule } from "../things.ts";
 import { LUNGE, holdsNow, movesNow } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BANG, NEXT, PLAYER, SELF, becomes, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
@@ -36,6 +38,8 @@ export type HaspRule =
   /** `drops`: what it has to lose in a turn to drop them, or null for one that never does. */
   | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
   | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number }
+  /** It has her relics on from the start, and each `each` of its health she takes gives her back one, the one she chooses. */
+  | { readonly is: "carries"; readonly each: number; /** Who does it, where it is not the Porter himself. */ readonly who?: string }
   /** Each of her moves names the Shell she is to have on as her next turn ends (the deed `names`). */
   | { readonly is: "measures"; /** Who does it, where it is not the Upholsterer herself. */ readonly who?: string };
 
@@ -69,6 +73,37 @@ function found(a: At): void {
   s.beasts.sham ??= mine.in;
   say(a, mine.in ? "sham" : "real", 1, mine.in ? "The claw is empty." : "The claw is real.");
 }
+
+/** What the rules of a relic of hers come to by this name. */
+const comesTo = (es: EncSim, relic: RelicId, of: ThingRule | FightRule): number => es.game.content.relics[relic]!.passives.statics.reduce((n, s) => n + (s.mod === "mech" && s.id === MOULT && s.of === of ? s.n : 0), 0);
+/** What of a relic is settled as a fight begins, taken off her with it or put on her with it. */
+function fits(es: EncSim, s: Pick<At["s"], "holds" | "grown" | "slip">, relic: RelicId, sign: 1 | -1): void {
+  s.holds += sign * comesTo(es, relic, "holds");
+  s.grown += sign * comesTo(es, relic, "bud");
+  if (sign > 0) s.slip += comesTo(es, relic, "lure");
+}
+/** Those it takes: all she has but the Bill of Fare, which is in what her cards cost before any fight. */
+const hers = (es: EncSim): RelicId[] => es.run.relics.filter((r) => r !== ONCE);
+/** As a fight with one of them begins, before anything of hers does what it does at a fight's start. */
+export function takenAtTheDoor(es: EncSim): EnemyState | null {
+  const by = es.enc.enemies.find((e) => ruled(es, e, "carries")) ?? null;
+  if (by !== null) es.enc.tagged = hers(es);
+  return by;
+}
+/** What it still has of hers that she may take back now: all of it, while it owes her one. */
+export const owedIn = (a: At): readonly RelicId[] => (ruled(a.es, a.e, "carries") && a.mine.more > 0 ? a.es.enc.tagged ?? [] : []);
+/** Who has her relics on, which they are and how many of them she may take now; null where nobody has any. */
+export const carriedIn = (a: At): { readonly foe: EnemyState["uid"]; readonly relics: readonly RelicId[]; readonly owes: number } | null =>
+  ruled(a.es, a.e, "carries") && (a.es.enc.tagged ?? []).length > 0 ? { foe: a.e.uid, relics: a.es.enc.tagged!, owes: a.mine.more } : null;
+/** She takes this one back, and it does from now on what it does. */
+export function takesBack(a: At, relic: RelicId): void {
+  a.es.enc.tagged = a.es.enc.tagged!.filter((r) => r !== relic);
+  a.mine.more -= 1;
+  fits(a.es, a.s, relic, 1);
+  emitMech(a.es, MOULT, "back", a.es.enc.tagged.length, () => `You have ${a.es.game.content.relics[relic]!.name} back.`, { foe: a.e.uid, relic });
+}
+/** The damage to its health that gives her the next one; null once it owes her all it has. */
+const toNext = (a: At, r: { readonly each: number }): number | null => ((a.es.enc.tagged ?? []).length > a.mine.more ? r.each * (a.mine.n + 1) - (a.e.maxHp - a.e.hp) : null);
 
 /** The Shell somebody has named for the end of this turn of hers, and who; null where nobody has. */
 export const measureIn = (a: At): { readonly foe: EnemyState["uid"]; readonly n: number } | null => (ruled(a.es, a.e, "measures") && a.mine.in ? { foe: a.e.uid, n: a.mine.n } : null);
@@ -312,6 +347,43 @@ export const HASP: Table<HaspRule> = {
     acted: (a, _r, move) => void (move === "eats" && (a.mine.n = 0)),
     marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more this turn.` }],
     worth: (a) => -1.2 * a.mine.n - 3 * a.mine.more,
+  },
+  // in: it has them; n: how many its wounds have loosened so far; more: how many of those she has still to choose.
+  carries: {
+    // The lead's sentence, word for word (2026-12-24).
+    words: { name: "Wears your relics", says: ({ who = "He" }) => `${who} takes your relics at the start and wears them. Hurt him enough and you get one back, the one you choose.`, more: (r) => `Each ${r.each} damage to his health is one relic. The rest are yours again when he falls.` },
+    // The Porter has them from the door on (`takenAtTheDoor`); Perkin Loy takes them once he is in the shell.
+    begins: (a) => { if (a.mine.in) say(a, "takesRelics", (a.es.enc.tagged ?? []).length, "Takes your relics."); },
+    turn(a, r) {
+      if (a.mine.in) return;
+      a.mine.in = true;
+      // Only what is done to him from here on counts.
+      a.mine.n = Math.floor((a.e.maxHp - a.e.hp) / r.each);
+      a.es.enc.tagged = hers(a.es);
+      for (const r of a.es.enc.tagged) fits(a.es, a.s, r, -1);
+      say(a, "takesRelics", a.es.enc.tagged.length, "Takes your relics.");
+    },
+    hurt(a, r) {
+      const left = (a.es.enc.tagged ?? []).length - a.mine.more, loose = Math.floor((a.e.maxHp - a.e.hp) / r.each) - a.mine.n;
+      if (!a.mine.in || a.e.hp <= 0 || left <= 0) return;
+      a.mine.n += Math.max(0, loose);
+      const now = Math.min(left, Math.max(0, loose));
+      a.mine.more += now;
+      const next = toNext(a, r);
+      if (now > 0) say(a, "loosens", now, now === 1 ? "You get a relic back." : `You get ${now} relics back.`);
+      else if (next !== null) say(a, "loosened", next, null);
+    },
+    gone(a) {
+      const { tagged = [] } = a.es.enc;
+      delete a.es.enc.tagged;
+      for (const r of tagged) fits(a.es, a.s, r, 1);
+    },
+    marks(a, r) {
+      const n = toNext(a, r);
+      return n === null || !a.mine.in ? [] : [{ id: "toNext", name: "To the next one", n, says: `${n} more damage and you get one back.` }];
+    },
+    // One it owes her does nothing for her until she has taken it.
+    worth: (a) => -4 * a.mine.more,
   },
   // in: an amount stands for the end of this turn; n: which.
   measures: {

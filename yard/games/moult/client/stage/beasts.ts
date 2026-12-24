@@ -161,7 +161,8 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       draws: quiet({ wind: 640, draw: { reach: -0.08, rear: 0.06 }, hit: { reach: -0.1, rear: 0.07 }, poses: ["rest", "rest"] }),
       dart: point({ wind: 200, wait: 260, go: 40, stop: 160, stay: 0, back: 160, step: 0.5, draw: { reach: -0.1 }, hit: { reach: 0.06 }, poses: ["rest", "dart"], at: 0.55, force: 0.9, flies: "dart" }),
       rolls: rush({ wind: 420, wait: 60, go: 460, stop: 200, stay: 200, back: 800, step: 1.2, draw: { rot: -0.2, about: 1 }, hit: { sy: 0.9, sx: 1.05 }, poses: ["shut", "shut"], rolls: 1, mark: "press", at: 0.6, force: 1 }),
-      shut: quiet({ wind: 300, poses: ["shut", "shut"] }),
+      // From behind the lid: out through the gap, one after another, and the shell only knocks.
+      shut: point({ wind: 260, wait: 120, go: 60, stop: 70, stay: 0, back: 160, step: 0, draw: { sy: 0.97, sx: 1.02 }, hit: { x: 0.02, shake: 0.012 }, poses: ["shut", "shut"], at: 0.5, force: 0.5, flies: "dart", from: [0.62, 0.2] }),
       out: quiet({ wind: 460, poses: ["shut", "rest"], draw: { shake: 0.01 }, hit: { reach: 0.06 } }),
       lunge: rush({ wind: 220, wait: 60, go: 170, stop: 170, step: 1, draw: { rear: 0.22 }, hit: { rear: -0.14, reach: 0.1 }, poses: ["rear", "rest"], mark: "press", at: 0.8, force: 0.9 }),
     },
