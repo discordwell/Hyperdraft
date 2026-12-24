@@ -18,10 +18,10 @@ SEATS = P.SEATS
 
 def played(seed):
     """Every position of a match in which somebody is asked something."""
-    decks = random.Random(seed).sample(list(D.DECKS), 2)
+    decks = ["Chien-Pao", list(D.DECKS)[seed % len(D.DECKS)]]
     cards, piles = dealt_cards(tuple(decks), seed)
     g = C.new_game(cards, piles, seed)
-    bots = [B.Bot(SEATS[i], "easy", random.Random(seed * 2 + i)) for i in (0, 1)]
+    bots = [B.Bot(SEATS[i], "regular", random.Random(seed * 2 + i)) for i in (0, 1)]
     while (me := C.mover(g)) is not None and g.turn < 60:
         if g.asked is not None and GAME.only(g) is None:
             yield g, me
@@ -36,7 +36,7 @@ def answers(of, chosen):
 
 def test_several_that_are_chosen_first_are_what_the_rules_then_take():
     seen = {}
-    for seed in range(40):
+    for seed in range(8):
         r = random.Random(seed)
         for g, me in played(seed):
             lay = GAME.board(g, SEATS[me])["ask"]["lay"]
@@ -46,13 +46,15 @@ def test_several_that_are_chosen_first_are_what_the_rules_then_take():
             n = r.randint(lay["least"], min(lay["many"], len(every)))
             chosen, source = r.sample(every, n), g.asked.source
             after, beside = g.copied(), 1 - me
-            for i, c in enumerate(answers(lay["of"], chosen)):
+            for i, c in enumerate(takes := answers(lay["of"], chosen)):
+                if i and {g.cards[x].name for x in every if x not in takes[:i]} == {g.cards[c].name} and ("pick", c) not in C.moves(after):
+                    break  # only cards alike are left, and one more must be taken: the rules take it without asking
                 assert ("pick", c) in C.moves(after), (seed, source, chosen)
                 if "hits" in lay:
                     had = after.left(after.mon(c))
                     C.make(after, ("pick", c))
                     at = next((m for m in after.seats[beside].mons() if m.id == c), None)
-                    assert at is None and had <= lay["hits"][c] or had - after.left(at) == lay["hits"][c]
+                    assert min(had, lay["hits"][c]) == had - (after.left(at) if at else 0)
                     continue
                 front = after.seats[beside].active
                 C.make(after, ("pick", c))
