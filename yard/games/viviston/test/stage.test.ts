@@ -2420,7 +2420,7 @@ test("in the new look what drifts, comes loose or is not paid for says it by an 
 
 // What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
-  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
+  const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable", "sentence"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
   const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
@@ -2429,6 +2429,8 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
   rests = painted = whole = true;
   try {
     for (const [w, h, least] of [[1280, 692, 14], [1366, 768, 14], [1440, 900, 14], [1728, 934, 16], [1920, 1080, 16]] as const) for (const { foes, hands, stuck, on, cards = some } of [...rows,
+      // It hangs over all of her, and is always alone.
+      { foes: ["sentence"], hands: 7, stuck: null, on: {} }, { foes: ["sentence"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1" } },
       // A ship clings to each of six hands in turn, three others over it.
       ...[0, 1, 2, 3, 4, 5].map((stuck) => ({ foes: ["bumboat", "tagalong", "picket", "limpet"], hands: 6, stuck, on: {} })),
       // Six hands on one ship, two others beside it; and the great one with two.
@@ -2471,4 +2473,19 @@ test("when the last ship of the run has broken its windows fall with it, held or
   for (; t < 8000 && stage.busy; t += 16) frame?.(5000 + t);
   expect(fell).toEqual(["f1", "f2", "f3"]);
   stage.dispose();
+});
+
+test("eight ships of The Muster at once lie in two lines, and nothing that is read of one lies on what is read of another", async () => {
+  painted = rests = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+      const shot = (rib: number): Act[] => [{ t: "shot", rib, n: 8, counts: true } as Act], six = board({ hand: ["palm", "palm", "palm", "palm"], foes: [4, 2, 1, 3, 0, 2].map((rib) => ({ kind: "muster", acts: shot(rib) })), turn: 2 });
+      const s = { ...six, foes: [...six.foes, ...[1, 0].map((rib, i) => ({ ...structuredClone(six.foes[0]!), id: `g${i}`, slot: 6 + i, acts: shot(rib) }))] };
+      const stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot }; let clock = 0;
+      stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); for (let i = 0; i < 200; i++) frame?.((clock += 16));
+      const at = s.foes.map((f) => seen.p(f.id)); if (!phone) expect(Math.min(...at.filter((_, i) => i % 2 === 1).map((p) => p.y)) - Math.max(...at.filter((_, i) => i % 2 === 0).map((p) => p.y))).toBeGreaterThan(40);
+      expect(at.every((p) => p.x > 40 && p.x < 0.8 * w)).toBe(true);
+      expect(clashes(), `${w}x${h}`).toEqual([]); stage.dispose();
+    }
+  } finally { painted = rests = false; }
 });
