@@ -34,7 +34,7 @@ const LIGHT = { her: { x: -0.55, y: -0.14, rx: 1, ry: 0.5 }, him: { x: 0, y: -0.
 const EDGE = { whole: 0.7, gone: 1.35 } as const;
 
 /** Where the light lies `ms` after she came to lie there, and how dark it is outside it: null while it is light everywhere. */
-export function lightOf(p: LastPicture, ms: number): { readonly dark: number; readonly pools: readonly Pool[] } | null {
+export function lightOf(p: { readonly her: Stood; readonly him: Stood | null }, ms: number): { readonly dark: number; readonly pools: readonly Pool[] } | null {
   if (ms <= 0) return null;
   const k = 1 - (1 - clamp01(ms / DARKENS.ms)) ** 2, wide = LIGHT.from + (1 - LIGHT.from) * k;
   const on = ({ feet, height }: Stood, l: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }): Pool => ({ x: feet.x + l.x * height, y: feet.y + l.y * height, rx: l.rx * height * wide, ry: l.ry * height * wide });

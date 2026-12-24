@@ -16,12 +16,12 @@ import { FIG, PLATE, heroArt, pageObs, placeOfFight } from "./shape.tsx";
 import { godsHeld, groundOf, layoutAt, sceneOf, spanOf, weightOf } from "./table.tsx";
 
 /** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
-type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: Readonly<Record<DesignBox["form"], number>> };
+type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: { readonly desk: number; readonly phone: number } };
 /** `beside`: a run lost to one who stayed across the place from her: she lies at his foot there, and the words are over her. */
 const STANDS = {
   lost: { x: 0.32, wide: 0.56, tall: 0.72, most: { desk: 2.2, phone: 3.9 } },
   beside: { x: 0.68, wide: 0.6, tall: 0.78, most: { desk: 2.2, phone: 3.9 } },
-  won: { x: 0.28, wide: 0.5, tall: 0.6, most: { desk: 3, phone: 5.5 } },
+  won: { x: 0.28, wide: 0.5, tall: 0.57, most: { desk: 3, phone: 5.5 } },
   deals: { x: 0.165, wide: 0.3, tall: 0.54, most: { desk: 3, phone: 5.5 } },
 } as const satisfies Record<string, Stand>;
 export type Ending = Exclude<keyof typeof STANDS, "beside">;
@@ -69,7 +69,7 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood">, ending: Endin
   const to = Math.max(her.feet.x + fore * her.height, him === null ? 0 : him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height);
   // He may stand lower than she, on the floor before what she rode on.
   const low = Math.max(her.feet.y, him?.feet.y ?? 0), top = Math.min(her.feet.y - her.height * (lies ? 0.6 : 1), him === null ? low : him.feet.y - him.height * (topOf(look.figureArt(him.enemy)) ?? 1));
-  const { x, wide, tall, most } = STANDS[beside ? "beside" : ending], k = Math.max(1, Math.min(most[box.form], (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
+  const { x, wide, tall, most } = STANDS[beside ? "beside" : ending], k = Math.max(1, Math.min(most[box.form ?? "desk"], (H * tall) / (low - top), (W * wide) / (to - from))), w = W / k, h = H / k;
   const foot = H - kerbH(box) - H * OVER_KERB;
   // Never past the picture's edge.
   return { l, place, her, him, beside, last: beside ? null : seen, part: { x: Math.min(W - w, Math.max(0, (from + to) / 2 - x * w)), y: Math.max(0, low - foot / k), w, h } };

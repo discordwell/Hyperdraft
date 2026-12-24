@@ -19,6 +19,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
+import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
 import type { Best, Left } from "./counted.ts";
 import { heldWords } from "./counted.ts";
@@ -59,6 +60,8 @@ export function EndingPage(props: ViewProps<Shape>) {
   const offers = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   useNextRun();
   usePaceVars();
+  // UNDO stands on the kerb of a run just lost, and nowhere on this page else.
+  useOwnUndo();
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
   if (m.scene < overPictures(m).length) {
@@ -71,7 +74,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   }
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <Ground at={at} as={as} box={box} />
+      <Ground at={at} as={as} box={box} now={m.ends != null} />
       <Words as={at.beside ? "beside" : as} box={box}>
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
@@ -89,12 +92,12 @@ function Place(props: { readonly at: Laid; readonly box: DesignBox }) {
 }
 
 /** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. */
-function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox }) {
+function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox; /** The page has come out of the fight just now. */ readonly now: boolean }) {
   const { at, as, box } = props, from = WORDS[as].from * 100;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <Place at={at} box={box} />
-      {as === "lost" ? <Dark at={at} box={box} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
+      {as === "lost" ? <Dark at={at} box={box} now={props.now} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
     </div>
   );
 }
@@ -103,9 +106,9 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
 const STEPS = 12;
 
 /** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now. */
-function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
-  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), { model, shell } = useSnap(), pace = store.clock.frozen() ? 0 : paceOf(shell.settings);
-  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(model.ends != null), comes = now && last !== null && pace > 0;
+function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
+  const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && pace > 0;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
   // Half a page more on every side, and beyond that it is as dark as it gets.
