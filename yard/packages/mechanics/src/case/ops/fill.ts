@@ -5,7 +5,7 @@
 
 import type { OpModule } from "@yard/core";
 import { eachPhrase, evalAmount, progressSteps, shownAmount } from "@yard/core";
-import { fillWilds, fillsNow, openRoom, optionalRoom } from "../spend.ts";
+import { fillWilds, fillsNow, openRoom, optionalRoom, twiceOver } from "../spend.ts";
 
 export const fill: OpModule<"fill"> = {
   execute(op, ctx, es) {
@@ -23,8 +23,10 @@ export const fill: OpModule<"fill"> = {
     const shown = shownAmount(tc, op.n);
     // A count that comes to 0 shows its words, as every other operation does: what the card waits on, not "Fill 0".
     if (shown !== null && (shown !== 0 || typeof op.n === "number" || op.on === "optional")) {
-      // In combat, only what there is room for.
-      const n = tc.combat === null ? shown : op.on === "optional" ? Math.min(shown, optionalRoom(tc.combat.es)) : op.on === "open" ? Math.min(shown, openRoom(tc.combat.es)) : tc.inHand === true ? fillsNow(tc.combat.es, shown) : shown;
+      // In combat, only what there is room for, and twice over in a hand where it counts so.
+      const es = tc.combat?.es ?? null;
+      const fills = es !== null && tc.inHand === true ? twiceOver(es, shown) : shown;
+      const n = es === null ? shown : op.on === "optional" ? Math.min(fills, optionalRoom(es)) : op.on === "open" ? Math.min(fills, openRoom(es)) : tc.inHand === true ? fillsNow(es, fills) : shown;
       if (op.on === "optional" && n === 0) return "no optional step to fill";
       return `fill ${n}${where}`;
     }

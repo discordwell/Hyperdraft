@@ -167,6 +167,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
+  sleepsOn: () => fixed(300),
+  countsTwice: () => fixed(300),
   // As a fight opens those who stand in it come in close together, and its boss last of all is waited for (`BOSS`).
   arrived: (e, c) => (!c.within.includes("encounterStart") ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS.light + BOSS.comes + BOSS.name) : { dur: 350, gap: 140 }),
   waveIn: () => fixed(0),

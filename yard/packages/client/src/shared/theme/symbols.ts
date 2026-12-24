@@ -597,6 +597,14 @@ export const SYMBOLS = {
     line: "A card here costs no energy and puts its symbols on the case when you end your turn.",
     key: "S",
   },
+  moon: {
+    family: "table",
+    // Sleep on It: a night over the case, by the "×2" it is worth.
+    svg: `<path d="M14.8 2.2a10 10 0 1 0 7 14.6A8.6 8.6 0 0 1 14.8 2.2Z"/>`,
+    name: "Counts twice tomorrow",
+    title: "Counts twice tomorrow",
+    line: "Spend no card this turn, and what you put on the case next turn counts twice.",
+  },
   undo: {
     family: "table",
     svg: `<path d="M8.2 6.8h7a5.6 5.6 0 0 1 0 11.2H8.4" ${S} stroke-width="2.8"/><path d="M3 6.8 9.2 1.8v10Z"/>`,
@@ -730,7 +738,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
-  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", undo: "t:undo",
+  deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", undo: "t:undo",
   link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
   upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
@@ -754,7 +762,7 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
   /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "window", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
+  table: ["deck", "discard", "window", "exhaust", "spend", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
   words: ["eye", "discard", "exhaust"],
   /** A step's pips. */

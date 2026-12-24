@@ -441,6 +441,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). ${w.discardPile ?? "Discard"}: ${v.discard.length}. ${w.exhaust === undefined ? "Exhausted" : w.exhaust}: ${v.exhausted.length - standing}.${standing === 0 ? "" : ` ${w.standingPile ?? "Standing"}: ${standing}.`}`);
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.sleepsOn !== undefined) lines.push(`Use none of your spend limit this turn, and next turn ${twiceSaid(v.sleepsOn === "all")}.`);
+  if (v.twice !== undefined) lines.push(`This turn ${twiceSaid(v.twice === "all")}.`);
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
   const at = v.beats.findIndex((b) => b.state === "open");
   const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
@@ -915,6 +917,9 @@ export function renderIntro(intro: IntroData | undefined): string | null {
 export function endingLine(l: EndingPanel["lines"][number]): string {
   return l.narrated === true ? ` ${l.says}` : ` ${l.name}: “${l.says}”`;
 }
+
+/** What counts twice in the turn after you slept on it (Sleep on It). */
+export const twiceSaid = (all: boolean): string => (all ? "everything you put on the case counts twice" : "each symbol you spend counts twice");
 
 /** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */
 export function heldText(symbols: readonly string[], wilds: number): string {

@@ -37,6 +37,7 @@ const OP_TERMS: Readonly<Record<string, Says>> = {
   changeIntent: { makes: ["hesitate"], reads: ["intent"] },
   pin: { makes: ["fill"], reads: ["flee"] },
   goad: { reads: ["intent"] },
+  sleepOn: { reads: ["spend-limit", "spend"] },
   fill: { makes: ["fill"] },
   spendLimit: { makes: ["spend-limit"] },
   setPaired: { makes: ["paired"] },
