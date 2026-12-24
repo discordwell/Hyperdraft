@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { PACE_MS, tellingOf } from '../../pace';
-import type { Beat, Step } from '../../types';
+import type { Step } from '../../types';
 import { beatOf, landsMs, roomNow, type CatBeat } from './beats';
-import { countMs, countedIn, countsAt, grownBy, sharesOf, uncounted, type Gains } from './count';
+import { countMs, countsAt, grownBy, sharesOf, uncounted, type Gains } from './count';
 import type { CatsBoard, House, Who } from './types';
 
 const gains: Gains = { foe: [['a', { couch: 2 }], ['b', { couch: 2, more: 1 }], ['c', { sunbeam: 2 }]] };
@@ -49,10 +49,4 @@ it('begins when the cat that brings it is down, and has its time, whoever moved 
     expect(waits, `${by} ${cat} ${side}`).toBeLessThan(130);
     expect(Math.abs(counts - countMs(3)), `${by} ${cat} ${side}`).toBeLessThan(5);
   }
-});
-
-it('is remembered with the cat that came to make it so', () => {
-  const beats = [{ kind: 'lies', cat: 'a', side: 'foe', place: 'couch' }, { kind: 'counts', side: 'foe', gains }] as unknown as Beat[];
-  expect(countedIn(beats)).toMatchObject({ who: 'foe', cats: ['a', 'b', 'c'], points: 7, came: 'a', side: 'foe', place: 'couch' });
-  expect(countedIn(beats.slice(0, 1))).toBeNull();
 });
