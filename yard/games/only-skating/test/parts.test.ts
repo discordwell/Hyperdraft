@@ -7,8 +7,9 @@ import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, obse
 import { PRIOR_RATES, scoreRunActions } from "../../../packages/sim/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
-import { PART_KEYS, card, fight, part } from "../content/keys.ts";
+import { PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import { chipperActs } from "../mechanics/line/chipper.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
@@ -139,17 +140,28 @@ describe("the parts at work", () => {
     });
 
     it("is fed once a fight, and has its place again in the next", () => {
-      const s = at(["wood_chipper"], ["ollie", "brace"]);
+      const s = at(["wood_chipper"], ["five_forty", "smith"], {}, RAIL, [...DECK, "five_forty", "smith"]);
       expect(feeds(s)).toHaveLength(2);
-      const once = feed(s, "ollie").state;
+      const once = feed(s, "five_forty").state;
       expect(feeds(once)).toEqual([]);
-      expect(feeds(plantHand(game, nextFight(game, once, fight(RAIL)), ["brace"]))).toHaveLength(1);
+      expect(feeds(plantHand(game, nextFight(game, once, fight(RAIL)), ["smith"]))).toHaveLength(1);
+    });
+
+    // 2026-12-24: it ate the cards a run starts with, so what it asked for was a gain, from the first fight on.
+    it("takes no card she started with, fixed or not", () => {
+      const s = fightOf(game, fight(RAIL), [...STARTER, "five_forty"], { parts: ["wood_chipper"], fixed: STARTER.map((_, i) => i).slice(5) });
+      const all = edit(game, s, (es) => {
+        const p = es.enc.piles;
+        for (const uid of [...p.window.splice(0), ...p.unseen.splice(0)]) p.hand.push({ uid, paired: false });
+      });
+      expect(feeds(all)).toEqual([`mech:line:feed:${one(all, "five_forty")}`]);
+      expect(chipperActs.problem(read(game, all), lineIn(game, all), `feed:${inHand(game, all, "ollie")[0]!}`)).toBe("It doesn't eat the cards you started with.");
     });
 
     it("never takes the Pebble, the last card that scores, or a card that is hers for this fight alone", () => {
-      const s = at(["wood_chipper"], ["pebble", "ollie", "brace"], {}, RAIL, ["pebble", "ollie", "brace"]);
-      expect(feeds(s)).toEqual([`mech:line:feed:${one(s, "brace")}`]);
-      const lent = edit(game, at(["wood_chipper"], ["ollie"]), (es) => void (es.run.deck[es.enc.piles.hand[0]!.uid] = { ...es.run.deck[es.enc.piles.hand[0]!.uid]!, lifetime: "encounter" }));
+      const s = at(["wood_chipper"], ["pebble", "five_forty", "wax"], {}, RAIL, ["pebble", "five_forty", "wax"]);
+      expect(feeds(s)).toEqual([`mech:line:feed:${one(s, "wax")}`]);
+      const lent = edit(game, at(["wood_chipper"], ["five_forty"], {}, RAIL, ["five_forty", "kickflip"]), (es) => void (es.run.deck[es.enc.piles.hand[0]!.uid] = { ...es.run.deck[es.enc.piles.hand[0]!.uid]!, lifetime: "encounter" }));
       expect(feeds(lent)).toEqual([]);
     });
 
@@ -160,12 +172,11 @@ describe("the parts at work", () => {
       expect(read(game, now).enc.piles.habits).toHaveLength(P.chips);
     });
 
-    it("the test player counts what it takes: a starter gone is a gain, a card that wins fights a loss", () => {
+    it("the test player counts what it takes: a card that wins fights is a loss", () => {
       const after = (first: string): number => {
-        const es = read(game, feed(at(["wood_chipper"], ["ollie", "smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]), first).state);
+        const es = read(game, feed(at(["wood_chipper"], ["smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]), first).state);
         return lineWonValue(es, lineOf(es)!);
       };
-      expect(after("ollie")).toBeGreaterThan(0);
       expect(after("smith")).toBeLessThan(0);
       expect(after("white_knuckles")).toBeLessThan(0);
     });
@@ -293,17 +304,39 @@ describe("the parts at work", () => {
     expect(legalActions(game, last).some((a) => a.action.t === "play")).toBe(false);
   });
 
-  it("Dumpster Key: a card skipped is a card of hers thrown away", () => {
-    let s = at(["dumpster_key"], ["ollie"]);
-    s = play(game, s, one(s, "ollie")).state;
-    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
-    const before = Object.keys(s.run.deck).length;
-    s = act(game, s, legalActions(game, s).find((a) => a.action.t === "skipCard")!.key).state;
-    const out = legalActions(game, s).find((a) => a.action.t === "removeCard");
-    expect(out, JSON.stringify(legalActions(game, s).map((a) => a.key))).toBeDefined();
-    s = act(game, s, out!.key).state;
-    expect(Object.keys(s.run.deck).length).toBe(before - 1);
+  describe("Dumpster Key", () => {
+    /** The page after a fight won with the Key, with so much coin, and a card of hers skipped there. */
+    const skipped = (coin: number): GameState => {
+      let s = at(["dumpster_key"], ["ollie"]);
+      s = play(game, s, one(s, "ollie")).state;
+      s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+      while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+      s = { ...s, run: { ...s.run, gold: coin } };
+      return act(game, s, legalActions(game, s).find((a) => a.action.t === "skipCard")!.key).state;
+    };
+    const can = (s: GameState): readonly string[] => legalActions(game, s).map((a) => a.key as string);
+    const has = (s: GameState): readonly number[] => [Object.keys(s.run.deck).length, s.run.gold];
+
+    // 2026-12-24: it was free, and one of the first three parts a run is offered: a deck of ten was one of three before Act 1 was over.
+    it("a card skipped lets her throw one of hers away, for coin", () => {
+      const s = skipped(P.keyCoin + 5);
+      const [cards, coin] = has(s);
+      expect([cards, coin]).toEqual([DECK.length, P.keyCoin + 5]);
+      expect(observe(game, s).screen).toMatchObject({ view: "study", does: "remove", costs: P.keyCoin });
+      const out = act(game, s, can(s).find((k) => k.startsWith("removeCard:"))!).state;
+      expect(has(out)).toEqual([cards! - 1, 5]);
+      expect(out.screen.screen).not.toBe("study");
+    });
+
+    it("or keep them all and pay nothing; and without the coin nothing is asked", () => {
+      const s = skipped(P.keyCoin);
+      const kept = act(game, s, "finishStudy").state;
+      expect(has(kept)).toEqual(has(s));
+      expect(kept.screen.screen).not.toBe("study");
+      const poor = skipped(P.keyCoin - 1);
+      expect(poor.screen.screen).not.toBe("study");
+      expect(has(poor)).toEqual([DECK.length, P.keyCoin - 1]);
+    });
   });
 
   // 2026-12-22: the test player read a card passed as the Pebble gone, which never leaves, so with the Dumpster Key it

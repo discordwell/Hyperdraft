@@ -20,7 +20,7 @@ I played on Hard with the mouse before I chose: Act 1 twice, and Act 2 to its th
 | A first pick that is a plan | Slam Section, Energy Drink, Hung Up, Show Off, Getting Warmer |
 | Coin that does something in a fight. I died with 162 unspent | Energy Drink, Put Money on It, Hush Money, Bail Money, The Strongbox |
 | A use for the cards I could not pay for | Show Off, Blindside, Curl Up, Call It a Night, Not Yet |
-| A use for the three Ollies | Razor Tail, Locals Only, Wood Chipper, Stencil |
+| A use for the three Ollies | Razor Tail, Locals Only, Stencil |
 | A defence that is not Block | Chicken, Did You See That?, Hush Money, The Provost's Whistle |
 | A card that reads the room | Tough Crowd, Barricade, Crowd Surf, Dominoes, Cannonball |
 | A reason for a second Style and a third | Steeze, Encore, Pro Model |
@@ -258,7 +258,7 @@ A part that only does something beside something else you have is not offered to
 | **Flat Bar** | boss | Whatever a card costs, you pay 1. | any boss | Dear cards are cheap and free cards are not. The whole draft turns over. |  |
 | **Razor Tail** | boss | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | any boss | The three Ollies go away by being played, and a fight opens cheap. |  |
 | **The Strongbox** | boss | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | the Pay Wagon's own | A run that buys nothing. Every fight won is 15 coin nearer; at 300 it is 75 a landing. |  |
-| **Wood Chipper** | rare | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn one card into three free plays, and never has it again: a weak one to be rid of it, or her best one to win this fight. |  |
+| **Wood Chipper** | rare | Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good. | the run list | Every fight she can turn a card she took into three free plays, and never has it again: a card taken for this, or her best one to win this fight. |  |
 | **The Provost's Whistle** | common | When a line rides on a second time, every foe loses its turn. | the Provost's own | A free turn for whoever has paid for one: the first ride costs what it costs, the second nothing. |  |
 | **Shopping Cart** | uncommon | You take every card of a reward, or none. | the shop's list | Three cards at once, so skipping is a real question. |  |
 | **Bail Money** | uncommon | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | the shop's list | All her coin is a second life, and the more she kept the more of it there is. Without the second sentence the next foe in the same turn killed her at once. |  |
@@ -275,7 +275,7 @@ A part that only does something beside something else you have is not offered to
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 3 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line with twice its points. | dealt anywhere | Every landing leaves a start for the next, and a biggest trick last leaves a big one. | `stays` |
 | **Training Wheels** | rare | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | the run list | Safety, a multiplier for the asking, and a ceiling that a long ride lifts. |  |
-| **Dumpster Key** | uncommon | When you skip a card, throw one of yours away. | the run list | For this run a page with nothing on it is still worth walking to. |  |
+| **Dumpster Key** | uncommon | When you skip a card, you can throw one of yours away for 30 coin. | the run list | For this run a page with nothing on it is still worth walking to, and coin has a second use. |  |
 | **Sponsor's Sticker** | uncommon | Each fight takes 25 coin from you and gives 2 more energy every turn. | the shop's list | Twenty-five coin a fight for a fourth and a fifth energy. | the price in coin |
 | **Knee Pads** | common | When you lose health, gain twice that much Block. | dealt anywhere | No Block of your own: the first hit of a turn is the wall for the rest. |  |
 
@@ -494,6 +494,7 @@ Two more are there to be found. **The blood deck** is Seeing Stars, Primo, Break
 - **Razor Tail** and **Locals Only** together make plain cards free tricks that Snap.
 - **Locals Only** takes the first kind the spot favours, the one its shape gives.
 - **Wood Chipper** and **Dumpster Key** never take your last card that adds to a line, as the shop's removal never does. A copy out of the Chipper is a first card like any other to the Can of Worms: it eats the copy, and the deck loses only the card that was fed. A skipped card still pays nothing. The key is a part you chose.
+- **What a thin deck costs.** Both stand on the first page of parts, after the first fight, so neither may give one for nothing. A throw with the key is 30 coin (a shop's is 75, and 25 more each time). She comes to the last fight of Act 1 with about 225 coin if she buys nothing, and five throws on the way are 150 of it: a thin deck, or a part at the shop, not both. The Chipper eats no card she started with. It asks for one she could have kept, and makes her deck no thinner than the ten she began with. Both used to be free, and a run with the key that passed every card had two to eight left at the end of Act 1.
 - **Bail Money** pays once a turn, every time you hold the coin. The rest of that turn cannot hurt her.
 - **The Provost's Whistle** is blown by the ride: a foe shows its move until she rides, since she may land instead, and then it makes it. Nobody closes in on that ride either, so it takes nothing. A line's first ride is never free, and an empty line's never blows it. A foe only just in has no turn to lose. What a place takes for riding on it takes all the same.
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.

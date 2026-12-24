@@ -1084,6 +1084,8 @@ export type LineTuning = {
     /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
     readonly hatWin: number;
     readonly hatPer: number;
+    /** Dumpster Key: the coin each card thrown away costs. */
+    readonly keyCoin: number;
     /** Wood Chipper: the copies that come out for the card that goes in. */
     readonly chips: number;
     readonly wormMeals: number;

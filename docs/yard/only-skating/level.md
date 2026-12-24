@@ -211,7 +211,18 @@ on 23 December 2026 can't be set beside a later one.
 
 ## A trick again is worth less
 
-The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards that goes round for ever pays for under two laps, and more different tricks pay for more.
+The very same card in one line counts whole, half, a quarter, then for nothing (`LineTuning.stale`, `mechanics/line/stale.ts`), so a deck of a few cards pays for under two laps, and more different tricks pay for more.
+
+**So do the cards it draws and the energy it gives.** Until 24 December these stayed whole, and that was the one way left to a turn without an end: a few cards at no cost that draw each other, common ones, in a deck cut to nine. Such a turn asked for nothing. It added nothing past its second lap, but it put the whole deck on the line every turn, and only the game's limit of thirty cards stopped it. Now a card that draws one draws it twice in a line, two are 2, 1, 1, three are 3, 2, 1, and every line has an end that can be counted out: the cards in it. To go on she lands, or rides on and takes the hit.
+
+| Somebody who only goes on, cards played in three turns ridden | before | now |
+|---|---|---|
+| Two Drop Ins in a deck of nine | 30, 30, 0 | 12, 1, 4 |
+| Two Scouts in a deck of eight | 30, 30, 3 | 10, 3, 5 |
+| Two Scouts and a Mixtape in a deck of nine | 30, 6, 30 | 13, 6, 4 |
+| Nine cards at no cost, five of them fixed | 30, 30, 30 | 18, 6, 5 |
+| Two Mixtapes in a deck of seven | 6, 6, 3 | 6, 6, 3 |
+| Two Fingerflips under Twin Tail | 7, 7, 7 | 7, 6, 6 |
 
 Two cards are outside it on purpose. Slow Grind triples when she rides, and Muscle Memory doubles when her deck is shuffled, so neither is a trick done again: of 24 strong decks ridden on for up to twelve turns without a landing, the two built on these grew without end and the rest went flat or crept by the fourth lap. What they cost is turns, and from turn 10 the foes close in through Block, twice as hard each turn. They stay as they are: wild, and paid for.
 
