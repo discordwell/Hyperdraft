@@ -46,6 +46,7 @@ import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
+import { capsEms } from "./type.ts";
 import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -1035,8 +1036,8 @@ export const WORK_LOOK: CSSProperties = {
   justifyContent: "center",
 };
 
-/** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
-const WORK_EM = 3.16;
+/** Work's word, as a share of its type's size, and a little to spare. */
+const WORK_EM = 1.05 * capsEms("Work");
 /**
  * Work's glyph, the gap and its word, in a button `w` by `h`: as large as the form draws them, and whole, clear of both
  * edges. Regression (2026-12-22): at 1024 by 768 the glyph and the word filled the button from edge to edge, and the "K"

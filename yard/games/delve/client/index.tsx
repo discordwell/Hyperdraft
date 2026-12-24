@@ -24,6 +24,7 @@ import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
+import { TYPE_CSS } from "./faces.ts";
 import { Descent, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
@@ -121,8 +122,8 @@ if (typeof document !== "undefined") {
   if (typeof window !== "undefined") watchNo();
 }
 
-/** The skin with the game's own rules: the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
-const dressed = { ...voxel, sheet: blockCss() + lanternCss() };
+/** The skin with the game's own rules: the letters', the blocks' look, and the lantern by the title's name. They are the skin's, for the page has its sheet before its script (2026-12-23: the title's buttons and their words moved by 2 px as it came). */
+const dressed = { ...voxel, sheet: TYPE_CSS + blockCss() + lanternCss() };
 
 export default defineGame<Shape>({
   id,

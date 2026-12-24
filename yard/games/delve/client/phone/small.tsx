@@ -12,8 +12,9 @@ import { FirstSaid, RestSaid } from "../../../../packages/shell/src/ui/card/Card
 import { HERO } from "../shape.tsx";
 import { cardFrame } from "../skin.tsx";
 import type { FightLayout } from "../table.tsx";
-import { GAP, capsW, nameLines, tabTrack } from "./fight.tsx";
-import { textW, wrap } from "./rect.tsx";
+import { firstEms, nameEms } from "../type.ts";
+import { GAP } from "./fight.tsx";
+import { wrap } from "./rect.tsx";
 
 /** Its sizes: its words, the first thing it does, its name and the least of that; a line of its words; its frame, what it keeps round them, and the least it is wide in the air. `beside`: what stands between its name and the first thing on one line. */
 export const SMALL = { words: 15, first: 18, name: 16, nameLeast: 12, line: 1.1, frame: 3, pad: { x: 7, y: 4 }, gap: 3, held: 140, beside: 8 } as const;
@@ -21,31 +22,30 @@ export const SMALL = { words: 15, first: 18, name: 16, nameLeast: 12, line: 1.1,
 type Said = Pick<CardFace, "title" | "first" | "text">;
 const roomIn = (w: number): number => w - 2 * (SMALL.frame + SMALL.pad.x);
 
-/** The size its name stands at: the largest that keeps each of its words whole. */
+/** The size its name stands at, on one line: the largest that fits. */
 export function smallName(title: string, w: number): number {
-  for (let px = SMALL.name; px > SMALL.nameLeast; px--) if (nameLines(title, roomIn(w), px) < Infinity) return px;
-  return SMALL.nameLeast;
+  return Math.max(SMALL.nameLeast, Math.min(SMALL.name, Math.floor(((2 * roomIn(w)) / nameEms(title)) - 0.1) / 2));
 }
 
 /**
- * How tall a card stands as a small one `w` wide, reckoned with the generous letters of rect.tsx. `low`: on a page too low
+ * How tall a card stands as a small one `w` wide, reckoned as rect.tsx reckons a line. `low`: on a page too low
  * for it, the first thing it does stands on its name's line where both fit, and it keeps less round its words.
  */
 export function smallTall(face: Said, w: number, low = false): number {
   const room = roomIn(w), px = smallName(face.title, w), first = face.first ?? "";
   const lines = face.text === "" ? 0 : face.text.split("\n").reduce((n, s) => n + wrap(s, SMALL.words, room).lines, 0);
   // A number in the first thing is 1.62 times its letters.
-  const top = first === "" ? 0 : first.split("\n").reduce((n, s) => n + wrap(s, SMALL.first * 1.15, room).lines * SMALL.first * (/\d/.test(s) ? 1.5 : 1.05), 0);
-  const name = nameLines(face.title, room, px) * px * 1.1, words = lines * SMALL.words * SMALL.line;
+  const wide = firstEms(first, 1.62) * SMALL.first, top = first === "" ? 0 : Math.ceil(wide / room) * SMALL.first * (/\d/.test(first) ? 1.5 : 1.05);
+  const name = px * 1.1, words = lines * SMALL.words * SMALL.line;
   if (!low) return Math.ceil(2 * (SMALL.frame + SMALL.pad.y) + name + SMALL.gap + top + words);
-  const one = first !== "" && capsW(face.title, px) + SMALL.beside + textW(first.length, SMALL.first * 1.15) <= room;
+  const one = first !== "" && nameEms(face.title) * px + SMALL.beside + wide <= room;
   return Math.ceil(2 * SMALL.frame + SMALL.pad.y + (one ? Math.max(name, top) : name + top) + words);
 }
 
 export function SmallCard(props: { readonly face: CardFace; readonly w: number; readonly low?: boolean; readonly style?: CSSProperties }) {
   const { face, w, low = false } = props, px = smallName(face.title, w), notches = useStore().skin.card?.pinned;
   const name = (
-    <div className="display" data-small-name="" style={{ fontSize: px, lineHeight: 1.1, letterSpacing: tabTrack(px), overflowWrap: "normal", wordBreak: "normal", hyphens: "manual" }}>
+    <div className="display" data-small-name="" style={{ fontSize: px, lineHeight: 1.1, whiteSpace: "nowrap" }}>
       {face.title}
     </div>
   );

@@ -284,7 +284,7 @@ export type AsListed = { readonly strip?: Size };
 /** A listed card's place: a face's is its own size, a strip's as tall as its row. */
 const LISTED_IN: CSSProperties = { position: "relative", display: "block", height: "100%" };
 
-/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list. */
+/** A card that can be raised, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. It says all it does itself, so it has no tooltip that would lie over the rest of the list, nor has a word of it (2026-12-24: one lay over three other cards); a right click or a finger's hold keeps them all. */
 export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly send: Props["send"] }) {
   const { pick, strip } = props;
   const c = pick.card;
@@ -294,7 +294,7 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
     <span data-night-card={String(uid)} onClickCapture={once} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
         <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
-          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
+          {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips={false} kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
       {strip === undefined && <Alike n={pick.alike} hangs="under" />}

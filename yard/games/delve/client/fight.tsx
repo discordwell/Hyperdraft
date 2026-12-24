@@ -38,6 +38,7 @@ import { oneOf } from "../mechanics/noise/index.ts";
 import { FROM_HAND } from "../mechanics/types.ts";
 import { cutFace, cutFaceBlock, figureAspect, holeAt, look } from "./art.tsx";
 import { INK } from "./skin.tsx";
+import { capsEms } from "./type.ts";
 import { BOARD, stoneOn } from "./blocks.ts";
 import { pointAt } from "./skin/pointed.ts";
 import { ReadsLit } from "./reads.tsx";
@@ -786,8 +787,8 @@ const OPENING_PAD = { x: 24, y: 8 } as const;
 const OPENING_OVER = { px: 16, gap: 4 } as const;
 /** The title's size at most and at least. */
 const OPENING_PX = { most: 40, least: 18 } as const;
-/** A capital's width in the display face, as a share of its size: generous, so a title measured by it never runs wider. */
-const CAP_EM = 0.78;
+/** A title's width as a share of its size, a little generous, so that it never runs wider than this. */
+const titleEms = (s: string): number => 1.05 * capsEms(s);
 
 /**
  * The room a fight's opening stands in: across the stage under every foe's intent and over every plate, from the page's
@@ -816,11 +817,11 @@ export const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">
 /** The opening's box in so much room, its title in these lines, and the size they are set at: the largest that fits, up to 40. */
 function openingIn(room: { readonly w: number; readonly h: number }, o: Pick<Opening, "over" | "title">, lines: readonly string[] = [o.title]): { readonly w: number; readonly h: number; readonly px: number; readonly lines: readonly string[] } {
   const over = o.over === null ? 0 : OPENING_OVER.px + OPENING_OVER.gap;
-  const long = Math.max(...lines.map((s) => s.length)), chars = Math.max(long, o.over === null ? 0 : (o.over.length * OPENING_OVER.px) / OPENING_PX.most);
-  const byW = (room.w - 2 * OPENING_PAD.x) / (chars * CAP_EM);
+  const long = Math.max(...lines.map(titleEms)), above = o.over === null ? 0 : titleEms(o.over) * OPENING_OVER.px;
+  const byW = (room.w - 2 * OPENING_PAD.x) / Math.max(long, above / OPENING_PX.most);
   const byH = (room.h - 2 * OPENING_PAD.y - over) / lines.length;
   const px = Math.max(OPENING_PX.least, Math.floor(Math.min(OPENING_PX.most, byW, byH)));
-  const w = Math.ceil(Math.max(long * CAP_EM * px, o.over === null ? 0 : o.over.length * CAP_EM * OPENING_OVER.px) + 2 * OPENING_PAD.x);
+  const w = Math.ceil(Math.max(long * px, above) + 2 * OPENING_PAD.x);
   return { w, h: Math.ceil(lines.length * px + over + 2 * OPENING_PAD.y), px, lines };
 }
 /** A title in two lines, the longer of them as short as it can be. */

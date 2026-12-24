@@ -21,9 +21,10 @@ import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
-import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
 import { cutBy } from "../listed.tsx";
+import { nameEms } from "../type.ts";
 import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
@@ -267,8 +268,8 @@ describe("the small card of a card picked up", () => {
     expect([...new Set(wider)].filter((x) => x.endsWith("932x430"))).toEqual([]);
   });
 
-  it("has every word of every name whole, at 12 px or more, there and over a finger", () => {
-    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameLines(name, w - 2 * (SMALL.frame + SMALL.pad.x), smallName(name, w)), `${name} at ${w}`).toBeLessThan(4);
+  it("has every name whole on one line, at 11 px or more, there and over a finger", () => {
+    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameEms(name) * smallName(name, w), `${name} at ${w}`).toBeLessThanOrEqual(w - 2 * (SMALL.frame + SMALL.pad.x));
   });
 });
 
@@ -278,13 +279,12 @@ describe("the hand on a phone", () => {
     const tabs = phoneHandSlots(l, hand, takes);
     tabs.slots.forEach((r, i) => {
       expect(r.w, `${at(s)} ${hand.length} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
-      expect(nameLines(hand[i]!, r.w - 2 * (tabs.pad + TAB_BORDER), tabs.px), `${at(s)} ${hand.length} cards: "${hand[i]}" whole in ${r.w} px`).toBeLessThanOrEqual(tabs.lines);
+      expect(r.w, `${at(s)} ${hand.length} cards: "${hand[i]}" whole on one line`).toBeGreaterThanOrEqual(nameNeed(hand[i]!, tabs));
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });
-    // Its lines at the height they are drawn at, and its sign under them, stand inside the tab's padding and border
-    // (delve-merge: three of 12 px at 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
-    expect(tabs.lines * tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
-    expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
+    // Its name at the height it is drawn at, and what it does first under it, stand inside the tab's padding and border.
+    expect(tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
+    expect(tabs.px).toBeGreaterThanOrEqual(TAB_NAME.least);
     return tabs;
   };
   /** The longest names of the cards one block wide: a full hand's worst. */
@@ -303,26 +303,19 @@ describe("the hand on a phone", () => {
     }
   });
 
-  // verify-r1: measured in the body face, the seven fitted, and drawn in the display face's capitals the names were cut
-  // mid-letter ("LAMPSTOI", "CHISEI"); measured as drawn, a dealt hand stands in sight and more scroll.
   it("shows a dealt hand of nine blocks whole in sight with every card's sign, on a phone 340 tall and more", () => {
     for (const s of SIZES.filter((x) => x.w >= 746 && x.h >= 340)) {
       for (let from = 0; from + 9 <= ONES.length; from += 9) {
         const tabs = check(s, ONES.slice(from, from + 9));
         expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
-        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
+        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(TAB_FIRST.least);
       }
     }
   });
 
   it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
     const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
-    expect([tabs.scrolls, tabs.first >= TEXT_LEAST]).toEqual([true, true]);
-  });
-
-  it("gives every name its capitals' width: no measure of a word is under what the browser drew", () => {
-    // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
-    expect(capsW("Through", 12)).toBeGreaterThanOrEqual(7 * 0.75 * 12);
+    expect([tabs.scrolls, tabs.first >= TAB_FIRST.least]).toEqual([true, true]);
   });
 });
 

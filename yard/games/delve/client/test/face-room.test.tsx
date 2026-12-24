@@ -8,8 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { Asks } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { levelOf } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../../content/index.ts";
 import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -18,12 +16,13 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { faceWords } from "../../mechanics/course/words.ts";
 import { laidBox } from "../course.tsx";
 import { RAISE } from "../bunk.tsx";
-import { handStands, raisedWidth } from "../hand.tsx";
+import { handReads, handStands, raisedWidth } from "../hand.tsx";
 import { LISTED } from "../listed.tsx";
 import { phoneNightLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { Printed } from "../reckon.ts";
 import { shared, titleOn } from "../reckon.ts";
+import { readsAt } from "../skin.tsx";
 import { HAND_RAISES, cellAt, fightLayout, handFull, handSlots } from "../table.tsx";
 import { OFFERED, SMALL_LAYOUT, offeredAt } from "../views.tsx";
 
@@ -47,8 +46,10 @@ const DESK = (() => {
   if (!b.ok) throw new Error("no box");
   return { l: fightLayout(b.box, [1], 0, 4), glass: 934 / b.box.size.h };
 })();
-/** A card one block wide in a hand of so many. */
-const inHand = (n: number, l = DESK.l): Size => handFull(handSlots(l, Array<number>(n).fill(1))[0]!);
+/** A card one block wide in a hand of so many; `wide`: one of a hand of `n` blocks that is wider. */
+const inHand = (n: number, l = DESK.l, wide = 1): Size => handFull(handSlots(l, [wide, ...Array<number>(n - wide).fill(1)])[0]!);
+/** A card of the hand of so many blocks, its letters at what all the hand has them at. */
+const dealt = (c: Said, n: number) => shared(c, inHand(n, DESK.l, c.wide), undefined, handReads(DESK.l, n));
 
 describe("every card is read at 16 px at 1728 wide, and no word of it past its face", () => {
   const small = (cards: readonly Said[], size: Size, short?: "first" | "sentences", least = 16) =>
@@ -78,7 +79,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
-    const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab, undefined, undefined, OFFERED.words) }));
+    const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
     expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k), "the two with the longest words").toEqual(["lightroom", "turf"]);
   });
@@ -112,41 +113,48 @@ describe("a raised card of the hand", () => {
 });
 
 describe("a card's name", () => {
-  // As asked, 2026-12-23: "no name breaks inside a word. A long one gets smaller in steps down to 12 px, and only there".
-  it("breaks between its words and never inside one, and gets smaller only where a word is too long for the card", () => {
+  // As asked, 2026-12-24: "names on one line". On a card of the hand and of a list each stands so at the size the skin gives
+  // it, or as near to it as the card is wide; none is cut (reckon.ts `titleOn` throws where no size holds one).
+  it("stands on one line on every card, as large as the card's own size but for the few longest in a full hand", () => {
     const small: Record<string, readonly string[]> = {};
-    for (const n of [5, 8, 10, 12])
+    for (const n of [5, 8, 10, 12]) {
+      const size = inHand(n), { name } = readsAt(size.h);
       for (const c of PRINTED.filter((c) => c.wide === 1 && c.tier === 1)) {
-        const { step } = titleOn(c.title, c.rarity, inHand(n));
-        expect(step.syllables, `${c.title} in a hand of ${n}`).toBeUndefined();
-        if (step.px * DESK.glass < 16) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${step.px}`];
+        const { px } = titleOn(c.title, c.rarity, size);
+        if (px < name) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${px}`];
       }
-    expect(small).toEqual({ 10: ["Counterweight 14"], 12: ["Wheelbarrow 14", "Counterweight 12", "Prospector's Lamp 14"] });
+    }
+    expect(small).toEqual({});
+    for (const c of PRINTED) for (const size of [LISTED, SMALL_LAYOUT, offeredAt({ w: 226, h: 281 })]) expect(titleOn(c.title, c.rarity, size).px * DESK.glass, `${c.title} on ${size.w}`).toBeGreaterThanOrEqual(11);
   });
 });
 
-describe("the picture has all that the words leave", () => {
-  /** A hand's cards, each asked first what it needs, then drawn on the level they come to. */
-  const hand = (cards: readonly Said[], size: Size) => {
-    const asks = cards.flatMap((c) => {
-      let own: Asks | null = null;
-      shared(c, size, undefined, (a) => ((own = a), 0));
-      return own === null ? [] : [own as Asks];
-    });
-    return cards.map((c) => ({ c, at: shared(c, size, undefined, () => levelOf(asks)) }));
-  };
-
-  it("and in the first hand every card's stands as high as in any hand before, on one level, its words over 16 px", () => {
-    const first = hand(STARTER.slice(0, 5).map((k) => PRINTED.find((c) => c.k === k && c.tier === 1)!), inHand(5));
-    expect(new Set(first.map(({ at }) => at.high)).size).toBe(1);
-    expect(first[0]!.at.high * DESK.glass).toBeGreaterThan(75);
-    expect(Math.min(...first.map(({ at }) => at.px)) * DESK.glass).toBeGreaterThanOrEqual(16);
+describe("the hand at 1728 by 934", () => {
+  // As asked, 2026-12-24: "card text in one size on all cards of a hand", 16.6 px of the window at the least.
+  it("has all its cards' words at one size and all their first things at one, over 16.6 px of the window, in any hand to twelve blocks", () => {
+    for (let n = 1; n <= 12; n++) {
+      const at = PRINTED.filter((c) => c.wide <= n).map((c) => ({ c, at: dealt(c, n) })), { words, first } = handReads(DESK.l, n);
+      expect(at.filter((x) => x.at.px !== words || (x.c.first !== "" && x.at.first !== first) || x.at.past > 0 || x.at.lines < x.c.rest.length).map((x) => x.c.k), `${n} blocks`).toEqual([]);
+      expect(words * DESK.glass).toBeGreaterThanOrEqual(16.6);
+    }
   });
 
-  it("and is none at all where it would be lower than 36 px: in a hand of ten Raise the Fold's and the Turf Wall's alone", () => {
-    const ten = PRINTED.filter((c) => c.wide === 1 && c.tier === 1).map((c) => ({ c, at: shared(c, inHand(10)) }));
-    expect(named(ten.filter(({ at }) => at.high === 0).map(({ c }) => c))).toEqual(["fold", "turf"]);
-    expect(ten.filter(({ at }) => at.high > 0 && at.high < 36).map(({ c }) => c.k)).toEqual([]);
+  // As asked, 2026-12-24: a card with more to say gives up picture and not letters, and no other card's gets lower for it.
+  it("has its pictures on one level, lower on the cards with more to say alone, and at most two lines white under any words", () => {
+    for (const n of [5, 9, 12]) {
+      const { words } = handReads(DESK.l, n), at = PRINTED.filter((c) => c.wide === 1).map((c) => ({ c, at: dealt(c, n) }));
+      // A px or two apart by how high a card's name stands, and no eye tells them.
+      const most = Math.max(...at.map((x) => x.at.high)), level = at.filter((x) => x.at.high > most - 6);
+      expect(level.length / at.length, `${n} blocks`).toBeGreaterThan(0.55);
+      expect(at.filter((x) => x.at.high <= most - 6 && x.at.high > 0 && -x.at.past > 1.1 * words).map((x) => x.c.k), "lower than its words need").toEqual([]);
+      expect(at.filter((x) => x.c.first !== "" && -x.at.past > 2.2 * words + 2).map((x) => x.c.k), "white").toEqual([]);
+    }
+  });
+
+  it("keeps a picture on all but the few cards with the most to say", () => {
+    const none = (n: number) => named(PRINTED.filter((c) => c.wide === 1 && dealt(c, n).high === 0));
+    expect(none(9)).toEqual(["fold", "lode", "turf", "hurdle", "bar"]);
+    expect(none(12)).toEqual(["turf"]);
   });
 
   it("laid, every card keeps it, at every window of the grid: at 1024 by 768 the two with two lines of name and a first thing on two low blocks alone have none", () => {

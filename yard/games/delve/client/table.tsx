@@ -29,6 +29,7 @@ import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { NAMED_PX, pinnedOf } from "./skin.tsx";
+import { DIGIT_EM } from "./type.ts";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
@@ -256,8 +257,6 @@ export const READ = 15.5;
 const UNDO_W = 58, UNDO_LOW = 36;
 /** The band over the hand's cards. */
 const HAND_OVER = 9;
-/** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
-export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
 const HAND_GROWS = { w: 56, h: 47, perPx: 0.25 } as const;
 /**
@@ -1631,9 +1630,6 @@ const STATUS_TOP = 34;
 
 /** The gap between chips on a status line. */
 export const LINE_GAP = 3;
-/** A digit's width in the display face, as a share of its size. */
-const DIGIT_EM = 0.62;
-
 /** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none), no smaller than `least`. */
 export function chipWidth(u: number, digits: number, least = 0): number {
   return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
