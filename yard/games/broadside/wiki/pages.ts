@@ -13,7 +13,7 @@ import { FOES, RULES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
 import { hints } from "./hints.ts";
-import { captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
+import { calledOf, captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
 import { terms } from "./terms.ts";
 
 export type Shelf = "turn" | "words" | "cards" | "parts" | "captains" | "foes" | "stops" | "signals" | "signs";
@@ -48,7 +48,7 @@ const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefi
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
-  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** The captains of an act, him at its end with them. */

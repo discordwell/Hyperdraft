@@ -93,6 +93,8 @@ export const hints: Hints = {
     "match.sealed": "Bow meets bow in about the third turn, and most of it is decided there, so have your ships out and a torpedo ready by then.", // plans: in 32 of 60 matches the third turn is her worst, and in it he loses 2.6 of his 6
     "match.ambush": "He comes out bow first to ram, and close by, so keep your torpedoes until he does.", // plans: his ram 1.4 of 3.0; torpedoes take 3.5 of his 5
     "match.carrier": "Swing toward him in the first turn, for his Shield Ships cannot keep up with a bow, and keep Fighters at your stern, where his flights strike.", // turn one: 6.3 toward, 8.1 and 8.3. rules: Fighters take out a flight. plans: at her stern 2.6 of 3.1; an early swing toward him 1.2, none 3.7
+    "match.coldstart": "Turn your bow to him and send torpedoes from the first turn, for he cannot get out of the way until all of him is awake, and a ram goes past the armor he sleeps in.", // rules: ends/coldstart.mjs. duel.md: torpedoes 1.0 of her hull, the ram 2.9, escorts 3.1, fighters 5.5, guns 5.7
+    "match.rake": "Let torpedoes reach one side of him in the same turn, until an arm is gone, and keep your small ships at his bow or behind his arms, for under one a ship strikes once and is lost.", // rules: ends/rake.mjs. Finished decks of one plan, eight matches each: torpedoes 0.0 of her hull, guns 3.1, the ram 3.5, escorts 3.6, flights 4.8
     // ---- of act 2
     "match.belt": "Swing toward him in the first turn, because holding your course costs the most, and torpedoes hit his long side as he crosses.", // turn one: 1.1 toward, 4.3 straight on. plans: 2.5 and 4.2; torpedoes 8.3 of his 13, most of it at one side
     "match.escort": "He lies beside you from the start, so torpedoes out of the bays on that side reach him early.", // rules: where he begins. plans: torpedoes 6.2 of his 14, and he loses the most in turns three and four
@@ -101,6 +103,7 @@ export const hints: Hints = {
     "match.inout": "Keep Fighters at your stern, where his Bombers strike, and let Corvettes go for him, for they do the most to him.", // rules: Fighters take out a flight. plans: at her stern 2.3 of 3.4; Corvettes 4.7 of his 7 and more
     "match.spearhead": "Most of what he costs you is one ram in about the fourth turn, so be out of the way of his bow by then.", // plans: his ram 1.9 of 3.1, and the fourth turn is her worst in 19 matches of 35
     "match.salvo": "Keep Fighters at home for the turn in which he sends everything, for each of them takes out one torpedo.", // rules: Fighters. plans: his torpedoes 3.0 of 4.0
+    "match.onecable": "Keep your small ships out of the line between the two of you, for the cable cuts them. When you swing and he does not, he is dragged around with you, so turn his long side to your torpedoes.", // rules: ends/onecable.mjs
     // ---- of act 3
     "match.twice": "Flights of your own do best against him, and most of what he sends comes to your stern, so leave some of them there.", // plans: many flights 1.7, the four other ways 4.3; at her stern 2.3 of 4.0
     "match.deadstop": "Swing away from him in the first turn and go round behind him, not past his guns.", // turn one: 1.4 away, 3.4 and 4.3
@@ -109,5 +112,7 @@ export const hints: Hints = {
     "match.closing": "Swing away from him in the first turn, before his mines lie there, and break his Frigates first, because they do most of the damage.", // turn one: 2.3 away, 4.7 straight on. plans: 2.6 and 5.1; Frigates 2.4 of 5.2
     "match.other": other,
     "match.otherLost": other,
+    "match.fall": "Have torpedoes strike him every turn, for he cannot get out of their way and his Bulkheads let only so much through at once. Break his Frigates, and call no flight back from him, for on the way back it gets half as far.", // rules: ends/fall.mjs, `climbs`. forty real decks: torpedoes 16.7 of his 24, his Frigates 1.9 of 6.2. Finished decks of one plan: torpedoes 8.5, escorts 8.8, guns 9.5, flights 10.0, the ram 10.5
+    "match.shuts": "Send flights, for they fly over his ice, and keep your torpedoes until her bow has opened a way to him. Hit him at the bow, where two of his plates are gone from the start.", // rules: a flight goes over rubble, a torpedo ends in it; ends/shuts.mjs, WORN. plans, over three of his forms: flights 3.1, torpedoes 7.0 (The Other One 5.2 and 4.5). forty real decks: her bow on him 6.4, from far off 7.4 (7.6 and 7.1)
   },
 };

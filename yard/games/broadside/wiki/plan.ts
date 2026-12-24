@@ -134,10 +134,12 @@ function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: 
 /** His ship and his deck, a line each. */
 export const shipOf = (id: string): readonly [string, string] => {
   const c = run.captain(id);
-  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map((k) => WORDS.cards[k]!.name /* a refitted one has its + there: the owner, 2026-12-24 */))].map(([name, n]) => `${n} ${name}`))}.`];
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.${c.later === undefined ? "" : ` From turn ${c.later.from} on ${listed(c.later.parts.map((p) => WORDS.parts[p]!.name))} as well.`}`, `His deck: ${listed([...tally(c.deck.map((k) => WORDS.cards[k]!.name /* a refitted one has its + there: the owner, 2026-12-24 */))].map(([name, n]) => `${n} ${name}`))}.`];
 };
 export const captainId = (id: string): string => `w:${id}`;
-const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: run.captain(id).name, page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));
+/** What his page is called: one villain ends the last act in several ways, and each way is a page. */
+export const calledOf = (id: string): string => { const c = run.captain(id); return c.way === undefined ? c.name : `${c.name}: ${c.way}`; };
+const matches = (ids: readonly string[], act: number, offer: Lies | null, end = false): readonly Who[] => ids.map((id) => ({ name: calledOf(id), page: captainId(id), chance: 1 / ids.length, foes: foesOf(id), says: shipOf(id), ...(offer === null ? {} : { offers: leaves(id, act, offer, end) }) }));
 const captainsOf = (act: number): readonly Who[] => matches(run.act(act).captains, act, CAPTAIN);
 /** Who can hold the end of an act in a run that no lost ship came before. */
 const holders = (act: number): readonly string[] => run.act(act).end.filter((id) => !ROAD.heirs.includes(id));

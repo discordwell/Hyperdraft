@@ -62,6 +62,12 @@ export function plan(t, f, idle = new Map()) {
   }
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
+  // every space his arms pass over this turn (../shadow/ends/rake.mjs)
+  if (v.him?.end?.sweeps?.length) { const cells = v.him.end.sweeps; for (const c of cells) low.hatch(sc.poly(c), THEIRS, 0.34, 0.5); t.outline(low, cells, THEIRS, 0.7, { w: 1.8, y: 0.6 }) }
+  // what falls toward him when the turn ends (../shadow/ends/fall.mjs): where she comes to lie by herself, and from there, bow, middle and stern, how far she falls. Her torpedoes fall at the end of their own ways
+  const fell = turn.events.filter((e) => e.t === 'shove' && e.id === 'me' && e.by === 'fall'), lies = fell.length ? turn.events.slice(0, turn.events.indexOf(fell[0])).filter((e) => e.id === 'me' && ['go', 'turn', 'shove'].includes(e.t)).at(-1)?.at ?? v.me.at : null
+  if (lies) { const d = fell.at(-1).at.map((n, i) => n - lies[i]); for (const c of turn.after.me.cells.filter((c) => !turn.after.me.cells.some((o) => same(o, c.map((n, i) => n + Math.sign(d[i])))))) arrow(at(c.map((n, i) => n - d[i])), at(c), 2.4, THEIRS, 0.8, { dash: 7 }) }
+
   // what they shoot, at whom, and what stands in the way
   for (const s of turn.shots) {
     if (s.guns || s.mine) continue // a great gun has its own line (guns.js), and that of a ship of hers is there already
@@ -75,10 +81,10 @@ export function plan(t, f, idle = new Map()) {
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
     const gone = q.ends === 'lost' || q.ends === 'fuel', seen = looks(q.id), pips = q.fuel != null ? `<u class="${q.fuel < 2 ? 'low' : ''}">${'<s></s>'.repeat(Math.max(0, q.fuel))}</u>` : '', hurt = seen && q.hull < q.of && !gone ? `<b>hull ${q.hull} of ${q.of}</b>` /* "1 of 2" between the two bows, and nobody knew of what (a fresh player, 2026-12-23) */ : ''
-    if (q.ends === 'crushed') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
+    if (q.ends === 'crushed' || q.ends === 'cut') { const his = q.mine === false; low.poly(sc.poly(q.cell), his ? HERPANE : HISPANE, 0.6, 0.7); t.outline(low, [q.cell], his ? EDGE : HARM, 1, { w: 4.5, y: 1.2 }) } // it lies in the way of a great ship, hers or his
     const end = q.ends === 'fuel' && turn.gone.find((e) => e.id === q.id)?.at, wreck = end && turn.after.rubble?.some((c) => same(c, end)); if (wreck) { stones(sc, end); if (!same(end, q.cell)) low.line([at(q.cell), at(end)], 2, '#cfdeee', 0.7, { y: 1, dash: 6 }) }
     if (idle.has(q.id)) t.tag(at(q.cell), 0, '<s></s>', 'idling').dataset.at = q.cell; if (!seen) continue // the ring says that it lies there, End turn how many do
-    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.ends === 'fuel' ? `<em>no fuel${wreck ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' ? '<em class="crush">crushed</em>' : ''}${q.rests && !q.ends ? '<em class="rests">rests</em>' : ''}${hurt}${gone ? '' /* whoever is lost needs no fuel */ : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
+    const html = `${/^decoy/.test(q.card) ? `<b>${q.name}</b>` : '' /* a hollow ship was taken for a real one (a player, 2026-12-23) */}${q.ends === 'fuel' ? `<em>no fuel${wreck ? ': rubble' : ''}</em>` : ''}${q.ends === 'crushed' || q.ends === 'cut' ? `<em class="crush">${q.ends}</em>` : ''}${q.rests && !q.ends ? '<em class="rests">rests</em>' : ''}${hurt}${gone ? '' /* whoever is lost needs no fuel */ : pips}`; if (html) t.tag(at(q.cell), 0, html, `own${gone ? ' gone' : ''}${q.mine === false ? ' his' : ''}`)
   }
 
   // where each torpedo runs. What it takes this turn is a sign (signs.js); when it is there and what it takes then, where one points at it

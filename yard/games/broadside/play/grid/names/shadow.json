@@ -43,10 +43,10 @@
     {"name": "fuel", "means": "Turns a flight can be out. A flight that is not aboard when its fuel is gone is lost for this fight, and in your deck again for the next one."},
     {"name": "with a foe", "means": "Beside it. The ship goes where that foe goes, and after it when it gets away, until you send it elsewhere. A flight with one turn of fuel left goes after nobody by itself."},
     {"name": "full side", "means": "Guns in all three bays of a side. Each brings 1 more, and they break rubble."},
-    {"name": "rubble", "means": "Blocks of rock. No shot goes through, and a torpedo stops at it and breaks one block, so a small ship of yours in it is safe from them. It stays there until you send it on, and goes along when the rubble moves. Into it and out of it each count as two spaces. A torpedo that the rubble comes over is lost. A great ship breaks it, and to swing into it costs her 2 hull."},
+    {"name": "rubble", "means": "Blocks of rock and ice. No shot goes through, and a torpedo stops at it and breaks one block, so a small ship of yours in it is safe from them. It stays there until you send it on, and goes along when the rubble moves. Into it and out of it each count as two spaces. A torpedo that the rubble comes over is lost. A great ship breaks it, and to swing into it costs her 2 hull."},
     {"name": "hull", "means": "What she can lose. At none she stops, and the fight is lost."}
   ],
-  "rubble": {"name": "Rubble", "text": ["No shot goes through it, and a small ship of yours in it is safe. To swing into it costs her 2 hull."], "drifts": "It moves a space at the end of every turn."},
+  "rubble": {"name": "Rubble", "text": ["No shot goes through it, and a small ship of yours in it is safe. To swing into it costs her 2 hull."], "drifts": "It moves a space at the end of every turn.", "comes": "He pushes ice in here this turn. It never lands on a ship, and where a great ship has gone it stays open."},
   "mass": {"name": "The dark mass", "text": ["Nothing goes through it.", "Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once."]},
   "ground": ["Rubble lies here and there.", "The rubble moves, a space every turn.", "A dark mass pulls at whatever comes near."],
   "notes": {
@@ -123,7 +123,7 @@
     "carrier": {"name": "Carrier", "size": 8, "hits": 0, "acts": "sends a Flight", "text": "Keeps away. Sends out a Flight every second turn, three at most."},
     "boarder": {"name": "Boarder", "size": 2, "hits": 2, "text": "Goes to a bay of hers, holds it shut and hits it for 2 every turn."},
     "breaker": {"name": "Breaker", "size": 8, "hits": 4, "text": "She cannot crush it, only shove it aside. It lies against her and hits for 4 every turn, on through what lies in the bay."},
-    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?", "piece": "tow"}
+    "chaser": {"was": "Follower", "name": "Chaser", "size": 3, "hits": 3, "text": "Stays behind her, where she has no bay. Hits her hull for 3 every second turn. When she swings, it lies at her side.", "asks": "When do you swing?"}
  },
   "things": {
     "theirMine": {"name": "Mine", "text": "One of theirs costs 3 when she goes over it."},
