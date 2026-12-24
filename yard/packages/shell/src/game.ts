@@ -2229,7 +2229,7 @@ export type GameClient<G extends GameShape> = {
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it go aside, so that each shows as much of itself as before (`way` is
    * how much of that they do: 0 in a hand that has them go aside by itself). A card played
-   * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
+   * goes to where it acts in `plays`, and on to its pile (`waits`, `strikes`: where it is until its blow lands, and as it does). One an undo brings back glides home in `undone` from where it lay,
    * or out of the pile it had gone to, and is heard as a card put back is. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
