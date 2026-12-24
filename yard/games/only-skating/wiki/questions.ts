@@ -212,6 +212,15 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I tell what he does the turn after this one?", "When does his big hit come again?", "Do foes have a pattern?", "Do their moves repeat?", "How do I know what he does next?"],
     },
     {
+      id: "red-splash",
+      q: "What does the red splash over a foe mean?",
+      a: "It's how hard he hits you if you land now, before your Block. Struck through, he doesn't hit you this turn. A number with an arrow is how hard he hits next time.",
+      also: [
+        "What is the red splash?", "What does the red number mean?", "What is the red number over his head?", "What is the number over a foe's head?", "What does the red star mean?", "What do the signs over his head mean?", "What does the arrow over a foe mean?",
+        "What does the crossed out splash mean?", "Why is the splash crossed out?", "How much will he hit me for?", "How hard will he hit me?", "How much damage will I take?", "What will he do next?", "What is he going to do?", "How do I see what a foe will do?",
+      ],
+    },
+    {
       id: "hidden-move",
       q: "Why can't I see what he does next?",
       a: "Some of them hide it for as long as you ride on with a line. Land, and your next turn shows it.",

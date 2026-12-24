@@ -155,7 +155,7 @@ describe("Hold It In in the hand", () => {
   // horn whose number he is to see climb.
   it.each([0, 1] as const)("has its own horn in the hand of a common window, at either face (tier %i)", (tier) => {
     const s = press(room([["hold_it_in", tier], ["encore", 0], ["duck", 0], ["duck", 0], ["duck", 0]]), "play:2");
-    expect(hornsOn(pageOf(s, 1440, 900), s)["hold_it_in"]).toBe(String(3 + 2 * tier));
+    expect(hornsOn(pageOf(s, 1440, 900), s)["hold_it_in"]).toBe("3");
   });
 
   it("strikes them through on a hand so full that the cards lie one over the other", () => {

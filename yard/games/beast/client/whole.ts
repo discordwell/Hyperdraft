@@ -55,10 +55,19 @@ const GROUND: Readonly<Record<string, string | undefined>> = {
   "scene/a3-end-room-shut": "#627c98", "scene/a3-end-waiting": "#151f2d",
 };
 
+/**
+ * What the game draws on a page's painting, seen only once that painting is there, so that it comes with it (the
+ * coordinator, 2026-12-24: "the boss's strips … come in with their painting. Until it is there the strip holds the place
+ * with its ground alone").
+ */
+export const withPainting = (drawn: string): string => (drawn === "" ? "" : `<g mask="url(#painting-there)">${drawn}</g>`);
+
 /** A page's painting, with what the game writes on it, in the paintings' measure; null for one with none. */
 export function wholeOf(key: string, wholes: Wholes, { w, h }: Size): string | null {
   const url = wholes[key], ground = GROUND[key];
-  if (url !== undefined) return `${ground === undefined ? "" : `<rect width="${w}" height="${h}" fill="${ground}"/>`}<image data-whole="${key}" href="${url}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${WRITTEN[key]?.() ?? ""}`;
+  // The mask is the painting itself, three times as wide and high: a frame shows some of its page past the painting's edge.
+  const there = `<mask id="painting-there" maskUnits="userSpaceOnUse" x="${-w}" y="${-h}" width="${3 * w}" height="${3 * h}" style="mask-type:alpha"><use href="#painting" transform="translate(${-w} ${-h}) scale(3)"/></mask>`;
+  if (url !== undefined) return `${ground === undefined ? "" : `<rect width="${w}" height="${h}" fill="${ground}"/>`}<image data-whole="${key}" href="${url}" id="painting" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${there}${WRITTEN[key]?.() ?? ""}`;
   const on = DRAWN_ON[key], under = on === undefined ? null : wholeOf(on.page, wholes, { w, h });
-  return under === null ? null : under + on!.drawn();
+  return under === null ? null : under + withPainting(on!.drawn());
 }
