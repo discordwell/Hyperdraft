@@ -56,7 +56,7 @@ function Ring(props: { readonly uid: number; readonly at: { readonly x: number; 
   );
 }
 
-export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly held: Held | null; /** It is in the air, not raised in the hand. */ readonly carried: boolean }) {
+export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly held: Held | null; /** It is in the air, not raised in the hand. */ readonly carried: boolean; /** Whom a card for the whole room has swing at him. */ readonly swing: ReadonlySet<number> }) {
   const store = useStore();
   const snap = useSnap();
   const { m, options, held, carried } = props;
@@ -73,6 +73,9 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const slot = carried ? undefined : handPlaces(store).of(m).get(uid as CardUid);
   const from = slot === undefined ? null : { x: slot.x + slot.w / 2, y: slot.y - UP * u };
   const to = i >= 0 ? chest(m, i) : null;
+  // One that swings wide hits every man in the room, whoever it is aimed at (Drunk and Disorderly).
+  const face = m.faceOf(uid);
+  const everybody = solid !== null && face !== null && "miss" in face && face.miss === "sweeps";
   const W = l.backdrop.w;
   const H = l.backdrop.h;
   const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
@@ -86,9 +89,9 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
           if (props.aim.stops === true) return props.aim.keys.has(e.uid) ? <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === props.aim.focus} strong={strongAt(places, e.uid)} stops /> : null;
           const spot = places.get(manAt(e.uid));
           // Whoever stands in front of the one it is aimed at wears its ring though it cannot be aimed at him.
-          if (spot === undefined && e.uid !== solid) return null;
-          const stops = stopsHim(spot?.goes.zone);
-          return <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === solid || (stops && held?.zone === spot!.goes.zone && held.target === e.uid)} strong={spot?.strong === true} stops={stops} />;
+          if (spot === undefined && e.uid !== solid && !props.swing.has(e.uid)) return null;
+          const stops = stopsHim(spot?.goes.zone) || spot?.goes.zone === "now";
+          return <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === solid || props.swing.has(e.uid) || (everybody && !stops) || (stops && held?.zone === spot!.goes.zone && held.target === e.uid)} strong={spot?.strong === true} stops={stops} />;
         })}
       </svg>
       {room !== undefined && <RoomFrame m={m} hot={held?.zone === "play"} strong={room.strong} />}

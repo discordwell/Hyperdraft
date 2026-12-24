@@ -103,9 +103,11 @@ test.describe("by mouse", () => {
       return r === undefined ? null : { x: r.left + r.width / 2, y: r.top + 20 };
     });
     for (const p of head === null ? [at] : [at, head]) {
-      // Up the card, so that the head stays raised under the pointer.
+      // Up the card, so that the head stays raised under the pointer. One laid back lies in the row till the mouse stirs on it.
       await quickly(page, async () => {
+        await page.mouse.move(at.x + 2, at.y);
         await page.mouse.move(at.x, at.y);
+        if (head !== null) await expect(page.locator("[data-raised]")).toHaveCount(1);
         await page.mouse.move(p.x, p.y, { steps: 6 });
         await page.mouse.down();
         await page.mouse.move(p.x - 6, p.y - 6, { steps: 2 });

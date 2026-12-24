@@ -1,0 +1,488 @@
+{
+ "for": "What Only Skating still shows in its older hand, drawn by code, where its neighbours are painted: seven things that stand on the pages of a Rest, a Stash, a Shop and on the map, and three board parts whose pictures say nothing or something else. Ten pictures, all under the keys they have. The cards that are still to be painted are in 2026-12-24-deck.json, the figures of the fights in 2026-12-23-bodies.json and 2026-12-24-two-brothers.json: they are not listed again (`on_other_lists`). The game was asked for every key that a page can show, and twelve whole runs were drawn page by page; one key lacked a picture (felled.brother, below), and none shows another key's by mistake.",
+ "how": "Paint it the way the first picture is painted. One thing, alone, large, close and sharp, finished down to the threads, with real weight: worn cloth, chipped paint, scratched wood, rubbed iron. The light comes from where the text says, and a thin bright edge lifts the thing off the ground all round. Its colours are clear and a little lighter than in life, because it will stand in a dark place. Made as small as a thumbnail it is still told at once. The whole thing is inside the picture, with a narrow strip of bare ground all round it, so that it can be cut out along its edge; no part of it is cut off by the picture's edge.",
+ "how_square": "Paint it the way the first picture is painted: one thing in few large forms, a mottled grain on every surface, hardly a thread or a scratch drawn by itself, on a near-black ground with a glow close behind it. The picture is square and fills its whole frame, with no border.",
+ "who_sends": "For whoever sends the jobs, never for the hand. A job is `how`, or for a row whose `edge` is `square` `how_square` instead of it, then the row's `pictures_say`, then its `what`, all as they are, with the picture `hand` first and those of `also_send` after it in their order. `pictures_say` must go along: the hand takes from a picture whatever it is not told to leave. The pictures are files in art-runs/yard-only-skating/final/vigil, <key>.webp; for `thing.hang_upgrade` in number 6 take the new painting. Do not send a picture's own painting of today, its idea comes back with it; number 10 has the machine of the fight beside it on purpose, which is another picture.",
+ "order_says": "By number: what a run meets most comes first. It can stop after any picture, but things that stand on one page go into the game together, since one painted thing between drawn ones looks like a mistake: 1 and 2 (a Rest), 4 to 7 (a Stash; 5 stands in every Shop as well, alone, and may go in there first). 3 and each of 8, 9 and 10 stand for themselves. If only one is painted, paint 1.",
+ "who_judges": "For whoever judges a picture, never for the hand. First cut it out, if `cut_out` says so, make it `read_at` px large and lay it on a very dark blue-grey ground: `shape_in_the_hand` must be told there; if it is not, the picture is wrong, however good it is large. Then lay it beside what stands on the same page. Then show it to somebody who does not know the game and ask what one could do with it: the answer must be near `told`. `told_from` names what one could take it for, `where` says where things stand, `keep_out` what must not be in it; `keep_out` is never sent, because a hand often paints what it is told to leave out.",
+ "where_says": "For whoever judges, never for the hand. Shares are of the thing's own width from the left and of its height from the top, after it is cut out: its outermost points are the edges.",
+ "lessons": [
+  "What the pages do with a thing comes first: a hanging one has its two loops at the top edge, upright ropes under them and nothing over them; a standing one ends at its own foot, without a shadow.",
+  "The light comes from where the page has its lamp: the hammock hangs left of it and is lit from the right, everything else from the left.",
+  "A thing that is cut out has no smoke, no loose sparks and no glow round it.",
+  "The hammock was once red with cream stripes and was read as meat on two hooks. Colour says what a thing is before its shape does.",
+  "One close thing comes back right the first time.",
+  "A lump is not a thing. The outline alone must say what it is.",
+  "The picture that is sent first gives its pose away as well: never send one that has the pose you do not want.",
+  "A part is seen 40 px large and in a round window for a whole run, and 200 px large once: few large forms, and nothing that matters in the corners.",
+  "Ask what else somebody could take it for."
+ ],
+ "cut_out_says": "1 to 7 are cut out: they come on one flat ground without a shadow, and whoever takes them in cuts them out along their edge, as webp with a clear ground. 8 to 10 are not: each fills its whole square, with no border.",
+ "size_says": "`size` is what the game has today, and a new picture takes the old one's file: same key, same width. A cut-out thing may come out a little higher or lower than today's; then the page's own numbers for how far the loops stand over the pipe are set to it by whoever takes it in. `paint_at` is what to paint, in the same shape; if the hand gives another shape, leave ground at the sides or above, never cut the thing. Whoever puts it in makes it small, webp, about 40 kB for a thing, 25 for a part, 90 for the dome, as a plain file.",
+ "never": "For whoever judges a picture, never for the hand. No text, letters or numbers, no money sign. Nothing from Warhammer or Games Workshop, no name, character, emblem or look. Nobody's emblem. No skull, eagle, wing, cogwheel sign or wax seal on anything; no red cross. No people in any of the ten, and no hands.",
+ "left_as_they_are": {
+  "thing.rest, thing.hide": "The two places the things stand in. They are built like the sixty-six places she fights in, dark and quiet on purpose, and their pipe, lamp and ledge lie where the page puts things. With painted things in them they are what the fights are: painted figures before a built place.",
+  "thing.hang_roped": "The red rope with the white card, at every stop she has ridden: as large on the map as a hammock there, 128 px on the desk, but nowhere larger, and told at once.",
+  "thing.kerb_*, thing.her_board, thing.tail, thing.wall, thing.paper, thing.ply, thing.grip, thing.bolt, thing.wax, thing.map_print*": "What the page itself is made of: one hand, quiet, small.",
+  "thing.chipper, thing.chipper_fed": "Only seen where the machine's model cannot be: the same machine.",
+  "thing.hang_door, relic.gift": "No page asks for them any more.",
+  "relic.gift_*": "Twelve gifts in one frame of bone fingers: eleven drawn and one painted, all of one hand to the eye, and each says what it does.",
+  "relic.*": "Fifty-three other drawn parts (two more are painted). They lie in one row, at 24 to 44 px, as signs: one hand, large forms, dark ground. Looked at one by one beside what each does today: All-Nighter, Swellbow, Finders Keepers and Training Wheels are odd when large and still say what they are.",
+  "char.no_spin, char.no_grind, char.no_hands, char.no_flip": "They are signs, and look like signs.",
+  "panel.*, scene.*, person.*, felled.lord, felled.prizefighter, felled.town_clock": "Painted, or taken from the painted bodies.",
+  "bg.*, wiki/place.*": "The places as they are built: the wiki shows what stands in the game. Two of them are the same picture (a1-first-boots, a1-new-boots) because it is the same place."
+ },
+ "on_other_lists": {
+  "2026-12-24-deck.json": "131 cards of the 194 in the game are still to come there, and card.boneless, card.bluntslide, card.wax and relic.wire_pads once more. 35 are painted, 22 are in no offer, card.hung_up stays. Five more are on no list and are still dealt today with their old pictures: card.feeble, card.japan, card.one_foot, card.stalefish, card.wind_up. That list has them leave the game (`left_the_pool`), and the six pictures painted for the cards that come in their place lie ready. So they need no painting, but the rules have not let them go yet; should one stay, it needs a row there.",
+  "2026-12-23-bodies.json": "Every figure that is still drawn by code: The Provost (provost, marshal), Sister, Wright, the knight and his captain, the shrine that walks, the pay wagon, the Many and its handful, Bedtime, the inspector, the Quiet, the Lost, Old No, the Bought, the Privateer, the Huntsman, the Seer, the Receiver.",
+  "2026-12-24-two-brothers.json": "The Two Brothers."
+ },
+ "needs_no_painting": {
+  "wiki/foe.framer, wiki/sign.framer": "The Framer's painted body stands in the fight, but the map, the sign of who comes next and the wiki still show his old drawn one. The program that takes these pictures from the model has to run once more for him.",
+  "wiki/front": "The wiki's first page still has the old drawn procession. panel.intro_city is the same moment, painted.",
+  "felled.cook": "On the page after Suet is beaten he has no picture of his own lying there: the page takes the one he stands in and tips it on its side (client/views.tsx `Felled`), cleaver up, while the Prizefighter, the Town Clock and Lord Alabaster each have one. One picture of his painted body as it sits down beaten, taken as felled.lord was, is enough.",
+  "felled.pay_wagon": "The same tipped picture, of the wagon drawn by code. It comes with its painted body (2026-12-23-bodies.json).",
+  "felled.brother": "The Two Brothers had neither a lying picture nor a standing one, and a grey slab with a line through it stood beside their name. Until they are painted (brother-left-down in 2026-12-24-two-brothers.json) they lie there under their plank, as they are cut out for the map."
+ },
+ "subjects": [
+  {
+   "key": "thing.hang_rest",
+   "no": 1,
+   "name": "The hammock of a Rest",
+   "rarity": "every run: about 11 on the maps of its three acts, and a run stops at about 4 of them",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "middle grey",
+   "cost": null,
+   "does": "Rest: she sleeps here and heals. On the map it is the sign of every Rest.",
+   "told": "A bed hangs here, and it is free.",
+   "today": "Drawn by code: two stiff sheets of cloth without a thread in them. It hangs large beside painted cards and in a painted room, and small on every map beside Wheels, who has been painted.",
+   "what": "An empty hammock hung up by its two ends, seen from right in front and a little from above, so that one looks into it. Two thick cream-coloured ropes come straight down from close under the upper edge of the picture, one near its left edge and one near its right. At its upper end each rope is closed to a loop as large as a fist, as if it went round a pipe that is not there; at its lower end it holds an iron ring, and from the ring a fan of thin cords goes to the end of the cloth. Between the two rings hangs a deep, heavy trough of old olive-green sailcloth, worn thin and patched in two places. In it, on the left, nearest and lightest, lies one plump white pillow of coarse linen with the dent of a head in it. All the rest of the trough is filled by one thick woollen blanket in a clear warm blue. It is folded back at the pillow, so that a hand's breadth of cream sheet shows and somebody could get in, and its near side hangs down over the edge of the hammock in three large soft folds with a frayed hem. Nobody lies in it. Warm light comes from the upper right, where a lamp hangs just outside the picture: it lies on the pillow and on the tops of the folds, and a thin cool edge of light runs down the left side of everything. The ground is one flat middle grey from edge to edge, clearly darker than everything pale in the picture, and nothing else is on it: no floor, no wall, no shadow, no glow. Nothing is written on anything.",
+   "shape_in_the_hand": "a white pillow and a blue blanket sagging between two ropes",
+   "read_at": [
+    50,
+    36
+   ],
+   "where": "On the map, in the ring of every Rest: about 130 px wide on the desk, 50 on a phone. On the page of a Rest 590 px wide, hanging from the pipe left of the lamp; in the last room before the end 268. The page puts the loops on its pipe: the middle of each loop at 9% of the height, at 3% and at 97% of the width, and the ropes upright under them. The pillow from 12% to 35% across. The lowest fold is the lower edge of the thing: its word stands close under it.",
+   "cut_out": true,
+   "hand": "card.hospital_flip",
+   "also_send": [
+    "card.curl_up"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted: one thing alone, its worn edges, its light. The things in it are not wanted. The second is only for heavy cloth with a patch and a thick hem; the person under it is not wanted.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    341
+   ],
+   "paint_at": [
+    1536,
+    1092
+   ],
+   "told_from": [
+    "a cradle or a sling: the pillow and the turned-down blanket say bed",
+    "meat on two hooks: that is how it was read when the blanket was red with cream stripes",
+    "a flag or a sail hung to dry"
+   ],
+   "note": "The most seen thing in the game that is not painted. Blue against white is what one knows it by on the map, so the blanket stays a clear blue and does not go to the teal of her coat.",
+   "again": null,
+   "keep_out": "Anybody in it, her coat, her board or her rucksack; a red or striped blanket; a wall, a tree or a hook; the pipe itself; a tassel at each end; a shadow under it.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.hang_upgrade",
+   "no": 2,
+   "name": "The toolbox of a Rest",
+   "rarity": "every run: at each Rest, about 4 in a whole run",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "middle grey",
+   "cost": null,
+   "does": "Fix: at a Rest she makes a card better instead of sleeping.",
+   "told": "Tools, ready to be used: something can be mended here.",
+   "today": "Drawn by code, like a toy: a smooth brick with four tools stuck in it.",
+   "what": "An iron toolbox that stands on a hanging shelf, seen from right in front and a very little from above. The shelf is one thick pale plank, worn round at its edges, that goes across nearly the whole width of the picture at its foot. It hangs on ropes like a swing: at each end two cream-coloured ropes come up from the front and the back corner of the plank, meet in a fat knot half-way up, and go on as one rope straight up to close under the upper edge of the picture, where it is closed to a loop as large as a fist, as if it went round a pipe that is not there. On the middle of the plank, nearest and heaviest, stands the box: long and low, brick-red paint chipped to bare iron at every corner, one plain hasp in the middle of its front, its two lids folded out and its upper tray raised. Out of it stands, right of the middle and by far the largest thing, one huge open-ended spanner of rubbed steel, as long as the box is wide, its jaw up, leaning a little to the right. Left of it, half as long, a hammer with a wooden handle leans to the left. In the tray in front of them lie two cream skateboard wheels, their round sides to us, with a steel bearing in the middle of each. Warm light comes from the upper left, where a lamp hangs just outside the picture, on the jaw of the spanner, on the head of the hammer and on the box's left end; a thin cool edge of light runs down the right side of everything. The ground is one flat middle grey from edge to edge, clearly darker than everything pale in the picture, and nothing else is on it: no floor, no wall, no shadow, no glow. Nothing is written on anything.",
+   "shape_in_the_hand": "a red box on a swing, one large spanner standing in it",
+   "read_at": [
+    95,
+    105
+   ],
+   "where": "On the page of a Rest 420 px high, hanging from the pipe right of the lamp; in the last room before the end 214; on a phone about half of that. The middle of each loop at 8% of the height, at 6% and at 94% of the width. The jaw of the spanner between 5% and 25% down, clear of the ropes; the box from 20% to 80% across; the plank from 86% to 94% down.",
+   "cut_out": true,
+   "hand": "card.hospital_flip",
+   "also_send": [
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted: one thing alone, its worn edges, its light. The things in it are not wanted. The second is only for the cream wheel with its steel bearing.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    531
+   ],
+   "paint_at": [
+    1024,
+    1133
+   ],
+   "told_from": [
+    "a shop's scales",
+    "a doctor's bag: the open jaw of the spanner says mending"
+   ],
+   "note": "Goes in together with number 1: they hang side by side on one page. As soon as the new thing.hang_rest is right, it may go as the first picture, for the ropes and the loops too, with pictures_say changed to say so.",
+   "again": null,
+   "keep_out": "A third and fourth tool; a saw; her board; a cross or a sign on the box; hands; a chain instead of the ropes; the pipe itself.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.dome",
+   "no": 3,
+   "name": "The dome at the end of the map",
+   "rarity": "every run: on every map of Act 1, far off, and of Act 2, near",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "near-black",
+   "cost": null,
+   "does": "Lord Alabaster's dome, where Act 3 is: on the maps of Acts 1 and 2 it stands behind the last stop, and she comes nearer to it.",
+   "told": "Somewhere under glass it is day, and that is where she is going.",
+   "today": "Drawn by code: an empty dark blue cover with a dark door. In the painted story the same dome has a blue sky and green hills in it, and that is why everybody wants to go there.",
+   "what": "A huge dome of glass and iron far away on the plain, seen from the ground and straight from the front, all of it. It is a wide, shallow half-ball, twice and a half as wide as it is high, and fills nearly the whole width of the picture. Its foot is a low ring wall of pale old stone, one twentieth of the height, with one small dark arched gate in the middle. From the wall thin dark iron ribs go up to a small iron crown at the top, about fifteen that one can count, with four rings lying round it across them; a few panes are dull with old dirt. It is lit from inside, as if it were noon in there: behind the glass one sees a clear middle-blue sky, a few small soft clouds low down in its left half, and along the foot, all the way round, a strip of sunlit green hills, one fifth of the height. The iron stands dark before it. The light falls out on the upper edge of the wall and as a narrow pale band on the ground at its foot, and there it stops. The ground is one flat, very dark blue-grey from edge to edge, nearly black, and nothing else is on it: no floor, no wall, no shadow. Nothing is written on anything.",
+   "shape_in_the_hand": "a half-ball of daylight, blue over a green strip, behind a dark net",
+   "read_at": [
+    150,
+    60
+   ],
+   "where": "Behind the last stop, its right end cut by the page: in Act 1 nearly four stops of the road wide (about 380 px on the desk, 150 on a phone, of which the left half to two thirds is seen), in Act 2 nearly seven (about 700 px). Lord Alabaster stands before it right of the middle, all in white, with a small sign under him, and the act's boss before its lower right part; so the right half is calm middle-blue and never pale. The wall's foot at 97% of the height, and the page lets the lowest sixth fade out.",
+   "cut_out": true,
+   "hand": "scene.a2-close",
+   "also_send": null,
+   "pictures_say": "The picture is for the dome that stands in its right part, half of it seen: its iron, its glass, the sky and the hills in it, and the way it is painted. Nothing else in it is wanted: no people, no hanging islands.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    1200,
+    480
+   ],
+   "paint_at": [
+    1536,
+    614
+   ],
+   "told_from": [
+    "a greenhouse seen from close by: the hills in it say how large it is",
+    "a cheese cover, a snow globe or a moon that rises"
+   ],
+   "note": "The one thing on the map that says what the run is for. The same dome as in the painted story, now whole and from the front.",
+   "again": null,
+   "keep_out": "A white or very pale sky (Lord Alabaster is white and stands before it); people; a tower, a flag or a cross on the top; stars, clouds or a landscape outside; a glow round the outline, which can't be cut out; a mirror image on the ground.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.hide_gold",
+   "no": 4,
+   "name": "The tin of coin in a Stash",
+   "rarity": "every run: about 8 on the maps of its three acts, and in three of five Stashes, of which a whole run meets 2 or 3",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "middle grey",
+   "cost": null,
+   "does": "120 coin. On the map it is the sign of every Stash.",
+   "told": "Somebody's savings, and nobody is watching them.",
+   "today": "Drawn by code: grey-gold discs with scratches over all of them alike, on a smooth cylinder.",
+   "what": "An old round ration tin as large as a bucket, heaped far over its rim with gold coins, seen from right in front and a little from above. The tin is dented, painted dark green, worn to bare iron along its two ribs and its rim. The coins are thick, large and worn quite smooth, without any stamp, about twenty that one can count: they lean on each other to a rounded heap as high as the tin itself, and those in front show us their faces. The tin's round lid leans against its foot on the left. Three coins have slid down and lie on the ground in front, at the right. Warm light from a lamp at the upper left lies on the heap, which is by far the brightest thing in the picture, with one sharp white spot on two or three of the rims; a thin cool edge of light runs down the right side of the tin. The ground is one flat middle grey from edge to edge, clearly darker than everything pale in the picture, and nothing else is on it: no floor, no wall, no shadow, no glow. Nothing is written on anything.",
+   "shape_in_the_hand": "a heap of gold on a dark green tin",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "On the map, in the ring of every Stash: about 100 px on the desk, 40 on a phone. In a Stash 336 px high on the ledge, one of three things side by side. The heap from 0 to 48% down, the tin from 40% to 100%, and it stands on its own foot: the foot is the lower edge of the thing.",
+   "cut_out": true,
+   "hand": "card.hospital_flip",
+   "also_send": [
+    "relic.sponsors_sticker"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted: one thing alone, its worn edges, its light. The things in it are not wanted. The second is only for the coin: thick, plain and worn smooth.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    479
+   ],
+   "paint_at": [
+    1024,
+    1022
+   ],
+   "told_from": [
+    "relic.strongbox (an open chest full of coins)",
+    "relic.hat_on_the_ground (coins in a hat)",
+    "a tin of biscuits or a pie: the coins on the ground say what it is"
+   ],
+   "note": "Numbers 4 to 7 stand on one ledge and go in together.",
+   "again": null,
+   "keep_out": "A head, a number or a money sign on the coins; jewels, chains or a crown; a chest; banknotes; hands; writing on the tin.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.hide_remove",
+   "no": 5,
+   "name": "The fire in the barrel",
+   "rarity": "every run: in every Shop, about 3 in a whole run, and in three of five Stashes",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "near-black",
+   "cost": null,
+   "does": "One card is taken out of her deck for good.",
+   "told": "What goes in here does not come back.",
+   "today": "Drawn by code: a new drum with smooth orange cones for flames. It stands on Wheels's page beside Wheels and the painted cards.",
+   "what": "A fire in an old oil barrel, seen from right in front and a little from above, upright and narrow. The barrel fills the lower half of the picture: rusted iron with three ribs, a band of flaking dark red paint round its middle, dented on one side, and near its foot a few square holes hacked into it, through which one sees the glow. Out of it stand the flames, broad and close together, half as high as the barrel: pale yellow at the rim, then orange, then a deep red at three or four pointed tips. Out of the fire, right of the middle and higher than all the flames, stands the end of a skateboard, stuck in slantwise with its tail up and to the right: a long narrow board with a round end, its belly to us, bright blue paint, and across it, clear above the flames, one iron axle with a cream wheel at each side. The flames go up in front of its lower part; its left edge has begun to glow, and from there the blue is black. The fire is the light of the picture: it lies warm on the belly of the board and on the upper rim of the barrel, and a thin cool edge of light runs down the left side of the iron. The ground is one flat, very dark blue-grey from edge to edge, nearly black, and nothing else is on it: no floor, no wall, no shadow. Nothing is written on anything.",
+   "shape_in_the_hand": "a skateboard's end with two wheels in the fire of a barrel",
+   "read_at": [
+    51,
+    92
+   ],
+   "where": "In a Shop at the upper right, 126 px high on the desk, 92 on a phone, with a small sign over its foot. In a Stash 392 px high on the ledge. The barrel from 52% to 100% down, on its own foot, which is the lower edge of the thing; the tips of the flames at about 26%; the wheels of the board between 8% and 20%, clear of them, and the board's end at the top.",
+   "cut_out": true,
+   "hand": "card.hospital_flip",
+   "also_send": [
+    "card.ledge_hog"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted and for the underside of a skateboard with its axle and wheels; this one is blue and burns. The second is only for how glowing light lies on old iron.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    869
+   ],
+   "paint_at": [
+    1024,
+    1854
+   ],
+   "told_from": [
+    "a torch or a camp fire that keeps one warm: the board in it says that something is burnt",
+    "a chimney"
+   ],
+   "note": "The wheels are what says skateboard at 92 px: they must stand out of the fire. If the hand gives 2 to 3, leave ground at the sides.",
+   "again": null,
+   "keep_out": "Smoke or sparks that fly loose (they can't be cut out); her own green board; a card; a hand; a skull or a sign on the barrel; logs.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.hide_upgrade",
+   "no": 6,
+   "name": "The toolbox in a Stash",
+   "rarity": "most runs: in three of five Stashes, of which a whole run meets 2 or 3",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "middle grey",
+   "cost": null,
+   "does": "She makes two cards better.",
+   "told": "The same tools as at a Rest: something can be mended here.",
+   "today": "Drawn by code: the same toy box as at a Rest, without its shelf.",
+   "what": "An iron toolbox that stands open, seen from right in front and a very little from above. It is long and low, brick-red paint chipped to bare iron at every corner, one plain hasp in the middle of its front, its two lids folded out and its upper tray raised. Out of it stands, right of the middle and by far the largest thing, one huge open-ended spanner of rubbed steel, as long as the box is wide, its jaw up, leaning a little to the right. Left of it, half as long, a hammer with a wooden handle leans to the left. In the tray in front of them lie two cream skateboard wheels, their round sides to us, with a steel bearing in the middle of each. Warm light from a lamp at the upper left lies on the jaw of the spanner, on the head of the hammer and on the box's left end; a thin cool edge of light runs down the right side of everything. The ground is one flat middle grey from edge to edge, clearly darker than everything pale in the picture, and nothing else is on it: no floor, no wall, no shadow, no glow. Nothing is written on anything.",
+   "shape_in_the_hand": "a red box, one large spanner standing in it",
+   "read_at": [
+    90,
+    105
+   ],
+   "where": "In a Stash 336 px high on the ledge, one of three things side by side, with its word under it; on a phone about half of that. The box from 62% to 100% down: its foot is the lower edge of the thing. The jaw of the spanner between 0 and 25% down.",
+   "cut_out": true,
+   "hand": "thing.hang_upgrade",
+   "also_send": [
+    "card.pebble"
+   ],
+   "pictures_say": "The first picture is this very box, on a shelf that hangs from ropes: here are the same box, the same spanner, the same hammer and the same wheels, and no shelf and no ropes. The second is only for the cream wheel with its steel bearing.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    555
+   ],
+   "paint_at": [
+    1024,
+    1184
+   ],
+   "told_from": [
+    "thing.hang_upgrade (the same box on its shelf, and that is meant)"
+   ],
+   "note": "After number 2, with the new painting of it as the first picture: the player is to know the box again. Not to be sent with the old one.",
+   "again": null,
+   "keep_out": "The plank and the ropes; other tools than in number 2; her board; a cross or a sign on the box; hands.",
+   "twelve": 1
+  },
+  {
+   "key": "thing.hide_copy",
+   "no": 7,
+   "name": "Two boards alike in a Stash",
+   "rarity": "most runs: in three of five Stashes, of which a whole run meets 2 or 3",
+   "kind": "thing",
+   "edge": "cut out",
+   "ground": "middle grey",
+   "cost": null,
+   "does": "Double one: she picks a card of her deck and gets another of it.",
+   "told": "The same thing, twice.",
+   "today": "Drawn by code: two smooth red tongues with a brown patch on each, tied with a white wire.",
+   "what": "Two skateboards exactly alike that stand upright side by side on their tails, so close that their wheels nearly touch, with a gap of bare ground as wide as a hand between the two boards from top to bottom; a cord ties them to one parcel. They are seen from right in front with their undersides to us. Each is a long narrow board, round at the top and at the foot, its paint a worn brick-red, and on the middle of each one large plain five-pointed star in cream. Everything that has happened to one has happened to the other: the same long pale scratch goes slantwise through the upper left point of both stars, and the same chip is out of the right edge of both boards, just over the lower wheels. High on each board and low on each board an iron axle goes across it, with a cream wheel at each end, so that one counts four wheels in a row above and four below. A thick cream-coloured cord goes twice round both boards, just under the stars, and is tied in front, between the two, in one large bow. Warm light from a lamp at the upper left lies on both alike; a thin cool edge of light runs down the right side of each. The ground is one flat middle grey from edge to edge, clearly darker than everything pale in the picture, and nothing else is on it: no floor, no wall, no shadow, no glow. Nothing is written on anything.",
+   "shape_in_the_hand": "two red boards alike, a star on each, tied together",
+   "read_at": [
+    90,
+    105
+   ],
+   "where": "In a Stash 356 px high on the ledge, one of three things side by side, with its word under it; on a phone about half of that. The two boards fill the picture from top to bottom, one left and one right of the middle; the stars at 45% down, the bow at 62%.",
+   "cut_out": true,
+   "hand": "card.hospital_flip",
+   "also_send": null,
+   "pictures_say": "The picture is for the way it is painted and for the underside of a skateboard with its axles and wheels; it is green and broken there. Here are two, whole and red.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    480,
+    556
+   ],
+   "paint_at": [
+    1024,
+    1186
+   ],
+   "told_from": [
+    "one wide board with eight wheels: a gap with the ground in it between the two says two",
+    "a pair of skis",
+    "person.wheels.shop (many boards in a cart, each another colour)"
+   ],
+   "note": "What tells it is that both have the same mark at the same place. Judge that first; a hand likes to make them a little different.",
+   "again": null,
+   "keep_out": "A third board; two colours; other scratches on the one than on the other; her own green board; a price tag; a mirror.",
+   "twelve": 1
+  },
+  {
+   "key": "relic.long_ride_home",
+   "no": 8,
+   "name": "Long Ride Home",
+   "rarity": "rare part, one of the seven a run begins with: offered at the start of three runs in seven",
+   "kind": "part",
+   "edge": "square",
+   "ground": "near-black",
+   "cost": null,
+   "does": "Win after turn 1: your bar starts the next fight.",
+   "told": "It is late, and she rides on with the light still burning.",
+   "today": "A car's headlamp as large as the board it is screwed on: one could take it for a drum or a mirror. Somebody who did not know the game and saw name and picture could not say anything about it.",
+   "what": "Seen from the side and a little from above, close by. A skateboard rolls to the right through the dark, all of it seen, going slantwise a little up to the right: a clear light-blue board with a pale worn wooden edge, two cream wheels on the side towards us. On its nose, at the right, one round brass bicycle lamp, half as large again as a wheel, is strapped down with a brown leather belt. The lamp is lit: its glass is nearly white, and out of it a broad cone of warm yellow light goes to the right edge of the picture, wider and softer the farther it goes, and lies as a bright patch on the ground before the front wheel. Lamp and light are the brightest things in the picture; the board grows darker towards its tail, at the left, but stands out from the ground to its very end. Round it a plain near-black ground with a soft blue glow close behind it and a touch of dark pink in the lower right corner. Hard light from the upper left; a thin pink edge of light down its right side. Nothing is written on anything.",
+   "shape_in_the_hand": "a skateboard with a lamp on its nose that throws its light ahead",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "A square of its own: 200 px where one of three is taken, 84 in the shop, 86 and 40 on a phone, and then for the rest of the run in the row of what she has, in a round window: up to 44 px on the desk, 24 on a phone. The board from 14% to 70% across, its middle at 60% down; the lamp at 66% across and 45% down; the light to the right edge. What lies in the corners is cut off by the round window.",
+   "cut_out": false,
+   "hand": "relic.sponsors_sticker",
+   "also_send": null,
+   "pictures_say": "The picture is for the way it is painted, for its light and its dark ground, and for the board with its pale edge and cream wheel. The coin, the plate and the green light are not wanted.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "relic.gift_afterglow (a lantern that stands upright, held by bone fingers)",
+    "relic.night_wheels (a wheel with a moon)",
+    "a car or a train: board and wheels are seen from the side"
+   ],
+   "note": "What it does is go on: the light that she takes with her into the next fight. So the beam and its direction are the picture, not the lamp.",
+   "again": null,
+   "keep_out": "Anybody on the board; a moon or stars; a lantern with a handle; a road with a house at its end; two lamps.",
+   "twelve": 1
+  },
+  {
+   "key": "relic.folded_deck",
+   "no": 9,
+   "name": "Folded Deck",
+   "rarity": "uncommon part",
+   "kind": "part",
+   "edge": "square",
+   "ground": "near-black",
+   "cost": null,
+   "does": "When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays.",
+   "told": "A board one can fold up and carry along: nothing is left behind.",
+   "today": "A pink tongue and a blue one crossed, without wheels: one could take it for two paddles or two shoes. Somebody who did not know the game and saw name and picture could not say anything about it.",
+   "what": "Seen from the side and a little from above, close by. One skateboard that is made to be folded in the middle, like a camp bed or a suitcase, and now stands half shut on the ground, like a steep roof: the nose down at the left, the tail down at the right, the fold at the top. The fold is clean work and no break: the two halves end in straight sawn edges and are joined along the top by one long brass hinge with six round screws. Over the hinge, screwed on to both sides, arches a short brown leather handle, as on a suitcase. The outsides of the two halves are the undersides of the board: worn red paint, and on each an iron axle with two cream wheels that stand off from it into the air, two to the left and two to the right. The insides, in the shadow under the roof, are black grit. Round it a plain near-black ground with a soft blue glow close behind it and a touch of dark pink in the lower right corner. Hard light from the upper left; a thin pink edge of light down its right side. Nothing is written on anything.",
+   "shape_in_the_hand": "a roof of two red board halves, wheels outside, a handle on top",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "A square of its own: 200 px where one of three is taken, 84 in the shop, 86 and 40 on a phone, and then for the rest of the run in the row of what she has, in a round window: up to 44 px on the desk, 24 on a phone. The fold at 50% across and 26% down, the handle over it up to 14%; the feet of the roof at 20% and 80% across and 82% down; the wheels inside the round window.",
+   "cut_out": false,
+   "hand": "relic.sponsors_sticker",
+   "also_send": [
+    "card.hospital_flip"
+   ],
+   "pictures_say": "The first picture is for the way it is painted, for its light and its dark ground; the coin, the plate and the green light are not wanted. The second is only for the underside of a skateboard with its axles and wheels; it is broken there, and here it is whole and has a hinge.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "a broken board (card.crumple_zone, card.hospital_flip): the straight edges, the brass hinge and the handle say that it is meant",
+    "relic.twin_tail (a board bent up at both ends)",
+    "relic.kicker (a ramp)"
+   ],
+   "note": "The handle says that it is taken along, which is what the part does with the bar.",
+   "again": null,
+   "keep_out": "Splinters, tape or a crack; a second board; a whole suitcase; a hand; writing on the board.",
+   "twelve": 1
+  },
+  {
+   "key": "relic.wood_chipper",
+   "no": 10,
+   "name": "Wood Chipper",
+   "rarity": "rare part, from Act 2 on",
+   "kind": "part",
+   "edge": "square",
+   "ground": "near-black",
+   "cost": null,
+   "does": "Once a fight you can feed it a card from your hand, but not one you started with. Three copies come out, each good for one free play. The card is gone from your deck for good.",
+   "told": "The hungry machine that stands in front of her in the fight, seen from close by, with its mouth full.",
+   "today": "A small orange garden machine. The one that then stands in the fight is a black iron one on cart wheels, with a sawn lip and two yellow lamps for eyes: they don't look like the same thing.",
+   "what": "Seen from right in front, close by and a little from below: the head of a black iron machine, which looks like a face. The upper half is a wide hopper of riveted boiler plate, narrower at the bottom, and its upper rim is a row of large steel saw teeth, like a lip with teeth. Out of the hopper, between the teeth, stands the end of a skateboard, stuck in upright and a little slanted, red, with two cream wheels, and pale chips of wood fly up beside it. On the front of the hopper, side by side, sit two large round brass lamps that shine warm yellow, each with a black disc in it like a pupil: both look up at the board. Under them, cut by the lower edge of the picture, begins the round belly of the machine with a ring of rivets. On the left a bent iron spout like a stove pipe comes out of its neck and hangs down. Round it a plain near-black ground with a soft blue glow close behind it and a touch of dark pink in the lower right corner. Hard light from the upper left; a thin pink edge of light down its right side. Nothing is written on anything.",
+   "shape_in_the_hand": "two round yellow eyes under a row of teeth, a board in the mouth",
+   "read_at": [
+    40,
+    40
+   ],
+   "where": "A square of its own: 200 px where one of three is taken, 84 in the shop, 86 and 40 on a phone, and then for the rest of the run in the row of what she has, in a round window: up to 44 px on the desk, 24 on a phone. The eyes at 38% and 62% across and 54% down, each a sixth of the picture wide; the teeth at 36% down; the board's end between 10% and 36% down.",
+   "cut_out": false,
+   "hand": "relic.sponsors_sticker",
+   "also_send": [
+    "thing.chipper"
+   ],
+   "pictures_say": "The first picture is only for the way it is painted, for its light and its dark ground; the board, the coin, the plate and the green light are not wanted. The second is this very machine, all of it: its black iron, its saw teeth, its two lamps and its bent spout are wanted, seen from closer by. The board with words that stands up behind it is not wanted, nor the heap at its foot.",
+   "pose_only": null,
+   "same_person_as": null,
+   "size": [
+    320,
+    320
+   ],
+   "paint_at": [
+    1024,
+    1024
+   ],
+   "told_from": [
+    "relic.finders_keepers (a green chest with teeth, on feet)",
+    "relic.sawdust (a saw blade over a heap of dust)",
+    "a steam engine: the teeth and the board say that it eats"
+   ],
+   "note": "The machine of the fight is a model in the game and stays; only the part's own picture shows another one.",
+   "again": null,
+   "keep_out": "The raised board with writing; orange paint; a mouth with lips or a tongue; blood; a person; a card.",
+   "twelve": 1
+  }
+ ]
+}

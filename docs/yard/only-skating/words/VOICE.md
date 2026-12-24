@@ -64,7 +64,7 @@ speak when a trick lets a debt go, when they have seen one before, and at the en
   Levy's first fights to the Deep End, and speaks once, there. "Put her booty down as lost, lads."
 - **Colonel Grimshaw** shouts at his own men. Everything he says is about their pay.
 - **The Levy** talk like soldiers who have not been paid: back pay, drafted, by order, fall in.
-- **Suet the Cook and the Greedyguts** talk about dinner, cheerfully, and about nothing else. "Bring her here
+- **Suet the Cook and the Greedyguts** talk about dinner, cheerfully, and about nothing else. "Hand her over
   and you can eat first."
 - **Lord Alabaster and his Attendants** are perfectly polite, like the keepers of a great museum. They say "miss",
   "madam" and "please". He never raises his voice. "Please get off. You're standing on my collection."

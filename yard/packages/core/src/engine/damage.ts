@@ -13,6 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
+import { applyStatus } from "./statuses.ts";
 import { firstHit } from "./triggers.ts";
 import { provoke, yourDoing } from "./second.ts";
 import type { HitAnswer } from "../mechanic.ts";
@@ -134,7 +135,7 @@ export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amo
  */
 export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = [], most = Infinity): number {
   if (es.enc.outcome !== null) return 0;
-  const target = attacker?.unit === "player" ? inFrontOf(es, aim) : aim;
+  const target = attacker?.unit === "player" && yourDoing(source) ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
@@ -177,7 +178,15 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   if (yours) runFoeStruck(es, target.uid, source);
   if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
+  if (target !== aim) flinch(es, aim, source);
   return lost;
+}
+
+/** Whoever stood behind another as your hit came may flinch at it (content EnemyDef `behind`). */
+function flinch(es: EncSim, unit: UnitRef, source: EffectSource): void {
+  const e = enemyOrNull(es, unit);
+  const behind = e === null ? undefined : enemyDef(es.game.content, e.enemy).behind;
+  if (behind?.flinch !== undefined) applyStatus(es, unit, behind.unless, behind.flinch, { source, target: null, subject: null, paired: false });
 }
 
 /**

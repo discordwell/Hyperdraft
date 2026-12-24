@@ -363,7 +363,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const spent = props.spend;
   const hand = useInHand(m);
   const spot = hand?.places.get(SLOT);
-  const over = spot !== undefined && (hand!.held?.zone === "spend" || hand!.held?.zone === "now") && hand!.held.step == null;
+  const over = spot !== undefined && (hand!.held?.zone === "spend" || hand!.held?.zone === "now") && hand!.held.step == null && hand!.held.target === null;
   // The next slot, or for a card taken out of its slot that slot.
   const limit = enc.spendLimit;
   // A card that goes on the case at once goes over the limit: one more slot opens for it.

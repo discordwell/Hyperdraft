@@ -3,7 +3,7 @@
 // `c:<card>`, `r:<relic>`, `e:<foe>` or `v:<whoever calls>`. And a card as its pack prints it, for a page that shows one nobody holds.
 
 import type { CardFaceView } from "@yard/core";
-import { cardTextAt, faceSymbols, opsIn, tierMark } from "@yard/core";
+import { cardTextAt, enemiesOfCase, faceSymbols, opsIn, tierMark } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { wikiVoice } from "../../../../wiki/src/said.ts";
 import { setTipPages } from "../ui/Tip.tsx";
@@ -18,6 +18,10 @@ const { callers, door } = noir.content;
 /** The pages of whoever calls at the office or stands at its door, by the name he goes by there (games/four-dollars/wiki/events.ts lists them). */
 const CALLS: ReadonlyMap<string, string> = new Map([...(callers?.list ?? []).filter((c) => c.on?.answered === undefined).map((c) => [c.name, `v:${c.id}`] as const), ...(door?.list ?? []).map((d) => [d.name, `v:door_${d.id}`] as const)]);
 const CALL_PAGES: ReadonlySet<string> = new Set(CALLS.values());
+/** The pages of the cases nobody comes to, told as events there (games/four-dollars/wiki/entries.ts `rooms`). */
+const ROOM_PAGES: ReadonlySet<string> = new Set(Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).size === 0).map((c) => `v:${c.id}`));
+/** The page of a case that has one of its own, or null: another's is with its people. */
+export const pageOfRoom = (caseId: string): string | null => (ROOM_PAGES.has(`v:${caseId}`) ? `v:${caseId}` : null);
 /** The page of whoever calls or stands at the door, or null for one the wiki does not tell of. */
 export const pageOfCall = (name: string): string | null => CALLS.get(name) ?? null;
 
@@ -26,7 +30,7 @@ export function hasPage(id: string | null | undefined): id is string {
   if (id == null) return false;
   const kind = id.slice(0, 2), of = id.slice(2);
   if (kind === "t:") return GAME_TERMS.terms.some((t) => t.id === of);
-  if (kind === "v:") return CALL_PAGES.has(id);
+  if (kind === "v:") return CALL_PAGES.has(id) || ROOM_PAGES.has(id);
   return (kind === "c:" || kind === "r:" || kind === "e:") && defOf(THINGS[kind[0] as keyof typeof THINGS], of) !== undefined;
 }
 

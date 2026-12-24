@@ -13,6 +13,7 @@ import { DEBT } from "../mechanics/types.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
 import { BOOT, endsItself } from "./skin/below/names.ts";
+import type { Outline } from "./skin/cloth-of.ts";
 import { WRECKED } from "./skin/plays.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
@@ -55,6 +56,8 @@ type Posed = { readonly posed: true };
 export type Body = (ByItself | Posed) & {
   /** What the file's own colours are taken down by, so that he stands in the same dirt and the same night as the place and she do. */
   readonly tint?: number;
+  /** What of him alone is dyed (`Wears.coat`), where his file has cloth, skin and armour in one mesh: that mesh, and the cloth's outline on it (skin/cloth-of.ts). */
+  readonly cloth?: { readonly mesh: string; readonly outline: Outline };
 };
 
 /**
@@ -67,9 +70,12 @@ export const STRIKES = {
   [BOOT]: "kick", grab: "grab", shake: "grab", whistle: "whistle", order: "order", guard: "guard",
 } as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
 
+/** The bib of a Greedygut, from the strap over his chest to its torn end at his knees. */
+const BIB: Outline = [[0.11, 1.46], [0.19, 1.5], [0.274, 1.42], [0.333, 1.33], [0.352, 1.12], [0.385, 0.83], [0.345, 0.62], [0.305, 0.52], [0.18, 0.45], [0.083, 0.38], [-0.045, 0.39], [-0.16, 0.6], [-0.182, 0.8], [-0.216, 0.874], [-0.21, 1.028], [-0.043, 1.01], [-0.066, 1.152], [0.046, 1.231], [0.096, 1.331]];
+
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
-  brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
+  brute: { cloth: { mesh: "body", outline: BIB }, falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", shake: "strap", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
@@ -126,7 +132,8 @@ const attendant: Wears = { body: "attendant", tall: 1, reach: { left: 0.32, righ
 /** Whose body each foe has, and she (`player`). */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   player: { body: "scuff", tall: 1 },
-  brute: { body: "brute", tall: 0.966 },
+  // His bib is of the red the Cook wears, who feeds him; Nibs goes without.
+  brute: { body: "brute", tall: 0.966, coat: 0xcf3d38 },
   trooper: { body: "trooper", tall: 0.98 },
   unpaid: { body: "trooper", tall: 0.98 },
   // He carries nothing on his back; his men do. His coat is the better one.

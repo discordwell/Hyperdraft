@@ -42,6 +42,11 @@ const SOLVED: Deck = [card("Cross", "cross_reference"), card("Index", "index_car
 const cart = (deck: Deck, more: Partial<InCase> = {}): Play["setup"] => inCase("the_ragmans_cart_act1", { deck, shuffles: [order(deck)], enemies: { Ragpicker: 1, Debtor: 2 }, ...more });
 /** The water tower, whose optional step takes one book. */
 const tower = (deck: Deck): Play["setup"] => inCase("chalk_on_the_water_tower", { deck, shuffles: [order(deck)], enemies: { Bull: 1, Ragpicker: 2, Goon: 3 } });
+/** Crack Wise in hand on turn 1, as the Yard Bull lifts his lantern. */
+const wise = tower([card("Wise", "crack_wise"), card("Fooled", "bluff"), ...ducks(3)]);
+const CLUB = hitOf("yard_bull", "club");
+const club = (n: number) => ({ check: "intent", actor: "Bull", is: `Club: ${n} damage and 2 Shaken on you` }) as const;
+const bullBlock = (is: number) => ({ check: "enemyBlock", enemy: "Bull", is }) as const;
 const relics = (...ids: string[]): Partial<InCase> => ({ relics: ids.map(relicId) });
 
 const mugger = (is: number) => ({ check: "enemyHp", enemy: "Mugger", is }) as const;
@@ -375,6 +380,52 @@ export const TOGETHER: Proofs = {
       setup: ninth([card("Two", "the_old_one_two"), card("File", "case_file"), card("Talk", "sweet_talk"), ...jabs(2)]),
       script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
     })),
+  },
+  "come-act": {
+    says: "no",
+    shows: "Mack and a Mugger, due on Ninth Street later, are let in on turn 1. As it ends the two who were there hit you, and those two don't.",
+    plays: [
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [play("Door"), endTurn(), after(hp(HP - SWING - JOSTLE))] },
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [endTurn(), after(hp(HP - SWING - JOSTLE))] },
+    ],
+  },
+  "come-none": {
+    says: "fact",
+    shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
+    plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
+  },
+  "crack-who": {
+    says: "fact",
+    shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all.",
+    plays: [
+      { setup: wise, script: [endTurn(), after(bullBlock(8))] },
+      { setup: wise, ...bothWays((d) => [play("Wise"), check(club(CLUB[d])), endTurn(), after(bullBlock(0))]) },
+      { setup: wise, script: [play("Fooled", "Bull"), play("Wise"), check({ check: "intent", actor: "Bull", is: "Hesitate" }), endTurn(), after(bullBlock(0))] },
+    ],
+  },
+  "crack-next": {
+    says: "fact",
+    shows: "The Yard Bull clubs you for the lantern he would have lifted, and the turn after he clubs you again, as he would have without it.",
+    plays: [true, false].map((said) => ({ setup: wise, script: [...(said ? [play("Wise")] : []), endTurn(), after(bullBlock(said ? 0 : 8)), endTurn(), after(bullBlock(0))] })),
+  },
+  "disorderly-miss": {
+    says: "yes",
+    shows: "Needle Beer, drawn to miss, is aimed at the Mugger and puts the Pickpocket down too, and Ricochet has the Mugger bleeding for it.",
+    plays: [
+      {
+        setup: ninth(drunkDeck.map((c) => (c.label === "DuckA" ? card("Loud", "drunk_and_disorderly") : c.label === "SweetTalk" ? card("Bounce", "ricochet") : c)), { seed: 189 }),
+        script: [
+          play("GinA"), play("GinB"), play("Shot"), play("Loud"), play("Bounce"), endTurn(), check({ check: "misses", are: ["NeedleBeer"] }), play("NeedleBeer", "Mugger"),
+          // 6 swings of 4 at 4 Drunk, at each of them.
+          check(mugger(MUGGER - 24), { check: "enemies", are: ["Mugger"] }, { check: "status", unit: "Mugger", status: "bleeding", is: says("ricochet", "applyStatus").base }),
+        ],
+      },
+    ],
+  },
+  "disorderly-sober": {
+    says: "no",
+    shows: "With it in play and no Drunk a Jab hits the one it is aimed at.",
+    plays: [{ setup: ninth([card("Loud", "drunk_and_disorderly"), ...jabs(4)]), script: [play("Loud"), play("J1", "Mugger"), check(mugger(MUGGER - says("jab", "damage").base), pickpocket(PICKPOCKET))] }],
   },
   "murder-back": {
     says: "fact",

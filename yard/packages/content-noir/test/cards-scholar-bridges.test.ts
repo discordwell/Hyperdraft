@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Content, Effect, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
-import { cardId, cardText, cardUid, loopOf, observe, OPS_ALLOWED_IN, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardId, cardText, cardUid, loopOf, observe, OPS_ALLOWED_IN, relicId, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
 import { laidAsideCards } from "../src/cards/laid-aside.ts";
@@ -13,6 +13,7 @@ import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, pl
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
+const slotOf = (enemy: typeof POST) => ({ enemy, cast: null, ownStep: null });
 const one = (key: string, s: (typeof ALL)[number]) => ({ key, goals: [symbolsGoal(1, s)] as never });
 const optional = (size: number) => ({ key: stepKey("o"), name: "o", goal: symbolsGoal(size, "book") as never, reward: [] });
 
@@ -35,6 +36,7 @@ const G = gameWith({
     caseOf("sb_dummy_steps", { enemies: [DUMMY, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
     // Two open steps side by side: what is on them is torn off again (The Murder Weapon). Enemy 1 has 5 HP.
     caseOf("sb_two", { enemies: [DUMMY, POST], steps: [{ key: "left", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "right", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "later", goals: [symbolsGoal(4, ...ALL)] as never }], beats: [[0, 1], [2]] }),
+    caseOf("sb_door", { enemies: [POST], steps: [big], waves: [{ enemies: [slotOf(DUMMY), slotOf(POST)], turn: 4 }, { enemies: [slotOf(POST)], turn: null }, { enemies: [slotOf(POST)], turn: 9, onItsTurn: true }] }),
     caseOf("sb_steps2", { enemies: [POST, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
   ],
 });
@@ -507,6 +509,38 @@ describe("Scholar, the doubled pool", () => {
   });
 });
 
+describe("Come On In", () => {
+  const at = (up: boolean, relics: readonly string[] = []) => edit(begin(["come_on_in", "come_on_in", "come_on_in"], { up, case: "sb_door" }), (s) => void (s.run.relics = relics.map(relicId)));
+  /** The one of 10 HP falls in the doorway. */
+  const room = (s: GameState) => enc(s).enemies.map((e) => [e.enemy === DUMMY ? "small" : "post", e.maxHp - e.hp, e.justIn]);
+  const says = (s: GameState) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.hand[0]! : null; };
+
+  it("brings the next wave in now and hits each of them and nobody else; who stands sits the enemy turn out", () => {
+    const s = at(false);
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards["come_on_in"] as PlayableCardDef, up);
+    expect([printed(false), printed(true)]).toEqual(["The next wave comes in now. Deal 12 damage to each of them.", "The next wave comes in now. Deal 12 damage to each of them. Fill 1 for each of them."]);
+    const after = play(G, s, 1);
+    expect(room(after)).toEqual([["post", 0, false], ["post", 12, true]]);
+    expect(room(play(G, after, 2))).toEqual([["post", 0, false], ["post", 12, true], ["post", 12, true]]);
+  });
+
+  it("with nobody left who would come when called it cannot be played, and says why; it can still go on the case", () => {
+    const s = play(G, play(G, at(false), 1), 2);
+    const { legal } = observe(G, s);
+    const plays = legal.filter((l) => l.action.t === "play" && l.action.card === 3);
+    // The third wave comes on its own turn and hears nobody.
+    expect(plays).toEqual([]);
+    expect(says(s)?.why).toBe("nobody is left to come in");
+    expect(legal.some((l) => l.action.t === "endTurn" && l.key.includes("3"))).toBe(true);
+  });
+
+  it("upgraded it Fills 1 for each who came in, one who fell in the doorway too", () => {
+    const s = play(G, edit(at(true, ["duchess"]), () => {}), 1);
+    expect(enc(s).progress.beats[0]!.steps[0]!.placed).toBe(2);
+    expect(room(s).slice(1)).toEqual([["post", 18, true]]);
+  });
+});
+
 describe("bridges, the doubled pool", () => {
   describe("The Murder Weapon", () => {
     /** Two symbols on the left step, one on the right. */
@@ -532,6 +566,15 @@ describe("bridges, the doubled pool", () => {
       expect([hp(thrown, 2), enc(thrown).pending, enc(thrown).turnState.torn]).toEqual([200 - 38, null, undefined]);
     });
 
+    it("says in the hand what it deals and what each symbol adds as they would land, Exposed counted", () => {
+      const s = edit(built(false), (c) => {
+        enc(c).enemies = enc(c).enemies.filter((e) => e.uid === 2);
+        enc(c).enemies[0]!.statuses.exposed = 2;
+      });
+      const screen = observe(G, s).screen;
+      expect(screen.view === "encounter" && screen.hand[0]!.text).toContain("Deal 12 damage, plus 15 for each");
+    });
+
     it("asks nothing with nothing on the open steps, or where it will miss", () => {
       expect(hp(play(G, begin(["the_murder_weapon"], { case: "sb_two" }), 1, 2), 2)).toBe(192);
       const s = play(G, edit(built(false), (c) => void (enc(c).piles.hand[0]!.miss = true)), 1, 2);
@@ -541,6 +584,15 @@ describe("bridges, the doubled pool", () => {
     it("upgraded, what it took goes back where it came off when it puts him down, and only then", () => {
       const blow = (up: boolean, him: number) => placed(done(tear(tear(play(G, built(up), 1, him), "left"), "right")).state);
       expect([blow(false, 1), blow(true, 1), blow(true, 2)]).toEqual([[1, 0], [2, 1], [1, 0]]);
+    });
+
+    // Regression (a player, 2026-12-24): Double Shift's second blow counted the first one's symbols too, and with nobody left to hit put them back a second time.
+    it("done twice, each blow counts and gives back its own symbols alone, and with nobody left to hit takes none", () => {
+      const twice = (up: boolean) => edit(built(up), (c) => void (enc(c).turnState.nextPlayTwice = true));
+      const first = done(tear(play(G, twice(false), 1, 2), "left"));
+      expect(hits(done(tear(first.state, "left")).events)).toEqual([18]);
+      const gone = done(tear(play(G, twice(true), 1, 1), "left")).state;
+      expect([enc(gone).pending, placed(gone)]).toEqual([null, [2, 1]]);
     });
   });
 

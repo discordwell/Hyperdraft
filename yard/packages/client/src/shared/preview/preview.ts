@@ -49,9 +49,10 @@ export function revealOf(e: GameEvent): Reveal | null {
     case "intent":
       // A move that stood on the page already is no news. Regression (played on Hard, 2026-12-24): a card of several hits over a
       // mourner at the Funeral said what its first hit leaves him, for with that one the room's moves change.
-      return e.second === true || e.again === true ? null : "intent";
+      return e.second === true || e.again === true || e.goaded === true ? null : "intent";
     case "arrived":
-      return "arrival";
+      // Whom a card calls in it names beforehand, at the door.
+      return e.told === true ? null : "arrival";
     default:
       return null;
   }

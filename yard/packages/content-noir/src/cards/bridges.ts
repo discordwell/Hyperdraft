@@ -97,6 +97,18 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
+    // You hold the door open yourself, and hit whoever walks in.
+    id: cardId("come_on_in"), name: "Come On In", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
+    base: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } })]),
+    upgraded: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } }), fill({ base: 0, per: 1, of: { count: "cameIn" } })]),
+  },
+  {
+    // The worse you aim, the more of the room you hit: what a drunk hand marks Miss swings at everybody.
+    id: cardId("drunk_and_disorderly"), name: "Drunk and Disorderly", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
+    base: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 1 }] }),
+    upgraded: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 2 }] }),
+  },
+  {
     // You tear up the case to hit him with it: what you have pieced together is worth more in the fist than on the wall.
     id: cardId("the_murder_weapon"), name: "The Murder Weapon", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     base: face(1, [{ op: "takeSymbols" }, damage({ base: 8, per: 10, of: { count: "torn" } })]),

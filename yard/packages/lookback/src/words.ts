@@ -53,7 +53,8 @@ export function cameTo(was: Left, now: Left, stood: Left): string | null {
   if (was.lost && !now.lost) return "you would have lived through that turn";
   const said: string[] = [], standing = (l: Left, uid: number) => l.foes.some((f) => f.uid === uid);
   const felled = stood.foes.filter((f) => standing(was, f.uid) && !standing(now, f.uid));
-  if (felled.length > 0) said.push(`${listed(felled.map((f) => f.name))} would have fallen that turn`);
+  // Two of one name are counted: "Hall Miner and Hall Miner" says who fell and not how many.
+  if (felled.length > 0) said.push(`${new Set(felled.map((f) => f.name)).size < felled.length ? `${felled.length} of the foes` : listed(felled.map((f) => f.name))} would have fallen that turn`);
   if (now.health - was.health >= WORTH_SAYING) said.push(`you would have kept ${now.health - was.health} more health`);
   const all = (l: Left) => l.foes.reduce((a, f) => a + Math.max(0, f.hp), 0), dealt = all(was) - all(now);
   if (said.length === 0 && dealt >= WORTH_SAYING) said.push(`${was.foes.length === 1 ? was.foes[0]!.name : "the foes"} would have lost ${dealt} more health`);
@@ -120,8 +121,12 @@ export function lines<G extends GameShape>(r: Rules<G>) {
     const could = c.now.filter((x, i) => i === 0 || r.engine.step(stood, x.key).ok), nots = could.flatMap((x) => step(x).not ?? []);
     return `${at} ${you} ${nots.length === could.length ? listed(nots) : `did not ${all(could, "do")}`}.`;
   };
-  /** What would have done it, and what that turn would have come to. `shown`: it is read as SHOW ME plays it, by itself. */
-  const other = ({ change: c, comes, goesOn }: Better<G>, shown = false): string => {
+  /**
+   * What would have done it, and what that turn would have come to. `shown`: it is read as SHOW ME plays it, by itself. Where
+   * cards in another order, or one left out, showed something new and the strong player went on, what the turn came to is not theirs alone.
+   */
+  const other = ({ change: c, comes: came, goesOn }: Better<G>, shown = false): string => {
+    const comes = goesOn && (c.kind === "order" || c.now.length === 0) ? null : came;
     if (long(c.now)) return `${comes === null ? "It would have been better to play it another way" : `Played another way, ${comes}`}${shown ? "" : ": SHOW ME plays it"}.`;
     if (c.kind === "order") return `It would have been better to ${listed(told(c.now).map((x) => x.did.do))}, in this order${comes === null ? "" : `: ${comes}`}.`;
     if (c.now.length === 0) return comes === null ? "It would have been better to leave that out." : `Without that, ${comes}.`;
@@ -134,6 +139,7 @@ export function lines<G extends GameShape>(r: Rules<G>) {
     return comes === null ? `It would have been better to ${it(all(c.now, "do", both))}${instead}${goesOn ? ", and go on from there" : ""}.` : `Had you ${it(all(c.now, "done", both))}${instead}${goesOn ? ", and gone on from there" : ""}, ${comes}.`;
   };
   const either = (turns: readonly number[]): string => `Turn ${turns.join(" or turn ")}`;
+  const won = (c: Count): string => (c.won === 0 ? "none" : String(c.won));
 
   return {
     cannot: "This fight can't be played again in this version of the game, so it can't say.",
@@ -144,10 +150,16 @@ export function lines<G extends GameShape>(r: Rules<G>) {
     found: (named: readonly number[], b: Better<G>, was: Count, now: Count): readonly string[] => [
       what(named, b),
       other(b),
-      `The game played on from there ${times(was.of)}, with the cards to come shuffled anew each time. Your way it won ${was.won === 0 ? "none" : was.won}, the other way ${now.won}.`,
+      `The game played on from there ${times(was.of)}, with the cards to come shuffled anew each time. Your way it won ${won(was)}, the other way ${now.won}.`,
     ],
-    /** `none`: not one play from there was won. */
-    began: (from: number, whole: boolean, none: boolean): string => `This fight was ${none ? "lost" : "as good as lost"} ${whole ? "when it began" : `by turn ${from}, the first the game still has`}.`,
+    /**
+     * The player has not won it from where it began, or hardly. That says what was counted, and no more: at the end of a run
+     * the strongest player won now and then where this quick one won none of eight (as asked, 2026-12-24).
+     */
+    began: (from: number, whole: boolean, c: Count): string =>
+      `The game could ${c.won === 0 ? "not" : "hardly"} win it from ${whole ? "the start" : `turn ${from}, the first it still has,`} either: it played it ${times(c.of)}, the cards shuffled anew each time, and won ${won(c)}.`,
+    /** Said early, while the turns before are still looked at. */
+    gone: (turn: number, c: Count): string => `When turn ${turn} began, the game could ${c.won === 0 ? "not win it any more" : "hardly win it any more"}: it played on ${times(c.of)}, the cards shuffled anew each time, and won ${won(c)}.`,
     /**
      * The deciding turn was played well enough: `own` won his way from there, about as many as the player's own way. Where few
      * of them were, it was not the cards after it alone, and that is not said.

@@ -1,15 +1,18 @@
 // The `takeSymbols` operation (The Murder Weapon). Unit: case track.
-// Execute: pauses for any number of symbols off the open steps, one at a time (tear.ts); the `torn` count reads how many. A
-// card that will miss takes none, and with nothing on the open steps nothing is asked.
+// Execute: pauses for any number of symbols off the open steps, one at a time (tear.ts); the `torn` count reads how many, of
+// this blow alone where the card's words are done twice. A card that will hit nobody takes none, nor one with nobody left to hit,
+// and with nothing on the open steps nothing is asked.
 // Text: take any number of symbols off the open steps; while any symbol goes on a man himself (lays.ts): , but not off Captain Royce
 
 import type { OpModule } from "@yard/core";
-import { beginStepChoice, enemyDef, midSentence, onHimself, openSteps } from "@yard/core";
+import { beginStepChoice, enemyDef, hitsNobody, midSentence, onHimself, openSteps } from "@yard/core";
 import { TEAR, torable } from "../tear.ts";
 
 export const takeSymbols: OpModule<"takeSymbols"> = {
   execute(_op, ctx, es) {
-    if (ctx.misses !== true) beginStepChoice(es, { id: "case", ev: TEAR }, torable(es));
+    delete es.enc.turnState.torn;
+    if (hitsNobody(ctx) || !es.enc.enemies.some((e) => e.uid === ctx.target)) return;
+    beginStepChoice(es, { id: "case", ev: TEAR }, torable(es));
   },
   text(_op, tc) {
     const es = tc.combat?.es;

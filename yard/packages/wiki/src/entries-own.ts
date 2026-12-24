@@ -57,6 +57,8 @@ export type OwnEntries = {
   readonly worth?: (card: string, tier: number) => number | undefined;
   /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
+  /** The words a card's face shows as signs and its text doesn't say, by their ids: the symbols at its foot. */
+  readonly signsOn?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
   readonly goes?: (to: Address) => readonly Row[];
   /** Rows that stand before those, whoever says them: the boss that leaves a relic. */
@@ -74,6 +76,8 @@ export type OwnEntries = {
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
+  /** What the drawing of a sign looks like, by its name in the game's table of signs: `drag: "an anchor on a chain"`. Whoever does not know its name finds it so, and the word it is the sign of. */
+  readonly signLooks?: Readonly<Record<string, string>>;
   /** What a renamed thing was called until lately, by its address: whoever types the old name finds it (`looks`), and no page says it. It can go again after a month. */
   readonly once?: Readonly<Partial<Record<Address, string>>>;
   readonly asks?: Readonly<Partial<Record<Address, readonly string[]>>>;

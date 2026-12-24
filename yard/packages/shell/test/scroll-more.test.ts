@@ -71,6 +71,15 @@ describe("the room a drawer's list gives up at its foot", () => {
         expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
       }
   });
+  // Regression (a settings list at 712 by 300, 2026-12-24): two columns whose rows stand by halves beside one another; each
+  // control let go cut one of the other column's, and the list showed one row over an empty board.
+  it("leaves most of the list in sight where two columns' controls stand by halves beside one another", () => {
+    for (let step = 46; step < 60; step++) {
+      const tops = Array.from({ length: 24 }, (_, i) => (i * step) / 2), rooms = drawer(tops, 12 * step)(12);
+      expect(new Set(rooms.slice(3)).size, `rows ${step} apart`).toBe(1);
+      expect(300 - PHONE_STRIP - rooms.at(-1)!, `rows ${step} apart`).toBeGreaterThanOrEqual(0.7 * (300 - PHONE_STRIP));
+    }
+  });
 });
 
 /** A list `room` px tall over its strip, of rows two abreast and as tall as the taller of each two, in a page drawn `k` times as large; what it shows as it is read and pressed. */
@@ -166,13 +175,13 @@ describe("the strip under a list where a thing moves", () => {
       createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
         createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref }), createElement(ScrollMore, { list: ref, name: "sale" })));
     const p = await mounted(drawn());
-    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, (e: unknown) => void> };
+    const el = ref.current as unknown as { clientHeight: number; scrollHeight: number; scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
     Object.assign(el, { clientHeight: 300, scrollTop: 0, scrollHeight: holds });
     await p.after(() => p.draw(drawn()));
     const strip = () => (p.of("div").some((a) => "data-scroll-more" in a) ? "more below" : p.of("div").some((a) => "data-scroll-end" in a) ? "the end" : "none");
     return { strip, tells: async (type: string, now: number) => {
       el.scrollHeight = now;
-      await p.after(() => el.hears.get(type)?.({ type }));
+      await p.after(() => el.hears.get(type)?.forEach((on) => on({ type })));
     } };
   }
   // Regression (a game's shop, 2026-12-24): "More below" stayed on a page with nothing below.

@@ -9,16 +9,21 @@ import { LOUD, integrated, loudest, mix, moments, truePeak, type Call, type Sess
 import type { Beat, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { BEDS } from "../../audio/beds.ts";
 import { SOUNDS, type DelveSound } from "../../audio/cues.ts";
+import { game } from "../../content/index.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
 import { laidDown } from "../beats.tsx";
 import { heard, type Heard } from "../blow-sounds.ts";
+import { BOSS_FALLS, DIGS_IN, GEODE_FILLS } from "../foe-looks.ts";
+import { GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
+import { HOUSE_LIFTS } from "../house-moves.ts";
 import type { DelveEvent } from "../shape.tsx";
 import { knocks, takeBeds } from "../skin/quiet.ts";
 import { KNOCK } from "../skin/title.ts";
 
 const PLAYED = JSON.parse(readFileSync(join(import.meta.dirname, "../../audio/session.json"), "utf8")) as Session & { readonly settings: Settings };
 
+const BOSSES = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss").map(([id]) => id);
 const AUDIO = audioOf(Object.fromEntries(BEDS.map((b) => [b.id, { files: [b.id] }])));
 
 it("is as loud as every game's, and never over its peak", async () => {
@@ -80,6 +85,51 @@ it("hears the Gas Toad's blast over every blow of its fight and every block of h
   for (const blast of [loud.blast, loud.itself]) for (const other of [loud["his of 60"], loud["hers of 100"], loud["last of 8"], loud.breath]) expect(blast - other).toBeGreaterThan(2);
   expect(loud["his of 16"] - loud.breath).toBeGreaterThan(1);
   for (const small of [loud.spreads, loud.burns]) expect(loud.breath - small).toBeGreaterThan(3);
+});
+
+// 2026-12-24, as asked: a boss's fall "stands level with that boss's loudest blow or a little over it, never more than 2 dB
+// over: it ends a fight, it does not frighten". The Gas Toad's was 4 dB under its own blows, the King's and the Mason's 3. The
+// loudest any of them strikes comes through her wall and breaks the block under it.
+it("lets every boss fall as loud as the loudest blow of a boss, and no more than 2 dB over it", async () => {
+  const at = (foe: string): Heard => ({ event: null, foe: () => foe, lands: "edge", after: 0, run: null, walled: false, off: false });
+  const falls = Object.fromEntries(BOSSES.map((id) => [id, heard([{ beat: "own", move: BOSS_FALLS, who: "foe:1", ms: 0 }], at(id))]));
+  const hit = { e: "hit", taken: 30 } as unknown as DelveEvent, lands = 460;
+  const blow = [
+    ...heard([{ beat: "attack", who: "foe:1", at: ["hero"], hits: 1, swing: "blow", weight: "boss" }], at("delve_maren")),
+    ...[...heard([{ beat: "hit", who: "hero", amount: 30, blocked: false, by: "boss" }], { ...at("delve_maren"), event: hit }), { sound: "course.broke" } as const].map((a) => ({ ...a, after: lands })),
+  ];
+  const loud = await moments(AUDIO, { ...falls, blow } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const id of BOSSES) {
+    expect(loud[id]! - loud["blow"]!, id).toBeGreaterThan(-1.5);
+    expect(loud[id]! - loud["blow"]!, id).toBeLessThan(2);
+    expect(loud[id]!, id).toBeLessThan(-12);
+  }
+});
+
+// Regression (every boss's blows measured, 2026-12-24): a boss wound up for a blow of 3 as loud as for one of 30, in the same
+// low band, so his small blows were not heard for it.
+it("winds a boss up under his blow, however small that is", async () => {
+  const at: Heard = { event: null, foe: () => "delve_badger", lands: "edge", after: 0, run: null, walled: false, off: false }, sizes = [3, 6, 9, 15, 30];
+  const winds = (foe: string, n: number) => heard([{ beat: "attack", who: "foe:1", at: ["hero"], hits: 1, swing: "bite", weight: "boss" }], { ...at, foe: () => foe, comes: n });
+  const loud = await moments(AUDIO, Object.fromEntries(sizes.flatMap((n) => [
+    [`blow ${n}`, heard([{ beat: "hit", who: "hero", amount: n, blocked: false, by: "boss" }], at)], [`wind ${n}`, winds("delve_badger", n)], [`hiss ${n}`, winds("delve_adder", n)],
+  ])) as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const n of sizes) for (const by of ["wind", "hiss"]) expect(loud[`blow ${n}`]! - loud[`${by} ${n}`]!, `${by} ${n}`).toBeGreaterThan(2);
+});
+
+// 2026-12-24, as asked of what a boss does quietly: "up to a card laid, no louder". They were 2 to 7 dB under it, and not heard.
+it("hears a boss's quiet acts as loud as a card laid", async () => {
+  const at = (foe: string, event: Heard["event"] = null): Heard => ({ event, foe: () => foe, lands: "edge", after: 0, run: null, walled: false, off: false });
+  const does = (foe: string, move: string, ms: number) => heard([{ beat: "own", move, who: "foe:1", ms }], at(foe));
+  const loosens = { e: "mech", by: COURSE, ev: "sign", n: 1, about: { own: { foe: 1, kind: "loosens", on: { foe: 1 } } } } as unknown as DelveEvent;
+  const quiet = {
+    "the Badger digs in": does("delve_badger", DIGS_IN, 820), "a stone is loosened": heard([], at("delve_maren", loosens)), "the house lifts a foot": does("delve_kinghouse", HOUSE_LIFTS, 300),
+    "the Geode fills": does("delve_geode", GEODE_FILLS, 260), "gold is hung on": does("delve_kinggold", GOLD_GILDS, 350), "all of it again": does("delve_kinggold", GOLD_PATCHED, 700),
+  };
+  const loud = await moments(AUDIO, { ...quiet, laid: laidDown(1, 0) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  const over = Object.keys(quiet).map((id) => loud[id]! - loud["laid"]!);
+  expect(Math.min(...over), `${over}`).toBeGreaterThan(-1.5);
+  expect(Math.max(...over), `${over}`).toBeLessThan(0.5);
 });
 
 // 2026-12-23, as asked of the knock on the title, which was hardly heard: "at least 6 dB over the title's bed in the eighth of a

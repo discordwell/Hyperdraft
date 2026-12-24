@@ -54,6 +54,7 @@ Crime Scene|swap the whole hand
 Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
 Bluff|stop one blow
+Crack Wise|Block, and everybody swings at you
 Get Under His Skin|his Grit is yours
 Cheap Shot|hit and bleed
 Talk Him Down|scare him enough and he walks out
@@ -135,6 +136,8 @@ Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
 Hit Him with Everything|a hit for each symbol in hand
+Come On In|calls the next wave in, and hits each of them
+Drunk and Disorderly|a miss hits the whole room
 The Murder Weapon|tear symbols off the case for a harder hit
 Dig Up Dirt|the case so far opens the room
 Stack the Deck|put two back for energy tomorrow
