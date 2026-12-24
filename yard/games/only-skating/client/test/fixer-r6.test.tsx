@@ -281,6 +281,8 @@ describe("a boss beaten", () => {
     const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));
     for (const phone of [false, true]) {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).toContain("<img");
+      // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).not.toContain("data:image/svg");
       const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => /src="([^"]+)"/.exec(lies(k, phone))?.[1]);
       expect(new Set(pictures).size).toBe(1);
     }
