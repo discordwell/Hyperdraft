@@ -5,6 +5,7 @@ import { CARDS } from "../content/cards.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { CardInDeck, CardOffer, Held } from "../rules/types.ts";
+import { plusOf } from "../rules/plus.ts";
 import { seatsOf } from "../rules/reckon.ts";
 import { along, boxPart } from "./racks.ts";
 import type { Part } from "./ship.ts";
@@ -51,11 +52,11 @@ const KIN: Readonly<Record<string, string>> = { bell: "mast", cable: "tendril", 
 const kindOf = (looks: string | undefined, or: string): string => (looks === undefined ? or : looks in KINDS ? looks : (KIN[looks] ?? or));
 
 /** A card as a part, before anything says where. */
-export function lookOf(card: Pick<CardOffer, "id" | "level" | "way">, id: string): Part {
+export function lookOf(card: Pick<CardInDeck, "id" | "way" | "both">, id: string): Part {
   const c = CARDS[card.id as keyof typeof CARDS] as { readonly looks: string; readonly family: string; readonly rarity: string } | undefined;
   const metal = c?.family === "taken" || card.way === "metal";
   return {
-    id, what: card.id, ...(card.way === null ? {} : { way: card.way }), kind: kindOf(c?.looks, "gland"), level: card.level, origin: metal ? "taken" : "grown",
+    id, what: card.id, ...(card.way === null ? {} : { way: card.way }), kind: kindOf(c?.looks, "gland"), level: plusOf(card).length, origin: metal ? "taken" : "grown",
     size: c?.rarity === "rare" ? 1.5 : c?.rarity === "uncommon" ? 1.2 : c?.family === "start" ? 0.85 : 1,
   };
 }

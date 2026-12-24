@@ -3,6 +3,7 @@
 
 import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
+import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import { type FightAct, type Since, TAKE_BACK } from "../rules/fight-door.ts";
 import { KINDS } from "../content/foes.ts";
@@ -12,7 +13,8 @@ import type { State as Fighting } from "../fight/types.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
-import type { Act, CardOffer, RunEvent, RunState } from "../rules/types.ts";
+import { plusOf } from "../rules/plus.ts";
+import type { Act, CardInDeck, CardOffer, RunEvent, RunState } from "../rules/types.ts";
 import type { Local, Msg } from "./local.ts";
 import { BOSS_STARTS } from "./boss-starts.ts";
 import look from "./look-run.json" with { type: "json" };
@@ -84,7 +86,7 @@ export function groupName(id: string): string {
 }
 /** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). A boss's name has its "The" or wants none: "against Appeal". */
 export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && GROUPS[id]?.rank !== "boss" && !name.startsWith("The ") ? `The ${name}` : name; }
-export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
+export const cardName = (c: Pick<CardInDeck, "id" | "way" | "both">): string => `${tongue.name(c.id)}${plusOf(c)}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */
 function print(x: unknown): string {
@@ -97,6 +99,14 @@ const { tongue: _t, door: _d, ...pages } = book;
 export const contentOf = (kinds: object): string => print([SHAPE, pages, kinds]);
 const CONTENT = contentOf(KINDS);
 
+/** Her acts of this turn in a save of another build: hers to take back still, where they lead to the same fight by the rules of this one. UNDO plays them again and compares: with the list left out it was gone after every new build (2026-12-24). */
+function sinceIn(fight: Fighting, had: Since<unknown> | undefined): { readonly since?: Since<unknown> } {
+  if (had === undefined) return {};
+  try {
+    const from: unknown = broughtUpFight(KINDS, had.from as Fighting), now = had.acts.reduce((f, key) => book.door.step(f, book.door.read(f, key) as FightAct).state, from);
+    return stateHash(now) === stateHash(fight) ? { since: { from, acts: had.acts } } : {};
+  } catch { return {}; }
+}
 /** Whether a run that another build saved can go on in this one: everything it names is still there, and every act it offers can be done. */
 function goesOn(s: RunState): boolean {
   const known = (all: object, ...ids: readonly (string | null | undefined)[]): boolean => ids.every((id) => id == null || id in all);
@@ -121,7 +131,7 @@ export const FIGHT = "f:";
 function takesBack({ fight, since }: { readonly fight: unknown; readonly since?: Since<unknown> }, key: string): Act | null {
   if (!key.startsWith(FIGHT + TAKE_BACK)) return null;
   const own = key.slice(FIGHT.length), [, hand = "", ...rest] = own.split(":"), a = (fight as Fighting).arms.find((x) => x.id === hand), was = since === undefined || rest.length === 0 ? null : book.door.without(since, hand), instead = was === null ? null : book.door.read(was.state, rest.join(":"));
-  return { key, do: "fight", fight: { key: own, kind: "back", moves: true, text: `${FIGHT_WORDS.back(a === undefined ? "" : nameOf(a.card))}${instead === null ? "" : `. ${instead.text}`}` } satisfies FightAct };
+  return { key, do: "fight", fight: { key: own, kind: "back", moves: true, text: `${FIGHT_WORDS.back(a === undefined ? "" : `${nameOf(a.card)}${plusOf(a)}`)}${instead === null ? "" : `. ${instead.text}`}` } satisfies FightAct };
 }
 function actOf(s: RunState, key: string): Act {
   const back = s.place.at === "fight" ? takesBack(s.place, key) : null;
@@ -131,6 +141,8 @@ function actOf(s: RunState, key: string): Act {
 }
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
+/** What is offered, by its name. */
+const offered = (id: string, of: readonly CardOffer[] | undefined): string => { const c = of?.find((x) => x.id === id); return c === undefined ? nameOf(id) : cardName(c); };
 /** What an action is called: a control's name for a reader of the screen, and its tooltip where it has no other. */
 function said(obs: Observation, a: Act): string {
   const { page } = obs;
@@ -138,11 +150,11 @@ function said(obs: Observation, a: Act): string {
   switch (a.do) {
     case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "" : stop.group === null ? STOPS[stop.kind].name : groupName(stop.group); }
     case "feed": return CHART.feed.title;
-    case "graft": return `${WRECKS.graft}: ${nameOf(a.card)}`;
+    case "graft": return `${WRECKS.graft}: ${offered(a.card, "ask" in page && page.ask === "wrecks" ? page.wrecks[a.wreck]?.parts : undefined)}`;
     case "eat": return WRECKS.eat;
     case "strip": return WRECKS.strip;
     case "arm": return nameOf(a.kind);
-    case "take": return nameOf(a.card);
+    case "take": return offered(a.card, "ask" in page && page.ask === "parts" ? page.cards : undefined);
     case "none": return PARTS.none;
     case "pick": return cardOf(a.uid);
     case "way": return FURTHER[a.way];
@@ -193,8 +205,7 @@ export const engine: Engine<Shape> = {
   migrateSave(state) {
     try {
       const s = broughtUp(book, state as RunState);
-      // Her acts since are not done again under other rules than they were done under: what she did before this build is taken back by UNDO alone.
-      if (s.place.at === "fight" && s.place.fight !== null) { const { since: _, ...place } = s.place; s.place = { ...place, fight: broughtUpFight(KINDS, place.fight as Fighting) }; }
+      if (s.place.at === "fight" && s.place.fight !== null) { const { since, ...place } = s.place, fight = broughtUpFight(KINDS, place.fight as Fighting); s.place = { ...place, fight, ...sinceIn(fight, since) }; }
       return goesOn(s) ? s : null;
     } catch { return null; }
   },

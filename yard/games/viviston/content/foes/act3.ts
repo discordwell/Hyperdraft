@@ -49,7 +49,7 @@ export const ram = foe({
   act: 3, blunt: true, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 26.5, turns: 3, tires: 2 },
   text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
-  on: { tire: (_c, _f, n) => n.tires },
+  on: { tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0) },
 });
 
 /** How much can one hand do? */

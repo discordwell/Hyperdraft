@@ -168,8 +168,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "The first one is hit for the number as it is. A ship that breaks takes nothing off it. Ships to the left of the first one are not hit, and one that nothing can reach is passed over and adds nothing. After the last ship it is gone, as after any throw. A ship it holds is thrown as by any hand: at one ship, and not in the turn of the grab.",
-    own: "As large as it was in the hand, less what the ships took. Also when every ship it hit has broken. What the ships and other parts add to the throw does not come back. The hand has not let go, and can throw it again next turn.",
+    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
+    own: "From the last ship back to the first. A ship that broke on the way out is passed over.",
     metal: "The ships behind are hit for that much more. Those wrecks are gone, and pay nothing.",
   },
   niceGun: {
@@ -183,9 +183,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Until that hand is empty.",
   },
   goodBoots: {
-    as: "At once, with the grip that hand has then, and besides its squeeze as the turn ends. Whatever made the other hand let go, but not when one slips. A hand on a wound closes it by that much. That hand does not tire. The Overdrive does.",
+    as: "At once, and besides its squeeze as the turn ends. The first time by its grip, then each time harder than the last, on into the next turns, until the Overdrive lets go. Whatever made the other hand let go, but not when one slips. It catches by its grip alone. A hand on a wound closes it by that much. That hand does not tire. The Overdrive does.",
     own: "As the turn ends. First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next.",
-    metal: "One right after the other. If the ship breaks by the first, there is no second.",
+    metal: "One right after the other, both as hard. If the ship breaks by the first, there is no second.",
   },
   bagOfBolts: {
     as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken. If something else stands at a bay beside it, that is struck.",
@@ -472,6 +472,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   turretD: [HARDER],
   knowYourStation: [HARDER, "It can be held and caught all the same, and then it does not strike."],
   properDistance: ["As it backs off, every hand on it loses hold."],
+  glasshouse: ["What hits it in one turn adds up on one pane, until that breaks. What is over is lost, and the next hit is the next pane's.", "What your hands squeeze as the turn ends is one hit, however many of them are on it, and so it breaks one pane at the most."],
   orchard: ["The turn after it's half gone, all its fruit is ripe at once.", "Broken, each fruit that still hangs on it is a container of yours with {box2} in it, ripe or not."],
   thankYouForWaiting: ["Each time you take hold, take over, throw or hit, whatever it is done to. Letting go is free."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip is added up."],

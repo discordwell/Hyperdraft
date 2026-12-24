@@ -62,7 +62,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "blood": return <>{drop}{n(on.blood)}</>;
     case "container": return <><Box i={0} size={15 * k} /><Box i={1} size={15 * k} />{n(on.containers)}</>;
     case "day": return <><Icon id="day" size={24 * k} />{n(on.day)}</>;
-    case "light": return <><CityPicture w={76 * k} shown={1.5} of={on.lightsMax} drawn={on.city} lit={on.lights} />{n(on.lights)}</>;
+    case "light": return <><CityPicture w={(k === 1 ? 76 : 60) * k} shown={1.5} of={on.lightsMax} drawn={on.city} lit={on.lights} />{n(on.lights)}</>;
     case "siege": return <span style={{ display: "contents", color: "#ffa99c" }}><Icon id="edge" size={22 * k} /><Icon id="block" size={22 * k} />{n(`+${harderAt(on.lights)}`)}</span>;
     case "boss": { const lead = on.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id; return lead === undefined ? <StopBadge kind="boss" size={56 * k} /> : <Craft own id={lead} w={118 * k} />; }
     default: return <StopBadge kind={id satisfies StopKind} size={52 * k} />;
