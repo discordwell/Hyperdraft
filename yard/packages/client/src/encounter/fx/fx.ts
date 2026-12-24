@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, FILE, FLASH, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
@@ -59,7 +59,7 @@ export type Item =
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean; flight: Flight | null; /** Which of its row it is. */ readonly nth: number; /** It does not stir as it waits. */ readonly still: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down"; /** A slip of paper out of his notebook. */ readonly slip?: true }
-  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number }
+  | { readonly kind: "light"; readonly id: string; /** The thing that lights, which it stays on as that moves, and where it lay. */ readonly on: readonly string[]; readonly at: Rect; readonly from: number; readonly until: number; /** How often it has lit in this one light. */ readonly times: number }
   /** What a blow took, `size` px high, from the place it struck (`starts`, known once the stage has drawn its mark) to where it is read (`at`); `his`: Augie's own; `blocked`: a shield where it was stopped, which stays there. */
   | { readonly kind: "loss"; readonly id: string; readonly who: "augie" | number; readonly n: number; readonly size: number; readonly blocked: boolean; readonly his: boolean; starts: Point; at: Point; readonly from: number; readonly until: number }
   /** Block on its way from one to the other: from `starts`, to the shield on the plate of `who`, which counts it as it lands. */
@@ -1007,7 +1007,7 @@ export class EncounterFx {
         return;
       }
       case "light": {
-        this.light(req.on, t0, Math.max(dur, 420));
+        this.light(req.on, t0, FLASH, d.flash?.times);
         return;
       }
     }
@@ -1058,10 +1058,14 @@ export class EncounterFx {
     });
   }
 
-  /** Light on the first of these the page draws. */
-  private light(on: readonly string[], from: number, lasts: number): void {
+  /** Light on the first of these the page draws. One that still stands there begins again: one thing is lit once. */
+  private light(on: readonly string[], from: number, lasts: number, times = 1): void {
     const at = this.found(on);
-    if (at !== null) this.items.push({ kind: "light", id: this.id("light"), on, at, from, until: from + lasts });
+    if (at === null) return;
+    const it: Item = { kind: "light", id: this.id("light"), on, at, from, until: from + lasts, times };
+    const there = this.items.findIndex((x) => x.kind === "light" && x.at.x === at.x && x.at.y === at.y && x.until > from);
+    if (there === -1) this.items.push(it);
+    else this.items[there] = it;
   }
 
   /** Where the first of these on the page lies now. */
