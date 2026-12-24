@@ -51,7 +51,7 @@ function bites(x: FoeCtx): { readonly neck: number; readonly others: number } {
 }
 
 export const adder: Foe = {
-  says: () => "It lies over all your blocks, and a card strikes only the piece over its own block. Each piece left bites you once, and its neck bites past your walls.",
+  says: () => "It lies over all your blocks, and a card strikes only the piece over its own block. Each piece left bites once, its neck past your walls.",
   brief: () => "A card strikes only the piece over its own block. Each piece left bites once, its neck past your walls.",
   more: [
     "Its health is in its pieces, one for each block you had as the fight began, thin at the tail and thick at the neck. What a hit has over for its piece is lost.",
