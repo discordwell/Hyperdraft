@@ -169,6 +169,15 @@ test("the ships of a new fight wait until the doors over her back have begun to 
   }
 });
 
+// "Drag the hand onto the ship" stood there for three seconds with no hand and no other ship (2026-12-24).
+test("a fight says that its hands and its ships are here only once she is, and they are in their places", async () => {
+  const s = board({ hand: ["palm"], foes: ["picket"], turn: 1 }), stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot> }, see = s as unknown as Fight; let clock = 0, early = 0;
+  expect(stage.here, "nothing is shown yet").toBe(false); coming = true; stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage);
+  for (let i = 0; i < 60; i++) frame?.((clock += 16)); expect(stage.here, "she herself is still coming").toBe(false); coming = false;
+  for (let i = 0; i < 1000 && !stage.here; i++) { frame?.((clock += 16)); const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; if (stage.here && Math.hypot(x - to.x, y - to.y) > 60) early++; }
+  expect([stage.here, early]).toEqual([true, 0]); stage.dispose();
+});
+
 // Pressed while her doors still stood open, "End the turn" let blows fall on them from ships that were not there yet (2026-12-23).
 test("what is pressed in a new fight waits until her doors are shut and the ships are in their places, and in one that goes on it waits for nothing", async () => {
   for (const turn of [1, 2]) {
@@ -2900,6 +2909,30 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
   expect([...wrong]).toEqual([]);
   // And nearly always there is a place for it.
   expect(notes / asked).toBeGreaterThan(0.95);
+});
+
+// At 844 by 390 and at 1180 by 820 no line found room at all, because none may stand in her column and the narrowest was 174 wide (2026-12-24).
+test("in a small window what is said in a fight finds room as well, on no word, no hand, no ship and not on her", async () => {
+  const wrong = new Set<string>(); let notes = 0, asked = 0, seen!: { p(id: string): Spot; radius(id: string): number; z: number };
+  heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; }; rests = painted = whole = true;
+  try {
+    for (const [w, h, phone] of [[844, 390, true], [1024, 768, false], [1180, 820, false]] as const) for (const [foes, hands, on] of [[["picket"], 3, {}], [["picket", "picket"], 5, { a0: "f1" }], [["picket", "cutter", "monitor"], 5, {}], [["greaser", "picket"], 4, { a1: "w2" }]] as readonly (readonly [readonly string[], number, Readonly<Record<string, string>>])[]) {
+      const s = board({ hand: ["palm", "greatArm", "palm", "sling", "palm"].slice(0, hands), foes, on, crates: 6, turn: 2, wounds: { 2: 4 } }), stage = phone ? up(w, h, true) : up(w, h); seen = stage as unknown as typeof seen;
+      const { under } = lying(w, h), along = (x: number): boolean => x > 0.2 * w && x < 0.8 * w; herBack.at = (x) => (along(x) ? under(x).y : null); herBack.belly = (x) => (along(x) ? under(x).y + 0.12 * w : null); await lies(stage, s);
+      // As many lines as sixty letters need in each width, as they are written there.
+      const note = [250, 196, 174, 150, 128, 112].map((wide) => (phone ? { w: wide, h: 11 + 17 * Math.ceil((60 * 7.2) / (wide - 22)) } : { w: wide, h: 15 + 22 * Math.ceil((60 * 9.2) / (wide - 30)) }));
+      const palms = s.arms.map((a) => ({ ...seen.p(a.id), r: stage.palm(a.id) })), ships = s.foes.map((f) => ({ ...seen.p(f.id), r: 0.5 * seen.radius(f.id) }));
+      for (const about of [...s.foes.map((f) => f.id), ...s.arms.map((a) => a.id), "w0", "w2"]) {
+        asked++; const n = stage.notes({ ...seen.p(about), r: 0 }, note, null); if (n === null) continue; notes++; const size = note[n.nth]!, on = `${w}, ${foes.join()}: a line about ${about} lies`;
+        for (const q of written) if (Math.min(n.x + size.w, q.x + q.w) - Math.max(n.x, q.x) > 1 && Math.min(n.y + size.h, q.y + q.h) - Math.max(n.y, q.y) > 1) wrong.add(`${on} on "${q.s}"`);
+        for (const [what, all] of [["a hand", palms], ["a ship", ships]] as const) if (all.some((q) => Math.hypot(Math.max(n.x - q.x, 0, q.x - n.x - size.w), Math.max(n.y - q.y, 0, q.y - n.y - size.h)) < q.r)) wrong.add(`${on} on ${what}`);
+        if (n.x < 0.8 * w && n.x + size.w > 0.2 * w) { const back = under(Math.max(0.2 * w, n.x)).y; if (n.y < back + 0.1 * w && n.y + size.h > back + 0.02 * w) wrong.add(`${on} on her`); }
+        if (n.x < 0 || n.y < 0 || n.x + size.w > w || n.y + size.h > h) wrong.add(`${on} beyond the page`);
+      }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; heel = null; herBack.at = herBack.belly = () => null; }
+  expect([...wrong]).toEqual([]); expect(notes / asked).toBeGreaterThan(0.9);
 });
 
 // They stood over her raised hands, with what was done to them, until the next page (2026-12-23).
