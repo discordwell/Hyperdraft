@@ -2,7 +2,7 @@
 // at 1024 by 768 the hand's end cards' tooltips stood over the pen's count and the draw pile their own forecast changes).
 
 import { describe, expect, it } from "vitest";
-import { drawnAs, faceSizes, placeLevel, placeOff, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
+import { drawnAs, faceSizes, placeAt, placeLevel, placeOff, placeOffered, placeOn, placeOver, placeSparing, placeTip, staysAt } from "../src/ui/Tip.tsx";
 
 const ROOM = { w: 1024, h: 768 };
 const TIP = { w: 240, h: 60 };
@@ -42,6 +42,31 @@ describe("a tooltip's place", () => {
     expect(placeOff({ ...left, x: 60, w: 460 }, { ...words, w: 500 }, ROOM, 600)).toBeNull();
     expect(placeOff({ ...left, x: 300, w: 400 }, words, ROOM, 600)).toEqual({ x: 708, y: 510 });
     expect(placeOff({ ...left, x: 280, w: 480 }, { ...words, w: 260 }, ROOM, 600)).toEqual({ x: 12, y: 510 });
+  });
+
+  // 2026-12-24, seen on the page: a word on a lifted card had its words over the ends of the turn on the stone above the hand.
+  it("covers nothing for a word on a card where one side has nothing under it, and else goes lower than what is kept clear", () => {
+    const words = { w: 200, h: 90 }, card = { x: 300, y: 500, w: 160, h: 220 }, stone = { x: 380, y: 470, w: 600, h: 40 }, next = { x: 468, y: 520, w: 160, h: 200 };
+    expect(placeOff(card, words, ROOM, 580, [stone], [next])).toEqual({ x: 92, y: 490 });
+    expect(placeOff(card, words, ROOM, 580, [stone], [next, { ...next, x: 132 }])).toEqual({ x: 92, y: 490 });
+    expect(placeOff(card, words, ROOM, 580, [{ ...stone, x: 0, w: 1024 }], [next, { ...next, x: 132 }])).toEqual({ x: 468, y: 518 });
+  });
+
+  it("stands where a part of the page says: beside it at its top, left before right, or over what lies under a line, and nowhere where that is taken", () => {
+    const him = { x: 600, y: 200, w: 90, h: 260 }, tip = { w: 200, h: 120 };
+    expect(placeAt("side", him, him, tip, ROOM)).toEqual({ x: 392, y: 200 });
+    // Under what stands beside it there; on its other side where that goes too far down; nowhere where neither has the room.
+    const next = { x: 420, y: 210, w: 60, h: 40 }, tall = { ...next, h: 400 };
+    expect(placeAt("side", him, him, tip, ROOM, [next])).toEqual({ x: 392, y: 258 });
+    expect(placeAt("side", him, him, tip, ROOM, [tall])).toEqual({ x: 698, y: 200 });
+    expect(placeAt("side", him, him, tip, ROOM, [tall, { ...tall, x: 760 }])).toBeNull();
+    const page = { x: 0, y: 0, ...ROOM }, bar = { x: 500, y: 500, w: 100, h: 20 };
+    expect(placeAt("foot 450", bar, page, tip, ROOM)).toEqual({ x: 450, y: 330 });
+    expect(placeAt("foot 450", bar, page, tip, ROOM, [{ x: 560, y: 400, w: 40, h: 30 }])).toEqual({ x: 352, y: 330 });
+    expect(placeAt("foot 450 10 400", bar, page, tip, ROOM)).toEqual({ x: 200, y: 330 });
+    // What stands over the line has its words by itself, and so has a page that says nothing.
+    expect(placeAt("foot 450", { ...bar, y: 60 }, page, tip, ROOM)).toBeNull();
+    expect(placeAt(null, bar, page, tip, ROOM)).toBeNull();
   });
 
   it("stays where it is while another opens from a word in it, unless it is no longer whole there", () => {
@@ -307,5 +332,43 @@ describe("a tooltip among things weighed against each other", () => {
 
   it("stands where any tooltip does on a page that names no part to spare", () => {
     expect(placeSparing(stops[0]!, tip, room, [], [])).toEqual(placeTip(stops[0]!, tip, room));
+  });
+});
+
+// Regression (the Beast's reward, 2026-12-24): the words of a sign on the third of three offered cards lay over its picture
+// and over the second card; and as a card that is pointed at grows into the row above it, they lay over that too.
+describe("the words of one of several things offered", () => {
+  const room = { w: 1728, h: 934 };
+  const cards = [404, 716, 1027].map((x) => ({ x, y: 352, w: 297, h: 421 }));
+  const row = { x: 404, y: 219, w: 920, h: 126 }, pay = { x: 958, y: 253, w: 366, h: 56 };
+  type Box = typeof row;
+  const covers = (at: { x: number; y: number }, tip: { w: number; h: number }, c: Box) => at.x < c.x + c.w && c.x < at.x + tip.w && at.y < c.y + c.h && c.y < at.y + tip.h;
+  const grown = (c: Box): Box => ({ x: c.x - 6, y: c.y - 17, w: c.w + 12, h: c.h + 17 });
+
+  it("lie on none of them and on nothing over them, above the card they are of or at the row's end", () => {
+    for (const tip of [{ w: 331, h: 95 }, { w: 356, h: 163 }])
+      for (const [i, card] of cards.entries()) {
+        const at = placeOffered(grown(card), tip, room, cards, [[row], [pay]]);
+        expect([...cards, grown(card), row].filter((c) => covers(at, tip, c)), `card ${i + 1}`).toEqual([]);
+        expect(at.y + tip.h, `card ${i + 1}, not under it`).toBeLessThanOrEqual(card.y + card.h);
+        const middle = at.x + tip.w / 2;
+        expect(i === 0 ? middle < card.x : i === 2 ? middle > card.x + card.w : Math.abs(middle - card.x - card.w / 2) < 1, `card ${i + 1} at ${at.x}, ${at.y}`).toBe(true);
+      }
+  });
+
+  it("take the nearest free place, however far, before they lie on one in another row", () => {
+    const wares = [[139, 121], [332, 121], [566, 121], [759, 121], [992, 121], [1185, 121], [139, 439], [332, 439], [566, 439], [759, 439]].map(([x, y]) => ({ x: x!, y: y!, w: 185, h: 266 }));
+    const tip = { w: 356, h: 185 };
+    for (const [i, ware] of wares.entries()) expect(wares.filter((c) => covers(placeOffered(ware, tip, room, wares, []), tip, c)), `ware ${i + 1}`).toEqual([]);
+  });
+
+  it("lie over the row above before they lie on a card, on a page with no room over it", () => {
+    const low = { w: 1280, h: 720 }, tip = { w: 321, h: 200 };
+    const three = [225, 506, 787].map((x) => ({ x, y: 248, w: 268, h: 381 }));
+    for (const card of three) {
+      const at = placeOffered(card, tip, low, three, [[{ x: 225, y: 137, w: 830, h: 104 }]]);
+      expect(three.filter((c) => covers(at, tip, c))).toEqual([]);
+      expect(at.x >= 8 && at.y >= 8 && at.x + tip.w <= low.w - 8 && at.y + tip.h <= low.h - 8).toBe(true);
+    }
   });
 });

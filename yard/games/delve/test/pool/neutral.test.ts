@@ -56,7 +56,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect([verbs(f, "pull"), hitsBy(f.calls, 2).length, callsOf(f.calls, "hit")[0]?.foe]).toEqual([[[102]], 1, 102]);
   });
 
-  it("S40 thaw: Sand the Blocks thaws every frozen block", () => {
+  it("S40 thaw: Salt the Ice thaws every frozen block", () => {
     const { c, f } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)], { course: { rime: { n: 2, until: 99 } } });
     expect([c.rime.n, eventsOf(f.calls, "thawed")]).toEqual([0, [2]]);
   });
@@ -74,7 +74,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
     expect(c.extra ?? 0).toBe(1);
   });
 
-  it("S45 spendOre: Pay Dirt spends two ore and hits every foe; with too little ore it does nothing", () => {
+  it("S45 spendOre: Throw Ore spends two ore and hits every foe; with too little ore it does nothing", () => {
     const pay = move("pay", { op: "spendOre", n: 2, then: [{ op: "hit", who: "every", size: size(5) }] });
     const rich = workOnce([laid(1, pay, 0)], { foes: [{ hp: 999 }, { hp: 999 }], fight: (x) => void (x.ore = 3) });
     const poor = workOnce([laid(1, pay, 0)], { foes: [{ hp: 999 }], fight: (x) => void (x.ore = 1) });
@@ -90,7 +90,7 @@ describe("P-neutral: the row's and the run's ops (synthesis 12.2)", () => {
 });
 
 describe("P-neutral: what each op does at its edges", () => {
-  it("Long Shift fired twice (Swing Through before it) fires everything standing twice more, and rings what rings", () => {
+  it("Long Shift fired twice (Once More before it) fires everything standing twice more, and rings what rings", () => {
     const long = move("long", { op: "again" });
     const swing = move("swing", { op: "twice", at: "next" });
     const { f } = workOnce([laid(2, swing, 1), laid(3, long, 2)], { cards: [cairn], course: { built: [built(1, cairn, 0)] } });
@@ -128,7 +128,7 @@ describe("P-neutral: what each op does at its edges", () => {
     expect([twice.c.extra ?? 0, none.c.extra ?? 0]).toEqual([2, 0]);
   });
 
-  it("Sand the Blocks leaves its mark on the course until Wren's next turn, whether or not anything was frozen", () => {
+  it("Salt the Ice leaves its mark on the course until Wren's next turn, whether or not anything was frozen", () => {
     const { c } = workOnce([laid(1, move("salt", { op: "thaw" }), 0)]);
     const marked = saltedNow(c);
     rowTurnStart(c, 70);
@@ -236,7 +236,7 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
 
 // ---- the course reads the row's marks where the foes act (mechanics/course/index.ts, part P-rules's) -----------------
 //
-// Get Behind the Wall's words, held true through the course module as a whole. Sand the Blocks's are in foe-thaw.test.ts.
+// Get Behind the Wall's words, held true through the course module as a whole. Salt the Ice's are in foe-thaw.test.ts.
 
 describe("P-neutral: the course reads the row's marks where the foes act", () => {
   it("Get Behind the Wall: a hit that reaches past walls meets a wall standing (index.ts `beforeBlock` reads behindWalls)", () => {
@@ -278,10 +278,10 @@ describe("P-neutral: the neutral cards", () => {
     expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit ${M()}. If the foe falls, gain 1 ore.`);
   });
 
-  // The regression for Tinker's Kit carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,
+  // The regression for Bit of Everything carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,
   // Drystone Wall and Lampstone lifted every card to its right three tiers with nothing arranged, and the searching
-  // player won 22 of 24 fights with it where Read the Grain won 14 (content/pool/neutral.ts).
-  it("Tinker's Kit with only the starter's kinds (an edge laid, a wall and a light standing) lifts the cards to its right one tier", () => {
+  // player won 22 of 24 fights with it where Staircase won 14 (content/pool/neutral.ts).
+  it("Bit of Everything with only the starter's kinds (an edge laid, a wall and a light standing) lifts the cards to its right one tier", () => {
     const wall = { uid: 3, card: kindId("wall"), tier: STONE, at: 2, width: 1, health: 10, flat: false, n: 0 };
     const lamp = { uid: 4, card: kindId("lamp"), tier: STONE, at: -1, width: 0, health: 0, flat: false, n: 0 };
     const { f } = workOnce([lay(1, "kit" as KindKey, 0), lay(2, "pick", 1)], { place: "salt", foes: [{ hp: 999 }], course: { built: [wall, lamp] } });

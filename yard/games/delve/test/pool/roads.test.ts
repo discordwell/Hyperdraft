@@ -52,7 +52,7 @@ describe("P-roads: the roads' rules the pool decides", () => {
     expect([c.len, eventsOf(f.calls, "widened")]).toEqual([9, [1]]);
   });
 
-  it("S16 healthPer and guards: Tailings Heap stands with M an ore dug; Rampart's mends give Guard", () => {
+  it("S16 healthPer and guards: Dirt Heap stands with M an ore dug; Rampart's mends give Guard", () => {
     const heap = inline("heap", { kind: "stands", ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug", per: size(1) } } });
     const piled = workOnce([laid(1, heap, 0)], { course: { dug: 3 } });
     expect(piled.c.built.find((b) => b.uid === 1)?.health).toBe(3 * M());
@@ -179,7 +179,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
     expect(courseText(own, STONE, { ...t, temperSet: "fewer" })).toContain("In the turn you lay it, it lifts one step less.");
   });
 
-  it("LN159: Drive Home, Temper and Raise the Fold each say themselves in the 40 words a card holds, at every tier", () => {
+  it("LN159: Drive Home, Temper and Ring Wall each say themselves in the 40 words a card holds, at every tier", () => {
     for (const k of ["drive", "temper", "fold"] as const) for (let tier = 0; tier <= 5; tier++) expect(words(courseText(KINDS[k].course, tier, t)) + 2, `${k} at ${tier}`).toBeLessThanOrEqual(40);
   });
 

@@ -1,7 +1,7 @@
 // The kinds of lead (fights.md 7): what each stamp pays, risks and changes, played through the real `step` from the board.
 
 import { describe, expect, it } from "vitest";
-import type { GameState, JobId } from "@yard/core";
+import type { ActNo, GameState, JobId } from "@yard/core";
 import { SCHEMA, cardUid, caseId, contentHash, createLog, enemyDef, encSim, endTurnPlan, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, publicSample, seed, spendAction, spendPayload, startEncounter, step, touchable } from "@yard/core";
 import { CASH_UP_FRONT, ERRAND, EVIDENCE, LESSON, NEIGHBOR, OLD_FILE, QUIET_JOB, RUSH_JOB, noir } from "../src/index.ts";
 import { packs } from "../src/acts.ts";
@@ -171,7 +171,7 @@ describe("the kinds of lead", () => {
     for (const [put, last] of [[[1, 2], 2], [[2, 1], 1]] as const) {
       const cards = put.map((n) => cardUid(n));
       const payload = spendPayload(cards, false, {}, true);
-      expect(endTurnPlan(noir, publicSample(noir, ready), payload)!.betters, `${put}`).toBe(last);
+      expect(endTurnPlan(noir, publicSample(noir, ready, seed(7)), payload)!.betters, `${put}`).toBe(last);
       const after = act(noir, ready, spendAction(cards, false, {}, true)).state;
       expect([1, 2].map((n) => after.run.deck[n as never]!.tier - ready.run.deck[n as never]!.tier), `${put}`).toEqual([1, 2].map((n) => (n === last ? 1 : 0)));
     }
@@ -196,7 +196,7 @@ describe("the kinds of lead", () => {
 // and only he hits", and the man more of Cash Up Front hit from the back of the line, where no card could be aimed at him.
 describe("the man more a kind of lead brings stands in the place's own order", () => {
   /** That lead followed, come as `id`, `turns` turns on at full health. */
-  const inside = (lead: string, id: JobId, act_: 1 | 2 | 3, turns: number, waited = 4): GameState => {
+  const inside = (lead: string, id: JobId, act_: ActNo, turns: number, waited = 4): GameState => {
     const here = board(id, { waited, day: 9, lead });
     here.run.act = act_;
     nobodyCalls(noir, here.run);

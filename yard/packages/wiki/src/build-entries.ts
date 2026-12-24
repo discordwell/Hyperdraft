@@ -14,7 +14,7 @@ import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
 import type { Goal, Marker, Named } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
-import { movedPages } from "./made/moved.ts";
+import { movedPages, ruledPages } from "./made/moved.ts";
 import { seenBy } from "./made/odds.ts";
 import { wordGroupsOf, wordsOf } from "./made/words.ts";
 import type { Told } from "./made/told.ts";
@@ -89,6 +89,7 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
     ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
@@ -200,7 +201,8 @@ export function buildEntries(from: EntriesFrom): Entries {
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
     pages: pages.map((x) => known("u", x)),
-    moved: Object.fromEntries(moved),
+    // A rule a game wrote a page of its own about has that page still.
+    moved: Object.fromEntries([...[...ruledPages(terms.terms.filter((t) => words.some((w) => w.id === t.id)))].filter(([was]) => !pages.some((p) => `u:${p.id}` === was)), ...moved, ...Object.entries(own.moved ?? {})]),
     asks,
     plans: (told.plans.length > 0 ? told.plans : (own.plans ?? [])).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, undefined, 1)) })),
     mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => {

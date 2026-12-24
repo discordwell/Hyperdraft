@@ -89,7 +89,8 @@ describe("a figure out of a file", () => {
     }
   });
 
-  it("walks on its feet: one at least as near the floor as its stride has it, never under it, and each heard once as it comes down", () => {
+  // The Greedygut and the Trooper went over with both feet off the floor through every stride (2026-12-24).
+  it("walks on its feet: one at least on the floor at every moment, never under it, and each heard once as it comes down", () => {
     for (const goes of Object.keys(GOES) as GoesBy[]) {
       const heard: string[] = [], cast = body(goes, "fold", heard);
       for (const way of [-1, 1] as const) {
@@ -98,7 +99,7 @@ describe("a figure out of a file", () => {
           cast.animate(at, 0, 0, null, told({ steps: { at, of, way } }));
           const low = reach(cast)[0] - GROUND;
           expect(low, `${goes} at ${at}`).toBeGreaterThan(-0.02 * HEIGHT);
-          expect(low, `${goes} at ${at}`).toBeLessThan(0.08 * HEIGHT);
+          expect(low, `${goes} at ${at}`).toBeLessThan((goes === "glides" ? 0.08 : 0.01) * HEIGHT);
         }
         cast.animate(9, 0, 0, null, told({}));
       }

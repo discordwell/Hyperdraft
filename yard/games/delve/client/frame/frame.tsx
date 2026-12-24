@@ -18,13 +18,14 @@ import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
-import { kingAt } from "../king-sign.tsx";
+import { KingSign, kingAt } from "../king-sign.tsx";
 import { usePace } from "../lively.ts";
 import { namedIn } from "../named.tsx";
 import { Cells } from "../painted.tsx";
 import { PHONE_CSS } from "../phone/css.ts";
 import { ListedRows, listedKey, type Listed } from "../phone/hand.tsx";
 import { useSpent } from "../raise.tsx";
+import type { KingComes } from "../../content/act3/ways.ts";
 import type { DelveObs, FrameProps, Model, PaidNow } from "../shape.tsx";
 import { CONTROL, DRAWER, VALUE, keepsakeArt } from "../shape.tsx";
 import { INK } from "../skin.tsx";
@@ -231,19 +232,21 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
-export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. `king`: on a phone's map who waits under them stands in the same press (2026-12-24, as asked: from under UNDO's stone to the foot of the edge is one press. At 667 by 331 that stone and the King left 26 px of it to a finger). */
+export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly king?: KingComes | undefined; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), crust = Math.max(0, Math.min(STONE[form].h, h - bed - turf - 2 * LAYERS.all)), lampAt = turf + crust + ((deep - 0.5) * (h - bed - turf - crust)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  // A phone's lamp is as high as eight layers: at the first it hangs under its line and at the last over it, so that UNDO's stone never lies on it where the rock over the layers is as high as that stone (2026-12-24).
+  const lift = phone ? Math.min(20, (20 * (deep - 0.5)) / LAYERS.all + STONE.phone.h - crust) : 22;
   const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
   const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
   const drawn = (
     <>
       <span aria-hidden="true" style={{ position: "absolute", right: 0, top: -under, pointerEvents: "none" }}>
-        <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}:${cells(bed)}`)} cell={cell} />
+        <Cells of={wall(`${cells(w)}:${cells(h)}:${deep}:${cells(bed)}:${cells(crust)}`)} cell={cell} />
       </span>
-      <span aria-hidden="true" style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampAt - under - (phone ? 20 : 22), pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
+      <span aria-hidden="true" style={{ position: "absolute", right: w * 0.49 - (phone ? 11 : 17), top: lampAt - under - lift, pointerEvents: "none", filter: `drop-shadow(0 0 ${phone ? 6 : 12}px ${INK.lamp})` }}>
         <Glyph name="lamp" size={phone ? 22 : 34} />
       </span>
     </>
@@ -253,11 +256,12 @@ export function Depth(props: { readonly o: DelveObs; readonly size: Size; readon
   return (
     <button type="button" {...tip} {...OPENS_ONLY} {...at} data-control={CONTROL.stats} aria-label={`${depthWords(o).title}. ${depthWords(o).line}`} onClick={props.open} style={{ ...style, cursor: "pointer" }}>
       {drawn}
+      {props.king !== undefined && <KingSign comes={props.king} size={props.size} within={{ x: W - pressed, y: top + under }} />}
     </button>
   );
 }
 
-/** Her pack at the belt's end, which is the deck: it bulges with the cards in it. In a fight it rises no higher than the stone under her cards. */
+/** Her pack at the belt's end, which is the deck: it bulges with the cards in it. In a fight, and on a phone's every page, it rises no higher than the stone under her cards (2026-12-24: 6 px higher after a fight won on a phone, it jumped and covered the last digit of what Dig on makes of him who waits). */
 function Pack(props: { readonly n: number; readonly w: number; readonly h: number; readonly phone: boolean; readonly cell: number; readonly open: () => void }) {
   const { n, w, h, phone, cell } = props, tip = useTip({ title: `Your deck, ${n} cards`, line: "Every card you own." }), cells = (d: number) => Math.round(d / cell);
   return (
@@ -287,20 +291,20 @@ function useHung(model: Model, o: DelveObs | null) {
 }
 
 /** The belt, the rock at the right edge and the stones on it, over any page of a run. */
-export function Frame({ model, send, size, depthTo = size.h }: FrameProps): ReactNode {
+export function Frame({ model, send, size, depthTo = size.h, king }: FrameProps): ReactNode {
   const phone = useForm() === "phone", won = useWon(model), spent = useSpent(model), unsaved = useSnap().shell.saveError !== null, px = usePixels(), o = model.shown ?? model.obs, relics = useHung(model, o);
   if (o === null) return null;
   const form = phone ? "phone" : "desk", { w, h } = size, cell = cellAt(px, phone), cells = (d: number) => Math.round(d / cell);
   const run = o.inner.run, fight = o.inner.screen.view === "encounter", tall = BELT[form], stands = phone ? tall + LIP.phone : tall + 9, n = run.deck.length, packW = packWidth(n, phone);
   const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
-  const hangs: Hangs[] = [...relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id), kit: true }))];
+  const hangs: Hangs[] = [...relics.map((r) => ({ id: r.relic as string, name: r.name, does: r.text, kit: false })), ...keepersHeld(o).map((f) => ({ id: f.id, name: f.name ?? f.id, does: kitDoes(f.id, o), kit: true }))];
   // No box of its own: a page's things stand between its parts. The shell hides a strip on top while its first lesson stands there; this is none.
   return (
     <div data-region="run-bar" style={{ display: "contents", visibility: "visible" }}>
       <style>{`${STILL_CSS}\n${phone ? PHONE_CSS : HANGS_CSS}`}</style>
       <Flights model={model} />
       {won.air}
-      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
+      <Depth o={o} size={size} phone={phone} cell={cell} to={depthTo} fight={fight} king={king} open={() => send({ kind: "drawer", open: DRAWER.stats })} />
       {!fight && (
         <span aria-hidden="true" data-region="lip" style={{ position: "absolute", left: 0, top: h - tall - LIP[form] + 1, width: w, height: LIP[form], pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Lip w={w} rock={PLACE[run.act - 1]!} phone={phone} feet={[]} />
@@ -319,7 +323,7 @@ export function Frame({ model, send, size, depthTo = size.h }: FrameProps): Reac
           {unsaved && <Unkept phone={phone} />}
           {dealsInCards(o) && <span style={{ ...inBelt(phone), flex: "none" }}><FoundSign o={o} phone={phone} /></span>}
         </div>
-        <Pack n={n} w={packW} h={fight ? tall + LIP[form] : stands + (phone ? 6 : 10)} phone={phone} cell={cell} open={() => send({ kind: "drawer", open: DRAWER.deck })} />
+        <Pack n={n} w={packW} h={fight || phone ? tall + LIP[form] : stands + 10} phone={phone} cell={cell} open={() => send({ kind: "drawer", open: DRAWER.deck })} />
       </div>
     </div>
   );
