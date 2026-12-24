@@ -180,6 +180,22 @@ def test_magic_blocks_and_shoots_in_their_second_turn(monkeypatch):
     assert any(held), HELP.format(game="mtg", why="they must attack in their second turn, and do nothing else before it")
 
 
+@pytest.mark.parametrize("idle", (1, 2))
+def test_magic_still_teaches_whoever_ends_their_first_turns_at_once(idle, monkeypatch):
+    """One press of "End turn" and the tutorial was gone (2026-12-24): their turns were counted as one's own."""
+    says = lesson_play.says
+
+    def told(lesson, at, board, moves):
+        line, fits = says(lesson, at, board, moves)
+        return line, [m for m in moves if m.kind == "end" and board["turn"] < 2 * idle] or fits
+
+    monkeypatch.setattr(lesson_play, "says", told)
+    ends = [lesson_play.play("mtg", "regular")]
+    while ends[-1] and len(ends) < 3:  # the bot thinks by the clock
+        ends.append(lesson_play.play("mtg", "regular"))
+    assert ends[-1] is None, ends
+
+
 def test_magic_tells_only_what_is_so(monkeypatch):
     """Ten people who do something else every third time. A line that names what a button does stands only while the big button does it, and
     nobody is told to end a turn in which a land or a creature could still be played."""
@@ -199,7 +215,7 @@ def test_magic_tells_only_what_is_so(monkeypatch):
         up = [i for i in foe["creatures"] if not cards[i].get("tapped")]
         sent = [lane["attacker"] for lane in (board["combat"] or {"lanes": []})["lanes"]]
         if "end your turn" in told or "end yours" in told:
-            assert button.kind == "end" and not you["land_drop"], told
+            assert button.kind == "end" and "land" not in kinds, told
         if "It can attack from your next turn on" in told:
             assert any(cards[i].get("sick") for i in you["creatures"])
         if "Press Attack" in told:

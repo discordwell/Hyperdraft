@@ -100,7 +100,8 @@ export function lineOf({ place, winner, best, other, swing, before, after, beats
     const from = Number(FULL.exec(says(id))?.[1] ?? Infinity);
     return before[fav].sunbeam.includes(id) && before[fav].counts.sunbeam < from && after[fav].counts.sunbeam >= from;
   });
-  if (full) return `a ${NTH[after[fav].counts.sunbeam] ?? 'last'} cat in ${HOUSE[fav]} sunbeam, and ${name(full)} makes each worth ${says(full).includes(`{plate:${after[fav].sun_each} each}`) ? after[fav].sun_each : 'more'}`;
+  const [stood, stands] = [before[fav].sun_each, after[fav].sun_each]; // another cat may make each worth less at the same time
+  if (full && stands >= stood) return `a ${NTH[after[fav].counts.sunbeam] ?? 'last'} cat in ${HOUSE[fav]} sunbeam, and ${name(full)} ${stands > stood ? 'makes' : 'keeps'} each worth ${stands}`;
   for (const p of PLACES) {
     const [was, is] = [worth(before[fav], p), worth(after[fav], p)], n = after[fav].counts[p];
     if (n < 2 || is <= was || (p !== 'couch' && !before[fav].counts[p])) continue;

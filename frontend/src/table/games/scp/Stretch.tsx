@@ -114,8 +114,11 @@ interface Now {
 }
 
 /** The last curtain. For whoever knows what lies behind it, it is drawn aside as far as the one on the table is (`Room`). */
-function Hung({ card, heat, place, guards }: { card: Card | undefined; heat: number; place: number; guards: boolean }) {
-  const sees = known(card), aside = sees ? (guards ? 0.38 : 0.27) : 1;
+function Hung({ card: there, heat, place, guards }: { card: Card | undefined; heat: number; place: number; guards: boolean }) {
+  // As it hung when they reached for it, until the great one has come up over it: it is not drawn shut because its cell is empty by then, nor open because the card is known.
+  const opened = usePlay<Scp>().table.beat?.kind === 'reveal', hung = useRef(there);
+  if (there && !opened) hung.current = there;
+  const card = hung.current, sees = known(card), aside = sees ? (guards ? 0.38 : 0.27) : 1;
   return (
     <>
       {sees && <div className="scp-behind" style={{ left: `${aside * 100 - 3}%` }}><Painting art={card.art} width={640} focus={focusOf(card)} /><span className="scp-laid-name">{card.name}</span></div>}
