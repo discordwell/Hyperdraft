@@ -1,5 +1,5 @@
-build 53 = 2f2b1a64b7e663e636195bc9abc5872a7ae1e2d3
-changed on the server: src/ai/core/uncollected.py src/ai/kindling/port.py src/ai/minecraft/bot.py src/ai/pokemon/bot.py src/ai/pokemon/think.py src/ai/yugioh/bot.py src/engine/activated.py src/engine/hearthstone_core.py src/engine/kindling_core.py src/engine/mana.py src/engine/pokemon_core.py src/table/game.py src/table/games/_draft_board.py src/table/games/hearthstone.py src/table/games/kindling.py src/table/games/minecraft.py src/table/games/pokemon.py src/table/match.py src/wiki/entries.py src/wiki/scp.py 
+build 53 = 07cbddcb433d97e029b1499d4919d28f8578a2c3
+changed on the server: src/ai/core/uncollected.py src/ai/depths/think.py src/ai/kindling/port.py src/ai/minecraft/bot.py src/ai/pokemon/bot.py src/ai/pokemon/think.py src/ai/yugioh/bot.py src/engine/activated.py src/engine/depths_core.py src/engine/hearthstone_core.py src/engine/kindling_core.py src/engine/mana.py src/engine/pokemon_core.py src/table/game.py src/table/games/_draft_board.py src/table/games/depths.py src/table/games/hearthstone.py src/table/games/kindling.py src/table/games/minecraft.py src/table/games/pokemon.py src/table/match.py src/wiki/entries.py src/wiki/scp.py 
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 2 names gone from all of src/cards
-matches: hearthstone phone pokemon desk mtg phone yugioh desk minecraft phone kindling desk draft phone depths desk scp phone clankers desk finance phone cats desk
+matches: hearthstone phone pokemon desk mtg phone yugioh desk depths phone minecraft desk kindling phone draft desk scp phone clankers desk finance phone cats desk
