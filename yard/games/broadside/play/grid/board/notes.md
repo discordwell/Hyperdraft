@@ -135,3 +135,4 @@ What is let go goes where it is seen to be let go (letter 41)
 - 2026-12-24: a sign that has given way tells of its own thing and not of what lies under it: "way blocked" of its bay, the Grapple's of the Grapple (page.js, `taps`). A new sign that can give way needs its place there.
 - 2026-12-24: the number at a side of his is what his hull loses: "3 of 6" as long as his armor holds, "−2" when 2 go through, and "0" when his armor is passed and what lies in his bays takes the rest (signs.js, `amount`); their crosses stand beside it.
 - 2026-12-24: the box of the rubble has three short sentences, what one needs to know there; the rest stands in the wiki (names/shadow.json).
+- **Boxes and the gap in the hand** (2026-12-24): the deck is a wall for every box (`aways`), like the cards. Where a card has been laid the hand has a gap, and the box of the rubble went down through it behind the rail.
