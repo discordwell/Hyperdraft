@@ -118,7 +118,7 @@ MANUAL = (
         "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon.",
         "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
         "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
-        "At a hero: {{deals:{THREE}}}so much the other side can deal to him in its turn, {{adds:+{TWO}}}so much more with one card out of its fire, "
+        "At a hero's life: {{deals:-{THREE}}}so much the other side can deal to him in its turn, {{adds:-{TWO}}}so much more with one card out of its fire, "
         "{{kills:{THREE}}}and it kills him.",
         "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
         "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "

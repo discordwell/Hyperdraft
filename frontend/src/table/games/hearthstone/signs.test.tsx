@@ -8,7 +8,7 @@ import { JEWELS, PATHS, effects, type Sign } from './signs';
 import type { Card, Hearthstone, Side } from './types';
 import { dealing } from './Units';
 
-describe('the sword at a hero', () => {
+describe('the red number at the life of a hero', () => {
   const names: Record<string, string> = { arrow: 'Arrow', dark: 'Out of the Dark' }, name = (id: string) => names[id];
   it('says of what its number is made, and what the skull means', () => {
     const side = { threat: 11, threat_by_power: 2, threat_from_their_hearth: 4, threat_from_their_hearth_by: 'dark' } as Side;

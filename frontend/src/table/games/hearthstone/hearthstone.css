@@ -482,18 +482,23 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 }
 .hs[data-phone] .hs-piles[data-who=foe] .t-pile[data-low] .t-pile-count { right: auto; left: 0; }
 
-/* What stands against a hero, at that hero. */
-.hs-threat { position: absolute; z-index: 4; left: calc(-4 * var(--u)); bottom: calc(144 * var(--u)); display: flex; align-items: center; gap: .2em; padding: .2em .5em .16em .34em; font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: #ffe2a0; background: #2b2630; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(20 10 10 / .5); }
-.hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-4 * var(--u)); }
-.hs-threat[data-change=good] { color: #8ff0b4; }
-.hs-threat[data-change=bad] { color: #ff9d8a; }
-.hs-threat[data-kills] { color: #fff6e2; background: #b01028; }
+/* What stands against a hero, red, at the life it will be taken from. */
+.hs-threat { position: absolute; z-index: 4; left: calc(76 * var(--u)); bottom: calc(56 * var(--u)); display: flex; align-items: center; gap: .18em; padding: .1em .12em; font: 700 calc(40 * var(--u)) / 1 var(--t-display); --blood: #c60820; color: var(--blood); filter: drop-shadow(0 calc(3 * var(--u)) calc(4 * var(--u)) rgb(20 10 10 / .6)); }
+.hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(76 * var(--u)); }
+.hs-threat[data-change=good] { --blood: #0b7d45; }
+.hs-threat[data-kills] { padding: .16em .3em; font-size: calc(33 * var(--u)); background: #b01028; border-radius: .22em; box-shadow: 0 0 0 calc(2 * var(--u)) var(--came); --blood: #fff6e2; }
 .hs-threat[data-own-touch] { cursor: help; }
-.hs-threat > i { display: flex; align-items: center; font-style: normal; color: #ffb45a; }
-.hs-threat > b + i { margin-left: .2em; }
-.hs-threat[data-kills] > i, .hs-threat[data-change] > i { color: inherit; }
-.hs[data-phone] .hs-threat { left: calc(-3 * var(--u)); bottom: calc(70 * var(--u)); font-size: calc(17 * var(--u)); }
-.hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(-6 * var(--u)); bottom: calc(68 * var(--u)); }
+.hs-threat > i { display: flex; align-items: center; gap: .04em; }
+.hs-threat > svg + i, .hs-threat > .hs-mark + .hs-numeral { margin-left: .06em; }
+.hs-threat .hs-numeral { position: static; width: auto; height: 1em; }
+.hs-threat .hs-numeral path { fill: var(--blood); stroke: #fff3dc; stroke-width: 13; }
+.hs-threat[data-kills] .hs-numeral path { stroke: none; }
+.hs-threat .hs-mark { width: .86em; height: .86em; }
+.hs-threat:not([data-kills]) .hs-mark path { stroke: #fff3dc; stroke-width: 3.4; paint-order: stroke; stroke-linejoin: round; }
+.hs[data-phone] .hs-threat { left: calc(34 * var(--u)); bottom: calc(33 * var(--u)); font-size: calc(22 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=foe] .hs-threat { left: auto; right: calc(34 * var(--u)); bottom: calc(30 * var(--u)); }
+.hs[data-phone] .hs-threat[data-kills] { font-size: calc(17 * var(--u)); }
+.hs[data-phone] .hs-hero[data-who=you] .hs-threat[data-kills] { left: calc(-3 * var(--u)); bottom: calc(64 * var(--u)); } /* it is wide: over the life as it may become, and not over the weapon */
 
 /* The traps that could spring at the move being weighed. */
 .hs-springs { left: 50%; top: calc(80 * var(--u)); z-index: 12; display: flex; align-items: flex-start; gap: calc(16 * var(--u)); width: max-content; max-width: 96%; translate: -50% 0; padding: calc(7 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)); border-radius: calc(6 * var(--u)); background: #2b2630; color: #fbeecb; box-shadow: 0 calc(5 * var(--u)) calc(16 * var(--u)) rgb(20 10 10 / .5); pointer-events: none; }
@@ -524,6 +529,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-told > .hs-mark { font-size: 18px; }
 .hs-told-plate { padding: 3px 7px; background: #f3e8cf; color: #3b1519; border-radius: 5px; box-shadow: 0 0 0 2px var(--came); }
 .hs-told:is(.hs-told-ember, .hs-told-glow, .hs-told-trap) { padding: 3px 6px; color: #fff3d6; background: #a5300c; border-radius: 0 5px 5px 0; box-shadow: 0 0 0 2px var(--came); } .hs-told.hs-told-glow { background: #a87708; } .hs-told.hs-told-trap { background: #4a2d7a; }
-.hs-told:is(.hs-told-threat, .hs-told-kills) { padding: 4px 8px 3px 6px; color: #ffe2a0; background: #2b2630; border-radius: 4px; } .hs-told.hs-told-kills { color: #fff6e2; background: #b01028; }
+.hs-told.hs-told-kills { padding: 4px 8px 3px 6px; color: #fff6e2; background: #b01028; border-radius: 4px; }
+.hs-told-threat { color: #d3102c; } .hs-told-threat .hs-numeral { position: static; width: auto; height: 22px; } .hs-told-threat .hs-numeral path { fill: #d3102c; stroke: none; }
 .hs-told:is(.hs-told-lamp, .hs-told-pip, .hs-told-drawn) { justify-content: center; width: 26px; height: 26px; border-radius: 50%; color: #4a2a00; background: #ffd873; box-shadow: 0 0 0 2px var(--came); } .hs-told.hs-told-pip { color: #b3300c; } .hs-told.hs-told-drawn { color: #ffb39a; background: #2b2630; }
 .hs-told.hs-jewels { position: static; } .hs-told.hs-jewels i { width: 26px; height: 26px; font-size: 18px; box-shadow: 0 0 0 2px var(--came); }
