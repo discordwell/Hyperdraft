@@ -8,7 +8,7 @@ import type { SpotAt, SpotRow } from "./spot-verbs.ts";
 import { acts, figure, isHard, kindOf, moved, waits, wakes } from "./spot-verbs.ts";
 
 /** His numbers on Hard; Regular's shares of them are the act's (content/level.ts). `blow` is what a cart hits her for on the first step, and as much again for each step under it: the one to turn for a harder or a kinder fight. */
-export const DEEP = { hp: 8_000, blow: 28 } as const;
+export const DEEP = { hp: 8_000, blow: 24 } as const;
 /** The same on Regular, as the act's level makes them: for the words alone. */
 const blowOf = (hard: boolean): number => (hard ? DEEP.blow : Math.round(DEEP.blow / 2));
 
