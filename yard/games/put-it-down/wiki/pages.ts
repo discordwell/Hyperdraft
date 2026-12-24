@@ -8,7 +8,7 @@ import { ARTIFACTS } from "../content/artifacts.ts";
 import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS, KEPT } from "../fight/cards.ts";
 import type { Kind, Way } from "../fight/foes.ts";
-import { CAGE, KINDS, RISES, TRIPS, everySo } from "../fight/foes.ts";
+import { CAGE, HEAVIER, KINDS, RISES, TRIPS, everySo } from "../fight/foes.ts";
 import { CLINGS, PLAYS } from "../fight/beam.ts";
 import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
@@ -33,11 +33,12 @@ export const DOES: Readonly<Record<Way, readonly [string, ...string[]]>> = {
 };
 /** The lift's other way, in Mind the Step. */
 export const STEP: readonly [string, ...string[]] = [
-  `The other way to meet the lift: Mind the Step. Its brake has failed, and the cage hangs under her end, ${CAGE.stops.join(", ")} rungs down, one after the other, and then from the first again.`,
-  "Her end goes down as far as the cage and no further. When the piano is level again it was the lift that took her end up: she carries nothing for it, and each rung lights a square. Then the cage goes on to its next stop.",
+  `The other way to meet the lift: Mind the Step. Its brake has failed, and the cage hangs under her end, every turn somewhere else: ${CAGE.stops.join(", ")} rungs down, and then from the first again.`,
+  "Her end goes down as far as the cage and no further. When the piano is level again it was the lift that took her end up: she carries nothing for it, and each rung lights a square.",
+  `Each time it has taken her end up the piano weighs ${HEAVIER.hard} more at each end, on Regular ${HEAVIER.regular}, for the rest of the fight, whether it was one rung or five.`,
   `When all ${CAGE.squares} squares are lit the piano goes in, and it is won, whoever is still on it. Sending them home wins nothing here, but whoever is home stands at her end no more.`,
   `${everySo(RISES.hard)} one more gets out, on Regular every ${RISES.regular} turns, and at once when nobody is left up here. He gets on when the next turn ends.`,
-  "A key that says it is level again has the lift take her end up too: so there can be squares twice in one turn.",
+  "A key that says it is level again has the lift take her end up too: so there can be squares twice in one turn, and it grows heavier twice.",
 ];
 /** From which slope somebody slides. */
 export const slidesOf = (k: Kind): string => `Slides ${k.way === "rope" ? `where it slopes ${k.grip} to ${CLINGS}` : `from a slope of ${k.grip} on`}.`;

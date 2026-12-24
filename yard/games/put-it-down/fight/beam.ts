@@ -4,7 +4,7 @@
 // Everything that moves on it moves here, and says so in `log` as it goes, for the board to show.
 
 import type { CardInDeck, Dice, Rules } from "../../../packages/run/src/index.ts";
-import { CAGE, KINDS, type Kind, MOST, RISES, TRIPS, type Trip } from "./foes.ts";
+import { CAGE, HEAVIER, KINDS, type Kind, MOST, RISES, TRIPS, type Trip } from "./foes.ts";
 import { when } from "./times.ts";
 
 /** His end, or hers. */
@@ -69,8 +69,8 @@ export type Inside = { readonly turns: number; readonly struck: number; readonly
 export type Lift = { gone: number; here: boolean; since: number };
 /**
  * The lift the other way: it hangs in its shaft, under her end. Her end goes down no further than to it, and it is the lift that takes it up again, whenever the
- * piano is held level: she carries nothing for it, each rung lights a square, and the cage goes on to where it stops next. `lit`: how many are. `n`: how often it
- * has gone on. `out`: how many have got out of it.
+ * piano is held level: she carries nothing for it, each rung lights a square, and from then on the piano is heavier at both ends (`ridden`). Every turn it stops
+ * elsewhere (`stopAt`). `lit`: how many squares are. `n`: how often it has taken her end up. `out`: how many have got out of it.
  */
 export type Cage = { lit: number; n: number; out: number };
 /**
@@ -229,8 +229,8 @@ export const lit = (f: Pick<Fight, "who" | "lift">): number => inLift(f).reduce(
 export const tripOf = (lift: Lift): Trip => TRIPS[Math.min(lift.gone, TRIPS.length - 1)]!;
 /** How many squares its sign has, and after how many turns one more gets out: later where the floors are milder. */
 export const signOf = (f: Pick<Fight, "lift">): number => (f.lift === null ? 0 : tripOf(f.lift).takes);
-/** How many rungs down the cage hangs, now or so many stops from now. */
-export const stopAt = (cage: Cage, on = 0): number => CAGE.stops[(cage.n + on) % CAGE.stops.length]!;
+/** How many rungs down the cage hangs, this turn or so many turns from now: it waits for nobody. */
+export const stopAt = (f: Pick<Fight, "turn">, on = 0): number => CAGE.stops[(f.turn - 1 + on) % CAGE.stops.length]!;
 /** How many squares of the cage's sign light as her end is taken up from where it hangs. */
 export const lights = (f: Pick<Fight, "cage" | "h">): number => (f.cage === undefined ? 0 : Math.min(CAGE.squares - f.cage.lit, START - f.h[1]));
 /** Who gets out of the cage next, and at the end of which turn from now, 1 for this one: not then while there is no room for him. */
@@ -240,8 +240,11 @@ export const risesOf = (f: Pick<Fight, "rules">): number => RISES[milder(f)];
 /** How many times what is written on them those in the cage want it. */
 export const wantIn = (f: Pick<Fight, "rules">): number => CAGE.want * f.rules.foeHits;
 export const halfOf = (place: number): End | null => (place < 0 ? null : place < MID ? 0 : place > MID ? 1 : null);
-/** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
-export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
+/** How much heavier the piano is at each end for each time the lift has taken her end up. */
+export const heavierBy = (f: Pick<Fight, "rules">): number => HEAVIER[milder(f)];
+const ridden = (f: Pick<Fight, "cage" | "rules">): number => (f.cage === undefined ? 0 : f.cage.n * heavierBy(f));
+/** What the piano itself weighs on each end now: more as arms tire, and by the cage each time it was picked up again. What people gave them to take up stands in its middle and weighs on neither. */
+export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE) + ridden(f);
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
 export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.cage !== undefined ? f.cage.lit >= CAGE.squares : f.lift === null ? people(f).length + f.waits.length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
 
@@ -735,7 +738,7 @@ export const breaksOf = (f: Fight, short: number): number => (f.just.soft > 0 ? 
 /** How low a hand can pull an end: to its last rung, and hers no further than the cage, where it is under it. */
 export const LOWEST = 1;
 /** With NOBODY SAW THAT it can stand on the floor, but for hers where the cage hangs under it. */
-export const lowest = (f: Pick<Fight, "cage" | "just">, e: End): number => (e === 1 && f.cage !== undefined ? START - stopAt(f.cage) : f.just.floor > 0 ? 0 : LOWEST);
+export const lowest = (f: Pick<Fight, "cage" | "just" | "turn">, e: End): number => (e === 1 && f.cage !== undefined ? START - stopAt(f) : f.just.floor > 0 ? 0 : LOWEST);
 const lies = (f: Fight): string => JSON.stringify([f.lid, f.who.map((w) => [w.uid, w.place, w.side, w.want])]);
 /**
  * The one thing that throws people: a hand pulls that end down as far as it likes, the other hangs where a turn begins, and all that comes of it.

@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heavierBy, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
@@ -296,8 +296,11 @@ function fills(f: Fight): number {
   return v;
 }
 
-/** How near the cage's sign is to its last square; and whoever wants it less is the sooner gone, and leaves her end light. */
-const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit - people(f).reduce((n, w) => n + 5 + w.want * 0.12, 0));
+/**
+ * How near the cage's sign is to its last square, less what every ride there costs in all the turns to come: a stop of 1 or 2 is not worth it, one of 3 is. Whoever wants it less is the
+ * sooner gone and leaves her end light, and that is little beside it: a player who shrank from everybody on the lid won fewer.
+ */
+const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 12 * f.cage!.lit - 13 * heavierBy(f) * f.cage!.n - people(f).reduce((n, w) => n + w.want * 0.01, 0));
 
 /**
  * How many times what is written on them they want it on this floor: seven times as much on the twelfth as on the first, and most of that
