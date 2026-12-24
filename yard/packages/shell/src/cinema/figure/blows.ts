@@ -24,9 +24,17 @@ export type Pose = {
   readonly holds: number;
   /** The other arm; one that holds on to what he carries goes with that, where the blow does not let it go (`Blow.frees`). */
   readonly other: Hand;
+  /** For one who bears a thing in that other hand (`Borne`): how he has it. Absent: where it stands beside him at rest, or as near to that as his arm lets it. */
+  readonly bears?: Borne;
 };
+/**
+ * How he has a thing in his other hand that is as large as he is and stands on the floor round him, a frame, a door
+ * (joints.ts `bearsIn`): how far ahead of its place at rest, how high over that, and how far its top leans ahead, degrees.
+ * It stays in its plane however he turns, his hand stays on it, and it never goes into the floor.
+ */
+export type Borne = { readonly ahead: number; readonly up: number; readonly tips: number };
 /** What is added to a pose, part by part. */
-export type Sinks = { readonly [K in keyof Pose]?: Pose[K] extends number ? number : { readonly [N in keyof Pose[K]]?: number } };
+export type Sinks = { readonly [K in keyof Pose]?: Required<Pose>[K] extends number ? number : { readonly [N in keyof Required<Pose>[K]]?: number } };
 
 export type Blow = {
   /** Drawn back, his weight on the back foot; and as it lands, the back foot where it stood, so that of it only the heel counts there. */
@@ -206,6 +214,35 @@ export const BLOWS = {
     lands: { hips: { ahead: 0.04, down: 0.05, faces: 62 }, trunk: { bent: 9, turned: -4 }, head: { faces: 34, down: -4 }, front: foot(0.11), back: foot(-0.03, 20), hand: hand(-40, 0.92), holds: -4, other: hand(-60, 0.6) },
     hangs: { hips: { ahead: 0.01 }, trunk: { bent: -7 }, head: { down: -4 }, holds: 4 },
     drags: 1, tips: 0.8, takes: "hang-rope",
+  },
+  /** One who stands in a frame as high as he is, a hand on its side, a mallet in the other: he has it hanging crooked till then and his eye along it; the mallet comes up from low behind him at her, and it hangs straight as that lands. */
+  straighten: {
+    drawn: { hips: { ahead: -0.05, down: 0.03, faces: 56 }, trunk: { bent: -8, turned: -14 }, head: { faces: 38, down: 4 }, front: foot(0.12), back: foot(-0.13), hand: hand(-128, 0.92, 0.05), holds: -150, other: hand(6, 0.9), bears: { ahead: 0, up: 0.05, tips: -13 } },
+    lands: { hips: { ahead: 0.06, down: 0.09, faces: 52 }, trunk: { bent: 22, turned: 12 }, head: { faces: 30, down: -6 }, front: foot(0.2), back: foot(0, 28), hand: hand(-14, 1), holds: 8, other: hand(6, 0.9), bears: { ahead: 0.05, up: 0.03, tips: 0 } },
+    hangs: { hips: { ahead: 0.02, down: 0.015 }, trunk: { bent: 4 }, hand: { at: 8 }, holds: 10 },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.02, faces: 60 }, trunk: { bent: -9, turned: -4 }, head: { faces: 44, down: 6 }, front: foot(0.13), back: foot(-0.11), hand: hand(-66, 0.94), holds: -70, other: hand(6, 0.9), bears: { ahead: 0, up: 0, tips: -10 } }, open: 0 },
+  },
+  /** The same with all he has: the mallet stands up before him till then, and comes over the top and down on her as on a nail. */
+  nail: {
+    drawn: { hips: { ahead: -0.07, down: 0, faces: 56 }, trunk: { bent: -16, turned: -20 }, head: { faces: 36, down: -2 }, front: foot(0.13), back: foot(-0.14), hand: hand(74, 1.02), holds: 138, other: hand(6, 0.9), bears: { ahead: -0.02, up: 0.04, tips: -5 } },
+    lands: { hips: { ahead: 0.08, down: 0.13, faces: 50 }, trunk: { bent: 36, turned: 20 }, head: { faces: 28, down: -8 }, front: foot(0.21), back: foot(0, 32), hand: hand(2, 1.02), holds: -16, other: hand(6, 0.9), bears: { ahead: 0.09, up: 0.04, tips: 9 } },
+    hangs: { hips: { ahead: 0.02, down: 0.025 }, trunk: { bent: 6 }, hand: { at: -9 }, holds: -12, bears: { tips: 3 } },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 58 }, trunk: { bent: -7, turned: -12 }, head: { faces: 38, down: 2 }, front: foot(0.13), back: foot(-0.12), hand: hand(24, 0.82), holds: 104, other: hand(6, 0.9) }, open: 0 },
+  },
+  /** The frame itself, from where he stands: off the floor and held out at her till then, the mallet out of its way behind him; drawn in to him, and thrust out as far as his arm goes, so that she is in it. */
+  frames: {
+    drawn: { hips: { ahead: -0.06, down: 0.05, faces: 58 }, trunk: { bent: -10, turned: 14 }, head: { faces: 40, down: 0 }, front: foot(0.12), back: foot(-0.15), hand: hand(-112, 0.92, 0.05), holds: -118, other: hand(6, 0.9), bears: { ahead: -0.04, up: 0.05, tips: -8 } },
+    lands: { hips: { ahead: 0.09, down: 0.08, faces: 46 }, trunk: { bent: 22, turned: -26 }, head: { faces: 28, down: -8 }, front: foot(0.22), back: foot(0, 34), hand: hand(-148, 0.9, 0.06), holds: -150, other: hand(6, 1), bears: { ahead: 0.42, up: 0.12, tips: 9 } },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: 4 }, bears: { ahead: 0.03, tips: 2 } },
+    ends: "nothing",
+    waits: { pose: { hips: { ahead: 0.01, down: 0.03, faces: 52 }, trunk: { bent: 8, turned: -12 }, head: { faces: 34, down: -4 }, front: foot(0.16), back: foot(-0.13), hand: hand(-104, 0.94, 0.04), holds: -108, other: hand(6, 1), bears: { ahead: 0.18, up: 0.05, tips: 7 } }, open: 0 },
+  },
+  /** His boot on the low rail of it, and that at her shins. */
+  shove: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 54 }, trunk: { bent: 2, turned: -6 }, head: { faces: 32, down: 6 }, front: foot(0.06, 8, 0.13), back: foot(-0.08), hand: hand(-96, 0.94), holds: -100, other: hand(6, 0.9), bears: { ahead: -0.02, up: 0.03, tips: 4 } },
+    lands: { hips: { ahead: 0.08, down: 0.03, faces: 44 }, trunk: { bent: -11, turned: -6 }, head: { faces: 26, down: 10 }, front: foot(0.47, -40, 0.22), back: foot(0), hand: hand(-116, 0.92, 0.04), holds: -120, other: hand(6, 0.95), bears: { ahead: 0.1, up: 0.04, tips: -17 } },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
+    ends: "foot", frees: true, drags: 0.6,
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {
