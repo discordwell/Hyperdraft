@@ -1438,11 +1438,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["mirrorbelly"], kin: ["kin-thread-1"] }, (w) => w.end().end([["mirrorbelly", "g>kin-thread-1"]]), { dealt: 0, also: stung({ hunter: 0, "kin-thread-1": 2 }) }],
     ],
     // A foe that hits it takes the whole hit too, and any Sting it gives. While it guards, so does one that hits any of hers.
-    // (The hunter strikes for 4, then for 8 and 5: with it on the 5, the 8 on the Wreckfish comes back as well.)
+    // (With it on the second strike of 4, the first, on the Wreckfish, comes back as well.)
     practised: [
       [{ floor: ["mirrorbelly+", "wreckfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { dealt: 0 }],
       [{ floor: ["mirrorbelly+", "ghost"] }, (w) => w.end([["mirrorbelly", "g>h"]]), { dealt: 4 }],
-      [{ floor: ["ghost", "mirrorbelly+", "wreckfish"] }, (w) => { w.end([["ghost", "g>h"]]); const two = strikesOn(w.es, w.s, []).map((x) => x.amount); w.end([["wreckfish", "g>h"], ["mirrorbelly", "g>h2"]]); expect(two.length).toBe(2); expect(w.dealt).toBe(two[0]! + two[1]!); }, {}],
+      [{ hunt: "twice", floor: ["mirrorbelly+", "wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"], ["mirrorbelly", "g>h2"]]), { hurt: 4, dealt: 4 + 4 }],
     ],
   },
   leatherback: {
