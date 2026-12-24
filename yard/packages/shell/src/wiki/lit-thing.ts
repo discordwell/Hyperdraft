@@ -16,7 +16,7 @@ export type LitThing = {
   readonly says: string;
   /** The words it wears itself, by which it may need no name. */
   readonly wears: string;
-  /** The card as it is there now. */
+  /** The card as it is there now. `tier`: as the game counts it where the page is read, and in the frame 0 is as found. */
   readonly face?: { readonly upgraded: boolean; readonly tier?: number };
   /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
   readonly zone?: string;
