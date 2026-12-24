@@ -1,0 +1,40 @@
+// Where a moment of the way back stood, in the player's words: a turn of a fight, or a stop between fights. UNDO names by it
+// where one press leads (ui/UndoButton.tsx), and the way back lists it (lines.ts, ui/WayBack.tsx).
+
+import type { GameClient, GameShape, ObsOf } from "../game.ts";
+import { chassisOf } from "../ui/sort.ts";
+
+/**
+ * A turn of a fight, by its number and the fight's name, or a stop by the name the game gives it, as it goes into a
+ * sentence ("the shop", "The Bum Steer"). `before`: what the player had yet to do as he came there ("you bought anything");
+ * "you chose" where absent. `chart`: it is the act's map, between two stops. `sign`: a glyph of the game's (`GameClient.glyphs`).
+ */
+export type Stood = ({ readonly turn: number; readonly fight: string } | { readonly stop: string; readonly before?: string; readonly chart?: true }) & { readonly sign?: string };
+
+/** Where one press of UNDO leads: the place, where the game can say it, and the name of the step it stands before. */
+export type Leads = { readonly to: Stood | null; readonly before: string };
+
+/** The part of the chassis's observation this reads (packages/core `Observation`), whatever a game adds to it. */
+type Chassis = {
+  readonly run?: { readonly map?: { readonly at: string | null; readonly stops: readonly { readonly id: string; readonly kind: string; readonly name?: string }[]; readonly kinds: Readonly<Record<string, string>> } };
+  readonly screen?: { readonly view: string; readonly turn?: number; readonly case?: { readonly name: string } };
+  readonly legal?: readonly { readonly action: { readonly t: string } }[];
+};
+
+/** The pages between fights that are one place in every game of the chassis, as a player calls them. */
+const PAGES: Readonly<Record<string, { readonly stop: string; readonly before?: string }>> = { reward: { stop: "the reward" }, fence: { stop: "the shop", before: "you bought anything" } };
+
+/** A moment as the game names it (`GameClient.stood`), else as the chassis's observation says it; null in a game that has neither, and for a run that is over. */
+export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | "stood" | "stopGlyphs">, obs: ObsOf<G>): Stood | null {
+  if (game.stood !== undefined) return game.stood(obs);
+  const o = chassisOf(game, obs) as Chassis | null | undefined;
+  const screen = o?.screen;
+  if (screen === undefined || screen.view === "over") return null;
+  const map = o?.run?.map, here = map?.stops.find((s) => s.id === map.at), sign = here === undefined ? {} : { sign: game.stopGlyphs?.()[here.kind] ?? here.kind };
+  if (screen.view === "encounter" && screen.turn !== undefined) return { turn: screen.turn, fight: screen.case?.name ?? "", ...sign };
+  const page = PAGES[screen.view];
+  if (page !== undefined) return { ...page, ...(screen.view === "reward" ? {} : sign) };
+  if (o?.legal !== undefined && o.legal.length > 0 && o.legal.every((l) => l.action.t === "travel")) return { stop: "the map", chart: true };
+  if (here === undefined) return { stop: "the start" };
+  return { stop: here.name ?? `the ${(map!.kinds[here.kind] ?? "stop").toLowerCase()}`, ...sign };
+}

@@ -156,7 +156,7 @@ export function sink(p: T.Object3D): T.Group {
 }
 /** A soldier's head, long after. */
 export function rotted(p: T.Object3D): T.Group {
-  const g = group(p), h = group(g, 0, 30, 0); h.scale.setScalar(2.7); skull(h, false);
+  const g = group(p), h = group(g, 0, 30, 0); h.scale.setScalar(2.7); skull(h);
   loft(h, P.fern, [[3.2, 13.4, 13], [4.4, 13.8, 13.4], [5.2, 9.2, 9], [9, 8.4, 8.2], [12, 6, 6], [13.6, 2, 2]], .96); h.rotation.set(.1, .1, .14);
   const cap = (x: number, y: number, z: number, k: number, lean: number) => { const m = group(g, x, y, z); m.rotation.z = lean; m.scale.setScalar(k); rod(m, P.bone, [0, 0, 0], [0, 17, 0], 3, 2.2); loft(m, P.vigil, [[14, 12, 12], [16, 12.4, 12.4], [21, 8, 8], [23.4, 2, 2]]); for (let i = 0; i < 5; i++) egg(m, P.wax, Math.cos(i*1.26)*7, 20.4, Math.sin(i*1.26)*7, 1.9, 1, 1.9); };
   cap(-13, 60, 8, 1.15, .3); cap(4, 65, 0, .8, -.1); cap(22, 54, 8, .95, -.5); cap(-34, 0, 18, .9, .16); cap(38, 0, 14, 1.2, -.14);

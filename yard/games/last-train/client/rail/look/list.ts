@@ -18,6 +18,8 @@ const THREE = ["hot_box", "steam_hammer", "brace"];
 const FIVE = ["coal_shovel", "steam_hammer", "dining_car", "flywheel", "headbutt"];
 const EIGHT = ["coal_shovel", "steam_hammer", "brace", "runaway_boiler", "headbutt", "mail_car", "scalding_jet", "dining_car"];
 
+const DANCERS = [1, 2].map((uid) => ({ uid, kind: "gandy_dancer", place: { at: "ahead" } }));
+
 const all = (n: number, left: number): Readonly<Record<number, number>> => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, left]));
 
 const but = (cars: readonly string[], gone: number): readonly (string | null)[] => cars.map((k, i) => (i < gone ? null : k));
@@ -49,6 +51,9 @@ export const SHOTS: readonly Shot[] = [
     { beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: [null, null, null], alight: {}, cows: {} } },
     { beats: [{ beat: "scenery", cue: "cab", ms: 60 }], then: { cab: 3 } },
   ], at: [0, 100, 233, 400, 500, 600, 700, 900, 1100, 1300, 1400, 1500, 1600, 1700, 1900, 2300], cols: 2 },
+  { name: "leap", spec: { act: 1, cars: THREE, foes: DANCERS }, clip: [0, 60, 1000, 640], steps: [{ beats: [{ beat: "turn", who: "e1" }, { beat: "attack", who: "e1", at: ["engine"], hits: 1, swing: "blow", weight: "medium" }] }, { beats: [{ beat: "hit", who: "engine", amount: 6, blocked: false, by: "medium" }] }, { beats: [{ beat: "hold", ms: 300 }] }], at: [0, 133, 200, 267, 333, 400, 467, 533, 600, 700, 800, 900, 1000, 1100, 1200, 1400], cols: 4 },
+  { name: "falls", spec: { act: 1, cars: THREE, foes: DANCERS }, clip: [0, 60, 1000, 640], steps: [{ beats: [{ beat: "hit", who: "e1", amount: 9, blocked: false, by: "medium" }] }, { beats: [{ beat: "defeat", who: "e1", how: "fall", weight: "medium" }], then: { foes: [DANCERS[1]] } }], at: [0, 67, 133, 200, 267, 333, 400, 500, 600, 700, 800, 900, 1000, 1200, 1400, 1700], cols: 4 },
+  { name: "boards", spec: { act: 1, cars: THREE, foes: [{ uid: 1, kind: "rustler", place: { at: "alongside" } }] }, clip: [200, 0, 1000, 700], steps: [{ beats: [{ beat: "attack", who: "e1", at: ["engine"], hits: 1, swing: "blow", weight: "medium" }] }, { beats: [{ beat: "hit", who: "engine", amount: 6, blocked: false, by: "medium" }] }, { beats: [{ beat: "hold", ms: 150 }], then: { foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 2 } }] } }, { beats: [{ beat: "hold", ms: 1200 }] }], at: [0, 133, 267, 333, 400, 467, 533, 600, 667, 733, 800, 867, 933, 1000, 1100, 1300], cols: 4 },
   { name: "still-5", spec: { act: 1, cars: FIVE, alight: { 1: 2, 3: 1, 4: 2 }, cows: { 2: 2, 3: 1, 4: 3, 5: 8 }, motion: "reduced" } },
   { name: "both-5", spec: { act: 3, cars: FIVE, alight: { 2: 2, 3: 1, 5: 2 }, cows: { 1: 2, 2: 3, 3: 1, 4: 7, 5: 5 } } },
   { name: "burn-1", spec: { act: 1, cars: THREE, alight: { 1: 2, 2: 1, 3: 2 } }, clip: [640, 60, 1080, 420], steps: [{ beats: [{ beat: "scenery", cue: "burnUp", who: "car:2", ms: 280 }], then: { cars: ["hot_box", null, "brace"], alight: { 1: 2, 3: 2 } } }], at: [0, 33, 67, 100, 167, 233, 333, 433, 567, 733, 933, 1200], cols: 2 },

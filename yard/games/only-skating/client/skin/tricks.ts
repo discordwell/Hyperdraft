@@ -1,4 +1,5 @@
 import type { Pt } from './materials.ts';
+import { shaken } from '../../../../packages/shell/src/stage/weight.ts';
 import { between, blend, mix, rides, type Ride } from './poses.ts';
 
 /**
@@ -440,6 +441,8 @@ const REELS = { lands: .7, all: 60, holds: [90, 90], up: [320, 210] } as const;
 /** How far back over the stones it drives her, in her units, and how far a Block lets her be pushed and for how long. */
 const DRIVEN = { least: 5, more: 27 } as const, GIVES = { back: 6, up: 40, ms: 230 } as const;
 
+/** How long after the rest of her her head goes as she is shaken, ms. */
+const HEAD_LATE = 34;
 /** How soon she is folded over what lies on her, a share of the time it does; how much of that the lightest blow has; how far it pushes her, in her units; and how long the throw off it takes, ms. */
 const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
 
@@ -449,10 +452,15 @@ const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
  * foot, the board tips up under the front one, one arm comes up before her and the other goes out behind, and her head goes
  * last, first down to her chest and then back. Null once she is up.
  */
-export function reels(ms: number, hard: number, on = 0, pulled = false): Stance | null {
+export function reels(ms: number, hard: number, on = 0, had?: 'pulled' | 'shaken'): Stance | null {
   const up = REELS.up[0]+REELS.up[1]*hard, holds = REELS.holds[0]+REELS.holds[1]*hard;
   if (ms >= up) return null;
-  if (pulled) {
+  if (had === 'shaken' && ms < on) {
+    // By her strap: all of her goes with what he has in it, and her head a moment after that; her arms are flung out by it.
+    const by = shaken(ms/on), late = shaken(Math.max(0, ms-HEAD_LATE)/on), k = clamp(ms/50);
+    return { ...REST, ride: copy(between(forms.roll, by >= 0 ? forms.held : forms.struck, k*(by >= 0 ? .2+.55*by : -.6*by))), at: [0, 0], look: 1.7*late*k };
+  }
+  if (had !== undefined) {
     // Stopped, and drawn after her own chest; then he lets go, and she sits back over her back foot and is up.
     const had = clamp(ms/60), k = ms < on ? had*(2-had) : 1, free = past(ms, on, on+110), back = past(ms, on+80, up);
     return { ...REST, ride: copy(between(between(forms.roll, forms.held, k), between(forms.struck, forms.roll, mix(.55, 1, back)), free)), at: [0, 0], look: (.8*k)*(1-free) };
@@ -492,7 +500,7 @@ export function worn(time: number, low: number): Stance {
 }
 
 /** How soon she lies there, a share of the time her fall has (../beats.ts `ENDS_HER`): a third of a second, for she has a weight. (The owner's watcher, 2026-12-23: 130 ms were too quick for it.) */
-const LIES = .29;
+const LIES = .32;
 /** Knocked off it for good: thrown up off her feet, over and down on her back, a little give as the stones take her, and her board goes on without her, off the picture. */
 function falls(u: number): Stance {
   const goes = clamp(u/LIES), down = goes**1.9, gives = u > LIES ? Math.sin(Math.PI*clamp((u-LIES)/.07))*4*(1-clamp((u-LIES)/.07)*.4) : 0, away = past(u, .04, .66);

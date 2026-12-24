@@ -194,7 +194,7 @@ export type BodyKind = keyof typeof BODIES;
 const HAS: Readonly<Record<string, BodyKind>> = {
   hall_moth: "wings", big_moth: "wings",
   office_chair: "wheels", third_chair: "wheels",
-  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
+  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws", scp_939: "paws",
   rat_swarm: "heap", shoes: "heap", shoes_up: "heap", runner: "heap",
   drain_hands: "arms", storm_arm: "arms",
   crawler: "rug",

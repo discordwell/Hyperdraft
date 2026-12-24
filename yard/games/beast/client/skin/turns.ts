@@ -63,6 +63,25 @@ const MOVES: Readonly<Record<Move, { readonly ease: string; readonly old: string
   },
 };
 
+/** The most cards a won fight's page lays in its row that come in by themselves. */
+const GIFTS = 6;
+
+/**
+ * The cards a fight gave come up from under the window's foot, one after the other, whole from their first frame and in
+ * front of the picture that goes, and the last is at rest as the turn ends (2026-12-23, as asked). They faded in where
+ * they lay, and the thing in its cage was seen through them. Each has a name of its own on the page that comes only, so
+ * the browser lays it over the picture; it is told by how many there are, which the pictures do not inherit.
+ */
+function giftsCss(root: string): readonly string[] {
+  const each = 0.58;
+  const all = Array.from({ length: GIFTS }, (_, i) => i + 1).flatMap((of) => Array.from({ length: of }, (_, i) => ({ of, nth: i + 1, name: `beast-gift-${of}-${i + 1}` })));
+  return [
+    "@keyframes beast-gift { from { transform: translateY(100vh); } to { transform: none; } }",
+    ...all.map((x) => `${root} [data-zone="reward"] > :nth-child(${x.nth}):nth-last-child(${x.of - x.nth + 1}) { view-transition-name: ${x.name}; }`),
+    ...all.map((x) => `::view-transition-new(${x.name}) { animation: beast-gift calc(var(--turn-ms) * ${each}) cubic-bezier(.2, .8, .3, 1) calc(var(--turn-ms) * ${x.of === 1 ? 0 : (((1 - each) * (x.nth - 1)) / (x.of - 1)).toFixed(3)}) both; mix-blend-mode: normal; }`),
+  ];
+}
+
 /** The turns as the page's style: each two ends with a move of their own, by that move. */
 export function turnsCss(): string {
   const frames = Object.entries(MOVES).map(([m, x]) => `@keyframes beast-${m}-old { ${x.old} } @keyframes beast-${m}-new { ${x.new} }`);
@@ -81,7 +100,7 @@ export function turnsCss(): string {
       }
   const dressed = [...at].map(([m, pages]) => {
     const root = `html:is(${pages.join(", ")})`, by = (p: "old" | "new"): string => `beast-${m}-${p} var(--turn-ms) ${MOVES[m].ease} both`;
-    return `${root}::view-transition-old(root) { animation: ${by("old")}; mix-blend-mode: normal; }\n${root} [data-region="app"] { animation: ${by("new")}; }\n${root} body { background: ${DARK}; }`;
+    return `${root}::view-transition-old(root) { animation: ${by("old")}; mix-blend-mode: normal; }\n${root} [data-region="app"] { animation: ${by("new")}; }\n${root} body { background: ${DARK}; }${m === "freezes" ? `\n${giftsCss(root).join("\n")}` : ""}`;
   });
   return [...frames, ...dressed].join("\n");
 }

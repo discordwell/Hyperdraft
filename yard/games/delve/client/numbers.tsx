@@ -4,10 +4,11 @@
 // says how large it is, where it stands, and draws it. A number never covers a plate, an intent or a card's words: where it
 // would, it stands higher.
 
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import type { NumberDrawn, NumberLook, NumberOf, NumberSaid } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
+import { usePace } from "./lively.ts";
 import { HERO, HERO_OUT } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { THROUGH } from "./skin/struck.ts";
@@ -96,6 +97,24 @@ function Draw(props: NumberDrawn) {
     <div style={{ width: "100%", height: "100%", ...(props.still ? {} : { opacity: out, transformOrigin: "50% 100%", transform: `translateY(${-drop * 0.6}px) scale(${wide}, ${high})` }) }}>
       <Blocks of={props.of} n={props.n} />
     </div>
+  );
+}
+
+/** What a blow took of her on a page with no stage, as a fight says it and as large: `at` is its middle, in px of what it stands in. */
+export function Wound(props: { readonly n: number; readonly at: { readonly x: number; readonly y: number }; readonly after: number }) {
+  const pace = usePace(), ref = useRef<HTMLSpanElement>(null), { n, at, after } = props, size = numberSize("hit", n, digitsTall("hit", n, WREN));
+  useLayoutEffect(() => {
+    const el = ref.current, { down, stands, goes } = NUMBER_MS, all = down + stands + goes;
+    if (el === null || typeof el.animate !== "function") return;
+    const run = el.animate([{ opacity: 1, transform: `translateY(${-0.6 * size.h}px) scale(1.7)`, easing: "cubic-bezier(.4, 0, 1, 1)" }, { transform: "scale(1.1, .84)", offset: down / all }, { transform: "none", offset: (down + 90) / all }, { opacity: 1, transform: "none", offset: 1 - goes / all }, { opacity: 0, transform: "none" }], { duration: all * pace, delay: after * pace });
+    return () => run.cancel();
+  }, []);
+  // Where nothing moves the bar says it.
+  if (pace === 0) return null;
+  return (
+    <span ref={ref} aria-hidden="true" data-wound={n} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, zIndex: 1, opacity: 0, transformOrigin: "50% 100%", pointerEvents: "none" }}>
+      <Blocks of="hit" n={n} />
+    </span>
   );
 }
 

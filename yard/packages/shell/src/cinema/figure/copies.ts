@@ -56,6 +56,9 @@ export type Copying = {
   /** The face he makes for it, by its name in his file (features.ts). */
   readonly face?: string;
 };
+/** He stands over one his blow has ended, `far` of the way there (the stage's `Told.over`): his head goes down to them, and what he struck with points at them where they lie. */
+const OVER: Sinks = { trunk: { bent: 7 }, head: { faces: -14, down: 30 }, hand: { at: -14 }, holds: -48 };
+export const standsOver = (far: number): Copying => ({ adds: [[OVER, far]], lift: 0, other: null, on: far });
 /** What he is at: he stands free, he goes, he sets out in a blow, or he is struck or has struck. */
 export type Does = "stands" | "goes" | "strikes" | "done";
 

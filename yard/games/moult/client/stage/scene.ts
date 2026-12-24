@@ -5,6 +5,7 @@ import type { DesignBox, StageFigure, StageScene } from "../../../../packages/sh
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
@@ -17,13 +18,13 @@ import { SAME, inPit, numbered, pitOf } from "./told.ts";
 
 /** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
 const GROUNDS: Readonly<Record<string, string>> = {
-  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole",
+  a1_antlion: "sand-pit", a1_stag: "fallen-oak", a1_hornet: "hollow-beech", a1_wallfish: "chalk-hole", a1_dor: "fallen-oak", a1_forty: "hollow-beech",
   a2_men: "hasp-street", a2_beetles: "hasp-street", a2_drill: "hasp-street", a2_door: "hasp-street", a2_locks: "hasp-street",
   a2_cellar: "hasp-kitchen", a2_tank: "hasp-kitchen", a2_thumb: "hasp-kitchen", a2_victualler: "hasp-kitchen",
-  a2_nine: "hasp-front", a2_robber: "hasp-front",
+  a2_nine: "hasp-front", a2_robber: "hasp-front", a2_upholsterer: "hasp-street", a2_porter: "hasp-front",
   // Out on the King's back whatever lives there, and the Barber-Surgeon, who is as pale as the walls of the house.
   a3_seam: "king-back", a3_coursers: "king-back", a3_kennels: "king-back", a3_vinegar: "king-back", a3_battery: "king-back", a3_stall: "king-back", a3_chair: "king-back", a3_back: "king-back",
-  a3_tongue: "king-door", a3_loy: "king-door",
+  a3_tongue: "king-door", ...Object.fromEntries(LOYS.map((id) => [id, "king-door"])),
 };
 const OF_ACT: Readonly<Record<string, string>> = { a1: "hanger-wood", a2: "hasp-stair", a3: "king-stairs" };
 /** Which fight has these foes, for the last page, which knows nothing else of it. */
@@ -36,6 +37,8 @@ export function groundOf(enc: Pick<EncounterView, "enemies"> & Partial<Pick<Enco
 /** The state of a beast that has a picture of its own, by the trait that says it is in it. */
 const STATES: Readonly<Record<string, readonly [trait: string, pose: string]>> = { squire: ["cast", "dressed"], ked: ["on", "on"], chinch: ["full", "full"], blackbeetle: ["headless", "headless"], doorhead: ["openDoor", "open"] };
 
+/** So many pairs and Forty-legs is drawn with few. */
+const FEW = 5;
 /** The picture a beast waits in: by the move it shows, and by what is left of it. */
 export function waits(e: EnemyView): string {
   const live = (id: string): number | undefined => (e.traits ?? []).find((t) => t.id === id)?.n;
@@ -46,6 +49,14 @@ export function waits(e: EnemyView): string {
   }
   // It sheds as she does: the back half, and then the front.
   if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
+  // Card for card: behind both claws while there is Shell on it.
+  if (e.enemy === "loy_you") return e.block > 0 ? "plate" : "";
+  // Holding what she has handed over up to a shoulder.
+  if (e.enemy === "loy_squire") return (live("handed") ?? 0) > 0 ? "takes" : "";
+  // Most of its legs are off.
+  if (e.enemy === "forty_legs") return (live("pairsLeft") ?? FEW + 1) <= FEW ? "few" : "";
+  // Its legs are counted, and each that is off is off in its outline.
+  if (e.enemy === "loy_forty_legs") return ((n) => (n === undefined ? "" : String(n)))(live("pairsLeft"));
   // Once they have hatched they are no longer under it.
   if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];

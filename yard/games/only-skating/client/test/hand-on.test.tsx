@@ -54,7 +54,10 @@ it("cards keep their places for the thumb that has played one, and a press as th
     };
     const { tells } = await mounted(<Hand />);
     class Place {
-      constructor(readonly uid: number) {}
+      readonly uid: number;
+      constructor(uid: number) {
+        this.uid = uid;
+      }
       closest = () => this;
       getAttribute = (name: string) => (name === HAND_PLACE ? String(this.uid) : null);
     }

@@ -43,8 +43,8 @@
 // players' read alike; and the run's wall time and, for each Habit drawn, how
 // often it was drawn and played (from the run's own stats, harness.ts).
 
-import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { cloneState, createLog, drunkFree, encSim, faceSymbols, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
+import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, StepKey, TriggerSource, WaveWhy } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, everyBeat, faceSymbols, gainedOnTheWay, passPay, payloadsOf, progressSteps, staysAtZero, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -426,7 +426,7 @@ export class FightLog {
     const f = this.fight;
     switch (e.e) {
       case "encounterStarted":
-        this.open(e.case);
+        this.open(e.case, e.beats.flatMap((b) => b.steps.map((s) => s.key)));
         return;
       case "encounterEnded":
         this.close(e.result, e.turn, e.way);
@@ -555,10 +555,11 @@ export class FightLog {
     return f === null ? null : this.rowOf(f, "won", f.turn, this.hp, null);
   }
 
-  private open(caseId: string): void {
+  /** `keys`: the steps it has in this run, which on Hard may be more than the case's own. */
+  private open(caseId: string, keys: readonly StepKey[]): void {
     const def = this.game.content.cases[caseId as keyof typeof this.game.content.cases];
     const tier: CaseTier = def?.tier ?? "normal";
-    const steps = (def?.beats ?? []).flatMap((b, beat) => b.steps.map((s) => ({ key: s.key as string, beat, def: s as StepDef, filled: false })));
+    const steps = (def === undefined ? [] : everyBeat(def)).flatMap((b, beat) => b.steps.filter((s) => keys.includes(s.key)).map((s) => ({ key: s.key as string, beat, def: s as StepDef, filled: false })));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
       turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, lostThisTurn: false, progress: false, marked: 0,
@@ -576,7 +577,7 @@ export class FightLog {
   private adopt(state: GameState): void {
     if (state.screen.screen !== "encounter") return;
     const enc = state.screen.enc;
-    this.open(enc.caseId);
+    this.open(enc.caseId, progressSteps(enc.progress).map((s) => s.key));
     const f = this.fight!;
     f.turn = enc.turn;
     f.drunk = enc.player.drunk;

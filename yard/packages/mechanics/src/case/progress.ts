@@ -17,7 +17,7 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
     return { key: s.key, def: stepDef, placed, filled: false, ...(startedBy.length === 0 ? {} : { startedBy }) };
   };
   return {
-    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState), ...(b.any === true ? { any: true as const } : {}) })),
+    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState), ...(b.any === true ? { any: true as const } : {}), ...(b.nextTurn === true ? { nextTurn: true as const } : {}) })),
     optional: def.optional === null ? null : { def: def.optional, placed: 0, filled: false },
     meter: def.rival === null ? null : { size: def.rival.meter, filled: 0, done: false },
     held: { symbols: [], wilds: 0 },

@@ -1,4 +1,4 @@
-// The title and the new-run page as markup, for those that stand before the script (early.ts): the game's own, drawn by the
+// The title, and a game's own new-run page, as markup, for those that stand before the script (early.ts): the game's own, drawn by the
 // shell's own `Page` at a box's size for a browser that keeps what `Kept` or `Asked` says, with every picture still on its
 // way (its small copy or its drawing stands in for it: art/use-coming.ts), and over them the ways to the rules and to the
 // plan of a run that App.tsx stands on both. Loaded in Node beside the game's client by the build (node/early.ts).
@@ -76,8 +76,8 @@ function win(storage: KeyValueStore, game: Game): void {
 }
 
 /** The game's title in a browser that keeps this. */
-export function titleOf(game: Game, kept: Kept, planned = false): (box: DesignBox) => string {
-  return drawnBy(game, planned, false, (storage, open) => {
+export function titleOf(game: Game, kept: Kept, planned = false, records = false): (box: DesignBox) => string {
+  return drawnBy(game, planned, records, (storage, open) => {
     if (kept.save !== false) save(open);
     if (kept.save === "won") win(storage, game);
     if (kept.runs > 0 || kept.streak) writePast(storage, game.ns, pastOf(kept.runs, kept.streak ? "regular" : null));

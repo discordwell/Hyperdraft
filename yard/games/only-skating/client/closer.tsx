@@ -5,7 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
@@ -19,12 +19,12 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
-import { TAIL, Tail, useKerbH } from "./kerb.tsx";
-import { marginOf } from "./margins.ts";
+import { kerbH } from "./kerb.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
 import { copyOf } from "./takings.tsx";
+import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
 export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; /** False: the page shows it large as soon as it is pointed at, and its words open held only. */ readonly hovers?: boolean; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
@@ -45,8 +45,8 @@ export type CloseUp = {
   readonly show: { readonly cards: readonly CardFace[] } | { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode };
   /** A line over the buttons, where the thing's own face does not say it all. */
   readonly says?: string;
-  /** The button's words, its price among them. */
-  readonly take: ReactNode;
+  /** What stands on the tail that takes it, and what that costs under it. */
+  readonly take: { readonly word: string; readonly costs?: ReactNode };
   /** It costs her nothing: on a phone it comes up under the thumb that tapped it, and a second tap there takes it as the button does. */
   readonly free?: boolean;
   /** Who made it: the dark gods' things stand in their ink. */
@@ -108,15 +108,15 @@ export function overIt(up: Span, tapped: Span, room: Span): number {
  * end. Regression (played by thumb at 844 by 390, 2026-12-24): it came up in the page's middle, and the second tap on the
  * same card, beside it now, put it back with nothing fixed.
  */
-function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean): void {
+function useUnderThumb(box: { readonly current: HTMLElement | null }, name: string, on: boolean, /** What the tail takes of the page's right end. */ kept: number): void {
   useLayoutEffect(() => {
     const over = box.current, row = over?.querySelector<HTMLElement>('[data-region="closer-row"]'), from = document.querySelector<HTMLElement>(`[data-control="${CSS.escape(name)}"]`);
     if (!on || over === null || row == null || from === null) return;
     const all = [...row.children].map(designRect), home = designRect(over), tapped = designRect(from), pad = PHONE.edge;
-    const x = overIt({ from: Math.min(...all.map((r) => r.x)), to: Math.max(...all.map((r) => r.x + r.w)) }, { from: tapped.x, to: tapped.x + tapped.w }, { from: home.x + pad, to: home.x + home.w - TAIL.phone.w - 2 * pad });
+    const x = overIt({ from: Math.min(...all.map((r) => r.x)), to: Math.max(...all.map((r) => r.x + r.w)) }, { from: tapped.x, to: tapped.x + tapped.w }, { from: home.x + pad, to: home.x + home.w - kept - 2 * pad });
     const y = overIt({ from: Math.min(...all.map((r) => r.y)), to: Math.max(...all.map((r) => r.y + r.h)) }, { from: tapped.y, to: tapped.y + tapped.h }, { from: home.y + pad, to: home.y + home.h - pad });
     row.style.translate = `${x}px ${y}px`;
-  }, [box, name, on]);
+  }, [box, kept, name, on]);
 }
 
 /** How it goes: put down, or taken. */
@@ -127,11 +127,11 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
   const at = phone ? HAND : DESK;
   const { up, onLeave, leaves } = props;
   const [taken, setTaken] = useState(false);
-  const foot = useKerbH();
+  const page = useDesignBox(), foot = page === null ? 0 : kerbH(page);
   const pad = phone ? PHONE.edge : 32;
   const box = useRef<HTMLDivElement>(null);
   const again = phone && up.free === true && up.key !== null;
-  useUnderThumb(box, props.name, again);
+  useUnderThumb(box, props.name, again, page === null ? 0 : tailW(page));
   useComesUp(box, props.name, leaves, paceOf(useSnap().shell.settings));
   // What stays up once it is taken does so until the page turns.
   const back = useCallback(() => (taken || leaves !== null ? undefined : onLeave("back")), [leaves, onLeave, taken]);
@@ -150,20 +150,20 @@ export function Closer(props: { readonly up: CloseUp; /** Its control on its pag
     if (e.target === e.currentTarget) back();
   };
   const shown = !("cards" in up.show) ? <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} /> : up.stays === "turns" ? <FixCards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} taken={taken} /> : <Cards cards={up.show.cards} room={room} zone={props.zone} arrow={phone ? 18 : 34} />;
-  // What takes it lies over the page's own way on, where every way on is (kerb.tsx), and the way back in bare letters over that.
+  // What takes it lies over the page's own way on, where every way on is (way-on.tsx), and the way back on a strip of paper over that.
   const ways = !taken && leaves === null && (
     <>
-      <Tail at={{ bottom: (phone ? 2 : 6) - foot }}>
+      <Tail foot={foot}>
         {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap" }}>
-          {up.take}
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={take} {...(up.rest?.attrs === undefined ? {} : { attrs: up.rest.attrs })}>
+          <OnTail word={up.take.word} under={up.take.costs} cannot={up.key === null} />
         </ActionButton>
       </Tail>
-      <div className="row" style={{ position: "absolute", right: marginOf(props.room.w, phone), bottom: phone ? 0 : 10, width: TAIL[phone ? "phone" : "desk"].w, justifyContent: "center" }}>
+      <OverTail foot={foot}>
         <UiButton control={WAY_BACK} tip={tip} onClick={back}>
-          Back
+          <OnPaper>Back</OnPaper>
         </UiButton>
-      </div>
+      </OverTail>
     </>
   );
   if (up.rest !== undefined)

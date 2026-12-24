@@ -18,6 +18,8 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
+import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -48,7 +50,7 @@ const pageObs = (m: Model) => m.shown ?? m.obs;
 /** A page's dress, where its game has one: the views below read it through `viewsOf`. */
 type Dressed = Props & { readonly dress: Dress | null };
 
-/** The run bar on a page between fights: health, gold, the deck. */
+/** The run bar on a page between fights: health, gold, what the run holds. */
 export function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
@@ -62,10 +64,8 @@ export function Bar(props: Dressed) {
       right={
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
           <Held o={o} />
           <BehindItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
       variant={o.run.tuning?.name ?? null}
@@ -73,9 +73,10 @@ export function Bar(props: Dressed) {
   );
 }
 
-/** Opens the act's map over the page (the map drawer), from any page of a run travelled on one. */
-export function MapButton(props: { readonly send: Props["send"] }) {
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: "Every stop of the act and the paths between them." }} />;
+/** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). A run travelled on no map has no sign for one. */
+export function RunCorner(props: Props) {
+  const o = pageObs(props.model);
+  return <Corner {...(o === null ? {} : { deck: { n: o.run.deck.length } })} map={o?.run.map === undefined ? null : {}} />;
 }
 
 /** A page's body under the bar: the whole page under it, or the frame's window. */
@@ -201,12 +202,11 @@ function Layer(props: Dressed) {
   return <RunMap map={layer.map} open={stopsOpen(props.model.legal)} w={(w?.w ?? props.box.size.w) - 48} h={(w?.h ?? props.box.size.h - 36) - 48} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${act}`} />;
 }
 
-/** The act's map, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
-function MapDrawer(props: Props) {
+/** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
+export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (map === undefined) return null;
-  // The drawer is a column at the page's side (the shell's Drawer, at most 384 wide): the map is drawn to its width.
-  return <RunMap map={map} open={{}} w={320} h={Math.max(480, props.box.size.h - 140)} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
+  return <RunMap map={map} open={{}} {...fullDrawer(props.box.size, props.box.form === "phone")} glyphs={mapGlyphs()} marks={MARKS} direction={MAP_RUNS} backdrop={`map/act${props.model.obs?.run.act ?? 1}`} />;
 }
 
 /** A rest just taken: what it healed, over the grid's next row, whose cells go on from it. */
@@ -532,6 +532,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: at(Rest),
     services: { fence: at(Fence), study: at(Study), event: at(Event) },
     ending: at(Ending),
+    corner: RunCorner,
+    full: ["map"],
     drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

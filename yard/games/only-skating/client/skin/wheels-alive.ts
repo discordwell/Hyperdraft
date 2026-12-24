@@ -7,9 +7,7 @@ import * as T from 'three';
 import { keyed, type Lit } from '../../../../packages/shell/src/cinema/keyed.ts';
 import { WHEELS_FRAME, openFile, standWheels, type WheelsPose } from './wheels.ts';
 
-const WHOLE = import.meta.glob<string>('./people/*.glb', { query: '?url', import: 'default', eager: true });
-/** The same with pictures half as wide: all that a screen of one pixel to a point shows of her. */
-const SMALL = import.meta.glob<string>('./people/*.glb', { query: '?url&small', import: 'default', eager: true });
+const FILES = import.meta.glob<string>('./people/*.glb', { query: '?url', import: 'default', eager: true });
 
 /** The light of her picture there (render/wheels.ts `LIGHTS.shop`), as the stage's own lamps give it. */
 const LIGHT: Lit = {
@@ -59,17 +57,16 @@ async function pace(): Promise<number> {
 export async function wheelsAlive({ w, h }: { readonly w: number; readonly h: number }, gone: AbortSignal): Promise<Alive | null> {
   const canvas = document.createElement('canvas'), context = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
   if (context === null || SOFTWARE.test(drawsBy(context))) return null;
-  const ratio = Math.min(2, window.devicePixelRatio), files = ratio > 1.25 ? WHOLE : SMALL;
   const undo: (() => void)[] = [() => context.getExtension('WEBGL_lose_context')?.loseContext()], over = () => { for (const f of undo.reverse()) f(); undo.length = 0; };
   try {
     // One after the other, and after whatever else the page asks for.
     const bytes: ArrayBuffer[] = [];
-    for (const name of ['wheels', 'wheels-cart']) bytes.push(await (await fetch(files[`./people/${name}.glb`]!, { signal: gone, priority: 'low' })).arrayBuffer());
+    for (const name of ['wheels', 'wheels-cart']) bytes.push(await (await fetch(FILES[`./people/${name}.glb`]!, { signal: gone, priority: 'low' })).arrayBuffer());
     const wheels = standWheels(await openFile(bytes[0]!), await openFile(bytes[1]!)), scene = new T.Scene();
     scene.add(wheels.root);
     const renderer = new T.WebGLRenderer({ canvas, context });
     undo.push(() => renderer.dispose());
-    renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); renderer.setClearColor(0, 0);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); renderer.setSize(w, h, false); renderer.setClearColor(0, 0);
     const { wide, high, foot, middle: across, far, down } = WHEELS_FRAME, looks = T.MathUtils.degToRad(down), at = new T.Vector3(across, high / 2 - foot, 0);
     const lens = new T.PerspectiveCamera(2 * T.MathUtils.radToDeg(Math.atan(high / 2 / far)), wide / high, 1, 40);
     lens.position.copy(at).add(new T.Vector3(0, Math.sin(looks), Math.cos(looks)).multiplyScalar(far)); lens.lookAt(at);
