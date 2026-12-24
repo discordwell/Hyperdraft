@@ -21,7 +21,7 @@ import type { Gets, LineChip } from "../line.tsx";
 import { MoreChip, NO_CHIP, Stuck, chipsIn, stuckLook } from "../line.tsx";
 import { KIND_INK } from "../skin.tsx";
 import { Taking } from "../num.tsx";
-import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, noSum, landingAt, landings, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
+import { addsWords, KIND_FOR, KIND_NAME, RUNS_UP, TIMES, kindSaid, useKnock, LINE_UID, noSum, landingAt, landings, UltimateSign, ultimateWords, showsTricks, sumOf, sumWords, timesLook, written } from "../line.tsx";
 import type { Aside, N } from "../num.tsx";
 import { Num, UNSURE, wayInk, wouldCome } from "../num.tsx";
 import type { Numbers } from "../would.ts";
@@ -140,7 +140,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const lineTerm = terms !== null && terms.byId.has(TERM.line);
   const tip = useTip({
     title,
-    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}` : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}${ultimateWords(v.bar)}` : "Every card you play goes in here. Nothing hits until you land it.",
     ...(lineTerm ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}),
   });
   const lift = (e: ReactPointerEvent<HTMLElement>) => {
@@ -206,6 +206,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         <span style={{ position: "relative", minWidth: LINE_CELL.points, height: KERB.iron, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3 }}>
         {changes && <SumThen now={sum} then={then} />}
         {/* "46 ×5.25" in one gold, and "+10" in bone after it with plain cards in it too. */}
+        {props.dealt && <UltimateSign bar={v.bar} px={19} />}
         {props.dealt && showsTricks(sum) && (
           <span style={{ ...steps, display: "inline-flex", alignItems: "center", gap: 3, fontSize: 25, color: "var(--game-spin)" }}>
             <Taking unseen={noSum(v)} now={points} takes={RUNS_UP} attrs={{ "data-value-of": wholeFigure(sum.points) ? VALUE.line : undefined }} />

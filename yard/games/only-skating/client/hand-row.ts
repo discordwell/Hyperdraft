@@ -26,15 +26,13 @@ export type HandRules = {
   /** How much larger one looked at is than its place, and how wide it is where its place shows no words. */
   readonly grows: number;
   readonly large: number;
-  /** The row is laid for this many at least, so that it stands the same each turn. */
-  readonly least: number;
   /** Where in its row the hand's middle lies, which is the page's; absent, it is the row's own. */
   readonly middle?: number;
   /** The least of a card in sight there: a hand too full for it, or for its words, takes the whole row. */
   readonly sight: number;
 };
 
-export type HandRow = Row<HandPlace> & { readonly room: number; readonly rules: HandRules };
+export type HandRow = Row<HandPlace> & { readonly room: number; readonly rules: HandRules; /** Cards have gone out of it and nobody has closed up yet (`rowLeft`). */ readonly open?: true };
 
 /** What is left of a gap while a card comes up beside it: the shell's own (`goAside`). */
 const TIGHT = 4;
@@ -47,9 +45,9 @@ function evenly(k: number, room: number, r: HandRules): { readonly w: number; re
   return step >= r.most + r.gap ? { w: r.most, step: r.most + r.gap, narrow: true } : { w: Math.min(r.most, step + r.lap), step, narrow: true };
 }
 
-/** A hand lying evenly about the page's middle, or about its row's where it needs all of that. */
+/** A hand lying evenly about the page's middle however few it is (the owner's sheet, 2026-12-24: "centred on 864 for any number of cards"), or about its row's where it needs all of that. */
 export function handRowOf(uids: readonly number[], room: number, rules: HandRules): HandRow {
-  const k = Math.max(rules.least, uids.length, 1), page = rules.middle ?? room / 2;
+  const k = Math.max(uids.length, 1), page = rules.middle ?? room / 2;
   const all = evenly(k, room, rules), about = evenly(k, 2 * Math.min(page, room - page), rules);
   const fits = about.narrow ? all.narrow && about.step >= rules.sight : true, { w, step, narrow } = fits ? about : all;
   const x0 = Math.round((fits ? page : room / 2) - (step * (k - 1) + w) / 2);
@@ -69,20 +67,25 @@ export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at
 
 /** How much wider than its place the shell makes a card that is covered in the row, at the least (`goAside`). */
 const AT_LEAST = 1.2;
+/** The same for one the keys brought up beside a card that keeps its place: the row's spare room is on both its ends, and only one of them is that one's. */
+const PAST_LEAST = 1.12;
 /** The least of a card in sight while the row lies round another. */
 const SIGHT_LEAST = 40;
 
+/** How much of what a card shows in the row it still shows while the row opens past it: its name, set in the middle of that, stays whole. */
+const KEEPS = 0.93;
+
 /**
  * The same for one the keys brought up while the pointer rests on the one at `rest`: that one stays where it is, and so do
- * all on its side. The large one opens away from them, and those there go aside, showing less where they have no room.
+ * all on its side. The large one opens away from them, as large as the names of those there leave it room.
  */
 export function madeWayPast(row: HandRow, at: number, rest: number): Aside | null {
   const { spots, room: right } = row, own = spots[at], next = spots[at + 1], before = spots[at - 1];
   if (own === undefined || rest === at || spots[rest] === undefined) return madeWay(row, at);
-  const large = largeOf(own, row.rules), least = Math.min(large, own.w * AT_LEAST), after = rest > at;
+  const large = largeOf(own, row.rules), least = Math.min(large, own.w * PAST_LEAST), after = rest > at;
   /** Where it opens from, and the room to the row's other end that the cards there leave it. */
   const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x - Math.max(0, own.x - before!.x - before!.w - TIGHT);
-  const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + Math.min(SIGHT_LEAST, inSight(spots, after ? i : at + 1 + i)), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
+  const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + KEEPS * inSight(spots, after ? i : at + 1 + i), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
   const w = Math.max(least, Math.min(large, (after ? from : right - from) - beyond));
   const x = after ? Math.max(0, from - w) : Math.min(right - w, from);
   return { x, w, by: standAside(spots, at, { x, w }, { left: 0, right }).map((by, i) => (after ? i > at : i < at) ? 0 : by) };
@@ -102,6 +105,15 @@ export function rowAfter(was: HandRow, uids: readonly number[], x: number): Hand
   const { room, rules } = was, now = handRowOf(uids, room, rules), [a, b] = now.spots;
   const wide = Math.max(...was.spots.map((p) => Math.max(largeOf(p, rules), p.w * AT_LEAST)));
   return { room, rules, ...stays(was, now, x, { room: { left: 0, right: room }, wide, gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) }) };
+}
+
+/**
+ * The row once cards have gone out of it and nobody has moved: the others each where it was seen, `by` so far out of its
+ * place, and more of it in sight where the one after it is gone.
+ */
+export function rowLeft(was: HandRow, uids: readonly number[], by: readonly number[] = []): HandRow {
+  const spots = was.spots.map((p, i) => ({ ...p, x: p.x + (by[i] ?? 0) })).filter((_, i) => uids.includes(was.uids[i]!));
+  return { uids, room: was.room, rules: was.rules, open: true, spots: spots.map((p, i) => ({ ...p, inSight: inSight(spots, i) })) };
 }
 
 /** How far inside a card the pointer counts as on it, where it came onto one that had gone aside. */

@@ -5,7 +5,7 @@
 // its steps go "concurrently or ... in parallel". The beats go left to right
 // with a chevron between them; a beat of several steps is one tray, its tiles
 // joined by "+"; a tile is its symbols and pips, named only while it is open; a
-// Defeat is the burst with its enemy's face; a filled step is stamped yellow.
+// Defeat is a man on the floor with its enemy's face; a filled step is stamped yellow.
 // After the beats: the optional step, dashed, which a press or a card dropped on it
 // puts first (it is the one tile that acts); the rival's meter; and the fist, once
 // the last wave is in. Every word a step used to print is its tooltip
@@ -14,7 +14,7 @@
 // frame with its pay drawn inside it, and the rival's track is drawn red, with
 // the runner's face on it and what it costs at its end.
 
-import type { CardSymbol, SpendLanding } from "@yard/core";
+import type { CardSymbol, EndTurnPlan } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
@@ -24,7 +24,7 @@ import { dragOf } from "./drag.ts";
 import { optionalTakes } from "./optional.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
-import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
+import { Drawing, Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
@@ -37,6 +37,7 @@ import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
 import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
+import { ruleDrawing } from "./rule-things.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
 import { CoinSlot } from "./CoinSlot.tsx";
@@ -46,13 +47,13 @@ import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
  * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
  * pencil and the count; screen look 3, defect 9) and the symbol that stops him who does it; next turn's in grey.
  */
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: EndTurnPlan | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const kase = store.game.content.cases[enc.case.id];
-  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -101,6 +102,8 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
+  /** The join before this beat. */
+  const then = (beat: number): Join => (band.beats[beat]?.waits === true ? "turn" : "chevron");
   const told = foundSoFar(band, store.currentSession()?.filled(m.enc.case.id) ?? []);
   return (
     <>
@@ -125,17 +128,17 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
-          {bi > 0 && <Joiner sym="chevron" done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
+          {bi > 0 && <Joiner sym={then(bi)} done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
           {b.tiles.length === 1 ? (
             <div className="enc-beat" data-beat={bi} data-beat-state={b.state}>
-              {tile(b.tiles[0]!, bi < band.beats.length - 1 ? ["chevron"] : [])}
+              {tile(b.tiles[0]!, bi < band.beats.length - 1 ? [then(bi + 1)] : [])}
             </div>
           ) : (
             <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
                   {ti > 0 && <Joiner sym={b.any ? "or" : "plus"} done={false} u={u} reduced={reduced} />}
-                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? ["chevron" as const] : [])])}
+                  {tile(t, [b.any ? "or" : "plus", ...(bi < band.beats.length - 1 ? [then(bi + 1)] : [])])}
                 </Fragment>
               ))}
             </div>
@@ -172,10 +175,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   );
 }
 
-/** A join between steps: "then" between beats, "together" inside a tray, "or" where any one of them is enough. */
-type Join = "chevron" | "plus" | "or";
+/** A join between steps: "then" between beats ("turn": to one that opens as a turn starts), "together" inside a tray, "or" where any one of them is enough. */
+type Join = "chevron" | "turn" | "plus" | "or";
 
-const joinWords = (j: Join): TipWords => (j === "or" ? { title: "Any one", line: "Any one of these is enough." } : words(j));
+const joinWords = (j: Join): TipWords =>
+  j === "or" ? { title: "Any one", line: "Any one of these is enough." } : j === "turn" ? { title: words("chevron").title, line: "The next step opens the turn after this one is done." } : words(j);
 
 /**
  * A join's words, which on a phone its steps carry: a join is drawn a glyph's size between two steps, and a press of
@@ -191,7 +195,7 @@ function Joiner(props: { readonly sym: Join; readonly done: boolean; readonly u:
   const phone = useForm() === "phone";
   return (
     <span className="enc-join" data-join={props.sym} data-done={props.done ? "true" : undefined} {...(phone ? { "aria-hidden": true } : tip)}>
-      {props.sym === "or" ? <span className="display" style={{ fontSize: 19 * props.u }}>or</span> : <Sym name={props.sym} size={16 * props.u} />}
+      {props.sym === "or" ? <span className="display" style={{ fontSize: 19 * props.u }}>or</span> : <Sym name={props.sym === "turn" ? "chevron" : props.sym} size={16 * props.u} />}
     </span>
   );
 }
@@ -320,7 +324,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       {props.coming !== undefined && t.state !== "done" ? (
         // A Rewrite somebody makes as this turn ends, or in grey the turn after: the dashed pencil, how many more the step
         // will take, and the card to give him for it.
-        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
+        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-against={props.coming.against ? "true" : undefined} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
           <Sym name="rewrite" size={16 * u} />
           {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
           {props.coming.stop !== null && (
@@ -422,7 +426,8 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
         <span className="enc-syms">
           {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
-          <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span>
+          {w.pic === undefined ? <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span> : <Drawing svg={ruleDrawing(w.pic.pic)} size={24 * u} name={w.pic.pic} />}
+          {w.pic?.n !== undefined && <span className="display num" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.pic.n}</span>}
         </span>
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>
