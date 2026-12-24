@@ -46,7 +46,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The Tutorial: a match you can win', at: '2026-12-24T12:50:37Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'The Tutorial: Agent No-Name breaks a door', at: '2026-12-24T12:50:37Z' } },
+    news: { said: 'The wiki answers what you ask in the middle of a match: how to get past each door and what it costs, when a monster can be locked up, when to play a card, and how to tell a lie from a monster.', at: '2026-12-24T13:29:45Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
     news: { said: 'The Tutorial says when a robot can block', at: '2026-12-24T12:50:37Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
