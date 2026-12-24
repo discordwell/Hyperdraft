@@ -1,5 +1,6 @@
 /* sight.css: what the one table of the turn (sight.js) looks like on the page: the glass, the numbers, End turn, the rooms of a hull that go. Filled red is with this End turn, a red rim is the turn after, on all of them. */
 .tb-glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;font-family:"Barlow Condensed";font-weight:700}.tb-glass g{transition:opacity .12s}
+/* on a phone her hull, the turn and his name stand in a row over the board, and no sign of a ship that lies up there covers them */.phone .tb-glass{clip-path:inset(35px 0 0)}
 .playing .tb-glass{opacity:0;transition:opacity .12s}.tb.enters>.tb-glass,.looking>.tb-glass,.dawning>.tb-glass{opacity:0}
 .tb-glass .a,.key .a{fill:var(--a)}.tb-glass .b,.key .b{fill:var(--b)}.tb-glass .c,.key .c{fill:var(--c)}
 /* THE NUMBERS. Solid: with this End turn, on her red with a white rim, on him white. Hollow: the turn after; a wedge for each End turn more; a small card before it: only with a card that he may hold */
