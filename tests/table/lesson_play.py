@@ -31,6 +31,7 @@ from tests.client import client_source
 GAMES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "table" / "games"
 LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson-steps.ts``)
 ENDS = ("end_turn", "end", "pass", "done")
+ASKED = "Answer this as you like."  # over a question that the lesson has no line for (``lesson-steps.ts``)
 
 
 def lesson_of(game: str) -> dict[str, Any]:
@@ -127,7 +128,7 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
             said = said.replace("{card}", board["cards"][fits[0].source]["name"])
         if fits:
             return said, fits
-    return lesson["later"], []
+    return lesson["later"] if any(m.kind.startswith("end") for m in open_moves) else ASKED, []
 
 
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0], sat=lambda _: None,

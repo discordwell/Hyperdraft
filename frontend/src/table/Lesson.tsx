@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { sayAfterAll } from './audio';
 import { Here, usePlay, type Play } from './here';
 import { spotsOf } from './kit/acting';
-import { follow, type Lesson, type Now } from './lesson-steps';
+import { follow, THEIRS, type Lesson, type Now } from './lesson-steps';
 import type { Move } from './types';
 
 const LAST_MS = 2600; // the last step has been seen to happen, and its sentence is still there
@@ -18,11 +18,13 @@ function useLesson(lesson: Lesson | null): Now | null {
 }
 
 export function LessonSlip({ lesson, onOver }: { lesson: Lesson; onOver: () => void }) {
-  const { table } = usePlay();
+  const { table, game, board } = usePlay();
   const now = useLesson(lesson);
-  // While your move is on its way or they play, the sentence stays, and is ticked once what it asked for has been seen.
+  // While your move is on its way the sentence stays, and is ticked once what it asked for has been seen. It is gone with the first thing they do.
   const told = useRef({ done: -1, say: '' });
-  if (now?.moves.length) told.current = { done: now.done, say: now.say };
+  const theirs = table.step?.by === 'foe' && (game.whose ? game.whose(board) : board.active) === 'foe';
+  if (now && !now.over && (now.moves.length || table.yours)) told.current = { done: now.done, say: now.say };
+  else if (now && theirs && !now.over) told.current = { done: now.done, say: THEIRS };
   const { say } = told.current, ticked = !!now && now.done > told.current.done && say !== '';
   const all = lesson.steps.length, over = !!now?.over || !!table.over, whole = now?.done === all;
   const leave = useRef(onOver);

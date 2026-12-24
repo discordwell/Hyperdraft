@@ -2122,8 +2122,8 @@ describe('a match in the page', () => {
   // Kindling's said "Their turn ends" over "Who comes to the front?" (2026-12-24).
   it('says in its strip that the choice is yours, in whoever\'s turn', async () => {
     first = page([step(0, board({ active: 'foe' }))], { ask: 'choice', moves: ['bolt', 'rock'].map((id) => move(`take ${id}`, { kind: 'pick', targets: [id] })) });
-    await sit();
-    expect(screen.getByText('Your choice')).toBeInTheDocument();
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('Your choice')).toBeInTheDocument();
     expect(screen.queryByText('Your turn')).toBeNull();
   });
 

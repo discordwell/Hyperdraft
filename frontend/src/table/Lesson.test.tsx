@@ -161,6 +161,20 @@ describe('the lesson in a match', () => {
     await waitFor(() => expect(lit('Bell')).toBe('use'));
   });
 
+  // "You cannot pay any back today, so end your turn" stood over their attack (Finance, Clankers, 2026-12-24).
+  it('has no line of your turn over theirs, nor over a question it does not know', async () => {
+    const theirs = { ...step(2, 'foe', RING, 2), board: { ...board(2), active: 'foe' as const } };
+    after = page([step(1, 'you', RING), theirs], [], { turn: 'foe' });
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    const bell = screen.getAllByLabelText('Bell')[0];
+    act(() => bell.focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(lesson()).toHaveTextContent('Now it is their turn.'), { timeout: 4000 });
+    expect(follow(LESSON, [step(0, null), theirs], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ say: 'Answer this as you like.', moves: [] });
+  });
+
   it('is gone for good with one press of Skip', async () => {
     const seen = at('/play/m1');
     fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
