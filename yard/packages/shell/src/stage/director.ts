@@ -881,6 +881,14 @@ export class Director {
     if (!playing) this.turnTo(r, f.turned === true, t);
     const swaps = r.art !== was, swap = this.swapAt(t), hair = HAIR_PX * this.scale();
     const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
+    if (r.looks.goes === "at once" && swap === null && r.leaveAt === null) {
+      r.slot.place(x);
+      r.dy.place(0);
+      r.grow.place(1);
+      r.height = f.height;
+      r.feetY = y;
+      return;
+    }
     if (fought && swap === null && r.leaveAt === null && (r.slot.final() !== x || lower > hair || taller > hair) && (this.standing.has(f.id) || this.walking.has(f.id)))
       this.walking.set(f.id, { x: r.slot.at(t) - x, y: r.feetY + r.dy.at(t) - y, grow: (r.height * r.grow.at(t)) / Math.max(1, f.height) - 1 });
     let way: Way | null = null;
@@ -986,7 +994,7 @@ export class Director {
   private ridden(r: Rig, t: number, o: SampleOpts, depth: number): Sample {
     const c = r.rides === null || depth > 3 ? undefined : this.rigs.get(r.rides);
     const sway = o.reduced || o.idles === false ? null : (this.env.sway?.(r.who) ?? null);
-    const opts: SampleOpts = sway === null || sway.breathes ? o : { ...o, idles: false };
+    const opts: SampleOpts = (sway === null || sway.breathes) && r.looks.goes !== "at once" ? o : { ...o, idles: false };
     let s: Sample;
     if (c === undefined) s = sample(r, t, opts);
     else {
