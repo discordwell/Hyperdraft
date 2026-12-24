@@ -6,7 +6,7 @@
 //    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
 //    the piles, so the draw takes none of them.
 // 3. On the fight's first turn, the fight's start is heard. The foes are settled: what left with one that fell in their
-//    turn goes.
+//    turn goes. Those who would move before they fall in this one are counted (foe-words/round.ts).
 //
 // `handDrawn`, once the hand is drawn:
 // 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
@@ -23,6 +23,7 @@ import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
 import { betsOpen } from "./foe-words/bets.ts";
 import { handsOut, isBottle } from "./foe-words/bottles.ts";
 import { alreadyDark } from "./foe-words/moon.ts";
+import { countParting } from "./foe-words/round.ts";
 import { comesDown, settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
@@ -97,6 +98,7 @@ export function copyTrain(s: TrainState): TrainState {
       kept: [...turn.kept],
       laid: [...turn.laid],
       swung: [...turn.swung],
+      ...(turn.parting === undefined ? {} : { parting: [...turn.parting] }),
       hitFoes: [...turn.hitFoes],
       reached: { ...turn.reached },
       hits: turn.hits == null ? null : { ...turn.hits },
@@ -188,6 +190,7 @@ export function turnStarts(ctx: TrainCtx): void {
     happens(ctx, "fight", {}, newChain("hand"));
   }
   settleFoes(ctx);
+  countParting(ctx);
 }
 
 /** The cards of the hand that were not in it as the turn started. */

@@ -21,6 +21,8 @@ import { ALIKE_H } from "./phone/pages.tsx";
 import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
+import { laidAs } from "./wide.ts";
+import { widthOf } from "./plays.ts";
 import { faceOf, playedGame } from "./table.tsx";
 import { SmallCard } from "./views.tsx";
 import { enamel } from "./enamel.ts";
@@ -98,7 +100,7 @@ export function DeckOut(props: { readonly o: DelveObs; readonly cards: readonly 
     <div style={ON_DECK}>
       <OverPage>
         <TakeOut
-          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, key, why: key === null ? staysWhy(card, g) : null }))}
+          cards={props.cards.map(({ card, key }) => ({ uid: uidOf(card), face: faceOf(card, uidOf(card), props.o.inner).face, spans: widthOf(card.card), key, why: key === null ? staysWhy(card, g) : null }))}
           words={TAKE_OUT_WORDS[props.by]}
           signs={{
             ask: <PlankSign name="out" says={TAKES[props.by]} />,
@@ -123,7 +125,7 @@ const goes = ({ card, key, goes }: Going, large: boolean) => (key === null ? {} 
 /** A card of the opened deck on a desk, in the list or large beside it. */
 function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonly o: DelveObs }) {
   const { at, going } = props, { card, key, alike = 1 } = going, phone = useForm() === "phone";
-  const f = faceOf(card, uidOf(card), props.o.inner), layout = at.w < LISTED.w ? at : LISTED;
+  const f = faceOf(card, uidOf(card), props.o.inner), layout = at.h < LISTED.h ? at : laidAs(at, LISTED);
   const tip = useListed(f.said, cardPage(f.face));
   return (
     // A button's letters stand wider than a card's, and its rules would take a line more from the picture.

@@ -389,8 +389,8 @@ export const cardsThat = (...asks: readonly (ActKind | ((a: Act) => boolean))[])
 /** The foes met before the last act that climb aboard more than once: their boarding stands in the round, not in what they open with. */
 export const CLIMBS_AGAIN: readonly string[] = [...new Set(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some((m) => m.does.some((d) => "train" in d && d.train.startsWith("board")))).map((f) => f.name))];
 
-/** The foes that move before a Highball, on Hard. */
-export const MOVES_FIRST: readonly string[] = [...new Set(Object.values(HARD).filter((f) => f.data.quick === true).map((f) => f.name))];
+/** The foes met before the last act that move before a Highball (`quick`) on Hard, by the names on their plates. */
+export const MOVES_FIRST: readonly string[] = [...new Set(Object.values(HARD).filter((f) => f.act < 3 && f.data.quick === true).map((f) => f.name))];
 
 /** An act that spends Heat, whatever it takes: some of it, or all there is. */
 export const spendsHeat = (a: Act): boolean => a.do === "spend" && a.what === undefined;

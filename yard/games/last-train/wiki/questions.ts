@@ -21,7 +21,7 @@ import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { capital, numberWord } from "../mechanics/train/say.ts";
 import { HOOKED } from "./parts.ts";
-import { CLIMBS_AGAIN, MOVES_FIRST, actOn, cardsThat, fittingNumber, limitWith, numberOn, spendsHeat } from "./reads.ts";
+import { CLIMBS_AGAIN, actOn, cardsThat, fittingNumber, limitWith, MOVES_FIRST, numberOn, spendsHeat } from "./reads.ts";
 
 const t = trainTuning(game);
 const ash = ashTuning(game);
@@ -171,7 +171,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   // ---- the lever ------------------------------------------------------------------------------------------------------
   "t:highball": [
-    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: `Yes, and a foe it beats never makes its move. On Hard some foes move before it all the same, such as ${listed(MOVES_FIRST.map((n) => n.replace(/^The /, "the ")))}. A sign on the foe says so.`, also: ["do my carriages hit first in a highball", "is a highball before the enemy turn", "why did it hit me before my highball"] },
+    { id: "highball-before-foes", q: "Does a Highball come before the foes act?", a: `Yes, so a foe it beats makes no move. On Hard some foes are an exception, and a sign on them says so. These move before a Highball: ${listed(MOVES_FIRST)}. In the last act there are some that move before they fall.`, also: ["do my carriages hit first in a highball", "is a highball before the enemy turn", "why did it hit me before my highball"] },
     { id: "highball-boarded", q: "Does a carriage with a foe on it activate in a Highball?", a: "No. It sits out until you beat the foe. A Highball goes past Drag, not past a foe.", also: ["does a highball free a boarded carriage", "do boarded carriages activate in a highball"] },
     { id: "highball-cinders", q: "How many Cinders does a Highball drop?", a: `One for every carriage that activated in it: three carriages drop three. One a foe stands on doesn't count, and neither does a dead carriage, unless ${card("dead_ringers")} has it activate.`, also: ["how many Cinders will I get", "do I get a Cinder for every carriage", "does a dead carriage drop a Cinder", "how many Cinders does a Highball throw"] },
     { id: "highball-idle", q: "Does a carriage that did nothing in a Highball still count for its Cinders?", a: `Yes, if it activated. A ${card("steam_hammer")} with no Heat to spend counts like any other.`, also: ["does Steam Hammer drop a Cinder with no Heat", "do all my carriages drop a Cinder"] },
@@ -236,7 +236,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:end-of-turn": [
     { id: "turn-order", q: "What happens first when I end my turn?", a: "The cards you coupled activate. Then a Highball or Wide open makes its pass, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.", also: ["what order do things happen in at the end of my turn", "do my Cinders burn before the Highball", "do carriages burn up before the foes act"] },
     { id: "turn-left", q: "What is the second number after a foe's health?", a: "It is the health the foe will have left after your next pass, if you end your turn now. A skull on the foe means it falls. If its move is gray with a line through it, it falls before it can act.", also: ["what does the skull on a foe mean", "what is the arrow by a foe's health", "what do the two numbers by a foe's health mean"] },
-    { id: "turn-last-foe", q: "If my carriages beat the last foe as I end my turn, do foes still act?", a: "No. The fight is won at once.", also: ["can I win at the end of my turn", "does the enemy attack if I kill it at the end of my turn"] },
+    { id: "turn-last-foe", q: "If my carriages beat the last foe as I end my turn, do foes still act?", a: "No. The fight is won at once. On Hard, a foe whose sign says that it moves first has moved by then.", also: ["can I win at the end of my turn", "does the enemy attack if I kill it at the end of my turn"] },
     { id: "boiler-last-foe", q: `Does ${card("runaway_boiler")} hurt me on the turn my carriages win the fight?`, a: "No. If they beat the last foe as you end your turn, the fight is won before the damage lands.", also: ["do I take boiler damage if I win", "can Runaway Boiler kill me as I win"] },
   ],
   "t:next-turn": [
@@ -274,6 +274,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:intent": [
     { id: "intent-number", q: "What does the number over a foe mean?", a: "The number by a sword is the damage its next hit will do, before your Block. The number by a fist is Strength it is about to gain.", also: ["what does the number over the enemy mean", "what is the number above a foe", "how much damage will a foe do", "how hard will the enemy hit", "what do the signs over a foe mean"] },
     { id: "intent-order", q: "How does a foe choose its next move?", a: "It doesn't choose. Every foe has a set order of moves and goes round it again. Hover over the foe, or hold it, to see its next moves in order, by their signs. Their numbers include the Strength it already has.", also: ["do foes attack at random", "what will the foe do after this", "what will the enemy do next turn", "what is this foe's attack pattern", "how do I know what the enemy will do two turns from now", "do enemies repeat their moves"] },
+    { id: "intent-falls", q: "Why did a foe hit me as I beat it?", a: `On Hard some foes of the last act move before they fall. If you fell one in a turn it starts with more than half its health, it makes its move first. The sign for it is a horseshoe and a skull. Take it to half in one turn and fell it in the next, and it falls without that move.`, also: ["why did it hit me when I killed it", "why did it hit me in my own turn", "what do the horseshoe and the skull mean", "what does moves before it falls mean"] },
     { id: "intent-decoy", q: "If I couple a card at the back, does the foe hit that one instead?", a: "Yes, if it is going for your back carriage. A card you couple is on your train before the foes act, so it is the back carriage by then.", also: ["can I change which carriage a foe hits", "how do I protect my back carriage", "can I put something behind my best carriage"] },
     { id: "intent-arrow", q: "What does the arrow pointing at a carriage mean?", a: "The foe goes for a carriage. The one it will hit has the damage on it. If any of the hit gets past your Block, the carriage is destroyed: its card is torn.", also: ["what is the arrow over the carriage", "what does the arrow with a number mean"] },
     { id: "intent-none", q: "What if a foe goes for a carriage and I have none?", a: "The hit lands on you.", also: ["what happens if there is no back carriage", "does the attack miss if I have no carriages"] },

@@ -375,8 +375,8 @@ export type Mark = StatusChip & { readonly rests?: true };
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
 export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   const all = e.traits ?? [];
-  // Its orders hang between it and her, and what comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next" && t.id !== "inTurns");
+  // Its orders hang between it and her, and a blow that comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderStill" && t.id !== "next" && t.id !== "inTurns");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
