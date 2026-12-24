@@ -11,6 +11,7 @@ import { batches } from './batches.ts';
 import { clockRig } from './clock.ts';
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
+import { GUNS_SHOWN } from '../../mechanics/line/spots-bosses.ts';
 import { harness, gauntlet, sabaton } from './armour.ts';
 import { skeletalLimb, talus } from './bones.ts';
 import { buildAt, weather, finish, crack, group, box, egg, loft, rod, ring, both, v, type Pt, type XY } from './materials.ts';
@@ -43,7 +44,7 @@ function wagonRig(step: Step) {
   root.name = 'enemy/pay_wagon';
   hull.position.y = -.5;
   hull.scale.setScalar(1/198);
-  const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull);
+  const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull), side = gunDeck(hull);
   const rests = restsOn(hull);
   let dead = false;
   const put = (t: number, kick: number, h: number, over: number) => {
@@ -57,6 +58,7 @@ function wagonRig(step: Step) {
     cannon.position.x = kick*31;
     cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
     chest.show(t, over);
+    side.show(t, kick);
   };
   const pose = (move: Move, t: number, a = +(move==='attack'), h = +(move==='hit')) => put(t, move === 'recover' ? .16 : a, h, +(move === 'defeat'));
   const animate = (t: number, a: number, h: number, act?: { readonly name: string; readonly at: number } | null) => {
@@ -65,7 +67,7 @@ function wagonRig(step: Step) {
   };
   animate(0, 0, 0);
   if(step==='beyond') finish(root,0,step);
-  batches(hull,[cannon,...chest.joints],true);
+  batches(hull,[cannon,...chest.joints,...side.joints],true);
   group(cannon,-182,0,0).name='muzzle';
   return { root, pose, animate, plays: (name: string) => name === DIE };
 }
@@ -95,6 +97,37 @@ const tips = (u: number): number => {
 
 /** How many plates it hangs over its doors, and how long each takes over the wall and down. */
 const PLATES = 7, OFF = .62, DOWN = .13, NEXT = .045, SLAM = .3;
+/** How long one of its guns takes to run out, how far behind the last the next one is, and how far it goes. */
+const RUNS = .22, AFTER = .07, OUT = 58;
+/**
+ * The guns behind its plates, in two rows on the side it turns to her: each lies inside until its plate is off, and then
+ * runs out and stays, and kicks with every shot (spot-play.ts `guns`; mechanics/line/spots-bosses.ts `GUNS_SHOWN`).
+ */
+function gunDeck(hull: T.Object3D) {
+  const deck = new T.Group(); hull.add(deck);
+  const guns = Array.from({ length: GUNS_SHOWN }, (_, i) => {
+    // The upper row first, from the front of it back: those are the ones no man stands before.
+    const g = new T.Group(), x = -24, y = i%2 === 0 ? 128 : 88, z = 42-Math.floor(i/2)*21; g.name = 'gun'; deck.add(g); g.position.set(x, y, z);
+    rod(g, P.iron, [0, 0, 0], [-56, 0, 0], 7.6, 6.2);
+    for (const at of [-30, -44]) rod(g, P.nickel, [at, 0, 0], [at-3, 0, 0], 8.4);
+    rod(g, P.bronze, [-52, 0, 0], [-59, 0, 0], 8.8);
+    rod(g, P.fissure, [-59, 0, 0], [-59.8, 0, 0], 5);
+    return { g, x, out: false, since: -9 };
+  });
+  weather(deck, 198);
+  const show = (t: number, kick: number) => {
+    const share = asked.get('guns'), count = share !== undefined && 'at' in share ? Math.round(share.at*GUNS_SHOWN) : 0;
+    let next = 0;
+    for (const [i, gun] of guns.entries()) {
+      const out = i < count;
+      if (out !== gun.out) { gun.out = out; gun.since = t === 0 ? -9 : t+AFTER*next++; }
+      const u = t === 0 ? 1 : Math.min(1, Math.max(0, (t-gun.since)/RUNS)), f = 1-(1-u)*(1-u);
+      gun.g.position.x = gun.x-OUT*(out ? f : 1-f)+(out ? kick*24 : 0);
+      gun.g.visible = out || u < 1;
+    }
+  };
+  return { joints: guns.map((x) => x.g), show };
+}
 /** What the Pay Wagon pays out of: a box with its doors open and the pay lit in it, or shut, with its plates down over them (spot-play.ts `doors`, `plates`). */
 function strongbox(hull: T.Object3D) {
   const front = new T.Group(); hull.add(front); front.position.z = 56;
@@ -160,7 +193,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if(name==='receiver') return receiver(key);
   if(name==='prizefighter') return prizefighter(key);
   if (raw === 'pay_wagon') return wagonRig(step);
-  if (raw === 'town_clock') return clockRig(step, tips);
+  if (raw === 'town_clock') return clockRig(tips);
   if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';

@@ -132,7 +132,13 @@ const upTab = (model: Model): string => `<button type="button" class="up-tab" ar
 
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
-  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}${paintedOf(p.painted ?? [])}`).join("");
+}
+
+/** A part's paintings, each whole and with its caption. */
+function paintedOf(painted: NonNullable<OwnPart["painted"]>): string {
+  if (painted.length === 0) return "";
+  return `<div class="paintings">${painted.map((p) => `<figure>${picture(p.art, p.says, "pic-painting")}<figcaption>${esc(p.says)}</figcaption></figure>`).join("")}</div>`;
 }
 
 /** The pictures of a part, each with its number and what it says. */

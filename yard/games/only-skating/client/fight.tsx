@@ -32,7 +32,7 @@ import type { Said as Line_ } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
@@ -85,7 +85,8 @@ import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
 import { KIND_NAME, LINE_UID, Line, NextIn, asksFirst, blockThen, landingAt, landings, lineFace, nextAt, offSign, skateEnd, speaksOfGrip } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
-import { HandStamp } from "./line.tsx";
+import { HandStamp, NOTHING } from "./line.tsx";
+import { scoringNothing } from "./signs.tsx";
 import { godName } from "./gods.ts";
 import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import { knowsPlaying } from "./played.ts";
@@ -103,7 +104,7 @@ import { Hung, dropsStamp } from "./hung.tsx";
 import { FightEnds } from "./last.tsx";
 import { usePaceVars } from "./pace.ts";
 import type { HandCard } from "./table.tsx";
-import { LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, pilesAt, placeIn, placeOf, presentedHand, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
+import { LINES, LOST_CHIP, SLOT_MOST, encounterOf, faceOf, foePlate, handRoom, handRules, handScale, herPlaceAtTheEnd, heroPlate, inPlayRect, intentOf, laidFoes, layoutFor, overFallen, overFrom, pilesAt, placeIn, placeOf, presentedHand, redrawn, risesAgain, saidRect, saidUnder, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -170,6 +171,29 @@ export function StageTake(props: { readonly card: string; readonly actionKey: Ac
     <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>
       {props.says && <span style={{ position: "absolute", /* Between her plate and the first foe's landing, which it would lie on. */ left: props.touch ? "43%" : "46%", top: "50%", transform: "translate(-50%, -50%)", padding: "6px 14px", borderRadius: "var(--radius)", background: "var(--ink)", color: "var(--paper)", whiteSpace: "nowrap" }}>{props.touch ? "TAP TO PLAY" : "CLICK TO PLAY"}</span>}
     </ActionButton>
+  );
+}
+
+/**
+ * What stands over `StageTake`: the place's sign, who is next in, the line. While a card with no foe to pick is up
+ * (`takes`) the whole stage waits for it, so a press on any of these plays the card as one beside them does, and its words
+ * open by a hold or the mouse's rest; a button among them keeps its own press. Regression (played by thumb, 2026-12-24): the
+ * sign of Old No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
+ */
+export function OverStage(props: { readonly takes: ActionKey | null; readonly act: (key: ActionKey) => void; readonly children: ReactNode }) {
+  const { takes, act } = props;
+  return (
+    <div
+      {...(takes === null ? {} : { [TAKES_CLICKS]: "" })}
+      style={{ display: "contents" }}
+      onClick={(e) => {
+        if (takes === null || e.detail === 0 || (e.target as Element).closest("button, [data-action-key]") !== null) return;
+        e.stopPropagation();
+        act(takes);
+      }}
+    >
+      {props.children}
+    </div>
   );
 }
 
@@ -397,10 +421,10 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn: you can't play it.`, barred: true };
     const ban = m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` };
-    if (m.hush?.next === true) return { glyph: "hush", says: "0", line: "Your next trick scores nothing." };
+    if (m.hush?.next === true) return { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." };
     if (m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` };
-    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0", line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
-    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: "0", line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
+    if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
+    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
   const falls = d === null ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
@@ -414,6 +438,9 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (with_.feeds) return { glyph: "worm", says: null, line: "Eaten for good if you play it first." };
   return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free", line: "The Inspector has turned it into this: it costs nothing." } : null;
 }
+
+/** A card's face as its stamp has it: one that would score nothing says so where its points are. */
+export const stamped = (face: CardFace, stamp: Stamp | null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : face);
 
 /** Whether nothing has been done in this fight yet: the place's rule is said large until something is (spot-sign.tsx). */
 export const nothingDone = (enc: EncounterView, line: Pick<LineView, "cards">, held: { readonly discard: number | null; readonly inPlay: readonly unknown[] }): boolean => enc.turn <= 1 && line.cards.length === 0 && (held.discard ?? 0) === 0 && held.inPlay.length === 0;
@@ -776,17 +803,18 @@ export function Fight(props: Props) {
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} left={lefts.get(uid) ?? null} plate={aimed} name={name(uid)} rect={f.plate} k={l.u} aimed={k !== null} clear actionKey={k ?? presses?.key ?? null} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {skate !== null && skate.foe === uid && legal.has(skate.key) && !theirs && <SkateMark end={skate} style={{ position: "absolute", left: f.feet.x, top: Math.min(f.feet.y + 12 * l.u, l.kerb.y - (SKATE_H + 6) * l.u), transform: "translateX(-50%)", zIndex: "var(--z-live)" }} />}
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
-            {end !== undefined && legal.has(end.key) && !theirs && <LandMark end={end} aimed={k !== null} points={asked === end.key || (lineHeld && over === DROP.foe(uid))} then={then === undefined ? undefined : then.then} at={strip} look={look} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(end.key)!} parts={costs.strips.get(end.key) ?? []} thing={thing} />}
-            {end === undefined && (comes !== null ? <LandComes then={comes} at={strip} look={look} uid={uid} price={costs.prices.get(`endTurn:land:${uid}`)!} /> : none !== null && plate.hp > 0 && !theirs && <NoLanding why={none} at={strip} look={look} />)}
+            {end !== undefined && legal.has(end.key) && !theirs && <LandMark end={end} aimed={k !== null} taken={takes !== null} points={asked === end.key || (lineHeld && over === DROP.foe(uid))} then={then === undefined ? undefined : then.then} at={strip} look={look} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(end.key)!} parts={costs.strips.get(end.key) ?? []} thing={thing} />}
+            {end === undefined && (comes !== null ? <LandComes then={comes} at={strip} look={look} uid={uid} price={costs.prices.get(`endTurn:land:${uid}`)!} /> : none !== null && plate.hp > 0 && !theirs && <NoLanding why={none} at={strip} look={look} taken={takes !== null} />)}
           </div>
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
+      <OverStage takes={takes} act={act}>
       {mech !== null && <Line line={mech.line} then={would?.then.line ?? rides} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
-      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} />}
+      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
@@ -824,6 +852,7 @@ export function Fight(props: Props) {
         </div>
       )}
       </div>
+      </OverStage>
       <div data-region="band" style={{ position: "absolute", ...band, color: "var(--game-bone)" }}>
         <Board form="desk" />
       </div>
@@ -840,7 +869,7 @@ export function Fight(props: Props) {
           {...on.zone}
           onPointerDownCapture={(e) => {
             touched.current = e.pointerType === "touch";
-            pressed.current = lies.under(e, touched.current);
+            pressed.current = touched.current ? on.meant(e) : lies.under(e, false);
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
           onPointerDown={(e) => {
@@ -866,7 +895,7 @@ export function Fight(props: Props) {
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
             const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, heldUid === h.uid);
-            const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
+            const drawn = stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp);
             // A place too narrow for its words shows none of them; looked at, the card is whole.
             const slim = p.narrow && !large;
             const card = { face: drawn, w: slim ? p.w : laidW(p), h: SLOT_MOST.h, zone: ZONE.hand, playable: choice === null ? h.playable : chosen !== null, kindWord: false, tips: true, selected: aim === h.uid, says: choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null };

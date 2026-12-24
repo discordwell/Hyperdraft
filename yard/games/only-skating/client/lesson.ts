@@ -1,6 +1,6 @@
-// The first lesson (the shell's lesson/play.ts): the choice every turn ends on, landing the line or riding on, and what
-// makes it. Six positions of a fight, each with one thing to do, played by the game's own rules on Regular, before a new
-// player's first fight. Scuff says what is asked and then what came of it, and every number she says is read from the
+// The tutorial (the shell's lesson/play.ts): the choice every turn ends on, landing the line or riding on, and what makes
+// it. Six positions of a fight, each with one thing to do, played by the game's own rules on Regular, for whoever presses
+// TUTORIAL on the title or in Settings. Scuff says what is asked and then what came of it, and every number she says is read from the
 // position.
 //
 // A position has one answer. test/lesson.test.tsx plays every way through each of them, so a card, a foe or a rule that
@@ -138,7 +138,10 @@ const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant
 const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
 /** One of this much health who falls to the right card, and a knight behind him who hits hard. */
 const front = (hp: number): Position => ({ foes: [{ foe: "sergeant", shows: 1, hp }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 });
-/** Everybody who stands in them, whoever is there first, first: first.ts has their bodies fetched. */
+/** The fight whose own foes stand there and whose place has a trick. */
+const TRICK: Position & { readonly at: string } = { at: "a1-first-boots", line: ["ollie_flip"], next: ["ollie_180", "boneless", "brace"], energy: 0 };
+/** The fights whose places they are, and everybody named for one of them, both in the order they come: first.ts has the places and the bodies fetched. */
+export const LESSON_FIGHTS: readonly string[] = [NEWCOMER, TRICK.at];
 export const LESSON_FOES: readonly string[] = [FIRST, TWO, CAPTAIN, front(1)].flatMap((p) => p.foes ?? []).map((f) => foe(f.foe));
 
 export function steps(): readonly Step<At>[] {
@@ -177,7 +180,7 @@ export function steps(): readonly Step<At>[] {
       asks: (now) => `He has ${enc(now).enemies[0]!.hp} left, and this only hits for ${once}. ${RIDE}: the line stays.`,
       then: [],
       good: (now) => onLine(now) > 0,
-      answer: "They knocked me off, so I've one energy less. The line's still up.",
+      answer: "The line's up. The flip's gone: it saved my spin. They knocked me off, so I've one energy less.",
       wrong: "He's still up, and my line's gone.",
     },
     {
@@ -207,7 +210,7 @@ export function steps(): readonly Step<At>[] {
     },
     {
       over: by,
-      state: laid(position({ at: "a1-first-boots", line: ["ollie_flip"], energy: 0 })),
+      state: laid(position(TRICK)),
       moves: EITHER,
       given: () => false,
       asks: "Every place has a trick. Read this one's, then do it.",

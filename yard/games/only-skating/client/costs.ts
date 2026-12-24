@@ -41,7 +41,7 @@ const NO_BILL: Bill = { blows: [], parts: [] };
 type Billed = { readonly blows: ReadonlyMap<number, Omit<Seen, "pale">>; readonly parts: ReadonlyMap<string, Omit<SeenPart, "pale">>; readonly held: boolean };
 
 /** One end's bill, with the card looked at played where there is one: its numbers then, and which of them it changes. */
-function billOf(e: Pick<End, "bill">, then: EndNumbers | null | undefined, block: { readonly now: number; readonly then: N | undefined }): Billed {
+function billOf(e: Pick<End, "bill" | "after">, then: EndNumbers | null | undefined, block: { readonly now: number; readonly then: N | undefined }): Billed {
   const now = billNumbers(e.bill), will = then == null || then.bill === UNSURE ? undefined : then.bill;
   const blows = new Map<number, Omit<Seen, "pale">>(), parts = new Map<string, Omit<SeenPart, "pale">>();
   for (const uid of new Set([...Object.keys(now.blows), ...Object.keys(will?.blows ?? {})])) {
@@ -54,6 +54,9 @@ function billOf(e: Pick<End, "bill">, then: EndNumbers | null | undefined, block
     const part = is === UNSURE ? was : is.n === UNSURE ? { ...is, n: was?.n ?? 0 } : (is as BillPart);
     if (part !== undefined) parts.set(key, { key, part, n: is === UNSURE ? UNSURE : is.n, would: will !== undefined && (is === UNSURE || is.n !== was?.n) });
   }
+  // What Bail Money gets her up with is the price itself, and no part of it.
+  const after = then == null ? e.after : then.after;
+  if (after !== null && after !== UNSURE && after.bail !== undefined) for (const [key, p] of parts) if (p.part.why === "mends") parts.delete(key);
   const sure = then === undefined ? e.bill : sureOf(will);
   const has = then === undefined ? block.now : block.then === UNSURE ? undefined : (block.then ?? block.now);
   return { blows, parts, held: sure !== null && has !== undefined && heldByBlock(sure, has) };
@@ -67,7 +70,7 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   // A card that leaves her a line where she had none: what landing it costs stands on the page with it.
   for (const f of turn === null ? [] : Object.keys(would?.then.ends ?? {}).filter((key) => !bills.has(key))) {
     const then = landsWith(would, f);
-    if (then !== null) bills.set(f, { key: f, end: null, bill: billOf({ bill: NO_BILL }, then, has) });
+    if (then !== null) bills.set(f, { key: f, end: null, bill: billOf({ bill: NO_BILL, after: null }, then, has) });
   }
   const ride = bills.get(END.ride), at = (asked === null ? undefined : bills.get(asked)) ?? ride;
   const lands = [...bills.values()].filter((x) => readEnd(x.key)?.t === "land" || x.key === END.thing);

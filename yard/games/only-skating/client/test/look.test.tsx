@@ -137,18 +137,18 @@ describe("the title", () => {
   };
 
   // Regression (2026-12-22): after a won run CONTINUE came first, and all it did was play the ending again.
-  it("puts a new run over CONTINUE once the saved run is won, and under it while the run goes on", () => {
+  it("puts a new run before a won one's ending, and CONTINUE first while the run goes on", () => {
     const storage = memoryStore();
     store(storage).newRun("regular", { seed: 1 });
     const going = title(store(storage));
-    const first = (html: string) => /data-control="(new-run|continue)"/.exec(html)?.[1];
+    const first = (html: string) => /data-control="(new-regular|continue)"/.exec(html)?.[1];
     expect(first(going)).toBe("continue");
     const at = storageKey(client.ns, KEY.save);
     const env = JSON.parse(storage.data.get(at)!);
     storage.data.set(at, JSON.stringify({ ...env, state: { ...env.state, screen: { screen: "over", result: "won" } }, won: true }));
     const won = title(store(storage));
     expect(won).toContain('data-control="continue"');
-    expect(first(won)).toBe("new-run");
+    expect(first(won)).toBe("new-regular");
   });
 
   // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by

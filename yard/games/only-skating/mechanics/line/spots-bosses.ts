@@ -9,6 +9,7 @@ import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
+import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
 import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
@@ -19,15 +20,30 @@ export const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.reg
 /** What stands on each man for it (content/act1.ts). */
 export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops him, he tears a plate off the Pay Wagon instead: ${plateOf(hard)}.`;
 
+/**
+ * What each plate that is off adds to the Pay Wagon's shot (content/act1.ts has what it hits for with all of them on), since
+ * there was a gun behind it. The number to turn for a harder or a kinder fight.
+ */
+export const GUN = { hard: 4, regular: 1 } as const;
+const gunOf = (hard: boolean): number => (hard ? GUN.hard : GUN.regular);
+/** What stands on the Wagon for it (content/act1.ts). */
+export const gunsSay = (hard: boolean): string => `From turn 2 it fires every turn. There is a gun behind each plate, so every plate that is off makes it hit ${gunOf(hard)} harder.`;
+/** Its guns that lie open and fire with its next shot, and those the men have torn free since, which fire from the one after. */
+const guns = ({ now }: Pick<SpotAt, "now">): { readonly fire: number; readonly free: number } => ({ fire: now.on[0] ?? 0, free: now.on[1] ?? 0 });
+/** The most guns its side has room for on the stage (client/skin/cast.ts). */
+export const GUNS_SHOWN = 10;
+
 /** The plate one of them tears off, by its name on the stage. */
 const TORN = "plate";
 const wagonOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "pay_wagon")[0] ?? null;
 const plates = (heard: readonly SpotHeard[]): readonly SpotHeard[] => heard.filter((h) => h.ev === LINE_EV.spotMoved && h.thing === TORN && h.at === "foes");
 
-/** He takes what he is owed out of the Wagon, and goes. */
-function tears({ es }: SpotAt, uid: number): void {
-  const [wagon, n] = [wagonOf({ es }), plateOf(isHard(es))];
+/** He takes what he is owed out of the Wagon, and goes; the gun behind it lies open. */
+function tears(at: SpotAt, uid: number): void {
+  const { es, now } = at, { fire, free } = guns(at);
+  const [wagon, n] = [wagonOf(at), plateOf(isHard(es))];
   if (wagon !== null) {
+    now.on = [fire, free + 1];
     moved(es, n, 1, () => `He tears a plate off the Pay Wagon: ${n}.`, uid, TORN);
     placeHits(es, wagon, n);
   }
@@ -130,35 +146,47 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
 // ---- the Prizefighter ----------------------------------------------------------------------------------------------------
 
 /**
- * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health taken off him is 1 more
- * in it. Hers to set: no turn that goes by makes it more, only what she has landed (docs/yard/only-skating/bosses.md).
+ * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health is 1 more in it: what she
+ * has taken off him and what her line would take if she landed it on him now. So gathering hides nothing from him: before
+ * that half the strong decks rode on until one landing had him down, and his blow had never grown (docs/yard/only-skating/bosses.md).
  */
-export const PUNCH = { whole: [4, 8], each: [115, 90] } as const;
+export const PUNCH = { whole: [4, 8], each: [80, 70] } as const;
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
   const uid = kindOf(es, "prizefighter")[0];
   return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
 };
 type EnemyInFight = NonNullable<ReturnType<typeof enemyByUid>>;
-/** What it has cost him so far, once `landing` too has hit him. */
-const lost = (he: EnemyInFight, landing?: Landing): number => Math.max(0, he.maxHp - he.hp + Math.max(0, (landing?.hurts[he.uid] ?? 0) - (landing === undefined ? 0 : he.block)));
-/** What his next blow is with that in it. */
-const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor(lost(he, landing) / PUNCH.each[+isHard(at.es)]!);
+const lost = (he: EnemyInFight): number => he.maxHp - he.hp;
+/** What a landing takes off him: all of him where he falls to it. */
+const takes = (he: EnemyInFight, landing: Landing): number => (landing.fells.includes(he.uid) ? he.hp : Math.max(0, (landing.hurts[he.uid] ?? 0) - he.block));
+/** What waits for him in her line. */
+const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length === 0 ? 0 : takes(he, landingOf(es, s, he.uid)));
+/** His blow as things stand, or once `landing` is over and nothing waits. */
+const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor((lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing))) / PUNCH.each[+isHard(at.es)]!);
 
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
  * trick. `piece` is what one hits her for as it comes down, once in the fight, and `counts` how many times over its kind
  * scores from then on. He hits her himself from her second turn on (content/act3.ts), so on the first nothing comes but
  * what she drops. `piece` is the one to turn for a harder or a kinder fight: it is asked of every deck, once for each kind
- * it wants; his health asks the slow ones.
+ * it wants. `hp` is his health each time he stands there: when he falls he hangs all of it up again and is up once more,
+ * so no one landing ends it, however large. The second is small, because she starts it with no line and no kind doubled.
  */
-export const COLLECTION = { hp: 7000, own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
+export const COLLECTION = { hp: [4500, 2000], own: 16, piece: { hard: 20, regular: 10 }, counts: 2 } as const;
 export const pieceHits = (hard: boolean): number => (hard ? COLLECTION.piece.hard : COLLECTION.piece.regular);
 /** Each kind's piece (`on`, in the order of `KINDS`): it hangs; it has come loose over her; he lets it go as he makes his move; it stands in the pool. */
 export const [UP, LOOSE, DOWN, FALLS] = [0, 1, 2, 3] as const;
+/** What moves as he has all of it hauled back up (client/skin/spots/hung.ts). */
+export const HAULS = "hauls";
 const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind): number => now.on[KINDS.indexOf(k)] ?? UP;
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
 export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
+/** His fight in two sentences. */
+const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind counts double.`;
+const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord_collection")[0] ?? null;
+/** His health each time he gets back up, the next first (`n`: how often he has). */
+const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
 /** Each piece by its name: what of the park it is. */
 export const PIECE: Readonly<Record<Kind, string>> = { spin: "bowl", grind: "rail", hands: "stairs", flip: "ramp" };
 
@@ -166,17 +194,20 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
   "a1-boss": {
-    says: (hard) => `Block all of a man's hit, and he tears ${plateOf(hard)} off the Wagon instead.`,
-    rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
-    more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
+    says: (hard) => `Block a man and he tears ${plateOf(hard)} off the Wagon, and its guns hit ${gunOf(hard)} harder.`,
+    rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. There is a gun behind each plate: from turn 2 the Wagon fires every turn, and hits ${gunOf(hard)} harder for each plate that is off. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
+    more: "Each man hits you once and goes home, and only one whose whole hit you Block tears a plate off. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
     boss: "pay_wagon",
     behind: (at, uid) => uid === wagonOf(at) && kindOf(at.es, "unpaid").length > 0,
+    turnStarts: (at) => void (at.now.on = [guns(at).fire + guns(at).free, 0]),
+    // The number over it is the shot it is about to fire: what the men tear free in the same turn fires from the next.
+    attack: (at, uid, as) => (uid === wagonOf(at) ? { ...as, amount: as.amount + guns(at).fire * gunOf(isHard(at.es)) } : null),
     keepsBlock: (at, uid) => uid === wagonOf(at),
     acted: (at, uid, took) => {
       const { es, s, now } = at;
@@ -197,14 +228,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (off.length === 0) return null;
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
-      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
+      const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : `, and its guns hit ${off.length * gunOf(isHard(at.es))} harder from your next turn`}.`;
       return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
     at: ({ es }) => (es.enc.turn > 1 ? 1 : 0),
-    // How much is left of what the shut doors put up (`n`).
-    things: (at) => ({ plates: platesLeft(at) }),
+    // How much is left of what the shut doors put up (`n`), and the guns that are run out: as the number over it goes up.
+    things: (at) => ({ plates: platesLeft(at), guns: Math.min(1, guns(at).fire / GUNS_SHOWN) }),
   },
   // A tower at the gate with nobody in it but the iron man who strikes the bell. Its hand goes on with whatever she does.
   "a1-clock": {
@@ -307,9 +338,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // He has never gone down, and he wakes up as he is hit. The Levy's front line puts up the purse, and the hole they fight
   // in was a street until somebody bought it: it hangs by four chains, and the chains are his ropes.
   "a2-ring": {
-    says: (hard) => `The more you have hurt him, the harder he hits: 1 more for each ${PUNCH.each[+hard]} health.`,
-    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost. Your landing counts before he hits. Block stops it.`,
-    more: "He hits you once a turn, after your landing, so that counts too. Block stops it.",
+    says: "The more you've landed on him, or have waiting to land, the harder he hits.",
+    rule: (hard) => `As your turn ends he hits you once: for ${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
+    more: (hard) => `${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
     name: "He hits back",
     thing: "fists",
     sign: (h, at) => {
@@ -410,9 +441,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // He has all of it now and she has none: the bowl, the rail, the stairs and the ramp hang where nobody can skate them. He
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
-    says: (hard) => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind counts double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it.`,
-    more: "A piece falls as your turn ends, and Block stops it. From your second turn on he hits you himself as well.",
+    says: pieceSays,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more and hangs all four up again.`,
+    more: "Block stops a piece, and from your second turn on he hits you himself as well. When he falls, he hangs all four up again and gets up once more.",
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
@@ -434,7 +465,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
     // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
-      if (!kindOf(at.es, "lord_collection").includes(uid)) return null;
+      if (uid !== collectorOf(at)) return null;
       const amount = (at.es.enc.turn === 1 ? 0 : as.amount) + (piecesAt(at, LOOSE).length + piecesAt(at, FALLS).length) * pieceHits(isHard(at.es));
       return { ...as, amount, times: amount === 0 ? 0 : 1 };
     },
@@ -443,18 +474,33 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       return n === 0 ? null : { n, later: true, says: `${n === 1 ? "A piece falls" : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} pieces fall`} on you.` };
     },
     hearsLandings: true,
+    does: (at, end) => {
+      const lord = collectorOf(at);
+      return end.t === "ride" || end.landing.endsFight || lord === null || !end.landing.fells.includes(lord) ? null : { n: 1, later: "falls", says: "Then he hangs all of it up again." };
+    },
     // It is he who lets them go, as he makes his move. Felled he drops nothing, and one who loses his turn has them over her still.
     turnEnds: (at) => {
-      const lord = kindOf(at.es, "lord_collection")[0];
-      if (lord === undefined || enemyByUid(at.es, lord as EnemyUid)?.intent?.hesitate === true) return;
+      const lord = collectorOf(at);
+      if (lord === null || enemyByUid(at.es, lord as EnemyUid)?.intent?.hesitate === true) return;
       for (const k of piecesAt(at, LOOSE)) {
         at.now.on[KINDS.indexOf(k)] = FALLS;
         moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes down on you.`, lord, `fall-${k}`);
       }
     },
     turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === FALLS ? DOWN : x))),
+    rises: (at, enemy) => (enemy === foe("lord_collection") ? { yet: standsYet(at), whole: standsYet({ ...at, now: { ...at.now, n: 0 } }).reduce((n, hp) => n + hp, 0) } : null),
+    // Up they go again, those over her head as well: what she brought down this turn is not let go on her.
+    gone: (at, uid) => {
+      if (uid !== collectorOf(at) || standsYet(at).length === 0) return;
+      const off = KINDS.length - piecesAt(at, UP).length;
+      at.now.n += 1;
+      at.now.on = KINDS.map(() => UP);
+      if (off > 0) moved(at.es, off, 1, () => "He hangs all of it up again.", uid, HAULS);
+    },
+    stands: (at, uid) => (uid !== collectorOf(at) || standsYet(at).length === 0 ? [] : [{ id: "hang_it_again", name: "Hang It Up Again", says: `When he falls he gets up once more with ${standsYet(at)[0]!.toLocaleString("en-US")} health, and hangs all four pieces up again.` }]),
     at: (at) => piecesAt(at, DOWN).length / KINDS.length,
-    things: (at) => Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])),
+    now: (at) => ({ says: pieceSays(isHard(at.es)), ...(at.now.n === 0 ? {} : { rule: "Block stops a piece, and he hits you himself as well. He won't get up again." }) }),
+    things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);
       return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;

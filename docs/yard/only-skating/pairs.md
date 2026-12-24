@@ -29,12 +29,12 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Bald Grip Tape** | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 2 cards. | Draw 2 cards for every Grip you spend. Every ride spends one, hurt or not, or 3 health in its place. | 31%, now 31% | 2.4, now 2.2 |
 | **Loophole** | They start closing in 2 turns late. | They start closing in 2 turns late. Bailiffs start hitting a turn late. | 31%, now 34% | 0.5, now 0.8 |
 | **Night Wheels** | After you ride on, draw 3 more cards next turn. | Draw 3 more cards on the first turn of a fight, and after every ride. | 34%, now 100% | 3.7, now 10.5 |
-| **Pit Pass** | When they close in, every foe takes four times the hit. | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | 34%, now 97% | 3.1, now 2.9 |
+| **Mosh Pit Pass** | When they close in, every foe takes four times the hit. | When a foe hits you, it takes 4. When they close in, every foe takes four times the hit. | 34%, now 97% | 3.1, now 2.9 |
 | **Sawdust** | When you lose a symbol from the bar, +8 to the line. | When you lose a symbol from the bar, +8 to the line. When you land, your next line starts with 2 points for each symbol on the bar. | 34%, now 97% | 4.6, now 10.6 |
 | **Folded Deck** | When you ride on, nothing comes off the bar, and what you have most of gets one more. | When you ride on, nothing comes off the bar, and what you have most of gets one more. When you land, one of it stays. | 38%, now 97% | 2.9, now 4.0 |
 | **The Strongbox** | Every landing deals 1 more for each 2 coin you hold over 150. | The landing that wins a fight pays 15 coin. Every landing deals 1 more for each 2 coin you hold over 150. | 38%, now 100% | 10.8, now 10.8 |
 | **Heavy Wheels** | Your tricks with a printed cost of 2 or more have 15 more points. | Your tricks have 2 more points, or 15 more if their printed cost is 2 or more. | 38%, now 100% | 5.9, now 14.6 |
-| **Foresight** | Start every turn with 1 Grip. | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | 38%, now 97% | 1.9, now 8.8 |
+| **On Guard** | Start every turn with 1 Grip. | Start every turn with 1 Grip. End it with 2 Block for each Grip you have. | 38%, now 97% | 1.9, now 8.8 |
 | **Unbending Plate** | Your Block stays from turn to turn. | Start each fight with 10 Block. Your Block stays from turn to turn. | 41%, now 100% | 3.1, now 9.3 |
 | **Trench Wheels** | Every landing deals 20 more for each ride on this line. | Every landing deals 10 more, and 20 more for each ride on this line. | 47%, now 100% | 3.0, now 5.3 |
 | **Slate Tape** | Start each fight with 1 Grip for every three hand tricks in your deck. | Start each fight with 2 Grip, and 1 more for every three hand tricks in your deck. | 53%, now 100% | 2.5, now 2.7 |
@@ -81,7 +81,7 @@ A part that does nothing reads 5 in this table, and all of it is good to about �
 | Blood In | 100% | 11.0 |
 | Bolts | 97% | 10.8 |
 | Kicker | 97% | 10.8 |
-| Sponsor's Sticker | 100% | 10.3 |
+| Pay to Play | 100% | 10.3 |
 | Again | 69% | 10.0 |
 | Wood Chipper | 97% | 9.6 |
 | Grip Tape Halo | 100% | 8.3 |
@@ -105,7 +105,7 @@ A part that does nothing reads 5 in this table, and all of it is good to about �
 | Organ Trucks | 75% | 2.9 |
 | Notched Deck | 100% | 2.6 |
 | The Cleaver | 97% | 2.0 |
-| Wire Pads | 88% | 2.0 |
+| Spare Pads | 88% | 2.0 |
 | The Dark God's Wheels | 0% | 1.8 |
 | Cracked Deck | 0% | 1.8 |
 | Bail Money | 0% | 1.8 |
@@ -154,10 +154,10 @@ These fights are against foes with about a boss's health for the time (three tim
 | 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight, **from Act 2 on** | a rare card |
 | 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash, now a hard fight's own, a shop or a hard fight, **from Act 2 on** | a rare card |
 | 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
-| 9. **Sawdust** + Bank It | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
-| 10. **Sponsor's Sticker** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
+| 9. **Sawdust** + All In | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
+| 10. **Pay to Play** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |
 | 11. **Flat Bar** + Long Rail | 13 | -4, -3 | 13 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
-| 12. **Pro Model** + Red Mist | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
+| 12. **Pro Model** + Who's Next? | 18 | 5, 0 | 13 ± 3 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
 | 13. **Double Set** + Broken Record | 35 | -8, 24 | 12 ± 3 | any boss, end of Act 1 at the soonest | a rare card |
 | 14. **Organ Trucks** + Dead Weight | 24 | 6, 6 | 12 ± 4 | a shop or a hard fight; the Walking Cathedral's own, a hard fight of Act 1 | an uncommon card |
 | 15. **Flat Bar** + Double Flip | 13 | -4, 2 | 11 ± 7 | any boss, end of Act 1 at the soonest | an uncommon card |
@@ -166,7 +166,7 @@ These fights are against foes with about a boss's health for the time (three tim
 | 18. **Bald Grip Tape** + White Knuckles | 27, now 30 | 8, 9, now 13, 9 | 10 ± 3, now 8 | the first Stash | a common card |
 | 19. **Patchwork Deck** + Kitchen Sink | 34 | 12, 13 | 8 ± 4 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
 | 20. **Swellbow** + Loose Trucks | 26, now 29 | 9, 9, now 20, 9 | 8 ± 3, now 1 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
-| 21. **Kicker** + Say Yes | 25 | 17, -30 | 8 ± 9 | a shop or a hard fight | an uncommon card |
+| 21. **Kicker** + The More the Merrier | 25 | 17, -30 | 8 ± 9 | a shop or a hard fight | an uncommon card |
 | 22. **Heavy Wheels** + Run It Back | 22, now 29 | 15, 0, now 25, 0 | 7 ± 4, now 5 | the first Stash | a rare card |
 | 23. **Night Wheels** + Double Set | 18 | 11, -2 | 7 ± 6 | a shop or a hard fight | any boss, end of Act 1 at the soonest |
 | 24. **Pro Model** + Hangtime | 24 | 5, 12 | 7 ± 3 | a shop or a hard fight, **from Act 2 on** | a rare card |
@@ -181,10 +181,10 @@ What the table says:
 
 - No pair wins by itself. The strongest saves about 28 health in a boss's fight beyond its halves.
 - Six of the first eleven are one thing: a part that pays for dear cards, with a dear card. In five of the six the part is a boss's, and the sixth is a shop's.
-- Sawdust is worth much more alone than it was, so less of what it does with Powerslide, Push or Bank It is owed to the pair. The two together are stronger than they were.
+- Sawdust is worth much more alone than it was, so less of what it does with Powerslide, Push or All In is owed to the pair. The two together are stronger than they were.
 - Of the first seventeen, one can be whole in Act 1 without a rare card: Organ Trucks, most often won from the Walking Cathedral, with Dead Weight.
 
-Bald Grip Tape with Foresight, the pair the first Stash once gave whole, is not in the table, because it is a pair for someone who rides. Ridden on every turn it is worth 21, against 11 and 6 alone.
+Bald Grip Tape with On Guard, the pair the first Stash once gave whole, is not in the table, because it is a pair for someone who rides. Ridden on every turn it is worth 21, against 11 and 6 alone.
 
 `packages/sim`'s census plays every two of 168 cards and 57 parts from the starting deck (25,368 pairs), and looks for a fight won at once. It found twelve pairs that do it and none that plays itself. The strongest are cards, both in the first hand:
 
@@ -197,9 +197,9 @@ They keep their strength. Seeing Stars and Juggling Act are rare cards already: 
 
 | | Before | Now | Kept away from |
 |---|---|---|---|
-| **Foresight** | the gods, from the first Stash on | from Act 2 on | Bald Grip Tape, Afterglow |
-| **Sawdust** | any shop or hard fight | from Act 2 on | Powerslide, Push, Bank It |
-| **Pro Model** | any shop or hard fight | from Act 2 on | Too Easy, Red Mist, Kinetic |
+| **On Guard** | the gods, from the first Stash on | from Act 2 on | Bald Grip Tape, Afterglow |
+| **Sawdust** | any shop or hard fight | from Act 2 on | Powerslide, Push, All In |
+| **Pro Model** | any shop or hard fight | from Act 2 on | Too Easy, Who's Next?, Kinetic |
 | **Patchwork Deck** | any shop or hard fight | from Act 2 on | Kitchen Sink |
 | **Primo** | an uncommon card | a rare card | Take the Hit |
 | **Wood Chipper** | the first Stash | from Act 2 on | a 900, and any reward of the first fights: 15 of the 21 cards the first offer can hold won the second fight by turn 2 with it, and none without |
@@ -207,7 +207,7 @@ They keep their strength. Seeing Stars and Juggling Act are rare cards already: 
 
 The act a part or a gift is first found in is one number in its row: `since` in `content/parts.ts`, `from` in `mechanics/debt/blessings.ts`.
 
-So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for Foresight, Powerslide or Bank It for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, a 540 for the Wood Chipper, a Long Rail or a Double Flip for the Flat Bar.
+So Act 1 gives the first half of several, each with a second half to hope for: Bald Grip Tape for On Guard, Powerslide or All In for Sawdust, Kitchen Sink for the Patchwork Deck, Take the Hit for Primo, a 540 for the Wood Chipper, a Long Rail or a Double Flip for the Flat Bar.
 
 Whole runs, the careful player and the one with a strong person's habits, on the same seeds. The share that held both halves of any of the pairs in `test/pairs.test.ts`:
 

@@ -422,6 +422,21 @@ export const PATCHES = {
     push(s, 0.3, 120, 58, 0.12, 0.8);
     struck(s, { at: 0.385, f: s.vary(360, 0.05), peak: 0.26, ring: 0.08, dull: 0.95 });
   }),
+  // The Cook's dinner gong: the flat of a cleaver on the lid of a pot, thick and beaten out of true, so that it warbles.
+  "foe.gong": fx(1500, -8, (s0) => {
+    const s = pressed(room(s0, { long: 1.1, wet: 0.24, bright: 2600 }), 1.5);
+    knock(s, 0, 2100, 1, 0.01);
+    s.modal(0.002, [[188, 0.95, 0.8], [191.5, 0.9, 0.6], [407, 0.6, 0.6], [633, 0.42, 0.42], [641, 0.36, 0.3], [1012, 0.22, 0.26], [1490, 0.12, 0.2]].map(([f, decay, amp]) => ({ f: s.vary(f!, 0.01), decay: decay!, amp: amp! })));
+  }),
+  // The same lid out of his hand and off on its rim, and flat on the stones last of all: it settles, quicker and quicker (the shell's cinema/figure/falls.ts `ROLLED`).
+  "foe.lid": fx(1300, -9, (s0) => {
+    const s = room(s0, { long: 0.7, wet: 0.2, bright: 2800 });
+    grinding(s, 0, 0.36, 0.22, 21);
+    for (const [t, k] of [[0.38, 1], [0.5, 0.5], [0.585, 0.36], [0.645, 0.25], [0.69, 0.17], [0.722, 0.11], [0.745, 0.07]] as const) {
+      struck(s, { at: t, f: s.vary(262, 0.02), peak: k, ring: 0.16, dull: 0.8 });
+      knock(s, t, 1300, 0.7 * k, 0.012);
+    }
+  }),
   // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
   "foe.frame": fx(460, -11, (s0) => {
     const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });
