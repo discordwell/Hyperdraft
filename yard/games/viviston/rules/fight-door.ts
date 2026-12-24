@@ -3,7 +3,7 @@
 // its state.
 
 import type { Hands } from "./run-verbs.ts";
-import type { Arrives, Begin, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
+import type { Arrives, Begin, ComesBack, CardInDeck, Held, Json, Rank, Rules, Use } from "./types.ts";
 
 export type FightSetup = {
   readonly seed: number;
@@ -14,6 +14,8 @@ export type FightSetup = {
   readonly foes: readonly string[];
   /** Which of them come later, and with which turn. */
   readonly arrives?: readonly Arrives[];
+  /** Who comes back besides, one after another. */
+  readonly back?: readonly ComesBack[];
   readonly deck: readonly CardInDeck[];
   readonly people: readonly Held[];
   /** Kinds, one for each hand. */
@@ -63,6 +65,8 @@ export type FightResult = {
   readonly counts: Readonly<Record<string, Record<string, number>>>;
   /** How deep her wound at each rib is as it ended, bow to stern. */
   readonly wounds: readonly number[];
+  /** What each kind of ship cost her in it, in blood. */
+  readonly cost: Readonly<Record<string, number>>;
 };
 
 /** `F` is the fight's state: plain JSON. Every function is pure. */

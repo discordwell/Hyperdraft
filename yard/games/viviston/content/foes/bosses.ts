@@ -96,7 +96,7 @@ function soon(c: C, f: SeenFoe, most: number): readonly { readonly id: string; r
 }
 /** Which shutter do you hold? Where one is open the next shot comes from; he goes past one with a hand on it. */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 265, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5 },
+  act: 3, hull: 255, pull: 99, wreck: 20, parts: [], calls: "As the turn ends, it brings another shutter round.", n: { half: 2, lit: 2, both: 3, most: 5 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The {lit:word} open shutters strike. Then the next ones open, but never one a hand holds shut. Once it's half gone, {both:word} are open. Every second turn it brings another, up to {most:word}. Nothing shoves it.",
   plan: (_f, turn, _roll, n): readonly Act[] => [turn % 2 === 0 ? { t: "call", of: "station", most: n.most, always: true } : { t: "none" }],

@@ -7,8 +7,9 @@ import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
 import { benched, caughtIn, foeOf, goesIn, handsOn } from "./seam.ts";
+import { ownKey } from "../keys.ts";
 
-const KEY = "yard.look.viviston.fight.seen";
+const KEY = ownKey("fight.seen");
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
 export const known = (what: string): boolean => seen.has(what);
 export function learnt(what: string): void {
@@ -69,6 +70,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // The shutters (cells then) were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
+  const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
+  say("ship", calls, "Break the three ships it sends, and it breaks with them. Nothing else hurts it.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
   say("light", rules.dims(f) ? END : undefined, `Every turn we end from now on puts out a light. That's one mirror fewer to burn them with${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
@@ -93,7 +96,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.n !== undefined && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
-  say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");
+  say("caught", fast, fast?.kind === "chain" ? "Caught. It hauls nothing in this turn." : fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);

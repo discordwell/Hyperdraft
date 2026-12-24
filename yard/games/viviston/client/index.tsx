@@ -1,6 +1,7 @@
 // The game as the shell takes it: its rules, its look, its pages, and which page the run is on.
 
 import { useEffect } from "react";
+import "./keys.ts";
 import type { GlyphSet, Route, View } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { readAhead } from "../wiki/pages.ts";
@@ -134,7 +135,7 @@ const Reward: View<Shape> = (props) => {
   return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? (wanted && !isPhone(props.box) ? <NewArmPage {...props} /> : <ArmPage {...props} />) : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
-const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial") || asked.has("hands");
+const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
 const glyphs: GlyphSet = {};
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
 

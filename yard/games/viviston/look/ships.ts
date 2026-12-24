@@ -10,7 +10,7 @@ type Made =
   /** Its hull and the two halves of its bow, that turn about a hinge. */
   | { readonly t: 'jaws'; readonly body: string; readonly beak: string; readonly jaw: string; readonly hinge: P }
   /** One picture, and one of it as it strikes, painted on the same spot; null: there is none. */
-  | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null }
+  | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null; /** All of it, where the board draws a part by itself. */ readonly page?: string }
   /** One picture, and of the other only the blades that come out of their slots: each stands between two places along the hull. */
   | { readonly t: 'blades'; readonly rest: string; readonly strikes: string; readonly at: readonly P[] }
   /** One picture with a row of teeth in it that runs: from where to where, `one` tooth wide, and a stretch of it that can be laid again and again. */
@@ -54,6 +54,7 @@ export type Ship = {
   /** Water and leaves float out of it as long as it is there. */ readonly leaks?: true;
   /** How it hangs there, in radians, if not as the Melk do; the middle of its glass, that is lit from inside; and its flame, if it is not theirs. */ readonly turn?: number; readonly glass?: P; readonly flame?: string; /** From where to where it is no more than a spar. */ readonly spar?: P; /** Its toothed line leaves its drum here and runs to the next one of its kind. */ readonly line?: P;
   /** A tether is made fast to it here. */ readonly tied?: P;
+  /** The chain it hauls her in by goes in here, between the halves of its press, and round its drum there; the halves stand open for as much of it as is in (chain.ts). */ readonly hauls?: readonly [P, P];
   /** Her hand does not tire it: its engine burns on in there, and it shakes. */ readonly pulls?: true;
   /** What it has on her for as long as it is there: feeds.ts. */ readonly feeds?: 'drinks' | 'rubs';
   /** How thick its hull is where a hand crushes it. */ readonly thick: number;
@@ -102,6 +103,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   handsToYourself: whole('flayer', 'flayer-strikes', FLAYS, { w: 1402, mid: [703, 219], bow: [563, 356], fires: [[1396, 169, 70], [1396, 234, 70]], thick: 170, left: { x: 662, hulls: [[232, 150]] }, long: { far: 7.2, held: 7.2 } }),
   // The Harrow: a bow forged out of the bows of forty others, a hull that runs away into the dark.
   usualChannels: { made: { t: 'rake', rest: 'harrow', open: 'harrow-rake', at: [2, 6], hinges: [[470, 338], [512, 345]] }, way: RAKES, w: 1504, mid: [440, 430], bow: [150, 342], fires: [[1494, 308, 40], [1494, 360, 40]], thick: 430, left: { bow: 'harrow-bow', bowAt: [-2, 219], hull: 'harrow-hull', hullAt: [208, -2] }, great: { turn: -0.21, dark: 0.5, tine: 'harrow-tine', root: [236, 470], gate: [716, 436], plates: [[285, 165], [455, 135]] }, long: { far: 12.6, held: 12.6 } },
+  // The Capstan: an upright drum of chain, and before it a press of two slabs. The picture is laid together out of those of others until it has its own (asked for so, 2026-12-23).
+  capstan: { made: { t: 'jaws', body: 'capstan-body', beak: 'capstan-beak', jaw: 'capstan-jaw', hinge: [457, 280] }, hauls: [[30, 280], [470, 280]], way: BITES, w: 1300, mid: [640, 280], bow: [4, 280], fires: [[1290, 184, 96], [1290, 304, 96]], turn: -0.3, thick: 400, left: { x: 700, hulls: [[272, 380]] }, long: { far: 6.2, held: 6.2 } },
   // The second act: the Bitaxi, pale spars and green glass, level and still, with one small blue-white flame.
   // Peregrine: a lance as long as all the rest of it. It lays its ribs on as it dives, its point is the hotter the oftener its blow has doubled, and in her hand it goes on pulling (asked for so, 2026-12-23).
   kettle: { made: { t: 'lance', rest: 'peregrine', strikes: 'peregrine-strikes', before: 92, point: 148 }, pulls: true, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, joint: [1173, 30], glass: [880, 96], spar: [150, 640], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.2, held: 6.4 } },
@@ -125,6 +128,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   pigeon: whole('rook', null, SKIPS, { w: 482, mid: [241, 78], bow: [2, 126], fires: [[480, 93, 48]], ...BITAXI, joint: [414, 42], glass: [300, 86], spar: [0, 145], thick: 84, left: { x: 236, hulls: [[96, 70]] }, long: { far: 3.2, held: 3.5 } }),
   // Lapwing: one straight edge, as wide as all of it is long, and two spars swept back from it.
   porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, joint: [293, 38], glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 1.7, held: 1.84 } }),
+  // The third act, the Court. Appeal: the head of a wall, with a door that is shut; the wall itself and its niches are drawn by the board (client/fight/niches.ts). Not painted yet: these stand in for it (asked for so, 2026-12-23).
+  appeal: { made: { t: 'whole', rest: 'appeal', strikes: null, page: 'appeal-page' }, way: STAYS, turn: 0, w: 600, mid: [300, 330], bow: [170, 350], fires: [], thick: 300, left: { x: 300, hulls: [[330, 560]] }, long: { far: 300 / 144, held: 300 / 144 } },
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
 };
@@ -139,7 +144,7 @@ export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? SEV
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
 export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
-export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [made.rest]);
+export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [('page' in made ? made.page : undefined) ?? made.rest]);
 /** What it is laid together of on the board. */
 const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'perches' ? [made.rest, made.empty] : made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'spears' ? [made.rest, made.strikes, made.spar] : made.t === 'noose' ? [made.rest, made.strikes, made.hand] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
 export const isBeaten = (left: Ship['left']): left is Beaten => typeof left !== 'string' && 'bow' in left;

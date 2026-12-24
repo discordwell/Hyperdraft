@@ -9,8 +9,9 @@ import type { Bench } from "./kit.ts";
 import { BAR, line } from "./kit.ts";
 import { trembles } from "./bites.ts";
 
-/** After so long the wall stands, and its niches shut one after the other, so far apart; after so long one of them is open. s */
-export const STANDS = 0.7, SHUTS = 0.42, OPENED = 0.62;
+/** After so long the wall stands (`stone` in client/fight/entry.ts); after so long one of its niches is open. s */
+const STANDS = 0.7;
+export const OPENED = 0.62;
 
 /** Stone as long as a street on stone, without a slip in it: dry, even, and it stops at once. */
 function slides(b: Bench, from: number, until: number, loud: number, out: AudioNode): void {
@@ -32,16 +33,20 @@ function splits(b: Bench, from: number, secs: number, loud: number, out: AudioNo
 }
 
 export const APPEAL = {
-  /** It stands there. The wall is slid before her and meets its other half; the three niches in it shut, one, two, three, and behind each of them somebody is; the tone, for as long as it always is. */
+  /** It stands there: the wall is slid before her and meets its other half, and there is the tone, for as long as it always is. Its niches shut under it, each by itself (`appeal.shuts`). */
   "appeal.comes": {
-    bus: "effects", takes: 2, ms: 3900, level: -5,
+    bus: "effects", takes: 2, ms: 2900, level: -5.5,
     draw: (b, take, out) => {
       const g = near(b, 0.42, out);
       slides(b, 0, STANDS, 0.8, g);
       meets(b, STANDS, 92, 1.1, g);
-      for (let i = 0; i < 3; i++) { const at = STANDS + (i + 1) * SHUTS; shutters(b, at, 0.9, out); meets(b, at + 0.004, [118, 104, 88][i]!, 0.5 + 0.08 * i, g); }
-      tone(b, STANDS + 3 * SHUTS + [0.16, 0.2][take]!, 3.7, 0.8, out);
+      tone(b, STANDS + [0.2, 0.26][take]!, 2.5, 0.6, out);
     },
+  },
+  /** One of its three niches shuts, on somebody she knows: a tick, and stone on stone. */
+  "appeal.shuts": {
+    bus: "effects", takes: 3, ms: 750, level: -7,
+    draw: (b, take, out) => { shutters(b, 0.002, 1, out); meets(b, 0.004, [118, 104, 88][take]!, 0.8, near(b, 0.42, out)); },
   },
   /** One of its niches opens: a tick, the stone goes aside, the tone behind it is there and stops, and what stood in there is out at `OPENED`. */
   "appeal.opens": {
