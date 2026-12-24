@@ -57,7 +57,7 @@ import { plainSaid } from "./plain.ts";
 import { ringTip } from "./ring.ts";
 import { freeCards } from "./bag.ts";
 import { FREE_CARDS, bagRule } from "./bag-words.ts";
-import { FIELD_BLOCK, LOST_THERE, waitsBehind } from "./room-words.ts";
+import { FIELD_BLOCK, HEALS_FIRST, LOST_THERE, waitsBehind } from "./room-words.ts";
 import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
@@ -2065,10 +2065,10 @@ export function gateEndName(payload: string): string {
   return payload === "enter" ? `${ENTER_TIP.title}. ${ENTER_TIP.line}` : "End turn: walk away, and leave its door open";
 }
 
-/** Going in, as its control's hover says it: what it does, and under it what the room asks and what a loss there costs. */
+/** Going in, as its control's hover says it: what it does, and under it what it gives, what the room asks and what a loss there costs. */
 export const ENTER_TIP = {
   title: "End turn: go into SCP-3125's room",
-  line: `Each card you play there discards a random card from your hand and gives you ${FIELD_BLOCK} Block for it, until its part is shut in. Then five turns of what comes through. ${LOST_THERE}`,
+  line: `${cap(HEALS_FIRST)}. Each card you play there discards a random card from your hand and gives you ${FIELD_BLOCK} Block for it, until its part is shut in. Then five turns of what comes through. ${LOST_THERE}`,
 } as const;
 
 /** Why `enter` is refused: the room's door stands open only once the Doorman is in a cell for good. */
