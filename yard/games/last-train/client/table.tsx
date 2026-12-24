@@ -504,7 +504,7 @@ function betChips(p: PartView, i: IntentView, stands: Bet, act: FoeWork | null):
   const lands = act?.hits[0]?.amount ?? (p.part === "hit" ? p.perHit : n);
   const met = bet.last ? "she can't pay, and she falls" : `she loses ${n} more, doesn't hit you, and bets ${bet.met} next`;
   return [
-    { glyph: "bet", n: dealt, of: n, times: 1, tip: `${i.name}: deal her ${n} damage this turn, and ${met}. Deal less, and she hits you for ${lands}, and bets ${bet.missed} next.` },
+    { glyph: "bet", n: dealt, of: n, times: 1, tip: `${i.name}: deal her ${n} damage this turn, and ${met}.\nDeal less, and she hits you for ${lands}, and bets ${bet.missed} next.` },
     ...(dealt >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you deal her less than ${n} this turn.` }]),
   ];
 }
