@@ -44,7 +44,7 @@ const LINES = { floor: 264, stone: 58, stands: 34, hers: 19, land: 28, hand: 2, 
 /** Her line on that stone: from here on, so high, and to so far before the joint, which is where a foe's stones begin (the owner's sheet, section 12). */
 const LINE = { from: 166, high: 38, before: 12 } as const, JOINT = 416 / 844;
 /** Along the grip: her cards from here on, past Energy, the draw pile and UNDO, and to here off the page's right edge, before the played ones and the tail. */
-const HAND = { from: 150, off: 180 } as const;
+const HAND = { from: 158, off: 180 } as const;
 /** The middles of the two piles there, the played one's off the page's right edge, and where UNDO ends. */
 export const PILES = { draw: 108, played: 152, undo: 148 } as const;
 /** The kerb over it: its iron, which the line runs on. */
@@ -112,9 +112,10 @@ function phoneLine(box: DesignBox): FightLayout["line"] {
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
- * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
+ * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot. The others may then show a
+ * fifth less than at rest, so that at rest five of them stand as wide as drawn (the owner's sheet, 2026-12-24: step 93).
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, gives: 0.8 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -351,7 +352,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
     const y = intentY.get(p.uid)!, face = FACES[foes.find((f) => f.uid === p.uid)!.enemy], off = (face?.side ?? HEAD_SIDE) * p.drawn + OVER_HEAD.half;
     const free = (x: number): boolean => x >= part.from && x + OVER_HEAD.half <= W && order.every((o) => (o.x - p.x) * (x - p.x) <= 0 || Math.abs(o.x - x) >= 2 * OVER_HEAD.half);
-    if (y <= p.contact - p.drawn * crest.get(p.uid)! + 2) return { x: Math.round(p.x), y };
+    // By where it would be with his head all the way up: one of the Two Brothers has it over his head on either end of his way.
+    const up = p.contact - p.drawn * crest.get(p.uid)!;
+    if (Math.max(y - (headOf(p) - up), stage.y + over(p.uid)) <= up + 2) return { x: Math.round(p.x), y };
     if (raises.has(p.uid) && free(p.x + off)) return { x: Math.round(p.x + off), y, starts: true };
     if (free(p.x - off)) return { x: Math.round(p.x - off), y, ends: true };
     return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };

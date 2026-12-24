@@ -71,7 +71,8 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
       {!cannot && parts.length > 0 && (
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
-            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
+            // The lower of two a little to the left: the tail's round end lay under its last splash.
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r === 0 ? undefined : u(z.parts.h * 0.4) }}>
               {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} />)}
             </span>
           ))}
@@ -132,7 +133,7 @@ export function RideOn(props: RideOnProps) {
   const off = quiet || choosing !== null || key !== null ? null : props.asked ? why : props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const trick = props.lead === null ? null : RIDE_TRICK(props.lead);
   const line = off ?? (end === null ? "Ends your turn." : rideLine(end, props.name, hp, trick === null || end.words.includes(trick) ? null : `${trick} covers it.`));
-  const tip = useTip({ title: `${RIDE_ON}: ends your turn`, line, key: "E" }, { page: "t:ride" });
+  const tip = useTip({ title: `${RIDE_ON}: ends your turn, no Undo`, line, key: "E" }, { page: "t:ride" });
   const asks = useTip({ title: choosing?.says ?? "", line: choosing === null ? "" : choosing.done === null ? `Choose ${choosing.left} from your hand.` : `Choose up to ${choosing.left} more from your hand, or press here.` });
   if (choosing !== null)
     return (

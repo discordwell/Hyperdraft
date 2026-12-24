@@ -12,14 +12,15 @@
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
+import { bailiffsCalled, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
-import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
+import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
+import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
 import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
 import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
@@ -86,8 +87,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const none = forNothing(es, s, d, tier), { no } = none;
   const stale = trick && none.stale;
   let points = Math.max(0, n);
-  const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
-  const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
+  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
   const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
@@ -164,12 +164,11 @@ const PLACE = "place";
 /** The play is counted, and a card she has played in this line before does less (`stale.ts`). A card that waited goes off once more for each turn it did; a trick that cost her nothing, under the Twin Tail, does what it does twice; and one trick a turn happens as often as its board says (core `playing`). */
 export function linePlaying(es: EncSim, s: LineState, card: CardUid, cost: number, once: Effect): Effect {
   const effect = waited(s, card, wornOps(once, playCounts(es, s, card)));
-  const twin = cost <= 0 && holds(es, "twin_tail");
-  const pony = isPony(es.game) && s.tricksThisTurn === 0;
+  const { twin, pony } = againNow(es, s, cost);
   const again = (ev: string): Effect[number] => ({ op: "mech", id: LINE, ev, n: 1 });
   const place = spotMinds(es, s) ? [again(PLACE)] : [];
-  if ((!twin && !pony) || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
-  return [...effect, ...(pony ? Array.from({ length: PONY_TIMES - 1 }, () => again(PONY)) : []), ...(twin ? [again(TWIN)] : []), ...place];
+  if (twin + pony === 0 || !printsNow(es, s, card)) return place.length === 0 ? effect : [...effect, ...place];
+  return [...effect, ...Array.from({ length: pony }, () => again(PONY)), ...Array.from({ length: twin }, () => again(TWIN)), ...place];
 }
 
 /**
@@ -370,20 +369,20 @@ function playedFor(es: EncSim, card: CardUid): number {
   return countedAs(card, () => playCard(copy, card, null));
 }
 
-/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
+/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's, as many times over as the place counts them (`brings.ts`); null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
   // Regression (2026-12-24): what comes before a card's own clause as it is played is all in its number. Quick Feet draws two on the third trick
   // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
   const at = dataOf(es, card);
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
   const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier);
-  const counts = (what: string): boolean => what !== "points" || none === null || !(none.stale || none.no);
+  const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && (none.stale || none.no) ? 0 : n() * bringsNow(es, s, card).times);
   const reader = at?.d.reader;
-  if (at !== null && reader !== undefined) return { n: counts(reader.pays) ? worn(readerPays(es, s, card, reader, at.tier), shareNext(es, s, card)) : 0, after: countSaid(reader.count) };
+  if (at !== null && reader !== undefined) return { n: counted(reader.pays, () => worn(readerPays(es, s, card, reader, at.tier), shareNext(es, s, card))), after: countSaid(reader.count) };
   const lies = closingNow(es, s, card);
   if (lies !== null) return { n: lies.n, after: perSaid(lies.d, lies.c.purse) };
   const first = countsFirst(clausesOf(es, card));
   if (first === null) return null;
   // A move of theirs that is hidden is not told by a card that counts what is coming.
-  return { n: first.d.per === "coming" && comesHidden(es) ? null : counts(first.d.act) ? playedFor(es, card) : 0, after: perSaid(first.d, first.c.purse) };
+  return { n: first.d.per === "coming" && comesHidden(es) ? null : counted(first.d.act, () => playedFor(es, card)), after: perSaid(first.d, first.c.purse) };
 }

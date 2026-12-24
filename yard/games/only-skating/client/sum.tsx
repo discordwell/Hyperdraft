@@ -20,7 +20,9 @@ import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { CardPicture } from "./card-plus.tsx";
 import { Splash } from "./cost.tsx";
-import { type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
+import type { thingGlyph } from "./place-marks.ts";
+import { HourFlies } from "./hour.tsx";
+import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { reachedAt, wouldCome } from "./num.tsx";
 import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
@@ -62,11 +64,11 @@ export function said(x: number): string {
 export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
 /** What adds to the multiplier and is no symbol of the bar, by its sign. */
-const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd", closing: "closing", plain: "plain" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
+const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd", closing: "closing", plain: "plain", hour: "at-hour" } as const satisfies Partial<Record<TimesPart["what"], GlyphName | ReturnType<typeof thingGlyph>>>;
 /** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
 type OfCards = "cards" | "styles" | "hand";
 const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
-const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" }, closing: { one: "closing in", many: "closing in" }, plain: { one: "plain card", many: "plain cards" } };
+const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" }, closing: { one: "closing in", many: "closing in" }, plain: { one: "plain card", many: "plain cards" }, hour: { one: "o'clock", many: "o'clock" } };
 
 /** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
 export const partsSaid = (parts: readonly TimesPart[]): string =>
@@ -178,7 +180,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
-          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} {...(p.n > 0 ? { by: p.adds / p.n } : {})} /> : <span>{figure(p.n)}</span>}
+          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} {...(p.n > 0 ? { by: p.adds / p.n } : {})} /> : p.what === "hour" ? null : <span>{figure(p.n)}</span>}
           {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}
@@ -276,12 +278,12 @@ export function WillHit(props: { readonly layout: FightLayout; readonly wide: nu
     const f = props.layout.foes.find((x) => x.uid === uid);
     if (f === undefined || n <= 0) return null;
     const at = blowOn(f, u), says = figure(n);
-    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.5, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
+    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.72, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
   });
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */
-type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
+type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
 
 /**
  * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
@@ -299,9 +301,11 @@ export function LandingCount(props: Counted) {
   if (t < 0 || t >= p.hit + goes) return null;
   const u = props.unit ?? 1;
   const i = stepAt(p, t);
+  const hour = p.steps.find((s) => s.hour !== undefined), far = hour === undefined ? 0 : (t - hour.at) / HOUR.flies + 1;
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone > 0 ? `translateX(${Math.round(60 * gone * u)}px)` : undefined }}>
       {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+      {hour !== undefined && props.dial != null && far > 0 && far < 1 && <HourFlies says={`${hour.hour}`} from={{ x: props.dial.x - props.at.x, y: props.dial.y - props.at.y }} to={{ x: 90 * u, y: 40 * u }} far={far} size={84 * u} ink="var(--game-spin)" />}
     </div>
   );
 }
@@ -347,6 +351,7 @@ export function FourLit(props: Counted) {
 /** A trick's name as her deck has it, or the step of the place she comes up by. */
 function nameOf(o: SkateObs, s: PlayedStep): string {
   if (s.mark !== undefined) return `Step ${s.mark.on}`;
+  if (s.hour !== undefined) return `${numberWord(s.hour)} o'clock`;
   const card = o.run.deck.find((c) => (c.uid as number) === s.uid);
   return card === undefined ? "" : cardLabel(card);
 }

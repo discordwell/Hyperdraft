@@ -146,8 +146,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   skate: { svg: SOMEONE(6.3) + SOMEONE(17.7) + strip("M8 8.2L12 11.2L16 8.2", 2.3) + LONG_BOARD, title: "Skate with her" },
   // The Last Park's crowd: three of them, arms up.
   crowd: { svg: cut("M1.2 13.8h6v8.7h-6ZM16.8 13.8h6v8.7h-6ZM8.3 11h7.4v11.5H8.3Z") + dot(4.2, 11, 2.2) + dot(19.8, 11, 2.2) + dot(12, 7.5, 2.7) + strip("M9.5 12.5L6.8 1.5M14.5 12.5L17.2 1.5", 2.6), title: "The crowd" },
-  // The Pay Wagon, a strongbox on wheels, and what a man she stops tears off it.
-  plate: { svg: cut("M.4 3.2H14V5.6H.4ZM1 6.6H13.4V16.2H1ZM5 8.6V14.2H9.4V8.6Z") + dot(4.1, 19.2, 2.9) + dot(10.3, 19.2, 2.9) + LESS, title: "Tears a plate off" },
+  // The Pay Wagon, a strongbox on wheels: a man she stops tears a plate off it.
+  plate: { svg: cut("M.8 2H23.2V5.4H.8ZM2 6.6H22V17H2ZM12 8A2.2 2.2 0 0 0 10.9 12.1L10.2 15.4H13.8L13.1 12.1A2.2 2.2 0 0 0 12 8Z") + dot(6.4, 19.9, 3.5) + dot(17.6, 19.9, 3.5), title: "Tears a plate off" },
   sand: { svg: cut("M.8 22.5L8.5 13h7l7.7 9.5ZM10.3 2h3.4v3.4h-3.4ZM4.5 5h3v3h-3ZM16.5 5.5h3v3h-3ZM10.3 8.3h3.4v3.2h-3.4Z"), title: "Sand" },
   seized: { svg: `<g transform="translate(6.6 12) rotate(-7) scale(.96)">${cut("M-5.6-10.5H5.6V10.5H-5.6ZM0-5L-3.6 0L0 5L3.6 0Z")}</g>` + LESS, title: "Takes a trick" },
   // A trick of hers in somebody's fist: he has it until he falls. And whoever stands where no landing comes: a man behind a wall.
@@ -199,6 +199,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // Somebody, head and shoulders, struck out: the man in his door is a blot under the red.
   nobody: { svg: struck(dot(12, 5, 4.4) + cut("M2.5 23.6V17A6 6 0 0 1 8.5 11H15.5A6 6 0 0 1 21.5 17V23.6Z")), title: "Nobody else comes in" },
   "no-trick": { svg: struck(TRICK), title: "Not here" },
+  heavier: { svg: cut("M2.500 1.500h19v10.500h-19Z") + strip("M12 12V23", 3.8), title: "Heavier" },
   eaten: { svg: cut("M2.5 2h9.3a3.4 3.4 0 0 0 2 5 3.4 3.4 0 0 0 3.7 4.2 3.2 3.2 0 0 0 3.5 1.3V22.5H2.5ZM16 1.5h3.2v3.2H16ZM20 6h3v3h-3Z"), title: "Eaten next" },
   worm: { svg: strip("M2 20.5c3-5 5.5-4.5 7 0 1.2 3 5.5 2 6-2 .4-3.5-3-6-2-10 .9-3.7 4-5 7.5-5", 4.6) + dot(20.3, 3.7, 2.7), title: "Eaten for good if you play it first" },
   put_by: { svg: cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.6V7L10.5 12L7 17V19.4H17V17L13.5 12L17 7V4.6Z"), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
@@ -243,12 +244,10 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
  * the graphics lane's): `grab` for Hands (the art pose keeps the word), and the look's `rattled` and `slowed` chips,
  * which no status of the pack wears since T4 r4 (the next screen stage brings the look's chips to the pack's).
  */
-const MORE: Readonly<Record<"unread" | "left" | "turns" | "grab" | "rattled" | "slowed" | "coin_less", G>> = {
+const MORE: Readonly<Record<"unread" | "left" | "turns" | "grab" | "rattled" | "slowed", G>> = {
   unread: { svg: UNKNOWN, title: "Hidden" },
   left: { svg: cut("M1.5 14.5L9.5 7.5 7 5l9-2-2 9-2.3-2.3L4.5 18.5ZM18.5 2h4v20h-4Z"), title: "Left behind" },
   turns: { svg: cut(DISC + "M10.3 5v7.8l5.3 3.7 1.9-2.8-3.8-2.6V5Z"), title: "Turns to wait" },
-  // Beside the blow that takes it (does.tsx). Coin alone over him was read as what she gets for him.
-  coin_less: { svg: `<g transform="translate(-.1 4.6) scale(.62)">${look("coin")}</g>` + LESS, title: "Takes coin" },
   grab: { svg: kind("hands"), title: "Hands" },
   rattled: { svg: look("rattled"), title: "Rattled" },
   slowed: { svg: look("slowed"), title: "Slowed" },

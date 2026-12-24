@@ -3,6 +3,7 @@
 // every word of a card's rule that names a kind is that kind's term, before which its sign is drawn. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/signs.test.tsx
 
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -16,9 +17,10 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { PRINTED } from "../../mechanics/line/data.ts";
 import { glanceOf, pointsSaid } from "../../mechanics/line/glance.ts";
-import { HandFace, cardTop, pictureOf, stampTop } from "../hand-face.tsx";
-import { SlimFace } from "../hand-slim.tsx";
+import { EDGES, HandFace, cardTop, handLine, pictureOf, stampTop, wordsRoom } from "../hand-face.tsx";
+import { SlimFace, middleIn } from "../hand-slim.tsx";
 import client from "../index.tsx";
+import { UNTIL_PAINTED } from "../middles.ts";
 import type { Shape } from "../shape.tsx";
 import { KINDS, TERM } from "../shape.tsx";
 import { STICKERS, cutName } from "../stickers.ts";
@@ -69,17 +71,41 @@ describe("a card in its place in the hand", () => {
   });
 });
 
-describe("the names of a hand", () => {
-  // The owner, 2026-12-23: "Names jump in the hand". A card without words was all picture, its name at its foot, and every
-  // other's stood where its own words left it.
-  it("stand at one height over its foot on every card, whatever it costs or says, whole or drawn small", () => {
+describe("the picture of a card in the hand", () => {
+  // The owner, 2026-12-23: "Names jump in the hand", and on the sheet of 2026-12-24 those of one line of words and of two
+  // stand level, over a picture 110 high, and one that says nothing is all picture. So the names stand at a few heights
+  // and no more, whatever size the words came out at.
+  it("has what the card's own words leave, by whole lines, and never less than the longest rule leaves it", () => {
+    const { words } = handLine(SLOT_MOST.w), line = 24.4, rooms = [1, 2, 3, 4].map((n) => wordsRoom(n * line, words));
+    expect(rooms[0]).toBe(rooms[1]);
+    expect(rooms[2]).toBeGreaterThan(rooms[1]!);
+    expect(rooms[3]).toBe(words);
+    // Four lines at a smaller size have the room of four, and three of three.
+    expect(wordsRoom(4 * line * 0.82, words)).toBe(rooms[3]);
+    expect(wordsRoom(3 * line * 0.88, words)).toBe(rooms[2]);
+    expect(SLOT_MOST.h - EDGES * SLOT_MOST.w - handLine(SLOT_MOST.w).strip - rooms[1]!).toBeGreaterThanOrEqual(104);
+  });
+  it("has the same most room for its words on every card, whatever it costs or says, whole or drawn small", () => {
     const line = (html: string): string => /data-one-line[^>]*style="([^"]*)"/.exec(html)?.[1]?.match(/--(words|strip):[\d.]+px/g)?.join(" ") ?? "none";
     const whole = new Set(cards.flatMap(({ view }) => [0, 3].map((cost) => line(draw({ ...view, cost } as CardFaceView, false))))), slim = new Set(cards.map(({ view }) => line(small(view)[0]!)));
     expect([...whole]).toHaveLength(1);
     expect([...slim]).toHaveLength(1);
     expect(`${[...whole]} ${[...slim]}`).not.toContain("none");
-    // What each says is held to that room by the sheet, and one that says nothing has its strip there all the same.
-    for (const part of [".card-text, [data-card-marks]) { flex: none", ".card-bar:has(~ .card-text > div:empty) { position: absolute"]) expect(STICKERS).toContain(part);
+  });
+  it("is that of its new painting where one has come: the old picture's middle has gone with it", () => {
+    const arrived = Object.keys(JSON.parse(readFileSync(new URL("../../../../../art-runs/yard-only-skating/arrived.json", import.meta.url), "utf8")) as object);
+    expect(arrived.map((k) => k.replace("card.", "")).filter((k) => k in UNTIL_PAINTED), "take these out of UNTIL_PAINTED (middles.ts), and give each a line of its own in MIDDLES").toEqual([]);
+  });
+  // The middle of a picture is said once (middles.ts), and every place that shows a card asks it there.
+  it("lies by the card's own middle, and on one half under the next by the middle of what is in sight", () => {
+    for (const { k, view } of cards) {
+      const { art } = faceOf(view);
+      if (art === null) continue;
+      const [across, down] = client.art.middle!(art)!, at = (html: string): string => /data-art="card[^>]*object-position:([^;"]*)/.exec(html)?.[1] ?? "none";
+      for (const share of [across, down]) expect(share, k).toBeGreaterThanOrEqual(0), expect(share, k).toBeLessThanOrEqual(1);
+      expect(at(draw(view, false)), k).toBe(`${across * 100}% ${down * 100}%`);
+      expect(at(small(view)[0]!), k).toBe(middleIn(art, 90, 60));
+    }
   });
 });
 

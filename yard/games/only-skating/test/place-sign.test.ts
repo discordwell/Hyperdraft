@@ -45,11 +45,13 @@ describe("a place's sign", () => {
   // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep End she begins on
   // the first step, where the map has the next three.
   const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
+  // In a fight whoever it counts stands there, or wears the number: the map has to say it, where nobody does.
+  const STANDS_THERE: ReadonlySet<string> = new Set(["a1-first-boots", "a1-first-shrine", "a1-sacks", "a1-under-robe", "a1-under-last", "a1-boss", "a2-ring", "a2-plank", "a3-collection"]);
   it("says on the map what it says as the fight opens", () => {
     for (const key of spotKeys()) {
       if (HERS.has(key)) continue;
       const opens = signIn(spotFight(key)), map = spotSign(key, true)!.figure;
-      expect([key, opens.n], key).toEqual([key, map.n]);
+      expect([key, opens.n], key).toEqual([key, STANDS_THERE.has(key) ? undefined : map.n]);
       expect([key, opens.marks.map((m) => m.does)], key).toEqual([key, map.marks.map((m) => m.does)]);
     }
   });
@@ -83,12 +85,48 @@ describe("a place's sign", () => {
     expect(him.hp - then.hp).toBe(Number(mark(signIn(drag), "strikes")));
   });
 
+  // Regression (played by thumb, 2026-12-24): the Wrights' Shrine said 3/3 beside 25 coin for a line that began with a spin and
+  // ended with a hand trick, and the landing paid nothing.
+  it("is full where the landing then does what the place asks, and nowhere else", () => {
+    const full = new Map<string, number>(), short = new Set<string>();
+    const lines: (readonly (readonly [number, Kind])[])[] = [];
+    // Every line of up to four tricks by its kinds, worth more each time or all the same, and longer ones of a kind and in turn.
+    const kinds = (n: number): readonly (readonly Kind[])[] => (n === 0 ? [[]] : kinds(n - 1).flatMap((line) => KINDS.map((k) => [...line, k])));
+    for (const n of [1, 2, 3, 4]) for (const line of kinds(n)) for (const up of [0, 3]) lines.push(line.map((k, i) => [4 + up * i, k] as const));
+    for (const n of [5, 6, 7]) for (const every of [1, 4]) lines.push(Array.from({ length: n }, (_, i) => [4, KINDS[(i % every) % 4]!] as const));
+    for (const key of spotKeys()) {
+      const fight = unhurt(spotFight(key));
+      if (!/^\d+\/\d+$/.test(signIn(fight).n ?? "")) continue;
+      for (const ridden of key === "a2-bowl" ? [0, 1, 2, 3] : [0])
+        for (const line of lines) {
+          const s = edit(game, tricksFor(fight, line), (es) => void (lineIn(game, es.state).ridden = ridden)), trick = viewOf(s).spot.trick!, count = /^(\d+)\/(\d+)$/.exec(trick.sign.n ?? "");
+          // Where the place does it by itself nothing is asked of her: what is counted there is a turn's tricks, or the cards.
+          if (count === null || trick.here === "place") continue;
+          const es = read(game, s), l = lineIn(game, s), said = `${key}, ${line.map(([n, k]) => `${k} ${n}`).join(", ")}, ${ridden} ridden: ${trick.sign.n}`;
+          const does = es.enc.enemies.map((e) => landingOf(es, l, e.uid as number)).some((x) => x.trick !== undefined && x.trick.step !== true);
+          if (count[1] === count[2]) {
+            expect(does, said).toBe(true);
+            expect(trick.sign.bad, said).not.toBe(true);
+            full.set(key, (full.get(key) ?? 0) + 1);
+          } else {
+            short.add(key);
+            // Until she lands there each ride up pays more, and the first pays already.
+            if (key !== "a2-bowl") expect(does, said).toBe(false);
+          }
+        }
+    }
+    expect([...full.keys()].sort()).toEqual(["a1-hung", "a2-air", "a2-bowl", "a3-first-play", "a3-ledges"]);
+    expect(short.size).toBeGreaterThanOrEqual(full.size);
+  });
+
   it("counts as she plays: what is left, and how far", () => {
     const flight = tricksFor(unhurt(spotFight("a1-knees")), [[7, "flip"]]);
     expect(signIn(flight).n).toBe("0/3");
     const on = endTurn(game, flight, `land:${read(game, flight).enc.enemies[0]!.uid as number}`).state;
     expect(signIn(on).n).toBe(`>${viewOf(on).spot.trick!.on[0]}`);
     expect(signIn(tricksFor(spotFight("a1-hung"), [[2, "spin"], [2, "flip"]])).n).toBe("2/3");
+    const wrong = viewOf(tricksFor(spotFight("a1-hung"), [[2, "spin"], [2, "flip"], [2, "hands"]])).spot.trick!;
+    expect([wrong.sign.n, wrong.sign.kind, wrong.sign.bad, wrong.note]).toEqual(["2/3", "spin", true, "it starts with a spin, so it has to end with one"]);
     const hush = signIn(edit(game, spotFight("a1-under-hush"), (es) => void (lineIn(game, es.state).tricksThisTurn = 2)));
     expect([hush.n, hush.bad]).toEqual(["2/3", true]);
   });

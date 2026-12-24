@@ -14,14 +14,13 @@ import { giantRig } from './giant.ts';
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
 import { GUNS_SHOWN } from '../../mechanics/line/spots-bosses.ts';
-import { harness, gauntlet, sabaton } from './armour.ts';
 import { buildAt, weather, finish, group, box, egg, loft, rod, ring, both, v, type Pt, type XY } from './materials.ts';
 import { DECK, PERCH } from './aboard.ts';
 import { TURNS_OVER } from './plays.ts';
 import { payWagon } from './world.ts';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
-import { human, bell } from './heads.ts';
-import { board, cart, wheel, hammer, rifle, pistolAndWhistle } from './props.ts';
+import { human } from './heads.ts';
+import { board, cart, wheel, rifle, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
 import { bent, blend, ride, swing, treads, type Move, type Steps } from './poses.ts';
 import { TALL, TREADS, type Stance } from './tricks.ts';
@@ -31,13 +30,11 @@ import { TALL, TREADS, type Stance } from './tricks.ts';
  * lines go out of this one. Scuff alone stays, unseen: her body goes where the joints of this one are (figures.ts).
  * She crouches between her wheels.
  * Wheels wears a short shawl, with an upright cart at her side.
- * On the Unbending a low bell rises out of a wall of close-set iron slabs.
  */
 export const aliases: Record<string, string> = {
   holder: 'receiver', brother_right: 'brother', mentor: 'wheels', hero: 'scuff', player: 'scuff',
-  knight: 'unbending', knight_captain: 'unbending',
 };
-const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab, unbending: P.iron };
+const dyes: Record<string, number> = { scuff: P.teal, wheels: P.sulphur, levy: P.drab };
 
 function wagonRig(step: Step) {
   const root = new T.Group(), hull = payWagon(root, false);
@@ -204,19 +201,15 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (isBelow(name)) return belowRig(key, name, rank);
   if (isParty(name)) return partyRig(key, name, rank, step);
   const id = dyes[name] !== undefined ? name : 'plain';
-  const scuff = id === 'scuff', old = id === 'wheels',
-    knight = id === 'unbending', levy = id === 'levy';
+  const scuff = id === 'scuff', old = id === 'wheels', levy = id === 'levy';
   const dye = dyes[id] ?? P.slate;
   const root = new T.Group(), base = group(root, 0, -.5, 0), body = group(base), head = group(body);
   root.name = key; head.name='crown';
-  base.scale.setScalar(1/(knight ? 101 : scuff ? 94 : old ? 98 : 97));
-  const stature=(raw==='knight_captain'?1.14:1)*(knight && step==='beyond'?1.065:1);
-  base.scale.multiplyScalar(stature);
+  base.scale.setScalar(1/(scuff ? 94 : old ? 98 : 97));
   const coat = group(body);
   // A file of soldiers shares the drill but not the fit of their gear.
   const fit = Math.sin(rank*2.41), turn = Math.sin(rank*4.04);
-  dress(coat, id, dye, raw, rank);
-  const mantle = coat.getObjectByName('mantle');
+  dress(coat, id, dye);
   const bib = coat.getObjectByName('bib');
   if (levy) {
     pistolAndWhistle(coat);
@@ -229,32 +222,27 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   }
   coat.scale.x = scuff ? .748 : levy ? .83 : 1;
   if (scuff) coat.scale.y = 1.045;
-  base.scale.x *= knight ? 1.095 : 1;
-  if (knight) bell(head);
-  else human(head, id, levy, eyesClosed);
-  head.scale.setScalar(scuff ? .76 : knight ? .665 : old ? 1.035 : .785);
-  if (levy || knight) {
-    head.scale.y *= 1+fit*(knight ? .078 : .117);
+  human(head, id, levy, eyesClosed);
+  head.scale.setScalar(scuff ? .76 : old ? 1.035 : .785);
+  if (levy) {
+    head.scale.y *= 1+fit*.117;
     head.scale.x *= 1-fit*.052;
   }
   const deck = scuff ? board(base) : null;
   if (old) cart(base).position.set(-64, 0, 0);
   const weapon = group(base);
-  if (knight) hammer(weapon);
   if (levy) rifle(weapon);
   const sides = both.map(s => {
     const ar = old ? 3.27 : scuff ? 3.83 : 4.58;
     const lr = old ? 3.87 : scuff ? 3.86 : 4.85;
     function part(arm: boolean, lower: boolean) {
-      if (knight) return harness(base, arm, lower);
       const c = arm ? (old ? P.slate : dye) : lower ? P.boot : P.asphalt;
       return limb(base, c, (arm ? ar : lr)*(lower ? .91 : 1), arm, lower);
     }
     const leg = part(false, false), shin = part(false, true);
     const sleeve = part(true, false), fore = part(true, true);
     const fist = group(base), shoe = group(base);
-    if (knight) gauntlet(fist);
-    else hand(fist, old ? P.skin : P.boot,
+    hand(fist, old ? P.skin : P.boot,
       scuff || id === 'plain' || (old && s>0), old ? .787 : scuff ? .86 : 1.17);
     if (scuff) {
       egg(fore, P.teal, 0, 0, 0, 3.86, 3.77, 3.81);
@@ -281,9 +269,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       for(const y of [6,14,17]) rod(shoe,P.nickel,[0,y,0],[0,y+1,0],y===17?4.24:2.15);
       for(const d of both) rod(shoe,P.steel,[0,0,d*2.54],[0,7,0],.79);
       egg(shoe,P.brass,0,0,2.98,1.08);
-    } else if (knight) sabaton(shoe);
-    else boot(shoe, scuff, false);
-    if (!knight && !scuff && !old) shoe.scale.set(.91, 1, .82);
+    } else boot(shoe, scuff, false);
+    if (!scuff && !old) shoe.scale.set(.91, 1, .82);
     return { s, leg, shin, sleeve, fore, fist, shoe };
   });
 
@@ -291,8 +278,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   function pose(move: Move, t: number, a = +(move==='attack'), h = +(move==='hit'), trick: Stance | null = null, steps: Steps | null = null) {
     // The planted heel takes the blow. Rotate the pelvis, weapons and feet
     // together before the spine recoils and the arms open out.
-    const heel = knight ? 25 : levy ? 15.5 : 11;
-    const rock = -h*(levy ? .97 : knight ? .46 : scuff ? 0 : .61);
+    const heel = levy ? 15.5 : 11;
+    const rock = -h*(levy ? .97 : scuff ? 0 : .61);
     base.rotation.set(0,trick ? trick.turn : move === 'spin' ? Math.PI*4*t : 0,rock);
     base.position.x = heel*base.scale.x*(1-Math.cos(rock)); base.position.z = 0;
     base.position.y = -.5-heel*base.scale.x*Math.sin(rock);
@@ -307,12 +294,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const idle = Math.sin(t*2.38), fall = move === 'defeat';
     const drop = fall && !scuff && !old;
     const k = move === 'recover' ? .24 : bent(a);
-    // The folds gather as the body drops. The cloak trails the shoulder
-    // when the captain rocks back, keeping the long hem above the heel.
-    if (mantle) {
-      mantle.scale.y = drop ? .66 : 1 - .075*k - .18*h;
-      mantle.rotation.z = 1.36*h;
-    }
+    // The folds gather as the body drops.
     if (bib) {
       bib.scale.y = drop ? .57 : 1 - .177*k;
       bib.rotation.x = -.31*k;
@@ -321,10 +303,10 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     const weight = levy ? 12 : 10;
     const stride = move === 'march' ? Math.sin(t*Math.PI*2) : 0;
     const hipY = old ? 41 : 49;
-    const crouch = knight ? 31.6 : levy ? 31 : 36;
+    const crouch = levy ? 31 : 36;
     const hips = drop ? crouch : hipY+idle*.56+Math.abs(stride)*1.35-6*k-3*h;
-    const facing = old ? .27 : knight ? -.38 : -.58;
-    const lean = old ? -.116 : knight ? .049 : .098;
+    const facing = old ? .27 : -.58;
+    const lean = old ? -.116 : .098;
     body.position.set(drop ? 5 : -k*11+h*6, hips, 0);
     body.rotation.set(.049, facing, drop ? 1.04 : lean+k*.41-h*.36, 'ZXY');
     if (scuff) {
@@ -333,7 +315,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       body.position.set(...pelvis);
       body.rotation.set(.15, yaw, bank, 'ZXY');
     }
-    head.position.set(0, knight ? 42 : old ? 38.3 : scuff ? 41.8 : 38, old ? 4 : knight ? 6 : 3);
+    head.position.set(0, old ? 38.3 : scuff ? 41.8 : 38, old ? 4 : 3);
     const skating = move === 'roll' || move === 'idle';
     const chin = fall ? .58 : scuff ? (skating ? -.045 : .13) : .07;
     const gaze = scuff ? 1.05-yaw+(move === 'spin' ? .26 : skating ? -.21 : 0)
@@ -347,23 +329,23 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
     body.updateMatrix();
     const point = (x: number, y: number, z: number): Pt => v([x, y, z]).applyMatrix4(body.matrix).toArray();
     const [grip, stance] = swing(id, a < 0 ? a : k, h);
-    const tilt = stance+(1-k)*fit*(knight ? .19 : .231);
+    const tilt = stance+(1-k)*fit*.231;
     // The knee comes down and the weapon turns flat in the foremost hand.
     if (drop) {
       grip[0] = -31;
-      grip[1] = knight ? 24 : 10.3;
+      grip[1] = 10.3;
     } else grip[1] += idle*.48+Math.abs(stride)*1.47;
     weapon.position.set(...grip);
     weapon.rotation.z = drop ? Math.PI/2 : tilt+idle*.016;
     weapon.updateMatrix();
     for (const { s, leg, shin, sleeve, fore, fist, shoe } of sides) {
-      const strideWidth = knight ? 17.5 : old ? 7.5 : levy ? 9.5 : 10.5;
-      const anchor: Pt = point(s*(knight ? 11 : 6), 0, 0);
+      const strideWidth = old ? 7.5 : levy ? 9.5 : 10.5;
+      const anchor: Pt = point(s*6, 0, 0);
       // A board that came half round under her is the same board from its other end: each foot stands on the end on its own side.
       const end = scuff && trick && Math.cos(trick.shove) < -.01 ? -s : s;
       const ankle: Pt = deck ? v([end*18, 5+(move === 'flip' ? 22+s*3 : 0), 0]).applyMatrix4(
         move === 'flip' ? new T.Matrix4().makeTranslation(...center) : deck.matrix).toArray() :
-        [s*(strideWidth+6*k), knight ? 6.89 : 4.12, -s*3];
+        [s*(strideWidth+6*k), 4.12, -s*3];
       // Off the board one foot is over the other in the air, and both are level on the ground.
       if (trick?.loose) ankle.splice(0,3,...blend(ankle,[center[0]*(1-trick.loose)+s*17,trick.feet+s*Math.min(3,Math.max(0,trick.feet-TREADS)),0],trick.loose));
       if (trick?.kicks && s<0) ankle.splice(0,3,...blend(ankle,trick.kicks.on,trick.kicks.w));
@@ -380,16 +362,15 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       knee[1] += scuff ? Math.max(0, 34-(pelvis[1]-center[1]))*.43 : 0;
       knee[2] += scuff ? 8 : levy ? 1.2 : 4;
       if (drop) {
-        knee[0] = s > 0 && knight ? ankle[0]-5 : knee[0]-(s > 0 ? 14 : 6);
-        knee[1] = s > 0 ? (knight ? 15 : 6.5) : 22;
-        if (s > 0 && knight) knee[2] = ankle[2] + 3;
+        knee[0] -= s > 0 ? 14 : 6;
+        knee[1] = s > 0 ? 6.5 : 22;
       }
       if (old) { knee[0] = ankle[0]; knee[1] = 24; }
       join(leg, anchor, knee); join(shin, knee, ankle);
       shoe.position.set(...ankle);
       shoe.rotation.set(0, scuff ? .64+s*.41 : old ? 0 : -.84+s*.28,
         scuff ? pitch*(1-(trick?.loose ?? 0)) : 0, 'ZXY');
-      const shoulder = point(s*(knight ? 23 : scuff ? 9 : weight), scuff ? 25 : 24, 0);
+      const shoulder = point(s*(scuff ? 9 : weight), scuff ? 25 : 24, 0);
       let target: Pt;
       if (scuff) {
         target = s<0 ? left : right;
@@ -397,16 +378,16 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
         if (hold) target = blend(target,v(hold.on).applyMatrix4(deck!.matrix).toArray(),hold.w);
       }
       else if (old) target = s<0 ? [-17, 39, 3] : [13, 43, 8];
-      else if (levy || knight) {
-        const handAt=s<0 ? (levy?23:15) : 0;
+      else if (levy) {
+        const handAt=s<0 ? 23 : 0;
         target=v([0,handAt,0]).applyMatrix4(weapon.matrix).toArray();
       }
       else if (s === -1) target = grip;
       else target = [14-18*k, 44+idle+11*k, 14];
-      if (drop && s > 0 && !levy && !knight) target = [-1, 12, 20];
+      if (drop && s > 0 && !levy) target = [-1, 12, 20];
       let elbow = blend(shoulder, target, .52);
-      elbow[0] += s*(scuff ? 4 : knight ? 8 : levy ? 2 : 4)+(levy || knight ? 6 : 2);
-      elbow[1] -= scuff ? 2 : levy || knight ? 8 : 3;
+      elbow[0] += s*(levy ? 2 : 4)+(levy ? 6 : 2);
+      elbow[1] -= scuff ? 2 : levy ? 8 : 3;
       elbow[2] += scuff ? (s<0 ? 6 : -6) : s>0 ? 5 : -1;
       join(sleeve, shoulder, elbow); join(fore, elbow, target);
       fist.position.set(...target); fist.position.z += scuff ? 1 : 2;
@@ -421,7 +402,6 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   weather(base,100);
   if(step==='beyond') finish(root,0,step);
   const joints:T.Object3D[]=[body,head,weapon,...(marks?.joints??[])];
-  if (mantle) joints.push(mantle);
   if (bib) joints.push(bib);
   if(deck) joints.push(deck);
   for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides){
