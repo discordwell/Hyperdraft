@@ -110,6 +110,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
+  // As asked, 2026-12-24: a dare this press loses is in its price also where the same door clears the room, whose plan ends before the forfeit lands.
+  const later = dare.owed.reduce((a, n) => a + n, 0);
   return {
     payload,
     key,
@@ -120,7 +122,8 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     hype: hypeAt(game, state, payload),
     ...(tramples === undefined ? {} : { tramples }),
     ...(payload === "hold" && cage.door.foot === true ? { footOut: true as const } : {}),
-    costs: Math.max(0, p.lost),
+    costs: Math.max(0, p.lost) + later,
+    ...(later === 0 ? {} : { later }),
     caught: does === "shut" ? inside.filter((uid) => !outs.includes(uid)) : [],
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),

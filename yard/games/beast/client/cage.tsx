@@ -1158,16 +1158,19 @@ export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
  */
 export const takesHalf = (o: Pick<EndOffer, "costs">, hp: number): boolean => o.costs > 0 && 2 * o.costs >= hp;
 
+/** What an end takes in this fight: his battery shows no health gone that still stands there after the press (`EndOffer.later`). */
+const takenHere = (o: Pick<EndOffer, "costs" | "later">): number => o.costs - (o.later ?? 0);
+
 /** The end whose price his battery shows: the one pointed at (`on`), or with none pointed at the dearest that takes half or more. */
-export function endShown<O extends Pick<EndOffer, "payload" | "costs">>(ends: readonly O[], hp: number, on: EndOffer["payload"] | null): O | null {
+export function endShown<O extends Pick<EndOffer, "payload" | "costs" | "later">>(ends: readonly O[], hp: number, on: EndOffer["payload"] | null): O | null {
   const at = ends.find((o) => o.payload === on);
-  if (at !== undefined) return at.costs > 0 ? at : null;
-  return ends.filter((o) => takesHalf(o, hp)).reduce<O | null>((most, o) => (most === null || o.costs > most.costs ? o : most), null);
+  if (at !== undefined) return takenHere(at) > 0 ? at : null;
+  return ends.filter((o) => takesHalf({ costs: takenHere(o) }, hp)).reduce<O | null>((most, o) => (most === null || takenHere(o) > takenHere(most) ? o : most), null);
 }
 
 /** What that leaves him, for his battery (battery.tsx): at most so much where part of the price is hidden. */
 export function leftBy(o: EndOffer | null, hp: number): NonNullable<PlateModel["after"]> | undefined {
-  return o === null ? undefined : { hp: Math.max(0, hp - o.costs), ...(mayBeMore(o) ? { mark: "≤" } : {}) };
+  return o === null ? undefined : { hp: Math.max(0, hp - takenHere(o)), ...(mayBeMore(o) ? { mark: "≤" } : {}) };
 }
 
 /** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
@@ -1196,7 +1199,7 @@ export function costTip(o: EndOffer): TipWords {
   const does = doorSaid(o);
   const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${doorTakes(o)}, and ${does.slice("The door ".length)}` : `The door takes ${doorTakes(o)}.`];
   const hits = o.clears || o.still === true || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsSaid(o, door.length === 0 ? "When the turn ends, they" : thenWho(o))];
-  return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
+  return { title, line: [...door, ...hits, ...dareSaid({ ...o.dare, won: [] })].join("\n") };
 }
 
 /**

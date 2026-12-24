@@ -115,8 +115,8 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
       clears: end.clears,
       dare: end.dare,
     });
-    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit at the next turn's start.
-    if (!end.hits.unknown) expect([end.key, did.lost]).toEqual([end.key, end.costs]);
+    // Health: the held door's price, the hits past his Block, and a lost dare's forfeit, at the next turn's start or owed at the next fight.
+    if (!end.hits.unknown) expect([end.key, did.lost + did.dare.owed.reduce((a, n) => a + n, 0)]).toEqual([end.key, end.costs]);
   }
   return ends;
 }
