@@ -198,6 +198,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (sent !== null) newEnemy(es, sent, { origin: "sent" as EnemyOrigin, cast: null, ownStep: null, from: null });
   lendCaseCards(es);
   formDrawPile(es);
+  bringAlong(es);
   turnUp(es);
   setRack(es);
   initEncMech(es);
@@ -214,6 +215,26 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   log.close();
 
   if (enc.outcome === null) startPlayerTurn(es);
+}
+
+/**
+ * The card that comes along from the case before (content `lastComesAlong`) lies in your hand before you draw, and is free
+ * until you use it. In a case that deals only so many cards of the deck it is one of them. Gone from the deck since: nothing comes.
+ */
+function bringAlong(es: EncSim): void {
+  const { run, enc } = es;
+  const uid = run.along;
+  if (uid === undefined) return;
+  delete run.along;
+  const { piles } = enc;
+  if (enc.undealt?.includes(uid) === true) {
+    enc.undealt = [...enc.undealt.filter((u) => u !== uid), ...piles.unseen.splice(-1)];
+    piles.unseen.push(uid);
+  }
+  if (!piles.unseen.includes(uid)) return;
+  piles.unseen = piles.unseen.filter((u) => u !== uid);
+  piles.hand.push({ uid, paired: false, free: true });
+  es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "hand", index: 0 });
 }
 
 /**
@@ -251,6 +272,7 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (enc.lastPlayed !== undefined && run.deck[enc.lastPlayed] !== undefined) run.along = enc.lastPlayed;
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
@@ -406,6 +428,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     runCardPlayed(es, uid, null);
     return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
+  if (es.game.content.lastComesAlong === true && es.run.deck[uid]?.lifetime === "run") enc.lastPlayed = uid;
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
   const held = enc.piles.hand[at];

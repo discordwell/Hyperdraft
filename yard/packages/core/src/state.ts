@@ -179,6 +179,8 @@ export type RunState = {
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
   byFists?: number;
+  /** The card that comes along to the next case (content `lastComesAlong`). Absent: none. */
+  along?: CardUid;
   /** Rule 109. */
   offDutyLeft: number;
   /**
@@ -718,6 +720,8 @@ export type EncounterState = {
   readonly job?: DealtJob;
   /** The last card you played or pitched: the one that closed the case, once it has. */
   closer?: CardUid;
+  /** The last card of the deck you played here, in a game where it comes along to the next case (content `lastComesAlong`). */
+  lastPlayed?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";

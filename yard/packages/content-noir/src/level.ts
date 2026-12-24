@@ -3,6 +3,7 @@
 // files print it.
 //
 //   LEVEL  what Hard makes of a man's health, of each of his hits, and of what a step of his case asks
+//   ALONG  what everybody has on top of it, for the card that comes along to you from the case before
 //   GROWS  the health the days add, for whoever is walked in on late, on both settings (core `CaseDef.grows`)
 //   LAST BLOWS  on Hard whoever shows a blow as an ordinary case closes lands it first (core `CaseDef.lastBlows`)
 //   STEPS_IN  what whoever comes into a case of Act 3 later does as he comes, on Hard (core `EnemySlot.hardOnIn`)
@@ -32,6 +33,12 @@ export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
     boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
 };
+
+/**
+ * On Hard, times everybody's health and hits: a case begins with one card more in your hand, for nothing (core
+ * `Content.lastComesAlong`). Who has a plain 1 in MEN keeps it, his number being his fight's own.
+ */
+export const ALONG = 1.04;
 
 /** A deck is stronger each day, and so is everybody in a case. In a hard case only its own man is; a boss has his day, and no other. */
 export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>>>> = {
@@ -135,7 +142,11 @@ function harderMoves(pattern: PatternDef, hit: number, hp: number, meanwhile = 0
 /** One of an act's people at the act's level on Hard; on Regular he is as he is printed. */
 export function levelled(e: EnemyDef, act: 2 | 3): EnemyDef {
   const who = whoOf(e);
-  const { hp, hit, meanwhile } = { ...LEVEL[act][who], meanwhile: who === "hard" ? MEANWHILE[act] : 0, ...MEN[e.id] };
+  const own = MEN[e.id];
+  const row = { ...LEVEL[act][who], meanwhile: who === "hard" ? MEANWHILE[act] : 0, ...own };
+  const { meanwhile } = row;
+  const hp = own?.hp === 1 ? 1 : row.hp * ALONG;
+  const hit = own?.hit === 1 ? 1 : row.hit * ALONG;
   // HARD gives a hard case's man and a boss a tenth more; the table's figure is the whole of it.
   const whole = who === "ordinary" ? times(e.hp, hp) : Math.max(1, Math.round((e.hp * hp * 10000) / HARD.eliteBossHp));
   return { ...e, hardBaseHp: whole, pattern: harderMoves(e.pattern, hit, hp, meanwhile) };
