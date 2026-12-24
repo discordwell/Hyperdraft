@@ -2,11 +2,11 @@
 // it, until there are eight.
 
 import { describe, expect, it } from "vitest";
+import type { EnemyUid } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { HALVES, PECK } from "../../mechanics/cage/foes/scp_3199.ts";
-import { cellPay } from "../../mechanics/cage/value.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
-import { cageIn, edit, frighten, putIn, read } from "../helpers/cage-fixture.ts";
+import { edit, frighten, putIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -18,6 +18,8 @@ const row = (f: FoeFight): readonly { readonly breaks: number; readonly fright: 
     return { breaks: e.maxHp, fright: e.maxHp - e.hp, push: x.push, egg: x.foe?.egg === true };
   });
 const sum = (ns: readonly number[]): number => ns.reduce((a, b) => a + b, 0);
+/** A thing of the row, by its place. */
+const at = (f: FoeFight, i: number): EnemyUid => f.things[i]! as EnemyUid;
 /** The fight with its things as they stand now, once some have been laid. */
 const again = (f: FoeFight): FoeFight => ({ ...f, things: read(f.s, f.game).enc.enemies.map((e) => e.uid as number) });
 /** So many turns on, each ended with nothing played and held to what was shown before it. */
@@ -31,8 +33,8 @@ describe("SCP-3199", () => {
   it("is one, then two, four and eight, half of them eggs until there are eight, and never more", () => {
     const turns = [0, 1, 2, 3, 4, 5].map((t) => row(after(t)));
     expect(turns.map((r) => [r.length, r.filter((x) => x.egg).length])).toEqual([[1, 0], [2, 1], [4, 2], [8, 4], [8, 0], [8, 0]]);
-    // Each egg stands right behind the one that laid it.
-    expect(turns[2]!.map((x) => x.egg)).toEqual([false, true, false, true]);
+    // The eggs stand behind those that have hatched.
+    expect(turns[2]!.map((x) => x.egg)).toEqual([false, false, true, true]);
   });
 
   it("breaks at the same number and pushes as hard all together, however many it is", () => {
@@ -61,8 +63,8 @@ describe("SCP-3199", () => {
   });
 
   it("says over each what it does next", () => {
-    expect([moveOf(after(0), 0), moveOf(after(1), 1)]).toEqual([`Peck and Lay ${PECK}, lays an egg, with half of itself in it`, "Hatch and Lay, hatches, lays an egg, with half of itself in it"]);
-    expect([0, 1].map((i) => moveOf(after(3), i))).toEqual([`Peck ${PECK}`, "Hatch, hatches"]);
+    expect([moveOf(after(0), 0), moveOf(after(1), 1)]).toEqual([`Peck and Lay: ${PECK} damage and lays an egg, with half of itself in it`, "Hatch and Lay: hatches and lays an egg, with half of itself in it"]);
+    expect([0, 7].map((i) => moveOf(after(3), i))).toEqual([`Peck ${PECK}`, "Hatch: hatches"]);
     const { screen } = observe(after(4).game, after(4).s);
     expect(screen.view === "encounter" && new Set(screen.enemies.map((e) => e.intent!.text))).toEqual(new Set([`Peck ${PECK}`]));
   });
@@ -74,29 +76,37 @@ describe("SCP-3199", () => {
     const hand = read(two.s, two.game).enc.piles.hand.map((c) => c.uid);
     const kept = asShown(playIn({ ...two, hand }, 0, 1));
     expect(kept.lost).toBe(PECK);
-    expect(row(kept.after).map((x) => [x.breaks, x.egg])).toEqual([[NERVE / 4, false], [NERVE / 4, true], [NERVE / 2, true]]);
+    expect(row(kept.after).map((x) => [x.breaks, x.egg])).toEqual([[NERVE / 4, false], [NERVE / 2, true], [NERVE / 4, true]]);
   });
 
   it("goes in as an egg too, and eight behind one door are eight in a cell", () => {
     const two = after(1);
-    const shut = asShown({ ...two, s: edit(two.s, (es, c) => { c.bars = PUSH; putIn(es, c, two.things[1]!, 0); }, two.game) });
+    const shut = asShown({ ...two, s: edit(two.s, (es, c) => { c.bars = PUSH; putIn(es, c, at(two, 1), 0); }, two.game) });
     expect([shut.does, shut.heads, row(shut.after).map((x) => x.egg)]).toEqual(["shut", 1, [false, true]]);
     const eight = after(4);
-    const all = asShown({ ...eight, s: edit(eight.s, (es, c) => { c.bars = PUSH; for (const uid of eight.things) putIn(es, c, uid, 0); }, eight.game) });
+    const all = asShown({ ...eight, s: edit(eight.s, (es, c) => { c.bars = PUSH; eight.things.forEach((_, i) => putIn(es, c, at(eight, i), 0)); }, eight.game) });
     expect([all.does, all.heads, all.lost]).toEqual(["shut", MOST, 0]);
-    expect(cageIn(all.after.s, all.after.game)?.cells.map((c) => cellPay(c, false)) ?? []).toEqual([]);
-    expect(all.after.s.screen.screen).not.toBe("encounter");
+    expect([all.after.s.screen.screen, all.after.s.run.gold - eight.s.run.gold >= MOST ** 2]).toEqual(["reward", true]);
   });
 
   it("lays on once it is out of a cage that burst", () => {
     const f = after(0);
-    const burst = asShown({ ...f, s: edit(f.s, (es, c) => { frighten(es, f.things[0]!, NERVE); putIn(es, c, f.things[0]!, 0); }, f.game) });
+    const burst = asShown({ ...f, s: edit(f.s, (es, c) => { frighten(es, at(f, 0), NERVE); putIn(es, c, at(f, 0), 0); }, f.game) });
     expect([burst.does, row(burst.after).map((x) => [x.breaks, x.fright])]).toEqual(["burst", [[NERVE / 2, NERVE / 4], [NERVE / 2, NERVE / 4]]]);
   });
 
-  it("is an eight on Hard as well, and pecks no harder there on any turn", () => {
-    const hard = after(4, "scp_3199", [], { hard: true, room: "a2_boss_3199" });
-    expect(new Set(row(hard).map((x) => x.breaks))).toEqual(new Set([30]));
-    expect(asShown(hard).lost).toBe(MOST * PECK);
+  it("halves as evenly on Hard, where it breaks at 240 and pushes 40, and pecks harder there from turn two on", () => {
+    const hard = [0, 1, 2, 3, 4].map((t) => after(t, "scp_3199", [], { hard: true, room: "a2_boss_3199" }));
+    for (const f of hard) expect(new Set(row(f).map((x) => [x.breaks, x.push].join(" "))), `${row(f).length}`).toEqual(new Set([`${240 / row(f).length} ${40 / row(f).length}`]));
+    expect(hard.map((f) => asShown(f).lost)).toEqual([PECK, ...[1, 2, 4, MOST].map((n) => n * (PECK + 2))]);
+  });
+
+  it("says of an egg what it does next", () => {
+    const says = (f: FoeFight): readonly string[] => viewOf(f).things.map((x) => x.foe!.says);
+    expect(says(after(1))[1]).toBe("This is an egg. When you end your turn it hatches, and lays an egg of its own.");
+    expect(says(after(3))[7]).toBe("This is an egg. When you end your turn it hatches, but it is too small to lay one.");
+    const kept = after(1, "scp_3199", [], { pile: Array.from({ length: 10 }, (): Entry => "prize") });
+    const hand = read(kept.s, kept.game).enc.piles.hand.map((c) => c.uid);
+    expect(says(playIn({ ...kept, hand }, 0, 1))[1]).toBe("This is an egg. It has lost its move, so it hatches a turn later.");
   });
 });

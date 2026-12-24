@@ -53,7 +53,7 @@ import type { Feet, RoomNow } from "./one-hand.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts";
 import { ROOM_DOOR_ART, SIDE_DOOR } from "./skin/names.ts";
 import { IN_THE_DOOR, ROOM_DOOR } from "./room-door.ts";
-import { DOORMAN_READY, eyesShut, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, eyesShut, halvedWeight, holdsAt, inLine, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import { lastDoor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -61,7 +61,7 @@ import { AT_LAPTOP, ENTER_KEY, closing, cutOf, enterStands, scriptNow } from "./
 import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
-import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
+import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
@@ -116,6 +116,24 @@ export const heldNow = (o: BeastObs | null): readonly number[] => cageOf(o)?.thi
 
 /** A thing's line in the cage's view, by uid. */
 export const lineOf = (cage: CageTurn["cage"] | null, uid: number): CageThing | null => cage?.things.find((x) => x.uid === uid) ?? null;
+
+/**
+ * A thing's line `x` as the replay has told SCP-3199's brood so far (2026-12-24), `then` its line in the newest cage: one
+ * that has laid is half of what it was from the moment its egg stands there, and one that has hatched is no egg any more.
+ */
+export function broodLine(told: CageTold | null | undefined, x: CageThing, then: CageThing | null): CageThing {
+  if (x.foe === undefined || then?.foe === undefined) return x;
+  const { egg, ...foe } = x.foe;
+  const out = told?.hatched?.includes(x.uid) === true ? { ...x, foe } : x;
+  return told?.laid?.includes(x.uid) === true ? { ...out, nerve: then.nerve, push: then.push, foe: { ...out.foe!, halved: then.foe.halved ?? 0 } } : out;
+}
+
+/** A thing's line as the page shows it now, by uid: the page's own cage's, or the newest's for one that has come in since the step began. */
+export function lineNow(m: Pick<Model, "obs" | "shown"> & Partial<Pick<Model, "told">>, uid: number): CageThing | null {
+  const then = lineOf(cageOf(m.obs), uid);
+  const x = lineOf(turnShown(m)?.cage ?? cageOf(pageObs(m)), uid) ?? then;
+  return x === null ? null : broodLine(m.told, x, then);
+}
 
 /**
  * The things the presented view holds, in board order: until the replay folds a fight's start in, none. Ruth, who came in
@@ -482,6 +500,8 @@ const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 /** The cage's bars and its frame round what stands in it, in design px. */
 const CAGE_PAD = 10;
+/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their heights (2026-12-24): eight in one line were 50 px tall. */
+const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
 /**
  * A figure's box is at least this far each side of its feet, as a share of its height: a standing figure's, however
  * narrow it is drawn. Regression (G2 r1, 2026-12-17): at the front gate at 1024 by 768, SCP-3125 and two narrow things
@@ -545,7 +565,7 @@ export type FightLayout = Layout & {
 };
 
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
-export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
+export type FigureSize = { readonly scale: number; readonly reach: number; /** How far right of its feet it is drawn at the most, leaning back for its blow (skin/reach.ts `CAST_RIGHT`); absent, as far as it reaches. */ readonly right?: number; /** How far off the floor it hops, in its heights. */ readonly air?: number; readonly keep?: boolean; readonly drawn?: boolean; /** One of SCP-3199's smallest: more than `IN_ONE_LINE` of them in the cage stand in two lines. */ readonly small?: boolean; readonly place?: "front" | "back" | "alone" | "door" };
 
 /** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
 export function weightOf(def: string, g: Game = game): Weight {
@@ -809,11 +829,16 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   const room = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
   // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars.
-  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
+  const huddle = (roster: readonly number[]) => cagedSpots({ ...i, roster }, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
+  const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  // The first half of a small crowd stands behind the other, which is drawn after it.
+  const behind = caged.length > IN_ONE_LINE && caged.every((uid) => size(uid).small === true) ? caged.slice(0, caged.length / 2) : [];
+  const inCage = [huddle(behind), huddle(caged.filter((uid) => !behind.includes(uid)))].flatMap(({ inCage: line, fit, x }) => line.map((uid) => ({ uid, high: tall(uid) * fit, x: x.get(uid)! })));
   let high = heroH * CAGE_LEAST;
-  inCage.forEach((uid) => {
-    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
-    high = Math.max(high, s.height + 2 * CAGE_PAD);
+  inCage.forEach(({ uid, high: h, x }) => {
+    const up = behind.includes(uid) ? h * BEHIND_UP : 0;
+    const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + x, h, size(uid).air, ground - up);
+    high = Math.max(high, h + up + 2 * CAGE_PAD);
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
   });
@@ -821,7 +846,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   // Its base stands on the floor under the feet of what is in it.
   const cage: Rect = { x: Math.round(cageFrom), y: Math.round(ground + 2 - cageH), w: Math.round(cageTo - cageFrom), h: cageH };
   // In-cage figures' intents stand over the cage's top, clear of its bars.
-  for (const uid of inCage) {
+  for (const { uid } of inCage) {
     const s = stands.get(thingFigure(uid))!;
     stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 6) } });
   }
@@ -903,15 +928,18 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
   return { x: win.x + 12, y: ground - h, w, h };
 }
 
+/** How tall SCP-3199 stands by the times it has halved (mechanics/cage/foes/scp_3199.ts), of the first one's height. */
+const HALVED = [1, 0.78, 0.6, 0.46] as const;
+
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
-function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
+function sizesOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "told">>): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
-  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m));
   return new Map([
     ...(deskWaits(m) ? [[DESK, sizeOf(BOSSES_LATER.enemies.terminal, g)] as const] : []),
     ...placesOf(m).map((x) => {
-      const size = sizeOf(x.enemy, g);
-      const k = grown(lineOf(cage, x.uid), x.enemy, g);
+      const line = lineNow(m, x.uid), halved = line?.foe?.halved ?? 0;
+      const whole = sizeOf(x.enemy, g), size = halved === 0 ? whole : { ...whole, scale: whole.scale * HALVED[halved]!, keep: false, small: halved === HALVED.length - 1 };
+      const k = grown(line, x.enemy, g);
       // As wide in the row as it was, so no other moves over for it.
       return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }] as const;
     }),
@@ -1076,7 +1104,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not, and while a card is held that leaves it nobody (2026-12-23). Its home is as tall as it stands, so its next move
     // is over its head either way.
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !(held ?? turn).signs.some((x) => x.kind === "sits" && x.foe === uid);
-    const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
+    const now = (uid: number): CageThing | null => lineNow(m, uid);
     const room = roomNow(m);
     const bursting = (turn?.cage ?? cageOf(o))?.door.press === "burst" && m.told?.burst !== true && m.told?.shut === undefined;
     // Whom the Drain Hands hold: the next loose one behind them (mechanics/cage/foes/hands.ts). They let go while a card is held
@@ -1121,6 +1149,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return ((cage.gate?.stage === "script" && cage.gate.turn === LAST_TURN) || scriptNow(m)?.turn === LAST_TURN) && !inTheCage(m, uid) ? "thins" : null;
         case "patient":
           return x.inCage ? "lies" : null;
+        case "scp_3199":
+          return x.foe?.egg === true ? "egg" : null;
         case "head":
           return x.foe?.shutsAim === true ? "order" : null;
         case "vents":
@@ -1216,7 +1246,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         if (unfolding(m)) figures.push({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "bystander", dark: false });
         // Whoever comes from the far end of the room stands behind him and behind the cage.
         else if (t.stand === "loose" && stepsOf(now(t.uid)) !== null) figures.unshift({ id: t.figure, art, faces: "left", feet, height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
-        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
+        else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: halvedWeight(weightOf(enemy, g), now(t.uid)?.foe?.halved), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
     // The side door: shut in front of whoever waits at it, and open behind whoever has stepped in.
@@ -1911,6 +1941,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       if (p.ev === "burn") return [{ glyph: "burst", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
       if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
+      if (p.ev === "lays" || p.ev === "hatches") return [{ glyph: p.ev, n: null, times: 1, tip: said(p.ev === "lays" ? "it lays an egg, and half of it goes into the egg" : "this egg hatches") }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
     // Regression (2026-12-22): a move that only mends drew nothing, so SCP-914 stood on 1:1, the turn its rule is about, with no sign over it.
     case "mend":

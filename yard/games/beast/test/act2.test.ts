@@ -173,6 +173,7 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   scp_106: /\bSCP-106\b/,
   director: /\bO-5\b/,
   scp_1471: /\bSCP-1471\b/,
+  scp_3199: /\bSCP-3199\b/,
 };
 
 describe("act two's words", () => {

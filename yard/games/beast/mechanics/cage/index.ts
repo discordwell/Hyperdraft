@@ -295,24 +295,24 @@ function call(es: EncSim, s: CageState, n: number): void {
 }
 
 /**
- * A thing lays an egg (cage/foes/scp_3199.ts): half of all it has goes into another of its kind, right behind it in the
+ * A thing lays an egg (cage/foes/scp_3199.ts): half of all it has goes into another of its kind, at the end of the
  * row, which takes its first move next turn. The nerve they have left between them stays what it was, but that nothing
  * loose is ever at 0, so the last point of it is on both.
  */
 function layEgg(es: EncSim, s: CageState, by: EnemyUid): void {
-  const at = es.enc.enemies.findIndex((e) => e.uid === by);
-  const e = es.enc.enemies[at]!;
+  const e = es.enc.enemies.find((x) => x.uid === by)!;
   const me = s.foes![by]!;
+  cagePort(es, null).sign({ foe: by, kind: "lays", on: { thing: by } });
   const half = e.maxHp / 2;
   const left = Math.floor(e.hp / 2);
-  e.maxHp = half;
-  e.hp -= left;
   me.halved = (me.halved ?? 0) + 1;
   s.written++;
-  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left), at: at + 1 });
+  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
   s.arrived[key(egg)] = es.enc.turn;
   s.foes![egg] = { ask: me.ask, halved: me.halved, egg: true };
-  cagePort(es, null).sign({ foe: by, kind: "lays", on: { thing: egg } });
+  // Its own half goes as the egg stands there with it: the page shows both numbers in one moment.
+  nerveGone(es, by, left);
+  e.maxHp = half;
 }
 
 /**

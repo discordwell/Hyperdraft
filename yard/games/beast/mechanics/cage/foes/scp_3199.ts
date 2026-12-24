@@ -16,12 +16,18 @@ export const BROOD = { lays: "Peck and Lay", pecks: "Peck", hatchesAndLays: "Hat
 export const halvedOf = (me: FoeSelf["me"]): number => me.halved ?? 0;
 
 export const scp3199: Foe = {
-  says: () => "Each turn it lays an egg, and half of it goes into the egg: half its Fright bar and half its push.",
-  today: (move) => (move === BROOD.hatchesAndLays ? "This one is an egg. It hatches as this turn ends, and lays an egg too." : move === BROOD.hatches ? "This one is an egg. It hatches as this turn ends." : move === BROOD.pecks ? "This one is too small to lay." : null),
+  says: () => "Each turn it lays an egg. Each of the two then breaks at half as much and pushes half as hard.",
+  // Two sentences each at most, and the egg's says what happens next (asked for 2026-12-24).
+  stands: (me, move) => {
+    const small = halvedOf(me) >= HALVES;
+    if (me.egg !== true) return small ? "It is too small to lay eggs. It only pecks." : null;
+    if (move === null) return "This is an egg. It has lost its move, so it hatches a turn later.";
+    return `This is an egg. When you end your turn it hatches, ${small ? "but it is too small to lay one" : "and lays an egg of its own"}.`;
+  },
   more: [
     "One becomes two, then four, then eight. Those eight are too small to lay.",
     "The Fright on it is halved too, so none of yours is lost.",
-    `Each one that has hatched pecks you for ${PECK}, whatever its size. An egg pecks nobody.`,
+    "Each one that has hatched pecks as hard as the first did, whatever its size. An egg pecks nobody.",
     "An egg breaks at its number, runs in and counts as one in a cell, like the rest.",
     "Take its move and it lays no egg. An egg that loses its move hatches a turn later.",
   ],

@@ -116,10 +116,8 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
 export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
-  const more = cageTuning(game).hardPush[c.act - 1]!;
-  if (push === 0 || more === 0) return 0;
-  const { gate, oneHand } = caseDataOf(game, c.id);
-  return gate === undefined && oneHand === undefined ? more : 0;
+  const { gate, oneHand, push: more = cageTuning(game).hardPush[c.act - 1]! } = caseDataOf(game, c.id);
+  return push === 0 || gate !== undefined || oneHand !== undefined ? 0 : more;
 }
 
 /**
@@ -175,7 +173,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: pushOn(es, d.push / 2 ** (foeNow(es, e.uid)?.halved ?? 0)),
+    push: pushOn(es, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,

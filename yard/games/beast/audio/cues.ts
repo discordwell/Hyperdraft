@@ -274,6 +274,8 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   tomorrow: "status.counted",
   // A small mark, made.
   sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
+  // An egg drops, and one cracks.
+  lays: "vend.drops", hatches: "bar.snaps",
   ticks: "status.other", blots: "status.other", fills: "status.other",
 };
 
@@ -348,6 +350,8 @@ const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): Be
 
 /** The Grey Man and his fight. */
 const HIM = thingId("grey"), HIS_CASE = `${PREFIX}boss`;
+/** Of SCP-3199 only its eggs come in during a fight, and each is heard as it is laid (`SIGN_SOUND`). */
+const LAID = `${PREFIX}a2_scp_3199`;
 
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
@@ -387,7 +391,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      if (e.def === HIM) return null;
+      if (e.def === HIM || e.def === LAID) return null;
       // Anybody else is heard by its beat (client/beats.tsx `entersBeats`), which knows its kind and how many came before it.
       return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : null);
     case "defeated":

@@ -33,9 +33,14 @@ const HARD_BLOW = { 2: { room: 8, hard: 0, boss: 5 }, 3: { room: 10, hard: 3, bo
 const OWN_BLOW: Readonly<Record<string, number>> = {
   a2_nets: 0, a2_rats: 0, a2_typing: 0, a2_filing: 0, a2_meeting: 0, a2_late: 0, a3_dock: 0, a3_watchtower: 0,
   a2_overtime: 6, a2_lab: 6, a3_fence: 8,
-  // Eight of them peck in one turn, and each would peck that much harder.
-  a2_boss_3199: 0,
+  // Eight of them peck in one turn, each that much harder.
+  a2_boss_3199: 2,
 };
+/** The rooms where a thing's push grows on Hard by its own number and not its act's: SCP-3199's halves three times, and what Hard adds with it. */
+const OWN_PUSH: Readonly<Record<string, number>> = { a2_boss_3199: 8 };
+
+/** What Hard adds to a push in a room with a number of its own, for its case's data. */
+export const hardPushOf = (p: { readonly key: string }): Pick<CaseData, "push"> => (OWN_PUSH[p.key] === undefined ? {} : { push: OWN_PUSH[p.key]! });
 
 /** A room's harder blow on Hard, for its case's data; none in a room one hand long. */
 export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind: string; readonly oneHand?: unknown }): Pick<CaseData, "blow"> {
