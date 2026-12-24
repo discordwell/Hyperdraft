@@ -23,6 +23,22 @@ interface Told {
   off?: string[];
   /** It is what a card's hit on a robot left. */
   goes_on?: boolean;
+  /** Somebody took it off the workshop because this one broke, or came off. */
+  answers?: string;
+}
+
+/** What somebody takes off a workshop for each that breaks or comes off (Joyful Walker). It is told with the one it answers: nine broke, and
+ * only then nine blows of 1 came by themselves, four seconds of them (the critic, 2026-12-24). */
+export interface Answer {
+  side: Who;
+  amount: number;
+  /** The robots that do it. */
+  by: string[];
+  /** So much of the row has fallen before it, and so much falls in all. */
+  nth: number;
+  of: number;
+  /** It brings the workshop down. */
+  kills?: boolean;
 }
 
 /** What a beat of ours carries beside the frame's fields. */
@@ -34,6 +50,8 @@ export interface Blow {
   side?: Who;
   off?: string[];
   broken?: string[];
+  /** Whoever strikes fires from where it stands, whatever it wears (Mortar Lieutenant). */
+  home?: boolean;
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
   /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it.
@@ -41,6 +59,7 @@ export interface Blow {
   volley?: { nth: number; of: number; run: number; next: string[]; heavy: number; kills?: boolean };
   /** Overtime: the press over the workshops does it. */
   press?: boolean;
+  answers?: Answer[];
 }
 
 /** When the parts of a blow fall, in ms from its start. One clock for the figures, the pieces, the numbers and the sounds. */
@@ -64,6 +83,15 @@ type Row = Omit<NonNullable<Blow['volley']>, 'next'>;
 /** Of a row one blow has all the weight: the picture is held, the hall goes white, and it is the loudest. That is the heaviest, and whichever ends the match; the last
  * one had it before, and one flinched at a 1 after a 7 (the critic, 2026-12-23). */
 export const weighs = ({ nth, of, heavy, kills }: Pick<Row, 'nth' | 'of' | 'heavy' | 'kills'>): boolean => nth === heavy || (!!kills && nth === of - 1);
+/** The last of a long row has the weight, as in a row of blows, and so has whichever ends the match. */
+export const closes = ({ nth, of, amount, kills }: Answer): boolean => !!kills || (of > 3 && nth + amount >= of);
+/** The first ones are to be understood; from the third on each is a little shorter, and the frame makes them shorter still (`pace.ts`): 200 ms at the least. */
+const answered = (all: readonly Answer[]): number => (all.some(closes) ? 1.6 : Math.max(0.9, 0.97 ** Math.max(0, Math.max(...all.map((a) => a.nth)) - 1)));
+/** What the workshop of a side loses in a beat, and how many ms after its start that is there: at once, or by way of a robot. */
+export function lossOf(b: Beat & Blow, side: Who, clock: Clock): { amount: number; at: number } | null {
+  const amount = (b.side === side ? b.through ?? 0 : 0) + (b.answers?.find((a) => a.side === side)?.amount ?? 0);
+  return amount ? { amount, at: b.kind === 'blow' ? clock.hits : clock.arrives } : null;
+}
 /** In a row of blows the next one is on its way while the one before still walks home; the one with all the weight draws back furthest, and is held. */
 function volleyed({ winds, hits, gives, arrives }: Clock, row: Row, ms: number): Clock {
   if (!weighs(row)) return { winds, hits, gives, arrives, ends: Math.max(ms, 430) };
@@ -86,7 +114,7 @@ export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
-  const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(styleOf(board, b.source));
+  const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(strikesAs(b, board));
   const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
@@ -127,10 +155,15 @@ export const programOf = (step: Pick<Step, 'kind' | 'source' | 'targets'>, board
 };
 export const sideOf = (board: Clankers, id: string): Who | null => (board.you.robots.includes(id) ? 'you' : board.foe.robots.includes(id) ? 'foe' : null);
 
+/** It was there when the move began, and stands no longer. */
+const isGone = (board: Clankers, id: string): boolean => id in board.cards && !(['you', 'foe'] as const).some((who) => board[who].robots.some((r) => r === id || (board.cards[r] as Robot).parts?.includes(id)));
+
 export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<Clankers>): (Beat & Blow) | null {
   const e = raw as unknown as Told, then = step.board;
   const set: Record<string, unknown> = {};
 
+  /** What stands no longer after this beat: robots, and parts that came off. */
+  const gone: string[] = [];
   /** What fell off one of them lies in the yard. */
   const falls = (parts: readonly string[]) => {
     const fell = parts.filter((p) => then.yard.includes(p) && !board.yard.includes(p));
@@ -144,15 +177,41 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     if (!side) return false;
     if (then[side].robots.includes(id)) {
       const now = board.cards[id] as Robot;
+      gone.push(...(now.parts ?? []).filter((p) => !(then.cards[id] as Robot).parts?.includes(p)));
       set[id] = { ...now, ...then.cards[id], sent: now.sent };
       for (const p of (then.cards[id] as Robot).parts) if (then.cards[p]) set[p] = then.cards[p];
     } else {
+      gone.push(id, ...((board.cards[id] as Robot).parts ?? []));
       set[`${side}.robots`] = ((set[`${side}.robots`] as string[] | undefined) ?? board[side].robots).filter((r) => r !== id);
     }
     falls([...off, ...(then[side].robots.includes(id) ? [] : (board.cards[id] as Robot).parts)]);
     return !then[side].robots.includes(id);
   };
 
+  /** Who of a side wears a card of that name: its AI, or robots. */
+  const wearers = (side: Who, card: string | undefined): string[] => [board[side].core, ...board[side].robots].filter((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === card));
+  /** What the rules took off a workshop in this move, up to what brought it down; what came after that is never told. */
+  const lossesOf = (side: Who): Told[] => {
+    const all = (step.beats ?? []) as unknown as Told[], loses = (x: Told) => (x.side !== side ? 0 : x.what === 'workshop' ? x.amount ?? 0 : x.what === 'clash' ? x.through ?? 0 : 0);
+    let left = board[side].workshop + all.filter((x, i) => i < all.indexOf(raw as unknown as Told) || (x.answers && isGone(board, x.answers))).reduce((n, x) => n + loses(x), 0);
+    return all.filter((x) => loses(x) && left > 0 && ((left -= loses(x)), true));
+  };
+  /** The beat, with what somebody takes off a workshop for what is gone in it. */
+  const withAnswers = (b: Beat & Blow): Beat & Blow => {
+    const answers: Answer[] = [], late = (step.beats as unknown as Told[] | undefined)?.some((x) => x.answers && gone.includes(x.answers));
+    if (!late) return b;
+    let { says } = b;
+    for (const side of ['you', 'foe'] as const) {
+      const row = lossesOf(side).filter((x) => x.answers), mine = row.filter((x) => gone.includes(x.answers!)), left = Number(set[`${side}.workshop`] ?? board[side].workshop);
+      if (!mine.length || left <= 0) continue;
+      const sum = (of: Told[]) => of.reduce((n, x) => n + x.amount!, 0), amount = sum(mine), { cause } = mine[0], all = wearers(other(side), cause), stay = all.filter((id) => then[other(side)].robots.includes(id));
+      set[`${side}.workshop`] = Math.max(0, left - amount);
+      answers.push({ side, amount, by: (stay.length ? stay : all).slice(0, mine.filter((x) => x.answers === mine[0].answers).length), nth: sum(row.filter((x) => isGone(board, x.answers!))), of: sum(row), kills: left <= amount || undefined });
+      says += `; ${cause} takes ${amount} off ${SHOP[side]}`;
+    }
+    // Whoever still breaks once the workshop is down has nothing more to add.
+    return { ...b, answers, says, lasts: b.kind === 'clash' ? b.lasts : (b.lasts ?? 1) * (answers.length ? answered(answers) : 0.5) };
+  };
   /** Who throws what no robot dealt by hand: the one that wears the card, or the AI whose program it is. */
   const throws = (card: string | null, by: Who | null): string | undefined => {
     const worn = card ? [...board.you.robots, ...board.foe.robots].find((id) => id === card || (board.cards[id] as Robot).parts?.includes(card)) : undefined;
@@ -171,16 +230,17 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const broken = [e.attacker!, e.blocker!].filter((id) => after(id, off.filter((p) => (board.cards[id] as Robot | undefined)?.parts?.includes(p))));
       if (e.through && e.side) set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.through);
       const lost = off.length ? `; ${comeOff(board, off)}` : '';
-      return {
+      return withAnswers({
         kind: 'clash', source: e.attacker, targets: [e.blocker!], set, lasts: 1.6, hit: e.hit, back: e.back, through: e.through, side: e.side, off, broken,
         says: `${name(board, e.attacker)} hits ${name(board, e.blocker)} for ${e.hit}, and takes ${e.back}${lost}${broken.length ? `; ${broken.map((id) => name(board, id)).join(' and ')} ${broken.length > 1 ? 'break' : 'breaks'}` : ''}${e.through ? `; ${e.through} goes on into ${e.side ? SHOP[e.side] : 'the workshop'}` : ''}`,
-      };
+      });
     }
     case 'workshop': {
       if (!e.side || !e.amount || board[e.side].workshop <= 0) return null; // it is down already: whoever else was sent has nothing left to hit
+      if (e.answers && isGone(board, e.answers)) return null; // it was told with the one it answers
       set[`${e.side}.workshop`] = Math.max(0, board[e.side].workshop - e.amount);
-      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null, them = board[other(e.side)];
-      const wears = by || e.goes_on ? undefined : [them.core, ...them.robots].find((id) => [id, ...((board.cards[id] as Robot | undefined)?.parts ?? [])].some((c) => board.cards[c]?.name === e.cause));
+      const by = e.by && !e.goes_on && board.cards[e.by] ? e.by : null;
+      const wears = by || e.goes_on ? undefined : wearers(other(e.side), e.cause)[0];
       // Several of a crowd that get through, one after another.
       const row = by && nth >= 0 ? (step.beats as unknown as Told[]).filter((x) => x.what === 'workshop' && x.side === e.side && !!x.by && !x.goes_on && !!sideOf(step.board, x.by)) : [];
       const at = row.indexOf(e), had = row.slice(0, Math.max(0, at)).reduce((n, x) => n + x.amount!, board[e.side].workshop);
@@ -204,10 +264,10 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
       const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
       const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
-      return {
-        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
+      return withAnswers({
+        kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
         says: `${name(board, e.robot)} takes ${e.amount}${broken.length ? ' and breaks' : ''}${off.length ? `; ${comeOff(board, off)}` : ''}`,
-      };
+      });
     }
     case 'off': {
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
@@ -218,14 +278,15 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       else { // the hit that takes them off breaks it as well, and that is seen next
         const less = (of: 'power' | 'body') => off.reduce((n, p) => n - (board.cards[p]?.[of] ?? 0), now[of]);
         set[e.robot!] = { ...now, parts: now.parts.filter((p) => !off.includes(p)), power: less('power'), body: less('body') };
+        gone.push(...off);
         falls(off);
       }
-      return { kind: 'off', targets: [e.robot!], set, off, says: `${comeOff(board, off)} ${name(board, e.robot)}` };
+      return withAnswers({ kind: 'off', targets: [e.robot!], set, off, says: `${comeOff(board, off)} ${name(board, e.robot)}` });
     }
     case 'breaks': {
       if (!e.robot || !sideOf(board, e.robot)) return null; // it was seen to break already
       after(e.robot);
-      return { kind: 'break', targets: [e.robot], set, broken: [e.robot], says: `${name(board, e.robot)} breaks` };
+      return withAnswers({ kind: 'break', targets: [e.robot], set, broken: [e.robot], says: `${name(board, e.robot)} breaks` });
     }
     case 'repair': {
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
@@ -254,3 +315,5 @@ export function styleOf(board: Clankers, id: string): Style {
   }
   return 'ram';
 }
+/** The same of one that strikes in a beat: one that fires from home lobs its shell, though it wears a saw. With one it drove up to its target (the critic, 2026-12-24). */
+export const strikesAs = (b: Beat & Blow, board: Clankers, id = b.source!): Style => (b.home && id === b.source ? 'lob' : styleOf(board, id));

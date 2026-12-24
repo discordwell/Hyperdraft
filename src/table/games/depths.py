@@ -7,7 +7,7 @@ from collections import Counter
 from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import as_world
-from src.ai.core.port import Action, Result
+from src.ai.core.port import Action, Decision, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
 from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage, turned_up
@@ -345,6 +345,13 @@ class Depths(TableGame):
     def no_undo(self, game: DepthsGame, action: Action) -> str:
         return turned_up(game.sea, next(m for m in C.moves(game.sea) if move_id(m) == action.id))
 
+    def forced(self, game: DepthsGame, decision: Decision, moves: list[Action]) -> Optional[Action]:
+        """A shot that nobody would answer runs on."""
+        return next(m for m in moves if m.kind == "let") if decision.kind == "block" and _only_thrown_away(game.sea) else None
+
+    def tells(self, move: Action) -> bool:
+        return True
+
     def library(self, game: DepthsGame, seat: str) -> list[str]:
         return [h.card.name for h in game.sea.sides[SIDE[seat]].library]
 
@@ -497,7 +504,7 @@ class Depths(TableGame):
     def beats(self, before: DepthsGame, after: DepthsGame, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order. A card's name is told only where the seat can know it."""
         me, hidden = SIDE[seat], []
-        for event in _strikes(before.sea, after.sea, _under_way(before.sea, after)):
+        for event in _strikes(before.sea, _under_way(before.sea, after)):
             e = dict(event)
             if e["kind"] == "draw":
                 e = {"kind": "draw", "who": "you" if e["side"] == me else "foe"}
@@ -531,38 +538,37 @@ def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:
     return events
 
 
-def _strikes(before: Sea, after: Sea, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """What happened, with a "strike" ahead of the damage that a card did without a torpedo: which card, from where, at whom."""
+def _only_thrown_away(sea: Sea) -> bool:
+    """Whether a guard against the shot under way would be nothing but a loss: there is one, it does no damage back, and has less hull
+    than the boat that it would save from a shot which that boat survives. Who covers the Flagship, or keeps its torpedo by it, has a reason."""
+    shooter, target, guards = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target], sea.guards()
+    if len(guards) != 1 or target.is_flag or not sea.seen(shooter):
+        return False
+    guard = guards[0]
+    return (guard is not target and not guard.has("escort") and sea.reach(guard, shooter.depth) == 0
+            and guard.left < target.left and sea.shot_reach(target.depth) < target.left)
+
+
+def _strikes(before: Sea, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """What happened, with a "strike" ahead of the damage that a card did without a torpedo: which card, out of which boats, at
+    whom. What strikes one boat after another is one strike; the same boat again, or another boat's blow, is the next."""
     out: list[dict[str, Any]] = []
     for event in events:
         e = dict(event)
-        by = e.pop("by", None) if e["kind"] == "hurt" else None
+        by, out_of = (e.pop("by", None), e.pop("out_of", None)) if e["kind"] == "hurt" else (None, None)
         if by is not None:
-            last = next((o for o in reversed(out) if o["kind"] not in ("hurt", "sunk", "draw")), None)
-            if last is not None and last["kind"] == "strike" and last["card"] == by:
+            sources = [out_of] if out_of else _all_dark(before, 1 - before.boats[e["target"]].side) if by == "Black Sea Doctrine" else []
+            last = next((o for o in reversed(out) if o["kind"] not in ("hurt", "sunk", "draw")), {})
+            if last.get("kind") == "strike" and (last["card"], last["sources"]) == (by, sources) and e["target"] not in last["targets"]:
                 last["targets"].append(e["target"])
             else:
-                out.append({"kind": "strike", "card": by, "sources": _sources(before, after, by, e["target"], out), "targets": [e["target"]]})
+                out.append({"kind": "strike", "card": by, "sources": sources, "targets": [e["target"]]})
         out.append(e)
     return out
 
 
-def _sources(before: Sea, after: Sea, by: str, target: str, said: list[dict[str, Any]]) -> list[str]:
-    """The boats a strike goes out from: the one whose effect it is, the one that was given up or dived for it, or every
-    dark boat."""
-    boats = {**before.boats, **after.boats}
-    side = 1 - boats[target].side
-    if by == "Black Sea Doctrine":
-        return [b.id for b in before.of(side) if b.card.kind == C.BOAT and not before.seen(b)]
-    if "ram" in CARDS[by].keys:  # out of the boat that it sank
-        return next([e["target"]] for e in reversed(said) if e["kind"] == "sunk" and boats[e["target"]].side != side)
-    own = [b.id for b in boats.values() if b.side == side and b.card.name == by]
-    for kind in ("sunk", "moves", "fire"):
-        for e in reversed(said):
-            boat = e["source"] if kind == "fire" and e["kind"] == kind else e.get("target")
-            if e["kind"] == kind and (boat in own if own else boats[boat].side == side):
-                return [boat]
-    return own[:1]
+def _all_dark(sea: Sea, side: int) -> list[str]:
+    return [b.id for b in sea.of(side) if b.card.kind == C.BOAT and not sea.seen(b)]
 
 
 GAME = Depths()

@@ -3,11 +3,17 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
+from src.ai.clankers.port import ClankersGame
 from src.engine import clankers_core as C
+from src.table.games.clankers import GAME
 from src.wiki import clankers as wiki
+from tests.clankers.test_rules import begun, stand
 
 PAGE = Path(__file__).parents[2] / "frontend/src/table/games/clankers"
 DOES = json.loads((PAGE / "does.json").read_text(encoding="utf-8"))
+AGAIN = DOES.pop("again")
 SIGNS = {name: told for group in DOES.values() for name, told in group.items()}
 TOLD = " ".join(p for id, _, paragraphs, *_ in wiki.MANUAL if id == "signs" for p in paragraphs)
 
@@ -34,6 +40,45 @@ def test_the_number_of_a_sign_is_in_the_words_of_its_card():
     for name, told in SIGNS.items():
         for n in re.findall(r"\d+", told):
             assert re.search(rf"\b({words.get(n, n)})\b", C.says(C.card(name))), f"{name}: {told}"
+
+
+def test_every_program_that_can_be_run_again_has_its_sign():
+    """Whoever runs an old program again has them all in his deck: nobody comes by a program of another."""
+    decks = [d for d in C.decks().values() if any(a.price for n in d.cards for a in C.card(n).acts)]
+    assert set(AGAIN) == {n for d in decks for n in d.cards if C.card(n).kind == C.PROGRAM}
+    assert {told.split()[0] for told in AGAIN.values()} <= drawn("PATHS")
+
+
+@pytest.mark.parametrize("ran", (0, 1, 3))
+@pytest.mark.parametrize("name", sorted(AGAIN))
+def test_a_program_that_can_be_run_again_says_what_that_costs_and_what_it_does(name, ran):
+    """Four photographs on the wall, with neither a price nor a word of what they do (the critic, 2026-12-24)."""
+    s = begun(1, "ethos", "bulwark")
+    for seat in s.seats:
+        seat.hand.clear()
+    mine, theirs = s.seats
+    s.turn, mine.compute, mine.programs = 13, 7, ran
+    engine, other = stand(s, 0, "Loop Engine"), stand(s, 1, "Vault Chassis", "Riot Mortar", "Vault Bracer")
+    mine.spent.append(C.new_id(s))
+    s.names[mine.spent[0]] = C.card(name)
+    told = GAME.board(ClankersGame(s), "p1")["cards"][mine.spent[0]]
+    sign, *n = AGAIN[name].split()
+    number = told.get("number_now", n and int(n[0]))
+    power, held = C.power(s, 0, engine), len(mine.hand)
+    s.log = []
+    C.do(s, next(m for m in C.moves(s) if m[0] == "act" and m[1] == engine.id))
+    if s.asks:
+        C.do(s, ("pick", engine.id if name == "Reroute Power" else other.id))
+    assert mine.compute == 7 - told["cost_again"]
+    hits = {e["amount"] for e in s.log if e["what"] == "hit"}
+    if sign == "hit":
+        assert hits == {number}
+    elif sign == "card":
+        assert len(mine.hand) - held == number
+    elif sign == "surge":
+        assert C.power(s, 0, engine) - power == number
+    else:
+        assert not n and not hits and number == n
 
 
 def test_the_page_draws_every_sign_and_no_other_but_those_of_what_lies_ahead():
