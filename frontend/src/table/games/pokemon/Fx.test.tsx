@@ -51,7 +51,8 @@ it('whoever asked for less motion sees all that is told', () => {
 });
 
 // The last Prize card sank half transparent into the hand, and then nothing moved for a second and a half (2026-12-23).
-it('the Prize card that wins stands there until the page of the end comes; theirs, and one before the last, do not', () => {
+// Theirs went into their hand like any other, and that it was the last was neither seen nor heard (2026-12-24).
+it('the last Prize card, mine or theirs, stands there until the page of the end comes; one before the last does not', () => {
   vi.useFakeTimers();
   try {
     const takes = (seat: 'you' | 'foe', left: number) => beat({ kind: 'prize', seat, n: 1, arts: ['a.png'] }, { you: { prizes_left: left, hand_size: 1 }, foe: { prizes_left: left, hand_size: 1 }, cards: {} } as unknown as PokemonBoard)!;
@@ -63,7 +64,7 @@ it('the Prize card that wins stands there until the page of the end comes; their
       unmount();
       return there;
     };
-    expect([lit(takes('you', 1), 1), lit(takes('you', 2), 2), lit(takes('foe', 1), 3)]).toEqual([true, false, false]);
+    expect([lit(takes('you', 1), 1), lit(takes('you', 2), 2), lit(takes('foe', 1), 3), lit(takes('foe', 2), 4)]).toEqual([true, false, true, false]);
   } finally {
     vi.useRealTimers();
   }

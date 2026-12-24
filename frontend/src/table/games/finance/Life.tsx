@@ -7,7 +7,7 @@ import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { picture } from './art';
 import { fly, spray } from './bits';
-import { landsIn, pumped } from './blow';
+import { BREATH, landsIn, pumped } from './blow';
 import { cheer } from './Blows';
 import type { Layout } from './layout';
 import { list, type FinanceBoard } from './types';
@@ -137,35 +137,43 @@ export function strokeCoin(box: HTMLElement | null, pump: HTMLElement | null, pu
   purse.animate?.([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 170, delay: back ? 0 : wait + (wait ? 310 : 230) });
 }
 
-/** The end: whoever is out drops the banner and lets go of every string; the one who is left has the paper in the air (`Sky`). */
-export function Ending({ won, was }: { won: boolean | null; was: boolean }) {
+/** The end: whoever is out drops the banner and lets go of every string; the one who is left has the paper in the air (`Sky`). `outAt`: when the last Capital was
+ *  seen to go, a breath before the banner falls; 0 where nothing took it (given up), and then all of it goes at once and is quick. `fell`: told that it falls. */
+export function Ending({ won, was, outAt, fell }: { won: boolean | null; was: boolean; outAt: number; fell: (yes: boolean) => void }) {
   const own = useRef<HTMLElement>(null);
+  const [wait] = useState(() => (outAt ? Math.max(0, Math.min(BREATH, BREATH - (performance.now() - outAt))) : 0));
+  useEffect(() => {
+    const timer = window.setTimeout(() => fell(true), still() ? 0 : wait);
+    return () => clearTimeout(timer);
+  }, [wait, fell]);
   useLayoutEffect(() => {
     const street = own.current?.closest<HTMLElement>('.fi');
     if (won === null || was || !street) return;
     const lost = won ? 'foe' : 'you';
-    say('drops', { after: 0.55, pan: won ? 0.5 : -0.5 });
+    say('drops', { after: still() ? 0.55 : wait / 1000 + 0.05, pan: won ? 0.5 : -0.5 });
     if (still()) return;
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     const banner = street.querySelector<HTMLElement>(`.fi-banner[data-who=${lost}]`), lean = won ? 1 : -1;
     banner?.animate([
-      { translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: '0 0', rotate: `${lean * 13}deg`, opacity: 1, offset: 0.24, easing: 'ease-in-out' }, { translate: '0 0', rotate: `${lean * 7}deg`, opacity: 1, offset: 0.38, easing: 'cubic-bezier(.5,0,1,.6)' },
+      { translate: '0 0', rotate: '0deg', opacity: 1, easing: 'ease-out' }, { translate: '0 0', rotate: `${lean * 13}deg`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.5,0,1,.6)' },
       { translate: `${lean * -30 * u}px ${620 * u}px`, rotate: `${lean * 24}deg`, opacity: 1, offset: 0.86 }, { translate: `${lean * -36 * u}px ${760 * u}px`, rotate: `${lean * 30}deg`, opacity: 0 },
-    ], { duration: 1350, delay: 180, fill: 'forwards' });
+    ], { duration: 1000, delay: wait, fill: 'forwards' });
+    const goes = wait + (outAt ? 160 : 60);
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${lost}]`).forEach((it, i) => {
-      it.querySelector('.fi-row')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: 500 + i * 90, fill: 'forwards' });
+      it.querySelector('.fi-row')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, delay: goes + i * 90, fill: 'forwards' });
       const away = (i % 2 ? 1 : -1) * (30 + (i * 23) % 40) * u;
-      it.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: 2300, delay: 520 + i * 90, fill: 'forwards' });
+      it.animate([{ translate: '0 0', rotate: '0deg' }, { translate: `0 ${14 * u}px`, rotate: '0deg', offset: 0.1, easing: 'cubic-bezier(.5,0,.8,.6)' }, { translate: `${away}px ${-1050 * u}px`, rotate: `${away / 3}deg` }], { duration: outAt ? 2200 : 1300, delay: goes + 20 + i * 90, fill: 'forwards' });
     });
     // Who is left tugs at the ropes for joy, one after another, while the paper comes down.
     street.querySelectorAll<HTMLElement>(`.fi-trader[data-who=${won ? 'you' : 'foe'}]`).forEach((it, i) => {
-      const when = { duration: 640, delay: 1150 + i * 110, iterations: 3 };
+      const when = { duration: 640, delay: wait + 450 + i * 110, iterations: 3 };
       it.querySelector('.fi-body')?.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: `0 ${7 * u}px`, offset: 0.18, easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${-26 * u}px`, offset: 0.52, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: `0 ${4 * u}px`, offset: 0.84, easing: 'ease-out' }, { translate: '0 0' }], when);
       it.querySelector('.fi-air')?.animate([{ scale: '1' }, { scale: '1.06 .92', offset: 0.18 }, { scale: '.95 1.06', offset: 0.42 }, { scale: '1.04 .95', offset: 0.84 }, { scale: '1' }], when);
     });
-    for (let i = 0; i < 3; i++) cheer(street, 420 + i * 560, won ? 2 : 0);
+    for (let i = 0; i < 3; i++) cheer(street, wait + 60 + i * 560, won ? 2 : 0);
     const r = banner?.getBoundingClientRect(), base = street.getBoundingClientRect(), box = street.querySelector<HTMLElement>('.fi-coins');
-    if (r) spray(box, 'coin', { x: r.left + r.width / 2 - base.left, y: r.top + r.height * 0.4 - base.top, dy: -1, spread: 1.4, n: 14, size: 24 * u, speed: 520 * u, wait: 420, ms: 1300 });
+    const near = base.width / street.offsetWidth || 1; // the street has come nearer
+    if (r) spray(box, 'coin', { x: (r.left + r.width / 2 - base.left) / near, y: (r.top + r.height * 0.4 - base.top) / near, dy: -1, spread: 1.4, n: 14, size: 24 * u, speed: 520 * u, wait: wait + 40, ms: 1300 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return <i ref={own} hidden data-won={won === null ? undefined : String(won)} style={{} as CSSProperties} />;

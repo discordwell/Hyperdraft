@@ -408,6 +408,7 @@
 .cats-end > * { position: absolute; }
 .cats-end-garden { display: flex; align-items: center; justify-content: center; gap: calc(34px * var(--s)); pointer-events: none; }
 .cats-end-garden :is(h2, p) { font-family: var(--t-display); font-weight: 800; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: .16em #2a2236; paint-order: stroke fill; }
+.cats-end-garden > span { position: absolute; } /* what the plates on the sill say, for who hears the page */
 .cats-end-garden h2 { display: flex; gap: .26em; }
 .cats-end-garden h2 > span { display: flex; }
 .cats-end-garden h2 i { display: block; font-style: normal; transform-origin: 50% 86%; }
