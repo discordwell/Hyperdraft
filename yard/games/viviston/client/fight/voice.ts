@@ -214,7 +214,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         if (e.why !== undefined) { closed = performance.now() + later; sound.chord({ after: (/* not before what is left of it lies in her */ own === null && !isHarrow(id) ? 1000 * LANDS : 420) + later }); }
         return e.why === "boss" ? sound.chord({ after: 330 + later, rate: 0.75, gain: -2 }) : undefined;
       }
-      case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
+      case "gold": return sound.rack({ gain: -9 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
       case "wound": { const was = rammed, how = hits(e, n, e.soft !== undefined);
         // It came as a blunt blow, and Thin Skin made a wound of it: the blow first, and then the cut opens in it (asked for so, 2026-12-24).

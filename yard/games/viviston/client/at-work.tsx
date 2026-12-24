@@ -67,7 +67,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       const out = left === null ? 0 : now - left, { cranes: hands, did, sees: near } = left === null ? works.step(t) : { cranes: had, did: null, sees: null }; had = hands;
       // Her containers stand where the cranes have put them; the one in a hand is drawn here.
       const lands = falls.size === 0 || out >= DROPS; if (lands && works.elsewhere !== told) { told = works.elsewhere; void her()?.tell({ stands: works.elsewhere }); }
-      if (did !== null) (did.what === "set" ? sound.rack : sound.leaves)({ gain: -12, rate: 0.92 });
+      if (did !== null) (did.what === "set" ? sound.rack : sound.leaves)({ gain: did.what === "set" ? -15 : -12, rate: 0.92 });
       const at = near === null ? "" : `${Math.round((ox + near.x * k) / 3)} ${Math.round((oy + near.y * k) / 3)}`; if (at !== sees) { sees = at; void her()?.tell({ sees: near === null ? null : { near: { x: ox + near.x * k, y: oy + near.y * k } } }); }
       // One that only leans is laid once and drawn as it leans, and all of it only when that can be seen.
       const all = hands.map(({ post, hand, kind }): Stands => ({ ...stance(post, hand), end: kind })), lean = hands.map((c) => Math.round(c.leans * 800) / 800), key = `${JSON.stringify([all.map((c) => [c.wrist.x, c.wrist.y, c.end]), lean])}${out}`; if (key === shown) return; shown = key;

@@ -23,7 +23,7 @@ const heard: Readonly<Record<Said, () => void>> = {
   reach: () => sound.arm({ gain: -14, rate: 1.25 }),
   shut: () => sound.closes(),
   open: () => sound.letGo({ gain: -9 }),
-  turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -9, after: 1450 }); },
+  turn: () => { sound.leaves({ gain: -9 }); sound.rack({ gain: -12, after: 1450 }); },
   beat: () => { void her()?.tell({ beats: true }); sound.groan({ gain: -10, after: 250 }); },
 };
 
