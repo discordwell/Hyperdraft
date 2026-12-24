@@ -127,7 +127,7 @@ describe("A4 r2: the keywords say what the pool's cards do (LN443)", () => {
     const d: CourseCardData | undefined = KINDS[c.id.replace(/^delve_/, "") as keyof typeof KINDS]?.course;
     return d === undefined ? [] : [{ name: c.name, d, text: cardText(game, c, 1) ?? "" }];
   });
-  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "cairnfall"]);
+  const HITS = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "cairnfall"]);
 
   it("tool: a card that hits need not be one, so the line says a hand tool", () => {
     const hitters = cards.filter((x) => x.d.kind !== "edge" && x.d.ops.some((op) => HITS.has(op.op))).map((x) => x.name);

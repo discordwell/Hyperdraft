@@ -169,7 +169,7 @@ export type Reader = { readonly built: Built | null };
 
 // ---- L28's kinds: a Cairn, a wall, an edge, a light and a Cracks card ------------------------------------------------
 
-/** The kinds `kinds` counts (Bit of Everything, L28): a bounded variety count, a limit that stays (the referee's finding 9). */
+/** The kinds an offer reads off a card (offers.ts), so that one that needs a kind comes to a deck that has it. */
 export const VARIETY = ["cairn", "wall", "edge", "light", "cracks"] as const;
 export type Variety = (typeof VARIETY)[number];
 
@@ -220,9 +220,6 @@ export function onlyReads(d: CourseCardData, own: Tier): "cairn" | "cracks" | nu
   return first === undefined || more.length > 0 || d.feeds !== undefined ? null : first;
 }
 
-/** How many different kinds of L28 the cards hold; `edge`, one of them is an edge this Work, whatever its kind (Draw the Edge). */
-const kindsAmong = (ds: readonly CourseCardData[], edge = false): number => new Set([...ds.flatMap(varietyOf), ...(edge ? (["edge"] as const) : [])]).size;
-
 // ---- the count, in a Work and outside one ------------------------------------------------------------------------------
 
 /** The cards left in the hand (2026-12-22), left to right: those not laid this Work (a laid move stays in the hand until the turn's end). */
@@ -263,8 +260,6 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return leftInHand(x).length;
     case "lost":
       return (x.c.lost ?? 0) + (x.c.wallsLost ?? 0);
-    case "kinds":
-      return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
       return self?.built?.n ?? 0;
   }
@@ -295,8 +290,6 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
       return n;
     case "foes":
       return fight?.foes ?? 0;
-    case "kinds":
-      return kindsAmong(c.built.filter(stands).map((b) => data(b.card)));
     case "edges":
     case "marks":
     case "dark":
@@ -353,10 +346,6 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return ["foe in the dark", "foes in the dark"];
     case "statuses":
       return ["different status on the foe", "different statuses on the foe"];
-    case "kinds": {
-      // Which kinds there are is the keyword's to say (wiki/terms.ts `kinds`).
-      return ["kind of card", "kinds of card"];
-    }
     case "cracksFront":
       return ["Crack on the front foe", "Cracks on the front foe"];
     case "lost":
@@ -394,7 +383,6 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   foes: "course:foes standing",
   dark: "course:foes in the dark",
   statuses: "course:different statuses on the front foe",
-  kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
   hand: "course:cards left in the hand",
   lost: "course:health last turn took from you and your walls",

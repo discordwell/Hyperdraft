@@ -15,7 +15,6 @@ import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import { comesForward } from "../../noise/index.ts";
 import type { ScaleWord } from "../scales.ts";
-import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { WHO_WORDS, giveWords, hitWords } from "../who.ts";
@@ -125,10 +124,13 @@ const heldBy = (x: FireCtx, foe: FoeRef): Partial<Record<StatusWord, number>> =>
 
 // ---- the ops -----------------------------------------------------------------------------------------------------------
 
+/** A part in percent, before "the health" (Every Weak Spot). */
+const shareWords = (n: number): string => ({ 50: "half", 75: "3/4 of", 100: "all", 150: "1½ times" })[n] ?? `${n}% of`;
+
 /** The Cracks on the front foe, as the measure reads them (scales.ts `SCALES.cracksFront`, by way of ops/counts.ts). */
 const cracksScale = (w: StatusWord): readonly ScaleWord[] => (w === "cracks" ? [SCALE_OF.cracksFront] : []);
 
-export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
+export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitLost" | "strip" | "guardHits" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
   // S1 (Wedge, Undercut, Collapse, Undermine, Spit on Your Hands, Moonstone; Rock Drill on the face): its size at the card's tier.
   status: {
     part: "P-quarry",
@@ -168,8 +170,10 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
         if (!x.port.foes().includes(f)) continue;
         const n = x.port.stacks(f, op.status);
         if (n <= 0) continue;
-        const held = heldBy(x, f);
+        const held = heldBy(x, f), had = x.port.toFell?.(f) ?? 0;
         x.port.lose(f, n, x.s.uid);
+        // Its Guard is as it was: what is gone is health.
+        if (x.port.foes().includes(f)) x.w.lost.push({ foe: f, card: x.s.uid, n: had - (x.port.toFell?.(f) ?? had) });
         if (!x.port.foes().includes(f)) {
           x.c.fallen = (x.c.fallen ?? 0) + 1;
           fell.push({ foe: f, held });
@@ -235,25 +239,23 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
-  // S7 (Every Weak Spot): one separate hit of its size for each different status the foe holds as it fires.
-  hitPerStatuses: {
+  // Every Weak Spot (2026-12-24; it hit once for each different status on the foe, and no card asked which block it lies on):
+  // half of what the cards before it did to the front foe this Work, once more. Its own hits are not in it, or going twice
+  // it would feed itself.
+  hitLost: {
     part: "P-quarry",
-    fields: { who: is.who, size: is.size },
+    fields: { who: is.who, share: is.whole },
     fire: (op, x) => {
-      const each = x.sized(x.tier, op.size);
-      const all = x.foes(op.who);
+      const all = x.foes(op.who), share = stepsAt(op.share, x.s.tier);
       for (const f of all) {
-        const k = x.port.statuses(f);
-        for (let i = 0; i < k; i++) {
-          if (!x.port.foes().includes(f) || x.port.over()) break;
-          x.hit([f], each, x.sweep(all));
-        }
+        const lost = x.w.lost.reduce((n, l) => (l.foe === f && l.card !== x.s.uid ? n + l.n : n), 0);
+        x.hit([f], () => Math.floor((lost * share) / 100), x.sweep(all));
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => `${hitWords(op.who, s.n(op.size))} for each different status on ${op.who === "front" ? "the foe" : "it"}`,
+    words: (op, s) => `hit ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} `}for ${shareWords(s.n(op.share))} the health ${op.who === "front" ? "the front foe" : "it"} has lost this turn`,
     worth: () => 0,
-    scales: () => [SCALE_OF.statuses],
+    scales: () => [],
   },
   // S8 (Take Down a Peg; Break Guard's Guard waits on ask A3-block-strip, and the port refuses it until then).
   strip: {
@@ -272,21 +274,16 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: () => [],
   },
-  // S8 (Drop Your Guard; ask A3-block-strip): Wren's Guard as she fires it, which she spends, then one hit for it.
-  hitGuard: {
+  // Drop Your Guard (2026-12-24; it hit for all the Guard Wren had, and lay last in every row): every card to its right that gives
+  // Guard hits with it (work.ts `turned`), so what lies left of it still guards.
+  guardHits: {
     part: "P-quarry",
-    fields: { who: is.who },
-    fire: (op, x) => {
-      const amount = x.port.wrenGuard();
-      if (amount <= 0) return;
-      x.port.strip("wren", "guard");
-      x.hit(x.foes(op.who), () => amount);
-    },
-    words: (op) => `hit${op.who === "front" ? "" : ` ${WHO_WORDS[op.who]}`} for all your Guard, and lose it`,
+    fields: { more: is.whole },
+    holds: true,
+    fire: (op, x) => void x.w.drops.push({ end: x.end, more: stepsAt(op.more, x.s.tier) }),
+    words: (op, s) => `guard hits the front foe instead, this turn, when a card to its right gives it${s.n(op.more) === 0 ? "" : `. Each hits for ${s.n(op.more)} more`}`,
     worth: () => 0,
-    // A3 r2 fixer (the referee's F15; bold R8): it grows with the Guard Wren holds, which Hunker Down keeps and a Rampart's
-    // mends give, so the routes measure reads it as a scaler.
-    scales: () => [SCALES.guard],
+    scales: () => [],
   },
   // S8, a rider (Brittle Ground by any card's hits; bold B6): it does nothing as it fires;
   // while it stands on the course, each hit a card to its right lands gives its foe, if it still stands, its size at the

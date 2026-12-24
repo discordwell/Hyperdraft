@@ -29,7 +29,7 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   }
 }
 
-export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair"> = {
+export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "blockTimes" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "hunker" | "balance" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // It fires again for each empty block.
@@ -41,15 +41,18 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   // The cards of the hand hit, one a light, once the Work is done.
   fireHand: (op) => `${AFTER}${g("card")}${g("hit")}×${g("lamp")}${lift(op.up)}`,
   drawNext: (op) => `+${op.n}${g("draw")}`,
-  // Every fourth card laid to its right fires so many times.
-  countLaid: (op) => `${op.every}${g("card")}→${g("twice")}×${op.times} →→`,
+  // What lies on one block of the course fires so many times.
+  blockTimes: (op) => `${g("width")}${op.block} ${g("twice")}×${op.times}`,
   keep: (op) => `${AFTER}${op.n}${g("card")} ${g("tier")}+1`,
   returnNext: (op) => `${AFTER}${g("card")} ${REACH[op.at]}`,
   hits: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${typeof op.times === "number" ? op.times : sizeAt(t, op.times, tier)}${WHO[op.who]}`,
   pull: () => `${g("far")}${NEXT}${g("front")}`,
   thaw: () => `${g("frozen")}0`,
   halfGuard: () => `${AFTER}${g("guard")}½`,
-  doubleGuard: () => `${g("guard")}×2`,
+  // So much Guard a block for the cards laid to its right.
+  hunker: (op, tier, t) => `${g("guard")}${sizeAt(t, op.size, tier)}×${g("width")} →→`,
+  // A hit in each Work that finds as many cards left as right.
+  balance: (op, tier, t) => `${g("balance")} ${g("hit")}${sizeAt(t, op.size, tier)}${WHO[op.who]}`,
   // A hit meets the walls, then Guard, and the Guard left hits.
   reachToWalls: () => `${g("wall")}${NEXT}${g("guard")}${NEXT}${g("hit")}`,
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
@@ -62,4 +65,6 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   lastJob: (op) => `${g("stands")}${g("twice")}×${op.n} ${AFTER}${g("exhausted")}`,
   // The one card on both sides of it fires so many times more.
   pair: (op) => `←${g("card")}→ ${g("twice")}+${op.n}`,
+  // No hit reaches her, each foe that tries is hit, and the block is gone.
+  burnBlock: (op, tier, t) => `${g("front")}→${g("hit")}${sizeAt(t, op.size, tier)} ${AFTER}${g("idle")}-1`,
 };

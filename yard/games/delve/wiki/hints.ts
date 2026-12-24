@@ -58,7 +58,7 @@ export const hints: Hints = {
   // Drive Home and its Cairns are left out: none of the strongest player's runs held that deck, so no whole win speaks for it.
   ways: [
     {
-      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Swinging Gate, 17 Mason's Ladder.
+      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Swinging Gate, 17 Mason's Ladder. All before the Gate sent foes back (24 December).
       name: "Walls, with Ring Wall",
       lines: ["Keep other walls standing beside Ring Wall. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
       cards: own("fold", "rampart", "turf", "hurdle", "gatepost"),

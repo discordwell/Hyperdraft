@@ -292,18 +292,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
-      id: "drawn-edge",
-      q: "Does Temper lift a card I sharpen?",
-      a: "Yes. In that Work it is a tool for every card that counts or lifts tools, a Temper to its left too, and it counts as more than one. The next time you lay it, it is no tool unless you sharpen it again.",
-      also: [
-        "Does Sharpen work with Temper?",
-        "Does Sharpen make a Cairn a tool?",
-        "Is a card after Sharpen a tool?",
-        "Does Anvil lift a card I sharpen?",
-        "How long does Sharpen last?",
-      ],
-    },
-    {
       id: "honed-twice",
       q: "Does a honed card that activates twice gain two levels?",
       a: "Yes. It gains one after each time it activates, so the second is already a level higher, and it keeps both for the rest of the fight. A second Hone on it gives it two each time.",
@@ -908,16 +896,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "foot-again",
       q: "If Rocking Stone falls and I lay it again, do I get another block?",
-      a: "Yes. Each time you lay it you gain a block, and with it a card a turn. You keep both for the fight when the stone falls.",
+      a: "No. Each Rocking Stone brings its block and its card once a fight, the first time you lay it. You keep both when the stone falls.",
       also: ["Do I keep the block when Rocking Stone is gone?", "Does Rocking Stone give a block every time I lay it?", "Can I get more and more blocks with Rocking Stone and Landslide?"],
+    },
+    {
+      id: "foot-sides",
+      q: "Which cards does Rocking Stone count on its left and right?",
+      a: "Every card you lay and everything that stands, one each, however many blocks it is wide. Empty blocks count for nothing. With nothing on either side it balances too, and hits.",
+      also: ["Do walls and Cairns count for Rocking Stone?", "Does a wide card count twice for Rocking Stone?", "Does Rocking Stone hit when it stands alone?"],
     },
   ],
   "c:delve_counting": [
     {
-      id: "counting-goes-on",
-      q: "Does Counting Stones start over each turn?",
-      a: `No. It goes on counting from turn to turn. Every ${NTH[opOf("counting", "countLaid").every]!} card laid to its right activates ${timesWord(at(opOf("counting", "countLaid").times))}, whichever turn you lay it in.`,
-      also: ["Does Counting Stones forget its count when the turn ends?", "Do I have to lay four cards in one turn for Counting Stones?", "Does the count go back to zero every turn?"],
+      id: "counting-block",
+      q: "Where do I put Counting Stones?",
+      a: `On any block but ${opOf("counting", "blockTimes").block}. What lies on block ${opOf("counting", "blockTimes").block} activates ${timesWord(at(opOf("counting", "blockTimes").times))}, a card you lay there or a thing that stands there, whether the stones are left or right of it. With two Counting Stones it activates ${timesWord(2 * at(opOf("counting", "blockTimes").times) - 1)}.`,
+      also: ["Does Counting Stones have to be left of block 4?", "Does Counting Stones work on a wall?", "What if Counting Stones stands on block 4?", "Do two Counting Stones add up?"],
     },
   ],
   "c:delve_mirror": [
@@ -1034,10 +1028,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_hurdle": [
     {
-      id: "hurdle-first-blow",
-      q: "Does Swinging Gate weaken the hit it stops?",
-      a: `No. The blow that strikes it lands whole, and only then is the foe Blinded. What that foe strikes after it does ${LESS} less.`,
-      also: ["Is the foe blinded before it hits Swinging Gate?", "Does Blinded from Swinging Gate work right away?"],
+      id: "hurdle-line",
+      q: "What does Swinging Gate do against a foe that hits several times?",
+      a: "The first hit that reaches it sends the foe to the end of the line. Its other hits this turn still land. Then the next foe stands in front, and your cards that hit the front foe hit that one.",
+      also: ["Does Swinging Gate stop the rest of a foe's hits?", "What does it mean that a foe goes to the end of the line?", "Does Swinging Gate do anything against a single foe?"],
     },
   ],
   "c:delve_buttress": [
@@ -1045,7 +1039,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "buttress-behind-guard",
       q: "Does Bounce Back hit back if my Guard stops the whole hit?",
       a: `No. Guard takes a blow before your walls do, and a wall the blow never reaches is not hit. ${card("shalewall")} and ${card("hurdle")} do nothing then, either.`,
-      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate blind a foe that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
+      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate send a foe back that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
     },
   ],
   "c:delve_standing": [
@@ -1058,10 +1052,34 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_digin": [
     {
-      id: "digin-what-is-there",
-      q: "Does Hunker Down double Guard from the cards after it?",
-      a: `No. It doubles the Guard you have when it activates, its own ${at(opOf("digin", "guard").size)} included. Guard from cards to its right comes after that and is not doubled.`,
-      also: ["Does Hunker Down double all my Guard this turn?", "Does Hunker Down work if I lay it first?", "Does Hunker Down count the Brace to its right?"],
+      id: "digin-cards",
+      q: "What happens to the cards I lay to the right of Hunker Down?",
+      a: "Each gives its Guard and does nothing else. A wall or a Cairn laid there isn't built. What already stands there activates as always. All of them go to your discard pile, and you can draw them again.",
+      also: ["Do the cards after Hunker Down still hit?", "Can I build a wall to the right of Hunker Down?", "Does Hunker Down use up my other cards?", "Do my walls still work to the right of Hunker Down?"],
+    },
+  ],
+  "c:delve_counterweight": [
+    {
+      id: "guard-i-have",
+      q: "Does Drop Your Guard use the Guard I already have?",
+      a: "No, you keep that. It turns only the Guard that cards to its right give you this turn. Each of them hits the front foe for as much as it would have given.",
+      also: ["Do cards to the left of Drop Your Guard still give me Guard?", "Do I lose my Guard with Drop Your Guard?", "How hard does a card hit after Drop Your Guard?"],
+    },
+  ],
+  "c:delve_weakspot": [
+    {
+      id: "weakspot-what-counts",
+      q: "What does Every Weak Spot count as health lost this turn?",
+      a: "All the front foe has lost since you pressed WORK, to your cards, your walls and things and to Cracks. It does not count its own hit, or what Guard stopped, so lay it last.",
+      also: ["Does Every Weak Spot count damage from walls?", "Where do I lay Every Weak Spot?", "Does Every Weak Spot count what the foe lost last turn?"],
+    },
+  ],
+  "c:delve_drawedge": [
+    {
+      id: "sharpen-level",
+      q: "Does Sharpen count the levels a card gets this turn?",
+      a: "Yes. It takes the level the card on its left has just activated at, with all that raised it this turn. The card on its right gets that level for this turn, and one that is higher already stays as it is.",
+      also: ["Does Sharpen work with Temper?", "How long does Sharpen last?", "Can Sharpen lower a card?", "Does Sharpen work on a Cairn?"],
     },
   ],
   "c:delve_turf": [
@@ -1069,7 +1087,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "turf-and-many-hits",
       q: "Does a Turf Wall hit once for every hit of Drive Home?",
       a: "No. It hits once each time the card beside it activates, however many hits that card makes. Then it loses half its health.",
-      also: ["Does Swinging Gate hit for each hit of the card beside it?", "Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
+      also: ["Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
     },
   ],
   "c:delve_fold": [

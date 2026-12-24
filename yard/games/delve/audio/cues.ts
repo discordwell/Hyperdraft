@@ -156,6 +156,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   loosed: "course.loosed",
   packed: "course.quiet",
   burnt: null,
+  putBack: "course.loosed",
+  bridged: null,
+  gone: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
@@ -213,8 +216,11 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
   landed: "course.built",
   rose: "course.broke",
-  // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
+  // 2026-12-24: a Counting Stones that sends its block once more is heard as a stone set upright, and a foe a Swinging Gate
+  // sends back as one that shies. A card that gives Guard in place of its fire is heard by that Guard.
   counted: "course.stood",
+  hunkered: null,
+  sentBack: "course.shied",
   // The events that are dug: a swing, and what comes of it, is heard as it is seen (client/dig-times.ts `swingSounds`).
   swung: null,
   stirred: null,
@@ -268,7 +274,7 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "mech":
       const sign = signIn(e);
       if (sign !== null) return SIGN_SOUND[sign.kind] ?? null;
-      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === COURSE) return startsFire(e.ev) && e.ev !== "hunkered" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":

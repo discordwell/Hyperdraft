@@ -246,7 +246,7 @@ export type Outcome = {
    * `bossFallEnds`), so it is gone (`down`) with the health it has. `snaps`: what it snaps back for in the Work, each size and how
    * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -265,6 +265,8 @@ export type Outcome = {
    * Rebuild standing is here with no health and its `back`. `robbed`: what a Rob the Walls takes from it in the Work.
    */
   readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number; readonly robbed?: number }[];
+  /** Each foe that goes to the end of the line in the foes' turn after it, by the wall it hits (2026-12-24, Swinging Gate; course/forecast.ts `foesTurn`). */
+  readonly sent: readonly { readonly by: number; readonly foe: number }[];
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
   readonly honed?: Readonly<Record<number, number>>;
   /**
@@ -293,7 +295,7 @@ export type Outcome = {
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -324,17 +326,16 @@ export type Beside = {
  * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
- * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
- *   `of`th fires `times` times.
+ * - `balance` (Rocking Stone): the cards on the blocks `left` and `right` of it as it goes; `counts`: as many on each side, so it hits.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, which it never counts; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
-  | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
+  | { readonly op: "balance"; readonly left: number; readonly right: number; readonly counts: boolean };
 
 /** The number a road's chip shows: what it counts, or the tiers Temper gives, which climb by the Works it has stood and not by the edges there (2026-12-23). */
-export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.count);
+export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.op === "balance" ? s.right : s.count);
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
@@ -406,6 +407,10 @@ export type CourseTurn = {
   readonly dug: Readonly<Record<number, readonly number[]>>;
   /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
   readonly flung: readonly number[];
+  /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
+  readonly putBack: number;
+  /** The blocks the row burns (Burn That Bridge, 2026-12-24), and what then stands elsewhere as her next turn starts: from which block to which. Absent: it burns none. */
+  readonly burns?: { readonly gaps: readonly number[]; readonly moves: readonly { readonly uid: number; readonly at: number; readonly to: number; readonly width: number }[] };
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,
@@ -419,11 +424,8 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
-  /**
-   * 2026-12-22 (LN450, LN456: what counts as an edge is on the screen): how many edges a card counts as in the Work as laid,
-   * by uid, for each card a Draw the Edge before it makes one or more of.
-   */
-  readonly drawn?: Readonly<Record<number, number>>;
+  /** Each empty block whose card would go more often this Work (2026-12-24, Counting Stones): how many times, and the stones that give it, by uid. */
+  readonly named: Readonly<Record<number, { readonly times: number; readonly by: readonly number[] }>>;
   /** What the Work as laid does with the cards left in the hand. */
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
@@ -794,6 +796,8 @@ export const VALUE = {
   besideN: (uid: number) => `beside-n:${uid}`,
   /** The count a card that reads one reads in the Work as laid (`Scale.count`), by its uid, wherever it is drawn. */
   scale: (uid: number) => `scale:${uid}`,
+  /** The cards left of a thing that weighs the row (`Scale.left`), before those right of it. */
+  scaleLeft: (uid: number) => `scale-left:${uid}`,
   /**
    * The course's blocks that no laid card lies on, in the row as laid: what a lay costs, its card's width, the only cost a
    * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
@@ -874,6 +878,8 @@ export const GLYPHS = [
   "unkept",
   // The act's map, in the corner of every page (2026-12-24)
   "map",
+  // The row a Rocking Stone weighs: a beam on a stone (2026-12-24)
+  "balance",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

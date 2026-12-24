@@ -215,7 +215,7 @@ describe("the terms delve draws", () => {
     const FAMILY: readonly (readonly [said: RegExp, term: string])[] = [
       [/\btools?\b/i, "tool"], [/, \+\d+ each turn/, "stands"], [/\bOnce a fight\./, "used-up"], [/\bCairns?\b/, "cairn"], [/\blights?\b/, "light"], [/\bBroken, it stands up again/, "stands-up-again"],
       [/\b[Dd]ig \d+/, "dig"], [/\bNoise \d+/, "noise"], [/\bTakes \d blocks\./, "width"], [/^Wall \d+/, "wall"], [/\bbeside walls\b/, "beside-walls"], [/\bbehind your walls\b/, "behind-your-walls"], [/\blevels?\b/, "level"],
-      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with cards beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"], [/\bdifferent status\b/, "statuses"],
+      [/\bShake \d+ ore loose/, "ore-shaken-loose"], [/\bHits with cards beside it/, "hits-with"], [/\bThrow down\b/, "thrown-down"], [/\bactivates?\b/, "activate"],
     ];
     const c = compileTerms(terms);
     const said = new Set<string>();

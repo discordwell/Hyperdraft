@@ -89,6 +89,18 @@ describe("a card that activates twice", () => {
     expect(over("pick")).toEqual([expect.stringMatching(/^Hit \d+×2$/), []]);
     expect(over("brace")).toEqual([expect.stringMatching(/^Guard \d+$/), []]);
   });
+
+  // Found in a run by mouse (2026-12-24): "Hit 12 twice" stood over four hits, and nothing on the row said why both foes fell.
+  it("wears it where its second go lands on another foe, since its number is the first one's", () => {
+    const s = laidOf(foeFight([{ key: "noonman", hp: 10 }, { key: "noonman", hp: 200 }], ["swing", "hammer"], { meadow: true, lit: true, len: 4 })), o = engine.observe(s);
+    expect([rowFace(o, s.row[1]!.uid)!.face.first, rowFace(o, s.row[1]!.uid)!.face.text, all(drawn(o), "data-fire-mark").length]).toEqual(["Hit 5", "twice.", 1]);
+  });
+
+  it("says what hits that differ come to, and not that twice", () => {
+    const s = laidOf(foeFight([{ key: "adder", hp: 119 }], [{ kind: "hammer", tier: 2 }], { meadow: true, lit: true, len: 4 })), o = engine.observe(s), all = o.turn!.dealt[s.row[0]!.uid]!;
+    // The piece over block 1 has 14, so of two hits of 8 the second takes what is left.
+    expect([all.map((d) => d.amount), rowFace(o, s.row[0]!.uid)!.face.first, rowFace(o, s.row[0]!.uid)!.face.text]).toEqual([[8, 6], "Hit 14", ""]);
+  });
 });
 
 describe("the Great Digger under the ground", () => {

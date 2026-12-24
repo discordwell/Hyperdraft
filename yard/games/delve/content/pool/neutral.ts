@@ -35,13 +35,9 @@ export const NEUTRAL_KINDS = {
   // the pool removed, and the late choice it leaves (fire the board twice, or lay another card in its block) is LN137's.
   longshift: { name: "Long Shift", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "again", up: [0, 0, 0, 1, 1] }, { op: "noise", n: [2, 2, 1, 1, 0] }] } },
   gap: { name: "Leave a Gap", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "acrossGap", up: LIFT }] } },
-  // L28: a tier for each kind laid or standing this Work, of five; a bounded count, a limit that stays (the referee's 2.2).
-  // 2026-12-12, P-neutral (B5.24-routes, LN70): counted from the third kind. The starter alone lays or keeps three of the
-  // five (an edge, its Drystone Wall, its Lampstone), so counted from the first it lifted every card to its right three
-  // tiers with nothing arranged: the searching player won 22 of 24 fights with it in the starter, Staircase 14 and a
-  // Brace 10. From the third: 11 alone, and 23 with a Cairn and a Wedge added, where Staircase wins 19 and a Brace 16
-  // (the part's report). The Cairn and the Cracks card are what the player arranges.
-  kit: { name: "Bit of Everything", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "tierPer", at: "right", count: "kinds", per: 1, from: 3 }, LIFT_NEXT] } },
+  // 2026-12-24: it is the kinds it counted (it lifted the cards to its right for each of a Cairn, a wall, a tool, a light and a
+  // Cracks card, which a deck had or had not, wherever it lay): one block that helps every road a little.
+  kit: { name: "Bit of Everything", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", feeds: "cairn", ops: [{ op: "light" }, { op: "status", who: "front", status: "cracks", stacks: dig(1) }], wall: { health: s(1), mend: s(1) } } },
   // A6 r1 builder (2026-12-21; LN749, census.no-dud): Wheelbarrow also guards for M + 1, so the Work it carries a card
   // back from is defended. Taking no card, the reference with it added fought 0.61 more fights a run than with it as it
   // was [+0.13, +1.09] (dev[0..120)); as it was it read under a never-played card.
@@ -61,8 +57,8 @@ export const NEUTRAL_KINDS = {
   // 2026-12-22: the one card that reads how much a foe is Undermined, which Undercut, Undermine and the Loose Floorboard add to.
   sap: { name: "Collapse", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "front", status: "undermined", stacks: s(0, 2) }, { op: "hitStatus", who: "front", status: "undermined", per: s(1), clear: false }] } },
   findgrain: { name: "Undermine", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "status", who: "every", status: "undermined", stacks: [1, 1, 2, 3, 4] }] } },
-  // L28: a hit for each different status on the front foe; bounded by the statuses there are, a limit that stays.
-  weakspot: { name: "Every Weak Spot", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitPerStatuses", who: "front", size: s(2) }] } },
+  // 2026-12-24: the last word of a row, and no use as its first (it hit once for each different status on the foe).
+  weakspot: { name: "Every Weak Spot", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitLost", who: "front", share: [50, 50, 75, 100, 150] }] } },
   door: { name: "Brace the Door", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "braceDoor", size: s(1) }] } },
   cavein: { name: "Cave-In", width: 3, type: "attack", rarity: "rare", course: { kind: "move", usedUp: true, ops: [{ op: "hit", who: "every", size: s(5) }, { op: "stone", who: "every", size: s(0) }, { op: "noise", n: 3 }] } },
   // Its fell is read off the hits family row makes (`hits`, once): a plain `hit` notes no fell for `oreOnFall`
@@ -72,15 +68,19 @@ export const NEUTRAL_KINDS = {
   // 2026-12-22: it mends before it hits, since a fight its hit ends takes no op after it.
   crust: { name: "Crust of Bread", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }, { op: "hitPer", who: "front", count: "lost", per: 1 }] } },
   clear: { name: "Clear the Rubble", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hitPer", who: "every", count: "hand", per: dig(1) }, { op: "exhaustJunk" }] } },
-  // A3 r2 (the critics B1 and R8; LN141): Guard doubled and Guard spent (2026-12-22). Hunker Down doubles what Wren holds;
-  // Drop Your Guard spends it on a hit, so defence pays once, not twice. Break Guard answers a foe's Guard.
-  digin: { name: "Hunker Down", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: { m: 0, plus: 0, d: 1 } }, { op: "doubleGuard" }] } },
-  counterweight: { name: "Drop Your Guard", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "hitGuard", who: "front" }] } },
+  // 2026-12-24: both part the row (they doubled Wren's Guard and hit for it, so both lay last). What is laid right of Hunker Down
+  // guards and does nothing else; what guards right of Drop Your Guard hits.
+  digin: { name: "Hunker Down", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "hunker", size: s(1) }] } },
+  counterweight: { name: "Drop Your Guard", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "guardHits", more: [0, 0, 2, 4, 8] }] } },
   // 2026-12-24: it is read from the hand as a card digs (ops/dig.ts `hitsWithDig`).
   grease: { name: "Elbow Grease", width: 1, type: "skill", rarity: "common", course: { kind: "move", unlaid: true, ops: [{ op: "digHits", n: [1, 1, 2, 3, 4] }] } },
   // 2026-12-24: it takes no block of its own, and frees the one it is laid on.
   lastjob: { name: "One Last Job", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", on: "standing", ops: [{ op: "lastJob", n: [3, 3, 4, 5, 7] }] } },
   // 2026-12-24: it asks for two copies in one row.
   bothhands: { name: "Both Hands", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "pair", n: [1, 1, 2, 3, 4] }] } },
+  // 2026-12-24: ore tonight or Guard now. Once a fight: with an Ore Cart and a Muffle it gave Guard and ore every turn, silently and for ever.
+  putback: { name: "Put It Back", width: 1, type: "skill", rarity: "common", course: { kind: "move", usedUp: true, ops: [{ op: "putBack", size: s(1) }] } },
+  // 2026-12-24: which turn, and which block, is worth a block for the rest of the fight.
+  bridge: { name: "Burn That Bridge", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", ops: [{ op: "burnBlock", size: s(2) }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;

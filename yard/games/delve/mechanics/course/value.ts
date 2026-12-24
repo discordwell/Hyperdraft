@@ -27,7 +27,7 @@ import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { moveHit } from "./foes/hits.ts";
-import { drawLength } from "./foes/holds.ts";
+import { closedUp, drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
@@ -237,7 +237,7 @@ export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
   // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
-  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0);
+  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0) - (c.putBack ?? 0);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
@@ -467,7 +467,7 @@ const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<Co
 const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {
@@ -605,7 +605,9 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   return v;
 }
 
-export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+  // A block that has burnt is there until her next turn starts, and is worth nothing now (Burn That Bridge).
+  const now = closedUp(was);
   // What lies under a foe's shield works again once he turns it or falls, so it is priced as it stands without him, less
   // the next Work, in which it does nothing.
   const under = new Set(now.built.filter((x) => !isWorking(x)).map((x) => x.uid));

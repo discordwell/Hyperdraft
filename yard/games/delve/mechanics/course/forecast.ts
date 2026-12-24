@@ -15,6 +15,7 @@ import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState,
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { courseOf, dataFn, rowView } from "./data.ts";
 import { lightsLit } from "./ops/counts.ts";
+import { gapsOf } from "./ops/marks.ts";
 import { guardKept } from "./ops/row.ts";
 import { strikeFromBehind, watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
@@ -28,17 +29,17 @@ import { COURSE, FOE_KINDS } from "../types.ts";
  * does after this Work (2026-12-22; work.ts, "After this Work"), in its own place in the order, so the hits it deals are
  * its own and the page lights the card's block again as it comes.
  */
-export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true; /** With `after`: the card in the hand by which a card that dug does what it does elsewhere too, within its own fire (Elbow Grease). */ readonly by?: number };
+export type Fire = { readonly at: number; readonly uid: number; readonly tier: number; readonly times: number; readonly after?: true; /** With `after`: the card in the hand by which a card that dug does what it does elsewhere too, within its own fire (Elbow Grease). */ readonly by?: number; /** It is no fire: the card gives Guard in place of one (2026-12-24, Hunker Down). */ readonly guards?: true };
 
 /** The course's events that begin the entries of `Preview.fires`, one each, in order: what a replay counts to know which is on. */
-export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted";
+export const startsFire = (ev: string): boolean => ev === "fired" || ev === "acted" || ev === "hunkered";
 
 /**
  * One hit the Work deals a foe: the card (or thing standing) that made it, the foe, what core's hit was for, and the fire
  * of that card it was dealt in (its index in the preview's fires; -1 for a hit a thing deals in another card's fire, as
  * a lode's ore hits as a Pick digs).
  */
-export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number };
+export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number; /** The piece it struck, of a foe that lies along the course. */ readonly piece?: number; /** It is the card's Guard, which a Drop Your Guard has hit in its place (2026-12-24). */ readonly guard?: true };
 
 /** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
 export type Lift = { readonly by: number; readonly to: number; readonly n: number };
@@ -52,7 +53,8 @@ function inTime(lifts: readonly (Lift & { readonly from: number })[], fires: rea
   const out = new Map<string, Lift>();
   for (const { by, to, n, from } of lifts) {
     const last = fires.findLastIndex((f) => f.uid === to);
-    if (last < 0 || from <= last) out.set(`${by}:${to}`, { by, to, n: n + (out.get(`${by}:${to}`)?.n ?? 0) });
+    // A card that gives Guard in place of its fire has nothing of its tiers.
+    if (last < 0 || (from <= last && fires[last]!.guards !== true)) out.set(`${by}:${to}`, { by, to, n: n + (out.get(`${by}:${to}`)?.n ?? 0) });
   }
   return [...out.values()];
 }
@@ -67,7 +69,7 @@ export type Pair = { readonly by: number; readonly twins: readonly [number, numb
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
  */
-export type Struck = Pick<Dealt, "amount" | "fire" | "foe" | "piece">;
+export type Struck = Pick<Dealt, "amount" | "fire" | "foe" | "piece" | "guard">;
 
 /** The hits by what takes them: each foe's, or each piece's of a foe that lies along the course (The Adder, 2026-12-24: Cave-In laid against it read "Hit 119 every foe", the sum of four pieces). */
 export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[] {
@@ -105,6 +107,8 @@ export type Preview = {
   /** The two cards beside one that has them go again for being the same (2026-12-24, Both Hands), by all three uids. */
   readonly pairs: readonly Pair[];
   readonly blockGave: readonly BlockGave[];
+  /** The cards on the blocks left and right of a thing that weighs the row (2026-12-24, Rocking Stone), as its last fire found them, by its uid. */
+  readonly weighed: Readonly<Record<number, readonly [number, number]>>;
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -138,7 +142,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
   const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: (Lift & { readonly from: number })[] = [], pairs: Pair[] = [], blockGave: { card: number; foe: number; n: number }[] = [];
-  const signs: FoeSign[] = [];
+  const signs: FoeSign[] = [], weighed: Record<number, readonly [number, number]> = {};
+  let ofGuard = false;
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
   // Core's hit on the foe the port is hitting is that card's hit: one event, the amount with every status in it.
@@ -182,6 +187,16 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times, after: true, ...(by === undefined ? {} : { by }) });
       },
+      covers: (at, uid, tier) => {
+        settle();
+        fires.push({ at, uid, tier, times: 1, guards: true });
+      },
+      weighs: (by, left, right) => void (weighed[by] = [left, right]),
+      guardHits: (_by, deal) => {
+        ofGuard = true;
+        deal();
+        ofGuard = false;
+      },
       lifts: (by, to, n) => void lifts.push({ by, to, n, from: fires.length - (fires.at(-1)?.uid === to ? 1 : 0) }),
       pairs: (by, twins) => void pairs.push({ by, twins }),
       blockGives: (card, foe, n) => {
@@ -191,7 +206,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
       },
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal, piece) => {
-        striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }) };
+        striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }), ...(ofGuard ? { guard: true as const } : {}) };
         try {
           deal();
         } finally {
@@ -218,7 +233,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, blockGave, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, blockGave, weighed, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**
@@ -237,13 +252,13 @@ export function preview(game: Game, state: GameState, payload: string): Preview 
  * drawn from public information, only for a row `problem` takes, and drops the copy after, so the turn's end runs on it.
  * A thing beside the course fires from no block, and the contract's fire has a place from 0 (`mechanic.forecast`), so
  * the member leaves those fires out: the edges' tiers still hold Temper's lift, and `forecast` below keeps them for the
- * page's marks beside the course. What a card does after this Work is no fire, and is left out too. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
+ * page's marks beside the course. What a card does after this Work is no fire, nor is the Guard it gives in place of one, and both are left out too. Ask A1-forecast-bounds (to the harness) asks the contract for a fire from no place;
  * with it, these fires join the member.
  */
 export function fires(es: EncSim, payload: string): PayloadFire[] | null {
   const seen = watched(es, payload, false);
   if (seen === null) return null;
-  return seen.fires.flatMap((f) => (f.at < 0 || f.after === true ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
+  return seen.fires.flatMap((f) => (f.at < 0 || f.after === true || f.guards === true ? [] : [{ at: f.at, card: f.uid as CardUid, tier: f.tier, times: f.times }]));
 }
 
 /**
@@ -271,17 +286,19 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Bounce Back), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
   readonly bites: readonly { readonly foe: number; readonly n: number }[];
   /** What the foes' own rules do to her things in their turn, in order (2026-12-22, course/foes). */
   readonly signs: readonly FoeSign[];
+  /** Each foe a Swinging Gate sends to the end of the line, by the gate's uid (2026-12-24). */
+  readonly sent: readonly { readonly by: number; readonly foe: number }[];
 };
 
 /**
@@ -290,11 +307,12 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" }[] = [];
-  let by: "wall" | "guard" = "wall";
+  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
-  const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [];
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs };
+  const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [], sent: { by: number; foe: number }[] = [];
+  // While a block she burnt is a gap no hit comes to a wall, so what hits a foe there is that (Burn That Bridge).
+  let by: "wall" | "guard" | "gap" = gapsOf(courseOf(left)).length > 0 ? "gap" : "wall";
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs, sent };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
@@ -314,9 +332,10 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       }
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
+      if (e.e === "mech" && e.by === COURSE && e.ev === "sentBack" && e.about?.card !== undefined && e.about.foe !== undefined) sent.push({ by: e.about.card, foe: e.about.foe });
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
-      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
-      walls.set(wall.uid, e.ev === "walled" ? { ...wall, health: wall.health - e.n } : { ...wall, back: e.n });
+      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "mended" && e.ev !== "rebuilt")) return;
+      walls.set(wall.uid, e.ev === "rebuilt" ? { ...wall, back: e.n } : { ...wall, health: wall.health + (e.ev === "mended" ? e.n : -e.n) });
       struck.add(wall.uid);
     },
     after: (es) => {
@@ -325,5 +344,5 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       strikeFromBehind(es, courseOf(es));
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs, sent };
 }

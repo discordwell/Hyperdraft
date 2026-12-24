@@ -6,6 +6,7 @@
 // to is on the same colour on its face (`CardFace.was`), or, on a phone, whose blocks hold no words, on its picture.
 
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { CourseTurn } from "./shape.tsx";
@@ -51,15 +52,16 @@ function Gives(props: Parameters<typeof GivesTag>[0] & { readonly says: ReturnTy
   return <span {...(quiet ? {} : tip)} style={{ display: "inline-flex", pointerEvents: quiet ? "none" : "auto" }}><GivesTag {...tag} /></span>;
 }
 
-/** The number of a card that the row raises, and the word its sentence begins with ("Hit 15"). */
-export type Raised = { readonly word: string | null; readonly n: string };
+/** The number of a card that the row raises, and the word its sentence begins with ("Hit 15"). `glyph`: its sign, where the row makes another thing of the card (2026-12-24: Guard in place of a hit). */
+export type Raised = { readonly word: string | null; readonly n: string; readonly glyph?: "guard" | "hit" };
 
 /** A raised card's number as it comes to, on its tile `w` wide on a phone; its word too where both have the room. */
 export function RaisedNumber(props: { readonly raised: Raised; readonly w: number }) {
-  const { word, n } = props.raised;
+  const { word, n, glyph } = props.raised;
   return (
     <span data-raised-to="" className="display" style={{ position: "absolute", left: 0, top: 0, display: "inline-flex", alignItems: "baseline", gap: 3, height: 18, padding: "0 3px", borderRadius: "0 0 5px 0", border: EDGE, borderWidth: "0 1.5px 1.5px 0", background: INK.moss, color: INK.key, fontSize: 16, lineHeight: "17px" }}>
       {word !== null && 10 + (word.length * PHONE.text + n.length * 16) * 0.62 <= props.w && <span style={{ fontSize: PHONE.text }}>{word}</span>}
+      {glyph !== undefined && <span style={{ alignSelf: "center", lineHeight: 0 }}><Glyph name={glyph} size={12} /></span>}
       {n}
     </span>
   );

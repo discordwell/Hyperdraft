@@ -177,10 +177,12 @@ export const work: WorkFn = (c, row, port, r, up) => {
   }
 };
 
-const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
+const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
+  // Drop Your Guard (2026-12-24): only a Work it is laid in asks of each gain of Guard who gives it.
+  const port: WorkPort = row.some((l) => l.data.ops.some((op) => op.op === "guardHits")) ? turning(real) : real;
   const t = r.t;
   const len = c.len;
-  const slots = layOut(c, row, port, r);
+  const slots = layOut(c, row, real, r);
   shade(c);
   /** Marks what lies under a foe's shield in the row (`Slot.under`), again once the foe has fallen in the Work; whether any does. */
   const shadeRow = (): boolean => {
@@ -205,7 +207,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], backs: [], downs: [], builtNow, laidNow, stopped: new Set() };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], backs: [], downs: [], builtNow, laidNow, stopped: new Set(), cover: new Array<number>(len).fill(0), drops: [], lost: [] };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -305,6 +307,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     const held = c.built.some((t) => works(t) && r.data(t.card).ops.some(ridesFall)) ? heldBy(f) : null;
     const dealt = port.hit(card, f, n, most, piece);
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
+    if (dealt !== null && dealt.lost > 0) w.lost.push({ foe: f, card, n: dealt.lost });
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);
     if (dealt !== null) cracksFrom(c, r.data, port, f, hit, dealt.lost);
@@ -358,6 +361,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     count: (n, self) => countOf(x, n, self),
     // A3 r1 P-keepsakes: the face as the keepsakes held leave it (Mossy Cairn), and their points as the Work starts.
     face: () => openFace(c, r),
+    tierOf: (b, s) => tierOf(b, s),
   };
   atWorkStart(x);
 
@@ -573,6 +577,34 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (picks.length === 0 && ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => lifts(at) && edges > 0)))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
+  /**
+   * The Work's port with a Drop Your Guard in the row (2026-12-24): Guard that a card or thing right of it gives is a hit of
+   * that card's on the front foe, for as much and what a raise adds. The Guard such a hit gives in its turn is Guard, or two
+   * cards could go on for ever.
+   */
+  function turning(real: WorkPort): WorkPort {
+    let now = { card: 0, b: -1 }, hits = false;
+    const by = (b: number, card: number): void => void (now = { card, b });
+    return {
+      ...real,
+      fired: (b, card, tier, times) => (by(b, card), real.fired(b, card, tier, times)),
+      acts: (b, card, tier, times, held) => (by(b, card), real.acts(b, card, tier, times, held)),
+      covers: (b, card, tier, n) => (by(b, card), real.covers(b, card, tier, n)),
+      guard: (n, owed) => {
+        const from = owed === undefined ? now : { card: owed, b: slots.findIndex((s) => s?.uid === owed) };
+        const more = Math.max(...w.drops.filter((d) => d.end < from.b).map((d) => d.more));
+        if (hits || n <= 0 || more === -Infinity) return real.guard(n, owed);
+        const { card, b } = from, end = b + (slots[b]?.width ?? 1) - 1;
+        const hit = (): void => strike(card, foesOf(spreadAt(b, "front"), b, end), () => n + more, { block: b, edge: (x.edges[b] ?? 0) > 0 });
+        hits = true;
+        struck.add(card);
+        if (real.guardHits === undefined) hit();
+        else real.guardHits(card, hit);
+        hits = false;
+      },
+    };
+  }
+
   /** How many times each card of the hand has fired this Work, by its uid. */
   const thrown = new Map<number, number>();
   /** A card of the hand fires (ops/family.ts `FireCtx.fireFromHand`). No snap answers it: it was not laid (rule course.snaps). */
@@ -683,7 +715,16 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     }
     if (b >= 0) nextEmpty(s, b, end);
     // A3 r1 S34: a thing's `onBuild` ops fire once, as it is built.
-    fireOps([...(fresh ? (s.data.onBuild ?? []) : []), ...s.data.ops], fx, self, b, end, tier);
+    fireOps([...(fresh ? brings(s) : []), ...s.data.ops], fx, self, b, end, tier);
+  };
+
+  /** What a thing does as it is built. Its blocks come once a fight (2026-12-24): a Rocking Stone thrown down and laid again brought one more each time, for as long as she liked. */
+  const brings = (s: Slot): readonly CourseOp[] => {
+    const all = s.data.onBuild ?? [];
+    if (!all.some((op) => op.op === "widen")) return all;
+    if (c.brought?.includes(s.uid) === true) return all.filter((op) => op.op !== "widen");
+    c.brought = [...(c.brought ?? []), s.uid];
+    return all;
   };
 
   /** A fire's ops in order (`fire`), through the pool's families or the course's own. */
@@ -814,9 +855,11 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0) + marksOn(c, b, s?.width ?? 1), times: firesAt(b, s) });
   /** How often the card or thing in each block has fired this Work. */
   const fired = new Array<number>(len).fill(0);
+  /** The tier the card or thing in block `b` would fire at now. */
+  const tierOf = (b: number, s: Slot): Tier => s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
   /** The card or thing in block `b` fires once more, with all that a fire of the row brings; false for one under a foe's shield that does not dig, which does nothing. */
   const goes = (b: number, s: Slot): boolean => {
-    const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
+    const tier = tierOf(b, s);
     if (s.under === true && (trodden(c, b, s.width) || !digsAt(s, b, tier))) {
       const by = shieldOver(c, b, s.width);
       if (fired[b] === 0 && by !== null) port.foesAsk?.stilled(by, s.uid);
@@ -872,8 +915,19 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
       port.foesAsk?.broke(stones, s.uid, spent);
       if (spent) continue;
     }
+    // Right of a Hunker Down (2026-12-24) a card laid here, or on the thing here, gives its Guard and does nothing else.
+    const gives = s.laid ? s : s.over;
+    const covers = w.cover[b]! > 0 && s.under !== true && gives !== undefined;
+    if (covers) {
+      const n = w.cover[b]! * gives.width;
+      struck.delete(gives.uid);
+      port.covers(b, gives.uid, gives.tier, n);
+      port.guard(n);
+      if (struck.has(gives.uid)) strikesOff({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, b, b + s.width - 1);
+      if (s.laid) continue;
+    }
     // A card laid on the thing here (One Last Job, 2026-12-24) fires before it, unless a foe's shield is over them both.
-    const job = s.under === true ? undefined : s.over;
+    const job = s.under === true || covers ? undefined : s.over;
     if (job !== undefined) {
       port.fired(b, job.uid, job.tier, 1);
       fire(job, b, job.tier, 1);
@@ -978,6 +1032,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
       if (uid === card.uid && times === 1) tier ??= t;
     },
     acts: none,
+    covers: none,
     over: () => false,
     ...QUIET_POOL_PORT,
     ...reads,

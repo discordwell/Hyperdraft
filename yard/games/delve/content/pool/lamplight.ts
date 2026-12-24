@@ -14,7 +14,7 @@ import { LIFT, LIFT_NEXT, NEXT_LEVEL } from "../../mechanics/course/tiers.ts";
 const s = (m: number, plus = 0) => ({ m, plus });
 
 export const LAMPLIGHT_KINDS = {
-  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, Swinging Gate, a raised
+  // 2026-12-22: and M for each Blinded a foe holds, so what blinds feeds it (Moonstone, Pen Them In, a raised
   // Lampstone, the Shiny Mallet).
   dazzle: { name: "Dazzle", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hit", who: "lit", size: s(1, 1), perStatus: { status: "blinded", per: s(1) } }] } },
   // Cap 6 (synthesis 2; the skeleton): sized by M, 2M (10 at stone, as the flat 10 it was), so it keeps up a tier up.

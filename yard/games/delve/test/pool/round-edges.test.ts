@@ -86,23 +86,6 @@ const at = <T>(f: (t: number) => T): T[] => TIERS.map(f);
 const course = (b: Board) => courseIn(b.s, game);
 
 describe("the smith's cards, at every tier", () => {
-  it("Draw the Edge: the next card, a Drive Home, is an edge that counts as 1/1/2/3/4 more and gains as many tiers", () => {
-    const steps = [1, 1, 2, 3, 4];
-    expect(at((t) => press([["drawedge", t], "drive"]).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]!]));
-    // A stone Temper that has stood a Work lifts it by two more.
-    expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2]));
-  });
-
-  it("every reader of edges reads the drawn one: Temper, Anvil, Rock Breaker and Keld's Mark", () => {
-    const drawn = (before: KindKey, foes?: readonly Foe[]) => press([before, "drawedge", "drive"], foes === undefined ? {} : { foes });
-    const plain = (before: KindKey, foes?: readonly Foe[]) => press([before, "drive"], foes === undefined ? {} : { foes });
-    expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 1], [1]]);
-    expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
-    expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
-    // Two tools' marks on block 3 (from 1), and none where a Drive Home is no tool.
-    expect([course(drawn("mark")).marks, course(plain("mark")).marks]).toEqual([{ "2": 2 }, undefined]);
-  });
-
   it("Hatchet hits the farthest foe for 2M, and fires again for each foe it fells, once a foe", () => {
     expect(at((t) => press([["hatchet", t]]).rows[0]!.hits)).toEqual(at((t) => [2 * M(t)]));
     const chain = press(["hatchet"], { foes: [{}, { hp: 1 }, { hp: 1 }] });
@@ -211,7 +194,6 @@ describe("the quarry's cards, at every tier", () => {
 
 describe("the faces, at stone, as the game says them", () => {
   const FACES: Partial<Record<KindKey, string>> = {
-    drawedge: "The next card gains a level and counts as one more tool.",
     hatchet: "Hit the last foe for 10. If it falls, hit again.",
     sledge: "Hit every foe for 15. Counts as two tools.",
     crowbar: "Hit 15. What is left over hits the next foe twice as hard, and so on.",

@@ -421,7 +421,8 @@ function overCourse(evs: readonly DelveEvent[]): number {
   let hits = 0, treads = false;
   for (const [i, e] of evs.entries()) {
     if (isMech(e, COURSE, "sign")) treads = signIn(e as Of<"mech">)?.kind === "treads";
-    else if (isHeroHit(e) && !treads && cameUp(evs[i - 1]) === null) hits++;
+    // One that falls into the gap of a burnt block (2026-12-24, Burn That Bridge) was struck at her all the same.
+    else if ((isHeroHit(e) || isMech(e, COURSE, "bridged")) && !treads && cameUp(evs[i - 1]) === null) hits++;
   }
   return hits;
 }

@@ -360,8 +360,8 @@ export const PROOFS: Proofs = {
     },
   },
   "foot-again": {
-    says: "yes",
-    shows: "a Rocking Stone laid gives a block and a card a turn; thrown down by a Landslide it leaves both; laid again it gives one more of each",
+    says: "no",
+    shows: "a Rocking Stone laid gives a block and a card a turn; thrown down by a Landslide it leaves both; laid again it gives no more; a second one gives its own",
     play: () => {
       const f = dealt(["foot", "landslide"], ["foot", "landslide", ...more(20)]);
       const had = [f.now.blocks, f.now.hand.length] as const;
@@ -375,18 +375,39 @@ export const PROOFS: Proofs = {
       expect([f.after.on(1), now()]).toEqual([undefined, [1, 1]]);
       while (!f.now.hand.includes("foot")) f.work();
       f.work("foot@1");
-      expect(now()).toEqual([2, 2]);
+      expect(now()).toEqual([1, 1]);
+      const two = fight(["foot", "foot"]), len = two.now.blocks;
+      expect(two.work("foot@1 foot2@2").now.blocks).toBe(len + 2);
     },
   },
-  "counting-goes-on": {
-    says: "no",
-    shows: "two cards laid right of Counting Stones on one turn and two on the next: the fourth activates twice and none before it; then four more, one a turn, and the fourth of them does again",
+  "foot-sides": {
+    says: "fact",
+    shows: "a Rocking Stone alone hits, and so with a Brace on each side, with a wide Mattock for one of them or a wall that stands; with one side fuller it does not, however many empty blocks are on the other",
     play: () => {
-      const deck: Card[] = ["counting", "pick", "brace"];
-      const f = fight(deck).work("counting@1");
-      const times = (row: string): number[] => (f.work(row), row.split(" ").map((x) => f.fired(x.split("@")[0]!).length));
-      expect([times("pick@2 brace@3"), times("brace@2 pick@3")]).toEqual([[1, 1], [1, 2]]);
-      expect([times("pick@2"), times("pick@2"), times("pick@2"), times("pick@2")]).toEqual([[1], [1], [1], [2]]);
+      const deck: Card[] = ["foot", "brace", "brace", "mattock", "wall"];
+      const hit = (row: string, stands = ""): boolean => fight(deck).work(stands).work(row).after.hurt() > 0;
+      expect([hit("foot@1"), hit("brace@1 foot@2 brace2@3"), hit("brace@1 foot@2 brace2@4"), hit("foot@2 brace@3", "wall@1")]).toEqual([true, true, true, true]);
+      expect([hit("brace@1 foot@2"), hit("brace@1 brace2@2 foot@3"), hit("foot@2", "wall@1"), hit("foot@1 brace@4")]).toEqual([false, false, false, false]);
+      // The Mattock hits too, so what Rocking Stone adds is what it takes beyond that.
+      const beside = (row: string): number => fight(deck).work(row).after.hurt();
+      expect(beside("brace@1 foot@2 mattock@3") - beside("brace@1 mattock@3")).toBeGreaterThan(0);
+    },
+  },
+  "counting-block": {
+    says: "fact",
+    shows: "with Counting Stones on block 1, or on the block after it, the card on block 4 activates twice and no other does; a wall that stands there gains twice; on block 4 itself nothing goes twice; with two of them block 4 goes three times",
+    play: () => {
+      const [block] = told("counting-block"), deck: Card[] = ["counting", "counting", "pick", "brace", "wall"];
+      const f = fight(deck, { place: "salt" }).work(`counting@1 brace@3 pick@${block}`);
+      expect([f.fired("brace"), f.fired("pick")].map((x) => x.length)).toEqual([1, 2]);
+      expect(fight(deck, { place: "salt" }).work(`pick@${block} counting@5`).fired("pick").length).toBe(2);
+      const gained = (row: string): number => {
+        const g = fight(deck, { place: "salt" }).work(`wall@${block}`), was = g.now.wall(block!);
+        return g.work(row).after.wall(block!) - was;
+      };
+      expect(gained("counting@1")).toBe(2 * gained(""));
+      expect(fight(deck, { place: "salt" }).work(`pick@3 counting@${block} brace@5`).fired("pick").length).toBe(1);
+      expect(fight(deck, { place: "salt" }).work(`counting@1 counting2@2 pick@${block}`).fired("pick").length).toBe(3);
     },
   },
   "two-mirrors": {
@@ -681,24 +702,18 @@ export const PROOFS: Proofs = {
       expect([no[0], once[0], twice[0]]).toEqual([0, once[1], 2 * twice[1]]);
     },
   },
-  "hurdle-first-blow": {
-    says: "no",
-    shows: "a foe that strikes twice for 15: past a Drystone Wall Wren loses both blows less its health; past a Swinging Gate the first lands whole and the second a third smaller, and next turn both are",
+  "hurdle-line": {
+    says: "fact",
+    shows: "a foe that strikes twice, with another behind it: at a Swinging Gate both blows land, for what a Drystone Wall lets through, and next turn the other foe is in front and a Pick hits that one; one that stands alone stays, and strikes as before",
     play: () => {
-      const twice: Setup = { foes: [{ hit: 15, times: 2 }] };
-      const lost = (row: string): readonly [number, Fight] => {
-        const f = fight(["wall", "hurdle"], twice).work(row);
-        return [HP - f.hp + f.after.wall(1), f];
-      };
-      const [[plain], [weakened, f]] = [lost("wall@1"), lost("hurdle@1")];
-      expect([plain, weakened]).toEqual([15 + 15, 15 + blinded(15)]);
-      const was = f.hp;
-      f.work();
-      // The hurdle fell to the first blow, so Wren takes both.
-      expect([f.after.on(1), was - f.hp]).toEqual([undefined, 2 * blinded(15)]);
-      // One blow a turn: the one that strikes the wall is whole.
-      const one = fight(["hurdle"], { foes: [{ hit: 15 }] }).work("hurdle@1");
-      expect([HP - one.hp + one.after.wall(1), one.now.has(BLINDED)]).toEqual([15, 1]);
+      const two: Setup = { foes: [{ hit: 9, times: 2 }, {}] };
+      const row = (wall: "wall" | "hurdle", foes: Setup) => fight([wall, "pick"], foes).work(`${wall}@1`);
+      const [plain, gate] = [row("wall", two), row("hurdle", two)];
+      expect(HP - gate.hp + gate.after.wall(1)).toBe(HP - plain.hp + plain.after.wall(1));
+      expect([plain.work("pick@3").after.hurt(1), gate.work("pick@3").after.hurt(0)]).toEqual([0, 0]);
+      expect([plain.after.hurt(0) > 0, gate.after.hurt(1) > 0]).toEqual([true, true]);
+      const alone = row("hurdle", { foes: [{ hit: 9, times: 2 }] });
+      expect([alone.events("sentBack"), alone.work("pick@3").after.hurt(0) > 0]).toEqual([[], true]);
     },
   },
   "buttress-behind-guard": {
@@ -707,9 +722,9 @@ export const PROOFS: Proofs = {
     play: () => {
       const guard = fight(["brace"]).work("brace@1").after.guard;
       const answers = (hit: number, brace: boolean) => {
-        const by = (row: string) => fight(["buttress", "wall", "shalewall", "hurdle", "brace"], { foes: [{ hit }] }).work(`${row}${brace ? " brace@4" : ""}`);
+        const by = (row: string) => fight(["buttress", "wall", "shalewall", "hurdle", "brace"], { foes: [{ hit }, {}] }).work(`${row}${brace ? " brace@4" : ""}`);
         const back = by("buttress@1 wall@2");
-        return [back.now.wall(2) < back.after.wall(2), back.now.hurt(), by("shalewall@1").now.has(CRACKS), by("hurdle@1").now.has(BLINDED)] as const;
+        return [back.now.wall(2) < back.after.wall(2), back.now.hurt(), by("shalewall@1").now.has(CRACKS), by("hurdle@1").events("sentBack").length] as const;
       };
       const bare = answers(guard, false);
       expect(bare.every((x) => x === true || Number(x) > 0)).toBe(true);
@@ -733,32 +748,69 @@ export const PROOFS: Proofs = {
       expect([told("two-standing-stones"), fight(deck).work("standing@1 standing2@2").after.guard]).toEqual([[each], 2 * each]);
     },
   },
-  "digin-what-is-there": {
-    says: "no",
-    shows: "a Brace, then Hunker Down: the Brace's Guard and Hunker Down's own, twice; Hunker Down, then the Brace: Hunker Down's own twice, and the Brace's once",
+  "digin-cards": {
+    says: "fact",
+    shows: "a Pick and a wall laid right of Hunker Down give Guard, hit nobody and build nothing, and both are in the hand again later; a wall that stands there gains as always; a card left of it activates",
     play: () => {
-      const guard = (row: string): number => fight(["digin", "brace"]).work(row).after.guard;
-      const [own] = told("digin-what-is-there"), brace = guard("brace@1");
-      expect(guard("digin@1")).toBe(2 * own!);
-      expect(guard("brace@1 digin@2")).toBe(2 * (brace + own!));
-      expect(guard("digin@1 brace@2")).toBe(2 * own! + brace);
+      const deck: Card[] = ["digin", "pick", "wall", "brace"];
+      const f = fight(deck).work("digin@1 pick@2 wall@3");
+      const one = fight(deck).work("digin@1 pick@2").after.guard;
+      expect([one > 0, f.after.guard, f.after.hurt(), f.after.on(3)]).toEqual([true, 2 * one, 0, undefined]);
+      expect(["pick", "wall"].every((k) => f.now.hand.includes(k))).toBe(true);
+      const stands = (row: string): number => fight(deck).work("wall@3").work(row).after.wall(3);
+      expect(stands("digin@1")).toBe(stands(""));
+      expect(fight(deck).work("pick@1 digin@2").after.hurt()).toBe(hits("pick@1", deck));
+    },
+  },
+  "guard-i-have": {
+    says: "no",
+    shows: "a Brace left of Drop Your Guard gives its Guard and hits nobody; one right of it hits the front foe for that much and gives none; with one on each side Wren keeps the first's",
+    play: () => {
+      const deck: Card[] = ["counterweight", "brace", "brace"];
+      const turn = (row: string): readonly [number, number] => ((f) => [f.after.guard, f.after.hurt()])(fight(deck).work(row));
+      const [guard] = turn("brace@1");
+      expect([turn("brace@1 counterweight@2"), turn("counterweight@1 brace@2"), turn("brace@1 counterweight@2 brace2@3")]).toEqual([[guard, 0], [0, guard], [guard, guard]]);
+    },
+  },
+  "weakspot-what-counts": {
+    says: "fact",
+    shows: "Every Weak Spot after a Pick takes half of what the Pick took, and after a wall's own hits half of those; laid first, or on the turn after, it takes nothing; after Cracks bit in the Work it counts them",
+    play: () => {
+      const deck: Card[] = [["pick", 3], "weakspot", "turf"];
+      const pick = hits("pick@1", deck);
+      expect(hits("pick@1 weakspot@2", deck)).toBe(pick + Math.floor(pick / 2));
+      expect(hits("weakspot@1 pick@2", deck)).toBe(pick);
+      expect(fight(deck).work("pick@1").work("weakspot@1").after.hurt()).toBe(pick);
+      const wall = (row: string): number => ((f) => f.work(row).after.hurt())(fight(deck).work("turf@1"));
+      const both = wall("pick@2");
+      expect([both > pick, wall("pick@2 weakspot@3")]).toEqual([true, both + Math.floor(both / 2)]);
+    },
+  },
+  "sharpen-level": {
+    says: "yes",
+    shows: "a Pick at level 1 after a level-3 Brace and Sharpen activates at level 3, and at the level a Step Up brought the Brace to; at level 4 it stays there; next turn it is level 1 again",
+    play: () => {
+      const deck: Card[] = [["brace", 3], "drawedge", "pick", "shim", ["chisel", 4]];
+      expect(levels("pick", "brace@1 drawedge@2 pick@3", deck)).toEqual([3]);
+      const up = levels("brace", "shim@1 brace@2 drawedge@3 pick@4", deck)[0]!;
+      expect([up > 3, levels("pick", "shim@1 brace@2 drawedge@3 pick@4", deck)]).toEqual([true, [up]]);
+      expect(levels("chisel", "brace@1 drawedge@2 chisel@3", deck)).toEqual([4]);
+      expect(fight(deck).work("brace@1 drawedge@2 pick@3").work("pick@1").fired("pick")).toEqual([1]);
     },
   },
   "turf-and-many-hits": {
     says: "no",
-    shows: "beside a Turf Wall, Drive Home that hits twice has it hit once for its health and lose half; after a Once More, where it activates twice, the wall hits twice; and so for a Swinging Gate",
+    shows: "beside a Turf Wall, Drive Home that hits twice has it hit once for its health and lose half; after a Once More, where it activates twice, the wall hits twice",
     play: () => {
-      for (const k of ["turf", "hurdle"] as const) {
-        const deck: Card[] = ["cairn", k, "drive", "swing"];
-        const standing = (): Fight => fight(deck, { place: "salt" }).work(`${k}@1 cairn@5`);
-        const f = standing().work("drive@2");
-        // The Cairn to its right lifts nothing: two hits of Drive Home's own, then the wall's.
-        const health = standing().work().after.wall(1), two = 2 * hits("drive@1", deck);
-        expect([k, f.events("wallHits"), f.after.hurt()]).toEqual([k, [health], two + health]);
-        expect(f.after.wall(1)).toBe(health - Math.floor(health / 2));
-        const again = fight(deck, { place: "salt" }).work("cairn@1").work(`swing@2 drive@3 ${k}@4`).work("swing@2 drive@3");
-        expect([k, again.fired("drive").length, again.events("wallHits").length]).toEqual([k, 2, 2]);
-      }
+      const deck: Card[] = ["cairn", "turf", "drive", "swing"];
+      const standing = (): Fight => fight(deck, { place: "salt" }).work("turf@1 cairn@5");
+      const f = standing().work("drive@2");
+      // The Cairn to its right lifts nothing: two hits of Drive Home's own, then the wall's.
+      const health = standing().work().after.wall(1), two = 2 * hits("drive@1", deck);
+      expect([f.events("wallHits"), f.after.hurt()]).toEqual([[health], two + health]);
+      expect(f.after.wall(1)).toBe(health - Math.floor(health / 2));
+      const again = fight(deck, { place: "salt" }).work("cairn@1").work("swing@2 drive@3 turf@4").work("swing@2 drive@3");
+      expect([again.fired("drive").length, again.events("wallHits").length]).toEqual([2, 2]);
     },
   },
   "fold-any-card": {

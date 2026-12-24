@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
+      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",

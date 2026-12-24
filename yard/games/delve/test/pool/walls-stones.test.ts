@@ -1,158 +1,42 @@
-// The walls and stones of the cards round (2026-12-22): Rocking Stone, Standing Stone, Counting Stones, Cairn Wall,
-// Digging Cairn, Wall on Wall, Bounce Back, Gatepost, Get Behind the Wall, Rebuild, Lamp Niche, Hunker Down, Drop Your Guard,
-// Brace the Door and Cairn Mortar. Each is laid in a fight at every tier, wood to a tier past roots-metal, Work is
+// The walls and stones of the cards round (2026-12-22): Standing Stone, Cairn Wall, Digging Cairn, Wall on Wall, Bounce Back,
+// Gatepost, Get Behind the Wall, Rebuild, Lamp Niche, Brace the Door and Cairn Mortar. Each is laid in a fight at every tier, wood to a tier past roots-metal, Work is
 // pressed, the foes act, and the board is read twice: as the Work leaves it and as Wren's next turn starts. Every press
 // is held to what was shown before it: the Work's events, what the foes' hits take from Wren, what they are hit back
 // for, and the Guard she keeps.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyDef, EncSim, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, endTurnPlan } from "../../../../packages/core/src/index.ts";
-import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { fightId } from "../../content/fights.ts";
+import { cloneState } from "../../../../packages/core/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { courseCounts } from "../../mechanics/course/counts.ts";
-import { foesTurn, forecastWork } from "../../mechanics/course/forecast.ts";
+import { forecastWork } from "../../mechanics/course/forecast.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
-import { LIFT, digAt, magnitudeAt, stepsAt } from "../../mechanics/course/tiers.ts";
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { cardText } from "../../mechanics/course/words.ts";
-import type { CourseState, NoiseState, Told } from "../../mechanics/types.ts";
+import { stepsAt } from "../../mechanics/course/tiers.ts";
+import type { NoiseState, Told } from "../../mechanics/types.ts";
 import type { NoiseView } from "../../mechanics/noise/index.ts";
-import { COURSE, NOISE } from "../../mechanics/types.ts";
-import { FOE, courseIn, edit, fixture, flat, foeId, raise, read, work } from "../helpers/course-fixture.ts";
+import { NOISE } from "../../mechanics/types.ts";
+import { FOE, courseIn, edit, fixture, foeId, read, work } from "../helpers/course-fixture.ts";
+import { BRACE, D, FOE_HP, L, M, TIERS, by, each, end, press, rise, set, wall, words } from "../helpers/press.ts";
+import type { Board, Fight, Put } from "../helpers/press.ts";
 
-const TIERS = [0, 1, 2, 3, 4, 5] as const;
-const M = (tier: number): number => magnitudeAt(COURSE_TUNING, tier);
-const D = (tier: number): number => digAt(COURSE_TUNING, tier);
-/** The Guard a stone Brace gives. */
-const BRACE = M(1) + 1;
-/** What a raise gives the next card (tiers.ts `LIFT`). */
-const L = (tier: number): number => stepsAt(LIFT, tier);
-
-/** A card on a block: its tier (stone when not given), and what a thing standing there holds. */
-type Put = readonly [KindKey, number, { readonly tier?: number; readonly health?: number; readonly n?: number }?];
-type Fight = { readonly on?: string; readonly standing?: readonly Put[]; readonly held?: readonly string[]; readonly game?: Game; readonly lit?: boolean; readonly before?: (es: EncSim, c: CourseState) => void };
-type Board = {
-  /** As the Work leaves the fight, and as Wren's next turn starts. */
-  readonly worked: GameState;
-  readonly next: GameState;
-  /** What the foes lost in the Work, front to back, and in their own turn. */
-  readonly hurt: readonly number[];
-  readonly back: readonly number[];
-  /** Wren's Guard as the Work leaves it, and as her next turn starts. */
-  readonly guard: number;
-  readonly kept: number;
-  /** The health she lost in the foes' turn. */
-  readonly lost: number;
-  /** The tiers a laid card fired at, by its place in the row. */
-  readonly tiers: readonly (readonly number[])[];
-  /** The health of the thing on a block as the Work leaves it, and as her next turn starts; null for an empty block. */
-  readonly health: (at: number) => number | null;
-  readonly then: (at: number) => number | null;
-  /** The uids of the row, then of what stands, in the order given. */
-  readonly uids: readonly CardUid[];
-  readonly events: (ev: string) => number[];
-};
-
-const FOE_HP = 9000;
-
-/**
- * A fight with a course of eight blocks, the row's cards in the hand, and what stands; five Braces are in the draw pile.
- * A fight with foes in the dark is lit, since no preview tells what a hidden move does.
- */
-function set(row: readonly Put[], f: Fight): { readonly s: GameState; readonly uids: readonly CardUid[] } {
-  const g = f.game ?? fixture;
-  const all = [...row, ...(f.standing ?? [])];
-  const deck = [...all.map(([k, , x]) => ({ card: kindId(k), upgraded: (x?.tier ?? 1) > 0, tier: x?.tier ?? 1 })), ...Array.from({ length: 5 }, () => ({ card: kindId("brace"), upgraded: true, tier: 1 }))];
-  const caseId = (f.on ?? (g === fixture ? "fx_tor" : fightId(1))) as ReturnType<typeof fightId>;
-  const s0 = encounterState(g, { caseId, difficulty: "regular", soured: false, deck, relics: (f.held ?? []).map((k) => keepsakeId(k as never)) as never, flags: [], hp: 70 }, 1);
-  const cards = (Object.keys(s0.run.deck).map(Number) as CardUid[]).sort((a, b) => a - b);
-  const uids = cards.slice(0, all.length);
-  const s = edit(s0, (es, c) => {
-    (c as { len: number }).len = 8;
-    if (f.lit ?? g !== fixture) (c as { litAlways: boolean }).litAlways = true;
-    for (const e of es.enc.enemies) e.hp = FOE_HP;
-    const p = es.enc.piles;
-    p.window = [];
-    p.discard = [];
-    p.exhausted = [];
-    p.hand = uids.slice(0, row.length).map((uid) => ({ uid, paired: false }));
-    p.unseen = cards.slice(row.length);
-    for (const [i, [, at, x]] of (f.standing ?? []).entries()) raise(es, c, uids[row.length + i]!, at, { ...(x?.health === undefined ? {} : { health: x.health }), ...(x?.n === undefined ? {} : { n: x.n }) });
-    f.before?.(es, c);
-  }, g);
-  return { s, uids };
-}
-
-/** Lays the row, reads what is shown, presses Work, lets the foes act, and holds the two to each other. */
-function press(row: readonly Put[], f: Fight = {}): Board {
-  const g = f.game ?? fixture;
-  const { s, uids } = set(row, f);
-  return end(s, row.map(([, at], i) => `${uids[i]!}@${at}`).join(","), uids, g);
-}
-
-function end(s: GameState, payload: string, uids: readonly CardUid[], g: Game = fixture): Board {
-  const said = forecastWork(g, s, payload)!;
-  const shown = flat(said.events);
-  const plan = endTurnPlan(g, s, payload)!;
-  const foes = foesTurn(g, s, payload, said.after);
-  const { state: next, events } = work(s, payload, g);
-  const all = flat(events);
-  expect(all.slice(0, shown.length), "the forecast says what the Work does").toEqual(shown);
-  const hp = (x: GameState): number[] => read(s, g).enc.enemies.map((e) => read(x, g).enc.enemies.find((y) => y.uid === e.uid)?.hp ?? 0);
-  const [was, mid, then] = [hp(s), hp(said.after), hp(next)];
-  const back = mid.map((n, i) => n - then[i]!);
-  const lost = said.after.run.hp - next.run.hp;
-  const kept = read(next, g).enc.player.block;
-  // A foe that falls to the hit loses the health it had, however hard the hit.
-  const told = read(s, g).enc.enemies.map((e, i) => Math.min(mid[i]!, foes.hits.filter((h) => h.foe === (e.uid as number)).reduce((a, h) => a + h.amount, 0)));
-  expect([plan.afterBlock, told, foes.guard], "what is shown of the foes' turn is what happens in it").toEqual([lost, back, kept]);
-  // And of the walls they strike: the health left, and those that come back to the hand.
-  const stood = (x: GameState, uid: number): number => courseIn(x, g).built.find((b) => b.uid === uid)?.health ?? 0;
-  const raised = (x: GameState, uid: number): number => courseIn(x, g).raised?.[String(uid)] ?? 0;
-  for (const b of courseIn(said.after, g).built) {
-    const w = foes.walls.find((x) => x.uid === b.uid);
-    expect([w?.health ?? b.health, w?.back ?? 0], "and of the walls").toEqual([stood(next, b.uid), raised(next, b.uid) - raised(said.after, b.uid)]);
-  }
-  const on = (x: GameState) => (at: number): number | null => courseIn(x, g).built.find((b) => b.at === at)?.health ?? null;
-  return {
-    worked: said.after, next, hurt: was.map((n, i) => n - mid[i]!), back, guard: read(said.after, g).enc.player.block, kept, lost,
-    tiers: uids.map((uid) => shown.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "fired" && e.about?.card === uid ? [e.n] : []))),
-    health: on(said.after), then: on(next), uids,
-    events: (ev) => all.flatMap((e) => (e.e === "mech" && e.ev === ev ? [e.n] : [])),
-  };
-}
-
-/** `of` the board at each tier. */
-const by = <T,>(row: (tier: number) => Board, of: (b: Board) => T): T[] => TIERS.map((t) => of(row(t)));
-/** `n` of each tier. */
-const each = (n: (tier: number) => number): number[] => TIERS.map(n);
-const rise = (c: number): number => (c * (c + 1)) / 2;
-const words = (key: KindKey, tier = 1, held: readonly string[] = []): string => cardText(pack, pack.content.cards[kindId(key)]!, tier, held.map((k) => keepsakeId(k as never)))!;
-const wall = (at: number, health = 100): Put => ["wall", at, { health }];
 /** The fight of three: Digger hits for 8, Mender batters for 8, Stair Watch reaches past walls for 6. */
 const THREE: Fight = { on: "fx_three" };
 
 describe("the faces at stone", () => {
   it.each([
-    ["foot", "Hit 5 per Cairn each turn. +1 block, +1 card a turn. Also a Cairn."],
     ["standing", "Guard 5 each turn. Keep half your Guard. Also a Cairn."],
-    ["counting", "Every fourth card you lay after it activates twice. Also a Cairn."],
     ["throughstone", "Wall 10, +5 each turn. Also a Cairn."],
     ["claimcairn", "Dig 2 each turn, from any block. Also a Cairn."],
     ["turf", "Wall 5, +5 each turn. Broken, it stands up again. Hits with cards beside it, losing half its health."],
-    ["hurdle", "Wall 7, +5 each turn. Blinds attackers. Hits with cards beside it, losing half its health."],
     ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
+    ["isthatall", "This turn, your walls gain the health that hits would take from them."],
     ["buttress", "Each hit on a wall to its right hits back for 10."],
     ["gatepost", "Walls to its right gain 2 each turn. No hit passes them."],
     ["getbehind", "Guard 5 behind your walls. Spare Guard hits back."],
     ["rebuild", "Each turn, throw the wall on its left. What falls returns a level higher."],
     ["niche", "Walls beside it become lights, and gain 5 health per light."],
-    ["digin", "Guard 2, then double your Guard."],
-    ["counterweight", "Guard 5. Hit for all your Guard, and lose it."],
     ["door", "Guard 5 per foe. What your noise wakes comes a turn later."],
   ] as const)("%s", (key, face) => {
     expect(words(key)).toBe(face);
@@ -163,39 +47,6 @@ describe("the faces at stone", () => {
     expect(pack.content.relics[keepsakeId("dovetail") as never]!.says).toBe("Your walls have half again the health. Each is also a Cairn.");
     expect(words("wall", 1, ["dovetail"])).toBe("Wall 15, +5 each turn. Also a Cairn.");
     expect(words("throughstone", 1, ["dovetail"])).toBe(words("throughstone").replace("Wall 10", "Wall 15"));
-  });
-});
-
-describe("Rocking Stone", () => {
-  /** How long the fight's course is; `set` gives it eight blocks. */
-  const long = (s: GameState): number => courseIn(s).len;
-  it("hits the front foe for M for each Cairn standing, itself one, as it is laid and at every Work after", () => {
-    expect(by((t) => press([["foot", 0, { tier: t }]]), (b) => b.hurt[0])).toEqual(each(M));
-    expect(press([["foot", 2]], { standing: [["cairn", 5], ["heaped", 6]] }).hurt[0]).toBe(4 * M(1));
-    // Standing already, with nothing laid; a wall is no Cairn.
-    expect(press([], { standing: [["foot", 0], ["standing", 1], wall(2)] }).hurt[0]).toBe(2 * M(1));
-  });
-  it("brings a block as it is laid, and no more at the Works after, so a course of four with it has four for other cards", () => {
-    const b = press([["foot", 0]]);
-    expect([long(b.worked), long(b.next)]).toEqual([9, 9]);
-    expect(long(end(b.next, "", b.uids).next)).toBe(9);
-    expect(long(press([["foot", 0], ["foot", 1]]).worked)).toBe(10);
-    expect(long(press([], { standing: [["foot", 0]] }).worked)).toBe(8);
-  });
-  it("the draw grows by a card with the course", () => {
-    // Two blocks and five Braces to draw: a course of eight draws the whole pile either way.
-    const short = { before: (_: EncSim, c: CourseState) => void ((c as { len: number }).len = 2) };
-    const hand = (k: "foot" | "cairn"): number => read(press([[k, 0]], short).next).enc.piles.hand.length;
-    expect([hand("cairn"), hand("foot")]).toEqual([4, 5]);
-  });
-  it("Drive Home counts it, and one Rocking Stone counts the other", () => {
-    const b = press([["foot", 0], ["drive", 1]]);
-    expect(b.hurt[0]).toBe(M(1) + (1 + rise(1)) * M(1));
-    expect(press([], { standing: [["foot", 0], ["foot", 1]] }).hurt[0]).toBe(2 * 2 * M(1));
-  });
-  it("Landslide throws it down with the rest, and the block it brought stays", () => {
-    const b = press([["foot", 0], ["landslide", 1]], { standing: [["cairn", 4]] });
-    expect([b.hurt[0], b.health(0), b.health(4), long(b.worked)]).toEqual([2 * M(1) + rise(2) * 2 * M(1), null, null, 9]);
   });
 });
 
@@ -225,40 +76,12 @@ describe("Standing Stone", () => {
   });
 });
 
-describe("Counting Stones", () => {
-  const four = (t: number): Board => press([["counting", 0, { tier: t }], ["brace", 1], ["brace", 2], ["brace", 3], ["brace", 4], ["brace", 5]]);
-  it("the fourth card laid to its right fires more, by its own metal, and the count goes on from there", () => {
-    expect(by(four, (b) => b.tiers.slice(1).map((x) => x.length))).toEqual(TIERS.map((t) => [1, 1, 1, [2, 2, 3, 4, 5, 6][t], 1]));
-    expect(by(four, (b) => courseIn(b.worked).built[0]!.n)).toEqual(TIERS.map(() => 1));
-  });
-  it("the count carries from Work to Work", () => {
-    const b = press([["brace", 1], ["brace", 2]], { standing: [["counting", 0, { n: 3 }]] });
-    expect([b.tiers[0]!.length, b.tiers[1]!.length, courseIn(b.next).built[0]!.n]).toEqual([2, 1, 1]);
-  });
-  it("it counts cards laid, once each: not a card fired twice, not one to its left, not one that stands", () => {
-    const n = (row: readonly Put[], standing: readonly Put[]): number => courseIn(press(row, { standing }).worked).built.find((x) => x.card === kindId("counting"))!.n;
-    expect(n([["swing", 1], ["brace", 2]], [["counting", 0]])).toBe(2);
-    expect(n([["brace", 0], ["brace", 3]], [["counting", 2], wall(5)])).toBe(1);
-    // Fired twice itself, by a Once More or by Long Shift, it counts the Work once.
-    expect(n([["swing", 0], ["counting", 1], ["brace", 2]], [])).toBe(1);
-    expect(n([["longshift", 3], ["brace", 4]], [["counting", 0]])).toBe(2);
-  });
-  it("it is a Cairn", () => {
-    expect(press([["counting", 0], ["drive", 1]]).hurt[0]).toBe(2 * M(1));
-  });
-  it("a wall laid as the fourth is built and gains at once, and strikes for none of it under a Fold", () => {
-    const b = press([["wall", 1]], { standing: [["counting", 0, { n: 3 }], ["fold", 3, { health: 50 }]] });
-    expect(b.health(1)).toBe(3 * M(1));
-    expect(b.hurt[0]).toBe(0);
-  });
-});
-
 describe("Cairn Wall and Digging Cairn", () => {
   it("Cairn Wall is a wall and a Cairn", () => {
     expect(by((t) => press([["throughstone", 0, { tier: t }]]), (b) => b.health(0))).toEqual(each((t) => 2 * M(t)));
     expect(by((t) => press([["drive", 1]], { standing: [["throughstone", 0, { tier: t, health: 20 }]] }), (b) => [b.health(0), b.hurt[0]])).toEqual(TIERS.map((t) => [20 + M(t), 2 * M(1)]));
     // The Fold counts it as the second wall, so a card laid beside the Fold gives 3 times M, and Topple throws it.
-    expect(press([["counting", 3]], { standing: [["throughstone", 0, { health: 20 }], wall(1), ["fold", 2, { health: 20 }]] }).hurt[0]).toBe(3 * M(1));
+    expect(press([["brace", 3]], { standing: [["throughstone", 0, { health: 20 }], wall(1), ["fold", 2, { health: 20 }]] }).hurt[0]).toBe(3 * M(1));
     const thrown = press([["topple", 1]], { standing: [["throughstone", 0, { health: 20 }]] });
     expect([thrown.health(0), thrown.hurt[0]]).toEqual([null, 20 + M(1) + M(1)]);
   });
@@ -312,7 +135,7 @@ describe("with Ring Wall standing, a wall hits for none of the health a card giv
     { name: "raisecourse", row: [["raisecourse", 5]] },
     { name: "gatepost laid before them", row: [["gatepost", 0]], standing: [wall(1, 10), wall(2, 20), FOLD] },
     { name: "niche between them, a light lit", row: [["niche", 1]], standing: [wall(0, 10), wall(2, 20), FOLD, ["waymark", 6]], hits: 3 * M(1) },
-    { name: "counting stones, the fourth a Raise a Course", row: [["raisecourse", 5]], standing: [...WALLS, FOLD, ["counting", 4, { n: 3 }]] },
+    { name: "counting stones, a Raise a Course on block 4", row: [["raisecourse", 3]], standing: [wall(0, 10), wall(1, 20), ["fold", 5, { health: 40 }], ["counting", 6]] },
   ];
   it.each(CASES)("$name", ({ row, standing = ALL, hits = 0 }) => {
     const lift = (t: number) => press(row.map(([k, at], i): Put => [k, at, { tier: i === row.length - 1 ? t : 1 }]), { standing });
@@ -335,7 +158,7 @@ describe("with Ring Wall standing, a wall hits for none of the health a card giv
   });
 });
 
-describe("Turf Wall and Swinging Gate: a card beside one that hits has it hit for its health, and half of that is gone", () => {
+describe("Turf Wall: a card beside it that hits has it hit for its health, and half of that is gone", () => {
   /** What the row deals with `kind` standing on block 2 at 40, past what it deals with a wall there that only stands. */
   const more = (row: readonly Put[], kind: KindKey = "turf", standing: readonly Put[] = []): number[] => {
     const [own, bare] = [kind, "wall" as const].map((k) => press(row, { on: "fx_three", standing: [[k, 2, { health: 40 }], ...standing] }).hurt);
@@ -344,7 +167,8 @@ describe("Turf Wall and Swinging Gate: a card beside one that hits has it hit fo
   /** The health a wall of `h` is left with once it has struck. */
   const left = (h: number): number => h - Math.floor(h / 2);
 
-  it.each(["turf", "hurdle"] as const)("%s: struck from its left before it gains, from its right after, and from both sides twice", (k) => {
+  it("struck from its left before it gains, from its right after, and from both sides twice", () => {
+    const k = "turf";
     const before = press([["pick", 1]], { standing: [[k, 2, { health: 40 }]] });
     expect([more([["pick", 1]], k)[0], before.health(2), before.events("robbed")]).toEqual([40, 20 + M(1), [20]]);
     const after = press([["pick", 3]], { standing: [[k, 2, { health: 40 }]] });
@@ -367,11 +191,11 @@ describe("Turf Wall and Swinging Gate: a card beside one that hits has it hit fo
   });
 
   it("a strike between two of them has both hit, and again each time it fires", () => {
-    const two: readonly Put[] = [["turf", 0, { health: 40 }], ["hurdle", 2, { health: 40 }]];
+    const two: readonly Put[] = [["turf", 0, { health: 40 }], ["turf", 2, { health: 40 }]];
     const alone = press([["pick", 1]]).hurt[0]!;
     expect(press([["pick", 1]], { standing: two }).hurt[0]).toBe(alone + 40 + M(1) + 40);
     // Once More fires it twice, and half is gone before its second.
-    expect(more([["swing", 0], ["pick", 1]], "hurdle")[0]).toBe(40 + 20);
+    expect(more([["swing", 0], ["pick", 1]])[0]).toBe(40 + 20);
   });
 
   it("the card after a Cast the Light has it hit every foe", () => {
@@ -430,6 +254,53 @@ describe("Gatepost", () => {
   it("a wall to its left gets none of it", () => {
     const b = press([], { ...THREE, standing: [wall(1), ["gatepost", 2]] });
     expect([b.health(1), b.then(1), b.lost]).toEqual([100 + M(1), 100 + M(1) - FOE.noonman.hit - 2 * FOE.tender.hit, FOE.watch.hit]);
+  });
+});
+
+// 2026-12-24.
+describe("Is That All?", () => {
+  /** How many times over the walls gain what a hit would take, by tier. */
+  const N = (t: number): number => stepsAt([1, 1, 2, 3, 4], t);
+  const { noonman, tender, watch, wolf } = { noonman: FOE.noonman.hit, tender: FOE.tender.hit, watch: FOE.watch.hit, wolf: FOE.wolf.hit };
+  it("each wall struck gains what the hit would take, so many times over; a battering hit takes twice, and one that reaches past walls feeds none", () => {
+    const boards = TIERS.map((t) => press([["isthatall", 5, { tier: t }]], { ...THREE, standing: [wall(3)] }));
+    expect(boards.map((b) => [b.health(3), b.then(3), b.lost])).toEqual(TIERS.map((t) => [100 + M(1), 100 + M(1) + N(t) * (noonman + 2 * tender), watch]));
+    expect([2, 3, 4].map((t) => words("isthatall", t))).toEqual(["twice", "3 times", "4 times"].map((n) => `This turn, your walls gain ${n} the health that hits would take from them.`));
+  });
+  it("a wall stops no more of a hit than it has health: the rest goes on to the wall behind it, and to her", () => {
+    const thin = (at: number): Put => ["wall", at, { tier: 0, health: 1 }], has = 1 + M(0);
+    expect(wolf).toBeGreaterThan(has);
+    const one = press([["isthatall", 5]], { on: "fx_wolf", standing: [thin(3)] });
+    expect([one.health(3), one.then(3), one.lost, one.events("broke"), one.events("walled")]).toEqual([has, 2 * has, wolf - has, [], []]);
+    const two = press([["isthatall", 5]], { on: "fx_wolf", standing: [thin(2), thin(3)] });
+    expect([two.then(3), two.then(2), two.lost]).toEqual([2 * has, has + (wolf - has), 0]);
+  });
+  it("two add up, and it lasts one turn", () => {
+    const b = press([["isthatall", 5], ["isthatall", 6, { tier: 2 }]], { on: "fx_wolf", standing: [wall(3)] });
+    expect(b.then(3)).toBe(100 + M(1) + 3 * wolf);
+    expect(end(b.next, "", b.uids).then(3)).toBe(100 + 2 * M(1) + 3 * wolf - wolf);
+  });
+  it("Guard takes its share first, and with no wall it does nothing", () => {
+    expect(press([["brace", 5], ["isthatall", 6]], { on: "fx_wolf", standing: [wall(3)] }).then(3)).toBe(100 + M(1) + Math.max(0, wolf - BRACE));
+    expect(press([["isthatall", 5]], { on: "fx_wolf" }).lost).toBe(wolf);
+  });
+  it("the wall is hit all the same: a Bounce Back hits back, a Swinging Gate sends the foe back, a Gatepost has the hit past walls feed it", () => {
+    expect(press([["isthatall", 5]], { ...THREE, standing: [["buttress", 0], wall(3)] }).back).toEqual([2 * M(1), 2 * M(1), 0]);
+    const gate = press([["isthatall", 5]], { ...THREE, standing: [["hurdle", 3, { health: 50 }]] });
+    expect([gate.then(3), gate.events("sentBack")]).toEqual([50 + M(1) + noonman + tender * 2, [1, 1]]);
+    const post = press([["isthatall", 5]], { ...THREE, standing: [["gatepost", 0], wall(3)] });
+    expect([post.then(3), post.lost]).toEqual([100 + D(1) + M(1) + noonman + tender + watch, 0]);
+  });
+  it("what a Rampart gains beside another wall is Guard too, which the next hit meets", () => {
+    const b = press([["isthatall", 6]], { ...THREE, standing: [wall(2), ["rampart", 3, { health: 50 }]] });
+    // The first hit meets the Guard of the Work, the second what the first gave, the third what the second gave.
+    const first = noonman - b.guard, second = 2 * (tender - first);
+    expect([first, second].every((n) => n > 0)).toBe(true);
+    expect([b.then(3), b.lost]).toEqual([b.health(3)! + first + second, Math.max(0, watch - second)]);
+  });
+  it("a wall that gained has lost nothing for a Crust of Bread", () => {
+    expect(courseIn(press([["isthatall", 5]], { on: "fx_wolf", standing: [wall(3)] }).next).wallsLost).toBeUndefined();
+    expect(courseIn(press([], { on: "fx_wolf", standing: [wall(3)] }).next).wallsLost).toBe(wolf);
   });
 });
 
@@ -558,20 +429,6 @@ describe("Lamp Niche", () => {
   });
 });
 
-describe("Guard: Hunker Down and Drop Your Guard", () => {
-  it("Hunker Down gives D and doubles what Wren holds", () => {
-    expect(by((t) => press([["brace", 0], ["digin", 1, { tier: t }]]), (b) => b.guard)).toEqual(each((t) => 2 * (BRACE + D(t))));
-    expect(press([["digin", 0], ["brace", 1]]).guard).toBe(2 * D(1) + BRACE);
-  });
-  it("Drop Your Guard gives M and spends it all on one hit", () => {
-    expect(by((t) => press([["brace", 0], ["counterweight", 1, { tier: t }]]), (b) => [b.hurt[0], b.guard])).toEqual(TIERS.map((t) => [BRACE + M(t), 0]));
-  });
-  it("a Standing Stone's half, a Brace, Hunker Down and Drop Your Guard are one sum", () => {
-    const b = press([["brace", 1], ["digin", 2], ["counterweight", 3]], { standing: [["standing", 0]], before: (es) => void (es.enc.player.block = 6) });
-    expect(b.hurt[0]).toBe(2 * (6 + M(1) + BRACE + D(1)) + M(1));
-  });
-});
-
 describe("Brace the Door", () => {
   const noiseOf = (s: GameState): NoiseState => read(s, pack).enc.mech![NOISE] as unknown as NoiseState;
   /** A fight of the pack with this many the noise woke before, each due next turn. */
@@ -636,13 +493,12 @@ describe("Cairn Mortar", () => {
     const b = press([["wall", 0]], held), bare = press([["wall", 0]], { game: pack });
     expect([bare.health(0), b.health(0)]).toEqual([2 * M(1), 3 * M(1)]);
   });
-  it("Landslide throws the walls down with the Cairns (2026-12-24), and a Rocking Stone hits for the walls too", () => {
+  it("Landslide throws the walls down with the Cairns (2026-12-24)", () => {
     const b = press([["landslide", 0]], { ...held, standing: [wall(4), ["throughstone", 5, { health: 10 }]] });
     expect([b.health(4), b.health(5)]).toEqual([null, null]);
-    expect(press([["foot", 0]], { ...held, standing: [wall(4), wall(5)] }).hurt[0]).toBe(3 * M(1));
   });
 });
 
 it("every card of this part is in the pack", () => {
-  for (const k of ["foot", "standing", "counting", "throughstone", "claimcairn", "staggered", "buttress", "gatepost", "getbehind", "rebuild", "niche", "digin", "counterweight", "door"] as const) expect(KINDS[k], k).toBeDefined();
+  for (const k of ["standing", "throughstone", "claimcairn", "staggered", "buttress", "gatepost", "getbehind", "rebuild", "niche", "door"] as const) expect(KINDS[k], k).toBeDefined();
 });

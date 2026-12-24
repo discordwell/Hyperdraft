@@ -112,13 +112,10 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
 
   it("break: Drive Home still stated by the fires before it (round 2's count), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.cairn ? "course:fires before it this Work" : w));
-    // ADDENDUM-12 (2026-12-19; LN538): the trader's Cairn Hammer counts the Cairns too, and the break catches it as well; so
-    // does Rocking Stone, a Cairn that hits for each (2026-12-22).
+    // ADDENDUM-12 (2026-12-19; LN538): the trader's Cairn Hammer counts the Cairns too, and the break catches it as well.
     expect(disagreements(game, old)).toEqual([
       "Drive Home: reads course:Cairns standing on the course",
       "Drive Home: states course:fires before it this Work, which no card's data reads",
-      "Rocking Stone: reads course:Cairns standing on the course",
-      "Rocking Stone: states course:fires before it this Work, which no card's data reads",
       "Cairn Hammer: reads course:Cairns standing on the course",
       "Cairn Hammer: states course:fires before it this Work, which no card's data reads",
     ]);
@@ -130,8 +127,6 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
     expect(disagreements(game, old)).toEqual([
       "Drive Home: reads course:Cairns standing on the course",
       "Drive Home: states course:things standing on the course, which no card's data reads",
-      "Rocking Stone: reads course:Cairns standing on the course",
-      "Rocking Stone: states course:things standing on the course, which no card's data reads",
       "Cairn Hammer: reads course:Cairns standing on the course",
       "Cairn Hammer: states course:things standing on the course, which no card's data reads",
     ]);

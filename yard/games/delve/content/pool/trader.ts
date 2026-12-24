@@ -37,7 +37,7 @@ export const TRADER_KINDS = {
     name: "Walling Hammer", width: 1, type: "attack", rarity: "uncommon", fenceOnly: true,
     course: { kind: "edge", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "mendWalls", at: "all", size: s(1) }] },
   },
-  // Swinging Gate's way (S16 `bites`) with Cracks in place of Blinded: like the hurdle, not the same card (LN546).
+  // A wall that bites (S16 `bites`), as Swinging Gate once did with Blinded (LN546).
   shalewall: {
     name: "Shale Wall", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
     course: { kind: "stands", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "cracks", stacks: s(1) } } },

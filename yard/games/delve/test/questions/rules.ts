@@ -644,16 +644,6 @@ export const PROOFS: Proofs = {
       expect(f.events(COURSE).filter((e) => e === "rang")).toHaveLength(2);
     },
   },
-  "drawn-edge": {
-    says: "yes",
-    shows: "a Temper lifts a Drive Home after Sharpen and no other Drive Home; laid again with no Sharpen, the Drive Home hits as it always did",
-    play: () => {
-      const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
-      expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
-      expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
-    },
-  },
   "honed-twice": {
     says: "yes",
     shows: "a Pick after Hone and Once More hits as it is and then a level higher, and gains two levels at the next Work; after two Hones it climbs two levels each time",

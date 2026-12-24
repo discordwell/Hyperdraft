@@ -675,11 +675,11 @@ export function mapsNext(o: DelveObs): readonly WayOn[] {
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or puts back, or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
-  return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
+  return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" || e.ev === "putBack" ? -e.n : 0;
 }
 
 /** The wall of hers a foe's blow lands on, and whether it cracks or falls (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read"). */
@@ -713,7 +713,7 @@ export const engine: Engine<Shape> = {
   contentHash: headHash,
   variants: VARIANTS,
   deals: dealTable(game),
-  // The lesson's boards (client/lesson.ts), each opened by its step's name, a boss with three packs (client/boss-start.ts), and a small pack to try new cards with (client/try-start.ts).
+  // The lesson's boards (client/lesson.ts), each opened by its step's name, a boss with three packs (client/boss-start.ts), and a pack to try cards with (client/try-start.ts).
   starts: { ...Object.fromEntries(LESSON_STEPS.map((step) => [lessonStart(step), (of: number): DelveState => ({ inner: lessonBoard(step, of), row: [] })])), ...BOSS_STARTS, ...TRY_STARTS },
   // A run any earlier build saved goes on, under the variant or the deal it was taken with, where this build still has
   // all it names and can play it on. Until 2026-12-22 a table here listed the hashes of the builds that had been hosted,
