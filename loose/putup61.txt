@@ -7,3 +7,18 @@ kindling {'id': 'ceeb17c29e1c4257', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'tu
 984
 put up 11:05
 waits for: Ask the wiki what a sign on the table means
+live 11:21
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+mtg {'last': (8, 8), 'same moves': False, 'goes on': True, 'over': False}
+yugioh {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+draft {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+depths {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+scp {'last': (16, 16), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+finance {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+minecraft {'id': '06fddbf452cd4e32', 'made': 4, 'slowest_s': 0.2, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': '3d64947b24a84613', 'made': 4, 'slowest_s': 0.6, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

@@ -1,0 +1,4 @@
+minecraft: raider against builder (Builder): 27 of 40, middle turn 12
+minecraft: raider against miner (Miner): 18 of 40, middle turn 14
+minecraft: raider against compleated (Compleated Dominion): 26 of 40, middle turn 12
+minecraft: raider against horrors (Box of Horrors): 20 of 40, middle turn 12

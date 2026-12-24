@@ -1,0 +1,3 @@
+depths: wolfpack against silent (Silent Hunter): 20 of 40, middle turn 11
+depths: wolfpack against carrier (Carrier): 12 of 40, middle turn 13
+depths: wolfpack against deep (Deep Strike): 12 of 40, middle turn 12

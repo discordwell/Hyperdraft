@@ -1,0 +1,15 @@
+The help search of a card game finds an answer by the ways people have asked for it before. You write more of those ways. The games run in one web client; the people who ask are in their first hour with a game and do not know its own words. They write as people type into a search line: short, lower case, no punctuation, often only what they see or what just happened to them ("my guy just died and i lost life too", "cant put down a second one", "green thing under the cat", "whats the point of the couch").
+
+For each of these games: hearthstone, kindling, minecraft
+read ~/lab/ask14/waysin/G.txt : each question of its help with the answer indented under it. Read the answers first, so that you know what the question is really about and which of its neighbours it must not be confused with.
+
+Then write ~/lab/ask14/ways/G.json : one JSON object, whose keys are the questions exactly as they stand in the file, and whose values are lists of 7 ways to ask for that very answer. For each question:
+- 2 as a complaint or a surprise: what the person saw or tried, not what they want to know ("i attacked and nothing happened to him")
+- 2 in the words of other games or of every day: the words this game does not use (life, hp, health, energy, mana, discard pile, summon, tap, swap, pawn, animal, guy, monster, coins, points, board, stack, draw)
+- 1 of two or three words only
+- 1 as a child or a grandmother would ask it
+- 1 that says it by what it looks like or where it stands, if the thing can be seen; else a second plain question
+Use many different words: seven ways with the same noun help nobody. Every way must be about this answer and no other in the file: if a line would fit a neighbour as well, sharpen it or leave it out (5 good ones are better than 7). No way may stand under two questions. No names of single cards unless the question itself is about one. Do not claim anything about the game that the answer does not say.
+For questions that begin "What does the ... mean?" about a sign, 4 ways are enough: other words for how the sign looks (colour, shape, place) and one for what it does. For questions that begin "What helps against ...", 3 are enough.
+
+Look at nothing else. Write the files with the Write tool, valid JSON, one question a line. Then say done.

@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "~/lab/lessons14/matrix.py", line 9, in <module>
+    r=[from_the_door(game,i,(you,d.id)) for i in range(n)]
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/tests/table/lesson_play.py", line 212, in from_the_door
+    return *played_on(Match(f"first-{n}", Setup(game, (you, foe) if at == 0 else (foe, you), at, "regular", 1000 + n)), n), None
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/tests/table/lesson_play.py", line 181, in played_on
+    move = bots[d.seat].decide(game, d, port)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/src/ai/mtg/bot.py", line 101, in decide
+    return self._decide(game, decision, port)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/src/ai/mtg/bot.py", line 119, in _decide
+    return self._choose(game, decision, port)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/src/ai/mtg/bot.py", line 520, in _choose
+    options = self._selections(game, choice, eye, self.tier.picks)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/wt/mend2-kindling/src/ai/mtg/bot.py", line 565, in _selections
+    ids = [P.option_id(o) for o in choice.options or []]
+                                   ^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'options'

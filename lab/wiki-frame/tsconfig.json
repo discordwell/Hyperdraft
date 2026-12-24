@@ -1,1 +1,0 @@
-{ "extends": "~/wt/evening-frame/frontend/tsconfig.json", "compilerOptions": { "baseUrl": "~/wt/evening-frame/frontend", "types": [], "typeRoots": ["~/wt/evening-frame/frontend/node_modules/@types"] }, "include": ["app/main.tsx"], "references": [] }

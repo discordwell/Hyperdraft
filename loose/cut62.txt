@@ -1,0 +1,17 @@
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+Auto packing the repository in background for optimum performance.
+See "git help gc" for manual housekeeping.
+build 62 = 1d353ff1fcd78e8628570ea66a461a6f95299cd4
+changed on the server: src/ai/clankers/bot.py src/ai/clankers/judge.json src/ai/clankers/judge.py src/ai/clankers/win.py src/ai/scp/bot.py src/engine/clankers_core.py src/table/games/clankers.py src/table/guides/clankers/bulwark.md src/table/guides/clankers/mirth.md src/table/guides/scp/blackfiles.md src/table/guides/scp/graves.md src/table/guides/scp/nightshift.md src/table/guides/scp/redrite.md src/table/guides/scp/secondchance.md src/table/guides/scp/serpent.md src/table/guides/scp/wreckers.md src/wiki/cats.py src/wiki/clankers.py src/wiki/draft.py src/wiki/entries.py src/wiki/finance.py src/wiki/hints/cats.json src/wiki/hints/clankers.json src/wiki/hints/draft.json src/wiki/hints/finance.json src/wiki/hints/minecraft.json src/wiki/hints/mtg.json src/wiki/hints/pokemon.json src/wiki/hints/scp.json src/wiki/hints/yugioh.json src/wiki/looks/cats.json src/wiki/looks/clankers.json src/wiki/looks/draft.json src/wiki/looks/finance.json src/wiki/looks/minecraft.json src/wiki/looks/mtg.json src/wiki/looks/pokemon.json src/wiki/looks/scp.json src/wiki/looks/yugioh.json src/wiki/magic_asks.py src/wiki/minecraft.py src/wiki/mtg.py src/wiki/pokemon.py src/wiki/questions.json src/wiki/scp.py src/wiki/yugioh.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+2 names gone from all of src/cards
+matches: scp desk clankers phone pokemon desk
+type check: exit 0
+      Tests  2061 passed (2061)
+3640 tests dealt:
+1819 passed, 1 skipped in 223.43s (0:03:43)
+1820 passed in 257.40s (0:04:17)
+1161 passed, 44 skipped in 207.00s (0:03:27)
+matches: 3 of 3, threw: 0, broke: 0
+11:33

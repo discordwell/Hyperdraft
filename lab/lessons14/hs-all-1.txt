@@ -19,3 +19,14 @@ Mage     Warrior  won 19 swept 8 of 40, middle round 10
 Mage     Hunter   won 19 swept 3 of 40, middle round 9
 Mage     Shaman   won 27 swept 8 of 40, middle round 9
 Mage     Priest   won 15 swept 3 of 40, middle round 11
+Mage     Rogue    won 22 swept 6 of 40, middle round 8
+Mage     Warlock  won 24 swept 7 of 40, middle round 7
+Mage     Druid    won 17 swept 7 of 40, middle round 9
+Shaman   Paladin  won 14 swept 13 of 40, middle round 9
+Shaman   Warrior  won 18 swept 7 of 40, middle round 12
+Shaman   Hunter   won 17 swept 12 of 40, middle round 10
+Shaman   Mage     won 14 swept 19 of 40, middle round 9
+Shaman   Priest   won 16 swept 13 of 40, middle round 12
+Shaman   Rogue    won 22 swept 15 of 40, middle round 9
+Shaman   Warlock  won 20 swept 27 of 40, middle round 8
+Shaman   Druid    won 21 swept 12 of 40, middle round 8

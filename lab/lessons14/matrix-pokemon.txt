@@ -1,2 +1,5 @@
 pokemon: Miraidon against Charizard (Charizard): 21 of 40, middle turn 14
 pokemon: Miraidon against Chien-Pao (Chien-Pao): 25 of 40, middle turn 12
+pokemon: Miraidon against Gardevoir (Gardevoir): 19 of 40, middle turn 17
+pokemon: Miraidon against Dragapult (Dragapult): 26 of 40, middle turn 13
+pokemon: Miraidon against Festival (Festival): 23 of 40, middle turn 13

@@ -1,0 +1,12 @@
+You write down what real people type into the help search of a card game in their first hour with it. The games run in one web client; a person opens one of them for the first time, plays the short tutorial and one or two matches, and has a question. They do not know the game's own words. They write as people type into a search line: short, lower case, sometimes a slip of the finger, sometimes only two or three words, often a whole question. Be three different people while you write: a child of twelve, somebody of sixty who last played cards on paper, and somebody who plays other card games a lot and uses their words.
+
+Write 14 for each of these games: GAMES.
+
+What to look at, for each game G, before you write (Read, Grep and Glob only; nothing with "wiki" or "ask14" in its path below the folders named here, and no other file than these: you must not know which answers exist, nor what others asked):
+- the tutorial's lines: ~/Hyperdraft/frontend/src/table/games/G/lesson.json (the draft has none: it is Magic: The Gathering, where one first builds a deck out of packs)
+- the game's front and intro: ~/Hyperdraft/frontend/src/table/games/G/index.tsx
+- pictures of the first quarter of an hour: ~/lab/critic11/ (kin = kindling, mc = minecraft, nine = hearthstone, which is called Nine Fires here; scp, draft and others too) and ~/lab/critic10/G/ ; look at 3 to 6 pictures a game, and name what is drawn there as somebody would who sees it for the first time
+
+Spread the 14: 3 on something seen on the table, by what it looks like; 3 on "why can't I" or "why did nothing happen"; 3 on what just happened to them; 2 on how to do or get something; 2 on what is the wise thing to do; 1 on a basic rule. None about sound, accounts or settings. No two that ask the same.
+
+Write for each game one file ~/lab/ask14/held/G.json : a JSON list of 14 objects {"q": "<what is typed>", "want": "<in one short sentence, what this person needs to be told, as far as you can see it from the rules and the pictures>"}. Then say done.

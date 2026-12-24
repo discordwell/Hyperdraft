@@ -1,1 +1,0 @@
-cd ~/lab/wiki-frame; mkdir -p new2; timeout 280 node see.mjs new2 desk mtg@#/how mtg@#/how@how~do~I~win hearthstone@#/how@taunt cats@#/cards mtg@#/words depths@#/hints finance@#/how pokemon@#/cards/iono; timeout 280 node see.mjs new2 phone mtg@#/how mtg@#/how@how~do~I~win hearthstone@#/how@taunt cats@#/cards mtg@#/words depths@#/hints finance@#/how pokemon@#/cards/iono
