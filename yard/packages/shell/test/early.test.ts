@@ -33,6 +33,8 @@ describe("the title before the script", () => {
   it.each(shellGameIds().filter((id) => !IN_A_BROWSER.includes(id)))("%s's is the one the script draws", async (id) => {
     const m = readManifest(id);
     const { client, other, sheets } = await clientForEarly(m);
+    // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
+    expect(client.art?.part?.now().it ?? null).toBeNull();
     const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const shown = other.shownOn([other.titleOf(client, NEW), other.newRunOf(client, FIRST_RUN)], seen.flatMap(([w, h]) => {
