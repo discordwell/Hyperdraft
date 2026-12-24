@@ -270,7 +270,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
-    ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
+    ["CASE", plan.closesThen === true ? `${placed}. The case closes before your next turn.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
   if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
