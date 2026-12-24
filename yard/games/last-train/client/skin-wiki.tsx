@@ -117,6 +117,6 @@ export function Placed(props: { readonly card: string }) {
 const BARE = ["t:locomotive", "t:caboose", "t:end-of-turn", "t:highball", "t:wide-open"];
 
 /** The sections on the shelf are her train (shelf.tsx); every other picture is the frame's. */
-const Pic: NonNullable<WikiFrame["Pic"]> = ({ pic, otherwise }) => (isOnShelf(pic) ? <OnShelf pic={pic} /> : otherwise);
+const Pic: NonNullable<WikiFrame["Pic"]> = ({ pic, h, otherwise }) => (isOnShelf(pic) ? <OnShelf pic={pic} h={h} /> : otherwise);
 
 export const DRESS: WikiFrame = { css: CSS, Eyes, Placed, bare: BARE, Pic };

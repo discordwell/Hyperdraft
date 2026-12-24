@@ -61,11 +61,11 @@ const Drawn = (props: { readonly children: ReactNode; readonly className?: strin
 );
 
 /** One of her cards, as the hand holds it: what it costs, its painting over the stub, and the two wheels of the carriage it becomes. */
-function Ticket(props: { readonly x: number; readonly y: number; readonly w: number; readonly turn: number; readonly stock: string; readonly night: string; readonly card?: string }) {
+function Ticket(props: { readonly x: number; readonly y: number; readonly w: number; readonly turn: number; readonly stock: string; readonly card?: string }) {
   const { x, y, w } = props, url = props.card === undefined ? null : art.picture(`card/${props.card}`);
   return (
     <span className="lt-ticket" style={{ left: pc(x / BOX.w), top: pc(y / BOX.h), width: pc(w / BOX.w), height: pc((w * 1.4) / BOX.h), transform: `rotate(${props.turn}deg)`, background: props.stock }}>
-      <span style={{ background: props.night }}>{url !== null && <Picture url={url} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />}</span>
+      <span style={{ background: INK.plum }}>{url !== null && <Picture url={url} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />}</span>
       <svg viewBox="0 0 30 42" fill="none" stroke={INK.plum}>
         <path d="M0 26H30" strokeWidth="1.2" strokeDasharray="2 1.2" />
         <path d="M5.2 36.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0M20.2 36.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0" strokeWidth="1.4" />
@@ -118,9 +118,9 @@ const Hill = (
 );
 
 /** The way of a run: its stops from the first to the Devil's flag, on a sheet that is folded in three. */
-const RunSheet = (
+const RunSheet = (props: { readonly at: string }) => (
   <Drawn>
-    <g transform="rotate(-3 38 32)" stroke={INK.plum} strokeLinejoin="round">
+    <g transform={`${props.at} rotate(-3 38 32)`} stroke={INK.plum} strokeLinejoin="round">
       <path d="M13 18H63V43H13Z" fill={INK.bone} strokeWidth="1.6" />
       <path d="M29.7 19V42M46.3 19V42" stroke={INK.boneDim} strokeWidth="1.2" />
       <path d="M18 37L27 27L38 34L48 24L57 28" fill="none" strokeWidth="2" strokeDasharray="3 1.8" />
@@ -133,9 +133,10 @@ const RunSheet = (
 /** The light of the lantern Clinker has up on the coal. */
 const Glow = <span className="lt-glow" />;
 
-const Letters = (
+/** What every word of the game stands between, as the title's cars are lettered. */
+const Letters = (props: { readonly size: number }) => (
   <Drawn>
-    <text x="40.5" y="34.2" textAnchor="middle" fill={INK.bone}>
+    <text x="40.5" y={24.2 + 0.345 * props.size} fontSize={props.size} textAnchor="middle" fill={INK.bone}>
       A–Z
     </text>
   </Drawn>
@@ -144,36 +145,56 @@ const Letters = (
 // ---- the train ---------------------------------------------------------------------------------------------------------
 
 type Load = readonly (Put | { readonly id: string; readonly drawn: ReactNode })[];
-/** A vehicle: what is laid on it from behind to the front, and from where to where the coupling runs behind it. */
-type Vehicle = { readonly load: Load; readonly coupled?: { readonly from?: number; readonly to?: number } };
+/**
+ * A vehicle: what is laid on it from behind to the front, and from where to where the coupling runs behind it. `small`: what
+ * it carries under `SMALL` px of height, on a phone: fewer things, each larger.
+ */
+type Vehicle = { readonly load: Load; readonly small?: Load; readonly coupled?: { readonly from?: number; readonly to?: number } };
+const SMALL = 40;
 
 const FLAT: Put = { of: ART.flat, x: -9, w: 99 };
 /** Daisy stands on her engine's footplate where a fight has her (layout.tsx `DECK`), a little larger, or she is a speck. */
 const ENGINE: Load = [{ of: ART.engine, x: -18.5, w: 157, front: 0.727 }, { of: ART.hero, x: 69.6, w: 26, foot: 36.7 }];
+const COAL: Put = { of: ART.car("coal_shovel"), x: -12, w: 105 };
+const GOODS: Put = { of: ART.menu, x: -12, w: 105 };
+const CABOOSE: Put = { of: ART.caboose, x: -9, w: 99 };
+const BELL = "relic/brass_bell", GAUGE = "relic/pressure_gauge", LANTERN = "relic/cab_lantern", CLINKER = "stoker";
 
 export const SHELF: Readonly<Record<string, Vehicle>> = {
   how: { load: ENGINE, coupled: { from: 60 } },
   cards: {
     load: [
       FLAT,
-      { id: "left", drawn: <Ticket x={14} y={2} w={27} turn={-13} stock={STOCK.jade} night={INK.plum} /> },
-      { id: "right", drawn: <Ticket x={40} y={2} w={27} turn={13} stock={STOCK.lemon} night={INK.plum} /> },
-      { id: "middle", drawn: <Ticket x={25.5} y={-4} w={30} turn={0} stock={STOCK.azure} night={INK.plum} card="cow_tipping" /> },
+      { id: "left", drawn: <Ticket x={14} y={2} w={27} turn={-13} stock={STOCK.jade} /> },
+      { id: "right", drawn: <Ticket x={40} y={2} w={27} turn={13} stock={STOCK.lemon} /> },
+      { id: "middle", drawn: <Ticket x={25.5} y={-4} w={30} turn={0} stock={STOCK.azure} card="cow_tipping" /> },
+    ],
+    small: [
+      FLAT,
+      { id: "left", drawn: <Ticket x={13} y={5} w={27} turn={-13} stock={STOCK.jade} /> },
+      { id: "right", drawn: <Ticket x={41} y={5} w={27} turn={13} stock={STOCK.lemon} /> },
+      { id: "middle", drawn: <Ticket x={25.5} y={1} w={30} turn={0} stock={STOCK.azure} card="cow_tipping" /> },
     ],
   },
-  foes: { load: [{ of: "yard_bull", x: 3, w: 76, foot: 46.5, top: 0.62 }, FLAT] },
-  relics: { load: [FLAT, { of: "relic/pressure_gauge", x: -1, w: 28, foot: 42 }, { of: "relic/asbestos_gloves", x: 53, w: 32, foot: 42 }, { of: "relic/brass_bell", x: 19, w: 40, foot: 42 }] },
+  foes: { load: [{ of: "yard_bull", x: -4, w: 84, foot: 46.5, top: 0.56 }, FLAT] },
+  relics: {
+    load: [FLAT, { of: GAUGE, x: -1, w: 28, foot: 42 }, { of: "relic/asbestos_gloves", x: 53, w: 32, foot: 42 }, { of: BELL, x: 19, w: 40, foot: 42 }],
+    small: [FLAT, { of: GAUGE, x: 0, w: 33, foot: 43 }, { of: BELL, x: 35, w: 38, foot: 43 }],
+  },
   events: { load: [{ id: "hill", drawn: Hill }] },
-  words: { load: [{ of: ART.menu, x: -12, w: 105 }, { id: "letters", drawn: Letters }] },
-  hints: { load: [{ id: "glow", drawn: Glow }, { of: "stoker", x: 12, w: 45, foot: 36, top: 0.62, turned: true }, { of: "relic/cab_lantern", x: 54, w: 18, foot: 35 }, { of: ART.car("coal_shovel"), x: -12, w: 105 }] },
-  plan: { load: [{ of: ART.caboose, x: -9, w: 99 }, { id: "sheet", drawn: RunSheet }], coupled: { to: 40 } },
+  words: { load: [GOODS, { id: "letters", drawn: <Letters size={29} /> }], small: [GOODS, { id: "letters", drawn: <Letters size={38} /> }] },
+  hints: {
+    load: [{ id: "glow", drawn: Glow }, { of: CLINKER, x: 10, w: 48, foot: 37, top: 0.62, turned: true }, { of: LANTERN, x: 55, w: 18, foot: 35 }, COAL],
+    small: [{ id: "glow", drawn: Glow }, { of: CLINKER, x: 2, w: 56, foot: 39, top: 0.56, turned: true }, { of: LANTERN, x: 57, w: 20, foot: 36 }, COAL],
+  },
+  plan: { load: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(0 0)" /> }], small: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(-7.6 -6.1) scale(1.2)" /> }], coupled: { to: 40 } },
 };
 
 /** The names the wiki asks for them by (wiki/entries.ts `sections`, `drawn`). */
 const NAME = /^section\/(\w+)$/;
 
-/** The vehicle of a section, in a box of `w` by `h`; null for a picture that is none. */
-export function OnShelf(props: { readonly pic: string }) {
+/** The vehicle of a section, in a box `h` px high; null for a picture that is none. */
+export function OnShelf(props: { readonly pic: string; readonly h: number }) {
   const v = SHELF[NAME.exec(props.pic)?.[1] ?? ""];
   if (v === undefined) return null;
   const { from = FAR.from, to = FAR.to } = v.coupled ?? {};
@@ -186,7 +207,7 @@ export function OnShelf(props: { readonly pic: string }) {
         <path d={`M${FAR.from} ${RAIL + 3.4}H${FAR.to}`} className="lt-ties" />
         <path d={`M${FAR.from} ${RAIL + 0.9}H${FAR.to}`} className="lt-steel" />
       </Drawn>
-      <span className="lt-load">{v.load.map((l) => ("of" in l ? <Painted key={l.of} {...l} /> : <span key={l.id}>{l.drawn}</span>))}</span>
+      <span className="lt-load">{((props.h < SMALL ? v.small : undefined) ?? v.load).map((l) => ("of" in l ? <Painted key={l.of} {...l} /> : <span key={l.id}>{l.drawn}</span>))}</span>
     </span>
   );
 }
@@ -209,10 +230,10 @@ export const shelfCss = (ink: { readonly ties: string; readonly night: string })
 .wk .lt-steel { stroke: ${INK.slate}; stroke-width: 1.8; }
 .wk .lt-ties { stroke: ${ink.ties}; stroke-width: 2.6; stroke-dasharray: 6 4.5; }
 .wk .lt-dark { fill: var(--w-deep); }
-.wk .lt-shelf text { font-family: var(--font-display); font-weight: 900; font-size: 29px; }
+.wk .lt-shelf text { font-family: var(--font-display); font-weight: 900; }
 .wk .lt-ticket { position: absolute; transform-origin: 50% 100%; border-radius: 9% / 6.5%; box-shadow: 0 0 0 .8px ${INK.plum}; overflow: hidden; }
 .wk .lt-ticket > span { position: absolute; inset: 0 0 38%; }
-.wk .lt-glow { position: absolute; left: 41%; top: -30%; width: 66%; height: 86%; background: radial-gradient(closest-side, ${INK.lemon}D0, ${INK.lemon}55 40%, transparent); }
+.wk .lt-glow { position: absolute; left: 12%; top: -22%; width: 90%; height: 92%; background: radial-gradient(closest-side, ${INK.lemon}B8, ${INK.lemon}66 40%, transparent); }
 .wk .wk-on .lt-sky { background: radial-gradient(38% 100% at 50% 100%, ${ink.night}, color-mix(in srgb, ${ink.night} 45%, ${INK.plumLight}) 50%, transparent); }
 .wk .wk-on .lt-load { filter: none; }
 .wk .wk-on :is(.lt-bar, .lt-steel) { stroke: ${INK.steel}; }
