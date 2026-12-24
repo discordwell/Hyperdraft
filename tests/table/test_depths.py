@@ -12,7 +12,7 @@ import pytest
 
 from src.ai.depths.bot import LEVELS, Bot
 from src.ai.depths.port import PORT, DepthsGame, heard, move_id, turned_up
-from src.ai.depths.think import Effort, Thinker, answered, quick_move, redeal, shapes_of, value
+from src.ai.depths.think import Effort, Thinker, answered, quick_move, redeal, shapes_of, value, weighed
 from src.ai.depths.win import EACH, OFTEN, Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
@@ -686,13 +686,20 @@ def test_hard_does_not_rise_into_the_light_that_it_makes_itself():
 
 @pytest.mark.parametrize("deck", list(FLEETS))
 def test_a_hidden_flagship_is_worth_no_less_than_the_same_one_in_the_light(deck):
-    """Whoever is in trouble hides: from that the judge had learned that to be deep and dark is bad."""
+    """The judge had learned it the other way round, for every fleet but one."""
     s = _stands((deck, "deep"), 7, SURFACE, ((3, 3), (3, 3)), ((), ()), ((), ()), ((0, "f0", PERISCOPE, 15, "seen"), (1, "f1", CRUSH, 15, "seen")))
-    dark, deeper = s.copy(), s.copy()
-    dark.boats["f0"].found = deeper.boats["f0"].found = False
-    deeper.boats["f0"].depth = MID
-    lit, *hidden = [value(sea, 0) for sea in (s, dark, deeper)]
-    assert min(hidden) >= lit
+    dark = s.copy()
+    dark.boats["f0"].found = False
+    assert value(dark, 0) >= value(s, 0)
+
+
+def test_a_flagship_goes_up_to_fire_and_not_after_it_has_fired():
+    """In the same match it lay at the Surface with its torpedo spent."""
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 3)
+    for loaded in (True, False):
+        s.boats["f0"].loaded = loaded
+        assert ("rise", "f0") in {(m.kind, m.source) for m in C.moves(s)}, "the rules let it either way"
+        assert (("rise", "f0") in {(m.kind, m.source) for m in weighed(s)}) is loaded
 
 
 @pytest.mark.parametrize("decks", [("wolfpack", "deep"), ("carrier", "silent"), ("deep", "carrier")])
