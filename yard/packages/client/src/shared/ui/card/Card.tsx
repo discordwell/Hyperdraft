@@ -371,9 +371,10 @@ export function Card(props: CardProps) {
   const junk = f.type === "junk";
   const stroke = 3;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : narrow ? 18 : 20;
   /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
   const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
+  // A row of them is as small as it takes to stand whole: a favor's three on a phone's scry, 70 wide.
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
