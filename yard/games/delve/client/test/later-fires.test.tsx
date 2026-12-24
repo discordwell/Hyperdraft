@@ -133,7 +133,7 @@ function laysOf(source: KindKey | null, relic: string | null): Lay[] {
 
 describe("a later firing is never lost (LN447, LN458)", () => {
   it("finds every repeat effect of the pool and every keepsake that fires a card again", () => {
-    expect(SOURCES.map((k) => KINDS[k].name).sort()).toEqual(expect.arrayContaining(["Double Shift", "Swing Through"]));
+    expect(SOURCES.map((k) => KINDS[k].name).sort()).toEqual(expect.arrayContaining(["Double Shift", "Once More"]));
     expect(KEEPSAKES).toEqual(expect.arrayContaining([keepsakeId("bellows"), keepsakeId("doublehook")]));
     expect(DIGGERS.length).toBeGreaterThan(3);
   });

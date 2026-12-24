@@ -34,7 +34,7 @@ export function wordsNow(c: Stands): FaceWords {
     return c.dealt === undefined || c.dealt.length === 0 ? dig : { ...dig, rest: [`Hit ${hits(c.dealt, { first: "", rest: [] })}.`, ...dig.rest] };
   }
   const said = standing(data, c), { first } = said;
-  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Pay Dirt with too little ore).
+  // Laid, a hit is what the Work as laid deals: 0 for one that lands on nobody (Throw Ore with too little ore).
   if (c.dealt !== undefined && (first.startsWith("Hit ") || (first === "" && c.dealt.length > 0))) return turned(said, c.dealt.length > 0 ? `Hit ${hits(c.dealt, said)}` : "Hit 0");
   // None of the kind its first thing names is there (Ambush with nobody new, Dazzle in the dark).
   const kind = data.ops[0] === undefined ? null : kindNamed(data.ops[0]);

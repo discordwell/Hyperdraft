@@ -1,7 +1,7 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
-import type { CaseId, FlagId, JobId, LeadId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, PayWay, StopPay } from "../content.ts";
+import type { CaseId, FavorId, FlagId, JobId, LeadId } from "../ids.ts";
+import type { ActDef, ActNo, CaseDef, CaseTier, ColdOutcome, Content, Gold, GoldRange, LeadDef, PayWay, StopPay, WayMark } from "../content.ts";
 import { dealRule, goldRange } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
@@ -10,9 +10,9 @@ import type { DealtJob, OpenLead, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
-import { caseDef, leadDef } from "../engine/lookup.ts";
+import { cardDef, caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { favorDef } from "../engine/favors.ts";
+import { favorCard, favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
 import { economyValue, goldMid, offerSlots, paidGold, wayGold } from "./economy.ts";
@@ -24,6 +24,7 @@ import { gainGold } from "./rewards.ts";
 import { grantText } from "../ops/reward.ts";
 import { relicWord, sumSaid, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
+import { cardTextAt } from "../text/render.ts";
 
 /** Rule 120: the midpoint is day 4's new lead. */
 export const MIDPOINT_DAY = 4;
@@ -732,8 +733,12 @@ export type LeadPay = {
   readonly takes: readonly TakePay[];
   /** Who owes you one for it, by name (content `PayWay.owes`). */
   readonly owes?: string;
+  /** What he then does for you when asked, in words, and the symbols he is worth spent on a case. */
+  readonly favor?: { readonly text: string; readonly symbols: readonly string[] };
   /** Which way of ending the case this is the pay for, where it pays by how it ends (content `PayWay`): "Plumb standing". */
   readonly says?: string;
+  /** The same as a picture and a number, where they say all of it (content `PayWay.mark`). */
+  readonly mark?: WayMark;
   /** How many of the cards offered you keep, where it is more than one. */
   readonly picks?: number;
   /** What else comes with it, in words (content `PayWay.gives`). */
@@ -818,9 +823,15 @@ function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, nam
   return {
     // Gold paid as the way is taken is no fight's pay (rewards.ts `caseGold`).
     ...withoutGold(pay), ...goldPay(w.upFront === true || run === null ? wayGold(run ?? {}, w) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
-    ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name }), ...(named ? { says: w.says } : {}),
+    ...(w.owes === undefined ? {} : { owes: favorDef(game.content, w.owes).name, favor: worthOf(game, w.owes, run?.act ?? 1) }), ...(named ? { says: w.says, ...(w.mark === undefined ? {} : { mark: w.mark }) } : {}),
     ...(picks > 1 && pay.card && w.card ? { picks } : {}), ...(gives.length > 0 ? { gives } : {}), ...(w.upFront === true ? { upFront: true as const } : {}),
   };
+}
+
+/** What somebody who owes you one is worth in this act. */
+function worthOf(game: Game, favor: FavorId, act: ActNo): NonNullable<LeadPay["favor"]> {
+  const card = cardDef(game.content, favorCard(game.content, favor, act));
+  return { text: cardTextAt({ game, combat: null }, card, 0), symbols: card.type === "junk" ? [] : card.symbols };
 }
 
 const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;

@@ -17,5 +17,5 @@ export const frontCss = (k: (n: number) => string): string => `.front { position
 .front-name h1 { font-size: ${k(227)}; line-height: 0.84; margin-left: -0.025em; }
 .front-name h1 span { display: block; }`;
 
-/** The first choice: a yellow bar. */
-export const FIRST = { wide: 461, high: 70 } as const;
+/** One of the choices, each a whole row: the lit one is a yellow bar. */
+export const ROW = { wide: 461, high: 64 } as const;

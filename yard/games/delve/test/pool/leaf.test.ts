@@ -26,7 +26,7 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
     expect(value(cracked) - value(s)).toBeGreaterThan(0);
   });
 
-  it("the pack's ore and a raise Keld owes are worth their ore: Pay Dirt is not spent for nothing, Keld's Commission is laid (P-neutral)", () => {
+  it("the pack's ore and a raise Keld owes are worth their ore: Throw Ore is not spent for nothing, Keld's Favour is laid (P-neutral)", () => {
     const s = fightOf("tor", BRACES);
     const price = orePrice(fixture, s.run, "fell");
     const withOre = edit(s, (es) => void (es.run.mech = { ...(es.run.mech ?? {}), course: { ore: { "2": 3 } } }));
@@ -41,7 +41,7 @@ describe("the pool's terms at the leaf (P-quarry, P-lode, P-lamplight, P-neutral
     expect(value(edit(s, (_es, c) => void (c.extra = 2))) - value(s)).toBeCloseTo(2 * price, 6);
   });
 
-  it("a block the course gained is worth a card's hit for three turns, and a frozen block a card's hit lost (P-neutral: Set a Prop, Sand the Blocks)", () => {
+  it("a block the course gained is worth a card's hit for three turns, and a frozen block a card's hit lost (P-neutral: Set a Prop, Salt the Ice)", () => {
     const s = fightOf("tor", BRACES);
     const wider = edit(s, (_es, c) => void (c.len += 1));
     expect(value(wider) - value(s)).toBeCloseTo(WIDER_TURNS * FOE_HP * m, 6);

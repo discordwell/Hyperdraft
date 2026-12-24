@@ -112,9 +112,9 @@ const footOf = (f: Placed, art: string, u: number): number => f.feet.x - (figure
 const FOOT_IN = 14;
 
 type NeckAt = { readonly n: number; readonly l: FightLayout; readonly f: Placed; readonly art: string; readonly dark: boolean };
-/** Felled, it gives as its head comes down, lies there with it, and goes from the stage as it does (the shell's director.ts `LIES_ON`: 700 ms still, and 400 to fade). */
-const NECK_CSS = "@keyframes delve-neck-falls{0%{transform:none;opacity:1}8%{transform:translateY(5px)}14%,64%{transform:translateY(3px);opacity:1}100%{transform:translateY(3px);opacity:0}}";
-const GIVES: CSSProperties = { opacity: 0, animation: "delve-neck-falls calc(var(--t-slow) * 3.44) linear" };
+/** Felled, it gives as its head meets the ground (skin/adder-falls.ts `FALL`), and lies there with it to the page's turn. */
+const NECK_CSS = "@keyframes delve-neck-falls{0%,60%{transform:none}70%{transform:translateY(6px)}84%{transform:translateY(2px)}}";
+const GIVES: CSSProperties = { transform: "translateY(3px)", animation: "delve-neck-falls calc(var(--t-slow) * 3.9) linear" };
 
 /** Its neck, from the end of the row up to its figure `f` on the stage; `gives`: that figure has been felled. */
 function AdderNeck({ n, l, f, art, dark, gives }: NeckAt & { readonly gives: boolean }) {

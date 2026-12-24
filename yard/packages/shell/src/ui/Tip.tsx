@@ -41,7 +41,7 @@ import { useTerms } from "../wiki/terms.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setFramed, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
@@ -57,10 +57,10 @@ export type { TipExtra };
  * what is drawn under the title in place of the line, for a card that stands on the page as it would become: the card as
  * it is now, drawn by the game at the size of the one on the page. It stands level with the anchor, at its left where
  * there is room, so the two are read line by line and left to right (`placeLevel`); the line is still the anchor's own
- * (`data-tip-line`). (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
+ * (`data-tip-line`). `opens`: what a right click on the anchor opens instead of holding these words, said under them. (A fresh player on Hard, 2026-12-22: the Beast's page of better cards said nowhere what a card is
  * now, so nothing on it could be weighed.)
  */
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly more?: TipMore | undefined; readonly held?: string | undefined };
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
 /** Whether an explanation is a name and nothing more. */
 const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
@@ -102,7 +102,7 @@ type WikiOpener = (page: string) => void;
 export type Hover = { readonly id: number; readonly el: HTMLElement; readonly words: () => TipWords; readonly anchor: () => HTMLElement; readonly reduced: boolean; readonly rests?: number };
 
 /** A pointer event as the tooltips read it. */
-type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number };
+type PointerAt = { readonly pointerType: string; readonly clientX: number; readonly clientY: number; readonly target?: EventTarget | null };
 
 /**
  * A finger's pointer event as the tooltips read it: which finger, where, and when it happened (the event's own
@@ -693,6 +693,7 @@ export class Tips {
     if (this.last !== null && this.last.x === e.clientX && this.last.y === e.clientY) return;
     this.last = { x: e.clientX, y: e.clientY };
     this.dropOrphan();
+    this.dropLeft(elementOf(e.target ?? null));
     const h = this.waiting === null ? undefined : this.hovered.find((x) => x.id === this.waiting && x.el.isConnected);
     this.waiting = null;
     if (h !== undefined) this.arm(h);
@@ -750,9 +751,14 @@ export class Tips {
    * pointerenter while the pointer stays inside it. A pointer leaving both leaves the outer next, which stops it.
    */
   unhover(id: number): void {
+    const was = this.hovered.some((x) => x.id === id);
     this.hovered = this.hovered.filter((x) => x.id !== id && x.el.isConnected);
-    this.disarm();
     if (this.open?.pinned !== true) this.hide(id);
+    // One that never counted as pointed at leaves the wait of another alone. Regression (a lead's look at a hand,
+    // 2026-12-24): the mouse went straight onto a card and stood; the card's face went from under it as the card came up,
+    // and what that left took the wait of the card's own words, which stayed shut until the mouse moved again.
+    if (!was) return;
+    this.disarm();
     const outer = this.hovered.at(-1);
     this.waiting = this.open === null && outer !== undefined ? outer.id : null;
   }
@@ -780,6 +786,30 @@ export class Tips {
   private dropOrphan(): void {
     const o = this.open;
     if (o !== null && (!o.el.isConnected || (o.from !== undefined && !o.from.isConnected))) this.clear();
+  }
+  /**
+   * The mouse moves on `on`: an anchor that holds it neither in itself nor in what it stands its words by (a hand's raised
+   * card, drawn elsewhere on the page) has been left, whether or not its leave was heard. The browser sends none where the
+   * part of the anchor under the mouse was taken from the page and the mouse then went straight off it. Regression (a lead's
+   * look at a hand, 2026-12-23): such an anchor counted as pointed at for good, and its tooltip opened later, when the mouse
+   * left another anchor far from it.
+   */
+  private dropLeft(on: Element | null): void {
+    if (on === null) return;
+    const holds = (h: Hover): boolean => {
+      if (h.el.contains(on)) return true;
+      const by = h.anchor();
+      return !by.contains(h.el) && by.contains(on);
+    };
+    const left = this.hovered.filter((h) => h.el.isConnected && !holds(h)).map((h) => h.id);
+    if (left.length === 0) return;
+    this.hovered = this.hovered.filter((h) => h.el.isConnected && !left.includes(h.id));
+    const gone = (id: number | null | undefined): boolean => id != null && left.includes(id);
+    if (!gone(this.waiting) && !gone(this.armed?.id) && (this.open?.pinned === true || !gone(this.open?.id))) return;
+    // As a leave that was heard (`unhover`): what it opened closes, and an outer one the mouse is still over opens again.
+    this.disarm();
+    if (this.open?.pinned !== true && gone(this.open?.id)) this.clear();
+    this.waiting = this.open === null ? (this.innermost()?.id ?? null) : null;
   }
   /**
    * An anchor has left the page for good (its component unmounted): it is under the mouse no longer, waits no longer,
@@ -1278,6 +1308,17 @@ export function placeLevel(anchor: Box, tip: { readonly w: number; readonly h: n
 }
 
 /**
+ * Where the words of a term or a number on a card stand so that nothing of the card is covered (`Skin.tips.cardWord`):
+ * beside it, on the side towards the page's middle where that has the room, their foot at `foot` (over the names of the
+ * cards beside it) where they are no taller than that; null where neither side has the room.
+ */
+export function placeOff(card: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, foot: number): { readonly x: number; readonly y: number } | null {
+  const [left, right] = [card.x - GAP - tip.w, card.x + card.w + GAP];
+  const x = (card.x + card.w / 2 > room.w / 2 ? [left, right] : [right, left]).find((at) => at >= GAP && at + tip.w <= room.w - GAP);
+  return x === undefined ? null : { x, y: Math.max(GAP, Math.min(room.h - tip.h - GAP, foot - tip.h)) };
+}
+
+/**
  * The attribute of a part of the page a tooltip would rather not cover (`placeSparing`). Parts that carry one name in it
  * weigh alike (`data-tip-spare="stop"`: the stops of a map); one with no name stands alone.
  */
@@ -1317,7 +1358,7 @@ const SPARED = 220;
  * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
  * one to four of the stops it was being compared with, for every place by one of them is over another.
  */
-function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides): { readonly x: number; readonly y: number } | null {
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides, reach = SPARED): { readonly x: number; readonly y: number } | null {
   const kept = [anchor, ...clear];
   const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
   const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
@@ -1332,11 +1373,47 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
     for (const y of ys) {
       const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
       const at = { x, y, w: tip.w, h: tip.h };
-      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      if (away > reach || kept.some((c) => meets(at, c))) continue;
       const cost = hidden(at, spare) + PER_PX * away;
       if (best === null || cost < best.cost) best = { x, y, cost };
     }
   return best === null ? null : { x: best.x, y: best.y };
+}
+
+/**
+ * One of several things offered beside each other, a card of a reward or a ware: every tooltip is kept clear of it, and
+ * the one of anything in it takes the whole of it as its anchor, so none lies on what is being compared (as asked,
+ * 2026-12-24: the words of a sign on one offered card lay over its picture and over the next card's).
+ */
+export const TIP_OFFER = { "data-tip-clear": "offer" } as const;
+
+/** The thing offered that `el` is in, or is (`TIP_OFFER`); null where it is of none. */
+const offerOf = (el: Element): Element | null => el.closest('[data-tip-clear="offer"]');
+
+/**
+ * Where the words of a thing offered (`anchor`) stand: over it or at the end of its row, as near as they can, on no
+ * other one (`clear`) and on the least of what is spared; else under it; else at the nearest free place however far off, for
+ * their title says whose they are.
+ */
+export function placeOffered(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly (readonly Box[])[]): { readonly x: number; readonly y: number } {
+  const under = { x: 0, y: anchor.y + anchor.h, w: room.w, h: room.h };
+  const by = (kept: readonly Box[], reach?: number) => hidingLeast(anchor, tip, room, kept, spare.flat(), hides, reach);
+  return by([...clear, under]) ?? by(clear) ?? by(clear, Infinity) ?? placeTip(anchor, tip, room, clear);
+}
+
+/** The attribute of each of a few things weighed against each other whose words stand on the thing itself and not on the next of them (`placeOn`). */
+export const TIP_ON = "data-tip-on";
+
+/**
+ * Where the tooltip of one that says `TIP_ON` stands: on it, moved aside by the least that leaves the others in sight, and
+ * where it is wider than the room between them, as much over the one as over the other. Regression (played by thumb at 844 by
+ * 390, 2026-12-24): what a held card would be upgraded lay over the whole of the next card, so no two could be compared.
+ */
+export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, others: readonly Box[]): { readonly x: number; readonly y: number } {
+  const held = (x: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, x))), mid = anchor.x + anchor.w / 2;
+  const level = others.filter((o) => o.y < anchor.y + anchor.h && anchor.y < o.y + o.h);
+  const from = Math.max(GAP, ...level.filter((o) => o.x + o.w / 2 < mid).map((o) => o.x + o.w)), to = Math.min(room.w - GAP, ...level.filter((o) => o.x + o.w / 2 > mid).map((o) => o.x));
+  return { x: held(held(mid - tip.w / 2, from, to - tip.w), GAP, room.w - tip.w - GAP), y: held(anchor.y + anchor.h / 2 - tip.h / 2, GAP, room.h - tip.h - GAP) };
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1556,8 +1633,16 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
-/** Whether a held explanation has more below its foot than shows. */
-export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+/**
+ * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
+ * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
+ */
+const REACH = 10;
+/**
+ * Whether a held explanation has more below its foot than shows. Regression (on a phone, 2026-12-24): at 4 px a
+ * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
+ */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
@@ -1597,7 +1682,7 @@ const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 
  */
 const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "sticky", top: -PAD.y, zIndex: 1, margin: `-${PAD.y}px -${PAD.x}px 0`, padding: `${PAD.y}px ${PAD.x}px 0`, background: "inherit" };
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
-const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
+const FINGER_TITLE: CSSProperties = { flex: "1 0 min-content", maxWidth: "100%", paddingTop: 6 };
 
 /** A width for words, `px` at a sentence of `SENTENCE`: it grows with the letters of the game's tips, so a line holds as many words. */
 const asWide = (px: number): string => `calc(var(--fs-sm) * ${px} / ${SENTENCE})`;
@@ -1781,7 +1866,8 @@ function Explanation(props: {
         {/* A card's own explanation says its words in its part: what its hold adds (its rarity on a phone) stands under them. */}
         {o.words.extra !== undefined && cardOwn && <div style={{ marginTop: 4 }}>{o.words.extra.node}</div>}
         {held && <PopoutTerms from={depth === 1 ? anchor : undefined} title={o.words.title} said={said} own={page} depth={depth} finger={finger} />}
-        {!held && reads === "keys" && depth === 1 && (
+        {!held && o.words.opens !== undefined && reads === "mouse" && <div style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>{o.words.opens}</div>}
+        {!held && o.words.opens === undefined && reads === "keys" && depth === 1 && (
           <div data-tip-hold-key="" style={{ marginTop: 4, fontSize: HINT }}>
             {EXPLAIN_WORDS.holdBefore}{" "}
             <span className="keycap" style={{ verticalAlign: "middle" }}>
@@ -1790,7 +1876,7 @@ function Explanation(props: {
             {EXPLAIN_WORDS.holdAfter}
           </div>
         )}
-        {!held && props.teach && reads === "mouse" && depth === 1 && (
+        {!held && o.words.opens === undefined && props.teach && reads === "mouse" && depth === 1 && (
           <div data-tip-hold-mouse="" style={{ marginTop: 4, fontSize: HINT, fontStyle: "italic" }}>
             {EXPLAIN_WORDS.holdMouse}
           </div>
@@ -1816,6 +1902,17 @@ function Explanation(props: {
 }
 
 /**
+ * What moves `els` now, on them or on what they stand in up to `host`, and comes to an end. Regression (a lead's look at a
+ * hand, 2026-12-23): on a page whose frames came late a card's words were placed by it while it still grew out of its row,
+ * and stood up to 17 px from where they belong, on the cards beside it.
+ */
+function underWay(els: readonly Element[], host: Element): ReadonlySet<Animation> {
+  const on = new Set<Element>();
+  for (const el of els) for (let up: Element | null = el; up !== null && up !== host && !on.has(up); up = up.parentElement) on.add(up);
+  return new Set([...on].flatMap((el) => el.getAnimations?.() ?? []).filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime)));
+}
+
+/**
  * Draws the open explanation in its container's design pixels (the container is the screen's box, scaled as a whole):
  * above its anchor when there is room, else below, never past the box's edges; and those opened inside a held one,
  * each beside the one before (`placeBeside`), or on the phone form in its place with a way back (the kit's GRAMMAR.md
@@ -1831,6 +1928,7 @@ export function TipLayer() {
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);
+    setFramed(store?.game.wiki?.frame !== undefined);
     setGameTerms(store?.game.words.terms, store?.game.words.title);
     return store === null ? undefined : followActs(store);
   }, [store]);
@@ -1842,6 +1940,8 @@ export function TipLayer() {
   // An explanation whose size changes after it is placed (a font come in, an upgrade's face fitted) is placed again.
   const [, resized] = useState(0);
   const watched = useRef<{ readonly ro: ResizeObserver; readonly els: Set<Element> } | null>(null);
+  // And one whose anchor was on its way as it was placed (`underWay`), once that stands.
+  const awaited = useRef(new WeakSet<Animation>());
   useEffect(() => () => watched.current?.ro.disconnect(), []);
   // A scroll that moves the anchor (`Tips.scrolled`). A scroll elsewhere (a log running on, an explanation's own) leaves it.
   useEffect(() => {
@@ -1911,12 +2011,17 @@ export function TipLayer() {
           continue;
         }
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
+        const offer = offerOf(root.el);
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
-        const anchor = rel(root.el.getBoundingClientRect());
+        const anchor = rel((offer ?? root.el).getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
-        const p = level ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const read = store?.skin.tips?.cardWord === "beside" ? (root.el.parentElement?.closest("[data-card]") ?? null) : null;
+        const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
+        const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
+        const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
+        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -1926,11 +2031,17 @@ export function TipLayer() {
       const pr = rel(boxes.current[i - 1]!.getBoundingClientRect());
       const wr = rel(o.el.getBoundingClientRect());
       const word = { x: wr.x - pr.x + prev.box.x, y: wr.y - pr.y + prev.box.y, w: wr.w, h: wr.h };
-      const p = placeBeside(prev.box, word, size, room, out.map((x) => x.box));
+      const p = placeBeside(prev.box, word, size, room, [...out.map((x) => x.box), ...(offerOf(root.el) === null ? [] : boxesOf("data-tip-clear"))]);
       out.push({ id: o.id, ...p, box: { ...p, ...size } });
     }
     const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);
     if (moved) setAt(out.map((p) => ({ id: p.id, x: p.x, y: p.y })));
+    for (const a of underWay([root.el, ...seen.querySelectorAll("[data-tip-clear]")], host)) {
+      if (awaited.current.has(a)) continue;
+      awaited.current.add(a);
+      const stands = (): void => resized((n) => n + 1);
+      a.finished.then(stands, stands);
+    }
     if (typeof ResizeObserver === "function") {
       watched.current ??= { ro: new ResizeObserver(() => resized((n) => n + 1)), els: new Set() };
       const w = watched.current;
@@ -1957,7 +2068,7 @@ export function TipLayer() {
           box={(el) => void (boxes.current[i] = el)}
           phone={phone}
           input={input}
-          teach={terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

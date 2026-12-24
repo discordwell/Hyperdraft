@@ -21,7 +21,7 @@ export const thickAt = (i: number, n: number): number => (n < 2 ? THICK : THIN +
 /** Along its back, one link after another: how far up the dark of its zigzag stands. */
 const ZIGZAG = [.75, .35, .05, .35];
 /** A link of it is so long. */
-const LINK = 2.2;
+export const LINK = 2.2;
 
 /** Its body along a line through `way`: a dark zigzag on its back, a pale belly. */
 function body(put: Put, way: readonly Along[], z = 0) {
@@ -72,12 +72,28 @@ export const neckTo = (dx: number, dy: number, dark: boolean): Drawn => along([[
 type Stance = Blow & { readonly down: boolean; readonly hit: boolean; readonly lift: boolean; readonly strike: boolean };
 /** Its neck from the foot of its figure on, as it stands, and where its head is on it. */
 const NECK: readonly Along[] = [[0, 0, 5.1], [-1, 8, 4.9], [2, 16, 4.6], [11, 22, 4.6], [24, 24, 4.6]];
-const HEAD = [21, 23] as const;
+export const HEAD = [21, 23] as const;
 /** The same once it is felled: the neck along the ground, and the head flat on it. */
 const NECK_LIES: readonly Along[] = [[0, 0, 5.1], [5, 5, 4.9], [12, 5.4, 4.6], [19, 5, 4.6], [26, 4.8, 4.6]];
 const HEAD_LIES = [20, 6.4] as const;
 /** What its bends turn about. */
 const FOOT = [3, 4] as const;
+
+/** Its head: where its throat is, how far (radians) its snout is down, how far its mouth is open (3 is shut), whether its eyes burn, and how much of its tongue is out (0 to 1). */
+export type HeadAt = { readonly x: number; readonly y: number; readonly z: number; readonly a: number; readonly open: number; readonly eyes: boolean; readonly tongue: number };
+export function headOf(m: Model, { x, y, z, a, open, eyes, tongue }: HeadAt) {
+  const c = Math.cos(a), n = Math.sin(a);
+  m.turn({ o: [x + 10, y + 3, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => {
+    const b = m.add.bind(m);
+    b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
+    b(I.coal, 8,9,-4, 10,2,2, "hide"); b(I.coal, -2,5.6,-4, 10,2,2, "hide");
+    if (eyes) { b(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); b(I.coal, 5,3.4,-5.4, 1.4,3,1); }
+    b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
+    for (const at of [-8, -2]) b(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
+    const long = 20 * tongue;
+    if (long >= 1) { b(I.scarf, -2-long,-open+1,-6, long,1.2,1); b(I.scarf, -5-long,-open+2.2,-6, 3,1.2,1); b(I.scarf, -5-long,-open-.2,-6, 3,1.2,1); }
+  }));
+}
 
 /** Its figure: the neck out of the ground and the head, long and broad, that looks at her. */
 export function adder(m: Model, s: Stance) {
@@ -90,14 +106,6 @@ export function adder(m: Model, s: Stance) {
   };
   body((middle, axes, [w, h, d], ink, grain) => m.turn({ o: middle, axes }, () => m.add(ink, -w, -h, -d, 2 * w, 2 * h, 2 * d, grain)), NECK.map(([x, y, r], i): Along => { const [u, v] = i === 0 ? [x, y] : bent([x, y]), down = NECK_LIES[i]!; return [to(u, down[0]), to(v, down[1]), r]; }), 6);
   // Its head goes with the bend of its neck: down as it strikes, up as it draws back.
-  const [hx, hy] = bent(HEAD), [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 + s.nod * .25) * Math.PI) / 180, 0), [c, n] = [Math.cos(a), Math.sin(a)], open = 3 + s.jaw * 1.3;
-  m.turn({ o: [x + 10, y + 3, 0], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.joint(-10, -3, 0, () => {
-    const b = m.add.bind(m);
-    b(I.jade, 0,0,-4, 22,9,15, "hide"); b(I.jade, -10,0,-3, 11,6.6,13, "hide"); b(I.jade, 7,9,-3, 14,3,13, "hide");
-    b(I.coal, 8,9,-4, 10,2,2, "hide"); b(I.coal, -2,5.6,-4, 10,2,2, "hide");
-    if (!s.hit && !s.down) { b(I.flame, 3.3,3.4,-5, 4.4,3,2, "glass"); b(I.coal, 5,3.4,-5.4, 1.4,3,1); }
-    b(I.wine, 6,-open,-1, 13,open,10); b(I.beard, -8,-open-3,-2, 26,3,12, "bed");
-    for (const at of [-8, -2]) b(I.rime, at,-4.6,-3.4, 2,4.8,1.6, "steel");
-    if (s.jaw < 4) { b(I.scarf, -22,-open+1,-6, 20,1.2,1); b(I.scarf, -25,-open+2.2,-6, 3,1.2,1); b(I.scarf, -25,-open-.2,-6, 3,1.2,1); }
-  }));
+  const [hx, hy] = bent(HEAD), [x, y] = [to(hx, HEAD_LIES[0]), to(hy, HEAD_LIES[1])], a = to((-(s.bend * .4 + s.nod * .25) * Math.PI) / 180, 0), open = 3 + s.jaw * 1.3;
+  headOf(m, { x, y, z: 0, a, open, eyes: !s.hit && !s.down, tongue: s.jaw < 4 ? 1 : 0 });
 }

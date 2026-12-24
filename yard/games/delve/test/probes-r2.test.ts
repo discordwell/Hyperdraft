@@ -75,7 +75,7 @@ describe("looker-screen S7: a status note names its status", () => {
 
 describe("looker-first-timer F4: a spike's ring says what it does", () => {
   // T4 round 4: Temper rings in each Work it lifts a card (`temperRings`; 2026-12-23), the other spikes
-  // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
+  // each time they fire (T5 r9 looker-rules R7: a Once More before one rings it twice).
   // A3 r1 (the true-text judge's T1, LN159): "Noise N." is the keyword's form, its tooltip saying it is made at each
   // fire and what noise does (client/test/words.test.tsx); Temper says when it rings.
   it("F4: a spike's words say a ring is noise the dark hears", () => {
@@ -91,11 +91,11 @@ describe("looker-rules F3, looker-screen S3: the forecast has a source", () => {
     const s = fightOf("tor", ["grain", "pick", "swing", ...BRACES]);
     const [grain, pick, swing] = [inHand(s, "grain")[0]!, inHand(s, "pick")[0]!, inHand(s, "swing")[0]!];
     const before = JSON.stringify(s);
-    // Read the Grain on 1, Swing Through on 2, the Pick on 4: the Pick, the second card to its right, fires at bluesilver.
+    // Staircase on 1, Once More on 2, the Pick on 4: the Pick, the second card to its right, fires at bluesilver.
     expect(forecast(fixture, s, `${grain}@0,${swing}@1,${pick}@3`)).toEqual([{ at: 0, uid: grain, tier: 1, times: 1 }, { at: 1, uid: swing, tier: 1, times: 1 }, { at: 3, uid: pick, tier: 2, times: 1 }]);
-    // Swing Through on the last block: nothing past it fires twice, and the forecast says so by showing one fire each.
+    // Once More on the last block: nothing past it fires twice, and the forecast says so by showing one fire each.
     expect(forecast(fixture, s, `${pick}@2,${swing}@3`)).toEqual([{ at: 2, uid: pick, tier: 1, times: 1 }, { at: 3, uid: swing, tier: 1, times: 1 }]);
-    // Swing Through before the Pick: two fires of the Pick.
+    // Once More before the Pick: two fires of the Pick.
     expect(forecast(fixture, s, `${swing}@0,${pick}@1`)!.filter((f) => f.uid === pick).map((f) => f.times)).toEqual([1, 2]);
     expect(forecast(fixture, s, `${pick}@9`)).toBeNull();
     expect(JSON.stringify(s)).toBe(before);

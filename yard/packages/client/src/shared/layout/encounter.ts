@@ -84,7 +84,7 @@ export type EncounterCounts = {
   readonly owed?: number;
   /** How many Habits are in play: on a phone they and the calling cards share one margin. */
   readonly inPlay?: number;
-  /** Where whoever stands by is: on a phone the cards in play don't lie over them. */
+  /** Where whoever stands by is: the cards in play don't lie over them. */
   readonly by?: readonly Mark[];
 };
 
@@ -698,18 +698,25 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band, and what the case pays
-  // where that is listed, to over the plate; over the detective's head where he stands in that margin, and before him
-  // under the row of badges, where there is no room over it.
+  // where that is listed, to over the plate; over the head of whoever stands in that margin, the detective or somebody
+  // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
   const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, SLIP.size * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
-  const overHim = ip.x < ahead.from && ip.x + ip.w > augieBack;
-  const over = spot.y - augieH - 8 - railTop;
-  const before = overHim && over < RAIL.row && ahead.to - ahead.from >= ip.w + CLEAR_OF_HANDS * u;
+  const standBy = (c.by ?? []).map((mark) => {
+    const s = standAt(picture, mark);
+    const tall = figureH * s.scale;
+    return rect(s.x - tall / 8, s.y - tall, tall / 4, tall);
+  });
+  const inColumn = (from: number): Rect[] => standBy.filter((r) => lieOver(rect(from, 0, ip.w, 0), r));
+  const under = [...(ip.x < ahead.from && ip.x + ip.w > augieBack ? [spot.y - augieH] : []), ...inColumn(ip.x).map((r) => r.y)];
+  const over = Math.min(...under) - 8 - railTop;
+  const beforeHim = ahead.from + CLEAR_OF_HANDS * u;
+  const before = over < RAIL.row && ahead.to >= beforeHim + ip.w && inColumn(beforeHim).length === 0;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? ahead.from + CLEAR_OF_HANDS * u : ip.x, y0, ip.w, overHim && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
+  const rail = rect(before ? beforeHim : ip.x, y0, ip.w, under.length > 0 && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);

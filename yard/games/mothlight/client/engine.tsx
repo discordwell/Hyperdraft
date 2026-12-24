@@ -3,7 +3,6 @@ import type { Action, EnemyView, EventBlock, GameEvent, GameState, Observation, 
 import { NEW_PROFILE, SCHEMA, contentHash, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
-import type { Stood as Stop } from "../../../packages/shell/src/session/stood.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
@@ -105,16 +104,6 @@ function named(obs: MothObs, key: string): string {
   const spoken = spokenName(obs, key), choice = obs.road.choice, does = "hub" in obs.screen ? obs.screen.hub?.find((h) => (h.key as string) === key)?.name : undefined;
   if (does !== undefined) return choice !== null && does.startsWith(`${choice.name}: `) ? does.slice(choice.name.length + 2) : does;
   return key.startsWith("endTurn") ? "End turn" : key === "offDuty:study" ? "Practise" : spoken;
-}
-
-/** Where a moment of the way back stood: a turn, or the stop by the word the chart has for it. */
-export function stoodIn(obs: MothObs): Stop {
-  const { screen, road } = obs;
-  if (screen.view === "encounter") return { turn: screen.turn, fight: screen.case.name };
-  if (screen.view === "reward") return { stop: "the reward" };
-  if (screen.view === "fence") return { stop: "the shop" };
-  if (screen.view === "study" || obs.legal.some((l) => l.action.t === "offDuty")) return { stop: "the cove" };
-  return { stop: road.choice?.name ?? "the map" };
 }
 
 export const engine: Engine<Shape> = {

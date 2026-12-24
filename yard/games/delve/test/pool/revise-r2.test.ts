@@ -3,9 +3,9 @@
 //   - the true-text C1 and C2: Topple's and a wall's strikes after Cast the Light reach every foe, and name their block
 //     so a standing applier to their left reads them;
 //   - bold R5: Brittle Ground gives Cracks only to a foe already cracked;
-//   - the critics B1 and R8: Break Guard, Counterweight, Hook and Dig In through the real port, on core's verbs;
+//   - the critics B1 and R8: Break Guard, Drop Your Guard, Hook and Hunker Down through the real port, on core's verbs;
 //   - bold R1's switch `temperBar` "card" (gone at A4 r2, LN456: test/pool/edge.test.ts holds what Temper counts);
-//   - the true-text C6: Tailings Heap is a wall, so Topple throws it down.
+//   - the true-text C6: Dirt Heap is a wall, so Topple throws it down.
 
 import { describe, expect, it } from "vitest";
 import { foldEvents, legalAction, projectView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
@@ -77,7 +77,7 @@ describe("A3 r2: the quarry's standing appliers need a foe already cracked (bold
 // works the edges to its right are gone with the word "worked". Temper counts the edges on the row (`temperBar` "every"
 // or "raised"), and the Anvil lifts the edges to its right while it stands: test/pool/edge.test.ts holds both.
 
-describe("A3 r2: Tailings Heap is a wall (the true-text C6)", () => {
+describe("A3 r2: Dirt Heap is a wall (the true-text C6)", () => {
   it("Topple throws a heap down with the walls, and each hits for its health too", () => {
     const heap = { card: "pool_heap", data: { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } } };
     const { f, c } = workOnce([laid(4, topple, 2)], { foes: [{ hp: 999 }], cards: [wallCard, heap], course: { built: [built(1, wallCard, 0, { health: 10 }), built(2, heap, 1, { health: 7 })] } });
@@ -90,7 +90,7 @@ describe("A3 r2: Tailings Heap is a wall (the true-text C6)", () => {
 // after it. Hook failed it on 85 of 114 steps that laid it, as core's moveEnemy moved a foe with no event; core says
 // `moved` since 2026-12-22 (packages/core/test/engine/module-verbs.test.ts). Every card this round brought in keeps the check.
 describe("A3 r2: a step that lays a card this round brought in adds up to its state (Tier 0)", () => {
-  it("Dig In, Counterweight, Break Guard, the Anvil, Long Shift, Mother Lode, Ore Cart, Moonstone, Hail of Stones and the quarry's appliers", () => {
+  it("Hunker Down, Drop Your Guard, Break Guard, the Anvil, Long Shift, Mother Lode, Ore Cart, Moonstone, Hail of Stones and the quarry's appliers", () => {
     const bad: string[] = [];
     for (const key of ["digin", "counterweight", "breakguard", "anvil", "longshift", "motherlode", "cart", "moonstone", "hail", "brittle", "bar"]) {
       for (let sd = 1; sd <= 6; sd++) {

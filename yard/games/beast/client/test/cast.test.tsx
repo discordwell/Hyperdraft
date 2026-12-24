@@ -76,7 +76,8 @@ describe("the 3D cast", () => {
           if (!(m instanceof THREE.MeshStandardMaterial)) continue;
           const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
           m.onBeforeCompile(shader as unknown as Parameters<typeof m.onBeforeCompile>[0], null as never);
-          for (const [line] of shader.fragmentShader.matchAll(/outgoingLight \+=.*/g)) if (!/\bdiffuse\b/.test(line)) past.push(`${who}: ${line}`);
+          // What is added before all of it is taken by the colour goes dark with the rest (SCP-1471's streaks).
+          for (const [line] of shader.fragmentShader.split("outgoingLight *= diffuse;").at(-1)!.matchAll(/outgoingLight \+=.*/g)) if (!/\bdiffuse\b/.test(line)) past.push(`${who}: ${line}`);
         }
       });
     expect([...new Set(past)]).toEqual([]);

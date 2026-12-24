@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -25,7 +25,9 @@ import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
 import { COMES_BY, DOWN } from "./skin/king-house.ts";
+import { FALL as ADDER_FALL } from "./skin/adder-falls.ts";
 import { DIGS as BADGER_DIGS, FALL as BADGER_FALL } from "./skin/badger-falls.ts";
+import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
@@ -42,10 +44,10 @@ const BODY: Readonly<Record<string, Body>> = {
   delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
   delve_noonman: "man", delve_delver: "man", delve_delver2: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
   delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
-  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_adder: "boss", delve_badger: "boss", delve_toad: "boss",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_adder: "boss", delve_badger: "boss", delve_toad: "boss", delve_geode: "boss",
 };
 /** What each boss is struck on, who is no man. */
-const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_adder: "hide", delve_badger: "hide", delve_toad: "hide" };
+const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_geode: "stone", delve_adder: "hide", delve_badger: "hide", delve_toad: "hide" };
 export const bodyOf = (foe: string | undefined): Body | null => (foe === undefined ? null : (BODY[foe] ?? null));
 const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
   const b = bodyOf(foe);
@@ -160,8 +162,22 @@ const BADGER_FALLS: readonly Ask[] = [
   ...BADGER_DIGS.map((after, n) => ask("move.dig", { after, rate: 1.05 - 0.16 * n, gain: -5 - 3 * n })),
   ask("move.pebble", { after: BADGER_FALL.last + 90, rate: 0.8, gain: -2 }),
 ];
+/**
+ * The Adder's, as skin/adder-falls.ts draws it: the blow that ends it and its hiss as its head goes back, the head on the
+ * ground twice, its neck as it slides round before it, and one long breath out as it lies still.
+ */
+const ADDER_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { rate: 2, gain: 2 }),
+  ask("foe.fall", { after: ADDER_FALL.lands, rate: 0.8 }), ask("blow.deep", { after: ADDER_FALL.lands, rate: 0.75 }), ask("foe.fall", { after: ADDER_FALL.again, rate: 1, gain: -8 }),
+  ask("move.drag", { after: ADDER_FALL.again + 40, rate: 1.4, gain: -7 }), ask("wind.breath", { after: ADDER_FALL.slack + 60, rate: 1.2, gain: -8 }),
+];
+/** The Gas Toad's, as skin/toad-falls.ts draws it: the blow that ends it, all of its gas out of it in one long breath, its skin on the ground, and the last of its breath. */
+const TOAD_FALLS: readonly Ask[] = [
+  ask("blow.deep", { rate: 0.8, dip: 10 }), ask("wind.breath", { after: TOAD_FALL.full, rate: 0.5, gain: 4 }), ask("wind.breath", { after: TOAD_FALL.full + 420, rate: 0.7, gain: 1 }),
+  ask("foe.fall", { after: TOAD_FALL.flat - 60, rate: 1.4, gain: -5 }), ask("wind.breath", { after: TOAD_FALL.last[0], rate: 1.5, gain: -7 }),
+];
 /** The bosses whose fall is heard as their own, by their content ids. */
-const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_badger: BADGER_FALLS };
+const OWN_FALLS: Readonly<Record<string, readonly Ask[]>> = { delve_tor: TOR_FALLS, delve_adder: ADDER_FALLS, delve_badger: BADGER_FALLS, delve_toad: TOAD_FALLS };
 
 /** Gold on gold as it flies up to him, each piece a little higher than the last. */
 const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
@@ -175,6 +191,13 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [GOES_UNDER]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 520) })],
   // Three scrapes of his claws, each lower. What wakes him is heard as his Rise is.
   [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -4 })),
+  [TUNNELS]: (ms) => [ask("move.dig", { after: ms * .08, rate: 1.3, gain: -3 }), ask("move.dig", { after: ms * .5, rate: 1.1 })],
+  // The last ore rings out of it, its lid grinds up, and the weight of it lands.
+  [GEODE_OPENS]: (ms) => [ask("move.drag", { rate: 1.3, gain: -4 }), ask("course.stood", { after: ms - 20, rate: 0.55, gain: 3 }), ask("blow.deep", { after: ms, rate: 0.75, dip: 6 }), ask("gold.lands", { after: ms + 40, rate: 0.7, gain: -6 })],
+  // What is left in it is flung out, ringing; its lid grinds up, and is heard shut as it lands (beats.tsx `thenSnaps`); and one ore after another comes up in it.
+  [GEODE_THROWS]: (ms) => [ask("swing.throw", { after: ms * 0.6, rate: 0.8 }), ask("gold.lands", { after: ms * 0.6 + 30, rate: 0.9, gain: -6 })],
+  [GEODE_SNAPS]: () => [ask("move.drag", { rate: 1.4, gain: -4 })],
+  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -9 })),
   [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],

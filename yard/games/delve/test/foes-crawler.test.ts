@@ -76,7 +76,7 @@ describe("what reaches the Crawler", () => {
     expect(cracks(turn(["wedge"], [CRAWLER, WATCH])).map((n) => n > 0)).toEqual([false, true]);
   });
 
-  it("is not a Buttress elsewhere when it bites the wall, and is the one under it", () => {
+  it("is not a Bounce Back elsewhere when it bites the wall, and is the one under it", () => {
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     const buttress = { stands: { kind: "buttress", tier: 1 } } as const;
     expect(turn([buttress, wall]).hits).toEqual([]);

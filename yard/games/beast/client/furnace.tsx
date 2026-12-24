@@ -7,6 +7,7 @@
 // his hand is here. Where the page has no 3D all three are drawn here too, him as a dark cut-out in his fire.
 
 import type { ReactNode } from "react";
+import { useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -145,7 +146,7 @@ export function burnsTip(name: string, n: number, played: boolean): TipWords {
   return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none, so he takes the one with the biggest number from your hand."} ${does}` };
 }
 
-function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and that hand is out of the arch. Regression (seen on film, 2026-12-24): the card stood over his face. */ readonly away: boolean; readonly still: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
+function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; /** He hits, and what he held is gone with it: never over his face (asked for so, 2026-12-24). */ readonly away: boolean; readonly still: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
   const { sign, faint, at, u } = props, n = sign.n ?? 0;
   const uid = "card" in sign.on ? sign.on.card : null;
   const card = uid === null ? null : props.small(uid, { w: Math.round(at.w) });
@@ -172,6 +173,9 @@ function Furnace(props: FurnaceProps) {
   const uid = sign !== null && "card" in sign.on ? sign.on.card : null;
   const faint = sign !== null && (props.now === null || !("card" in props.now.on) || props.now.on.card !== uid || props.now.n !== sign.n);
   const hand = { x: at.w * HAND.x, y: at.h * HAND.y, w: at.w * CARD };
+  // What he hit with does not come back into his hand: it stays empty until the next is lit.
+  const gone = uid !== null && props.burned.includes(uid), spent = useRef<number | null>(null);
+  if (props.strikes) spent.current = uid;
   return (
     <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: props.opens ? `yard-comes ${FURNACE_COMES.ms}ms ease-out ${FURNACE_COMES.after}ms backwards` : "yard-comes 400ms ease-out" }) }}>
       {!still && props.drawn && <style>{LICKS}</style>}
@@ -179,7 +183,7 @@ function Furnace(props: FurnaceProps) {
         {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
-      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={props.burned.includes(uid)} away={props.strikes} still={still} at={hand} small={props.small} u={u} />}
+      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={gone} away={props.strikes || (gone && spent.current === uid)} still={still} at={hand} small={props.small} u={u} />}
     </div>
   );
 }
