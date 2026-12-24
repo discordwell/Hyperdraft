@@ -210,7 +210,7 @@ export function seatOf(b: Board, u: Measure, id: number): Rect | null {
   return i === undefined ? null : hollowRect(u, i);
 }
 /** One of her six places, from 0, in px of the water. */
-function hollowRect(u: Measure, i: number): Rect {
+export function hollowRect(u: Measure, i: number): Rect {
   const [p, r] = [berth(i, u), hollowOf(u)];
   return { x: (p.x - r) * u.k, y: (p.y + 6 - r * 0.72) * u.k, w: 2 * r * u.k, h: 1.44 * r * u.k };
 }
@@ -257,6 +257,8 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       rect: { x: stage.x + rect.x * u.k, y: stage.y + rect.y * u.k, w: rect.w * u.k, h: rect.h * u.k },
       line: `Give ${view?.name ?? "it"} to Maren as ink. ${colour === null && view?.clouds.length === 0 ? "Pick what it does." : does(colour === null ? (view?.clouds ?? []) : [colour])}`,
       exact: true,
+      // Not from beside her: a follower she could not pay for was let go on an empty place of the floor and went into the ink.
+      near: 0,
       ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} ${fall.ink.takes === 1 ? "card" : "cards"}` }),
     };
   });
