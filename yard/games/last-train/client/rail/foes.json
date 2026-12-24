@@ -2,6 +2,7 @@
   "auditor": { "gait": "trolley", "burst": true, "foot": 0.568 },
   "bailiff": { "gait": "trolley", "burst": true, "star": true, "foot": 0.661 },
   "bessemer": { "gait": "wheels", "burst": true, "throws": "slag", "rails": true },
+  "bessemer_two": { "gait": "wheels", "burst": true, "throws": "slag", "rails": true },
   "brand_hand": { "gait": "trolley", "burst": true, "foot": 0.664 },
   "brand_inspector": { "gait": "trolley", "burst": true, "star": true, "foot": 0.598, "drawn": { "hit": 0.86 } },
   "bronc_rider": { "gait": "hooves", "burst": true, "foot": 0.31 },

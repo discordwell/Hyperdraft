@@ -135,8 +135,10 @@ export const ACT2_FOES = {
   // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
   // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,
   // and one that fells it on turn 3. Left alone, the Cinders it drops itself make it burst on turn 5.
+  // 2026-12-24, asked harder: it hits half as hard again as it did and gains 2 by each move, for a train that Highballs has
+  // its burst in place of every third move or so. More Cinders of its own only had it burst sooner and cost less.
   bessemer: {
     name: "Old Bessemer", role: "boss", hp: 500, data: { at: "alongside", bursts: { at: 8, step: 4, per: 10 } }, stands: { tall: 1.5, on: "rails" },
-    cycle: [move("Pig Iron", "club", [hit(12), word("ash", 4)], 1), move("Strike While It's Hot", "flame", [hit(6, 2)], 1), move("When It Rains, It Pours", "flame", [hit(16)], 1)],
+    cycle: [move("Pig Iron", "club", [hit(18), word("ash", 4)], 2), move("Strike While It's Hot", "flame", [hit(9, 2)], 2), move("When It Rains, It Pours", "flame", [hit(24)], 2)],
   },
 } as const satisfies FoeRows;
