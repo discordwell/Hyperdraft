@@ -120,11 +120,13 @@ const CROWD_SIGN = 31;
  * How large what stands over a foe's head is drawn, of the size it has room for in a fight of a few: a crowd's stand as
  * close as their parts of the stone, and no two over each other (T7 r5 fixer: at 750 by 340 Velvet's two chips stood over
  * the Kick's Bailiff's one); and where it stands across: over his head, moved inside his part where that is wide enough.
+ * One that begins beside a face ends inside the page (`to`), drawn as much smaller as that takes.
  */
 const LEAST_OVER = 0.62;
-function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, wide: number, k: number): { readonly x: number; readonly of: number; readonly wide: number } {
-  const of = clamp((f.plate.w + PHONE.gap) / Math.max(1, wide * k), LEAST_OVER, 1), w = wide * k * of;
-  return { of, wide: w, x: f.intent.ends === true ? f.intent.x + OVER_HEAD.half - w / 2 : f.intent.starts === true ? f.intent.x - OVER_HEAD.half + w / 2 : w > f.plate.w ? f.intent.x : Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2)) };
+export function overAt(f: Pick<FightLayout["foes"][number], "plate" | "intent">, wide: number, k: number, to: number): { readonly x: number; readonly of: number; readonly wide: number } {
+  const starts = f.intent.starts === true ? f.intent.x - OVER_HEAD.half : null, room = starts === null ? f.plate.w + PHONE.gap : Math.min(f.plate.w + PHONE.gap, to - starts);
+  const of = clamp(room / Math.max(1, wide * k), LEAST_OVER, 1), w = wide * k * of;
+  return { of, wide: w, x: f.intent.ends === true ? f.intent.x + OVER_HEAD.half - w / 2 : starts !== null ? Math.min(starts, to - w) + w / 2 : w > f.plate.w ? f.intent.x : Math.round(clamp(f.intent.x, f.plate.x + w / 2, f.plate.x + f.plate.w - w / 2)) };
 }
 
 /** The size of a landing's count and of a blow's number, against a desk's. */
@@ -318,7 +320,7 @@ export function PhoneFight(props: Props) {
   const crowded = foes.length >= CROWDED, high = crowded ? OVER_HEAD.crowd : OVER_HEAD.splash, deed = (OVER_HEAD.deed * high) / OVER_HEAD.splash;
   const does = new Map(foes.map((e) => {
     const uid = e.uid as number, f = placeOf(l, uid), intent = overHead(e, enc, { costs, lost });
-    return [uid, { intent, f, ...overAt(f, overWide(intent, costs.blows.get(uid), stops.has(uid), high, deed), l.u) }] as const;
+    return [uid, { intent, f, ...overAt(f, overWide(intent, costs.blows.get(uid), stops.has(uid), high, deed), l.u, box.size.w - PHONE.gap) }] as const;
   }));
   const rows = rowsApart([...does].map(([uid, d]) => ({ uid, x: d.x, foot: d.f.intent.y, wide: d.wide, high: high * d.of * l.u, from: 0 })), box.size.w - PHONE.gap, OVER_HEAD.gap);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: l.foes.find((x) => x.uid === uid)!.intent.y }, box.size.w);
