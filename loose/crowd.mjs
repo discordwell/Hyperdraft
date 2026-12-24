@@ -169,19 +169,10 @@ function layoutOf(phone) {
 // ../../wt/minecraft/frontend/src/table/games/minecraft/scene/places.ts
 var side = (who) => who === "you" ? 0 : 1;
 var DESK = {
-  mobs: [[[38, 0.56]], [[28, 0.6], [43, 0.6]], [[26, 0.62], [35.5, 0.32], [45, 0.62]], [[23.5, 0.3], [31.5, 0.66], [39.5, 0.3], [47.5, 0.66]], [[20, 0.3], [27.5, 0.66], [35, 0.3], [42, 0.66]]],
   yaw: [52, -52],
   size: { you: 1.24, folk: 1, built: 1, tall: 1, node: 0.84 }
 };
 var PHONE = {
-  mobs: [
-    [[29, 0.5]],
-    [[28, 0.25], [28, 0.76]],
-    [[17, 0.5], [30, 0.24], [30, 0.77]],
-    [[17, 0.26], [17, 0.75], [30, 0.25], [30, 0.75]]
-  ],
-  /** So many as they close up to when their player stands behind them. */
-  joined: [[[29, 0.5]], [[28, 0.25], [28, 0.76]], [[22, 0.36], [32, 0.25], [32, 0.75]], [[22, 0.26], [26, 0.75], [32, 0.25], [33, 0.75]]],
   yaw: [-42, -96],
   size: { you: 0.86, folk: 0.76, built: 0.7, tall: 0.74, node: 0.56 }
 };
@@ -233,18 +224,12 @@ function placesOf(w, h) {
     size: set.size,
     painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
-    mob: (who, lane, i, n, joined = false) => {
-      const rows2 = phone && joined ? PHONE.joined : set.mobs;
-      const row = rows2[Math.min(rows2.length, Math.max(1, n)) - 1];
-      const [x, v] = row[Math.min(i, row.length - 1)];
-      return L.spot(lane, along(who, x), v);
-    },
     line: (lane) => phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26)),
     foot,
     floor: phone ? h - 192 : h,
     node: (who, lane) => phone ? L.spot(lane, along(who, who === "you" ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24),
     home: (who) => phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8),
-    out: (who, lane, mines, mobs = 0) => phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 10), 0.8),
+    out: (who, lane, mobs = 0) => phone ? L.spot(lane, along(who, mobs ? 1 : 13), mobs ? 0.77 : 0.62) : L.spot(lane, along(who, 9), 0.8),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = station % 4 / 3;
@@ -1823,13 +1808,13 @@ var WIDE = 256;
 var HIGH = 128;
 var NUMBER = 127;
 var shapes = /* @__PURE__ */ new WeakMap();
-function shapeOf({ fig, size, up }, yaw, places) {
+function shapeOf({ fig, size, up }, yaw, lane, places) {
   let of = shapes.get(fig);
   if (!of) shapes.set(fig, of = /* @__PURE__ */ new Map());
-  const key = [size, up, yaw, places.phone].join();
+  const key = [size, up, yaw, lane, places.phone].join();
   let shape = of.get(key);
   if (shape) return shape;
-  const { cam, L } = places, at = L.spot(1, 0.5), [x0, y0] = cam.project(at), cell = cam.scaleAt(at) / U;
+  const { cam, L } = places, at = L.spot(lane, 0.5), [x0, y0] = cam.project(at), cell = cam.scaleAt(at) / U;
   let [left, right] = [0, 0];
   const [stands, sits] = ["guard", "sit"].map((how) => {
     const cells = /* @__PURE__ */ new Set();
@@ -1843,23 +1828,29 @@ function shapeOf({ fig, size, up }, yaw, places) {
     }
     return [...cells];
   });
-  of.set(key, shape = { stands, sits, left: -left, right });
+  of.set(key, shape = { stands, sits, left: -left, right, up });
   return shape;
 }
-var PLATE = { left: -26, top: -6, width: 52, height: 20 };
-function leastSeen(all, places) {
-  const { cam, L, phone } = places, [mx, my] = cam.project(L.spot(1, 0.5)), before = new Int8Array(WIDE * HIGH);
+function plateOn(places, at, up) {
+  const [x, y] = places.cam.project([at[0], at[1] + up, at[2]]);
+  return { left: x - 26, top: y - 6, width: 52, height: 20 };
+}
+var PLAYERS = [hero("raider"), hero("raider", { weapon: "Diamond Sword", armor: "Diamond Armor" })];
+var playerOf = (yaw, lane, places) => {
+  const [a, b] = PLAYERS.map((fig) => shapeOf({ fig, size: places.size.you, up: 0 }, yaw, lane, places));
+  return { ...a, stands: [.../* @__PURE__ */ new Set([...a.stands, ...b.stands])] };
+};
+function leastSeen(all, lane, places) {
+  const { cam, L, phone } = places, [mx, my] = cam.project(L.spot(lane, 0.5)), before = new Int8Array(WIDE * HIGH);
   const put = all.map(({ shape, at }) => {
-    const [x, y] = cam.project(at), cell = cam.scaleAt(at) / U;
-    return { y, cell, shape, from: Math.round((x - mx) / cell) + WIDE / 2 + WIDE * Math.round((y - my) / cell + HIGH * 0.6) };
-  }).sort((a, b) => a.y - b.y);
+    const [x, y] = cam.project(at), cell = cam.scaleAt(at) / U, cells = (px, py) => Math.round((px - mx) / cell) + WIDE / 2 + WIDE * Math.round((py - my) / cell + HIGH * 0.6);
+    return { far: Math.hypot(at[0] - cam.eye[0], at[1] + shape.up - cam.eye[1], at[2] - cam.eye[2]), cell, cells, shape, plate: plateOn(places, at, shape.up), from: cells(x, y) };
+  }).sort((a, b) => b.far - a.far);
   put.forEach(({ shape, from }, i) => {
     for (const c of shape.stands) if (from + c >= 0) before[from + c] = i + 1;
   });
   const seen = ({ shape: { stands, sits }, from }, i) => Math.min(...[stands, sits].map((cells) => cells.reduce((n, c) => n + (before[from + c] <= i + 1 ? 1 : 0), 0) / cells.length));
-  if (phone) put.forEach(({ cell, from }) => {
-    for (let y = Math.round(PLATE.top / cell); y < (PLATE.top + PLATE.height) / cell; y++) before.fill(NUMBER, from + WIDE * y + Math.round(PLATE.left / cell), from + WIDE * y + Math.round((PLATE.left + PLATE.width) / cell));
-  });
+  if (phone) for (const { cell, cells, plate: { left, top, width, height } } of put) for (let y = top; y < top + height; y += cell) before.fill(NUMBER, cells(left, y), cells(left + width, y));
   return Math.min(...put.map(seen));
 }
 var ENOUGH = 0.72;
@@ -1867,7 +1858,7 @@ var HALF = 0.56;
 var [BACK, MIDDLE2, FRONT] = [0.3, 0.58, 0.84];
 var DEPTHS = [
   [[MIDDLE2]],
-  [[MIDDLE2, MIDDLE2], [BACK, FRONT], [FRONT, BACK]],
+  [[MIDDLE2, MIDDLE2], [BACK, FRONT], [FRONT, BACK], [0.2, 0.9], [0.9, 0.2]],
   [[FRONT, BACK, FRONT], [BACK, FRONT, BACK]],
   [[BACK, FRONT, BACK, FRONT], [FRONT, BACK, FRONT, BACK], [FRONT, BACK, BACK, FRONT], [BACK, FRONT, FRONT, BACK]]
 ];
@@ -1875,21 +1866,23 @@ var EDGE = { alone: 14, joined: 19, brook: 55 };
 var NUMBERS = 9.2;
 var AIR = 1.5;
 var CENTRE = 35.5;
+var LAST = 48.6;
 function alongOf(shapes2, joined) {
   const from = joined ? EDGE.joined : EDGE.alone, room = EDGE.brook - from - shapes2[0].left - shapes2[shapes2.length - 1].right;
   const gaps = shapes2.slice(1).map((s, i) => shapes2[i].right + s.left + AIR), all = gaps.reduce((a, b) => a + b, 0);
   const spare = room - all, k = spare >= 0 ? 1 : room / all;
   let x = from + shapes2[0].left + (spare >= 0 ? Math.max(0, Math.min(spare, CENTRE - all / 2 - from - shapes2[0].left)) : 0);
-  return [x, ...gaps.map((g) => x += Math.max(NUMBERS, g * k))];
+  const xs = [x, ...gaps.map((g) => x += Math.max(NUMBERS, g * k))], over = Math.max(0, x - LAST);
+  return xs.map((at) => at - over);
 }
 var SPOTS = {
   you: {
-    alone: [[[[29, 0.5]]], [[[28, 0.25], [28, 0.76]]], [[[17, 0.5], [30, 0.24], [30, 0.77]], [[17, 0.25], [17, 0.77], [30, 0.5]]], [[[17, 0.25], [17, 0.76], [31, 0.25], [31, 0.76]]]],
-    joined: [[[[29, 0.5]]], [[[28, 0.25], [28, 0.76]]], [[[20, 0.5], [33, 0.24], [33, 0.77]], [[19, 0.25], [22, 0.77], [33, 0.5]]], [[[19, 0.25], [21, 0.76], [33, 0.25], [34, 0.76]]]]
+    alone: [[[[21, 0.5]]], [[[17, 0.24], [23, 0.77]]], [[[13, 0.62], [29, 0.22], [29, 0.8]], [[17, 0.25], [14, 0.78], [30, 0.5]]], [[[17, 0.24], [12, 0.78], [31, 0.23], [31, 0.76]]]],
+    joined: [[[[24, 0.4]]], [[[20, 0.2], [24, 0.77]]], [[[18, 0.42], [31, 0.2], [33, 0.8]], [[17, 0.25], [22, 0.77], [34, 0.5]]], [[[17, 0.25], [20, 0.8], [33, 0.2], [35, 0.74]]]]
   },
   foe: {
-    alone: [[[[29, 0.5]]], [[[28, 0.25], [28, 0.76]]], [[[17, 0.5], [30, 0.24], [30, 0.77]], [[17, 0.25], [17, 0.77], [30, 0.5]]], [[[17, 0.25], [17, 0.76], [31, 0.25], [31, 0.76]]]],
-    joined: [[[[29, 0.5]]], [[[28, 0.25], [28, 0.76]]], [[[20, 0.5], [33, 0.24], [33, 0.77]], [[19, 0.25], [22, 0.77], [33, 0.5]]], [[[19, 0.25], [21, 0.76], [33, 0.25], [34, 0.76]]]]
+    alone: [[[[18, 0.55]]], [[[19, 0.23], [19, 0.78]], [[17, 0.24], [28, 0.78]]], [[[13, 0.62], [31, 0.2], [30, 0.8]], [[18, 0.25], [14, 0.77], [30, 0.5]]], [[[18, 0.22], [11, 0.77], [34, 0.2], [29, 0.8]]]],
+    joined: [[[[21, 0.45]]], [[[22, 0.22], [24, 0.79]]], [[[19, 0.5], [33, 0.2], [31, 0.8]], [[18, 0.2], [22, 0.78], [32, 0.5]]], [[[17, 0.2], [17, 0.78], [34, 0.2], [35, 0.8]]]]
   }
 };
 var orders = (n) => n < 2 ? [[0]] : orders(n - 1).flatMap((o) => Array.from({ length: n }, (_, i) => [...o.slice(0, n - 1 - i), n - 1, ...o.slice(n - 1 - i)]));
@@ -1904,20 +1897,20 @@ function standIn(places, who, lane, mobs, player) {
   const key = [who, lane, !!player, ...mobs.map((m) => [numberOf(m.fig), m.size, m.up].join(" "))].join();
   const was = of.get(key);
   if (was) return was;
-  const { L, phone, size } = places, along = (x) => (who === "you" ? x : L.lane - x) / L.lane;
-  const its = mobs.map((m) => shapeOf(m, places.yaw(who), places)), mirrored = its.map((s) => who === "you" ? s : { ...s, left: s.right, right: s.left });
+  const { L, phone } = places, along = (x) => (who === "you" ? x : L.lane - x) / L.lane;
+  const its = mobs.map((m) => shapeOf(m, places.yaw(who), lane, places)), mirrored = its.map((s) => who === "you" ? s : { ...s, left: s.right, right: s.left });
   const n = Math.min(4, mobs.length) - 1;
   const inRow = (o) => {
     const xs = alongOf(o.map((i) => mirrored[i]), !!player);
     return DEPTHS[n].map((depths) => o.map((_, i) => [xs[o.indexOf(i)], depths[o.indexOf(i)]]));
   };
   const [came, ...other] = orders(n + 1), ways = phone ? [came, ...other].flatMap((o) => SPOTS[who][player ? "joined" : "alone"][n].map((spots) => o.map((i) => spots[i]))) : inRow(came);
-  const own = player && { shape: shapeOf({ fig: hero(void 0), size: size.you, up: 0 }, places.yaw(who), places), at: player };
+  const own = player && { shape: playerOf(places.yaw(who), lane, places), at: player };
   let best = [], most = -1;
   const look2 = (all, enough) => {
     for (const way of all) {
       if (most >= enough) return;
-      const at = mobs.map((_, i) => L.spot(lane, along(way[Math.min(i, n)][0]), way[Math.min(i, n)][1])), seen = leastSeen([...its.map((shape, i) => ({ shape, at: at[i] })), ...own ? [own] : []], places);
+      const at = mobs.map((_, i) => L.spot(lane, along(way[Math.min(i, n)][0]), way[Math.min(i, n)][1])), seen = leastSeen([...its.map((shape, i) => ({ shape, at: at[i] })), ...own ? [own] : []], lane, places);
       if (seen > most) [best, most] = [at, seen];
     }
   };
@@ -2451,8 +2444,7 @@ function rowOf(board, places, who, n) {
   const lane = board.lanes[n];
   const ids = lane[who].mobs.filter((id) => known(board.cards[id]));
   const out = board[who].stands === lane.name;
-  const { mined } = lane[who];
-  const player = out ? places.out(who, n, mined, ids.length) : null;
+  const player = out ? places.out(who, n, ids.length) : null;
   const at = standIn(places, who, n, ids.map((id) => {
     const card = board.cards[id], fig = figOf(card);
     return { fig, size: sizeOf(card, places, ids.length), up: upOf({ ...card, tired: false }, fig) };
@@ -2609,8 +2601,8 @@ function seenOf(actors, places, fine = 2) {
     return mine;
   });
   if (places.phone) actors.forEach((a, i) => {
-    const [x0, y0] = cam.project(a.at);
-    for (let y = Math.max(0, Math.round((y0 + PLATE.top) / fine)); y < Math.min(h, (y0 + PLATE.top + PLATE.height) / fine); y++) for (let x = Math.max(0, Math.round((x0 + PLATE.left) / fine)); x < Math.min(w, (x0 + PLATE.left + PLATE.width) / fine); x++) if (whose[y * w + x] !== i) whose[y * w + x] = -2;
+    const { left, top, width, height } = plateOn(places, a.at, a.up);
+    for (let y = Math.max(0, Math.round(top / fine)); y < Math.min(h, (top + height) / fine); y++) for (let x = Math.max(0, Math.round(left / fine)); x < Math.min(w, (left + width) / fine); x++) if (whose[y * w + x] !== i) whose[y * w + x] = -2;
   });
   return new Map(actors.map((a, i) => {
     const xs = [...own[i]].map((at) => at % w), ys = [...own[i]].map((at) => Math.floor(at / w));
@@ -2656,7 +2648,7 @@ if (/crowd\.mjs/.test(process.argv[1])) for (const size of process.argv.slice(3)
     if (done.has(sig)) continue;
     done.add(sig);
     if (sides[0][0].length + !!sides[0][1] < 2 && sides[1][0].length + !!sides[1][1] < 2 && sides[0][0].length + sides[1][0].length + !!sides[0][1] + !!sides[1][1] < 2) continue;
-    const B = boardOf(n, sides, decks), view = viewOf(B, B, places, { decks: { you: decks[0], foe: decks[1] } }), folk = view.actors.filter((a) => !/^(ground|torch)/.test(a.id) && B.lanes[n].you.mobs.concat(B.lanes[n].foe.mobs, sides[0][1] ? "you" : [], sides[1][1] ? "foe" : []).includes(a.id)), seen = seenOf(folk, places);
+    const B = boardOf(n, sides, decks), view = viewOf(B, B, places, { decks: process.env.OWN ? { you: decks[0], foe: decks[1] } : { you: "raider", foe: "raider" } }), folk = view.actors.filter((a) => !/^(ground|torch)/.test(a.id) && B.lanes[n].you.mobs.concat(B.lanes[n].foe.mobs, sides[0][1] ? "you" : [], sides[1][1] ? "foe" : []).includes(a.id)), seen = seenOf(folk, places);
     count++;
     let least = 1, who = "";
     for (const [id, s] of seen) {

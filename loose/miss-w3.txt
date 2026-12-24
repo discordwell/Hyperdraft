@@ -1,3 +1,0 @@
-lab/film/mend2-cats/23-152032/shots/film-cats-phone/film.json
-lab/fin5/shots/b101/film.json
-lab/fin5/shots/b110/film.json

@@ -1,0 +1,1 @@
+cd ~/wt/pokemon/frontend; DEBUG_PRINT_LIMIT=0 nice timeout 290 npx vitest run "$@" --maxWorkers=2 --minWorkers=1 --testTimeout=60000 --hookTimeout=90000 2>&1 | grep -v "^ *at \|✓\|^ *$" | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200 | tail -${TAIL:-60}
