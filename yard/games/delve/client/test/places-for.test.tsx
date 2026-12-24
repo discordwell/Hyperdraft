@@ -54,7 +54,7 @@ function page(s: DelveState, form: "desk" | "phone", uid: number | null, over: n
   store.loadFixture(s);
   const b = form === "desk" ? boxFor({ w: 1728, h: 934 }) : boxFor({ w: 844, h: 390 }, "phone");
   if (!b.ok) throw new Error("no box");
-  if (uid !== null) drags.set({ uid, from: ZONE.hand, x: 400, y: 200, grab: { x: 40, y: 60 }, w: 96, h: 134, over: over === null ? null : DROP.block(over), on: null, mid: { x: 408, y: 207 } });
+  if (uid !== null) drags.set({ uid, from: ZONE.hand, x: 408, y: 207, grab: { x: 48, y: 67 }, w: 96, h: 134, over: over === null ? null : DROP.block(over), on: null });
   try {
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   } finally {
