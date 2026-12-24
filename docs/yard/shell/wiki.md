@@ -106,10 +106,16 @@ The dress is one object, `WikiFrame` in `yard/packages/shell/src/game.ts`. Every
 | `css` | The sheet: the properties below, set on `.wk`, and what this game draws otherwise |
 | `Eyes` | What a foe has its eye on, drawn, on its page. It is handed ids of the file's `aims`: Last Train lights those carriages of a small train |
 | `Placed` | A card as it lies once it is played, beside the card on its page. Null for a card that leaves nothing |
+| `Card` | The card as your own pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown |
+| `Pic` | A picture you draw yourself, by an entry's address or a name of your own. Give back `otherwise` for all the rest |
 | `bare` | Pages of things that get no name tag on the lit page, for they say their name themselves or are a number the tag would cover: `["t:catch", "t:round"]` |
 
 A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx`, which is mostly properties.
 `games/moult` and `games/pelagic` have longer ones: a painted book, and paper with stones on it.
+
+The shelf is a thing of your world too: call the picture of a section `section/<id>` (`section/cards`, `section/foes`, …) in
+`sections` of your entries, name it in their `drawn`, and draw it in `Pic`. The frame dims it a little and lights the chosen one.
+Under 40 px high draw it simpler: a phone held upright asks for 39 by 30. A section with no such name keeps the picture it has.
 
 ### What it gets without asking
 
@@ -124,6 +130,19 @@ A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx
 - an address for every page (`#/foes/<id>`), the keys, and the layout of a phone
 
 Cards, foes, pictures and signs are the ones the game's own pages draw. The letters and the first colours are the skin's.
+
+### What leads into it from the game's pages
+
+Whatever says a name can be looked up from where it stands: pointed at it gives its short answer, and W, or a press while the
+wiki is open, opens its page.
+
+- A thing says its page with `useTip(words, { page })`. Without `page`, a title that is exactly the name of a word, a foe, a
+  relic, an event, a stop or a fight is enough. A name that two entries share leads nowhere: give those a `page`.
+- A stop of the map leads to what the map says stands there: the boss, a named event, whoever leads a named fight. Otherwise it
+  leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
+  map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
+  `ui/RunMap.tsx`.
+- A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
 
 ### The properties
 

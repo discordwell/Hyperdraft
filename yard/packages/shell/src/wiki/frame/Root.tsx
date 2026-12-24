@@ -591,7 +591,9 @@ function useSlides(on: SectionId | null, anew: readonly unknown[]) {
 
 function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high its picture is; null: it has its word alone. */ readonly pic: number | null }) {
   const { w } = useFrame();
-  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null;
+  // A card stands for the cards as the first of a pile; any other picture as it is.
+  const cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
   return (
     <To to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", props.on && "wk-on")}>
       {pic !== null && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}
