@@ -277,7 +277,7 @@ export const beasts3: EnemyDef[] = [
   // Two blows, as every one of Loy's: at one of 100 a single Slip or Miss was the answer, and the best decks lost nothing to it (2026-12-24).
   beast("loy_dressed", "Loy in your Shell", {
     acts, hp: 2400, role: "boss",
-    moves: [move("all", "Your old claw", "club", strikes(50, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
+    moves: [move("all", "Your old claw", "club", strikes(40, 2)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
     order: { opener: ["all"], cycle: ["cuts"] },
     rules: [{ is: "dressed", all: "all" }, { is: "steps" }], grows: { cuts: 4 },
   }),
