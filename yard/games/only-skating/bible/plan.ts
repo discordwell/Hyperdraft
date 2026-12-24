@@ -83,8 +83,8 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // Every card that counts something, read off the pool.
-    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
+    // Every card a run can deal that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.rarity !== "special" && (c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined)))).length,
     growth: 5,
     promises: PROMISES.length,
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.

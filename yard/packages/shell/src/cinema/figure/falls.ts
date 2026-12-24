@@ -53,6 +53,8 @@ export type Fall = {
   readonly apart?: number;
   /** He goes over from where his feet are: no blow throws him up or back as he falls, however heavy (stage/director.ts `DirectorEnv.stays`). */
   readonly stays?: true;
+  /** He is as deep as he is broad: he takes all of the ground from its front edge back, and lies no further up it (cinema/stage.tsx `LIES`). */
+  readonly deep?: true;
   /** It is his heels he goes over from, however far behind him they are: the feet of one who is as broad as a door would slide out from under him else. */
   readonly heels?: true;
   /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
@@ -142,13 +144,13 @@ export const FALLS = {
   /** Stiff as the door he is made of: he hangs over his heels, goes over backwards from those in one piece with what he holds still in his fist, and gives once as he lands. Then his hand opens, what was in it drops beside him, last of all, and the hand sinks on to him. */
   slams: {
     knocks: [{ at: SLAMS, hard: 1.9 }, { at: CLANGS, hard: 0.4 }],
-    lies: SLAMS, apart: CLANGS, feet: 1, stays: true, heels: true, back: "tips",
+    lies: SLAMS, apart: CLANGS, feet: 1, stays: true, deep: true, heels: true, back: "tips",
     at: overAsADoor,
   },
   /** The same one, who will be up again: he has not let go of what he holds, and comes up from his heels as stiff as he went. */
   tips: {
     knocks: [{ at: SLAMS, hard: 1.9 }],
-    feet: 1, stays: true, heels: true, keeps: /./,
+    feet: 1, stays: true, deep: true, heels: true, keeps: /./,
     at: overAsADoor,
   },
   /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */

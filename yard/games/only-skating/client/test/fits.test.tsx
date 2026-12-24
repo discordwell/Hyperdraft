@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import type { Row } from "../does.tsx";
 import { rowsApart } from "../does.tsx";
-import { landLook, landOut, landRoom, landWide, nearest } from "../land.tsx";
+import { landLook, landOut, landWide, nearest } from "../land.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
 import { landTop, phoneLayoutOf } from "../phone/table.ts";
 import type { FightPlace } from "../shape.tsx";
@@ -16,7 +16,9 @@ import { cornerSizes } from "../margins.ts";
 import { tailW } from "../way-on.tsx";
 import { WHEELS_BROAD } from "../wheels-stands.tsx";
 
-const PAGES = [[1728, 934], [1440, 800], [1366, 768], [1024, 768], [844, 390], [712, 300]] as const;
+const PAGES = [[1728, 934], [1440, 800], [1366, 768], [1024, 768], [932, 430], [844, 390], [712, 300]] as const;
+/** What may stand before the word on one of the strips: nothing, the flag of a landing that wins, another sign, or each on another man's. */
+const LEADS = [{}, { wins: true }, { does: true }, { wins: true, does: true }] as const;
 /** The pages a fight is laid out on, with so many against her. */
 function* pages(counts: readonly number[]) {
   for (const [w, h] of PAGES)
@@ -50,10 +52,11 @@ describe("LAND's strip", () => {
     for (const { l, phone, box, at } of pages([1, 3, 5])) {
       const top = phone ? landTop(l) : Math.round(LINES.land * l.u);
       // `parts`: how many things stand beside the price, as the blow that comes back or the place's coin (land.tsx). With them it may go out over his column, and over nobody's strip and no joint.
-      for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const [i, f] of l.foes.entries()) {
-        const look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, landRoom(l, box.size.w - (phone ? 0 : tailW(box))), energy), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
+      for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const leads of LEADS) for (const [i, f] of l.foes.entries()) {
+        const look = landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { parts, energy, ...leads }), wide = landWide(look) * l.u, x = f.plate.x + f.plate.w / 2;
         expect(top, `${at}: his number and his bar`).toBeGreaterThanOrEqual(f.plate.y + f.plate.h);
-        expect(landWide({ size: look.size, parts: 0 }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        expect(landWide({ ...look, parts: 0, energy: false }) * l.u, `${at}: a price of three figures in ${JSON.stringify(look)}`).toBeLessThanOrEqual(f.plate.w);
+        expect(x + wide / 2 + landOut(look) * l.u, `${at}: foe ${i} past the page's edge in ${JSON.stringify(look)}`).toBeLessThanOrEqual(box.size.w);
         if (wide > f.plate.w) {
           expect(x + wide / 2, `${at}: past the way on`).toBeLessThanOrEqual(box.size.w - (phone ? 0 : tailW(box)));
           for (const j of l.kerb.joints) expect(Math.abs(j - x), `${at}: foe ${i} over a joint`).toBeGreaterThanOrEqual(wide / 2);
@@ -61,10 +64,11 @@ describe("LAND's strip", () => {
       }
     }
   });
-  // Regression (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3.
+  // Regressions (2026-12-24, four on a phone): each of the first three prices lay under the next man's strip, and -39 read as -3;
+  // and where a landing on each of them won, under the next one's flag.
   it("ends with its price before the next one's begins, up to four of them", () => {
-    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2]) for (const energy of [false, true]) {
-      const near = nearest(l.foes) / l.u, look = landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, near, landRoom(l, box.size.w - (phone ? 0 : tailW(box))), energy);
+    for (const { l, phone, box, at } of pages([2, 3, 4])) for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const leads of LEADS) {
+      const near = nearest(l), look = landLook(l, { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, { parts, energy, ...leads });
       expect(landWide(look) + landOut(look), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(near);
     }
   });
@@ -73,13 +77,13 @@ describe("LAND's strip", () => {
 // Regressions (2026-12-24): beside a debt's price three strips had a picture for the word, and of two foes near each other on a phone the first lesson's strips too, which says LAND.
 describe("the word LAND", () => {
   it("is written on the strip against up to four of them, whatever else is on it", () => {
-    for (const [w, h] of [[1728, 934], [1440, 800], [844, 390]] as const) {
+    for (const [w, h] of [[1728, 934], [1440, 800], [932, 430], [844, 390]] as const) {
       const phone = h < 500, fits = boxFor({ w, h }, phone ? "phone" : "desk");
       if (!fits.ok) throw new Error(`${w} by ${h} has no box`);
       for (const place of Object.keys(SET) as FightPlace[])
         for (const n of [1, 2, 3, 4]) {
           const l = (phone ? phoneLayoutOf : layoutOf)(fits.box, Array.from({ length: n }, (_, i) => ({ uid: i + 1, enemy: "trooper" })), place);
-          for (const parts of [0, 1, 2]) for (const energy of [false, true]) expect(landLook(Math.min(...l.foes.map((x) => x.plate.w)) / l.u, phone, parts, nearest(l.foes) / l.u, undefined, energy).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
+          for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const leads of LEADS) expect(landLook(l, { phone, w, to: w }, { parts, energy, ...leads }).size, `${n} at ${place}, ${w} wide: ${l.foes.map((x) => x.plate.w).join(" ")}`).not.toMatch(/crowd/);
         }
     }
   });

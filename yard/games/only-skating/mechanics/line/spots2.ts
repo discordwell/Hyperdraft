@@ -298,7 +298,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-air": {
     says: "Land four tricks in a row, each worth more than the last: no more come.",
-    rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. 25 coin, and the next one stays up there with him.",
+    rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
     more: "Do it once, while both of them stand. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
@@ -390,7 +390,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-fees": {
     says: "End a turn with your two biggest kinds equal, and no Privateer hits you.",
-    rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, 25 coin.",
+    rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, it pays you 25 coin.",
     more: "Two or more of each. No Privateer charges you that turn either.",
     name: "Down the middle",
     thing: "poles",

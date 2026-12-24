@@ -191,7 +191,17 @@ export class Amiss extends Error {}
 const wait = (at: Pick<Hands, "page">, ms: number): Promise<void> => at.page.waitForTimeout(ms);
 const press = (at: Hands, p: Point): Promise<void> => (at.by.kind === "touch" ? tap(at.by.finger, p) : at.page.mouse.click(p.x, p.y));
 /** The pointer taken off whatever it is on. */
-const away = async (at: Hands): Promise<void> => void (at.by.kind === "desk" && (await at.page.mouse.move(1, 1)));
+async function away(at: Hands): Promise<void> {
+  if (at.by.kind !== "desk") return;
+  // Moved even where it lay there already.
+  await at.page.mouse.move(6, 6);
+  await at.page.mouse.move(1, 1);
+}
+/** So are the keys: a card they are on stands up, with what playing it would do. */
+async function letGo(at: Hands): Promise<void> {
+  await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await away(at);
+}
 const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 /** Waits up to `ms` until `ok` holds. */
@@ -441,7 +451,7 @@ const FIDGETS: readonly Fidget[] = [
       await until(at, async () => (await cardsUp(at.page)).length === 0, 1200);
       if ((await cardsUp(at.page)).length > 0) await down();
       if (!(await until(at, async () => (await cardsUp(at.page)).length === 0, 1200))) throw new Amiss(`card ${(await cardsUp(at.page)).join(", ")} stays up`);
-      await away(at);
+      await letGo(at);
     },
   },
   {
@@ -599,8 +609,7 @@ const FIDGETS: readonly Fidget[] = [
       if (o.panel) return;
       at.did.push("Escape");
       await at.page.keyboard.press("Escape");
-      await at.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await away(at);
+      await letGo(at);
     },
   },
 ];

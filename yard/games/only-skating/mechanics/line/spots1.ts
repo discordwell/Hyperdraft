@@ -12,6 +12,7 @@ import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
 import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
+import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -35,9 +36,6 @@ const climbed = (now: SpotAt["now"], n: number, deals: number): void => void ((n
 
 /** The pram, where there is an energy left to kick it with and a Wright to run after it. */
 const kicked = (es: EncSim, him: number | undefined): SpotDid | null => (es.enc.player.energy < 1 || him === undefined ? null : { n: 1, foe: him, later: true, says: "The front Wright runs after the pram." });
-
-/** What a Fix is worth on a card that is Fixed already, in points for good. */
-const GOLDER = 4;
 
 /** A bell on whoever stands under it, the tram on all of them, a stopper on the one in front. */
 const BELL = { hard: 18, regular: 12 } as const;
@@ -125,6 +123,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     sign: (_, at) => (at !== null && second(at) ? figure(null, [SPARES], { awake: true }) : figure(1, [SPARES])),
     pays: [],
     place: true,
+    stills: ["sister"],
     turnStarts: (at) => {
       if (!second(at)) return;
       moved(at.es, 1, 1, () => "The bell rings, and the Sisters kneel.", undefined, "bell");
@@ -280,6 +279,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const k = mostOf(lineRunOf(es.run)?.tally?.did ?? NONE) ?? "spin";
       now.on = [KINDS.indexOf(k)];
     },
+    stills: ["provost"],
     turnStarts: ({ es }) => kindOf(es, "provost").forEach((uid) => waits(es, uid)),
     played: ({ es, s, now }) => {
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;

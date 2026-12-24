@@ -200,6 +200,9 @@ page's foot, and the tail at the right, which is RIDE ON.
 - **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
   While she points at him, what the landing does to him lies faintly on him, where the blow's own number stands a moment later and as large (`WillHit`): LAND's number is what she loses.
 - **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
+- **At The Deep Pool** every ride makes his blow another, so the number over Lord Alabaster is the ride's on every turn, with the ride sign beside it, and says how
+  much Block the way down asks for. All that a landing costs stands on LAND: his hit, then the sand (`wholeOnLand` in `mechanics/line/spot-verbs.ts`).
+  A number that is a landing's on one turn and a ride's on the next was read by nobody (2026-12-24).
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
 `client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
@@ -233,16 +236,16 @@ While one of them hides his move, RIDE ON's number is "?", and so is the one in 
   With a card looked at, held or dragged, every number is what it would be after that card, underlined.
 - **Pale is what she does not lose.** Where her Block holds everything it meets, those splashes keep their numbers and lie at 35 %.
 - One number stands on a control once. A part that is the whole price and stands there alone has its sign beside the price and no number of its own.
-- A strip has room for one part beside its price: the largest. The others are under the pointer. The tail has all that riding adds, and nothing a
+- A strip has room for one part beside its price: the largest of those that take something, and a pale one only after them. The others are under the pointer. The tail has all that riding adds, and nothing a
   landing costs; while a landing is pointed at, all of it lies pale.
 - What a landing asks that is no health (coin, cards of her next hand, a card or a Fix for good) stands on the strip in ink. It stands in the place of the
   plaster where the landing takes no health.
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
-- A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar, with one more beside it for each other foe the same landing takes.
-- While she points at a landing the bars speak of that one alone. It goes over them in the order it comes to them: the number of its blow lies faint on each,
-  and who falls by it has an empty bar. Who keeps his red is not touched.
+- A landing that wins the fight has the chequered flag on ink at the strip's left end. Every strip is as wide as the widest of them can be with what stands before its word (`landLook`); where four stand on a phone the price goes without its plaster for the flag. Each foe's bar shows what the landing on him scrapes off, and
+  who falls has his scraped to its end with the sign of it on it, and one more beside that for each other foe the same landing takes.
+- While she points at a landing or at RIDE ON the bars speak of that one alone, in the same way. A landing goes over them in the order it comes to them: the
+  number of its blow lies faint on each. Who keeps his red is not touched. With no line to land the bars at rest speak of RIDE ON, and his words say that it is riding on.
 - The sign on a bar says what does it: the falling skater is her blow, the place's own thing is its rule (the hole a Crawler goes with, the Ditch's flood, the one
   who leaves the Play, those who go home), the debt is a Bailiff who is paid. Where the place only hurts him its thing stands beside his number.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
