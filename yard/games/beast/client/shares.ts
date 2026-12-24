@@ -207,9 +207,9 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
   return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
 }
 
-/** The least the cage stands beside the Beast; and while one is on the board that has a part of it out over the top in there (SCP-939's ears, SCP-3199's neck), all fight. */
-const CAGE_LEAST = 0.5, CAGE_LOW = 0.32;
-export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => (roster.some((uid) => size(uid).lies !== undefined) ? CAGE_LOW : CAGE_LEAST);
+/** The least the cage stands beside the Beast; and lower all fight while one is on the board that has a part of it out over the top in there (skin/reach.ts `CAST_LIES`). */
+const CAGE_LEAST = 0.5;
+export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => Math.min(CAGE_LEAST, ...roster.map((uid) => size(uid).lies?.least ?? CAGE_LEAST));
 
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
@@ -245,7 +245,7 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
 }
 
 /** How far up the floor each line in the cage stands from the one before it, in their own heights. */
-const BEHIND_UP = 0.25;
+const BEHIND_UP = 0.33;
 
 /**
  * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More of SCP-3199's than

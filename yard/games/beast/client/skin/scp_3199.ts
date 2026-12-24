@@ -133,12 +133,12 @@ const little = (so: Stand, long = .7): Stand => ({
   legs: so.legs.map(([hip, knee, hock, foot, toes]) => [...[hip, knee, hock, foot].map(([x, y, z]): Three => [x, 3 + (y - 3) * (y > 3 ? .5 : 1), z * .75]), toes] as unknown as Stand['legs'][number]),
 });
 /** Every way of the large ones, and of the smallest. */
-const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERING }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: [PEERS, PEERING[1]!, { ...PEERS, turned: [1.2, 2.5] as const }].map((so) => little(so, .95)) }] as const;
+const WAYS = [{ rests: RESTS, cranes: CRANES, pecks: PECKS, starts: STARTS, ducks: DUCKS, peers: PEERING }, { rests: LITTLE, cranes: little(CRANES), pecks: little(PECKS), starts: little(STARTS), ducks: little(DUCKS), peers: [PEERS, PEERING[1]!, { ...PEERS, turned: [1.2, 2.5] as const }].map((so) => little(so, 1.15)) }] as const;
 /** Where the point of its beak is as its peck lands: a large one's, and the smallest's. */
 const PECKS_TO = -106, LITTLE_TO = -90;
 
 /** What it does as it lays and as it hatches, in shares of the act (foe-acts.ts `lays`, `hatches`): what its rule does lands at a third of the first. */
-const LAYS = { squats: .13, bends: .2, gives: .31, drops: .38, sees: .5, rises: .74 } as const;
+const LAYS = { squats: .13, bends: .2, gives: .31, drops: .34, down: .44, sees: .5, rises: .74 } as const;
 const COMES = { cracks: .2, steps: .42, out: .52, stands: .82 } as const;
 
 /** How wide the shell is to either side, and how high over its middle. */
@@ -378,7 +378,7 @@ const layer: Build = kit => {
   });
 
   // No two of a brood do the same at once.
-  const mate = brood++, own = 1.7 * mate;
+  const mate = brood++, own = 1.7 * mate, peering = floor(3 * (mate * .618 % 1));
   const beads: Bead[] = [], bead = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   move((time, attack, hit) => {
     const at = time === 0 ? 0 : time + own, tiny = kit.wears('tiny', time), hatch = mood.hatches, lay = mood.lays;
@@ -386,7 +386,7 @@ const layer: Build = kit => {
     const shutIn = hatch === null ? kit.wears('egg', time) : 1 - ease(hatch, COMES.out, COMES.stands), inside = shutIn > .62;
     const cranes = kit.stands('cranes', time), peers = kit.stands('peers', time), blow = min(1, max(0, attack)), fright = min(1, 1.7 * hit), ducks = max(min(1, mood.flees), mood.down);
     const goes = (ways: (typeof WAYS)[number]): Stand => {
-      let so = between(between(ways.rests, ways.peers[mate % PEERING.length]!, peers), ways.cranes, cranes);
+      let so = between(between(ways.rests, ways.peers[peering]!, peers), ways.cranes, cranes);
       so = between(so, ways.pecks, blow);
       return between(between(so, ways.starts, fright), ways.ducks, ducks);
     };
@@ -464,12 +464,12 @@ const layer: Build = kit => {
     hat.scale.setScalar(max(.001, tiny) * .69);
     hat.position.set(.8, 1.4 + 5 * hit + 2.6 * blow, 0);
     hat.rotation.z = -.46 - .24 * blow - .2 * hit + .03 * sway * breath;
-    // The egg comes out of its beak, and is on the floor as the one that lies there comes to be seen.
-    const comes = lay === null ? 0 : ease(lay, LAYS.bends, LAYS.gives), falls = lay === null ? 0 : ease(lay, LAYS.drops - .04, LAYS.drops + .04);
+    // The egg comes out of its beak and falls to its feet, where the one that lies there then comes out from under it.
+    const comes = lay === null ? 0 : ease(lay, LAYS.bends, LAYS.gives), falls = lay === null ? 0 : min(1, max(0, (lay - LAYS.drops) / (LAYS.down - LAYS.drops)));
     laid.visible = comes > 0 && falls < 1;
-    laid.position.set(hx - 12 * cos(tilt) - 2 * comes, hy - 5 - 11 * comes - 30 * falls, -7);
+    laid.position.set(mix(hx - 12 * cos(tilt) - 2 * comes, -4, falls), mix(hy - 5 - 11 * comes, 18 - sy, falls ** 2), -7);
     laid.rotation.z = .2;
-    small.scale.setScalar(max(.001, .46 * comes));
+    small.scale.setScalar(max(.001, .46 * comes + .24 * falls));
 
     // It blinks; frightened, its eyes are wide open.
     open.scale.y = (1 - .95 * max(0, sin(at * 1.31)) ** 160 * idle) * max(1, mood.eyes) * (1 + .12 * fright);

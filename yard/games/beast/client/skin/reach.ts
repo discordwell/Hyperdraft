@@ -21,7 +21,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.59,
   "enemy/beast_a2_scp_914": 0.462,
   "enemy/beast_a2_scp_1471": 0.194,
-  "enemy/beast_a2_scp_3199": 0.268,
+  "enemy/beast_a2_scp_3199": 0.291,
   "enemy/beast_a2_security": 0.394,
   "enemy/beast_a2_specimen": 0.235,
   "enemy/beast_a2_typewriter": 0.744,
@@ -70,9 +70,13 @@ export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard"
 /**
  * One that is in the cage with a part of it out over the top (2026-12-24): how far to either side of its place its body
  * is between the bars, and how high it is there, in its own heights. SCP-939 lies there, its snout out through the bars
- * and its ears over them; SCP-3199 stands with its hands on the rim and its neck out.
+ * and its ears over them; SCP-3199 stands with its hands on the rim and its neck out. `least`: how high the cage is all
+ * fight while one is on the board, of the Beast's height: SCP-3199's belt is seen under the price that hangs in it.
  */
-export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 }, "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.52 } };
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly least: number }>> = {
+  "enemy/beast_a2_scp_3199": { reach: 0.25, low: 0.52, least: 0.43 },
+  "enemy/beast_scp_939": { reach: 0.5, low: 0.42, least: 0.32 },
+};
 
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
@@ -91,7 +95,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_106": 0.61,
   "enemy/beast_a2_scp_914": 0.58,
   "enemy/beast_a2_scp_1471": 0.24,
-  "enemy/beast_a2_scp_3199": 0.51,
+  "enemy/beast_a2_scp_3199": 0.32,
   "enemy/beast_a2_security": 0.49,
   "enemy/beast_a2_specimen": 0.39,
   "enemy/beast_a2_typewriter": 1.16,

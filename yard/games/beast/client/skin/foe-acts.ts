@@ -50,7 +50,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   strikes: { ms: 720, aim: "him", at: (t, to) => ({ across: short(to, 0.5, 0) * trip(t, 60, L, L + 80, 720), tall: 1 + 0.16 * swell(t, 0, 160, L), tip: 0.34 * trip(t, 150, L, L + 90, 620), attack: trip(t, 150, L, L + 90, 640) }) },
   // SCP-3199 squats with its plates on end, has the egg out of its beak as it lands on the floor, and looks at it; and an egg
   // shakes, cracks, has a leg out, and what is in it stands there (both are scp_3199.ts's).
-  lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900 }) },
+  lays: { ms: 900, aim: "none", at: (t) => ({ lays: t / 900, tall: 1 - 0.07 * swell(t, 0, 170, L + 60), wide: 1 + 0.06 * swell(t, 0, 170, L + 60) }) },
   hatches: { ms: 820, aim: "none", at: (t) => ({ hatches: t / 820, up: leap(t, 0, 160, 0.05) + leap(t, 380, 640, 0.09), tip: 0.09 * sin(t / 20) * trip(t, 0, 60, 260, 420) }) },
   // The Office Chair gives a full turn and rolls against the next one in the row.
   rolls: {
