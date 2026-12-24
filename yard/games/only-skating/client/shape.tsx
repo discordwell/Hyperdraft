@@ -37,6 +37,7 @@ import type { PartPop } from "./pops.tsx";
 import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kind, LandPrice, Landing, LineView, RunTally, SpotMark, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
+import type { Bill } from "./bill.ts";
 import type { Chance } from "./chance.ts";
 import type { Best, Left } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
@@ -162,6 +163,10 @@ export type End = {
   readonly rides?: { readonly more: string; readonly energy: number | null };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
+  /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */
+  readonly bill: Bill;
+  /** Health she has more by the end of it, where it mends her more than it takes. */
+  readonly gains?: number;
 };
 
 /**
