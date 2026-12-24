@@ -207,6 +207,8 @@ export type WonPaint = { readonly place: Place; readonly hour: Hour; readonly hi
 export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; readonly won: WonPaint; /** What is offered: another choice, another blow. */ readonly offers: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made), struck = useRef<object | null>(props.strikes?.of ?? null);
   const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  // The rock as it was open on the choice before, which it is until her blow opens it on the next.
+  const before = useRef<Rock | null>(null), shown = useRef(props.won.rock);
   latest.current = props;
   const { home, face, hole, w: wide, rows } = props.room, form = useForm();
   useLayoutEffect(() => {
@@ -225,13 +227,18 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
-      scene.draw(paint(null), paint, performance.now(), p, !p.lively);
+      const now = performance.now(), up = p.lively ? scene.risen(now) : 1, opened = !p.lively || scene.open(now);
+      const r = opened ? p.won.rock : before.current ?? p.won.rock, image = surface(rock(r, opened || before.current !== null));
+      behind(paint(null), p.won, p.room, r.h, () => up < 1 ? rises(ctx, cell, paint(null), r, image, up) : paint(null)(image, 0, 0, r.w, r.h));
+      scene.draw(paint(null), paint, now, p, !p.lively);
     }
     const { lively, won: { breaks } } = latest.current;
-    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first);
+    if (lively && breaks !== null) scene.breaks(performance.now(), breaks.first, true);
     stage.current = { scene, draw, slow };
     draw();
+    // As the fight's stage says it (FightStage), for the page's turn to the next choice here.
+    const { top, height } = el.getBoundingClientRect();
+    document.documentElement.style.setProperty("--stage-foot", `${Math.round(top+height*latest.current.won.high/(rows*latest.current.room.unit))}px`);
     const resize = new ResizeObserver(draw);
     resize.observe(el);
     let frame = 0, last = 0;
@@ -252,8 +259,12 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
   const offered = useRef(props.offers), { out, breaks } = props.won;
   useLayoutEffect(() => {
     const s = stage.current;
-    if (props.offers !== offered.current && props.lively && breaks !== null) s?.scene.breaks(performance.now(), breaks.next);
+    if (props.offers !== offered.current && props.lively && breaks !== null) {
+      before.current = shown.current;
+      s?.scene.breaks(performance.now(), breaks.next, false);
+    }
     offered.current = props.offers;
+    shown.current = props.won.rock;
     if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.ore, props.ink);
     dug.current = props.made;
     if (props.strikes !== null && props.strikes.of !== struck.current && props.lively) s?.scene.strike(performance.now(), props.strikes.lead);
@@ -270,12 +281,31 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
   </div>;
 }
 
-/** The won fight's room behind her: `cells` across. */
-function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, open: boolean) {
-  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
+/** The rock comes up out of the ground a column of blocks after another, the one before her first and the one at the page's edge last, `up` of the way there; what is under its foot comes as it does. */
+function rises(ctx: CanvasRenderingContext2D, [cw, ch]: readonly [number, number], stamp: Stamp, { from, foot, w, h }: Rock, image: HTMLCanvasElement, up: number) {
+  const part = (x: number, y: number, wide: number, high: number, down: number, opacity: number) => {
+    ctx.save();
+    ctx.setTransform(cw, 0, 0, ch, 0, 0);
+    ctx.beginPath();
+    ctx.rect(x, y, wide, high);
+    ctx.clip();
+    stamp(image, 0, down, w, h, opacity);
+    ctx.restore();
+  };
+  part(0, foot, w, h-foot, 0, up);
+  for (let x = from; x < w; x += BLOCK) {
+    const still = 1-Math.min(1, Math.max(0, up*1.7-.7*(x-from)/(w-from)));
+    part(x, 0, BLOCK, foot, Math.round(still*still*foot), 1);
+  }
+}
+const BLOCK = 12;
+
+/** The won fight's room behind her: `cells` across and `rows` down; `stands` draws the rock in it. */
+function behind(stamp: Stamp, { place, hour, high, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, rows: number, stands: () => void) {
+  const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = rows-Math.round(high/unit);
   stamp(surface(groundBy(groundKey("fight", place, rw, rh, false, { burning: 3 }, hour))), 0, high/unit-rh, rw, rh);
   stamp(surface(groundBy(groundKey("brink", groundOf(place, hour), rw, low, hour))), 0, high/unit, rw, low);
-  stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
+  stands();
   if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 
