@@ -228,6 +228,14 @@ function adds(f: Fight, hand: Hand): number {
   }
   return n;
 }
+/** Why a hand waits, of a ship that puts off what she does: one that had turned grey was pointed at, and gave no reason (asked for so, 2026-12-24). */
+const putsOff = (kind: string): string | null => { const k = KINDS[kind], late = (k?.n as Record<string, number> | undefined)?.["late"]; return k?.on?.putsOff === undefined || late === undefined ? null : fill(`${tongue.name(kind)} puts off your first {late:word} grabs or throws of each turn.`, { late }); };
+const putOffBy = (f: Fight): string => f.foes.flatMap((x) => putsOff(x.kind) ?? []).join(" ");
+/** What a hand that waits will do with this, or has it for (asked for so, 2026-12-24). */
+function awaited(f: Fight, id: string): string {
+  const m = f.arms.flatMap((a) => (a.waits == null ? [] : (moveOf(a.waits) ?? []))).find((q) => q.who === id || (q.to === id && thingOf(f, id) !== undefined));
+  return m === undefined ? "" : `${m.who === id ? "It is thrown next turn." : "A hand takes it next turn."} ${putOffBy(f)}`.trim();
+}
 /** A hand by name in the middle of a sentence. */
 const named = (a: Hand): string => { const name = partName(a as unknown as Arm); return /^The /.test(name) ? name : `the ${name}`; };
 export const rules: Rules = {
@@ -360,10 +368,10 @@ export const rules: Rules = {
       const it = ask(f).tell(id), will = foretell(f, id, rules.ends(f), { adds: (x) => [...f.arms.flatMap((a) => { const n = a.on === x.id ? adds(f, a) : 0; return n > 0 ? [{ name: named(a), n }] : []; }), ...aboard(f, x)], caught: (x) => rules.caught(f, x), goesOn: (x) => rules.goesOn(x.kind), act: (x, a) => actOf(f, x, a), blunt: (x, a) => rules.blunt(f, x, a), rain: rained, who: (kind) => tongue.name(kind), grip: (a) => rules.next(f)?.grips.get(a.id) ?? null }), hand = handOf(f, id), sits = hand === undefined ? null : rules.arm(f, hand), thing = thingOf(f, id);
       const foe = foeOf(f, id.startsWith("x") ? id.slice(1).split(".")[0] : id), pull = foe === undefined ? null : rules.pull(f, foe);
       if (isWound(id)) return { title: it.title, words: "", now: will };
-      if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : ""].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
-      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.waits != null ? `${nextTurn(moveOf(hand.waits) as Move)}.` : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act, and stays through the next turn.") : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
+      if (foe !== undefined) return { title: it.title, words: [it.words, pull === null ? "" : `Grip ${pull} catches it.`].filter((q) => q !== "").join(" "), now: [rules.reach(f, foe)?.why ?? "", will, id === foe.id && waits(f, foe) ? "It can be thrown from the next turn on." : "", awaited(f, foe.id)].filter((q) => q !== "").join(" "), ...(it.next === undefined ? {} : { next: `Next turn: ${it.next}` }) };
+      if (hand !== undefined) return { title: `${[it.title, rules.grown(hand) ?? ""].filter((q) => q !== "").join(", ")}, grip ${rules.power(f, hand)}`, words: [it.words, sits === null ? "" : `In ${sits.name}: ${sits.text}`].filter((q) => q !== "").join(" "), now: [it.now ?? "", hand.stuck != null ? `${tongue.name(foeOf(f, hand.stuck)?.kind ?? "")} has it fast.` : hand.limp ? "Limp until the turn ends." : (hand.out ?? 0) > 0 ? `It is ${outFor(hand)}.` : hand.waits != null ? `${nextTurn(moveOf(hand.waits) as Move)}. ${putOffBy(f)}`.trim() : hand.acted && hand.on === null ? (stowedIn(hand) === null ? "It has had its act." : "It has had its act, and stays through the next turn.") : "", will, adds(f, hand) > 0 ? `It adds ${adds(f, hand)} to what all hands on it do together, once.` : ""].filter((q) => q !== "").join(" ") };
       const full = thing !== undefined && thing.home === null && new Engine(door.known, state(f)).stower(id) !== undefined && !may(f).some((key) => key.startsWith(`stow:${id}:`)) ? "No cubicle is free." : "";
-      return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", will, full].filter((q) => q !== "").join(" ") };
+      return thing === undefined ? it : { title: it.title, words: it.words, now: [it.now ?? "", awaited(f, id), will, full].filter((q) => q !== "").join(" ") };
     }
     const names = new Map<string, number>();
     for (const c of lie) names.set(partName(c), (names.get(partName(c)) ?? 0) + 1);

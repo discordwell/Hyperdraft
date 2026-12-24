@@ -96,7 +96,7 @@ afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 /** The acts the board has asked for, and what stands in the yellow note. */
 let done: string[] = [], noted: string | null = null;
 /** The title of the card that lies open. */
-let card: string | null = null;
+let card: string | null = null, words = "";
 /** What it stands beside, and what it may not lie on. */
 let asks: { readonly at: Spot & { readonly r: number }; readonly clear: readonly (Spot & { readonly r: number })[] } | null = null;
 const lit: number[] = [];
@@ -131,7 +131,7 @@ afterEach(() => { rests = stacks = whole = backed = painted = coming = false; as
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
-    rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
+    rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: (what: { readonly text: string } | null) => { noted = what?.text ?? null; return true; }, tell: (what: ({ readonly told: { readonly title: string } } & NonNullable<typeof asks>) | null) => { card = what?.told.title ?? null; const { words: says = "", now = "", next = "" } = (what?.told ?? {}) as { words?: string; now?: string; next?: string }; words = [says, now, next].join(" "); asks = what; }, city: null, living: (now: Living, goes: Goes) => { if (lit.at(-1) !== now.lights) lit.push(now.lights); bar = { now, goes }; },
     her: { place: (id: string) => (cargo.get(id) ?? (painted || rests ? lay.place(id) : id.startsWith("rib:") ? { x: (1100 - 140 * +id.slice(4) + astray) * k, y: 0.58 * h, r: 40 * k } : null)), coming: () => coming, under: (x: number) => (painted || rests ? { ...lay.under(x), nx: 0, ny: -1, tone: 0 } : backed ? { x, y: 0.53 * h, nx: 0, ny: -1, tone: 0 } : null), canvas: () => null, grasps: whole, get stacks() { return stacks; }, arms: (host: HTMLElement) => (whole ? { ...makeArms(host, () => null), off: (id: string, at: Spot) => off?.(id, at) ?? null, ...(off === null ? {} : { ends: (id: string) => { const r = reached.find((q) => q.id === id); return r === undefined ? null : { foot: r.root, elbow: r.root, hand: r.palm }; } }), ...(heel === null ? {} : { heel, along: (id: string, far: number) => { const q = heel?.(id); return q == null ? null : { x: q.x - 0.4 * far, y: q.y + 0.9 * far }; } }), draw: (arms: readonly Reach[]) => { reached = arms; } } : makeArms(host, () => null)), get rests() { return rests; }, tell: (what: { readonly lights?: typeof glows }) => { glows = what.lights ?? glows; }, boxes: () => [...cargo.keys()].filter((id) => id.startsWith("box:")), paint: (id: string) => (cargo.has(id) ? `paint of ${id}` : null), lifted: () => undefined },
   } as unknown as ConstructorParameters<typeof Stage>[1]);
   stage.size(w, h, phone ? 34 : painted || rests ? 54 * k : 54, phone);
@@ -1226,6 +1226,19 @@ test("the row by the end of the turn has as many hands lit as come with it, dark
   }
 });
 
+// "I pointed at nine places: the same sign, or nothing" (a stranger at the first boss, 2026-12-24), and a throw that came late was nowhere spoken of.
+test("wherever a ship is pointed at, at its middle, its hull, its ring, its name or any icon, it says all that it asks for", async () => {
+  rests = painted = true; /* no line is said meanwhile, that would be known to the next test */ hush(true); const missing: string[] = []; let names = 0;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const kind of Object.keys(KINDS)) for (const turn of [1, 3]) {
+    const s = board({ hand: ["palm", "palm"], deck: ["palm", "palm"], foes: [kind], crates: 4, turn }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; mark(f: object): Spot; catchAt(f: object): Spot; titled: Map<string, { x: number; y: number; w: number; h: number }>; icons: readonly { readonly id: string; readonly icon?: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }[]; view: Fight | null }; let now = 80; /* the great one of an act has its name beside it */ Object.assign(stage, { great: () => !phone && KINDS[kind]?.frees !== undefined });
+    const draw = (): void => { for (let i = 0; i < 4; i++) frame?.((now += 16)); }; await lies(stage, s); const f = seen.view?.foes[0]; if (f === undefined) { stage.dispose(); continue; }
+    const all = rules.tell(s as unknown as Fight, f.id)!.words.split(/(?<=[.!?])\s+/), at = (what: string, p: Spot): void => { stage.move(p); draw(); if (!all.every((q) => words.includes(q))) missing.push(`${w} ${kind} ${turn}: ${what} says "${words.trim().slice(0, 60)}"`); stage.move({ x: 2, y: h / 2 }); draw(); }, mid = (q: { x: number; y: number; w: number; h: number }): Spot => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 });
+    at("its middle", seen.p(f.id)); at("its hull", seen.mark(f)); if (rules.pull(s as unknown as Fight, f) !== null) at("its ring", seen.catchAt(f)); const name = seen.titled.get(f.id); if (name !== undefined) { names++; at("its name", mid(name)); }
+    for (const q of seen.icons.filter((i) => i.id === f.id)) at(`its ${q.icon ?? "number"}`, mid(q)); stage.dispose();
+  }
+  expect(missing).toEqual([]); expect(names).toBe(Object.values(KINDS).filter((k) => k.frees !== undefined).length);
+}, 120_000);
+
 // "I put a Palm on it; it hung limp with a dotted line. Missing: whether it will hold, squeeze or take a place next turn" (a stranger at the Harrow, 2026-12-24).
 test("a hand that a ship puts off stands open at its place on that ship, and what stands at the hull then is what comes of it", async () => {
   rests = painted = whole = true; off = shape;
@@ -1236,7 +1249,7 @@ test("a hand that a ship puts off stands open at its place on that ship, and wha
     for (const a of waits) {
       const it = reached.find((q) => q.id === a.id)!, to = moveOf(a.waits!)!.to!, p = seam.p(to), far = (q: Spot): number => Math.hypot(q.x - p.x, q.y - p.y);
       expect([it.on?.is, (it.shut ?? 0) < 0.5], `${what}: ${a.id}`).toEqual([to === "f1" ? "ship" : "wound", true]); expect(far(it.palm), `${what}: ${a.id} is at ${to}`).toBeLessThan(far(it.root));
-      expect(rules.tell(s as unknown as Fight, a.id)?.now, what).toBe(to === "f1" ? "Holds it next turn." : "Holds it shut next turn.");
+      expect(rules.tell(s as unknown as Fight, a.id)?.now, what).toBe(`${to === "f1" ? "Holds it next turn." : "Holds it shut next turn."} The Harrow puts off your first two grabs or throws of each turn.`);
     }
     // Then nobody does anything more, twice.
     const now = rules.ends(s as unknown as Fight).state.foes[0]!.hull, next = step(K, s, "end").state, then = step(K, next, "end").state.foes[0]!.hull; expect(then, what).toBeLessThan(now);
@@ -2577,7 +2590,7 @@ test("in the new look no sentence stands on the board, and every icon says what 
         for (const q of written) if (/[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
         for (const q of [...seen.icons]) {
           stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words ?? ""; said.add(q.says);
-          if (told === "" || !seen.icons.some((i) => i.says === told)) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
+          if (!seen.icons.some((i) => told.startsWith(i.says))) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
         }
         stage.dispose();
       }
@@ -2654,7 +2667,7 @@ test("in the new look the ring with its number says what catches a ship, it fill
       return { icons, words, colors, told };
     };
     const pull = rules.pull(at({}) as unknown as Fight, (at({}) as unknown as Fight).foes[0]!)!, open = await seen(at({})), half = await seen(at({ a0: "f1" })), shut = await seen(at({ a1: "f1" })), where = `${w}`;
-    expect(open.words, where).toContain(`${pull}`); expect(open.colors.has(gold), where).toBe(false); expect(open.told, where).toBe(`Grip ${pull} catches it.`);
+    expect(open.words, where).toContain(`${pull}`); expect(open.colors.has(gold), where).toBe(false); expect(open.told, where).toMatch(new RegExp(`^Grip ${pull} catches it\\.`));
     expect(half.words, where).toContain(`4/${pull}`); expect(half.colors.size, `${where}: filled and open`).toBeGreaterThan(open.colors.size); expect(half.colors.has(gold), where).toBe(false); expect(half.told, where).toContain("Your hands have 4 on it.");
     expect(shut.colors.has(gold), where).toBe(true); expect([...shut.colors].some((c) => c === "rgba(235,228,216,.34)"), `${where}: closed`).toBe(false); expect(shut.told, where).toMatch(/^Caught/);
   }

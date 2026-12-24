@@ -34,6 +34,14 @@ export type Told = { readonly title: string; readonly words: string; /** A foe: 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
 export type Next = { readonly hands: readonly [number, number]; /** How many places are taken by hands that stay. */ readonly stay: number; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
 
+/** What a ship says when an icon at it is pointed at: what that icon says first, and then all of its own, nothing twice (asked for so, 2026-12-24). */
+export const withAll = (ship: Told, icon: string): Told => {
+  if (ship.words.startsWith(icon)) return ship;
+  const first = sentences(icon), rest = (text = ""): string => sentences(text).filter((q) => !first.includes(q)).join(" ");
+  return { ...ship, words: `${icon} ${rest(ship.words)}`.trim(), now: rest(ship.now) };
+};
+const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+/);
+
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 /** For how long a hand is no use. */
