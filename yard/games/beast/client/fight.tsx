@@ -906,19 +906,21 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "view" | "told">): Cage
 /**
  * The cage's counts as far as the replay has told: its bars and its Hype as they went up and down, and its push as each
  * runs in or gets out. Regression (seen in the Site Director's room, 2026-12-23): the counts stood still until the replay was
- * over, so new bars were heard at 0.7 s and counted at 2 s.
+ * over, so new bars were heard at 0.7 s and counted at 2 s. The bars SCP-2317 broke fell two seconds after its push (2026-12-24).
  */
 function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cage"] | null): CageTurn["cage"] {
   const pushes = (uid: number): number => (newest?.things.find((x) => x.uid === uid) ?? c.things.find((x) => x.uid === uid))?.push ?? 0;
   const inside = (uid: number): boolean => c.things.some((x) => x.uid === uid && x.inCage);
   const came = told.shut !== undefined ? [] : told.ran.filter((uid) => !inside(uid));
   const went = told.shut !== undefined ? [] : (told.out ?? []).filter(inside);
-  if (came.length + went.length === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
+  // SCP-2317 pushes harder with each chain that is told off it.
+  const chains = (told.loosened ?? 0) * (c.things.find((x) => x.inCage && x.foe?.chains !== undefined)?.foe?.chains?.each ?? 0);
+  if (came.length + went.length + chains === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
   const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
   const up = told.bars ?? 0;
   const bars = Math.max(0, c.bars + up);
   const counted = c.counted === undefined ? undefined : { ...c.counted, bars: Math.max(0, c.counted.bars + up) };
-  const push = Math.max(0, c.push + sum(came) - sum(went));
+  const push = Math.max(0, c.push + sum(came) - sum(went) + chains);
   return {
     ...c, bars, push, ...(counted === undefined ? {} : { counted }),
     door: { ...c.door, short: push === 0 ? 0 : Math.max(0, push - (counted?.inside === true ? counted.bars : bars)) },

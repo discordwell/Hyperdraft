@@ -20,6 +20,7 @@ import { game as pack } from "../../content/index.ts";
 import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
 import { costTip, endLine } from "../cage.tsx";
 import { PICTURES, chainedIn, chainedNow, huge } from "../chained.tsx";
+import { cageNow } from "../fight.tsx";
 import client from "../index.tsx";
 import { CAGE_THINGS } from "../skin/chain_things.ts";
 import { HIGH, WAY } from "../skin/chains-now.ts";
@@ -172,22 +173,29 @@ describe("SCP-2317 on the page", () => {
   it("pushes or comes through and loses each chain as the replay tells it, comes in with all of them, and goes back down as the last door shuts", () => {
     const e = client.engine;
     const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
-    const seen = (s: GameState): readonly string[] => {
+    const seen = (s: GameState): { readonly it: readonly string[]; readonly plate: readonly string[] } => {
       const r = e.step(s as Shape["state"], "endTurn:press" as never);
       if (!r.ok) throw new Error(r.reason);
       const [shown, obs] = [e.observe(s as Shape["state"]), e.observe(r.state)];
       let told: Model["told"] = null;
-      const out: string[] = [];
+      const out: string[] = [], plate: string[] = [];
       for (const x of flat(e.shown(r.log, shown, obs))) {
         told = toldAfter(told, { cue: { t: "event", event: x, within: [] } as unknown as Delivered<BeastEvent>["cue"], at: out.length });
         const it = chainedNow({ obs, shown, told }, (shown.turn?.cage.things.some((t) => t.foe?.chains !== undefined) ? shown : obs).turn?.cage ?? null);
         out.push(it === null ? "none" : it.goes === true ? "goes" : `${it.foe.chains.off}${it.heaves === undefined ? "" : ` ${it.heaves.does}`}`);
+        const cage = cageNow({ obs, shown, told, view: null } as unknown as Model);
+        plate.push(`${cage?.bars} / ${cage?.push}`);
       }
-      return out.filter((x, i) => x !== out[i - 1]);
+      const turns = (xs: readonly string[]): readonly string[] => xs.filter((x, i) => x !== xs[i - 1]);
+      return { it: turns(out), plate: turns(plate) };
     };
-    expect(seen(given(first, { him: true, bars: 200 }))).toEqual(["0", "1"]);
-    expect(seen(given(calm, { off: 3, bars: 14 }))).toEqual(["3 pushes", "4"]);
-    expect(seen(given(calm, { off: 3, bars: 5 }))).toEqual(["3 hits", "4", "5"]);
-    expect(seen(given(calm, { off: 2, bars: 90, him: true }))).toEqual(["goes"]);
+    const held = seen(given(calm, { off: 3, bars: 14 })), short = seen(given(calm, { off: 3, bars: 5 }));
+    expect(seen(given(first, { him: true, bars: 200 })).it).toEqual(["0", "1"]);
+    expect(held.it).toEqual(["3 pushes", "4"]);
+    expect(short.it).toEqual(["3 hits", "4", "5"]);
+    expect(seen(given(calm, { off: 2, bars: 90, him: true })).it).toEqual(["goes"]);
+    // Regression (seen on film, 2026-12-24): the bars it broke stood until the replay was over, two seconds after its push.
+    expect(held.plate).toEqual(["5 / 9", "5 / 12"]);
+    expect(short.plate).toEqual(["5 / 9", "0 / 9", "0 / 12", "0 / 15"]);
   });
 });
