@@ -294,6 +294,8 @@ describe("what a fight pays", () => {
         for (const c of choices) {
           const less = c.price.reduce((n, u) => n - (u.v === "racks" ? (u as unknown as { n: number }).n : 0), 0);
           if (less <= 0) continue;
+          // What is paid for in containers alone cannot be chosen where none has room.
+          if (c.gain.every((u) => u.v === "containers")) { expect(quick.legal({ ...laden(s, less), place: { at: "signal", id: signal } }).map((a) => a.key)).not.toContain(`choose:${c.id}`); continue; }
           const { gone, state } = answer({ ...laden(s, 0), place: { at: "signal", id: signal } }, `choose:${c.id}`);
           expect(gone, `${signal}, ${c.id}`).toBe(less);
           expect(state.racks).toBe(s.racks - less);

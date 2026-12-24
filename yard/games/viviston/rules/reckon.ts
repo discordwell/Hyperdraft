@@ -99,7 +99,9 @@ export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing
   if (!book.tongue.can([...c.price, ...risked(book, c), ...c.gain], at)) return "price";
   // What waits for a fight or for somebody going home may find a rack that is not free yet.
   const waits = c.price.some((u) => u.v === "home" || u.v === "fight" || u.v === "further");
-  return !waits && book.tongue.idle(c.gain, at) ? "nothing" : null;
+  // A cubicle that is the price has no room for what one gets.
+  const left = { ...at, racks: at.racks + c.price.reduce((n, u) => n + (u.v === "racks" ? Number(u["n"]) : 0), 0) };
+  return !waits && book.tongue.idle(c.gain, left) ? "nothing" : null;
 }
 
 /** What a deal costs now. */

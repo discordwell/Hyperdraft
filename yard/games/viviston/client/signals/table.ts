@@ -40,6 +40,9 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
   // The new ones, each whole in itself.
   bet: lies("picket"), gangs: lies("greaser", { calls: false }), hisPiece: lies("passenger"), sprout: { happens: { is: "container", does: "falls open" }, calls: false },
+  thief: { happens: { is: "hands", does: "disagree" }, calls: false }, twoIntoOne: lies("porter"), nest: lies("bitaxi1"), calf: lies("passenger"),
+  wantsOff: lies("passenger"), before: lies("start", { does: "drifts", calls: false }), beforeCrew: { happens: { is: "container", does: "falls open" }, calls: false }, beforeCargo: { happens: { is: "container", does: "falls open" }, calls: false },
+  trial: lies("court1"), trialWon: lies("court1"), trialLost: lies("court1"), shadow: { happens: { is: "mirrors", on: "craft" }, calls: false }, sunk: lies("court2", { calls: false }), stuck: lies("picket"),
   bait: { happens: { is: "container", does: "knocks" }, calls: false }, baitOne: { happens: { is: "container", does: "falls open" }, calls: false }, baitTwo: { happens: { is: "container", does: "falls open" }, calls: false }, baitAll: { happens: { is: "container", does: "falls open" }, calls: false }, baitBlast: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };
