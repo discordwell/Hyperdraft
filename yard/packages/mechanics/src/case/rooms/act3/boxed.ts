@@ -2,7 +2,7 @@
 // turn ends. The box gives it back. You see which it is all turn, and can play it or spend it instead.
 
 import type { CardUid, EncSim, EnemyState } from "@yard/core";
-import { actionDef, dearestFirst, enemyDef, opsIn, takeCard } from "@yard/core";
+import { actionDef, dearestFirst, defOf, enemyDef, opsIn, takeCard } from "@yard/core";
 import { keep } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 import { worth } from "./wake.ts";
@@ -23,8 +23,10 @@ export const boxedRule: RoomRule<CardUid | null> = {
   // The hand in the order he would take it, so a screen can mark the first that is not already going to the pitch.
   observe: (es) => {
     const him = es.enc.enemies.find((e) => boxes(es, e));
-    return { wants: him === undefined ? null : { by: him.uid, cards: best(es) } };
+    const cards = best(es);
+    return { wants: him === undefined ? null : { by: him.uid, cards }, first: him === undefined || cards[0] === undefined ? null : `${defOf(es.game, es.run, cards[0]).name}${(es.run.deck[cards[0]]?.tier ?? 0) > 0 ? "+" : ""}` };
   },
+  narrate: (now) => { const { first } = now as { readonly first: string | null }; return first === null ? [] : [`In his box as the turn ends: ${first}, the best card in your hand.`]; },
   hears: {
     [EV]: {
       apply: (es, card, _n, by) => { if (card !== null && by !== null) takeCard(es, card, by); },
