@@ -14,7 +14,7 @@ import { actText, howText } from "../how.ts";
 import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
-import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
+import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, throwsItself, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
 import { bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
@@ -216,6 +216,8 @@ export type KinView = {
   readonly tapped: boolean;
   /** Whether it may block a strike now: untapped, not Dazzled, and it has not blocked this turn. */
   readonly canBlock: boolean;
+  /** Whether it throws itself in front of a strike that would fell the hunter. */
+  readonly saves: boolean;
   /** Each hit on it is this much smaller. */
   readonly shell: number;
   /** What it hits, or what hits it, is Stung this much. */
@@ -625,6 +627,7 @@ export function kinViews(es: EncSim, s: FallState, blocks: readonly KinBlock[]):
         ...kinNumbers(es, s, e),
         tapped: mine.tapped,
         canBlock: canBlock(s, e),
+        saves: throwsItself(es, s, e),
         shell: foe?.shell ?? 0,
         threads: foe?.threads ?? 0,
         blocks: b === undefined ? null : { striker: b.striker, why: b.why },

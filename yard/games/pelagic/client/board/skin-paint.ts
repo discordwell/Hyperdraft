@@ -888,15 +888,15 @@ export function fizzing(g: G, x: number, y: number, w: number, h: number, clock:
   }
 }
 
-/** The shield of one that can still stand before a strike with no guard: that of the empty place there, filled. */
-export function ready(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+/** The shield of one that can still stand before a strike: that of an empty place there, filled, in the colour of its side. */
+export function ready(g: G, x: number, y: number, r: number, col: string, clock: number, alpha: number): void {
   if (alpha < 0.02) return;
   const beat = 0.5 + 0.5 * Math.sin(clock * 3);
   g.save();
   g.globalAlpha *= alpha;
   g.translate(x, y);
   g.scale(1 + 0.05 * beat, 1 + 0.05 * beat);
-  g.shadowColor = C.foam;
+  g.shadowColor = col;
   g.shadowBlur = r * (0.3 + 0.7 * beat);
   const shield = shieldOf(r);
   g.lineJoin = "round";
@@ -904,7 +904,7 @@ export function ready(g: G, x: number, y: number, r: number, clock: number, alph
   g.lineWidth = r * 0.5;
   g.stroke(shield);
   g.shadowBlur = 0;
-  g.fillStyle = C.foam;
+  g.fillStyle = col;
   g.fill(shield);
   g.restore();
 }

@@ -210,7 +210,7 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
   pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: size.h * 0.92, f: from !== undefined && t < 0.9 && from.x > w.p.x + 40 ? -1 : 1 }, act, x.late ? 0.5 : from !== undefined ? 0.8 : 0.66);
   // It can stand guard the turn it comes: its shield says so as it will once it is there.
   if (x.fresh) fizzing(g, p.x, p.y + bob, size.w * 0.92, size.h * 0.92, s.calm ? 0.3 : clock, 1);
-  if (!x.late && s.board.open.size > 0) ready(g, p.x + size.w * 0.43, p.y + bob + size.h * 0.18, 13.5, s.calm ? 0.5 : clock, 1);
+  if (!x.late && s.board.open.size > 0) ready(g, p.x + size.w * 0.43, p.y + bob + size.h * 0.18, 13.5, C.foam, s.calm ? 0.5 : clock, 1);
   g.restore();
 }
 

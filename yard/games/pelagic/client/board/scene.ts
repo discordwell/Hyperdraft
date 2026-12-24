@@ -117,7 +117,7 @@ export class Actor implements Moving {
   roll = 0;
   /** It came this turn. */
   fresh = 0;
-  /** It can still stand before a strike that has no guard: its shield is out. */
+  /** It can still stand before a strike: its shield is out. */
   shield = 0;
   /** It has joined and swims home, behind Maren where she is in its way. */
   away = false;
@@ -413,8 +413,9 @@ export class Scene {
 
   // ---- the board changes ---------------------------------------------------------------------------------------------------
 
-  /** Whether it came this turn, and whether its shield is out for a strike that has no guard yet: of one of hers that has got home. */
+  /** Whether it came this turn, and whether its shield is out: of one of hers that has got home, for a strike that has no guard yet; of a kin, for the hunter's life. */
   private stands(a: Actor): { readonly fresh: number; readonly shield: number } {
+    if (a.side === "hunt") return { fresh: 0, shield: !a.gone && this.board.planning && this.board.kin.some((k) => k.fig === a.id && k.saves) ? 1 : 0 };
     const id = a.gone || a.away ? null : ofFish(a.id);
     return { fresh: id !== null && this.fish(id)?.fresh === true ? 1 : 0, shield: id !== null && this.board.planning && this.board.shields.has(id) ? 1 : 0 };
   }

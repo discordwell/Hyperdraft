@@ -124,6 +124,8 @@ export type Kin = {
   readonly tapped: boolean;
   readonly dazzled: boolean;
   readonly holds: { readonly fish: number; readonly why: BlockWhy } | null;
+  /** Its shield is out: nothing of hers is held by it, and it would throw itself before a strike that fells the hunter. With the key in the hand let go. */
+  readonly saves: boolean;
   readonly dies: "now" | "end" | "hunt" | null;
   readonly takes: number;
   readonly ate: number;
@@ -438,6 +440,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       tapped: view.tapped,
       dazzled: view.dazzled,
       holds: b === undefined ? null : { fish: b.striker, why: b.why },
+      saves: !gone && b === undefined && (key === null ? view : key.fall.kin.find((k) => k.uid === uid))?.saves === true,
       dies: gone ? "now" : (a?.dies ?? null),
       takes: a?.loses ?? 0,
       ate,

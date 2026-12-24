@@ -112,6 +112,9 @@ const LOOKS: readonly { readonly why: BlockWhy; readonly at: (b: Bout) => boolea
   { why: "trades", at: (b) => b.kills },
 ];
 
+/** Whether this kin throws itself in front of a strike that would fell the hunter. One the hunter has a word of its own for (own.ts `holdsOut`) goes by that. */
+export const throwsItself = (es: EncSim, s: FallState, e: EnemyState): boolean => canBlock(s, e) && ownHoldsOut(es, s, e) === false;
+
 /**
  * The blocks for these strikers as they stand now. `together`: how many strike at once with them, where some have sunk
  * since. `times`: how often each strikes, where it is not by its own number (a strike made now is one). `clear`: no kin may
@@ -146,7 +149,7 @@ export function blocksNow(es: EncSim, s: FallState, strikers: readonly Follower[
       break;
     }
   }
-  return saving(es, s, clear, all, kin.filter((k) => !held.includes(k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
+  return saving(es, s, clear, all, kin.filter((k) => throwsItself(es, s, k)), pairs).map(({ k, x, why }) => ({ kin: k.uid as number, striker: x.f.id, why }));
 }
 
 /**
