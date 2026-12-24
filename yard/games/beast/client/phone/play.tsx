@@ -84,7 +84,7 @@ import { BAR_ITEM, phoneBar, rightCorner } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
-import { ChainedBody, Chains, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
+import { ChainedBody, Chains, cageBow, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
@@ -371,7 +371,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
         <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={b.tally} burns={endingOf("burns", signsThen, signsNow)} />
       </div>
-      {chained !== null && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={insideOf(l).length > 0} />}
+      {chained !== null && !b.theatre && <ChainedBody x={chained} cage={l.cage} top={BAR_H} strains={b.tight} beside={insideOf(l).length > 0} />}
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
         {shutting ? (
           <>
@@ -386,7 +386,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       </div>
       {chained !== null && !shutting && door !== "there" && (
         <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} />
+          <Chains x={chained} cage={l.cage} top={BAR_H} u={0.8} theatre={b.theatre} bow={cageBow(b.tight, b.burst)} />
         </div>
       )}
       {b.theatre && <InFront stage={l.stage} />}

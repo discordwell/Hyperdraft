@@ -68,7 +68,7 @@ export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) 
 const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
 
 /** How the open cage stands: whole; bowed, too much in it for its bars; once it burst, until his next turn; and as it comes down, its gate to. */
-const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
+export const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
 /** From one to the other of them, where it does not burst. */
 const BENDS = 220;
 /** The gate's way through the air, and how long it lies where it came down. */

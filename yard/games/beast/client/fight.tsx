@@ -75,7 +75,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, INKS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
+import { ChainedBody, ChainedSpot, Chains, cageBow, chainedNow, chainedSays } from "./chained.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
@@ -2191,10 +2191,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} onHeard={(what) => send({ kind: "local", msg: { t: "heard", what } })} tally={tally} burns={endingOf("burns", ends, signsNow)} />
-      {chained !== null && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={insideOf(l).length > 0} />}
+      {chained !== null && !theatre && <ChainedBody x={chained} cage={l.cage} top={l.stage.y} strains={tight} beside={insideOf(l).length > 0} />}
       {chained !== null && !shutting && <ChainedSpot x={chained} cage={l.cage} top={l.stage.y} />}
       <OpenCage stays={chained === null ? null : chainedSays(chained)} keys={hisCell(m)} rect={l.cage} inside={insideOf(l)} onLands={() => send({ kind: "local", msg: { t: "heard", what: "lands" } })} onStands={() => send({ kind: "local", msg: { t: "heard", what: "sits" } })} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} {...rodsOf(cage)} more={cage === null ? 0 : barsMore(cage, preview)} onRod={(step) => send({ kind: "local", msg: { t: "heard", what: "rod", step } })} />
-      {chained !== null && !shutting && door === null && <Chains x={chained} cage={l.cage} top={l.stage.y} u={1} />}
+      {chained !== null && !shutting && door === null && <Chains x={chained} cage={l.cage} top={l.stage.y} u={1} theatre={theatre} bow={cageBow(tight, burst)} />}
       {theatre && <InFront stage={l.stage} />}
       <HisLights m={m} l={l} />
       {dealt && cage !== null && !shutting && door === null && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}

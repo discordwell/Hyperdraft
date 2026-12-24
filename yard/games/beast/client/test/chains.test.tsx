@@ -3,6 +3,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
@@ -18,13 +19,19 @@ import { GATES } from "../../content/act3/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
 import { costTip, endLine } from "../cage.tsx";
-import { chainedNow } from "../chained.tsx";
+import { PICTURES, chainedIn, chainedNow, huge } from "../chained.tsx";
 import client from "../index.tsx";
+import { CAGE_THINGS } from "../skin/chain_things.ts";
+import { HIGH, WAY } from "../skin/chains-now.ts";
+import { gloss } from "../skin/kit.ts";
+import { makeFist, makeGiant } from "../skin/scp_2317.ts";
+import { buildTrophy } from "../skin/trophies.ts";
 import type { BeastEvent, EndOffer, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
 import type { FightLayout } from "../table.tsx";
 import { layoutOf } from "../table.tsx";
+import { BAR_H } from "../phone/rect.tsx";
 import { turnOf } from "../turn.tsx";
 
 const deck = Array.from({ length: 6 }, () => ({ card: "beast_duck", upgraded: false, tier: 0 as const }));
@@ -111,6 +118,48 @@ describe("SCP-2317 on the page", () => {
       expect(/data-next-chain="(\d+)"/.exec(markup)?.[1]).toBe(off === of ? undefined : String(each));
       expect(markup).not.toContain(`data-plate-of="${thingFigure(huge)}"`);
     }
+  });
+
+  // Its locks, its chains and its fingers lie over a figure drawn elsewhere, in the same measure.
+  it("has every picture fixed to the cage as wide as it is laid", () => {
+    const seen = Object.keys(CAGE_THINGS).map((name) => {
+      const it = buildTrophy(name, gloss().material)!;
+      it.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(it, true), size = box.getSize(new THREE.Vector3());
+      return [name, Math.round(Math.max(size.x, size.y) * 1.02), Math.round(box.getCenter(new THREE.Vector3()).y)];
+    });
+    expect(seen).toEqual(Object.entries(PICTURES).map(([name, x]) => [name, Math.round(x.side), Math.round(x.over)]));
+  });
+
+  it.each([["a desk", 1728, 934], ["a laptop", 1280, 720], ["a phone", 844, 390], ["the smallest phone", 667, 331]] as const)("stands on the floor of the cage and under the top of the picture, with every chain off too, on %s", (_, w, h) => {
+    for (const off of [0, 1, 4, of]) for (const strains of [false, true]) {
+      const { model } = opened(given(calm, { off, bars: 14 })).getSnapshot(), l = layoutOf(model, box(w, h)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
+      const { it: figure, chains } = huge(x, l.cage, "phone" in l ? BAR_H : l.stage.y, strains, l.stage), size = figure.height * WAY;
+      expect(figure.feet.y + l.stage.y).toBeCloseTo(l.cage.y + l.cage.h);
+      const giant = makeGiant(figure.art, () => chains);
+      giant.root.scale.setScalar(size);
+      giant.root.updateMatrixWorld(true);
+      const top = figure.feet.y - 0.53 * figure.height - new THREE.Box3().setFromObject(giant.root, true).max.y;
+      expect(top, `${off} off`).toBeGreaterThanOrEqual("phone" in l ? BAR_H - l.stage.y - 1 : -1);
+      expect(chains.rise * (figure.height / HIGH)).toBeGreaterThan(0.2 * l.cage.h);
+    }
+  });
+
+  it("reaches out over him from between its bars as it hits, and has no hand out otherwise", () => {
+    const { model } = opened(given(calm, { off: 3, bars: 5 })).getSnapshot(), l = layoutOf(model, box(1728, 934)) as FightLayout, x = chainedIn(model.obs!.turn!.cage)!;
+    const at = (does: "pushes" | "hits" | null) => {
+      const { hand, chains } = huge(does === null ? x : { ...x, heaves: { does, at: 0 } }, l.cage, l.stage.y, false, l.stage), fist = makeFist(hand.art, () => chains), size = hand.height * WAY;
+      const gone = fist.animate(0, 0, 0);
+      fist.root.scale.setScalar(size);
+      fist.root.updateMatrixWorld(true);
+      return { gone, seen: fist.root.children[0]!.visible, box: new THREE.Box3().setFromObject(fist.root, true), middle: hand.feet.y - 0.53 * hand.height, x: hand.feet.x };
+    };
+    expect([at(null), at("pushes")].map((s) => [s.gone, s.seen])).toEqual([[undefined, false], [undefined, false]]);
+    const hits = at("hits"), left = hits.x + hits.box.min.x, foot = hits.middle - hits.box.min.y, cage = l.cage.x - l.stage.x;
+    expect([hits.seen, hits.gone !== undefined && hits.gone[0] < -0.5]).toEqual([true, true]);
+    expect(left).toBeLessThan(cage - 0.3 * l.cage.w);
+    expect(left).toBeGreaterThan(0);
+    expect(foot).toBeLessThan(l.cage.y + l.cage.h - l.stage.y + 1);
   });
 
   // Each chain falls, and it comes up, as that is told, not all at once when the turn is over.

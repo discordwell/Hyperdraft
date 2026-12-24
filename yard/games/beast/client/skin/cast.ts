@@ -16,6 +16,7 @@ import { OLD_THINGS } from './old_things.ts';
 import { SCP_939_FIGURE } from './scp_939.ts';
 import { SCP_2006_FIGURE } from './scp_2006.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
@@ -94,6 +95,9 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SIDE_DOOR_FIGURE,
 };
 
+/** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
+const HUGE = 'a3_scp_2317';
+
 /**
  * The kind of figure a key stands as, its key behind `enemy/` and `beast_` (through the first cast's names), or null
  * where the cast has no figure of its own for it and builds the stand-in.
@@ -101,7 +105,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
 export function castKind(key: string): string | null {
   const id = unstanced(key)[0].replace(/^enemy\//, '').replace(/^beast_/, '');
   const kind = FIRST_NAMES[id] ?? id;
-  return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
+  return FIGURES[kind] !== undefined || FIRST.has(kind) || kind === HUGE ? kind : null;
 }
 
 /**
@@ -157,6 +161,7 @@ function foePlays(name: string): boolean | "goes" {
 /** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
 export function makeCast(key: string, close = false): Figure {
   const kind = castKind(key) ?? 'stand_in';
+  if (kind === HUGE) return makeGiant(key, null);
   const root = new THREE.Group(), rig = new THREE.Group();
   root.name = key;
   root.add(rig);
