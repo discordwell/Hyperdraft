@@ -184,10 +184,9 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     log.close();
     return false;
   }
-  const room = hasStatic(es, "roomCarry") ? spendLimit(es) : 0;
-  const before = enc.turnState.spentNow?.length ?? 0;
+  // What the payload itself spends counts toward the limit (rule 7: a card with Both does not).
+  const left = hasStatic(es, "roomCarry") ? spendLimit(es) - (parseSpendPayload(payload)?.spend.length ?? 0) : 0;
   runTurnEnd(es, payload);
-  const left = room - ((enc.turnState.spentNow?.length ?? 0) - before);
   if (left > 0) enc.roomLeft = left;
   closeLines(es);
   // A case that only waits for a last blow is done with the hand: nothing in it goes off or is thrown away.

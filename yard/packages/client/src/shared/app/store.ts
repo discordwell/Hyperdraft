@@ -17,6 +17,7 @@ import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { Past, RunEnd } from "../session/past.ts";
 import type { WayList } from "../session/lines.ts";
 import { wayOf } from "../session/lines.ts";
+import type { Eve } from "../session/eve.ts";
 import type { Gone } from "../session/undo.ts";
 import { firstPast, storedPast, withRun, withoutRun, writePast } from "../session/past.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
@@ -383,6 +384,8 @@ export class Store {
   /** Rest's night is on the page, and its replay has not turned the day yet. */
   private slept = false;
   /** A close scene told as a beat (the boss's day, a new act), shown over the screen until it ends. */
+  /** The page opens on his morning: he is in his office already, and nothing of the way there is told again (`wakes`). */
+  private wakesHere = false;
   /** The morning of a day with a case of its own, while he has it: the run as its office shows it, and the case's name. */
   private morning: { readonly obs: Observation; readonly name: string } | null = null;
   /** The step on show turned the day and began the case that day has of its own. A lead he followed begins its case in the day's block too. */
@@ -694,6 +697,7 @@ export class Store {
     this.actCard = null;
     this.beatPanel = null;
     this.morning = null;
+    this.wakesHere = false;
     // The next run from the end of the last has no opening again: the case's name and the hand.
     if (beats && straight) this.goesIn();
     else if (beats && session.obs().screen.view === "encounter") {
@@ -1167,6 +1171,10 @@ export class Store {
     if (this.saveLoad.kind !== "ok") return false;
     const s = SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage, this.deps.runlog ?? null);
     this.begin(s, false);
+    // On the morning of a day with a case of its own, with nothing done in that case yet, he is in his office again and has the way
+    // in before him. Regression (2026-12-24, looked for beside the boss's lost entrance): a run left there and gone on with stood in the
+    // middle of the boss's room, his first hand dealt: no morning, and nobody had come in.
+    if (s.eve !== null) this.wakes(s, s.eve);
     // What lies behind him is done over between the page's frames, so that UNDO has it soon after.
     this.deps.clock.loop(() => {
       if (this.session !== s) return false;
@@ -1190,9 +1198,14 @@ export class Store {
     const { from, state, events } = start.open(this.deps.randomSeed() >>> 0);
     const session = new SessionClass(this.deps.game, state, { mode: "fixture", store: null, profile: profileOf(this.saveLoad) });
     this.begin(session, false, false, start);
-    const [before, after] = [session.morning(), session.obs()];
-    this.timeline.reset(playerView(from));
-    this.afterCommit({ ok: true, replay: { events: playerEvents(events, before, after), expected: session.view(), kind: "other" }, from: playerView(from), action: { t: "walkBeat" }, before, after, lines: [], runEnded: null });
+    this.wakes(session, { from: playerView(from), events: playerEvents(events, session.morning(), session.obs()) });
+  }
+
+  /** He is in his office on the morning of a day with a case of its own, as the step that turned the day leaves him: `eve`, what that told. */
+  private wakes(session: Session, eve: Eve): void {
+    this.wakesHere = true;
+    this.timeline.reset(eve.from);
+    this.afterCommit({ ok: true, replay: { events: eve.events, expected: session.view(), kind: "other" }, from: eve.from, action: { t: "walkBeat" }, before: session.morning(), after: session.obs(), lines: [], runEnded: null });
   }
 
   private nameStart(start: Start | null): void {
@@ -1424,7 +1437,8 @@ export class Store {
     this.presentedScreen = "board";
     this.shownObs = obs;
     const s = this.session;
-    this.hub = s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
+    this.hub = this.wakesHere || s === null || s.told()?.scene == null ? { at: "office" } : toldDayOff(s.journal) || s.closeSays() ? { at: "close" } : { at: "walk" };
+    this.wakesHere = false;
     this.page = 0;
   }
 
