@@ -108,7 +108,9 @@ export function titleLayout(box: Size, form: Form, saved: boolean) {
     const line = desk ? (id === "continue" ? at(24) : 6.5 + at(10.5)) : 11;
     // The word fills its panel: the small one's from side to side, another's over the line it has, its capitals (.68 em), the gap (.12) and the line clear of the frame.
     const px = id === "tutorial" ? ((pr - pl - 116) * c) / EMS.tutorial : (0.74 * (pb - pt) * c - 0.75 * line) / 0.8;
-    return { id, car, room: { x: car.x + l * c, y: car.y + t * c, w: (r - l) * c, h: (b - t) * c }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : 5 + at(8), line } };
+    // A finger's height for the small one, however small the phone.
+    const tall = id === "tutorial" && !desk ? 44 : (b - t) * c;
+    return { id, car, room: { x: car.x + l * c, y: car.y + ((t + b) * c - tall) / 2, w: (r - l) * c, h: tall }, side: (pl - l) * c, px, line, asks: { word: desk ? at(26) : 5 + at(8), line } };
   });
   const moon = desk ? { x: W - at(438), y: at(300) + HIGHER * spare, r: at(290) } : { x: W - at(204), y: at(118) + HIGHER * spare, r: at(108) };
   const logoW = at(desk ? 860 : 350);

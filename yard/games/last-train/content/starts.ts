@@ -11,8 +11,9 @@
 // then the fight opened, with the log of its first pass (`openFight`).
 
 import type { CardUid, Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
-import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, toExhausted } from "../../../packages/core/src/index.ts";
+import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
 import type { CardKey, FightKey } from "./keys.ts";
@@ -55,7 +56,8 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
   },
   tutorial: {
     fight: "a1_heelers",
-    flatcars: 4,
+    // And the one Buck couples on before the fight.
+    flatcars: 3,
     coupled: [],
     hand: ["trip_hammer", "headbutt", "headbutt", "brace", "headbutt"],
     rest: ["headbutt", "headbutt", "brace", "brace", "brace", "brace"],
@@ -110,8 +112,14 @@ export function startRun(game: Game, id: StartId, runSeed: number, difficulty: D
 export function openFight(game: Game, id: StartId, at: GameState): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const state = structuredClone(at);
   const log = createLog(true);
-  startDay({ game: standing(game, STARTS[id]), state, log });
-  return { state, events: log.take() };
+  const opens = standing(game, STARTS[id]);
+  startDay({ game: opens, state, log });
+  const events = log.take();
+  if (state.screen.screen !== "board") return { state, events };
+  // Act 1 begins at Buck's switch: he couples a carriage on and holds out his cards. The start's hand has its card of his already.
+  const r = step(opens, state, { t: "mech", id: TRAIN, payload: `${TRAIN_ACTS.buck}:pass` });
+  if (!r.ok) throw new Error(`the start ${id} does not come to its fight: ${JSON.stringify(r.rejected)}`);
+  return { state: r.state, events: [...events, ...r.events] };
 }
 
 /** The start's state on turn 1, its first pass done: as `newRun` gives a run's. */
