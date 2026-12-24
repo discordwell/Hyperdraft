@@ -46,7 +46,7 @@ import type { Aside, N, Takes } from "./num.tsx";
 import { Num, UNSURE, WORSE_ON_PAPER, wayInk, wouldCome } from "./num.tsx";
 import { PACE, pageRate } from "./pace.ts";
 import { markGlyph } from "./place-marks.ts";
-import { marginOf } from "./margins.ts";
+import { cornerSizes, marginOf } from "./margins.ts";
 import type { Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
@@ -227,7 +227,7 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 }
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { down: 53, room: [226, 283], row: 72, asks: 24, half: 104 } as const;
+const NEXT_IN = { off: 14, down: 53, room: [226, 283], row: 72, asks: 24, half: 104 } as const;
 /** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
 const LOWERS = 10, AIR = 4;
 /**
@@ -239,14 +239,20 @@ export function clearOfNext(y: number, asks: boolean): number {
   const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
   return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
 }
+const nextRoom = (wide: number): number => {
+  const [few, most] = NEXT_IN.room;
+  return Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
+};
+/** What it keeps of a desk's top, before the signs at the page's corner, with the air at both its ends. */
+export const nextKept = (wide: number): number => nextRoom(wide) + 2 * NEXT_IN.off;
 /**
- * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
- * the page's right; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
+ * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there.
+ * Before the signs at the page's corner; left of a foe whose signs stand as high there (2026-12-23: it lay over a Bailiff's, and over what his
  * debt asks). `from`: where the place's sentence ends while it stands.
  */
 export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine | null, from: number = marginOf(wide, false)): { readonly right: number; readonly room: number } {
-  const [few, most] = NEXT_IN.room, has = Math.round(Math.max(few, Math.min(most, few + ((wide - 1024) * (most - few)) / 704)));
-  let end = wide - marginOf(wide, false);
+  const has = nextRoom(wide);
+  let end = cornerSizes(wide, false).x - NEXT_IN.off;
   if (next === null || next.next.length === 0) return { right: wide - end, room: Math.min(has, end - from) };
   const least = nextWide(next, 0, false), high = foes.filter((f) => f.intent.y - NEXT_IN.row - (f.asks === true ? NEXT_IN.asks : 0) < NEXT_IN.down).map((f) => f.intent.x);
   for (const x of high.sort((a, b) => b - a)) {

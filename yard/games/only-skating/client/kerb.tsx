@@ -27,11 +27,11 @@ export const kerbFalls = (k: { readonly y: number; readonly iron: number }, H: n
 /** The kerb's height on this page, which the page's own part ends over. */
 export const useKerbH = (): number => (useForm() === "phone" ? PHONE_KERB_H : KERB_H);
 
-const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck", book: "thing/kerb_book", help: "thing/kerb_help" } as const;
+const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", tail: "thing/kerb_tail", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
 /** Her board from above, which a fight is played on, and the paper that is read and pressed there (tail.tsx, cost.tsx). */
 const BOARD: readonly string[] = ["thing/grip", "thing/tail", "thing/ply", "thing/paper"];
 /** Every piece, those a fight's kerb is made of first. */
-export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.book, PIECE.help, PIECE.radio, ...BOARD, PIECE.tail];
+export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, ...BOARD, PIECE.tail];
 /** What the line is read on in a fight: the face of the iron under its lit edge, darker. */
 const FACE = "linear-gradient(transparent 16%, color-mix(in srgb, var(--game-night) 62%, transparent) 34%, color-mix(in srgb, var(--game-night) 48%, transparent))";
 /** How large the kerb's two pictures lie: a length of it is half a page. */
@@ -81,19 +81,14 @@ export function Tail(props: { readonly children: ReactNode; /** Another height, 
 }
 
 /** What stands for a thing of hers where the look has no picture of it. */
-const DRAWN = { nuts: "gold", deck: "deck", book: "map" } as const;
-/** One of the things she owns, on the kerb: what it is a picture of, `w` wide. */
+const DRAWN = { nuts: { glyph: "gold" }, deck: { glyph: "deck" }, radio: { letter: "≡" } } as const;
+/** One of the things she owns, as a sign: what it is a picture of, `w` wide. */
 export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
   const url = usePiece(props.of);
-  if (url === null) return <Glyph name={DRAWN[props.of]} size={Math.min(props.w, props.h)} />;
+  const drawn = DRAWN[props.of], px = Math.min(props.w, props.h);
+  if (url === null) return "glyph" in drawn ? <Glyph name={drawn.glyph} size={px} /> : <span aria-hidden="true" style={{ width: props.w, fontSize: px, lineHeight: 1, textAlign: "center" }}>{drawn.letter}</span>;
   return <img src={url} alt="" draggable={false} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
 }
-/** The radio and the scrap with a question on it, for the sheet that lays them on the shell's own two buttons. */
-export const useShellSigns = (): CSSProperties => {
-  const radio = usePiece("radio"), help = usePiece("help"), url = (at: string | null): string => (at === null ? "none" : `url("${at}")`);
-  return { ["--radio" as string]: url(radio), ["--help" as string]: url(help) };
-};
-
 // ---- her health ---------------------------------------------------------------------------------------------------------------
 
 /** What one plaster stands for. */

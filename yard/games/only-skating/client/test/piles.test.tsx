@@ -21,7 +21,6 @@ import { edit, fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWER } from "../shape.tsx";
-import { SHEET } from "../sheet.ts";
 
 const PAGES = [[1728, 934], [1440, 900], [844, 390]] as const;
 type Piles = { unseen: number[]; discard: number[]; hand: { uid: number }[] };
@@ -90,15 +89,18 @@ describe("the draw pile opened", () => {
   });
 });
 
-// Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, over the
-// kerb too, and a press on the deck's sign played the card.
-it("what the kerb opens lies over the stage while a card is picked up", () => {
-  const over = (z: string | undefined): number => Number(/^(?:var\(--z-live\)|calc\(var\(--z-live\) \+ (\d+)\))$/.exec(z ?? "")?.[1] ?? 0);
+// Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, and a
+// press on the deck's sign played the card.
+it("the signs lie over the stage while a card is picked up", () => {
+  const LAYER: Readonly<Record<string, number>> = { live: 10, dialog: 40 };
+  const over = (z: string | undefined): number => {
+    const [, name, more] = /var\(--z-(\w+)\)(?: \+ (\d+))?/.exec(z ?? "")!;
+    return LAYER[name!]! + Number(more ?? 0);
+  };
   const store = opened(fought()), free = store.getSnapshot().model.legal.find((l) => l.action.t === "play" && l.action.target === null)!.action as unknown as { card: number };
   store.send({ kind: "local", msg: { t: "aim", card: free.card } });
-  const stage = new RegExp(`<button[^>]*data-control="${CONTROL.playHere}"[^>]*>`).exec(drawn(store, [1728, 934]).page)![0];
-  const signs = /\[data-region="fight"\][^{}]*\[data-region="run-bar"\] > button \{ z-index: ([^;]+);/.exec(SHEET)?.[1];
-  expect(over(signs)).toBeGreaterThan(over(/z-index:([^;"]+)/.exec(stage)?.[1]));
+  const { page } = drawn(store, [1728, 934]), z = (tag: string): string | undefined => /z-index:([^;"]+)/.exec(new RegExp(`<${tag}[^>]*>`).exec(page)![0])?.[1];
+  expect(over(z('div data-region="corner"'))).toBeGreaterThan(over(z(`button[^>]*data-control="${CONTROL.playHere}"`)));
 });
 
 describe("an empty pile", () => {
