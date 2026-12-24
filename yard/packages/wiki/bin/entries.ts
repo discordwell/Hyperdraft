@@ -10,9 +10,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import type { GameState, Manifest } from "@yard/core";
-import { gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
+import { clientOf as clientPart, gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
 import { loadShellClient } from "../../shell/node/load.ts";
 import type { EntriesFrom } from "../src/build-entries.ts";
 import { buildEntries } from "../src/build-entries.ts";
@@ -40,7 +40,9 @@ type SignWords = NonNullable<EntriesFrom["wiki"]["signWords"]>;
 
 /** What is read off the game's client: the signs its own page draws over a foe, what its table of signs calls each, and whether it has a picture (`EntriesFrom.draws`). */
 async function clientOf(m: Manifest, unhidden: Reader["unhidden"] = (s) => s): Promise<{ readonly read: Reader; readonly glyphs: SignWords; readonly draws: (pic: Pic) => boolean }> {
-  const { engine, wiki, art, glyphs = {} } = (await loadShellClient(m)) as unknown as Client;
+  const c = clientPart(m);
+  // A client that is an app of its own says it in one file, which Node runs.
+  const { engine, wiki, art, glyphs = {} } = (c?.kind === "app" ? ((await import(pathToFileURL(join(m.root, c.dir, "src/wiki-side.ts")).href)) as { readonly default: unknown }).default : await loadShellClient(m)) as Client;
   const meant = wiki?.meant;
   if (meant === undefined) throw new Error(`${m.id}'s client says no signs of its foes (shell game.ts WikiParts.meant)`);
   let last: { readonly of: GameState; readonly obs: unknown } | null = null;
@@ -72,8 +74,8 @@ async function sourceOf(m: Manifest): Promise<Source> {
   return packSource({ title: m.title, game: await packGame(m) }, data, (await loadTermsFile(m))?.terms);
 }
 
-/** Everything a game's entries are made of. */
-export async function entriesFrom(m: Manifest): Promise<EntriesFrom> {
+/** Everything a game's entries are made of. `odds: false` leaves out how likely one sees each thing, which takes the longest. */
+export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<EntriesFrom> {
   const { game, own: wikiOwn, art, comesBack } = await sourceOf(m);
   const given = await loadTermsFile(m);
   const all = termsOf(game, given?.terms ?? { game: m.id, terms: [] });
@@ -82,7 +84,7 @@ export async function entriesFrom(m: Manifest): Promise<EntriesFrom> {
   // A game that lists its events in a file of their own gives them there (`events`, `eventKinds`, `stops`).
   const { events, eventKinds, stops } = (await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts")) ?? {};
   const hints = (await moduleAt<{ readonly hints: Hints }>(m, "hints.ts"))?.hints;
-  const plan = (await loadPlan(m))?.plan;
+  const plan = odds ? (await loadPlan(m))?.plan : undefined;
   const { read, glyphs, draws } = await clientOf(m, own.unhidden);
   return {
     id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game,
@@ -122,7 +124,7 @@ export async function writeEntries(m: Manifest, dir: string, say: (line: string)
 function told(e: Entries, text: string): string[] {
   const counts = Object.entries(e).flatMap(([k, v]) => (Array.isArray(v) && v.length > 0 ? [`${v.length} ${k}`] : []));
   const kb = (n: number): string => `${Math.round(n / 1024)} KB`;
-  return [`${e.game.title}: ${counts.join(", ")}`, `${kb(Buffer.byteLength(text))}, ${kb(gzipSync(text).length)} packed`, ...entryFaults(e).map((f) => `- ${f}`)];
+  return [`${e.game.title}: ${counts.join(", ")}`, `${kb(Buffer.byteLength(text))}, ${kb(brotliCompressSync(text).length)} packed as the site sends it, ${kb(gzipSync(text).length)} by gzip`, ...entryFaults(e).map((f) => `- ${f}`)];
 }
 
 if (import.meta.main) {

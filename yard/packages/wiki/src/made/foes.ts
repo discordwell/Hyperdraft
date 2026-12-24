@@ -5,21 +5,41 @@ import type { CaseDef, EnemyDef, Game } from "@yard/core";
 import { opsIn } from "@yard/core";
 import { firstMet } from "../ask.ts";
 import { foeHealth, foeRules, healthIn, healthMet, movesOf } from "../behaviour.ts";
-import type { Address, FightEntry, FightRow, FoeEntry, TurnSign, Waits } from "../entries.ts";
+import type { Address, Course, FightEntry, FightRow, FoeEntry, TurnSign, Waits } from "../entries.ts";
 import { signsIn } from "../entries.ts";
 import type { OwnEntries } from "../entries-own.ts";
 import type { WikiOwn } from "../own.ts";
 import { placed } from "../own.ts";
 import { foeMoves } from "../said.ts";
+import { calledIn } from "./called.ts";
+import { habitOf } from "./habits.ts";
 import type { Marker } from "./mark.ts";
 import type { Reader } from "./turns.ts";
 import { aloneIn, fightRows, rowsOf } from "./turns.ts";
 
 const KIND = { normal: "plain", elite: "hard", boss: "boss" } as const;
 
-/** Every fight of the pack, with each foe's turns. One that somebody stands in whose name is not said yet waits as they do. */
-export function fightsOf({ game, own, read, fightParts, ...held }: FoesFrom, m: Marker): FightEntry[] {
+/**
+ * Every fight of the pack, with each foe's turns, and after them those it brings only when something happens, by the turns
+ * they have on their own. One that somebody stands in whose name is not said yet waits as they do.
+ */
+export function fightsOf(from: FoesFrom, m: Marker): FightEntry[] {
+  const { game, own, read, fightParts } = from;
   const c = game.content;
+  const waiting = (id: string): boolean => foeWaits(from, c.enemies[id as keyof typeof c.enemies]!)?.unsaid === true;
+  const alone = new Map<string, FoeEntry["alone"]>();
+  const aloneOf = (def: EnemyDef): FoeEntry["alone"] => {
+    if (!alone.has(def.id)) alone.set(def.id, aloneRow(from, def));
+    return alone.get(def.id);
+  };
+  // One that is called in is told from its first move: the turn it would sit out at the start of a fight is no turn of its.
+  const moving = (x: Course): Course => (x.turns.length > 1 && x.turns[0]!.name === undefined ? { ...x, turns: x.turns.slice(1) } : x);
+  const called = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => calledIn(game, f, new Set(rows.map((r) => r.foe)), new Set(rows.flatMap((r) => (r.when === undefined ? [] : [r.foe])))).filter((x) => !waiting(x.foe)).flatMap(({ foe, when, onHard }) => {
+    const its = aloneOf(c.enemies[foe]!);
+    if (its === undefined) return [];
+    const [regular, hard] = [moving(its.regular), its.hard === undefined ? undefined : moving(its.hard)];
+    return [{ foe, when: own.when?.(f.id, foe) ?? when, regular: onHard ? (hard ?? regular) : regular, ...(onHard || hard === undefined ? {} : { hard }) }];
+  });
   const opens = new Set<string>(c.acts.flatMap((a) => (a.act === 1 ? a.coldOpens : [])));
   /** A foe's health in one fight, for one that has another in the next. */
   const healthOf = (id: string, f: CaseDef): Pick<FightRow, "health"> => {
@@ -28,23 +48,27 @@ export function fightsOf({ game, own, read, fightParts, ...held }: FoesFrom, m: 
     const [regular, hard] = (["regular", "hard"] as const).map((d) => [...new Set(healthIn(game, def, d, f))].join(" to ")) as [string, string];
     return { health: { regular, ...(hard === regular ? {} : { hard }) } };
   };
-  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...healthOf(foe, f), ...r }));
+  const withHealth = (f: CaseDef, rows: readonly FightRow[]): FightRow[] => rows.map(({ foe, from, when, ...r }) => ({ foe, ...(from === undefined ? {} : { from }), ...(when === undefined ? {} : { when }), ...healthOf(foe, f), ...r }));
   return Object.values(c.cases).map((f): FightEntry => {
-    const { rows, or } = fightRows(game, f.id, read);
-    const where = own.where?.[f.id];
+    const [where, event] = [own.where?.[f.id], own.toldIn?.[f.id]];
+    const { rows, or } = event === undefined ? fightRows(game, f.id, read) : { rows: f.enemies.map((e): FightRow => ({ foe: e.enemy, regular: { turns: [] } })) };
     const lines = own.fightLines?.(f.id) ?? (fightParts?.(f.id, game) ?? []).flatMap((p) => p.lines);
-    const hidden = f.enemies.map((e) => foeWaits({ game, ...held }, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
+    const hidden = f.enemies.map((e) => foeWaits(from, c.enemies[e.enemy]!)).find((w) => w?.unsaid === true);
     return {
-      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), rows: withHealth(f, rows), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
+      id: f.id, name: f.name, act: f.act, kind: opens.has(f.id) ? "first" : KIND[f.tier], ...(where === undefined ? {} : { where }), ...(event === undefined ? {} : { event }), rows: withHealth(f, [...rows, ...(event === undefined ? called(f, [...rows, ...(or ?? []).flat()]) : [])]), ...(or === undefined ? {} : { or: or.map((x) => withHealth(f, x)) }), ...(lines.length === 0 ? {} : { lines: lines.map((x) => m.mark(x, undefined, f.act)) }), ...(hidden !== undefined ? { waits: hidden } : f.act > 1 ? { waits: { act: f.act } } : {}),
     };
   });
 }
 
-/** What part a foe plays: one that only ever comes in later, or stands in no fight, is a helper, unless the pack itself calls it a boss. */
+/**
+ * What part a foe plays: a boss or a hard one where the pack calls it that; else a helper, if it only ever comes in later,
+ * stands beside a boss alone, or stands in no fight.
+ */
 function roleOf(def: EnemyDef, stands: readonly FightEntry[]): FoeEntry["role"] {
-  if (stands.length === 0) return def.role === "boss" ? "boss" : "helper";
-  if (stands.every((f) => f.rows.filter((r) => r.foe === def.id).every((r) => (r.from ?? 1) > 1))) return "helper";
-  if (stands.some((f) => f.kind === "boss")) return "boss";
+  if (def.role === "boss") return "boss";
+  if (def.role === "elite") return "hard";
+  const later = (f: FightEntry): boolean => f.rows.filter((r) => r.foe === def.id).every((r) => (r.from ?? 1) > 1 || r.when !== undefined);
+  if (stands.every((f) => f.kind === "boss" || later(f))) return "helper";
   return stands.every((f) => f.kind === "hard") ? "hard" : "plain";
 }
 
@@ -83,16 +107,18 @@ function shared(game: Game): ReadonlySet<string> {
 
 const whole = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.!?]["”]?$/.test(s) ? "" : "."}`;
 /**
- * What makes a foe another than the rest, where nobody wrote it: the first of its traits that is its own, else what it
- * does as something happens, else the hardest of its moves.
+ * What makes a foe another than the rest, where nobody wrote it: the first of its traits that is its own, else what its
+ * moves come to (habits.ts), else what it does as something happens, else the hardest of its moves.
  */
 function ruleBy(game: Game, def: EnemyDef, common: ReadonlySet<string>, lines: readonly string[], tells: (line: string) => boolean): string {
   const own = (def.traits ?? []).find((t) => !common.has(t.id) && !tells(t.says));
   if (own !== undefined) return whole(own.says);
+  const habit = habitOf(game, def);
+  if (habit !== null) return habit;
   if (lines[0] !== undefined && def.traits === undefined) return lines[0];
   const hardest = [...movesOf(def.pattern)].sort((a, b) => hitsFor(b) - hitsFor(a))[0]!;
-  const does = foeMoves(game, def).find((m) => m.name === hardest.name)?.text;
-  return does === undefined ? "" : `Its hardest move is ${hardest.name}: ${does}`;
+  const does = foeMoves(game, def).find((m) => m.name === hardest.name)?.text ?? hardest.name;
+  return does === hardest.name ? `One of its moves is ${hardest.name}.` : `Its hardest move is ${hardest.name}: ${does}`;
 }
 
 export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker): FoeEntry[] {
