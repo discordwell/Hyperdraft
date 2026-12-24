@@ -628,10 +628,11 @@ def pay(g: Game, seat: int, cost: Cost, oid: Optional[str] = None) -> bool:
                 for c in pip:
                     want[c] += 1
     left = {c: sum(1 for h in have if h[1] == c) for c in COLORS}
+    fights = {h[0]: seen(g, h[0]).p for h in have if h[0] is not None and h[2] in (4, 5)}
 
     def dear(h: tuple) -> tuple:
         only = h[1] if len(h[1]) == 1 else ""
-        return h[2], len(h[1]), (want.get(only, 0) > 0), want.get(only, 0) - left.get(only, 0)
+        return h[2], fights.get(h[0], 0), len(h[1]), (want.get(only, 0) > 0), want.get(only, 0) - left.get(only, 0)
 
     have.sort(key=dear)
     used = _match(cost.pips, have)

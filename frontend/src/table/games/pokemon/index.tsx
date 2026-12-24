@@ -13,6 +13,7 @@ import { BEAD_MS, COMMON_MS, DOWN_MS, ENDS_MS, energyCame, growsFor } from './ar
 import { Ending } from './Ending';
 import { HeldUp } from './Evolve';
 import { Cheer, Fx } from './Fx';
+import { between, brings } from './gives';
 import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
@@ -394,6 +395,8 @@ export default defineGame<PokemonBoard>({
   // Where Undo takes it back a click is the whole answer. A finger has not seen yet what lies under it.
   atOnce: (move, { ask }, touch) => !touch && ask?.final?.includes(move.id.split('|')[1]) === false,
   lays,
+  brings,
+  between,
   pickWord,
   // Cards that are spread out have their own buttons (Asked.tsx). Who is benched as the match begins is no question.
   yesWord: (move, board) => (board.phase === 'setup' || ['deck', 'discard'].includes(board.ask?.where ?? '') ? undefined : pickWord(move, board)),

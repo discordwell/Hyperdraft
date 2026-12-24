@@ -67,6 +67,8 @@ export interface Card {
   notes?: string[];
   under?: { name: string; art: string }[];
   ability_used?: boolean;
+  /** Adrena-Brain, while it can still be used: from whom of yours it may take damage counters, and how many at most. */
+  gives?: Record<string, number>;
   /** Who takes its Ability away. */
   silenced_by?: string | null;
   ability_silenced?: boolean;
@@ -111,6 +113,8 @@ export interface Question {
    * of this attack lie already. */
   lay: { many: number; each?: number; energy?: Type; put?: Record<string, number> } | null;
   looked_at: string[];
+  /** Adrena-Brain asks from whom: as `Card.gives`. */
+  gives?: Record<string, number> | null;
   /** These answers cannot be taken back: something hidden is shown after them, or the other side moves. A match begun before 24 December 2026 does not say. */
   final?: string[];
 }

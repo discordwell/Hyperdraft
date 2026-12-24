@@ -1,0 +1,306 @@
+"""What people ask about the cards of Clankers while they play. `tests/wiki/about/test_about_clankers.py` plays it.
+
+The first half is made for every card of the decks out of its data; `RULES` and `ADVICE` are written."""
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+from src.engine import clankers_core as C
+from src.engine.clankers_core import ARMOUR, CHASSIS, CORE, MACHINE, PARTS, PROGRAM, WEAPON, Card
+from src.wiki.about import Row, listed, of
+
+DECKS = C.decks()
+SERVED = [C.card(n) for n in dict.fromkeys(n for d in DECKS.values() for n in (d.core, *d.cards))] + [C.card("Tinkerling")]
+NEEDS = {
+    "Forge Stoke": "A part must lie in the yard.", "Hammer-On": "A robot of yours must have a part on it.", "Big Swing": "The robot need not be ready, and may even be new.", "Repair Subroutine": "One of your robots must be damaged.",
+    "Containment Recall": "Take any robot, yours or theirs.", "Garbage Collector": "Take any robot with a part on it, yours or theirs.", "Scrap Salvo": "Take any robot, yours or theirs.", "Joybomb": "You need a robot to break.", "Diagnostic Sweep": "They must have a robot.",
+    "Reroute Power": "The robot may be exhausted, or new this turn.",
+}
+"""What a program cannot do without, or may also be run on, where its words do not say it."""
+OUTSIDE = ("Sacrificial Plating", "Reactive Shielding", "Bunker Cradle", "Soft-Cycle Ridge")
+"""The parts that do something when they come off."""
+
+
+AT_ONCE = ("Apex Hulk", "Heavy Assembly", "Quickforge Drudge")
+"""The robots that may attack in the turn they are built."""
+
+
+def _use(card: Card) -> Row:
+    """What it does, and the rule of its kind that its words do not say."""
+    name, text = card.name, C.says(card).replace("Once a turn: exhaust it: ", "Once a turn you may exhaust it: ")
+    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", f"is {name} good"]
+    advised = name in WHEN
+    also += [] if advised else [f"when should i play {name}", f"should i keep {name}"]
+    if card.kind == CORE:
+        return (name, f"What does {name} do?", f"{text} It leads its side for the whole match, and nothing can remove it.", *also)
+    if card.kind == CHASSIS:
+        text = text.replace("It cannot attack.", "It cannot attack, but it can block.")
+        rests = "" if name in AT_ONCE or card.rooted else "It can attack from your next turn on, and block at once."
+        return (name, f"What does {name} do, and how many parts can it carry?", " ".join(filter(None, (text, rests, f"It has room for {'one part' if card.mounts == 1 else f'{card.mounts} parts'}."))), *also, f"when can {name} attack", f"why cant {name} attack", f"how many mounts has {name}")
+    if card.kind in PARTS:
+        room = "It fits on a robot that is full." if not card.size else "It needs two free mounts." if card.size > 1 else ""
+        where = "It goes on any robot of yours with room for it and works at once, even in this turn's attack."
+        words = text.replace(room, "").strip() if room else text
+        if card.on.get("shuts"):
+            words, where = "Weld it on a robot of theirs that has a free mount. While it is outermost, that robot cannot attack or block.", ""
+        elif card.drone:
+            words, where = words.removesuffix("Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.").strip(), "It is a drone. On a robot it is a part like any other. Built alone it costs 1 more, may attack at once, and can climb onto a robot later."
+        elif name == "Vault Bracer":
+            words, room, where = "It takes no mount, so it fits on a robot that is full.", "", "It works at once."
+        return (name, f"What does {name} do, and where does it go?", " ".join(filter(None, (words, room, where))), *also, f"why cant i weld {name}", f"{name} wont go on", f"how many mounts does {name} take", f"where do i put {name}")
+    if card.kind == PROGRAM:
+        return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I run it?", " ".join(filter(None, (text, NEEDS.get(name), "Run it before your attack or after it."))), *also, f"why cant i run {name}", f"can i run {name} after my attack")
+    stays = "No card takes it away before that." if "water" in card.on else "It stays for the rest of the match, and no card takes it away."
+    return (name, f"What does {name} do, and how long does it stay?", f"{text} {stays}", *also, f"how do i get rid of {name}", f"how long does {name} stay", f"can i destroy {name}")
+
+
+def _layer(card: Card) -> Row | None:
+    """Where among the parts it belongs, and whether it works there."""
+    name = card.name
+    also = (f"should i weld {name} on first or last", f"does {name} work under other parts", f"should {name} be outermost", f"{name} inside or outside", f"what do i weld over {name}")
+    if card.on.get("shuts"):
+        return None
+    if name in OUTSIDE:
+        return (name, f"Should {name} go on first or last?", "Last, so that it is outermost and comes off first. What it does happens only then.", *also)
+    if card.kind == WEAPON:
+        said = "First, with armour over it. Outermost it comes off with the next hit, and they can weld it on for 1. It works just as well under other parts."
+        if name == "Forge-Cannon":
+            said = "First, and something cheap over it, best [Sacrificial Plating]: each attack shakes off the outermost other part, never the cannon itself."
+        elif card.drone:
+            said = "First if it shall stay, with armour over it. It can climb down out of any layer. Outermost it takes the first hit for the others."
+        return (name, f"Should {name} go on first or last?", said, *also)
+    return (name, f"Should {name} go on first or last?", f"Last, over the guns: it is hit first and takes {card.body}." + (" What it does works in any layer, as long as it is on the robot." if card.text else ""), *also)
+
+
+def every(words: str) -> list[str]:
+    """A way of asking, once with each part's name in it."""
+    return [words.format(c.name) for c in SERVED if c.kind in PARTS]
+
+
+def on(name: str, those: tuple[str, ...]) -> list[str]:
+    """One card's ways to be asked about together with each of these."""
+    return [w for other in those for w in (f"{name} and {other}", f"{name} against {other}")]
+
+
+TWO = ("Forge-Cannon", "Apex Coilgun")  # take two mounts
+HIT_ALL = ("Subroutine Cascade", "Repair Subroutine", "Workshop Sprinkler")
+AIMED = ("Scrap Salvo", "Diagnostic Sweep", "Garbage Collector", "Subroutine Cascade", "Containment Recall", "Repair Subroutine", "Burnout Protocol", "Big Swing")
+"""The programs that do something to a robot of the other side."""
+SUM = ("Containment Sergeant", "Containment Lining", "Riot Mortar", "Apex Coilgun", "Hum-Swarm Alpha", "Containment Scribe", "Joyful Walker", "Workshop Sprinkler", "Mass-Production Line", "Compounding Buttress", "Ironclad Foreman", "Subroutine Core", "Lugnut Cradle")
+ONCE = ("Vault Chassis", "Containment Baffle", "Foundryman", "Recursive Sentinel", "Logic Buffer", "Salvager-7")
+"""The cards of which two do more than one, and those of which the second adds nothing."""
+
+RULES: tuple[Row, ...] = (
+    ("#robots", "Which parts need two mounts?", f"{listed(TWO)}. All others take one, and [Vault Bracer] none.", "which guns take two slots", "guns for two places", "big guns"),
+    ("#robots", "Can I weld something on their robot?", "Only [Containment Lattice], which holds it. All other parts go on your own robots.", "can i weld on their robot", "put a part on their robot"),
+    ("#robots", "Can a drone block?", "Yes, when it stands alone and is ready. While it rides on a robot, that robot blocks.", "does a drone block", "can drones defend"),
+    ("#robots", "Why does this card cost less now?", "Something makes it cheaper. A program: with Ethos each one you ran this turn. A part: with Forge the third and later ones on a robot, and [Ironclad Foreman]. [Salvager-7] makes the yard free. [Tungsten Walker] gets cheaper with the yard and [Endurance Frame] with the programs of the match. [Vault Chassis] of theirs makes programs dearer.", "why is this card cheaper now", "why did the price change", "the price went down", "why does it cost more now"),
+    ("#hits", "Which cards hit all robots?", f"{listed(HIT_ALL)}. The first two hit every robot of theirs once, the sprinkler whoever attacks you. [Burnout Protocol] takes the parts off everybody.", "cards that hit everybody", "hit all robots at once"),
+    ("#attack", "Can I take an attack back?", "Until you press Attack, yes: drag the robot back to your side. After that the other side chooses its blocks, and it is done.", "can i cancel an attack", "undo an attack", "i sent the wrong robot"),
+    ("#end", "What if both workshops fall at once?", "Then nobody wins: it is a draw.", "both at zero", "can it be a draw", "what happens if both workshops hit zero"),
+    # ---- robots and parts
+    ("#robots", "Does a part work when others lie over it?", "Yes, in every layer, power and all. Only [Containment Lattice] works just while it is outermost.", "does a gun work under armour", "do parts work inside", "is a covered gun still shooting", "does the part have to be outside"),
+    ("#robots", "What happens to the parts when Lugnut Cradle comes off?", "They stay on. The robot is only overfull then, and takes no new part until there is room again.", "lugnut cradle comes off", "lose mounts", "more parts than mounts"),
+    ("#robots", "Do two of the same card add up?", f"Most do: {of(SUM[:6], last='and')}. The second one adds nothing with {of(ONCE, last='and')}.", "two of the same card", "does a second one help", *(w for n in (*SUM, *ONCE) for w in (f"two {n}", f"second {n}"))),
+    ("#robots", "Does a robot keep what it gained when its parts come off?", "What the chassis gained stays: [Smelter Frame] stays grown. What a part gained is gone with it: [Anvil Drone] and [Heuristic Lance] begin again when they are welded back on.", "smelter frame loses its parts", "anvil drone falls off", "heuristic lance falls off", "is +1 for good really for good"),
+    ("#turn", "Why did I draw no card?", "You draw only until you hold six, as your turn begins. Whoever still holds six draws none. So play cards: each one is a new card next turn.", "why didnt i get a new card this turn", "no new card this turn", "how many cards do i draw", "i did not draw", "do i draw every turn"),
+    ("#turn", "Why did they have more compute than I?", "Whoever goes second gets 1 more in each of their first two turns. After that both have the same. [Sacrificial Plating], [Scout Drone] and [Foundryman] bring more now and then.", "why did they have more to spend than me on the second turn", "they have more compute than me", "why do they have more mana", "is going second better"),
+    ("#attack", "Can I attack and still block with the same robot?", "No. A robot that attacked is exhausted until your next turn. [Bastion Frame] blocks all the same, and a card like [Sparkbot], [Reactor Shell] or [Reroute Power] makes one ready again.", "can i attack and still block with the same robot", "block after attacking", "do i lose my blocker when i attack",
+     "who protects me after i attacked"),
+    ("#attack", "My robots are ready again. Why can I not attack?", "There is one attack a turn. Ready again, they can only block, or shoot from home. Only [Swarm Surge] and [Reactor Shell] give a second attack.", "all my guys are awake again but i cant attack again", "ready but cannot attack", "can i attack twice", "sparkbot and a second attack", "buzzsaw arm attack again",
+     "affection module attack again", "reroute power after the attack"),
+    ("#attack", "Can I hit a robot at home instead of the workshop?", "Not with an attack: they choose who stands in the way. [Mortar Lieutenant] shoots at any robot from home, and [Scrap Salvo], [Big Swing] and [Subroutine Cascade] hit robots too.", "can i attack their robot instead of the workshop", "attack a robot directly", "can i attack their robot instead of the big thing at the back",
+     "how do i break a robot that stays home", "hit a robot that does not block"),
+    ("#attack", "What goes through armour?", "[Logic Lance] hits the chassis past every part. [Garbage Collector], [Tickle-Saw] and [BUZZSAW MK-III] take the outermost part off first, and [Containment Recall] and [Burnout Protocol] take all of them off.", "how do i get past armour", "ignore armour", "how do i take their parts off", "how do i strip a robot", "get a part off their robot"),
+    # ---- Forge
+    ("FORGE-Δ", "Which parts are cheaper with FORGE-Δ?", "Every part that goes on a robot with two parts or more, 1 less each. Out of the yard that makes them free. It counts the parts that are on the robot now, whoever they belonged to.", "third part cheaper", "why is this part cheaper", "forge price of parts", "parts from the yard for free"),
+    ("Carbon-Steel Drudge", "Do I keep the parts when Carbon-Steel Drudge breaks?", "Yes. All of them go back to your hand, also when it breaks, and when [Garbage Collector], [Cipher Rotor], [Containment Recall] or [Burnout Protocol] takes them off. Only [Containment Lattice] is simply gone.", "carbon-steel drudge breaks", *on("Carbon-Steel Drudge", ("Garbage Collector", "Cipher Rotor", "Burnout Protocol", "Containment Recall", "Foundryman", "Scrap Salvo"))),
+    ("Foundryman", "Who gets the part, Cipher Rotor or Foundryman?", "[Cipher Rotor], if it is still on its robot after the fight: what that robot knocks off goes to the hand before Foundryman can melt it. [Carbon-Steel Drudge] comes before both and takes its parts back.", "magnet against foundryman who gets the part", "who gets the part, the magnet or foundryman", "cipher rotor and foundryman", "foundryman and cipher rotor", "the magnet and foundryman"),
+    ("Foundryman", "When does Foundryman melt a part?", "When it comes off a robot of yours in their turn: 1 more compute for you next turn for each, and nothing in the yard for them. In your own turn your parts fall into the yard as usual.", "foundryman in my turn", "foundryman compute", "where did my part go with foundryman"),
+    ("Salvager-7", "Are parts from the yard free for all my robots with Salvager-7?", "Yes, for every robot of yours, as long as it stands. It need not be ready, so it does its work at home.", "salvager-7 other robots", "salvager-7 yard free", "is the yard free"),
+    ("Smelter Frame", "Does Smelter Frame grow from a part out of the yard?", "Yes, from every part that is welded on it, out of the hand or the yard, and from a [Modular Railgun] that moves there from another robot.", *on("Smelter Frame", ("Modular Railgun", "Lugnut Cradle", "Vault Bracer")), "smelter frame and the yard", "how does smelter frame grow"),
+    ("Heavy Assembly", "What can Heavy Assembly take over?", "All the parts of one robot of yours, if they fit on its 5 mounts. Then it may attack in the same turn. The old robot stays behind without parts. If you have attacked already this turn, there is no second attack.", "heavy assembly take over", "heavy assembly after the attack", "heavy assembly attack at once"),
+    ("Tungsten Walker", "Do their parts count for Tungsten Walker?", "Yes, everything that lies in the yard, whoever lost it: each makes it 1 cheaper. Build it before you weld parts from there.", "tungsten walker price", "how does tungsten walker get cheaper", "tungsten walker and the yard"),
+    ("Buzzsaw Arm", "What is ready again good for with Buzzsaw Arm?", "The robot can block in their next turn although it attacked. It cannot attack a second time. It works when it blocks as well. But the saw must still be on the robot after the fight and it breaks at 1 damage, so weld something over it.", "buzzsaw arm second attack", "buzzsaw arm when it blocks", "buzzsaw arm ready again"),
+    ("BUZZSAW MK-III", "When does BUZZSAW MK-III cut a part off?", "When its robot fights another one, attacking or blocking, before they hit. If nobody blocks, it cuts nothing. So does [Tickle-Saw]. The part falls into the yard.", "buzzsaw mk-iii when nobody blocks", "tickle-saw when nobody blocks", "tickle-saw when it blocks", "how does the saw cut", *on("BUZZSAW MK-III", ("Bunker Cradle", "Containment Lattice", "Sacrificial Plating"))),
+    ("Modular Railgun", "When can I move Modular Railgun to another robot?", "Once in each of your turns, for nothing, to any robot of yours with a free mount. Move it from one that is exhausted or new to one that is ready, before you attack.", "modular railgun move", "move a gun to another robot", "can i move a part", "modular railgun new robot"),
+    ("Anvil Drone", "Can Anvil Drone stand alone?", "No. It only bears the name: it is a gun and always sits on a robot. It gains 2 power with each attack of that robot, and loses them when it comes off.", "anvil drone alone", "is anvil drone a drone", "build anvil drone", "anvil drone power"),
+    ("Forge-Cannon", "Why did Forge-Cannon take my own part off?", "Each time its robot attacks, the outermost other part falls into the yard. Have something cheap outside. [Sacrificial Plating] gives you 2 compute for it, and on a [Carbon-Steel Drudge] the part comes back to your hand.", "cannon ripped off my own armor", "forge-cannon my own part came off",
+     *on("Forge-Cannon", ("Sacrificial Plating", "Carbon-Steel Drudge", "Bunker Cradle", "Soft-Cycle Ridge", "Containment Lattice"))),
+    ("Apex Coilgun", "Does Apex Coilgun help against Containment Baffle?", "No. It doubles first, and then [Containment Baffle] lets no more than 5 through from that robot. Send more robots instead.", "double damage gun against the maximum of 5", "double damage gun against that max 5 thing", *on("Apex Coilgun", ("Containment Baffle",))),
+    ("Apex Coilgun", "What does Apex Coilgun double?", "Only what its own attack brings through to the workshop, also what is left behind a blocker. Not the hit on a robot, and not [Big Swing]. Two of them on one robot make four times as much.", "apex coilgun when blocked", *on("Apex Coilgun", ("Big Swing",)), "does apex coilgun double damage to robots", "two coilguns"),
+    ("Sacrificial Plating", "When do I get the 2 compute of Sacrificial Plating?", "At the start of your next turn, each time it comes off: by a hit, a saw, [Forge-Cannon] or [Burnout Protocol]. Weld it on again for 1 and it pays again. If [Garbage Collector] takes it, you get nothing.", "sacrificial plating compute", "sacrificial plating again", *on("Sacrificial Plating", ("Garbage Collector", "Burnout Protocol", "Tickle-Saw"))),
+    ("Tungsten Carapace", "What does Tungsten Carapace keep off?", "Every program of theirs, in whatever layer it lies: they cannot aim one at its robot, and [Subroutine Cascade] and [Burnout Protocol] pass it by. Attacks, [Mortar Lieutenant], [Workshop Sprinkler] and [Containment Lattice] still work.",
+     *on("Tungsten Carapace", (*AIMED, "Mortar Lieutenant", "Workshop Sprinkler", "Containment Lattice", "Logic Lance"))),
+    ("Reactor Shell", "What does Reactor Shell's second attack cost?", "3 compute, once a turn. Its robot is ready again and you may attack again, with everybody who is ready, not only with that one.", "reactor shell attack twice", "reactor shell second attack", "reactor shell who may attack again"),
+    ("Forge Stoke", "Can I melt their part with Forge Stoke?", "Yes, any part in the yard, whoever lost it. You get 2 compute this turn, and they cannot take the part back.", "forge stoke their gun", "forge stoke which part", "forge stoke yard"),
+    ("Hammer-On", "What do I take to the outside with Hammer-On?", "A piece of armour under the guns, or one that is nearly gone: it is whole again and hit first. The robot has 2 more power this turn whichever part you choose.", "hammer-on which part", "hammer-on damaged part"),
+    ("Big Swing", "Can a robot that already attacked do Big Swing?", "Yes. It need not be ready and may even be new this turn. It uses all the power it has now, and it stays as it was.", "big swing with a robot that already attacked", "big swing with a new robot", "big swing exhausted", "big swing after the attack"),
+    ("Big Swing", "What stops Big Swing?", "Nobody can block it, and [Containment Baffle] and [Workshop Sprinkler] do nothing to it. Only a robot with [Tungsten Carapace] cannot be hit. Against it keep more workshop than their strongest robot has power.", "how do i stop big swing", "can i block big swing", *on("Big Swing", ("Containment Baffle", "Workshop Sprinkler", "Bunker Cradle"))),
+    ("Compounding Buttress", "Which robot gets the 3 power of Compounding Buttress?", "The one of yours with the most parts, attacking or blocking. If two have as many, the older one. With no part on any robot nobody gets it.", "compounding buttress which robot", "compounding buttress two robots"),
+    # ---- Ethos
+    ("ETHOS-7", "How do my programs get cheaper?", "Each costs 1 less for every program you ran before it this turn: the third costs 2 less. Next turn it begins again. So keep them for one turn and run the cheap ones first.", "why are programs cheaper", "ethos price of programs", "programs cost less", "run three programs"),
+    ("Loop Engine", "Can Loop Engine run the same program every turn?", "Yes, once a turn any program that you ran before in this match. You pay what it costs now, so run others first to make it cheaper. It counts as a program for all your robots.", "can loop engine do the same card every turn", "loop engine same program", "does loop engine count as a program for the core", "loop engine price", "loop engine free", *on("Loop Engine", ("Subroutine Cascade", "Heuristic Loop", "Scrap Salvo"))),
+    ("Loop Engine", "Can Loop Engine run a program of theirs?", "No, only programs that you ran yourself in this match. In your first turns there may be none yet.", "loop engine their programs", "loop engine nothing to run", "why does loop engine do nothing"),
+    ("Recursive Sentinel", "Does a program that runs twice count twice?", "No. [Recursive Sentinel] does what it says a second time, but it is one program: the next costs 1 less, [Subroutine Core] gets 2 power once, and [Containment Scribe] takes 2 once.", *on("Recursive Sentinel", ("Subroutine Core", "Containment Scribe", "Subroutine Cascade", "Heuristic Loop", "Loop Engine")), "runs twice"),
+    ("Endurance Frame", "Which programs count for Endurance Frame?", "Every one you ran from your hand in the whole match. Those that [Loop Engine] runs again do not count.", "endurance frame price", "how does endurance frame get cheaper", *on("Endurance Frame", ("Loop Engine", "Recursive Sentinel"))),
+    ("Subroutine Core", "Do programs after the attack help Subroutine Core?", "No. The 2 power hold until the end of the turn, so run your programs before you attack.", "subroutine core after the attack", "subroutine core how long", "when do i run programs with subroutine core"),
+    ("Logic Lance", "What stops Logic Lance?", "Parts do not, it hits the chassis. [Containment Lining] still makes the hit 2 smaller and [Logic Buffer] swallows the first hit of a turn. Otherwise block with a robot whose chassis has much body, such as [Bastion Frame].", "what stops the lance that goes through armor", "logic lance how do i stop it",
+     *on("Logic Lance", ("Containment Lining", "Logic Buffer", "Bunker Cradle", "Bastion Frame", "Tungsten Carapace", "Reactive Shielding"))),
+    ("Logic Lance", "Does Logic Lance work with Scrap Salvo or Mortar Lieutenant?", "No, only when its robot fights another one in an attack or a block. A shot from home and a program hit the outermost part first.", *on("Logic Lance", ("Mortar Lieutenant", "Scrap Salvo", "Big Swing"))),
+    ("Cipher Rotor", "Does Cipher Rotor take parts when its robot blocks?", "Yes. Whatever its robot knocks off, attacking or blocking, goes to your hand. The rotor must still be on after the fight and breaks at 2 damage, so weld something over it. When the other robot breaks from inside, the parts still on it fall into the yard.", "cipher rotor block", "the magnet when i block", "the magnet when i attack", "cipher rotor when a robot breaks", "how do i steal a part"),
+    ("Containment Lattice", "How do I get Containment Lattice off my robot?", "Weld any part over it, if there is a free mount: it holds only while it is outermost. A hit for its body takes it off too, and [Burnout Protocol] or your own [Garbage Collector].", "they put a cage on my robot how do i get it off", "containment lattice off", "my robot is locked by a part", "cage on my robot", "how do i free my robot",
+     *on("Containment Lattice", ("Bastion Frame", "Vault Bracer", "Garbage Collector", "Mortar Lieutenant"))),
+    ("Containment Lattice", "Why can I not put Containment Lattice on this robot?", "It needs a free mount on that robot. One that is full, or a drone that stands alone, cannot be locked.", "containment lattice no mount", "containment lattice on a full robot", "containment lattice drone"),
+    ("Logic Buffer", "Which hit does Logic Buffer swallow?", "The first one in each turn, however big or small: a [Workshop Sprinkler]'s 1 as well as a cannon's 14. So hit its robot with something small first.", *on("Logic Buffer", ("Workshop Sprinkler", "Scrap Salvo", "Forge-Cannon", "Mortar Lieutenant", "Subroutine Cascade")), "logic buffer first hit", "how do i beat logic buffer"),
+    ("Reroute Power", "Does Reroute Power give a second attack?", "No, one attack a turn. Run it before you attack, on a robot that is new or exhausted, and it can come along. After the attack it lets a robot stay ready to block.", "reroute power second attack", "reroute power on a new robot", "reroute power after attack"),
+    ("Scrap Salvo", "Does what is left of Scrap Salvo hit the workshop?", "No. It stops at the robot, like every hit of a card except [Big Swing]. What it knocks off lies in the yard in your turn, so take it.", "scrap salvo workshop", "scrap salvo left over", "subroutine cascade workshop", "mortar lieutenant workshop"),
+    ("Diagnostic Sweep", "How long does Diagnostic Sweep hold a robot?", "This turn it cannot block, and in their next turn it cannot attack. It cannot block in your turn after that either. Then it is ready again when their turn begins.", "diagnostic sweep how long", *on("Diagnostic Sweep", ("Bastion Frame", "Tungsten Carapace", "Mortar Lieutenant"))),
+    ("Garbage Collector", "Can I use Garbage Collector on my own robot?", "Yes. It takes your outermost part home into your hand, whole again, before they knock it off. [Containment Lattice] on your robot can be taken that way as well.", "garbage collector my own robot", "take a part back into my hand", "garbage collector lattice"),
+    ("Subroutine Cascade", "How much does Subroutine Cascade hit for?", "1 as your first program of the turn, 2 as the second, 3 as the third, on every robot of theirs. So run it last.", "subroutine cascade how much damage", "subroutine cascade third program", "subroutine cascade first"),
+    # ---- Mirth
+    ("MIRTHBOT-1", "When does a Tinkerling climb out?", "Each time a robot of yours breaks, in your turn or theirs, unless it was a Tinkerling. It is new, so it blocks at once and attacks from your next turn. A drone that stood alone gives one too.", "tinkerling climbs out", "small robot when mine breaks", "tinkerling when", "does joybomb give a tinkerling"),
+    ("Joyful Walker", "My own robots broke and they lost workshop. Why?", "That is your [Joyful Walker]: each time another robot of yours breaks, their workshop loses 1. So small ones that die in the attack, or on a [Workshop Sprinkler], still hurt them.", "my little ones died on the sprinkler and they lost health", "why did their workshop lose when my robot broke",
+     *on("Joyful Walker", ("Workshop Sprinkler", "Joybomb", "Tinkerling"))),
+    ("Swarm Surge", "Should I run Swarm Surge before or after I attack?", "After. Everybody who attacked is ready again, and you attack a second time. Those you built this turn still have to rest.", "swarm surge before or after i attack", "swarm surge new robots", "swarm surge when", "swarm surge and quickforge drudge"),
+    ("Joybomb", "Which robot should I break with Joybomb?", "One that is nearly gone, that is exhausted, or that is new and cannot attack. A Tinkerling climbs out of it. The 2 power hold for this turn, so run it before you attack.", "joybomb which robot", "joybomb before or after the attack", "joybomb tinkerling", *on("Joybomb", ("Joyful Walker", "Swarm Surge"))),
+    ("Magenta Buzzer", "Who can block Magenta Buzzer?", "Only a robot without any part on it. A drone that stands alone counts as one. So keep a bare chassis at home.", "how do i block magenta buzzer", "cant block magenta buzzer", "magenta buzzer unblockable", *on("Magenta Buzzer", ("Bastion Frame", "Embankment"))),
+    ("Quickforge Drudge", "Which robots may attack at once with Quickforge Drudge?", "It and all you build after it, [Sparkbot] and Tinkerlings too. If it breaks, those already built this turn may still attack.", "quickforge drudge tinkerling", "quickforge drudge itself", "quickforge drudge and skitterswarm", *on("Quickforge Drudge", ("Skitterswarm", "Mass-Production Line"))),
+    ("Hum-Swarm Alpha", "How much power does Hum-Swarm Alpha give?", "1 to each other robot of yours, and 1 more to each that carries a part, itself too. Two of them give twice as much. When it breaks, the power is gone at once.", "hum-swarm alpha power", "hum-swarm alpha breaks", "hum-swarm alpha and drones"),
+    ("Crowd Marcher", "How strong is Crowd Marcher in an attack?", "3 power and 1 more for each robot that is sent with it, blocked or not. When it blocks it gets nothing.", "crowd marcher power", "crowd marcher blocks"),
+    ("Linked Crawler", "Does Linked Crawler count exhausted robots?", "Yes, every other robot of yours on the floor, exhausted ones and drones that stand alone. A drone that rides on a robot does not count.", "linked crawler power", "linked crawler and drones"),
+    ("Affection-Bot", "What counts for Affection-Bot?", "Each part and each drone that comes onto it, out of the hand, the yard or from the floor: 1 power for all your others this turn, each time. So do it before you attack.", "affection-bot drone", "affection-bot part", "affection-bot after the attack"),
+    ("Scout Drone", "Can a drone climb down after the attack and block?", "Yes, if it was on that robot before this turn. It is ready when it climbs down, even from an exhausted robot. One that climbed or was welded on this turn stays there until your next.", "can the scout drone jump off after attacking and block", *(f"can {n} climb down and block" for n in ("Scout Drone", "Joybuzzer", "Tickle-Saw", "Affection Module")),
+     "drone after the attack", "why cant my drone climb down"),
+    ("Scout Drone", "When does Scout Drone bring compute?", "When the robot it rides on attacks and some of the hit reaches the workshop: 1 more next turn. Alone it brings nothing. On a [Magenta Buzzer] it nearly always works.", "scout drone compute", "scout drone alone", *on("Scout Drone", ("Magenta Buzzer",))),
+    ("Affection Module", "Can a robot attack with Affection Module after it attacked?", "It is ready again, but there is no second attack. It can block then. On a new robot it does not help either: that one still rests this turn.", "affection module second attack", "affection module new robot", "affection module ready"),
+    ("Sparkbot", "Which robot does Sparkbot make ready?", "One that is exhausted, and you choose. So attack first, then build it: that robot can block in their turn. With nobody exhausted it does nothing.", "sparkbot which robot", "sparkbot before or after the attack", "sparkbot when"),
+    ("Skitterswarm", "Do the two Tinkerlings of Skitterswarm cost anything?", "No. You get three robots for 3 compute. All three rest this turn, unless [Quickforge Drudge] stands there.", "skitterswarm three robots", "skitterswarm attack"),
+    ("Mass-Production Line", "Which part can the Tinkerling of Mass-Production Line get?", "Any one from the yard that takes one mount, theirs too, for nothing. You are asked each time.", "mass-production line part from the yard", "mass-production line every turn", "mass-production line yard"),
+    # ---- Bulwark
+    ("BULWARK-9", "Which robots repair or fire at the end of the turn?", "Each one that is ready, a new one too. Damaged, it repairs 2. Whole, it takes 1 from their workshop. Those that attacked do neither.", "bulwark end of turn", "why did i lose workshop at the end of their turn", "bulwark fires", "which robots shoot for bulwark", "how do i stop bulwark firing"),
+    ("Mortar Lieutenant", "If Mortar Lieutenant shoots, does it still fire at the end of the turn?", "No. Shooting exhausts it, and at the end of the turn only ready robots fire, also a [Riot Mortar] on it. It cannot block in their turn either.", "if mortar guy shoots does he still do the 2 at the end of the turn", *on("Mortar Lieutenant", ("Riot Mortar", "BULWARK-9"))),
+    ("Mortar Lieutenant", "When can Mortar Lieutenant shoot?", "Once in each of your turns while it is ready, also in the turn you build it. It is not your attack, so the others can still go. What is left of the shot does not reach the workshop.", "mortar lieutenant new", "mortar lieutenant and my attack", "mortar lieutenant how much damage", "does the lieutenant need rest"),
+    ("Reactive Shielding", "Whom does Reactive Shielding hit?", "The robot that knocks it off, for 5: an attacker, a blocker, and a [Mortar Lieutenant] that shoots from home too. If a program or a saw takes it off before the fight, the saw's robot is hit, a program hits nobody back.", "reactive shielding hits back",
+     *on("Reactive Shielding", ("Mortar Lieutenant", "Scrap Salvo", "Big Swing", "BUZZSAW MK-III"))),
+    ("Containment Sergeant", "Which parts count for Containment Sergeant?", "Every part that comes off any robot, theirs and yours, in a fight or by a card such as [Burnout Protocol]: 1 off their workshop each. A part that [Garbage Collector] takes into a hand does not count.", "containment sergeant which parts", "little house with -1 on a robot", *on("Containment Sergeant", ("Burnout Protocol", "Garbage Collector", "Containment Recall"))),
+    ("Vault Chassis", "How do I make my programs cost the same again?", "[Vault Chassis] makes them cost 1 more only while it is ready. Exhaust it with [Diagnostic Sweep], break it, or run your programs in the turn after it attacked.", "why do my programs cost more", "vault chassis programs dearer", "programs cost 1 more", *on("Vault Chassis", ("Diagnostic Sweep",))),
+    ("Bastion Frame", "When can Bastion Frame not block?", "Only when [Containment Lattice] is its outermost part, or against a [Magenta Buzzer] while it carries parts. Exhausted, it blocks all the same, also after [Diagnostic Sweep].", "bastion frame blocks exhausted", "how do i stop bastion frame from blocking"),
+    ("Embankment", "Does a gun on Embankment do anything?", "It hits back when it blocks. And a [Riot Mortar] there fires at the end of each of your turns, for it never attacks and so stays ready.", "gun on embankment", "embankment weapon", *on("Embankment", ("Riot Mortar", "Riot Baton", "Stunner Arm"))),
+    ("Counterweight Walker", "How strong is Counterweight Walker?", "Half of all the body it has left, armour included. With no parts and no damage that is 6. Armour is worth more there than guns, and each hit makes it weaker.", "counterweight walker power", "counterweight walker damaged", *on("Counterweight Walker", ("Bunker Cradle", "Containment Lining"))),
+    ("Stunner Arm", "How long does Stunner Arm keep a robot exhausted?", "Through its owner's next turn: it can neither attack in it nor block after it. It works when you attack and when you block, if the other robot survives.", "stunner arm how long", "stunner arm when blocking"),
+    ("Riot Mortar", "Does Riot Mortar fire when its robot attacked?", "No. Its robot must be ready when your turn ends. A robot built this turn counts. Each one takes 2.", "riot mortar after attacking", "riot mortar new robot", "riot mortar when"),
+    ("Riot Baton", "Does Riot Baton help in an attack?", "It gives its 2 power there. The 3 more come only while its robot blocks.", "riot baton attack", "riot baton how strong"),
+    ("Vault Bracer", "Can Vault Bracer go on a full robot?", "Yes, it takes no mount. Not on a drone, for nothing can be welded on one.", "vault bracer full robot", "vault bracer no mount"),
+    ("Bunker Cradle", "Does Bunker Cradle protect the workshop?", "Yes, once: it takes its 10, comes off, and what is left of that hit goes no further, neither to the parts under it nor to the workshop.", "bunker cradle workshop", "bunker cradle big hit", *on("Bunker Cradle", ("Logic Lance", "Apex Coilgun"))),
+    ("Containment Lining", "Which hits does Containment Lining make smaller?", "All of them: attacks, shots, programs and the [Workshop Sprinkler]. A hit of 2 or less does nothing. It works in any layer, and two of them take 4 off.", *on("Containment Lining", ("Logic Lance", "Subroutine Cascade", "Workshop Sprinkler", "Repair Subroutine", "Scrap Salvo"))),
+    ("Containment Recall", "Can I use Containment Recall on my own robot?", "Yes. It comes back to your hand, whole again, and its parts lie in the yard in your turn. On theirs, all their guns lie there for you to take, for 1 each.", "containment recall my own robot", "containment recall parts", "containment recall drone"),
+    ("Burnout Protocol", "Does Burnout Protocol take my own parts off too?", "Yes, every part comes off every robot, yours as well. It all lies in the yard and it is still your turn, so with compute left you pick first. A robot of theirs with [Tungsten Carapace] keeps its parts.", "does burnout take my parts off too", "burnout protocol my parts", *on("Burnout Protocol", ("Containment Lattice",))),
+    ("Containment Baffle", "What does Containment Baffle not stop?", "Many small robots, each brings its hit through. [Big Swing] also goes past it, and so do [Riot Mortar], [Containment Scribe] and what else takes workshop without an attack.", "how do i beat containment baffle", "containment baffle big swing", "how do i get past the 5", *on("Containment Baffle", ("Riot Mortar", "Containment Scribe", "Joybomb"))),
+    ("Workshop Sprinkler", "How long does Workshop Sprinkler stay?", "Four attacks, then it is empty and gone. It counts attacks and not robots. So send one sturdy robot alone on four turns to use it up, and the small ones after that.", "how long does the sprinkler stay", "workshop sprinkler empty", "how do i get rid of the sprinkler", "how do i beat workshop sprinkler"),
+    ("Workshop Sprinkler", "Do robots that break on Workshop Sprinkler still hit?", "No. They are hit for 1 on the way, and whoever has 1 body left breaks before anybody can block. A part on top takes the hit for the robot.", "workshop sprinkler small robots", "workshop sprinkler 1 body", *on("Workshop Sprinkler", ("Tinkerling", "Magenta Buzzer", "Joybuzzer"))),
+    ("Repair Subroutine", "Why can I not run Repair Subroutine?", "One of your robots must be damaged. Then it also hits every robot of theirs for 1. So block or attack first.", "repair subroutine grey", "repair subroutine no damage"),
+    ("Sentinel Crane", "What does Sentinel Crane weld on?", "One part of your choice from the yard, theirs too, on any robot of yours with a free mount, as your turn begins. It costs nothing.", "sentinel crane which part", "sentinel crane yard"),
+)
+
+# What each deck keeps in its first hand and puts back, and how it wins: the guides in src/table/guides/clankers.
+HEROES = {
+    "forge": (("Lugnut Cradle", "Smelter Frame", "Ironclad Foreman", "Buzzsaw Arm"), ("Apex Hulk", "Tungsten Walker", "Big Swing", "Hammer-On", "Tungsten Carapace"),
+              "Two cheap robots with mounts first, then guns on one of them: from the third part on they cost 1 less, and out of the yard nothing. Attack with it from your fourth turn on and leave the second robot at home. [Big Swing] or [Apex Coilgun] takes the last twenty points."),
+    "ethos": (("Scrap Salvo", "Subroutine Core", "Bulwark Frame", "Loop Engine", "Reroute Power"), ("Soft-Cycle Ridge", "Endurance Frame", "Recursive Sentinel", "Cipher Rotor", "Logic Buffer"),
+              "A [Subroutine Core] early. Then save up three programs for one turn, about your fourth or fifth: each makes the next cheaper and the Core 2 stronger. Run them before the attack, [Subroutine Cascade] last. Keep a robot at home."),
+    "mirth": (("Mass-Production Line", "Joybuzzer", "Linked Crawler", "Sparkbot"), ("Swarm Surge", "Joyful Walker", "Tickle-Saw", "Crowd Marcher"),
+              "Build two robots a turn and attack from your second or third turn on with everybody you do not need at home. [Hum-Swarm Alpha] when four or five stand. Then [Joybomb] for the last attack. If the match gets long, you usually lose it."),
+    "bulwark": (("Mortar Lieutenant", "Embankment", "Bastion Frame", "Containment Sergeant"), ("Burnout Protocol", "Coolant Cradle", "Bunker Cradle", "Containment Lining", "Sentinel Crane", "Counterweight Walker"),
+                "Stay home. [Embankment] and [Bastion Frame] block, [Mortar Lieutenant] shoots their robots one by one, and [Riot Mortar] on robots that do not attack takes 2 workshop every turn. You are behind until about your sixth turn, and then time is yours."),
+}
+
+
+def _deck(key: str) -> Iterator[Row]:
+    keep, back, plan = HEROES[key]
+    name = DECKS[key].name
+    yield ("#turn", f"Which cards should {name} keep in the first hand?", f"Keep {of(keep, last='and')}. Put {of(back, last='and')} back.", f"{name} first hand", f"{name} mulligan", f"which cards do i throw back with {name}", f"what do i keep with {name}", f"{name} start",
+           *(f"should i keep {n} at the start" for n in keep + back))
+    yield ("#end", f"How do I win with {name}?", plan, f"how do i play {name}", f"{name} plan", f"how does {name} win", f"tips for {name}", f"i always lose with {name}", f"is {name} good", f"how do i play {DECKS[key].core}")
+
+
+# When a card is worth its compute: the lines and traps of the same guides.
+WHEN = {
+    "Big Swing": "For the last points, after your attack: it is a second hit that nobody can block. Or on a robot in their way, for what is left goes on into the workshop. It is dear, so not before your tallest robot has ten power or more.",
+    "Scrap Salvo": "When 5 breaks a robot or knocks a good gun off it, and in your own turn you can take that gun for 1. Or as the second program of a turn, when it is cheaper. Do not save it for long: a full hand draws no new cards.",
+    "Subroutine Cascade": "As the last of two or three programs in one turn. Against Mirth keep one for that turn: with two programs before it, it breaks everything of 3 body.",
+    "Heuristic Loop": "In the middle of a chain. As the second program it is free, as the third it draws three.",
+    "Reroute Power": "First in the turn, on your [Subroutine Core] or a robot you have just built: then it can come along in this attack.",
+    "Diagnostic Sweep": "Early, on the robot that carries the most, before you attack: it cannot block now and not attack in their next turn.",
+    "Garbage Collector": "On their robot with a good gun outermost. Or on your own, before they knock your gun off.",
+    "Containment Recall": "On the one robot they have put everything on. It is your turn, so weld its best gun on a robot of yours. Against many small robots it is worth little.",
+    "Burnout Protocol": "When they carry many more parts than you, and best while [Containment Sergeant] stands. Keep a little compute for the yard.",
+    "Repair Subroutine": "After a robot of yours was damaged in a block. Against Mirth it breaks every robot of 1 body at once.",
+    "Joybomb": "In the attack that wins, with four or more robots ready: each other one gets 2 power. Keep it for that.",
+    "Swarm Surge": "After an attack in which most of your robots survived. In the first turns there are too few of them for it.",
+    "Forge Stoke": "When 2 more compute let you build or weld something big now, and best on a part of theirs you cannot use.",
+    "Hammer-On": "Before an attack, when your guns lie outermost: take a plate over them again.",
+    "Workshop Sprinkler": "Against Mirth, as soon as you can pay for it. It is empty after four attacks, so build while it lasts. Against the other decks it does little.",
+    "Containment Baffle": "Against Forge, when one robot hits for much more than 5. Against many small robots it does nothing.",
+    "Mass-Production Line": "In your first turn: it is one robot more every turn. Late in the match it is worth much less.",
+    "Compounding Buttress": "When one robot of yours has parts and attacks every turn. With no part on the floor it does nothing.",
+    "Hum-Swarm Alpha": "When four or five robots stand. Before your fourth turn build small ones instead.",
+    "Mortar Lieutenant": "In the first turn with 4 compute: it shoots at once. A gun on it makes the shot stronger.",
+    "Sparkbot": "After your attack, when a robot is exhausted: that one can block then.",
+    "Magenta Buzzer": "When all their robots carry parts: then nobody can block it. A [Joybuzzer] or a [Scout Drone] on it makes it worth more.",
+    "Foundryman": "Not before you have a robot that attacks, and hardly ever against Mirth.",
+    "Heavy Assembly": "When a robot with good parts is damaged, and before you attack with it: the new one takes the parts over and attacks at once.",
+    "Counterweight Walker": "With armour to put on it, and three robots standing. Alone it is 6 power for 6 compute.",
+    "Apex Coilgun": "On a robot they cannot block well, once their workshop is at twenty or less.",
+    "Sacrificial Plating": "Over the guns, and before you attack with [Forge-Cannon]: what comes off pays 2 compute and is welded on again for 1.",
+    "Containment Lattice": "On their strongest robot when they are short of compute or it has no other free mount: anything welded over it frees the robot.",
+}
+
+
+def _when(name: str) -> Row:
+    verb = {PROGRAM: "run", CHASSIS: "build", MACHINE: "set up"}.get(C.card(name).kind, "weld")
+    return (name, f"When should I {verb} {name}?", WHEN[name], f"when should i play {name}", f"when do i use {name}", f"should i keep {name} for later", f"save {name} for later or use it now", f"should i play {name} now", f"best use of {name}")
+
+
+# What is one card's twice over: made for every card that has something to add up.
+def _twice(name: str) -> Row:
+    said = "Yes, each does what it says." if name in SUM else "No. One does it, and the second adds nothing."
+    return (name, f"Do two {name} add up?", said, f"is a second {name} worth it", f"two {name}", f"do both {name} count", f"can i stack {name}")
+
+
+ADVICE: tuple[Row, ...] = (
+    ("#attack", "What do I do against many small robots?", f"Hit them all at once: {of(HIT_ALL)}. Have several robots at home, for each blocks only one, and one of them without parts. With Forge attack hard yourself: a small blocker takes hardly anything off a big hit.", "what to do against loads of tiny robots", "too many small robots", "a crowd of small ones", "how do i beat a swarm", "they have so many robots", "how do i stop many little robots"),
+    ("#attack", "They never attack. How do I break a wall?", "Attack early, for time is theirs. Send several robots at once, because each of theirs blocks only one, and damage them a little every turn: a damaged one repairs itself and does not fire. A big gun knocked off into the yard is worth more to you than to them.", "how to beat the wall deck that never attacks", "how do i get through their wall", "they only defend",
+     "how do i beat a deck that stays home"),
+    ("#yard", "Should I take their parts even if I do not need them?", "A big gun yes: for 1 compute you have it, and what you leave they weld back on for 1. A cheap plate only if nothing better is to be built. Keep 1 or 2 compute and a free mount for after your attack.", "should i grab their parts even if i dont need them", "is the yard worth it", "should i take parts from the middle", "leave parts in the yard"),
+    ("#robots", "A new robot, or more parts on the one I have?", "Have two or three robots by your fifth turn, so new ones first: they rest, and parts do not. After that parts, for they work at once. With one robot at home you can block only one attacker.", "is it bad to have only one robot", "is one robot enough", "new robot or more parts on the one i have", "build or weld first", "another robot or a gun", "should i build a second robot"),
+    ("#attack", "Does the computer attack with everything?", "No. In about a third of the turns in which it could attack it stays at home, and in four of ten attacks it leaves somebody behind. What it sent cannot block you afterwards: count who is still ready before you attack. (Counted on Regular.)", "how does the computer attack", "will the computer attack me", "does the computer leave somebody at home", "how does the computer play"),
+    ("#attack", "Does the computer block?", "More the weaker its workshop is. If your attack would take half of what the workshop has left, it uses about three of four blocks it could make, otherwise less than half of them. So early hits often get through. (Counted on Regular.)", "when does the computer block", "will the computer block my attack", "does the computer let me through"),
+    ("#robots", "Which robot should carry my parts?", "One with many mounts that you can protect: [Smelter Frame] grows with every part, [Carbon-Steel Drudge] and [Bastion Frame] have room for four, and on the Drudge what comes off returns to your hand. Small ones with one mount take a drone or a cheap saw at most.", "which robot do i put the guns on", "where do i put my best gun", "do i weld on the hulk or the smelter", "what robot is good for parts"),
+    ("#turn", "What do I do with compute that is left over?", "Weld something out of the yard for 1, best after your attack, when what you knocked off lies there. Or build a drone alone. What you do not spend is gone when the turn ends.", "what do i do with spare compute", "one compute left", "i have compute left"),
+    ("#turn", "Is it better to go first?", "It makes no difference: in 400 matches on Regular whoever went first won 202. Whoever goes second has 1 compute more in each of the first two turns.", "first or second", "who has it better first or second", "is it bad to go second"),
+    ("#turn", "What do I play in the first turn?", "A robot, for it rests this turn anyway and blocks in theirs. With Mirth [Mass-Production Line], one small robot more every turn. With Forge or Bulwark a cheap one that takes parts later: [Carbon-Steel Drudge] or [Embankment]. With Ethos [Heuristic Sentry] or [Bulwark Frame].", "which robot is best for the first turn", "what do i build first", "best start"),
+    ("#attack", "I am behind. How do I come back?", "Stop attacking with what you need at home, and block with the most body against the hardest hit. Take the parts that fall in your turn. One big hit is held off with [Diagnostic Sweep] or [Containment Recall], many small ones with what hits all of them.", "i am losing what do i do", "i am losing what now", "how do i come back", "my workshop is low", "they are stronger than me", "they have more robots than me"),
+    ("#attack", "They will win next turn. What can I do?", "Look at the number their attack would leave. Keep every ready robot at home, put armour on them, and build more: a new robot can block at once. Each stops as much as it has body. If yours is enough to win now, attack instead.", "they will kill me next turn", "how do i survive the next turn", "how do i not die", "last chance"),
+    ("#hits", "How do I protect my gun?", "Weld armour over it: what lies outermost comes off first. A plate for 1 is enough for a small hit. On a [Carbon-Steel Drudge] a gun that comes off returns to your hand, and [Foundryman] keeps it from them in their turn.", "how do i keep my gun", "they take my parts every turn what can i do", "how do i stop them from taking my parts", "my gun always falls off", "they always take my gun", "stop them from taking my gun"),
+    ("#turn", "Should I save cards for later?", "Rarely. Your hand is filled up to six every turn, so a card you hold is one you do not draw, and compute you do not spend is gone. Worth keeping are [Joybomb] and [Big Swing] for the end, and with Ethos the programs for one big turn.", "should i keep cards", "hold back or play everything", "is it good to save cards", "save cards"),
+    ("#turn", "How do I get more compute?", "It grows by 1 each turn, up to 10. [Sacrificial Plating] brings 2 when it comes off, [Forge Stoke] 2 for a part in the yard, [Scout Drone] 1 when it gets through, and [Foundryman] 1 for each part they knock off.", "more compute", "how do i get more mana", "not enough compute", "cards that give compute"),
+    ("#turn", "How do I draw more cards?", "Play what you hold: your hand is filled to six each turn. [Heuristic Loop], [Heuristic Sentry], [Decoder Spike], [Soft-Cycle Ridge] and [Whirring Initiate] draw besides.", "more cards", "cards that draw", "i have no cards left"),
+    ("#hits", "Which cards repair?", "[Coolant Cradle] its robot each turn, [Repair Subroutine] one completely, [Bulwark Frame] itself with your first program each turn, [BULWARK-9] every ready robot by 2, and [Hammer-On] one part. A part out of the yard is whole too.", "cards that repair", "how do i heal my robot", "fix my robot", "repair my robot"),
+)
+
+
+def about() -> Iterator[Row]:
+    for card in SERVED:
+        on, *use = _use(card)
+        yield ("MIRTHBOT-1" if on == "Tinkerling" else on, *use)  # it has no page of its own
+        if card.kind in PARTS and (row := _layer(card)):
+            yield row
+    for name in WHEN:
+        yield _when(name)
+    for name in (*SUM, *ONCE):
+        yield _twice(name)
+    for key in HEROES:
+        yield from _deck(key)
+    yield from RULES
+    yield from ADVICE

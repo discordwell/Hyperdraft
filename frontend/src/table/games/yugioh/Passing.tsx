@@ -102,9 +102,10 @@ export class Passing extends Component<Own> {
   componentDidUpdate(_props: unknown, _state: unknown, { leaves, up, from, here }: Seen = NONE) {
     if (from?.width) return this.strikes(from);
     if (here) return this.strikes(null);
-    const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link'), own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
-    if (link && way && typeof link.animate === 'function') { // the frame lets go of it and the chain has it: the same card
-      link.style.animation = 'none';
+    const link = up && faceOf(up.id, '.yg-link')?.closest<HTMLElement>('.yg-link');
+    if (link) link.style.animation = 'none'; // the frame lets go of it and the chain has it: the same card, from where it was
+    const own = link && new DOMMatrix(getComputedStyle(link).transform), way = link && thrown(up.rect, faceOf(up.id, '.yg-link')!.getBoundingClientRect(), { x: own!.m41, y: own!.m42 });
+    if (link && way && typeof link.animate === 'function') {
       link.animate([{ translate: `${way.x}px ${way.y}px` }, { translate: '0 0' }], { duration: 180, easing: 'ease-out' });
       link.animate([{ scale: String(way.k) }, { scale: '1' }], { duration: 180, easing: 'ease-out' });
     }
