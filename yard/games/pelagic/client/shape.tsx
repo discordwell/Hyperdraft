@@ -400,6 +400,8 @@ export type Local = {
   readonly arms: readonly InkCard[];
   /** How many of the cards in her arms were given since the last step: each is one press of UNDO, before any step is. */
   readonly laid: number;
+  /** What END TURN was pressed on once while it had still to happen (unmade.tsx `Unmade.id`): the next press ends the turn. */
+  readonly sure?: string | null;
   readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
@@ -449,6 +451,8 @@ export type Msg =
   | { readonly t: "act"; readonly follower: number | null }
   /** The cards in Maren's arms from now on; what was picked up is let go. */
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
+  /** END TURN was pressed, and this has still to happen. */
+  | { readonly t: "sure"; readonly of: string }
   /** The picture of the act that begins, put over the page, or gone on from. */
   | { readonly t: "scene"; readonly act: ActBegun | null }
   | { readonly t: "removal"; readonly open: boolean }

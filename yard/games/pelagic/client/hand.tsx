@@ -52,26 +52,30 @@ import { doneRect, wayRects, waysAt } from "./ways.tsx";
  */
 export type CardHeld = { readonly now: HandNow; readonly view: HandView; readonly plays: Plays; readonly key: ActionKey | null; /** `key` is an ink that wants more than it has (play.ts `inkSoFar`). */ readonly soFar?: true; readonly seat: number | null; readonly waits: readonly string[] };
 
-export function useCardHeld(m: Model): CardHeld | null {
-  const now = useHandNow((n) => (n?.by === "read" ? null : n));
+/** The card the hand holds, with what it can do and would do where it is; null where it holds none, or she plans no turn. */
+export function heldNow(m: Model, now: HandNow): CardHeld | null {
   const t = playingOf(m) ? null : ((m.obs as PgObs | null)?.turn ?? null);
   const fall = mechOf(m.obs)?.fall;
-  const view = now === null ? undefined : fall?.hand.find((x) => x.card === now.uid);
-  const held = ((): CardHeld | null => {
-    if (now === null || t === null || fall === undefined || view === undefined) return null;
-    const all = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
-    // The first lesson has no use for them: its one follower stands where it always did.
-    const { plays, waits } = withSeats(all, view, lesson.on ? [] : openPlaces(live.spots).map((i) => DROP.hollow(i + 1)));
-    const over = seatAt(now.over);
-    const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0 || (eitherWay(plays) && now.marked.length === 0)) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
-    const colour = colourAt(now.over);
-    if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits };
-    const arms = armsOut(fall, m.local.arms.length) > 0 ? giveInk(fall, view, m.local.arms, colour) : null;
-    const whole = arms === null ? null : inkOf(fall, arms);
-    // Over one of the three colours it shows what that brings, also where the ink wants a card more, or a place for its ghost.
-    const soFar = whole === null && arms !== null && colour !== null ? inkSoFar(fall, arms) : null;
-    return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits };
-  })();
+  const view = fall?.hand.find((x) => x.card === now.uid);
+  if (t === null || fall === undefined || view === undefined) return null;
+  const all = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
+  // The first lesson has no use for them: its one follower stands where it always did.
+  const { plays, waits } = withSeats(all, view, lesson.on ? [] : openPlaces(live.spots).map((i) => DROP.hollow(i + 1)));
+  const over = seatAt(now.over);
+  const seat = over !== null && (plays.at.has(now.over!) || waits.length > 0 || (eitherWay(plays) && now.marked.length === 0)) ? over : eitherWay(plays) ? seatAt(now.marked[0]) : now.by === "up" && waits.length > 0 ? givenTo(live.spots, view.card) : null;
+  const colour = colourAt(now.over);
+  if (colour === undefined) return { now, view, plays, key: keyNow(plays, now), seat, waits };
+  const arms = armsOut(fall, m.local.arms.length) > 0 ? giveInk(fall, view, m.local.arms, colour) : null;
+  const whole = arms === null ? null : inkOf(fall, arms);
+  // Over one of the three colours it shows what that brings, also where the ink wants a card more, or a place for its ghost.
+  const soFar = whole === null && arms !== null && colour !== null ? inkSoFar(fall, arms) : null;
+  return { now, view, plays, key: whole ?? soFar, ...(soFar === null ? {} : { soFar: true }), seat, waits };
+}
+
+export function useCardHeld(m: Model): CardHeld | null {
+  const now = useHandNow((n) => (n?.by === "read" ? null : n));
+  const fall = mechOf(m.obs)?.fall;
+  const held = now === null ? null : heldNow(m, now);
   // Told while the page is drawn, since all that is drawn of it now stands by it; it stays told as the card is played.
   if (held !== null) giveSeat(live.spots, held.seat === null ? null : { card: held.view.card, place: held.seat });
   const key = held?.key ?? null;
