@@ -137,9 +137,20 @@ def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, in
     return out | {k: v for k, v in state.items() if v} | ({"marks": marks} if marks else {})
 
 
-def _theirs(form: Card) -> str:
-    """Under which name a form that a creature of the other side may become stands among the cards: the same form may be one of yours."""
-    return f"their_{form.id}"
+def _looms(b: Being, cards: dict[str, Any], mine: bool) -> dict[str, Any]:
+    """The cards of what it may become, where they are not as printed: an attack that counts something has counted it for this creature, and
+    one of theirs is read from here. ``look`` in ``can_become`` names them."""
+    out = {}
+    for f in cards[b.id].get("can_become", ()):
+        form = BOOK.cards[f["form"]]
+        card = printed(form, mine)
+        counted = [a for a in card["attacks"] if a["damage"] is None]
+        if counted and "attack" in f:
+            card["attacks"][-1]["damage"] = f["attack"]["damage"]
+        if counted or "across" in card:
+            f["look"] = f"{b.id}_{form.id}"
+            out[f["look"]] = card
+    return out
 
 
 def _grows(st: State, side: int, b: Being, form: Card, mine: bool) -> dict[str, Any]:
@@ -149,8 +160,6 @@ def _grows(st: State, side: int, b: Being, form: Card, mine: bool) -> dict[str, 
            "health": C.left(then, x)}
     if form.attacks:
         out["attack"] = _attack(then, side, x, form.attacks[-1], mine, b)
-    if not mine:
-        out["look"] = _theirs(form)
     return out
 
 
@@ -193,8 +202,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
         for b in s.beings():
             cards[b.id] = _being(st, i, b, i == me, usable)
             seen.append(b.form)
-            if i != me:
-                cards |= {_theirs(f): printed(f, False) for f in C.forms(st, b)}
+            cards |= _looms(b, cards, i == me)
         for id, form, _ in s.ghosts:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,

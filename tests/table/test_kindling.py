@@ -173,6 +173,14 @@ def test_a_feeding_that_cannot_be_and_a_front_that_cannot_leave_say_so_where_the
     assert off["feed:g"].disabled_reason == off["feed:h0"].disabled_reason
 
 
+def test_a_crystal_that_cannot_be_fed_says_so_once():
+    st = scene("sizzle", "acornguard", hand=["nightstone"])
+    why = lambda: {a.disabled_reason for a in PORT.legal(KindlingGame(st), PORT.decision(KindlingGame(st))) if a.source == "h0"}  # noqa: E731
+    assert why() == {None, "Only to be fed"}
+    st.sides[0].front = None
+    assert why() == {"Only to be fed, and you have no creature to feed"}
+
+
 def test_a_ghost_a_creature_may_eat_is_brought_to_it_as_food_is():
     st = scene("dreamthief", "acornguard", hand=["temper"])
     st.sides[1].ghosts = [("g", BOOK.cards["sizzle"], BOOK.cards["sizzle"])]
@@ -391,6 +399,8 @@ def test_a_shadow_shows_what_then_stands_there():
             now = board(after, seat)["cards"].get(move.source)
             if now is None:
                 continue  # it went back to the hand
+            if "look" in shown:
+                assert board(game, seat)["cards"][shown["look"]]["attacks"][-1]["damage"] == shown["attack"]["damage"]
             assert (shown["health"], shown.get("attack", {}).get("damage")) == (now["health"], (now["attacks"] or [{}])[-1].get("damage")), shown["name"]
             seen.add(shown["form"])
     assert len(seen) > 25
@@ -442,4 +452,4 @@ def test_a_card_that_lies_across_the_table_is_told_from_there():
         assert "their deck" in cards[theirs]["across"] and cards[theirs]["text"] == cards[mine]["text"]
     for f in cards["y10"]["can_become"]:
         form = BOOK.cards[f["form"]]
-        assert cards[f["look"]].get("across", "") == words.across(form) and "across" not in cards[f["form"]]
+        assert cards[f.get("look", f["form"])].get("across", "") == words.across(form) and "across" not in cards[f["form"]]
