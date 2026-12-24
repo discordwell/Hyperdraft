@@ -294,7 +294,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
     const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
     expect(chips.map(look)).toEqual([
       { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
-      { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
+      { family: "harm", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
     expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, says: null }]]);

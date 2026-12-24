@@ -366,7 +366,9 @@ describe("Act 3's elites", () => {
     // It has paid, his own black is next, and the red after it is a red again.
     const paid = end(black);
     expect([seen(paid).energy - seen(black).energy, shows(paid), shows(end(paid))]).toEqual([2, ["comes_up_black", false, "energy", "Black"], ["comes_up_red", false, "fist", "Red"]]);
-    expect(seen(paid).optional!.goals).toEqual(seen(s).optional!.goals);
+    // It asks the same again: its own number on Hard, and no more words than the one that counts.
+    const asks = (x: GameState) => seen(x).optional!.goals;
+    expect([asks(paid), asks(start("the_croupier", LOOKS, [], 900, [], "hard"))]).toEqual([3, 4].map((count) => [{ goal: "symbols", accepts: ["lens", "key"], count }]));
   });
 
   it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {

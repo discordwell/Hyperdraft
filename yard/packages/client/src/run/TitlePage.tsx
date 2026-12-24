@@ -23,7 +23,7 @@ import { shade } from "./front.ts";
 import { Streaks, streakRows } from "./Streak.tsx";
 import { TITLE_TINY } from "./title-still.gen.ts";
 import TITLE_STILL from "./title-still.webp";
-import "./style.ts";
+import "./title-style.ts";
 
 /**
  * The title's picture standing still (gfx/title-still.ts), where the picture itself will lie: what is behind the cover

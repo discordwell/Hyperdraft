@@ -29,7 +29,7 @@ import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { hardDoes } from "./hard-does.ts";
 import { Tally } from "./Streak.tsx";
-import { Folder } from "./Bench.tsx";
+import { Folder } from "./Folder.tsx";
 import { frontChoice } from "./TitlePage.tsx";
 import { useForm } from "../shared/layout/phone.ts";
 
