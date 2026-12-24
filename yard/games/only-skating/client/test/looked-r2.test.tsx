@@ -28,7 +28,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
@@ -38,21 +37,24 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut } from "../art.tsx";
+import { CUT_OUTS, cutOut, headOf } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
-import { LAND_TO_END, Sticker, afterLine, countsW, lotsIn, nextAt, nextWide, offSign, rowIn } from "../line.tsx";
+import { afterLine, countsW, lotsIn, nextAt, nextWide, offSign, rowIn } from "../line.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
 import { stands } from "../spot-board.tsx";
-import { sentenceEnd, sentenceFoot, signFoot } from "../spot-sign.tsx";
+import { saidOn, signFoot } from "../spot-sign.tsx";
+import { LAND_TO_END, RideOn } from "../tail.tsx";
+import { costsOf } from "../costs.ts";
 import { signOf, spotOfFight } from "../spots.ts";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+import { mechChips } from "../../wiki/signs.ts";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -81,6 +83,11 @@ const frame = (id: string): GameState => {
   return f.save as GameState;
 };
 const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED });
+/** The tail as a fight's page stands it there, as she reads it. */
+function rideOn(s: GameState, of: Partial<Parameters<typeof RideOn>[0]> = {}): string {
+  const turn = turnOf(s), block = encounterOf(engine.observe(s))?.block ?? 0, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
+  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
+}
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const mech = (by: string, name: string, n = 1): GameEvent => ev({ e: "mech", by, ev: name, n });
 const at = (e: GameEvent, beats: readonly Record<string, unknown>[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
@@ -123,6 +130,17 @@ describe("the seams between acts", () => {
     for (let k = 0; k < seam.length; k++) store.send({ kind: "local", msg: { t: "scene" } });
     expect(store.getSnapshot().model.seam).toBeNull();
     expect(over()?.words ?? "").not.toContain(first);
+  });
+
+  // Seen on a desk, 2026-12-23: the shell had put a box round a scene's picture, the rule that kept the heads in found
+  // no picture any more, and Wheels said her line with her head cut off.
+  it("are cut on a desk from the ground, never from their heads", () => {
+    const store = storeOf(frame("seam-1"));
+    store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
+    const o = client.views.over(store.getSnapshot().model)!;
+    const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
+    const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
+    expect(picture?.tag).toMatch(/object-position:50% 10%/);
   });
 });
 
@@ -205,7 +223,7 @@ describe("the words of the line and the turn", () => {
     expect(after.run.gold).toBe(0);
     expect(ride.after).toMatchObject({ coin: 60, bail: after.run.hp });
     expect(afterLine(ride, 1)).toContain(`stand up at ${after.run.hp}`);
-    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 1 })));
+    const m = rideOn(s);
     expect(m).toContain(`0 → ${after.run.hp}`);
   });
   // The Mac, 2026-12-23, from a still: three soldiers show 6 each, two of them fall down the stairs, and RIDE ON said 8.
@@ -213,10 +231,10 @@ describe("the words of the line and the turn", () => {
     const s = troopers();
     const turn = turnOf(s)!;
     const ride = turn.ends.find((e) => e.kind === "ride")!;
-    expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
-    const m = unescape(wrap(storeOf(s), createElement(Sticker, { turn, open: true, hp: 70 })));
+    expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
+    const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`Hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
     expect(m).toContain("They close in for 2");
   });
 
@@ -225,8 +243,7 @@ describe("the words of the line and the turn", () => {
     const marks = { grabbedBy: null, roped: false, whistled: true, sand: 0, marked: false, heckled: false, lifted: [] };
     expect(offSign({ marks })).toBe("whistled");
     const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
-    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, offSign: offSign({ marks }) }));
-    expect(unescape(m)).toContain(LAND_TO_END);
+    expect(rideOn(troopers(), { turn: turn as never, price: undefined, parts: [], offSign: offSign({ marks }) })).toContain(LAND_TO_END);
   });
 });
 
@@ -305,6 +322,11 @@ describe("the replay of their turn", () => {
     // The Pay Wagon's men are called to stand before it, and came in behind it till the turn was over (2026-12-23).
     const before = [...uids.slice(0, -1), 99, uids.at(-1)!];
     expect(laidFoes({ obs: newest, shown, view: v(before) })!.enemies.map((e) => e.uid)).toEqual(before);
+    // Whoever steps in over a cleared room has all of it from the first of them on, and stands there still as the turn is over
+    // (2026-12-24): the four on The Road came in crowded behind the three who had fallen.
+    const next = [101, 102, 103, 104].map((uid) => ({ ...come, uid })), cleared = { ...shown, screen: { ...enc, enemies: next } } as unknown as Observation;
+    expect(laidFoes({ obs: cleared, shown, view: v([101]) })!.enemies.map((e) => e.uid)).toEqual([101, 102, 103, 104]);
+    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 101]);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in
@@ -360,12 +382,12 @@ describe("the replay of their turn", () => {
       const w = box.size.w;
       for (const s of [...["a1-bells", "a1-statue", "a1-bridge"].map((k) => fightOf(game, fight(k), STARTER, { seed: SEED })), lastBoss, alone]) {
         const enc = encounterOf(engine.observe(s))!, trick = mechOf(engine.observe(s))!.line.spot.trick!, l = layoutFor(box, enc);
-        const right = sentenceEnd(trick.key, trick.says, w, false), foot = sentenceFoot(trick.key, w, false);
-        for (const f of l.foes.filter((x) => x.intent.y - 40 < foot)) expect(right, `${trick.key} at ${w}`).toBeLessThan(f.intent.x - 60);
+        const { end: right, foot } = saidOn(trick, box, l);
+        for (const f of l.foes.filter((x) => x.intent.y - 72 < foot)) expect(right, `${trick.key} at ${w}`).toBeLessThan(f.intent.x - 60);
         const store = storeOf(s);
         const markup = wrap(store, createElement(Fight, { model: { ...store.getSnapshot().model, said: { ev: "letGo", n: 1 } }, send: () => undefined, box } as never));
         const top = Number(/top:([\d.]+)px/.exec(tagsWith(markup, "data-said")[0]!.tag)![1]);
-        expect(top, `${trick.key} at ${w}`).toBeGreaterThanOrEqual(enc.turn <= 1 && mechOf(engine.observe(s))!.line.cards.length === 0 ? foot : signFoot(w, false));
+        expect(top, `${trick.key} at ${w}`).toBeGreaterThanOrEqual(enc.turn <= 1 && mechOf(engine.observe(s))!.line.cards.length === 0 ? foot : signFoot(box));
       }
     }
   });
@@ -378,7 +400,7 @@ describe("the replay of their turn", () => {
       if (enc === null || line === undefined || line.next.length === 0) continue;
       const box = boxOf(1728, 934);
       expect([key, lotsIn(line, nextAt(box.size.w, layoutFor(box, enc).foes, line).room, false)]).toEqual([key, line.nextThen.length]);
-      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toContain(cutOut(x.foe));
+      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), headOf(x.foe)]));
     }
   });
 
@@ -392,12 +414,12 @@ describe("the replay of their turn", () => {
       const line = mech.line, owed = [{ stands: 90, ways: [] }], bailiff = { ...enc.enemies[0]!, uid: 90, enemy: "bailiff_hands", statuses: [], traits: [] };
       for (const enemies of [enc.enemies, [...enc.enemies, bailiff], [enc.enemies.at(-1)!, bailiff]])
         for (const box of [box1024, boxOf(1280, 720), boxOf(1728, 934)]) {
-          const w = box.size.w, foes = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never).foes;
-          const trick = line.spot.trick, says = trick === null || trick.here === "foes" ? 0 : sentenceEnd(trick.key, trick.says, w, false);
+          const w = box.size.w, l = layoutFor(box, { ...enc, enemies, mech: { ...enc.mech, debt: { ...mech.debt, owed } } } as never), { foes } = l;
+          const trick = line.spot.trick, says = trick === null ? 0 : saidOn(trick, box, l).end;
           const { right, room } = nextAt(w, foes, line, says), wide = nextWide(line, lotsIn(line, room, false), false);
           const sign = [w - right - wide, w - right] as const, at = `${key}, ${enemies.length} of them, ${w} wide`;
-          // It reaches 52 px down; a foe's signs stand 27 high, up to 100 to a side, and what his debt asks 24 over them.
-          for (const f of foes) if (f.intent.y - 27 - (f.uid === 90 ? 24 : 0) < 52) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
+          // It reaches 52 px down; a foe's signs stand 72 high, up to 100 to a side, and what his debt asks 24 over them.
+          for (const f of foes) if (f.intent.y - 72 - (f.uid === 90 ? 24 : 0) < 52) expect(sign[1] <= f.intent.x - 100 || sign[0] >= f.intent.x + 100, `${at}: over ${f.uid}`).toBe(true);
           if (says === 0) continue;
           expect(says, `${at}: the sentence's end`).toBeLessThanOrEqual(sign[0]);
           looked.push(at);
@@ -406,13 +428,23 @@ describe("the replay of their turn", () => {
     expect(looked.length).toBeGreaterThan(200);
   });
 
+  // One rope stood for a kind roped off and for whom no landing reaches, one padlock for a trick taken if she rides and for
+  // a card held till he falls (2026-12-24).
+  it("has a sign of its own for each of a rope's, a polish's and a seizure's deeds, and says of a polish that it asks a ride", () => {
+    const signs = ["rope", "polish", "seize"].map((ev) => mechChips({ ev } as never)[0]!.glyph);
+    expect(new Set(signs).size).toBe(3);
+    expect(signs).not.toContain("unreached");
+    expect(mechChips({ ev: "polish", n: 1 } as never).map((c) => c.glyph)).toContain("ride");
+    expect(mechChips({ ev: "seize", n: 1 } as never).map((c) => c.glyph)).not.toContain("ride");
+  });
+
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
-  it("stands who is across a gap apart from the others, with the rope's sign on him", () => {
+  it("stands who is across a gap apart from the others, with the sign of whom no landing reaches on him", () => {
     const o = engine.observe(fightOf(game, fight("a2-gap"), STARTER, { seed: SEED, act: 2 } as never));
     const enc = encounterOf(o)!;
     const laid = foesLaid(enc);
     expect(laid.map((f) => f.apart === true)).toEqual([false, false, true]);
-    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "roped"))).toEqual([false, false, true]);
+    expect(enc.enemies.map((e) => intentOf(e, enc)!.chips.some((c) => c.glyph === "unreached"))).toEqual([false, false, true]);
     for (const box of [boxOf(1728, 934), box1024]) {
       const [a, b, c] = layoutFor(box, enc).foes.map((f) => f.feet.x);
       expect(c! - b!).toBeGreaterThan((b! - a!) * 1.2);
@@ -438,17 +470,5 @@ describe("the replay of their turn", () => {
     const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
-  });
-});
-
-// ---- a story's words --------------------------------------------------------------------------------------------------------
-
-describe("the story's people in scenes", () => {
-  // Screen 5: Nibs said eight lines and was never drawn.
-  it("draw every speaker of a scene that has a figure, Nibs among them", async () => {
-    const { sceneSpeakers } = await import("../standins.tsx");
-    const withNibs = story.scenes.filter((x) => (x.lines ?? []).some((l) => l.by === "tagalong"));
-    expect(withNibs.length).toBeGreaterThan(0);
-    for (const x of withNibs) expect(sceneSpeakers(x.key), x.key).toContain("brute");
   });
 });

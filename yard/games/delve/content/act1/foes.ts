@@ -24,14 +24,20 @@
 //   looker-first-timer); the story says only that it thaws.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
 //   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
-// - Leaning Stone (2026-12-23: Standing Stone is the card's name): the Stone Ring, the act's second harder fight.
-//   Three stand in the ring and move as one: they face in (Guard and Rise), lean on you, then topple onto your walls. One that is struck goes to the back of the ring
-//   (2026-12-22, course/foes/ringstone.ts). A Lampstone set down makes every one of them shy.
+// - Leaning Stone (2026-12-23: Standing Stone is the card's name): the Stone Ring, the act's second harder fight. Three
+//   stand in the ring and move as one: they face in (Guard and Rise) once, as they open, then lean on you and topple onto
+//   your walls by turns (2026-12-23, as asked: until then they faced in again on every third turn, all three idle in the
+//   middle of the fight). One that is struck goes to the back of the ring (2026-12-22, course/foes/ringstone.ts). A
+//   Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
 // - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
 //   orchard, at the burrow's end, and in Marl's tunnel as it caves in.
+// - The Adder (2026-12-24, course/foes/adder.ts): a boss of the act, as long as her row of blocks. A card strikes the piece
+//   over its own block, and it bites once for each piece left. In the hole in the mountain.
+// - The Badger (2026-12-24, course/foes/badger.ts): a boss of the act. At each notch of his health he strikes, digs in,
+//   sleeps and heals, and what wakes him makes him hit harder. In his sett.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
 //   In Marl's old diggings, and where the mule is cornered.
@@ -56,7 +62,7 @@ const move = (name: string, how: HowDone | null, ...does: Op[]): Move => (how ==
 /** A foe of the act: its moves once in order (`first`, core's opener), then its cycle. */
 type Foe = {
   readonly name: string;
-  readonly role: "regular" | "elite";
+  readonly role: "regular" | "elite" | "boss";
   readonly hp: number;
   readonly night: boolean;
   /** It snaps back at Wren for this much when a card strikes it while no wall stands (CourseFoeData `snaps`). */
@@ -78,7 +84,17 @@ const ROLL = move("Roll", "earth", hit(9, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
 /** The Root Gnawer's own rule does it (course/foes/gnawer.ts). */
 const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
-const FACE_IN = move("Face In", null, guard(6), rise(1));
+
+/** What each bite of The Adder is without its Rise; it bites once for each piece it has left (course/foes/adder.ts), four on the meadow's blocks. */
+export const BITE = 5;
+/**
+ * The Badger's rule in numbers (course/foes/badger.ts): the parts his health bar is cut in, a notch between each two; what
+ * he heals each turn asleep, and for how many turns; what his Claw gains whenever her Work wakes him; and what he comes up
+ * for, woken in the turn after he first digs in: `deeper` more each time he digs in again, `fades` less for each turn slept.
+ */
+export const BADGER = { parts: 4, heals: 10, sleeps: 3, angrier: 4, up: 13, deeper: 4, fades: 5 } as const;
+/** His blow while he is up, which walls are for. */
+const CLAW = (): Move => move("Claw", "bite", hit(18));
 
 const FOES = {
   stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
@@ -91,10 +107,17 @@ const FOES = {
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
-  ringstone: { name: "Leaning Stone", role: "elite", hp: 26, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
+  ringstone: { name: "Leaning Stone", role: "elite", hp: 26, night: true, first: [move("Face In", null, guard(6), rise(1))], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter"))] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
+  // Its first turn sets up and its second lands. Each bite is 3 harder than the turn before, so it is no foe to wait with. Over
+  // the packs of 21 Hard runs (2026-12-24) more health by itself changed nothing, since about 2 of its pieces are left once it
+  // bites; as it is here all 21 fell it, in 3.8 turns for 5.2 health.
+  adder: { name: "The Adder", role: "boss", hp: 108, night: true, first: [move("Rear Up", null, rise(3))], cycle: [move("Bite", "bite", hit(BITE, 4), rise(3))] },
+  // The blow he comes up with when he is woken goes past her walls (2026-12-24, as asked). A fight saved while he dug in in
+  // place of a blow, his second move until that day, goes on with a Claw, which is a move of its own so that Sleep keeps its id.
+  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [CLAW()], asides: [CLAW(), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } }), move("Burst Up", "bite", hit(BADGER.up, 1, "reach"))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 

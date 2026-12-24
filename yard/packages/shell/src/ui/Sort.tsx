@@ -464,10 +464,11 @@ function SortSlot(props: {
     a?.(e);
     b(e);
   };
+  // On a phone it is as wide as its card: a look of ten there leaves it no more, and one drawn wider had its first card and its last off the page.
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
   const label = out ? words.discarded : words.discard;
-  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: props.phone ? "4px 2px" : "4px 10px", width: props.phone ? props.card.w : Math.max(props.card.w, 96), minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
     <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center" }}>
       <button

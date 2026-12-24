@@ -63,7 +63,7 @@ export function growing(es: EncSim, next: Blow | undefined): LineView["grows"] {
     const shown = actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty);
     const base = hitOf(shown);
     if (base === null) return [];
-    // What passes with the turn (a cue answered, a foe yanked off balance) is no part of the next one.
+    // What passes with the turn (a cue answered, a foe disarmed) is no part of the next one.
     const now: Record<string, number> = { ...(e.statuses as Readonly<Record<string, number>>), [FOE_STATUS.cue]: 0, [FOE_STATUS.yanked]: 0 };
     const deals = (n: number, wears: Readonly<Record<string, number>>): number =>
       computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), wears as EnemyState["statuses"], es.enc.player.statuses, true, kit.factors, kit.table);

@@ -20,13 +20,13 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
+import { GODS, loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
 import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import type { ThingNow } from "./spots.ts";
-import { beforeBlow, bossHere, spotCounts, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
+import { beforeBlow, bossHere, spotCounts, spotMultiplies, spotOut, spotStopsAtOne, withTrick } from "./spots.ts";
 import { shareWord } from "./say.ts";
 import { theirs } from "./spot-verbs.ts";
 import { lineTuning } from "./tuning.ts";
@@ -113,7 +113,7 @@ export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
 
-/** What a foe has hit her for since she last landed on it, by the Crossed Ledger. */
+/** What a foe has hit her for since she last landed on it, by the Hit List. */
 export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.owes ?? []).find((x) => x.foe === (foe as number))?.n ?? 0;
 
 /**
@@ -167,7 +167,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     items.push({ what: "part", n: cleaved, words: `+ ${cleaved} for the Cleaver`, by: "cleaver" });
   }
 
-  // The Crossed Ledger: what this foe has hit her for since she last landed on it.
+  // The Hit List: what this foe has hit her for since she last landed on it.
   const owed = foe !== null && holds(es, "crossed_ledger") ? owedBy(s, foe as EnemyUid) : 0;
   if (owed > 0) {
     sum += owed;
@@ -188,7 +188,10 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
   // An encore is so many of the whole landing, rounded as it was.
   const encore = encoreTimes(es.game, s);
   if (encore > 1) items.push({ what: "board", n: encore, words: `× ${encore} for the encore` });
-  let deals = floorOf(sum) * encore;
+  // So is what the place makes of it: so many of the whole landing.
+  const place = spotMultiplies(es, s);
+  if (place !== null) items.push({ what: "place", n: place.n, words: `× ${place.n} ${place.words}` });
+  let deals = floorOf(sum) * encore * (place?.n ?? 1);
   if (s.marked) {
     const before = deals;
     deals = floorOf(deals * (1 - MARK_TAKES));
@@ -388,7 +391,7 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   beforeBlow(es, s, l);
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   let left = l.deals;
   s.keeps = keepsDown(es, s);
   for (const uid of carryOrder(es, s, foe as EnemyUid)) {
@@ -405,7 +408,7 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
 export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
   const l = landingUntold(es, s, null, on);
   if (on.all === undefined) beforeBlow(es, s, l);
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
   for (const uid of under(es, s, on.all !== undefined)) {
@@ -443,7 +446,7 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   const each = onEach(es, s);
   const was = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
   beforeBlow(es, s, each[0]!.landing);
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   const fells: EnemyUid[] = [];
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;

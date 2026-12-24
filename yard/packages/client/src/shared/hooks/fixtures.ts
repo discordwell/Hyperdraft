@@ -3,9 +3,9 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, CardId, CaseId, Example, FlagId, Game, GameState, JobId, RunExample } from "@yard/core";
+import type { Action, CardId, CaseId, Example, FlagId, Game, GameState, JobId, RelicId, RunExample } from "@yard/core";
 import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
-import { examples, wineCellarExample } from "@yard/content-noir";
+import { wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { hashOf } from "../session/save.ts";
@@ -56,7 +56,8 @@ export function cellarSession(game: Game, spec: { readonly shuffles: number; rea
 /** An executable example as a starting state and the actions its script takes, in order. */
 export type ExamplePlay = { readonly id: string; readonly state: GameState; readonly actions: readonly Action[] };
 
-const ALL: readonly (Example | RunExample)[] = [...examples, ...wikiExamples, ...clientExamples];
+// The content's own by its name: its list of examples (`examples`) lies in the page's first scripts, and would bring them there.
+const ALL: readonly (Example | RunExample)[] = [wineCellarExample, ...wikiExamples, ...clientExamples];
 
 /** Every example id the fixtures can load. */
 export const exampleIds: readonly string[] = ALL.map((e) => e.id);
@@ -145,12 +146,12 @@ export function firstTurnSession(game: Game, id: string, how: FirstTurn = {}): S
   return new Session(game, firstTurnState(game, id, how), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
-export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string; /** What the run has done, for the men who come of it. */ readonly flags?: readonly string[] };
+export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string; /** What the run has done, for the men who come of it. */ readonly flags?: readonly string[]; /** What it holds. */ readonly relics?: readonly string[] };
 
 /** The state firstTurnSession opens on. */
 export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): GameState {
   const caseId = id as CaseId;
-  const run = initialRun(game, { seed: seed(how.seed ?? 1), difficulty: how.hard === true ? "hard" : "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: (how.flags ?? []) as FlagId[] });
+  const run = initialRun(game, { seed: seed(how.seed ?? 1), difficulty: how.hard === true ? "hard" : "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: (how.relics ?? []) as RelicId[], flags: (how.flags ?? []) as FlagId[] });
   run.closed = [NIGHT_COURT];
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };

@@ -28,5 +28,5 @@ export const nickelsRule: RoomRule<Paid | null> = {
     // What he will do is settled as the turn before it ends.
     move: (es, _s, foe, picked) => (enemyByUid(es, foe)?.enemy === dataOf(es).who && es.enc.turn + 1 >= dataOf(es).on ? dataOf(es).out : picked),
   },
-  observe: (es, s) => ({ short: s === null ? `$${dataOf(es).pays} per ${dataOf(es).every} damage to him` : `$${s.paid} out of him so far`, sign: { n: s?.paid ?? 0 } }),
+  observe: (es, s) => ({ short: `$${s?.paid ?? 0} out of him so far`, sign: { n: s?.paid ?? 0 } }),
 };

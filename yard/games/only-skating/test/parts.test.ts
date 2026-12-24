@@ -7,8 +7,9 @@ import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, obse
 import { PRIOR_RATES, scoreRunActions } from "../../../packages/sim/src/index.ts";
 import { RUN_PARTS, PARTS } from "../content/parts.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
-import { PART_KEYS, card, fight, part } from "../content/keys.ts";
+import { FIGHTS, PART_KEYS, STARTER, card, fight, part } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import { chipperActs } from "../mechanics/line/chipper.ts";
 import { lineWonValue } from "../mechanics/line/value.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { FightOpts } from "./helpers/fight.ts";
@@ -16,7 +17,7 @@ import { kindOf, lineOffersRelic, mostKind } from "../mechanics/line/data.ts";
 import { fitOf, heldBy, heldOf, lineSuits } from "../mechanics/line/fit.ts";
 import { LINE_TUNING, lineTuning } from "../mechanics/line/tuning.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
-import type { DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
+import type { Bar, DebtRun, Landing, LineRun, LineState, LineView } from "../mechanics/types.ts";
 import { barSize, emptyBar } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
@@ -139,17 +140,28 @@ describe("the parts at work", () => {
     });
 
     it("is fed once a fight, and has its place again in the next", () => {
-      const s = at(["wood_chipper"], ["ollie", "brace"]);
+      const s = at(["wood_chipper"], ["five_forty", "smith"], {}, RAIL, [...DECK, "five_forty", "smith"]);
       expect(feeds(s)).toHaveLength(2);
-      const once = feed(s, "ollie").state;
+      const once = feed(s, "five_forty").state;
       expect(feeds(once)).toEqual([]);
-      expect(feeds(plantHand(game, nextFight(game, once, fight(RAIL)), ["brace"]))).toHaveLength(1);
+      expect(feeds(plantHand(game, nextFight(game, once, fight(RAIL)), ["smith"]))).toHaveLength(1);
+    });
+
+    // 2026-12-24: it ate the cards a run starts with, so what it asked for was a gain, from the first fight on.
+    it("takes no card she started with, fixed or not", () => {
+      const s = fightOf(game, fight(RAIL), [...STARTER, "five_forty"], { parts: ["wood_chipper"], fixed: STARTER.map((_, i) => i).slice(5) });
+      const all = edit(game, s, (es) => {
+        const p = es.enc.piles;
+        for (const uid of [...p.window.splice(0), ...p.unseen.splice(0)]) p.hand.push({ uid, paired: false });
+      });
+      expect(feeds(all)).toEqual([`mech:line:feed:${one(all, "five_forty")}`]);
+      expect(chipperActs.problem(read(game, all), lineIn(game, all), `feed:${inHand(game, all, "ollie")[0]!}`)).toBe("It doesn't eat the cards you started with.");
     });
 
     it("never takes the Pebble, the last card that scores, or a card that is hers for this fight alone", () => {
-      const s = at(["wood_chipper"], ["pebble", "ollie", "brace"], {}, RAIL, ["pebble", "ollie", "brace"]);
-      expect(feeds(s)).toEqual([`mech:line:feed:${one(s, "brace")}`]);
-      const lent = edit(game, at(["wood_chipper"], ["ollie"]), (es) => void (es.run.deck[es.enc.piles.hand[0]!.uid] = { ...es.run.deck[es.enc.piles.hand[0]!.uid]!, lifetime: "encounter" }));
+      const s = at(["wood_chipper"], ["pebble", "five_forty", "wax"], {}, RAIL, ["pebble", "five_forty", "wax"]);
+      expect(feeds(s)).toEqual([`mech:line:feed:${one(s, "wax")}`]);
+      const lent = edit(game, at(["wood_chipper"], ["five_forty"], {}, RAIL, ["five_forty", "kickflip"]), (es) => void (es.run.deck[es.enc.piles.hand[0]!.uid] = { ...es.run.deck[es.enc.piles.hand[0]!.uid]!, lifetime: "encounter" }));
       expect(feeds(lent)).toEqual([]);
     });
 
@@ -160,12 +172,11 @@ describe("the parts at work", () => {
       expect(read(game, now).enc.piles.habits).toHaveLength(P.chips);
     });
 
-    it("the test player counts what it takes: a starter gone is a gain, a card that wins fights a loss", () => {
+    it("the test player counts what it takes: a card that wins fights is a loss", () => {
       const after = (first: string): number => {
-        const es = read(game, feed(at(["wood_chipper"], ["ollie", "smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]), first).state);
+        const es = read(game, feed(at(["wood_chipper"], ["smith", "white_knuckles"], {}, RAIL, [...DECK, "smith", "white_knuckles"]), first).state);
         return lineWonValue(es, lineOf(es)!);
       };
-      expect(after("ollie")).toBeGreaterThan(0);
       expect(after("smith")).toBeLessThan(0);
       expect(after("white_knuckles")).toBeLessThan(0);
     });
@@ -249,14 +260,32 @@ describe("the parts at work", () => {
     expect(points(["locals_only"], other)).toEqual(points([], other));
   });
 
-  it("Long Ride Home: the bar that wins a fight starts the next one", () => {
-    let s = at(["long_ride_home"], ["kickflip", "fifty_fifty"]);
+  /** Two tricks and the landing that wins, on turn `turn`, then the next fight: the bar that won, and the one she starts with. */
+  const wonOn = (s: GameState, turn: number): { readonly won: Bar; readonly state: GameState } => {
+    for (let t = 1; t < turn; t++) s = endTurn(game, s, "ride").state;
+    s = plantHand(game, s, ["kickflip", "fifty_fifty"]);
     for (const k of ["kickflip", "fifty_fifty"]) s = play(game, s, one(s, k)).state;
-    const bar = { ...lineIn(game, s).bar };
-    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+    const won = { ...lineIn(game, s).bar };
+    s = endTurn(game, edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1))), `land:${firstFoe(s)}`).state;
     expect(s.screen.screen).not.toBe("encounter");
-    expect(lineIn(game, nextFight(game, s, fight(RAIL))).bar).toEqual(bar);
+    return { won, state: nextFight(game, s, fight(RAIL)) };
+  };
+
+  it("Long Ride Home: the bar that wins a fight after its first turn starts the next one, whatever it began with", () => {
+    const first = wonOn(at(["long_ride_home"], []), 2);
+    expect(lineIn(game, first.state).bar).toEqual(first.won);
+    // Kept through a ride and won with again, it has grown.
+    const second = wonOn(first.state, 2);
+    expect(lineIn(game, second.state).bar).toEqual(second.won);
+    expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
+  });
+
+  // Regression (2026-12-24): it kept the bar of a win on turn 1 too, which grew from fight to fight and won most of Act 1 on turn 1 for no health.
+  it("Long Ride Home: a fight won on its first turn leaves nothing for the next", () => {
+    const first = wonOn(at(["long_ride_home"], []), 2);
+    const second = wonOn(first.state, 1);
+    expect(barSize(second.won)).toBeGreaterThan(barSize(first.won));
+    expect(barSize(lineIn(game, second.state).bar)).toBe(0);
   });
 
   it("Cargo Shorts: the hand stays, and she draws a card fewer", () => {
@@ -293,17 +322,39 @@ describe("the parts at work", () => {
     expect(legalActions(game, last).some((a) => a.action.t === "play")).toBe(false);
   });
 
-  it("Dumpster Key: a card skipped is a card of hers thrown away", () => {
-    let s = at(["dumpster_key"], ["ollie"]);
-    s = play(game, s, one(s, "ollie")).state;
-    s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
-    while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
-    const before = Object.keys(s.run.deck).length;
-    s = act(game, s, legalActions(game, s).find((a) => a.action.t === "skipCard")!.key).state;
-    const out = legalActions(game, s).find((a) => a.action.t === "removeCard");
-    expect(out, JSON.stringify(legalActions(game, s).map((a) => a.key))).toBeDefined();
-    s = act(game, s, out!.key).state;
-    expect(Object.keys(s.run.deck).length).toBe(before - 1);
+  describe("Dumpster Key", () => {
+    /** The page after a fight won with the Key, with so much coin, and a card of hers skipped there. */
+    const skipped = (coin: number): GameState => {
+      let s = at(["dumpster_key"], ["ollie"]);
+      s = play(game, s, one(s, "ollie")).state;
+      s = edit(game, s, (es) => es.enc.enemies.forEach((e) => (e.hp = 1)));
+      while (s.screen.screen === "encounter") s = endTurn(game, s, `land:${firstFoe(s)}`).state;
+      s = { ...s, run: { ...s.run, gold: coin } };
+      return act(game, s, legalActions(game, s).find((a) => a.action.t === "skipCard")!.key).state;
+    };
+    const can = (s: GameState): readonly string[] => legalActions(game, s).map((a) => a.key as string);
+    const has = (s: GameState): readonly number[] => [Object.keys(s.run.deck).length, s.run.gold];
+
+    // 2026-12-24: it was free, and one of the first three parts a run is offered: a deck of ten was one of three before Act 1 was over.
+    it("a card skipped lets her throw one of hers away, for coin", () => {
+      const s = skipped(P.keyCoin + 5);
+      const [cards, coin] = has(s);
+      expect([cards, coin]).toEqual([DECK.length, P.keyCoin + 5]);
+      expect(observe(game, s).screen).toMatchObject({ view: "study", does: "remove", costs: P.keyCoin });
+      const out = act(game, s, can(s).find((k) => k.startsWith("removeCard:"))!).state;
+      expect(has(out)).toEqual([cards! - 1, 5]);
+      expect(out.screen.screen).not.toBe("study");
+    });
+
+    it("or keep them all and pay nothing; and without the coin nothing is asked", () => {
+      const s = skipped(P.keyCoin);
+      const kept = act(game, s, "finishStudy").state;
+      expect(has(kept)).toEqual(has(s));
+      expect(kept.screen.screen).not.toBe("study");
+      const poor = skipped(P.keyCoin - 1);
+      expect(poor.screen.screen).not.toBe("study");
+      expect(has(poor)).toEqual([DECK.length, P.keyCoin - 1]);
+    });
   });
 
   // 2026-12-22: the test player read a card passed as the Pebble gone, which never leaves, so with the Dumpster Key it
@@ -321,7 +372,7 @@ describe("the parts at work", () => {
     expect(scoreRunActions(game, obs, junk).find((x) => x.legal.action.t === "skipCard")!.score).toBeCloseTo(0);
   });
 
-  it("The Sponsor's Sticker: coin for energy every turn; short of the coin it takes none and gives none", () => {
+  it("Pay to Play: coin for energy every turn; short of the coin it takes none and gives none", () => {
     const turns = (gold: number): readonly number[] => {
       const s = fightOf(game, fight(RAIL), DECK, { gold, parts: ["sponsors_sticker"] });
       const next = endTurn(game, s, "ride").state;
@@ -473,7 +524,7 @@ describe("the parts at work", () => {
     expect(medal - plain).toBe(Math.floor(best * times));
   });
 
-  it("Wire Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
+  it("Spare Pads: a turn ended with no Block is given some before they move, and a turn with any is not", () => {
     const after = (block: number): readonly (readonly [string, number])[] => {
       const s = edit(game, at(["wire_pads"], []), (es) => void (es.enc.player.block = block));
       return seen(endTurn(game, s, "ride").events);
@@ -521,7 +572,7 @@ describe("the parts at work", () => {
     expect([suits([], {}, twoKinds, "two_tone_deck"), suits([], { bar: { spin: 2, grind: 2, flip: 2, hands: 2 } }, twoKinds, "two_tone_deck")]).toEqual([true, false]);
   });
 
-  it("Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
+  it("Mosh Pit Pass: every foe takes four times the hit they close in with, and none where nobody closes in", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))));
     const next = lineView(s).closing.next;
     expect(next).toBeGreaterThan(0);
@@ -530,7 +581,7 @@ describe("the parts at work", () => {
     for (const e of read(game, r.state).enc.enemies) expect(e.hp).toBeLessThanOrEqual(100 - P.pitTimes * next);
   });
 
-  it("Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
+  it("Mosh Pit Pass: a foe that hits her takes 4 for each hit, her Block or not", () => {
     const s = edit(game, at(["pit_pass"], ["ollie"]), (es) => (es.enc.enemies.forEach((e) => ((e.hp = 100), (e.block = 0))), void (es.enc.player.block = 900)));
     const p = play(game, s, one(s, "ollie")).state;
     const r = endTurn(game, p, `land:${firstFoe(p)}`);
@@ -682,7 +733,7 @@ describe("the parts at work", () => {
     expect(piles.hand).toHaveLength(read(game, fightOf(game, fight(RAIL), DECK)).enc.piles.hand.length);
   });
 
-  it("Crossed Ledger: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
+  it("Hit List: what a foe hits her for, Block or none, goes on her next landing on it and on no other's, and is crossed out by it", () => {
     let s = edit(game, at(["crossed_ledger"], ["five_o"], {}, RAIL, [...DECK, "five_o"]), (es) => {
       es.enc.player.block = 5;
       es.enc.enemies.forEach((e) => ((e.hp = e.maxHp = 500), (e.block = 0), (e.justIn = false)));
@@ -706,7 +757,7 @@ describe("the parts at work", () => {
     expect(owed(landed.state)).toBe(owed(rode.state) - n + hits(landed));
   });
 
-  it("Crossed Ledger is offered to anybody", () => {
+  it("Hit List is offered to anybody", () => {
     expect(lineOffersRelic(game, fightOf(game, fight(RAIL), DECK).run, part("crossed_ledger"))).toBe(true);
   });
 
@@ -859,7 +910,7 @@ describe("where the parts come from", () => {
       const sold = shopOf(n);
       expect(sold).toHaveLength(3);
       expect(sold.filter((r) => listed("shop").includes(r)), `seed ${n}`).toHaveLength(1);
-      for (const r of sold) expect(PART_KEYS.filter((k) => typeof PARTS[k].from === "object" && k !== "organ_trucks").map(part)).not.toContain(r);
+      for (const r of sold) expect(PART_KEYS.filter((k) => { const from = PARTS[k].from; return typeof from === "object" && ("trick" in from || from.too !== true); }).map(part)).not.toContain(r);
     }
   });
 
@@ -868,7 +919,7 @@ describe("where the parts come from", () => {
       const from = PARTS[k].from;
       if (typeof from !== "object" || "trick" in from) continue;
       const offered = (held: readonly PartKey[]): readonly string[] => {
-        const s = fightOf(game, fight(from.fight), DECK, { parts: held, debt: owing });
+        const s = fightOf(game, fight(from.fight), DECK, { parts: held, debt: owing, act: FIGHTS[from.fight]!.act });
         closeCase({ ...read(game, s), closed: true });
         const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
         return head === undefined || head.choice === "card" ? [] : head.options.map(String);

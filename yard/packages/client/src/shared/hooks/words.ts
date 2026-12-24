@@ -47,10 +47,10 @@ const HUB_TARGETS = { office: 115, map: 45, district: 80, close: 85, walk: 10, f
  * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
  * text, the run bar's included. The board's 90 is for four leads ("at most 90 words at rest with four leads, the hooks
  * included"); each lead past four may bring its name, its hook and FOLLOW, at most 18 more. Study's 8 is "no words
- * but card text and at most eight more". The new run's 40 is this run's own (the story's epigraph is 22). Measured
+ * but card text and at most eight more". Measured
  * before: board 253 to 376, Study 152 to 229, the Fence about 90, a reward 33 to 55, the summary 164, the title 42.
  */
-export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40, ...HUB_TARGETS } as const;
+export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, tellers: 20, ...HUB_TARGETS } as const;
 export type RunScreenKind = keyof typeof RUN_TARGETS;
 
 /** A run screen's target for what it shows now; the board's grows by a lead's words past four leads. */

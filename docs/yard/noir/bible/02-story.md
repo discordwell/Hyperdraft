@@ -381,12 +381,12 @@ Names are the mechanics bible's own (§6), so card data and art share one list.
 - **Rumor Mill** [lips, book]: "By noon the whole Flats knew. By one it was true."
 - **Con Artist** [lips]: "I didn't touch him. I stood where he'd have to."
 - **Pick the Lock** [key]: "A hatpin, borrowed from a lady at the trolley stop."
-- **Inside Man** [key, lens]: "There's room if you breathe out."
+- **Lie Low** [key, lens]: "There's room if you breathe out."
 - **Grease Palm** [key, lips]: "A dollar opens a door. Five opens the one behind it."
 - **Ace in the Hole** [key, lips]: "They took the badge. Nobody asked for the leather."
 - **Cross-Reference** [book, lens, key]: "Arrested 1924, 1926, 1929. A creature of habit."
 - **Deduce** [book]: "Every crime here was done once already, by somebody's father."
-- **Theory** [book, boot]: "Five good reasons, and each disagreed with the others."
+- **Hit Him with Everything** [book, boot]: "Five good reasons, and each disagreed with the others."
 - **Eureka** [book, book]: "Twelve years of notebooks only I can read."
 
 **Relics (10).**

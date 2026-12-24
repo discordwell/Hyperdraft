@@ -559,6 +559,7 @@ export const entries: OwnEntries = {
   sides,
   does,
   goes,
+  moved: { "u:train.car-hit": "t:carriage" },
   without: { "c:boxcar": "an empty boxcar is no card of a deck: it stands on the train at the start of some fights" },
   looks: LOOKS,
   foes: FOES,

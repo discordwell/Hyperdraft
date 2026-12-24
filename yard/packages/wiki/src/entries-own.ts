@@ -33,6 +33,8 @@ export type OwnEntries = {
 
   /** A word said to somebody who knows none of the others: one or two sentences, by the word's id. */
   readonly plain?: Readonly<Record<string, string>>;
+  /** What a word is called on its page, by its id, where its term's name has a number's place in it ("Stung N") or is another word's too. */
+  readonly called?: Readonly<Record<string, string>>;
   /** By a word's id, the thing whose picture says best what it means: a card, a foe, a relic, an event or a stop. One that still waits is not shown with a word that does not. */
   readonly shows?: Readonly<Record<string, Address>>;
   /** The words that are needed first, in their order. */
@@ -47,6 +49,8 @@ export type OwnEntries = {
   readonly groupOf?: (card: string) => string | undefined;
   /** A card's text as its sides, where it has more than one. Absent: one side, the text whole. */
   readonly sides?: (text: string) => readonly Side[];
+  /** What a card costs at a tier as one number, where its face says it in signs or words (`Tier.worth`). */
+  readonly worth?: (card: string, tier: number) => number | undefined;
   /** What a card does, as one looks for it: "damage", "draw". Absent: read from its core ops. */
   readonly does?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
@@ -60,6 +64,8 @@ export type OwnEntries = {
   readonly pairsBy?: Readonly<Record<string, readonly [gives: string, uses: string]>>;
   /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
   readonly without?: Readonly<Record<Address, string>>;
+  /** Where a rule's old address leads that a sign of the game's still names, if not to the word with the fewest rules that has it (made/moved.ts). */
+  readonly moved?: Readonly<Partial<Record<Address, Address>>>;
   /** Things that are called by a word of every day, "More": a text that opens a sentence with it does not mean them. */
   readonly everyday?: readonly Address[];
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */

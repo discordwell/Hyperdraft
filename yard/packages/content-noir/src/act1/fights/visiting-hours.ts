@@ -33,7 +33,7 @@ export const visitingHours: Fight = {
     enemies: [slot(VISITOR), slot(VISITOR)],
     waves: [wave([slot(VISITOR)], 3)],
     scene: { name: "Ward C", pattern: null },
-    beats: [together(step("wake_the_ward", "Wake the ward", [symbols(8, "lips", "boot"), deed(`${TURNS} noisy turns`, "noise", { did: "rule" }, TURNS)], { at: 0.3, pose: "lips" }))],
+    beats: [together(step("wake_the_ward", "Wake the ward", [symbols(8, "lips", "boot"), deed(`${TURNS} noisy turns`, "noise", { did: "rule" }, TURNS, { pic: "hesitate" })], { at: 0.3, pose: "lips" }))],
     optional: { key: stepKey("what_frankie_saw"), name: "What Frankie saw", goal: symbols(3, "lens", "book"), reward: [{ op: "tip" }] },
     rival: null, onClose: [], followUps: [],
   },

@@ -24,7 +24,7 @@ describe("a figure that answers a blow with its own body", () => {
 
   it("is told how long ago, which way and how hard, and only while it lasts", () => {
     const told = (amount: number, t: number) => { const d = stage("own"); d.hit(E(0), amount, false, null, 1000, 200); return d.toldOf(d.rigs.get(E(0))!, t)?.struck ?? null; };
-    expect(told(8, 1080)).toEqual({ ms: 80, toward: 1, hard: 0.5, flash: true });
+    expect(told(8, 1080)).toEqual({ ms: 80, toward: 1, hard: 0.5, big: 0.5, flash: true });
     expect(told(4, 1080)!.hard).toBeLessThan(told(12, 1080)!.hard);
     expect([told(8, 999), told(8, 1900)]).toEqual([null, null]);
   });
@@ -37,6 +37,16 @@ describe("a figure that answers a blow with its own body", () => {
     expect([0, 1, 2].map((i) => flash(i, 1130))).toEqual([false, false, false]);
     const blows = [0, 1, 2, 3].map((i) => { d.hit(E(i), 8, false, null, 3000 + 100 * i, 100); return flash(i, 3000 + 100 * i); });
     expect(blows).toEqual([true, true, true, false]);
+  });
+
+  it("is told of the moves of the one it faces while they last, where it watches, and what it is to stand ready for", () => {
+    const table = fixtureTable({ looks: { duelist: { hit: "own", defeat: "stays" } } }), d = new Director({ ...tableEnv(table), watches: (who) => who === E(0) });
+    d.place(scene([{ id: "e0", x: 700, weight: "small", ready: "claw" }, { id: "e1", x: 800, weight: "small" }]), 0);
+    d.beat({ beat: "pose", who: "hero" as FigureId, pose: "ollie", ms: 400 }, 1000, 400);
+    const told = (n: number, t: number) => d.toldOf(d.rigs.get(E(n))!, t);
+    expect(told(0, 1100)).toMatchObject({ ready: "claw", saw: { name: "ollie", began: 1000, ms: 100 } });
+    expect(told(0, 1500)?.saw).toBeUndefined();
+    expect(told(1, 1100)?.saw).toBeUndefined();
   });
 
   it("is told of the way it is on, and that it has just come to the end of it", () => {

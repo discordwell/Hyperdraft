@@ -6,7 +6,7 @@ import { saltedNow } from "../ops/row.ts";
 import { freeBlocks } from "../work.ts";
 import type { FoeCtx } from "./foe.ts";
 
-/** Freezes these blocks, those of them where nothing stands, and says so. The last free block never freezes: of all of them the leftmost stays open. None freezes while Sand the Blocks holds. */
+/** Freezes these blocks, those of them where nothing stands, and says so. The last free block never freezes: of all of them the leftmost stays open. None freezes while Salt the Ice holds. */
 export function freeze({ es, c, sign }: FoeCtx, blocks: readonly number[]): void {
   if (saltedNow(c)) return;
   const until = es.enc.turn + 1;

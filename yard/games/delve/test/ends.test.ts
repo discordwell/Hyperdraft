@@ -33,8 +33,8 @@ import { testDir } from "../../../packages/tmp/src/test.ts";
 
 describe("LN55: every fight ends", () => {
   /**
-   * The stall's board as the rules build it now, on the caves' Crawlers (fight 10) on Hard: Raise the Fold, a Cairn and
-   * Raise the Fold on blocks 1 to 3 with their walls standing, Temper beside the course and Struck Lode grown to 5 on the
+   * The stall's board as the rules build it now, on the caves' Crawlers (fight 10) on Hard: Ring Wall, a Cairn and
+   * Ring Wall on blocks 1 to 3 with their walls standing, Temper beside the course and Struck Lode grown to 5 on the
    * last block, Wren at 3 health, the fight at noise level `level` with two eels of that level in and the Crawlers gone.
    * A3 r1 (the integrator, 2026-12-12): Light the Room stood here, grown to 5 and striking every foe; the pool's Light the
    * Room strikes nothing (it lifts the cards to its right by the lights set), so Struck Lode is the spike that grows here.

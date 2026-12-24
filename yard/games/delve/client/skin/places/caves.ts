@@ -9,6 +9,8 @@ import { mouthOf } from "../under.ts";
 import { noise, type Raster, type V3 } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, glow, shine } from "./light.ts";
+import { sett } from "./sett.ts";
+import { slough } from "./slough.ts";
 
 /** The middle of the well across the stage, and half as wide as it is. */
 const WELL = .335, HALF = 30;
@@ -78,4 +80,4 @@ function pick(r: Raster) {
 /** The fights whose names tell of digging: The Burrow, The Burrow's End, The Old Diggings and A Side Tunnel. */
 const DUG: ReadonlySet<string> = new Set([IDS.burrow, IDS.diggers, IDS.diggings, IDS.mule]);
 /** The shape in the cave of a fight so deep: none while a mouth is open to the night. */
-export const caveOf = ({ deep, fight }: Cave): PlaceArt | null => (mouthOf(deep) !== null ? null : DUG.has(fight) ? seam : well);
+export const caveOf = ({ deep, fight }: Cave): PlaceArt | null => (mouthOf(deep) !== null ? null : fight === IDS.badger ? sett : fight === IDS.adder ? slough : DUG.has(fight) ? seam : well);

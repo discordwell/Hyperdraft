@@ -2,7 +2,7 @@
 // every operation inside an effect, every enemy type a case can bring, and a
 // case's steps beat by beat (rule 183).
 
-import type { CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
+import type { BeatDef, CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { CaseId, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
@@ -39,8 +39,8 @@ const stepEffects = (s: StepDef): Effect[] => [s.onFill];
 export function caseEffects(def: CaseDef): Effect[] {
   return [
     ...patternEffects(def.scene.pattern),
-    ...caseSteps(def).flatMap(stepEffects),
-    ...def.beats.flatMap((b) => (b.onOpen === undefined ? [] : [b.onOpen])),
+    ...everyBeat(def).flatMap((b) => b.steps.flatMap(stepEffects)),
+    ...everyBeat(def).flatMap((b) => (b.onOpen === undefined ? [] : [b.onOpen])),
     ...(def.optional === null ? [] : [def.optional.reward]),
     ...(def.rival === null ? [] : [def.rival.result]),
     def.onClose,
@@ -73,6 +73,9 @@ export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<Enemy
 export const slotComes = (run: Pick<RunState, "flags" | "byFists">, slot: Pick<EnemySlot, "ifFlag" | "ifFists">): boolean =>
   (slot.ifFlag === undefined || run.flags.includes(slot.ifFlag)) && (slot.ifFists === undefined || (run.byFists ?? 0) >= slot.ifFists);
 
+/** Every beat a case can have on any setting, those only Hard has (content `hardBeats`) after its own. */
+export const everyBeat = (def: CaseDef): readonly BeatDef[] => [...def.beats, ...(def.hardBeats ?? [])];
+
 /** Every step of a case, beat after beat, each beat's steps left to right (rule 183). */
 export function caseSteps(def: CaseDef): CaseStepDef[] {
   return def.beats.flatMap((b) => b.steps);
@@ -103,9 +106,13 @@ export function openBeatIndex(beats: readonly { readonly steps: readonly { reado
   return beats.findIndex((b) => b.steps.some((s) => !s.filled));
 }
 
-/** Rules 31, 183: the steps that can take progress now, the open beat's unfilled ones, left to right; none once every step has filled. */
+/**
+ * Rules 31, 183: the steps that can take progress now, the open beat's unfilled ones, left to right; none once every step
+ * has filled, or while the beat whose turn it is waits for the next turn (BeatDef `nextTurn`).
+ */
 export function openSteps(progress: CaseProgress): StepState[] {
-  return progress.beats[openBeatIndex(progress.beats)]?.steps.filter((s) => !s.filled) ?? [];
+  const beat = progress.beats[openBeatIndex(progress.beats)];
+  return beat === undefined || beat.nextTurn === true ? [] : beat.steps.filter((s) => !s.filled);
 }
 
 /** The step a reference names for this enemy now (ops.ts StepRef); null where there is none. */

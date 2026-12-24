@@ -1,10 +1,13 @@
 import * as T from 'three';
+import { cornerOf, meshesOf, settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import type { Stage } from './stage.ts';
 import type { Move } from './poses.ts';
 import { P, random } from './palette.ts';
 import { group, box, egg, rod, cord, ring, weather, type Pt } from './materials.ts';
 import { poolOfLight } from './pictures.ts';
 import { join } from './limbs.ts';
+import { limbs } from './limber.ts';
+import { byHimself } from './sitter.ts';
 
 // The bottom unit of the five-unit frame belongs to the dialogue. Put the
 // contact shadows in the same depth layer as the cast, above the masonry.
@@ -28,9 +31,11 @@ export function stand(s:Stage,id:string,x:number,y:number,z:number,h:number,move
   return a;
 }
 
-export const joint=(a:T.Group,name:string)=>a.getObjectByName(name) as T.Group;
+/** A joint of one of them, to be put where a scene wants it. One who moves by himself (sitter.ts) has the bones of his file: what that has not is nothing that is seen. */
+export const joint=(a:T.Group,name:string)=>(a.getObjectByName(name) ?? (byHimself(a) ? new T.Group().add(new T.Group()).children[0] : undefined)) as T.Group;
 
 export function reach(a:T.Group,d:number,elbow:Pt,grip:Pt) {
+  if(byHimself(a)) return limbs(a).reach(d,elbow,grip);
   const sleeve=joint(a,'sleeve'+d);
   join(sleeve,sleeve.position.toArray(),elbow);
   join(joint(a,'fore'+d),elbow,grip);
@@ -46,9 +51,20 @@ export function bendLeg(a:T.Group,d:number,knee:Pt,ankle:Pt) {
   return foot;
 }
 
+function lowestOf(a:T.Group): number {
+  const at=new T.Vector3();
+  settle(a);
+  return meshesOf(a).filter(mesh=>mesh.visible).reduce((low,mesh)=>{
+    for(let i=0;i<mesh.geometry.getAttribute('position').count;i++) low=Math.min(low,cornerOf(mesh,i,at).y);
+    return low;
+  },Infinity);
+}
+
 // Keep both axles level and measure from the actual tyres, also when the
 // board is re-seated or viewed from the far side of the figure.
 export function hover(a:T.Group,top:number,gap:number) {
+  // The board of one who moves by himself is on the same skin as he is: its tyres are the lowest of him.
+  if(byHimself(a)) { a.position.y+=top+gap-lowestOf(a); return; }
   const board=joint(a,'board');
   board.updateWorldMatrix(true,true);
   a.position.y+=top+gap-new T.Box3().setFromObject(board,true).min.y;
@@ -148,7 +164,9 @@ export function rope(p:T.Object3D,x:number,y:number,z:number,w:number,h:number,n
 export function sitDown(a:T.Group,h:number) {
   a.position.y-=.425*h;
   for(const d of [-1,1]) {
-    const leg=joint(a,'leg'+d), knee:Pt=[d*8-10,44,19], heel:Pt=[d*11-9,22+d*3,21];
+    const knee:Pt=[d*8-10,44,19], heel:Pt=[d*11-9,22+d*3,21];
+    if(byHimself(a)) { limbs(a).bendLeg(-d,knee,heel); continue; }
+    const leg=joint(a,'leg'+d);
     join(leg,leg.position.toArray(),knee);
     join(joint(a,'shin'+d),knee,heel);
     joint(a,'shoe'+d).position.set(...heel);

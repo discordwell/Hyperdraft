@@ -1,7 +1,7 @@
 // Answering an enemy (docs/yard/four-dollars/fights.md, part 8): an action of his may name what stops it, a symbol or a
 // price in gold, which may be paid with the dearest card of the hand instead (content ActionDef.answer). Given that in your turn, he Hesitates (rule 57). A card is pitched at him: it
 // uses one of the turn's spends, gives the case nothing and counts for neither Hunch nor the Floor, and its Spent: text
-// happens. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it.
+// happens, and then whatever a relic or a Habit does when you spend a card. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it.
 //
 // A move he shows a turn before he makes it (ActionDef.ahead) can be stopped as he shows it, for the same card and the same
 // spend: he Hesitates in the turn he would have made it. So such a move asks something in the turn it is told: this
@@ -12,15 +12,16 @@ import type { Answer } from "../content.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EnemyState } from "../state.ts";
+import type { CardSymbol } from "../symbols.ts";
 import { hesitate } from "../ops/changeIntent.ts";
 import { runFoeAnswered } from "../mechanic.ts";
 import { actionDef, intentHidden, nextOf, patternOf } from "./intents.ts";
 import { defOf, faceOf } from "./lookup.ts";
-import { runEffect } from "./interpreter.ts";
+import { pushEffect, runPushed } from "./interpreter.ts";
 import { dearestFirst, takeCard } from "./taken.ts";
 import { spendLimit } from "./turn.ts";
 import { deadSpendable } from "./drunk.ts";
-import { effectiveSymbols } from "./triggers.ts";
+import { effectiveSymbols, fireHook, firstSeen } from "./triggers.ts";
 import { putAway } from "./held.ts";
 import { inPurse } from "./energy.ts";
 import { noteSpent } from "./zones.ts";
@@ -104,6 +105,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahea
   const held = enc.piles.hand.find((h) => h.uid === card);
   if (held === undefined) throw new Error(`card ${card} is not in the hand`);
   const paired = held.paired;
+  const shows: readonly CardSymbol[] = held.dead === true ? ["wild"] : effectiveSymbols(es, held.uid);
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
   log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}) });
   noteSpent(es, [held.uid]);
@@ -113,6 +115,12 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahea
     hesitate(es, uid);
     runFoeAnswered(es, uid);
   }
+  // As for a card spent on the case (mechanics case/spend.ts, step 6): the last pushed happens first. Regression (2026-12-24):
+  // "Whenever you spend a boot card" did nothing for a boot spent on a man.
   const spent = faceOf(es.game, es.run, held.uid)?.spent ?? [];
-  if (spent.length > 0) runEffect(es, spent, { source: { src: "card", card: held.uid, attack: false }, target: null, subject: { subj: "card", uid: held.uid }, paired }, null);
+  runPushed(es, () => {
+    for (const waited of firstSeen(es, shows)) fireHook(es, { on: "symbolSpent" }, waited);
+    fireHook(es, { on: "cardSpent", card: held.uid, paired, shows });
+    if (spent.length > 0) pushEffect(es, spent, { source: { src: "card", card: held.uid, attack: false }, target: null, subject: { subj: "card", uid: held.uid }, paired }, null);
+  });
 }

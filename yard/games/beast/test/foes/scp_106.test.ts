@@ -47,6 +47,12 @@ describe("SCP-106", () => {
     expect(lineOf(next, 0).foe?.behind).toBeDefined();
   });
 
+  it("is said to be behind and to have a card made better by its name and its +", () => {
+    const f = foeFight(["scp_106"], [["duck", 1], "surprise"]);
+    expect(lineOf(f, 0).foe?.behind).toMatchObject({ name: "Duck+", next: { name: "Surprise!" } });
+    expect(lineOf(asShown(f).after, 0).marks.find((m) => m.id === "net")).toMatchObject({ tip: "He has Duck+ with him." });
+  });
+
   it("runs in on what comes again, with no panic from it", () => {
     const once = lineOf(playIn(foeFight(["scp_106"], ["duck", "surprise"]), 1, 0), 0).fright;
     const f = foeFight([{ key: "scp_106", fright: lineOf(foeFight(["scp_106"]), 0).nerve - once - 1 }], ["surprise", "duck"]);

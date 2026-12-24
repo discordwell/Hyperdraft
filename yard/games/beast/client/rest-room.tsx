@@ -16,7 +16,7 @@ import { StripEnd } from "./black-bar.tsx";
 import { RESTED_CHIP, healedWords } from "./fight.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
@@ -27,6 +27,7 @@ import { healthIn, useStop } from "./stop-moves.ts";
 import { STOPS } from "./stops.ts";
 import type { Offer } from "./views.tsx";
 import { REST_HEAL, offerWords } from "./views.tsx";
+import { GLASS, MAIN_FACE } from "./keys.ts";
 
 const { deep, steel } = DEEP_CELLS;
 
@@ -89,7 +90,7 @@ function aliveIn(of: Offer["what"], w: number, h: number, side: number): readonl
 /** How much of a bay's width its thing takes, and how far over the tag it stands. */
 const WIDE = 0.86, STANDS = 0.07;
 
-const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", whiteSpace: "normal", color: "inherit", display: "flex", flexDirection: "column", alignItems: "stretch" };
+const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, whiteSpace: "normal", color: "inherit", display: "flex", flexDirection: "column", alignItems: "stretch" };
 
 function Thing(props: { readonly of: Offer["what"]; readonly side: number }) {
   const { of, side } = props;
@@ -120,9 +121,9 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
         </span>
         <Alive patches={aliveIn(offer.what, at.w, over, side)} />
       </span>
-      <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: PALETTE.paper, color: PALETTE.ink }}>
+      <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: GLASS, color: PALETTE.paper }}>
         <span style={{ height: lineH(tag.line), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: tag.line, lineHeight: `${lineH(tag.line)}px`, whiteSpace: "nowrap" }}>{props.line}</span>
-        <span style={{ height: tag.bar, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, borderRadius: "var(--radius)", ...(up ? { background: "var(--btn)", color: "var(--on-btn)", boxShadow: `inset 0 0 0 3px ${PALETTE.pink}` } : { background: PALETTE.ink, color: PALETTE.paper }), fontSize: px, whiteSpace: "nowrap" }}>
+        <span style={{ height: tag.bar, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, ...MAIN_FACE, boxSizing: "border-box", fontSize: px, whiteSpace: "nowrap" }}>
           <Glyph name={w.glyph} size={Math.round(px * 1.3)} />
           <span className="display">{w.label}</span>
           {w.n !== null && (

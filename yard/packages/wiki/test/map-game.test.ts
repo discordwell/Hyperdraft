@@ -380,7 +380,7 @@ describe("a game's intents", () => {
 
   it("key each glyph a thing shows, with what it means, and no glyph none shows (W1 r2, looker-rules F3, looker-screen 3)", () => {
     const keyed = [...glossary.matchAll(/<div class="gl-entry" id="i-([a-z]+)"><dt>[\s\S]*?<\/dt><dd><p>([\s\S]*?)<\/p>/g)];
-    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "heal", "hesitate", "hit"]);
+    expect(keyed.map((m) => m[1]).sort()).toEqual(["call", "cut", "grows", "heal", "hesitate", "hit"]);
     for (const [, g, line] of keyed) expect(shown(line!).trim(), g).not.toBe("");
     expect(shown(glossary)).toContain("It cuts N bars off the cage.");
   });

@@ -135,7 +135,7 @@ describe("a card's own text, read in order", () => {
     expect(read(first) - read(after)).toBeCloseTo(6 * enemies);
   });
 
-  it("a card made Paired is worth the deck's Paired text: Master Plan beside Inside Man, nothing in the starter", () => {
+  it("a card made Paired is worth the deck's Paired text: Master Plan beside Lie Low, nothing in the starter", () => {
     expect(does(inDeck(noir, "master_plan"))).toBe(0);
     expect(inDeck(noir, "master_plan", ["inside_man"])["energy"]).toBeGreaterThan(0);
   });

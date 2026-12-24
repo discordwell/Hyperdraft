@@ -9,7 +9,7 @@ import type { AnyEntry, FoeEntry, FightRow, Turn, TurnSign } from "../../../../w
 import { bare } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
 import type { LitThing } from "../lit-thing.ts";
-import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, useShut } from "./bits.tsx";
+import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
@@ -65,7 +65,7 @@ export function Said(props: { readonly text: string; readonly near: Near }) {
 export function Peek(props: { readonly of: PeekOf; readonly level: number; readonly lit: LitPage }) {
   const el = useBeside(props.of.near);
   return (
-    <div ref={el} className="wk-peek" data-wk-peek={props.level}>
+    <div ref={el} className={cls("wk-peek", props.of.to.startsWith("c:") && "wk-peek-c")} data-wk-peek={props.level}>
       <Short to={props.of.to} thing={props.of.thing} lit={props.lit} />
     </div>
   );

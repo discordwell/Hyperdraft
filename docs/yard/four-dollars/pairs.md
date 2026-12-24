@@ -102,7 +102,7 @@ After the change the first fifteen played some of the same fights again, dealt a
 | 4 | Rainy Day Fund + Late Hours | 6.0 +-2.0 | 9.3 (6) | 9.5 | uncommon card | a boss's | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 2 | 4 energy kept is 12 Block. A person sees that a dear hand can be sat out; the test player plays it. |
 | 5 | Range Finder + Dead to Rights | 6.0 +-1.4 | 10.3 (6) | 9.0 | relic, 250 gold, from Act 2, always on Soldier Dace's table (was: relic, 250 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Each scry is Grit, and each gain of Grit hits everybody for what the scry left in the window. |
 | 6 | Revolver + Switchblade | 5.9 +-2.1 | 9.2 (6) | 10.7 | a boss's | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | 0 / 0 / 0 / 0 | 0 / 0 / 3 / 3 | No link: chance. |
-| 7 | Swizzle Stick + Word Gets Around | 5.8 +-1.4 | 8.3 (7) | 10.5 | relic, 150 gold, from Act 2 (was: relic, 150 gold, any act) | uncommon card | 0 / 0 / 0 / 2 | 0 / 0 / 0 / 5 | A Drink costs nothing and is 4 Bleeding on everybody. |
+| 7 | Swizzle Stick + Words Cut Deep | 5.8 +-1.4 | 8.3 (7) | 10.5 | relic, 150 gold, from Act 2 (was: relic, 150 gold, any act) | uncommon card | 0 / 0 / 0 / 2 | 0 / 0 / 0 / 5 | A Drink costs nothing and is 4 Bleeding on everybody. |
 | 8 | Switchblade + Working Stiff | 5.5 +-2.3 | 18.4 (6) | 16.9 | relic, 150 gold, from Act 2, always on Nobody Move's table (was: relic, 150 gold, any act) | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 2 / 3 | No link: chance. |
 | 9 | Matchbook + Master Plan | 5.3 +-1.6 | 15.8 (6) | 16.7 | relic, 250 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Every card drawn is 2 Block: drawing is defence. |
 | 10 | Swizzle Stick + Con Artist | 5.0 +-2.3 | 11.1 (6) | 12.3 | relic, 150 gold, from Act 2 (was: relic, 150 gold, any act) | rare card | 0 / 0 / 2 / 2 | 0 / 0 / 0 / 0 | A Drink costs nothing and is 5 damage to everybody. |
@@ -122,7 +122,7 @@ After the change the first fifteen played some of the same fights again, dealt a
 | 24 | Sap Gloves + Night Shift | 3.4 +-1.2 |  |  | relic, 250 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Block that stays makes Sap Gloves go off every turn. The test player lets the Block run out. |
 | 25 | Thermos + Rainy Day Fund | 3.3 +-2.0 |  |  | relic, 300 gold, from Act 2, always on Coyle's Furnace's table (was: relic, 300 gold, any act) | uncommon card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Energy kept is Block now and energy later: nothing is ever lost by waiting. |
 | 26 | Connections + On the Payroll | 3.3 +-1.7 |  |  | uncommon card | uncommon card | 0 / 0 / 7 / 12 | 0 / 0 / 2 / 5 | Pairs draw cards, and the cards drawn are pairs that hit. |
-| 27 | Ward Boss's Card + Word Gets Around | 3.1 +-1.7 |  |  | relic, 250 gold, any act | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 0 / 0 | No link: chance. |
+| 27 | Ward Boss's Card + Words Cut Deep | 3.1 +-1.7 |  |  | relic, 250 gold, any act | uncommon card | 0 / 0 / 3 / 3 | 0 / 0 / 0 / 0 | No link: chance. |
 | 28 | The Big Picture + Eureka | 3.1 +-2.3 |  |  | uncommon card | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | Two that wait for the same Hunch. |
 | 29 | Pawn Ticket + Old Partner | 3.0 +-1.9 |  |  | relic, 150 gold, any act | rare card | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | One energy left over is a symbol on the case. |
 | 30 | Old Partner + Late Hours | 3.0 +-1.9 |  |  | rare card | a boss's | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 | The same, every turn. |

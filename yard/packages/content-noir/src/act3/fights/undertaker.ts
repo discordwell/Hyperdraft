@@ -14,8 +14,10 @@ const BEARER = enemyId("pallbearer");
 
 /** What he hits for, and what each man beaten in the room adds. */
 const HITS = { base: 10, per: 6 };
-const HITS_ON_HARD = { base: 14, per: 8 };
+const HITS_ON_HARD = { base: 22, per: 12 };
 const beaten = { of: { count: "beaten" } } as const;
+/** On Hard the register is the way round it: a son it sends home is no man beaten. */
+const putDown = { of: { count: "beaten", only: "down" } } as const;
 const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten`, sign: { pic: "coffin", n: `+${h.per}` } } });
 /** How many men carry a box. */
 const BEARERS = 3;
@@ -25,14 +27,15 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 /** The box you are at, and what two nails more are. */
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
-const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
-/** On Hard the first thing in it is your best card, and it comes back when the box is open. */
-const nails = onHard([{ op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
+const measure = onHard([attack({ ...HITS_ON_HARD, ...putDown })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
+/** On Hard the best card you begin that turn with goes in it as he nails it the first time, and comes back when the box is open. */
+const nails = onHard([asksMore(NAILS, BOX), { op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
 const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
 const people: readonly EnemyDef[] = [
+  // On Hard his sons have him on his feet again at once while one of them stands: beat them first and he hits harder, read the register and they go home.
   {
-    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000, soon: { who: BEARER, stands: true } }, triggers: [],
     pattern: atIt(cycle([nails], [measure, measure, nailsAgain], [onceFilled(BOX, nailsAgain, measure)])),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Takes Hold", [attack(8)], "fist") },

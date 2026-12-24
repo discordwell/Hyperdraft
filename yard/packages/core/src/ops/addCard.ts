@@ -6,7 +6,8 @@
 // drawing). `cardGained` puts it in the deck; zones.toHandOrDiscard moves it.
 
 import type { OpModule } from "../rules.ts";
-import { cardDef, createCard, gainPlace } from "../engine/lookup.ts";
+import { kindSaid } from "../engine/label.ts";
+import { createCard, gainPlace } from "../engine/lookup.ts";
 import { toHandOrDiscard } from "../engine/zones.ts";
 import { article, voiceOf, words } from "../text/grammar.ts";
 
@@ -19,8 +20,7 @@ export const addCard: OpModule<"addCard"> = {
     toHandOrDiscard(es, uid);
   },
   text(op, tc) {
-    const name = cardDef(tc.game.content, op.card).name;
-    const card = article(words(op.temporary ? "temporary" : "", (op.tier ?? (op.upgraded ? 1 : 0)) > 0 ? "upgraded" : "", name));
+    const card = article(words(op.temporary ? "temporary" : "", kindSaid(tc.game, op.card, op.tier ?? (op.upgraded ? 1 : 0))));
     return `${voiceOf(tc) === "it" ? "adds" : "add"} ${card} to your hand`;
   },
 };

@@ -22,14 +22,15 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. */
-function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
-  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - cornerFoot("phone");
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. Between fights UNDO's stone may lie on that rock (corner.tsx). */
+function frameParts({ w, h }: Size, depthTo = Infinity, fight = false): readonly Part[] {
+  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, from = cornerFoot("phone") + (fight ? 0 : sh), deep = Math.min(h - belt, depthTo) - from;
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
     part("pack", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
     ...CORNER.map((name, i) => part(CORNER_CONTROL[name], "control", { x, y: 1 + i * sh, w: sw, h: sh })),
-    ...(deep < sh ? [] : [part("depth", "control", { x, y: cornerFoot("phone"), w: sw, h: deep })]),
+    ...(fight ? [] : [part("undo", "control", { x, y: cornerFoot("phone"), w: sw, h: sh })]),
+    ...(deep < sh ? [] : [part("depth", "control", { x, y: from, w: sw, h: deep })]),
   ];
 }
 
@@ -61,7 +62,7 @@ export type FightNeeds = { /** Its cards' names, and how many blocks each takes.
 /** The fight's page as parts, from its phone layout: what the tests hold and the wireframes draw. */
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
-  const parts: Part[] = [...frameParts(size, l.course.y - GAP)];
+  const parts: Part[] = [...frameParts(size, l.course.y - GAP, true)];
   // The stage is the picture behind the figures: a layer under the page's parts.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   for (const c of l.phone.columns) {
@@ -226,6 +227,11 @@ export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
+}
+/** The same as the whole page has them (bunk.tsx `NightsOpen`). */
+export function phoneBunk(size: Size): NightRooms {
+  const rooms = phoneNightRooms(phoneRoom(size, PAST));
+  return { ...rooms, x: rooms.x + PAST };
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */
@@ -708,6 +714,9 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
   return shelfRow(need, most, GAP);
 }
 
+/** How wide the arrow under a list is on a phone (the shell's `ScrollMore`), in px. */
+const MORE_W = 64;
+
 /**
  * The trader on a phone: the cart's shelf across the room, one row, the cards that are traded for, the two for gold under
  * their caption and the keepsakes, each with its price on the shelf's board (ADDENDUM-12; LN538, LN541). In the column
@@ -717,10 +726,12 @@ function shelfFor(need: TraderNeeds, most: number, room: number): ShelfRow {
  * wider than the room scrolls across (`shelfScrolls`), what is traded for first, a ware cut through at its edge (`SHELF_CUT`). `wares` holds every ware's place, the parts
  * only those the room shows unscrolled.
  */
-export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
+export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { readonly more: Rect; readonly face: Size; readonly keepsake: Size; readonly wares: readonly WareAt[]; readonly caption: Rect | null; readonly span: number; readonly shelfScrolls: boolean; /** The cart as skin/stall.ts paints it on the page under its bar. */ readonly cart: CartAt } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
-  const parts: Part[] = [...ways.parts];
+  // The arrow of the list of her cards stands beside Leave, so the list has the column's whole height (two cards at 667 by 331, seen whole).
+  const foot = ways.parts.find((p) => p.name === "leave")!.r, more: Rect = { ...foot, x: foot.x + foot.w - MORE_W, w: MORE_W };
+  const parts: Part[] = ways.parts.map((p) => (p.name === "leave" ? { ...p, r: { ...foot, w: foot.w - MORE_W - GAP } } : p));
   const pack = over(col, ways);
   parts.push(part("pack", "area", pack));
   const all = content(size, true);
@@ -758,7 +769,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
   if (need.line !== "") parts.push(part("line", "words", { ...(traded < WHY_W ? { x: all.x, w: c.x + c.w - all.x } : { x: x0, w: traded }), y: top, h: WARE_CAP }, { layer: 1, px: 12 }));
   const up = (y: number): number => Math.round((size.h - y) / cell);
   const cart: CartAt = { from: Math.round((c.x + 2) / cell), to: Math.round((c.x + c.w - 6) / cell), shelves: [up(board)], board: Math.round(WARE_PRICE / cell), roof: up(3), hem: up(top + WARE_CAP - 2), ground: 2 };
-  return { size, parts, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
+  return { size, parts, more, face, keepsake, wares, caption: cap, span, shelfScrolls, cart };
 }
 
 /** The gap between a phone's strips (listed.tsx `Strip`), in px. */
@@ -799,36 +810,6 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number; rea
 
 /** Its Back's width. */
 const NIGHT_BACK_W = 96;
-
-// ---- the title --------------------------------------------------------------------------------------------------------
-
-/**
- * The title's h1 on a phone (theatre.tsx's `.mine-title h1` is 70 px on the desk): "The King Below" in Georgia's black
- * stands in one line of the narrowest phone's column at 32 (the wireframes measured 40 in two), and its story's width.
- */
-export const TITLE_PX = 32;
-export const TITLE_STORY_W = 300;
-
-/**
- * The title (the shell's page, app/Title.tsx, on delve's Descent and its `mineStyle`): the words in a column at the
- * left, over the veil's dark side, Wren on the right where the Descent stands her (`titleX` 0.45 of the camera's half).
- */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly storyChars: number }): Page {
-  const colW = Math.max(TITLE_STORY_W + 24, Math.round(size.w * 0.46));
-  const storyH = Math.ceil(textW(need.storyChars, 13) / TITLE_STORY_W + 1) * lineH(13);
-  // The gaps close up on a short phone (a phone's Chrome, 300 tall) so three buttons stand under the story.
-  const gap = size.h < 340 ? 6 : 12;
-  const bgap = size.h < 340 ? 4 : 8;
-  const h = lineH(TITLE_PX) + gap + storyH + gap + need.buttons * TAP + (need.buttons - 1) * bgap;
-  let y = Math.max(FOOT, Math.round((size.h - h) / 2));
-  const parts: Part[] = [part("column", "area", { x: 0, y: 0, w: colW, h: size.h }), part("wren", "picture", { x: colW, y: 0, w: size.w - colW, h: size.h }, { layer: -1 })];
-  parts.push(part("title", "words", { x: 24, y, w: colW - 48, h: lineH(TITLE_PX) }, { in: "column", px: TITLE_PX }));
-  y += lineH(TITLE_PX) + gap;
-  parts.push(part("story", "words", { x: 24, y, w: TITLE_STORY_W, h: storyH }, { in: "column", px: 13 }));
-  y += storyH + gap;
-  for (let i = 0; i < need.buttons; i++) parts.push(part(`button ${i + 1}`, "control", { x: 24, y: y + i * (TAP + bgap), w: 240, h: TAP }, { in: "column", px: 14 }));
-  return { size, parts };
-}
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------
 

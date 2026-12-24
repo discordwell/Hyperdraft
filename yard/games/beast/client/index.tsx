@@ -23,11 +23,11 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { mapGlyphs } from "./grid.tsx";
-import { hardLine } from "./hard.ts";
+import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
-import { runSaid } from "./ran.tsx";
+import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
@@ -50,7 +50,7 @@ const id = env["VITE_YARD_GAME"] ?? "beast";
 /** The words the cards and trophies say, each by the term that explains it (wiki/terms.ts). */
 const WORDS: Readonly<Record<string, string>> = {
   Frighten: T.fright, Fright: T.fright, "extra push": T.panic, push: T.push, bar: T.bars, cage: T.cage, door: T.door, cell: T.cell, burst: T.burst, calm: T.calm,
-  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, Hype: T.hype, Block: T.block, Chill: T.creeped, Spooked: T.spooked, Starstruck: T.starstruck,
+  loose: T.loose, class: T.cls, Loud: T.loud, Quiet: T.quiet, Hype: T.hype, Block: T.block, Chill: T.creeped, Jumpy: T.spooked, Starstruck: T.starstruck,
   mark: T.mark, prize: T.prize, "prize money": T.money, "Used up": T.used, dare: T.dare,
 };
 
@@ -110,9 +110,11 @@ export const words: GameWords = {
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,
-  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is beside it, on the new-run page.
+  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is, for the title.
   regular: "Easier fights. Good for a first run.",
   hard: hardLine(game.content.economy),
+  // The one line under a way to begin, HARD's (as asked, 2026-12-24).
+  starts: { hard: ON_HARD },
 };
 
 /**
@@ -138,6 +140,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
   coached,
+  // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
+  comesIn: true,
   engine,
   skin: skins,
   art,
@@ -173,6 +177,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   cover: { scene: UprightCover },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
+  goesOn,
   turn,
 };
 
