@@ -8,7 +8,7 @@ import {
   actionId, addBlock, applyStatus, caseDef, changeStacks, computeHit, dealHit, defOf, defeatEnemies, drive, emitMech, enemyByUid, enemyDef, faceOf, isFavor, loseBlock, opsIn, relicDef, relicId, showMove, stopAt, toExhausted, waveSlots,
 } from "../../../packages/core/src/index.ts";
 import type { HaspRule } from "./beasts/hasp.ts";
-import { GRUB, HASP, HASP_DEEDS, carriedIn, measureIn, owedIn, takenAtTheDoor, takesBack } from "./beasts/hasp.ts";
+import { GRUB, GRUB_BITES, HASP, HASP_DEEDS, carriedIn, measureIn, owedIn, takenAtTheDoor, takesBack } from "./beasts/hasp.ts";
 import type { KingRule } from "./beasts/king.ts";
 import { GUARDS, KING, KING_DEEDS } from "./beasts/king.ts";
 import type { LoyRule } from "./beasts/loy.ts";
@@ -21,7 +21,7 @@ import type { Fight } from "./moult.ts";
 import { LUNGE, arrives, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
-export { ASIDE, BALL, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
+export { ASIDE, BALL, BANG, FALL, GRUB, GRUB_BITES, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
 export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
@@ -318,7 +318,6 @@ function drawn(es: EncSim, s: S, card: CardUid): void {
   }
   if (!isFavor(es.run, card) && (defOf(es.game, es.run, card).id as string) === GRUB) bite(es, card);
 }
-export const GRUB_BITES = 5;
 const bite = (es: EncSim, card: CardUid): void => void dealHit(es, { src: "card", card, attack: false }, null, PLAYER, GRUB_BITES, false, [PAST]);
 /** What a grub's bite would take off her, had she the health for it; what is left of her fight is not to be used after it. */
 export function biteOf(spent: EncSim, grub: CardUid): number {

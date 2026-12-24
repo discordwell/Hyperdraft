@@ -1,0 +1,13 @@
+[
+ {
+  "out": "../book/card/offer.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/card/cut.png",
+   "../book/foe/loy-squire/rest.png",
+   "../book/card/plate.png"
+  ],
+  "prompt": "Seen from close by, at the height of the hands. The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is the picture on a playing card: 180 px wide in the hand, 420 px when it is offered, cut out, on full transparency. A WIDE picture in landscape format, 3 to 2, to be printed as small as a matchbox: one thing happening, so near that it is cut by three edges, few lines, one or two strong plain shapes and nothing else. Nothing that matters lies in the upper or the lower eighth. The heaviest contour is about one part in ninety of the picture's width, and every thing, white and ochre ones too, is closed by its contour, because the picture will stand on fields of several colours. What runs out of the picture is cut off straight by its edge. On a fully transparent background with clean real alpha: the ground behind is laid in later, so no floor, no paper, no shadow. The SECOND reference picture is only for whose arms these are at the right: the rolled cream sleeves, the bare forearms, the brown apron; its position and its composition are not to be copied. The THIRD reference picture is only for the make of the blue plate: smooth, fluted, ochre along the edge; its position and its composition are not to be copied. What it is: One curved plate of blue shell, as large as a roof tile, changes hands. It fills the middle of the picture, lying hollow side up like a dish. From the left, cut off by the left edge, comes the small slender blue claw of her armoured left arm and holds the plate by its near rim. From the right, cut off by the right edge, come two bare forearms out of rolled cream sleeves, palms up, side by side; the ten fingers have already closed under the far half of the plate, thumbs on top of the rim, and draw it a little to the right. No face, no body: only the arm, the plate, the two hands. Each hand has exactly four fingers and a thumb. No letters, no blood."
+ }
+]

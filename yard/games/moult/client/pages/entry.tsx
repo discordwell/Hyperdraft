@@ -63,6 +63,14 @@ const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
 export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
 
 export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded ? "+" : ""}`;
+/**
+ * The name as it is written on a card and in every list. The owner, 2026-12-24, for every game: "cards should show if they have an upgrade
+ * or not. Little + next to the card title!" An exact wish, and it stays through later changes: the + has a colour of its own, goes with
+ * the last word of the name and is never what a narrow place leaves out.
+ */
+export const Named = (props: { readonly face: CardFace }): ReactNode => <>{props.face.title}{props.face.upgraded && <i className="m-plus">+</i>}</>;
+/** Larger than the name, for a hand of ten has names of 14 px; it gives back more width than that adds, and before itself, where the line is still being filled, so that no name takes another line for it (two of eight did). */
+export const PLUS_CSS = `.m-plus { font-style: normal; font-weight: 700; font-size: 1.4em; line-height: 0; position: relative; left: .3em; margin-left: -.3em; color: ${INK.hornDark}; }`;
 
 /**
  * What it costs now, where that is other than it was: marked as a changed word is, and first among its words. A cost that
@@ -94,7 +102,7 @@ export function EntryFace(props: { readonly face: CardFace; /** How many alike t
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={Math.max(0, props.h - INITIAL * props.e)} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
-      <b className="m-entry-name"><span>{nameOf(face)}</span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
+      <b className="m-entry-name"><span><Named face={face} /></span>{props.n !== undefined && props.n > 1 && <i data-less={props.n - 1} aria-label={`${props.n} of them`}><s>×{props.n}</s></i>}</b>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
       <span className="m-entry-says" data-words="rules"><Costs face={face} />{face.was === undefined ? <Marked text={face.text} /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}{props.note != null && <span className="m-not">{props.note}</span>}</span>
     </span>
