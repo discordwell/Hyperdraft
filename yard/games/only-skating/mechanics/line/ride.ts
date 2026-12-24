@@ -49,8 +49,8 @@ const ownHit = (hit: IncomingHit): boolean => hit.source.src === "module" && hit
  * first), so it holds nothing between steps.
  */
 const hpBefore = new WeakMap<object, number>();
-/** What the same hit took off her line (`crumple`), kept as long. */
-const crumpled = new WeakMap<object, number>();
+/** What the same hit took off her line, and how much of it that kept off her (`crumple`), kept as long. */
+const crumpled = new WeakMap<object, { readonly off: number; readonly spared: number }>();
 
 /** The health a copy of the fight has over hers, so that no hit ends it (`observe.ts` `rideCopy`), by fight. */
 const lent = new WeakMap<object, number>();
@@ -439,11 +439,10 @@ function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): nu
   const { block } = es.enc.player, holds = block - (hit.flags.includes(dueFlag("grind")) ? Math.round(block * debtTuning(es.game).manners.rot) : 0);
   const past = Math.max(0, amount - holds), comes = Math.ceil(past / s.crumples);
   const points = s.trickPoints + s.plainPoints, takes = Math.min(points, comes);
-  if (takes > 0) {
-    setLinePoints(s, points - takes);
-    crumpled.set(es.enc, takes);
-  }
-  return past - (comes - takes);
+  const spared = past - (comes - takes);
+  if (takes > 0) setLinePoints(s, points - takes);
+  if (spared > 0) crumpled.set(es.enc, { off: takes, spared });
+  return spared;
 }
 
 /** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
@@ -465,9 +464,9 @@ function owes(s: LineState, foe: EnemyUid, n: number): void {
 export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
-  const off = crumpled.get(es.enc) ?? 0;
+  const line = crumpled.get(es.enc);
   crumpled.delete(es.enc);
-  if (off > 0) emitMech(es, LINE, LINE_EV.crumpled, off);
+  if (line !== undefined) emitMech(es, LINE, LINE_EV.crumpled, line.off, undefined, { own: { spared: line.spared } });
   const lost = before === undefined ? 0 : Math.max(0, before - es.run.hp);
   // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
   if (hit.source.src === "enemy") {

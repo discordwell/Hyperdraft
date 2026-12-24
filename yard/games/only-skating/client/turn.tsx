@@ -10,7 +10,7 @@
 // of their turn cannot be known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one,
 // and the page shows none of it.
 
-import type { CardFaceView, EffectSource, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CardUid, EffectSource, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
@@ -30,7 +30,7 @@ import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { blowSays, carries, reachesNext } from "./playback.ts";
 import { Counted, blowsOf, withEnergy, withFall, withGrip } from "./bill.ts";
-import type { Bill, BillPart } from "./bill.ts";
+import type { Bill, BillPart, PartWhy } from "./bill.ts";
 import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
 
@@ -65,6 +65,10 @@ type Read = {
   held: number;
   /** What the line has just said is coming for her: her next loss is it. */
   comes: "closes" | "falls" | "hangs" | null;
+  /** The cards the end itself puts on top of her draw pile. */
+  readonly back: Set<number>;
+  /** What the last hit on her was. */
+  hit: PartWhy | "theirs";
   /** Who lost the turn he was about to have, before anyone moved. */
   readonly stops: Set<number>;
   /** Every cause by itself, before her Block (bill.ts), and what of it came before their turn: that is known whatever they hide. */
@@ -112,6 +116,9 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
         if (e.delta > 0) f.healed += e.delta;
       }
       return;
+    case "cardMoved":
+      if (!r.theirs && e.to === "window") r.back.add(e.card as number);
+      return;
     case "gold":
       r.coin += e.delta;
       return;
@@ -135,7 +142,8 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       r.blocked += e.absorbed;
       r.meets ||= r.acts && (e.taken ?? 0) < e.amount;
       // What Kick Out lets down on her in the middle of his blow is counted in that blow (core's plan has all of his act in one).
-      r.bill.hit(r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : "strikes", e.amount - (e.taken ?? 0), e.absorbed);
+      r.hit = r.acts ? "theirs" : r.comes === "closes" || r.comes === "hangs" ? r.comes : "strikes";
+      r.bill.hit(r.hit, e.amount - (e.taken ?? 0), e.absorbed);
       if (e.absorbed >= e.amount) r.comes = null;
       return;
     case "block":
@@ -155,6 +163,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip || e.ev === FOE_EV.netted) r.grip += 1;
       else if (e.ev === FOE_EV.torn) r.grip += e.n;
+      else if (e.ev === LINE_EV.crumpled) r.bill.line(r.hit, (e.about?.own as { readonly spared: number }).spared, e.n);
       else if (e.ev === LINE_EV.wipedOut) {
         r.wipeOut = true;
         r.comes = e.n > 0 ? "falls" : null;
@@ -173,7 +182,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
 
 /** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker): Read {
-  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, blocked: 0, down: false, bail: 0, own: 0, price: 0, theirs: false, won: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0, comes: null, hit: "theirs", back: new Set(), stops: new Set(), bill: new Counted(), known: [], acts: false, meets: false, over: false, blows: [], says: null };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
@@ -272,6 +281,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   // What a hidden move would do to her Grip is no more told than its blow: the line's own price leaves it out.
   const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
+  const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
@@ -293,11 +303,12 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     took,
     ...(end.t === "ride" || (land ?? thing) === null ? {} : { over: goesOver(g, state, r.blows, (land ?? thing)!.landing, thing !== null) }),
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
+    ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [] } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withEnergy(fell, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
+    bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
   };
 }

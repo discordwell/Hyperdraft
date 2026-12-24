@@ -514,7 +514,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       if (tricks.length > 0) at.s.honed = { ...at.s.honed, ...Object.fromEntries(tricks.map((uid) => [uid, (at.s.honed?.[uid] ?? 0) + n])) };
       return tricks.length > 0;
     },
-    say: (n) => `each trick in it ${figure(n)} points better this fight`,
+    say: (n) => `each trick ${figure(n)} points better this fight`,
     worth: (n, p) => 3 * n * p.point,
     terms: ["line"],
   },
@@ -735,7 +735,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
       at.s.crumples = n >= 2 || at.s.crumples === 2 ? 2 : 1;
       return true;
     },
-    say: (n) => `what gets past your Block ${n >= 2 ? "is halved and " : ""}comes off the line first, not off you`,
+    say: (n) => (n >= 2 ? "what gets past your Block is halved and comes off the line first" : "what gets past your Block comes off the line first, not off you"),
     worth: (n, p) => (6 + 3 * n) * p.block - 4 * p.point,
     terms: [],
     reads: ["line", "block"],
@@ -1272,7 +1272,7 @@ function doneWords(c: Clause, does: boolean): string {
       said.push(`${said.pop()}, and ${doWords(d, c)}`);
       continue;
     }
-    // What is done to the line it has just put away: "put this line on top of your draw pile, each trick in it 3 points better this fight".
+    // What is done to the line it has just put away: "put this line on top of your draw pile, each trick 3 points better this fight".
     if (flat?.act === "topAll" && d.act === "sharpens") {
       said.push(`${said.pop()}, ${doWords(d, c)}`);
       continue;

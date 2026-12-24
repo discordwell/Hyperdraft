@@ -41,6 +41,7 @@ import { game } from "../content/index.ts";
 import { PARK } from "../content/park.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { countedFx } from "../mechanics/line/boards.ts";
+import { setLinePoints } from "../mechanics/line/counts.ts";
 import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
@@ -97,13 +98,13 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, UNSURE, WOULD_FRAMES, wouldPace } from "./num.tsx";
 import { endsOnTheCook } from "./stop-figure.tsx";
 import type { Numbers, Ridden, Would } from "./would.ts";
-import { costWith, doesNothing, endThen, landsWith, ridden, useOnEach, useOnHer, useWould } from "./would.ts";
+import { comesBack, costWith, doesNothing, endThen, landsWith, ridden, useOnEach, useOnHer, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs, foeOfFigure } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { foe, wayOf } from "../content/keys.ts";
-import type { Bar } from "../mechanics/types.ts";
+import type { Bar, LineState } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { Hung, dropsStamp } from "./hung.tsx";
 import { FightEnds } from "./last.tsx";
@@ -529,11 +530,13 @@ export function goesRound(o: Pick<SkateObs, "run">, uid: number | null): boolean
 /**
  * Those cards as what she looks at would leave them (`then`; would.ts): what each would give there, one it takes off the
  * line as going, one it brings as coming, and in the place of one nobody can know yet a card with nothing said of it. One
- * that counts for more by it is lit; so is one that says Ride, where she asks after a ride or a lap (`round`).
+ * that counts for more by it is lit; so is one that says Ride, where she asks after a ride or a lap (`round`), and one
+ * that comes back to her draw pile (`back`; would.ts `comesBack`). One that loses points by it says how many it had.
  */
-export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers["line"] | null, round = false): readonly LineChip[] {
-  const now = lineChips(v, o, wiped), lights = (c: LineChip, was: LineChip): LineChip => ((round && c.rides === true) || splitOf(c).line > splitOf(was).line ? { ...c, lit: true } : c);
-  if (then === null || then.cards === UNSURE) return round ? now.map((c) => lights(c, c)) : now;
+export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers["line"] | null, round = false, back: ReadonlySet<number> = NONE_BACK): readonly LineChip[] {
+  const now = lineChips(v, o, wiped), lit = (c: LineChip, was: LineChip): boolean => (round && c.rides === true) || back.has(c.uid) || splitOf(c).line > splitOf(was).line;
+  const lights = (c: LineChip, was: LineChip): LineChip => ({ ...c, ...(lit(c, was) ? { lit: true as const } : {}), ...(c.points < was.points ? { had: was.points } : {}) });
+  if (then === null || then.cards === UNSURE) return round || back.size > 0 ? now.map((c) => lights(c, c)) : now;
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
   const chips = lineChips({ ...v, cards: known, bar, closing: { ...v.closing, next: then.closing === UNSURE ? v.closing.next : then.closing } }, o), laid: LineChip[] = [];
   let next = 0;
@@ -541,6 +544,16 @@ export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers[
   const unknown = then.cards.length - known.length;
   return [...laid, ...chips.slice(next).map((c) => ({ ...c, comes: true as const })), ...Array.from({ length: unknown }, (_, i): LineChip => ({ uid: -2 - i, name: "", points: 0, plain: false, put: {}, comes: true, unsure: true }))];
 }
+
+/** The fight's line with so many points off it as their hits have taken by now (slice.tsx `crumpledAt`), each card's share as the rules take it. */
+export function lessOff(mech: FightMech | null, off: number): FightMech | null {
+  if (mech === null || off === 0) return mech;
+  const v = mech.line, s = { cards: [...v.cards] as unknown as LineState["cards"], trickPoints: v.points.tricks, plainPoints: v.points.plain };
+  setLinePoints(s, Math.max(0, v.points.tricks + v.points.plain - off));
+  return { ...mech, line: { ...v, cards: s.cards as unknown as LineView["cards"], points: { tricks: s.trickPoints, plain: s.plainPoints } } };
+}
+
+const NONE_BACK: ReadonlySet<number> = new Set();
 
 /**
  * The card that goes on the line next: the one held, or the one on its way there while its play is shown, whose place
@@ -720,7 +733,7 @@ export function Fight(props: Props) {
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
   const l = layoutFor(box, laid), place = placeIn(laid);
-  const mech = mechOf(o);
+  const mech = lessOff(mechOf(o), m.crumpled ?? 0);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
   const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
@@ -735,6 +748,7 @@ export function Fight(props: Props) {
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
   const aim = m.aim;
   const { asked, costs, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, ...(onWhom !== null && onEach.has(onWhom) ? {} : { each: onEach }) });
+  const back = comesBack(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, false, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w - tailW(box)));
   // What each will do, over his head: nobody's over another's, nor under the place's sign.
@@ -902,7 +916,7 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <Asked onAsk={setAsksStage}><StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} /></Asked>}
       <OverStage takes={takes} act={act} onAsk={setAsksStage}>
-      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)))} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
+      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)), dealt && !theirs ? back : undefined)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={17} at={{ left: l.hero.feet.x + l.hero.height * 0.5, bottom: box.size.h - l.kerb.y + 6 * l.u }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
@@ -953,7 +967,7 @@ export function Fight(props: Props) {
       <Wheel form="desk" n={dealt ? (presented?.energy ?? null) : null} of={enc.energyPerTurn} then={would?.then.energy}>
         {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", top: `calc(100% + ${u(5)})`, transform: "translateX(-50%)" }}><OnceOff line={mech.line} /></span>}
       </Wheel>
-      <Pile form="desk" x={piles.draw} of="draw" n={held.draw} then={would?.then.draw} onOpen={openPile} />
+      <Pile form="desk" x={piles.draw} of="draw" n={held.draw} then={would?.then.draw} lit={back.size > 0} onOpen={openPile} />
       <Pile form="desk" x={piles.played} of="discard" top={held.last} n={held.discard} onOpen={openPile} />
       <Undo form="desk" right={piles.draw + UNDO_REACH} />
       <div data-goes="" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>

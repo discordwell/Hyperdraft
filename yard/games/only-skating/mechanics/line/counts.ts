@@ -42,7 +42,7 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  * so a line of cards keeps its cards (a landing still needs one) and its share of plain points. A line of no points takes
  * `n` as trick points, as a reader adds them.
  */
-export function setLinePoints(s: LineState, n: number): void {
+export function setLinePoints(s: Pick<LineState, "cards" | "trickPoints" | "plainPoints">, n: number): void {
   const want = whole(n);
   const total = s.trickPoints + s.plainPoints;
   if (want === total) return;

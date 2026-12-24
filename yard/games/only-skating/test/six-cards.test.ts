@@ -53,11 +53,11 @@ describe("their words", () => {
       [
         [
           "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile.",
-          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick in it 3 points better this fight.",
+          "+3 to the line. A grind. Gain 4 Block. Land: put this line on top of your draw pile, each trick 3 points better this fight.",
         ],
         [
           "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block comes off the line first, not off you.",
-          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first, not off you.",
+          "+4 to the line. A grind. Gain 4 Block. Ride: what gets past your Block is halved and comes off the line first.",
         ],
         [
           "+5 to the line. A spin. In the line: once a fight, when you wipe out, this has 5 more points for good.",

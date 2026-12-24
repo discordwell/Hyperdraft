@@ -8,7 +8,7 @@ import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
-import { metByBlock, stands } from "./bill.ts";
+import { metByBlock, spared, stands } from "./bill.ts";
 import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
 
@@ -27,6 +27,8 @@ export function partLine(p: BillPart): string {
     case "mends": return `You get ${n} back.`;
     case "block": return `${n} more Block comes with it.`;
     case "bares": return `You lose ${n} Block first.`;
+    case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
+    case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
   }
 }
 
@@ -125,7 +127,7 @@ export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number)
   const takes = [...(hits > 0 ? [`${hits} from their hits`] : []), ...b.parts.flatMap((p) => (p.n > 0 && SUM[p.why] !== undefined ? [`${p.n} ${SUM[p.why]!(p, e)}`] : []))];
   if (e.after === null) return takes.length === 0 ? null : `${capitalize(andList(takes))}, and whatever their hidden moves do.`;
   const stopped = Math.min(metByBlock(b), stands(b, block)), back = b.parts.filter((p) => p.why === "mends").reduce((n, p) => n + p.n, 0);
-  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
+  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(spared(b) > 0 ? [`the ${spared(b)} your line takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
   if (takes.length === 0) return back > 0 ? `You get ${back} back.` : null;
   if (takes.length === 1 && less.length === 0) return `All of it${takes[0]!.replace(/^\d+/, "")}.`;
   return `${andList(takes)}${less.length === 0 ? "" : `, less ${andList(less)}`}.`;
