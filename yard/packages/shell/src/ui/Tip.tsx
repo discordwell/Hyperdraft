@@ -281,9 +281,13 @@ export class Tips {
   /**
    * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
    * nothing done, for a page it does not hold: a click on a thing with no page does nothing.
+   *
+   * Nor while a card goes with the mouse (ui/drag.ts `carry`): every click is the card's then, whatever it falls on, and what
+   * explains itself lets it go on to the hand. Regression (a player's look, 2026-12-24): with a card carried a click on
+   * "Money: 20" opened its page over the fight.
    */
   wiki(page: string | null | undefined): boolean {
-    if (!hasPage(page) || this.wikiOpener === null) return false;
+    if (dragging() || !hasPage(page) || this.wikiOpener === null) return false;
     // The keyboard in the chain goes back to the thing it explains, so closing the page gives it back there.
     const root = this.open;
     const at = typeof document === "undefined" ? null : document.activeElement;
@@ -1229,11 +1233,9 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // "hovering over something should bring up a tooltip and clicking should bring up the wiki"), where the build
       // holds it; a thing with no page takes the click for nothing.
       if (by.current !== "mouse" || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
-      const page = pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current });
-      if (!hasPage(page)) return;
+      if (!tips.wiki(pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current }))) return;
       e.stopPropagation();
       e.preventDefault();
-      tips.wiki(page);
     },
     onContextMenu: (e) => holdOnRightClick(e, () => held(e.currentTarget)),
   };
