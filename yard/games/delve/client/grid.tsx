@@ -132,9 +132,10 @@ export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName;
  * A stop's tooltip. As asked (2026-12-23): "the title is the kind of stop, one line under it the pay." Who waits there, where
  * the map shows him (`who`), goes before what the room pays; a stop behind her says what it was. Regression (played by finger
  * on a phone, 2026-12-23): the kind and all it says were the title, nine lines of capitals over the stops beside it.
+ * `fought`: its fight is not won, so it isn't "Done." (the coordinator, 2026-12-24); it says who is there, as a fight with a name does.
  */
-export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string): { readonly title: string; readonly line: string } {
-  if (stop.been !== undefined) return { title: word, line: stopLine(stop) };
+export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string, fought = false): { readonly title: string; readonly line: string } {
+  if (stop.been !== undefined) return { title: word, line: stopLine(fought && who !== undefined ? { name: who, ...stop } : stop) };
   const says = stopSays(stop);
   return { title: word, line: [who, says === "" ? undefined : `${says[0]!.toUpperCase()}${says.slice(1)}`].flatMap((x) => (x === undefined ? [] : [`${x.replace(/\.$/, "")}.`])).join(" ") };
 }

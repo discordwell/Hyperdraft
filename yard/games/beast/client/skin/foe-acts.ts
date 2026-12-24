@@ -11,6 +11,7 @@ import type { SignKind } from "../../mechanics/types.ts";
 import { BODIES, type BodyKind, NEXT_DOWN } from "./foe-bodies.ts";
 import { ease, type FoePose, heave, leap, swell, trip } from "./foe-pose.ts";
 import { CHANGES, SWELLS } from "../unlocks.ts";
+import { THROW, leansAt } from "./lock-throw.ts";
 import { ROOM_ACTS, isRoomAct } from "./room-acts.ts";
 
 /** How far into an act what the rule does lands, in ms at Normal. */
@@ -147,6 +148,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
   // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
+  // The Doorman plucks the lock that has just sprung open off the rail and throws it underhand (lock-throw.ts).
+  throws: { ms: THROW.ms, aim: "none", at: (t) => ({ across: leansAt(t), throws: t / THROW.ms }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
   breaksIn: { ms: 980, aim: "him", at: (t, to) => ({ across: 0.35 * short(to, 0.8, -1.4) * trip(t, 120, L, 520, 980), tip: 0.06 * swell(t, 0, 120, 220) - 0.3 * trip(t, 150, L, 520, 900), attack: trip(t, 100, L, 520, 900) }) },
   // The Extra Dog sits down again.

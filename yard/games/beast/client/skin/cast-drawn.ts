@@ -9,7 +9,7 @@ export type Round = readonly [left: number, right: number, up: number];
 
 export const CAST_DRAWN: Readonly<Record<string, Readonly<Record<string, Round>> & { readonly rest: Round }>> = {
   "enemy/beast_a2_scp_1471": { rest: [0.2, 0.2, 0.99], lays: [0.54, 0.2, 0.99], lays_by: [0.62, 0.2, 0.99], sleeps: [0.32, 0.2, 0.77] },
-  "enemy/beast_a2_scp_3199": { rest: [0.29, 0.27, 1], tilts: [0.05, 0.51, 1], egg: [0.24, 0.19, 0.58], sleeps: [0.48, 0.16, 0.72], "egg+tilts": [0.05, 0.38, 0.58] },
+  "enemy/beast_a2_scp_3199": { rest: [0.3, 0.3, 1.01], cranes: [0.22, 0.32, 1], tiny: [0.29, 0.26, 1.03], egg: [0.2, 0.25, 0.54], sleeps: [0.45, 0.24, 0.73], "egg+cranes": [0.17, 0.29, 0.54] },
   "enemy/beast_a3_gate_two": { rest: [0.54, 0.54, 1.02], bows: [0.56, 0.53, 0.98], flaps: [0.56, 0.53, 1.02], winds: [0.43, 0.72, 1.09], rings: [0.54, 0.54, 1.06], reaches: [0.83, 0.47, 1.02], opens: [0.57, 0.6, 0.97], sleeps: [0.66, 0.51, 0.77] },
   "enemy/beast_director": { rest: [0.5, 0.5, 0.99], orders: [0.53, 0.47, 1.01], switches: [0.5, 0.5, 1.05], sleeps: [0.72, 0.38, 0.86] },
   "enemy/beast_grey": { rest: [0.22, 0.59, 1], sleeps: [0.36, 0.57, 0.88] },

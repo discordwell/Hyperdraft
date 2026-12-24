@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { MapView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -76,6 +77,34 @@ describe("the act's map over a page", () => {
     }
     expect(lessons.every(({ id }) => without.includes(id))).toBe(true);
     expect(without).not.toContain(FRAME.opening);
+  });
+
+  // Regression (played by mouse, 2026-12-24): opened in a fight, it had all of that fight's foes lying felled, and said "Done."
+  // of a boss who stood beside it; and on the run's last page every room of it was bare.
+  it("shows the fight she stands in, or fell in, as not won, and every one before it as won", () => {
+    const starts = Object.entries(engine.starts!).filter(([id]) => !id.startsWith("lesson-")).map(([id, start]) => ({ id, s: start(1) }));
+    const seen = { fight: 0, boss: 0, won: 0, lost: 0 };
+    for (const { id, s } of [...saves, ...starts]) {
+      const { screen, run } = s.inner, at = run.map?.stops.find((x) => x.id === run.map!.at);
+      if (at === undefined || (screen.screen !== "encounter" && screen.screen !== "over")) continue;
+      for (const b of BOXES) {
+        const store = opened(s);
+        store.openDrawer(DRAWER.map);
+        const { model } = store.getSnapshot(), { dug } = mapOver(model, b)!.rock, here = dug.find((x) => x.row === at.row)!;
+        const page = drawnIn(store, b, client.views.drawers[DRAWER.map]! as ComponentType<ViewProps<Shape>>, { model, send: store.send, box: b } as ViewProps<Shape>);
+        const says = new RegExp(`<span[^>]*data-stop="${at.id}"[^>]*aria-label="([^"]*)"`).exec(page)![1]!, king = /aria-label="The King\. ([^"]*)"/.exec(page)?.[1];
+        const won = screen.screen === "over" && screen.result === "won", standing = screen.screen === "encounter" ? screen.enc.enemies.map((e) => e.enemy as string) : null;
+        if (standing !== null) expect(here.stood, id).toEqual(standing);
+        if (standing !== null) expect(here.felled ?? [], id).toHaveLength(Object.keys((screen as { enc: { mech?: { course?: { felled?: object } } } }).enc.mech?.course?.felled ?? {}).length);
+        expect((here.stood ?? []).length > 0, id).toBe(!won);
+        expect(says.includes("Done."), `${id}: ${says}`).toBe(won && at.kind === LAST_STOP);
+        if (king !== undefined) expect(king === "Done.", `${id}: ${king}`).toBe(won);
+        for (const x of dug) if (x !== here && x.case !== undefined) expect([x.stood, x.felled!.length > 0], `${id}, row ${x.row}`).toEqual([undefined, true]);
+        if (won) expect(here.felled!.length, id).toBeGreaterThan(0);
+        seen[won ? "won" : standing === null ? "lost" : at.kind === LAST_STOP ? "boss" : "fight"]++;
+      }
+    }
+    expect(Object.values(seen).every((n) => n > 0), JSON.stringify(seen)).toBe(true);
   });
 
   // The shell stands the offered cards small beside a map that covers them (its ui/Offered.tsx); at 1440 by 900 this one lies on the first pair.

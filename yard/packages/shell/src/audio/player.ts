@@ -26,7 +26,7 @@ export type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
 
 /**
  * What the player makes sound with: the browser's Web Audio (`browserWorld`), or a test's stand-in that records the
- * graph (packages/shell/node/audio-world.ts). A take is played as the world drew it, levelled in place.
+ * graph (packages/shell/node/audio-world.ts). A take is played as the world drew it, levelled in place (takes.ts).
  */
 export type AudioWorld = {
   /** A new context: on the first press, or before it for a game that draws early. */
@@ -35,6 +35,8 @@ export type AudioWorld = {
   waits?(): boolean;
   /** Take `variant` of a sound, drawn offline by its own `draw`, mono, `ms` long at `rate`. */
   take(sound: AudioSound, variant: number, rate: number): Promise<AudioBuffer>;
+  /** A mono buffer of `length` samples for that take to be laid in again, as it is played. Absent: each stays in the buffer it was drawn in. */
+  empty?(sound: AudioSound, variant: number, length: number, rate: number): AudioBuffer;
   /** A drawn bed's loop, drawn offline by its own `draw`, in two channels at `rate`, its tail over its start; what lies past its `seconds` is not played. */
   loop(bed: DrawnBed, rate: number): Promise<AudioBuffer>;
   /** A looping media element for the first of a bed's files the browser plays, or null when it plays none. */
@@ -98,6 +100,7 @@ export function browserWorld(): AudioWorld {
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
+    empty: (_sound, _variant, length, sampleRate) => new AudioBuffer({ length, sampleRate, numberOfChannels: 1 }),
     loop: async (bed, rate) => foldTail(await offline((c) => bed.draw(c), bed.seconds + (bed.tail ?? 0), 2, rate), bed.seconds),
     element: (files) => {
       const probe = document.createElement("audio");

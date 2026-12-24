@@ -24,8 +24,9 @@ export type About = { readonly x: number; readonly y: number; readonly w: number
 export type Room = About & {
   readonly stop: Stop;
   readonly state: RoomState;
-  /** The foes felled there, by their art's keys. */
+  /** The foes felled there, by their art's keys, and those who stand there still: she is in that fight, or fell in it. */
   readonly felled: readonly string[];
+  readonly stood: readonly string[];
   /** Which event it was, where she has been. */
   readonly event?: string;
   /** Who waits there, by his art's key, and the box he stands in, clear of the room's sign. He is drawn as himself, in the dark. */
@@ -305,11 +306,11 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     const o = hill.rooms[i]!;
     if (o.state !== "dug") continue;
     r.box(s.x, s.y - 2, -1, s.w, 3, DEEP + 1, g.course, "rock", 0, i);
-    // Where she stands now they lie beside her.
+    // Where she stands now they are beside her.
     const room = i === hill.at ? { ...s, x: s.x + Math.round(s.w * 0.36), w: Math.round(s.w * 0.64) } : s;
-    if (o.felled.length === 0) furnish(r, room, o.stop, o.event);
+    if (o.felled.length + o.stood.length === 0) furnish(r, room, o.stop, o.event);
     yield;
-    foes(r, room, { stop: o.stop, felled: o.felled, stood: [] }, false);
+    foes(r, room, { stop: o.stop, felled: o.felled, stood: o.stood }, false);
     yield;
   }
   return r;
