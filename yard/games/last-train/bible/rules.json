@@ -576,7 +576,7 @@
     },
     {
       "n": 20,
-      "text": "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
+      "text": "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models. Only the house the Town throws has to be beaten or run into.",
       "rules": [
         "train.end"
       ],

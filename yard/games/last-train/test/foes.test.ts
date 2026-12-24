@@ -437,7 +437,7 @@ function promise20(settle: typeof settleFoes): void {
   expect(ctx.port.over()).toBe(true);
 }
 
-describe("promise 20: felling the Company Town ends the fight, its models leave with it", () => {
+describe("promise 20: felling the Company Town ends the fight once no house of its is left, and its models leave with it (its house: foes/house.test.ts)", () => {
   it("promise 20: the Town felled while two models stand; the settle sends them off", () => promise20(settleFoes));
 
   it("break: models left when the Town falls, caught by promise 20", () => {
