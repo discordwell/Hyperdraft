@@ -9,7 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { WikiFrame } from "../../../packages/shell/src/game.ts";
 import type { PicLook } from "../../../packages/shell/src/wiki/frame/draw.ts";
 import { Picture } from "../../../packages/shell/src/ui/Art.tsx";
-import { FLAT_BOX, art, figureSheet, figureUrl, hasOwnCar } from "./art.tsx";
+import { FLAT_BOX, art, figureSheet, figureUrl, hasOwnCar, paintedId } from "./art.tsx";
+import { Flaps, FlapsCss } from "./board.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { ART } from "./shape.tsx";
 import { INK, PAINT, RARITY } from "./skin.tsx";
@@ -17,8 +18,8 @@ import { INK, PAINT, RARITY } from "./skin.tsx";
 /** The Devil's raspberry in a lighter ink, for a number on the deep plum, and in a deeper one under white letters. */
 const DEVIL = { light: "#F06AA2", deep: "#C42B68" } as const;
 const BOOK = { leaf: "#33214A", deep: "#26173A", raise: "#46305F", veil: "#1D1030", stub: "#E2D7C3", ties: "#3A2751" } as const;
-const SKY = art.picture("land/1-sky") ?? "";
-const LINE = art.picture("land/1-line") ?? "";
+const SKY = art.picture("land/1-sky");
+const SKY_CSS = SKY === null ? "" : `background: linear-gradient(180deg, color-mix(in srgb, var(--w-veil) 30%, transparent), color-mix(in srgb, var(--w-deep) 58%, transparent)), url("${SKY}") center / cover no-repeat;`;
 
 const CSS = `
 .wk {
@@ -36,29 +37,33 @@ const CSS = `
 .wk .lt-eyes { display: block; width: 300px; max-width: 100%; height: auto; fill: ${INK.steel}55; color: ${INK.plumDeep}; }
 [data-form="phone"].wk-root .lt-eyes { width: 200px; }
 
-/* One dusk and one painted trestle run behind the whole shelf. The six middle tabs share a short piece of the painted
+/* One dusk runs behind the whole shelf. The six middle tabs share a short piece of the painted
    flatcar, so their loads belong to one train instead of six toy boxes. */
-.wk .wk-rail { background: linear-gradient(180deg, color-mix(in srgb, var(--w-veil) 30%, transparent), color-mix(in srgb, var(--w-deep) 58%, transparent)), url("${SKY}") center / cover no-repeat; }
+.wk .wk-rail { ${SKY_CSS} }
 .wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
 .wk .lt-shelf-flatcar { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
-.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 0; width: 90%; height: auto; max-width: none; }
+.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 5px; width: 90%; height: auto; max-width: none; }
 .wk .lt-shelf-pic > img { position: absolute; z-index: 2; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
-.wk .lt-shelf-engine > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0% 50%; }
-.wk .lt-shelf-caboose > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
-.wk .lt-shelf-foe > img { left: -8%; top: 0; width: 116%; height: 76%; }
-.wk .lt-shelf-fitting > img { left: 10%; top: 0; width: 80%; height: 76%; filter: drop-shadow(0 1px 0 var(--w-line)); }
-.wk .lt-shelf-event > img { left: 5%; top: 0; width: 90%; height: 76%; border: 2px solid var(--w-line); border-radius: 3px; object-fit: cover; object-position: 50% 10%; }
-.wk .lt-shelf-hint > img { left: 20%; top: 0; width: 60%; height: 76%; }
-.wk .lt-shelf-cardload { position: absolute; z-index: 2; left: 28%; top: 1px; width: 44%; height: 68%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); }
+.wk .lt-shelf-engine > img, .wk .lt-shelf-caboose > img, .wk .lt-shelf-foe > img, .wk .lt-shelf-fitting > img, .wk .lt-shelf-event > img, .wk .lt-shelf-hint > img { z-index: 2; }
+.wk .lt-shelf-cardload { position: absolute; z-index: 3; left: 28%; top: 1px; width: 44%; height: 68%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(2deg); }
 .wk .lt-shelf-cardload > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wk .lt-shelf-cardcost { position: absolute; z-index: 1; left: 2px; top: 2px; display: grid; place-items: center; width: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--w-hot); color: var(--w-hot-ink); font: 800 8px/1 var(--w-head); }
-.wk .lt-shelf-wordload { position: absolute; z-index: 2; left: 14%; top: 2px; width: 72%; height: 68%; display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); color: var(--w-paper-ink); font: 800 16px/1 var(--w-head); letter-spacing: .08em; }
+.wk .lt-shelf-cardback { position: absolute; z-index: 2; left: 22%; top: 4px; width: 44%; height: 64%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); transform: rotate(-8deg); }
+.wk .lt-shelf-cardback > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wk .lt-shelf-wordload { position: absolute; z-index: 3; left: 13%; top: 4px; width: 74%; height: 60%; display: grid; place-items: center; box-sizing: border-box; }
 .wk .wk-tab.wk-on .lt-shelf-pic { filter: drop-shadow(0 0 7px var(--w-hot)); }
 .wk .lt-shelf-small .lt-shelf-wordload { font-size: 9px; border-width: 1px; }
-.wk .lt-shelf-small .lt-shelf-cardload { left: 21%; width: 58%; border-width: 1px; padding: 1px; }
+.wk .lt-shelf-small .lt-shelf-cardload, .wk .lt-shelf-small .lt-shelf-cardback { border-width: 1px; padding: 1px; }
 .wk .lt-shelf-small .lt-shelf-cardcost { width: 6px; font-size: 6px; }
-.wk .wk-tabs:has(.lt-shelf-pic) { background: url("${LINE}") center / 100% 22% repeat-y; }
-[data-form="tall"] .wk-tabs:has(.lt-shelf-pic) { background: linear-gradient(var(--w-line), var(--w-line)) center 56% / 100% 2px no-repeat; }
+.wk .wk-tabs { background: none; }
+.wk .wk-tab { flex: 1 1 0; }
+.wk .wk-tab { background: linear-gradient(180deg, transparent 0 calc(100% - 30px), var(--w-deep) calc(100% - 30px)); }
+.wk .wk-tab::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 21px; height: 3px; background: ${INK.steel}; box-shadow: 0 4px 0 var(--w-line), 0 5px 0 var(--w-raise); pointer-events: none; }
+[data-form="phone"] .wk-tab::after { bottom: 14px; height: 2px; box-shadow: 0 3px 0 var(--w-line); }
+[data-form="tall"] .wk-tabs { background: var(--w-deep); }
+[data-form="tall"] .wk-tab { background: var(--w-deep); }
+[data-form="tall"] .wk-tab { flex: 1 0 auto; }
+[data-form="tall"] .wk-tab::after { display: none; }
 `;
 
 // ---- what a foe looks at -----------------------------------------------------------------------------------------------
@@ -136,7 +141,7 @@ type ShelfArt =
 /** The one table of shelf subjects. The six middle entries share the same painted flatcar below their load. */
 const SHELF_ART = {
   how: { kind: "engine", key: ART.engine },
-  cards: { kind: "card", key: "card/brace" },
+  cards: { kind: "card", key: "card/golden_calf" },
   foes: { kind: "foe", key: ART.foe("yard_bull") },
   relics: { kind: "fitting", key: "relic/nose_ring" },
   events: { kind: "event", key: "mail_van" },
@@ -148,6 +153,21 @@ type ShelfSection = keyof typeof SHELF_ART;
 
 function shelfUrl(key: string): string | null {
   return figureUrl(key, "idle") ?? art.picture(key);
+}
+
+function paintedStyle(key: string, w: number, h: number, x = 0, y = 0): CSSProperties | null {
+  const id = paintedId(key), sheet = id === null ? null : figureSheet(id, "idle");
+  if (sheet === null) return null;
+  const [l, t, r, b] = sheet.box, scale = Math.min(w / (r - l), h / (b - t));
+  return { position: "absolute", width: sheet.w * scale, height: sheet.h * scale, left: x + w / 2 - ((l + r) / 2) * scale, top: y + h / 2 - ((t + b) / 2) * scale, maxWidth: "none" };
+}
+
+function Painted(props: { readonly keyName: string; readonly w: number; readonly h: number; readonly x?: number; readonly y?: number }) {
+  const url = shelfUrl(props.keyName), style = paintedStyle(props.keyName, props.w, props.h, props.x, props.y);
+  if (url === null) return null;
+  if (style !== null) return <Picture url={url} style={style} />;
+  if (props.keyName.startsWith("relic/")) return <Picture url={url} style={{ position: "absolute", left: "10%", top: 0, width: "80%", height: `${props.h}px`, maxWidth: "none", objectFit: "contain" }} />;
+  return null;
 }
 
 function Flatcar() {
@@ -166,7 +186,7 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
         <Flatcar />
-        <span className="lt-shelf-wordload" aria-hidden="true">ABC</span>
+        <span className="lt-shelf-wordload"><FlapsCss /><Flaps text="ABC" u={props.w < 40 ? 6 : 11} cells={3} /></span>
       </span>
     );
   }
@@ -176,6 +196,7 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
         <Flatcar />
+        <span className="lt-shelf-cardback"><Picture url={url} style={{}} /></span>
         <span className="lt-shelf-cardload"><Picture url={url} style={{}} /><span className="lt-shelf-cardcost">1</span></span>
       </span>
     );
@@ -183,14 +204,21 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
   if (shelf.kind === "engine" || shelf.kind === "caboose") {
     return (
       <span className={frame} data-shelf-section={id} aria-hidden="true">
-        <Picture url={url} style={{}} />
+        <Painted keyName={shelf.key} w={shelf.kind === "engine" ? props.w * 2.2 : props.w} h={props.h - 5} />
+      </span>
+    );
+  }
+  if (shelf.kind === "event") {
+    return (
+      <span className={frame} data-shelf-section={id} aria-hidden="true">
+        <Painted keyName={shelf.key} w={props.w} h={props.h - 5} />
       </span>
     );
   }
   return (
     <span className={frame} data-shelf-section={id} aria-hidden="true">
       <Flatcar />
-      <Picture url={url} style={{}} />
+      <Painted keyName={shelf.key} w={props.w} h={props.h * 0.76} />
     </span>
   );
 }

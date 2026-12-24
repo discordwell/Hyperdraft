@@ -26,6 +26,8 @@ describe("wiki shelf", () => {
         expect(html, `${section} ${w}x${h}`).toContain(`data-shelf-section="${section}"`);
         if (w < 40) expect(html, `${section} compact`).toContain("lt-shelf-small");
         expect(html, `${section} ${w}x${h}`).toMatch(/<img[^>]+src="[^"]+"/);
+        expect(html, `${section} ${w}x${h}`).not.toContain('src=""');
+        expect(html, `${section} ${w}x${h}`).toContain('aria-hidden="true"');
       }
     }
   });
