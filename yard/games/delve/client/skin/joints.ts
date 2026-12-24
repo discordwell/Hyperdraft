@@ -30,7 +30,7 @@ export function about(m: Model, x: number, y: number, deg: number, build: () => 
   m.turn({ o: [x,y,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => m.joint(-x,-y,0,build));
 }
 
-/** A leg that hangs at (x, y): turned as it goes, its paw so far `up` off the ground, or by `deg` where the body stands or strikes. */
+/** A leg that hangs at (x, y): turned as it goes, its foot so far `up` off the ground, or by `deg` where the body stands or strikes. */
 export function legAt(m: Model, s: Going, which: Leg, x: number, y: number, deg: number, build: (up: number) => void) {
   const step = s.legs?.[which];
   about(m, x, y, step?.turn ?? deg, () => build(step?.up ?? 0));

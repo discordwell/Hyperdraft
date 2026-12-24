@@ -24,3 +24,9 @@ export const second = (enemies: readonly EnemySlot[], turn = 2): WaveDef => ({ e
  * later: who comes on turn two would come on turn one (test/comes-in.test.ts names those).
  */
 export const sooner = (turn: number): Pick<WaveDef, "hardTurn" | "hardLate"> => ({ hardTurn: turn - 1, hardLate: true });
+
+/**
+ * On Hard the last who come into a room of Act 3 are there on turn three, or as it is cleared before, and strike from turn four
+ * (2026-12-24, as asked: a question "from turn three on", and none strikes in the turn he comes).
+ */
+export const LAST = 3;

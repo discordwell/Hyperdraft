@@ -98,7 +98,7 @@ it("says of one who waits behind the man in front that he hits once he stands th
   const stairs = encOf(firstTurnState(noir, "five_on_the_stairs")), behind = stairs.enemies.filter((e) => e.traits?.some((t) => t.id === "at_the_front") !== true);
   expect(behind.length).toBeGreaterThan(1);
   expect(stairs.enemies.filter((e) => waitsInLine(stairs, e.uid))).toEqual(behind);
-  expect(passes(null, waitsInLine(stairs, behind[0]!.uid)).tip.line).toBe("Does nothing this turn. He waits in line, and hits once he stands in front.");
+  expect(passes(null, waitsInLine(stairs, behind[0]!.uid)).tip.line).toBe("He waits in line, and hits once he stands in front.");
   const elsewhere = ref("v2-elite");
   expect(elsewhere.enemies.some((e) => waitsInLine(elsewhere, e.uid))).toBe(false);
   expect(passes(null).tip.line).toBe("Does nothing this turn.");

@@ -25,6 +25,7 @@ export const CARD_CSS = `
 .enc-band[data-turned] > span { flex-wrap: wrap; justify-content: center; }
 /* A symbol the open step takes (encounter/serves.ts). */
 .sym-lit { display: inline-grid; place-items: center; padding: 2px 3px; background: var(--sym-lit); color: var(--sym-lit-ink); --cut: var(--sym-lit); border-radius: 3px; }
+.enc-band[data-tight] .sym-lit { padding-inline: 1px; }
 .enc-paired {
   position: absolute; right: 6px; padding: 1px 4px; display: inline-flex; background: var(--band); color: var(--on-band);
   border-radius: 3px 3px 0 0;
@@ -60,7 +61,9 @@ export const CARD_CSS = `
   display: inline-flex; align-items: center; justify-content: center; min-height: 28px; margin: 0; padding: 0 10px;
   border: var(--stroke-hair) solid var(--ink); border-radius: var(--radius); font-size: var(--fs-sm); text-decoration: none;
 }
-.kw.kw-chip.kw-tap { min-height: 44px; min-width: 44px; }
+/* A finger's plate is no taller, but takes a tap's height, up to the button under it. */
+.kw.kw-chip.kw-tap { position: relative; min-width: 44px; }
+.kw.kw-chip.kw-tap::after { content: ""; position: absolute; inset: -8px 0; }
 `;
 
 let installed = false;

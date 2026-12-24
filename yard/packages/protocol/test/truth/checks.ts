@@ -609,7 +609,9 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   const goesOn = ended === undefined;
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
   if (plan.falls) return { checked: true, bad };
-  if ((plan.closes || plan.closesThen === true) && goesOn) say("says the case closes, and it goes on");
+  // What a Habit does as the turn starts comes after the draw, and is told where no draw changes it.
+  const opened = events.some((e) => e.e === "encounterEnded" && e.result === "victory");
+  if (goesOn && (plan.closes || (plan.closesThen === true && !opened))) say("says the case closes, and it goes on");
   // One who is taken in is out of the case, and nothing of it is closed.
   if (!plan.closes && plan.closesThen !== true && ended?.e === "encounterEnded" && ended.way !== "unpaid") say("says nothing of it, and the case closes");
   // What a won case mends is the close's, and the receipt says it.

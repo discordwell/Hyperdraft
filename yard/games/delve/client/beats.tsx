@@ -39,14 +39,14 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { COMES_ITS_WAY, JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GAS_CATCHES, GAS_SCORCHES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STONE_HITS, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS, gasNow, ADDER_COMES, SLIDES, NEXT_COMES } from "./foe-looks.ts";
-import { GAITS, walksAs } from "./gaits.ts";
+import { COMES_ITS_WAY, JOB_DONE, NEARS, BOSS_COMES, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GAS_CATCHES, GAS_SCORCHES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STONE_HITS, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS, gasNow, ADDER_COMES, SLIDES, NEXT_COMES, CALLS_ANEW } from "./foe-looks.ts";
+import { GAITS, HAULS, walksAs, type Goes } from "./gaits.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { MADE, STONE_FLIES, heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
 import { HOUSE_COMES, HOUSE_DRAWS, HOUSE_LIFTS, HOUSE_MS, HOUSE_NEARS } from "./house-moves.ts";
-import { onFours } from "./skin/cast.ts";
+import { hauls, onFours } from "./skin/cast.ts";
 import { giltAt } from "./skin/gilded.ts";
 import { FALL as MASON_FALL } from "./skin/mason.ts";
 import { type Within, giftBeats, partBeats } from "./keeps.tsx";
@@ -1194,7 +1194,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (COMES_ITS_WAY.has(e.def) && !("level" in at && at.level === "off")) return [{ beat: "arrive", who: foeFigure(e.enemy), from: "right", by: { pose: BOSS_COMES, ms: HOLD.arrives } }, { beat: "own", move: BOSS_COMES, who: foeFigure(e.enemy), ms: 0 }];
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
-      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right", ...onPaws(e.def, e.enemy as unknown as number, at) }];
+      return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right", ...onLegs(e.def, e.enemy as unknown as number, at) }];
     case "defeated": {
       const { list, i } = placeOf(cue), last = "level" in at && at.level === "off" ? null : lastActOf(list.slice(i + 1).flatMap(flat), e.enemy as unknown as number);
       const uid = e.enemy as unknown as number, ends = isLast(cue, uid, at);
@@ -1215,7 +1215,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "cardRemoved":
       return [{ beat: "sound", sound: "card.remove" }];
     case "turnStarted":
-      return [{ beat: "turn", who: HERO }, ...houseLifts(at)];
+      return [{ beat: "turn", who: HERO }, ...houseLifts(at), ...callsAnew(at)];
     case "encounterStarted":
       // The first night has fallen on the page before, and she stands where the fight has her: its picture stays, and what that took longer is not waited for again.
       return nightFalls(at.before, at.obs) && at.level !== "off" ? [{ beat: "cut", same: true }, { beat: "hold", ms: CUT - NIGHT_MORE }] : [{ beat: "cut" }, ...bossNears(e.case, at)];
@@ -1236,14 +1236,40 @@ function houseLifts(at: At): readonly Beat[] {
   return house === undefined ? [] : [{ beat: "own", move: house.down === true ? HOUSE_DRAWS : HOUSE_LIFTS, who: foeFigure(house.uid), ms: 0 }];
 }
 
+/** The Foreman calls the number of her new turn as that starts, where it is another than the last. */
+function callsAnew(at: At): readonly Beat[] {
+  if ("level" in at && at.level === "off") return [];
+  const was = new Map(courseOf(at.before ?? null)?.foes.map((f) => [f.uid, f.n]));
+  return (courseOf(at.obs ?? null)?.foes ?? []).flatMap((f) => (f.ask !== "foreman" || f.n === undefined || (was.get(f.uid) ?? f.n) === f.n ? [] : [{ beat: "own", move: CALLS_ANEW, who: foeFigure(f.uid), n: f.n, ms: 0 }]));
+}
+
 /** Those on four legs that go heavily, however many there are, and those that never do. */
 const HEAVY: ReadonlySet<string> = new Set(["delve_bear", "delve_thaw", "delve_dam"]), LIGHT: ReadonlySet<string> = new Set(["delve_gnawer"]);
-/** One on four legs comes in on them (gaits.ts), and no two of a pair alike (2026-12-24, as asked: "first heavy and slow, second quicker and lower"). */
-function onPaws(def: string, uid: number, at: At): { readonly by?: OwnMove } {
-  if (("level" in at && at.level === "off") || !onFours(def) || BOSS_MOVES[def] !== undefined) return {};
-  const before = (at.view.inner.encounter?.enemies ?? []).filter((x) => (x.uid as unknown as number) < uid && onFours(standing(x.uid as unknown as number, at)?.id ?? "")).length;
-  const goes = LIGHT.has(def) || (!HEAVY.has(def) && before % 2 === 1) ? "quick" : "heavy", { ms, waits } = GAITS[goes];
-  return { by: { pose: walksAs(goes), ms, waits, behind: true } };
+/** The men by what they weigh and carry, the heaviest first. */
+const MEN_BY_WEIGHT: readonly string[] = ["delve_hod", "delve_delver", "delve_delver2", "delve_bearer", "delve_toll", "delve_watch", "delve_noonman", "delve_household", "delve_hallminer", "delve_tender2", "delve_tender", "delve_hornblower"];
+/** Everybody in the fight before this step or after it, by uid: also who comes in later in it, and who falls in it. */
+function everybody(at: At): ReadonlyMap<number, string> {
+  const inFight = (o: Observation | undefined) => (o?.screen.view === "encounter" ? o.screen.enemies : []).map((x) => [x.uid as unknown as number, x.enemy as string] as const);
+  return new Map([...inFight(at.before?.inner), ...inFight(at.obs?.inner)]);
+}
+/**
+ * One on legs comes in on them (gaits.ts), and no two of a pair alike (2026-12-24, as asked: "first heavy and slow, second
+ * quicker and lower"; of men, "one heavy and one light": the heaviest of those there tramps in, or the first of two that
+ * weigh the same, and the others come in light). Who comes to a boss comes by the boss's own way (skin/king.ts). The
+ * Foreman has a way of his own (gaits.ts `HAULS`).
+ */
+function onLegs(def: string, uid: number, at: At): { readonly by?: OwnMove } {
+  if (("level" in at && at.level === "off") || BOSS_MOVES[def] !== undefined) return {};
+  if (hauls(def)) return { by: { pose: walksAs("hauls"), ms: HAULS.in.ms, waits: HAULS.in.waits, behind: true } };
+  const by = (goes: Goes): { readonly by: OwnMove } => ({ by: { pose: walksAs(goes), ms: GAITS[goes].ms, waits: GAITS[goes].waits, behind: true } });
+  if (onFours(def)) {
+    const before = (at.view.inner.encounter?.enemies ?? []).filter((x) => (x.uid as unknown as number) < uid && onFours(standing(x.uid as unknown as number, at)?.id ?? "")).length;
+    return by(LIGHT.has(def) || (!HEAVY.has(def) && before % 2 === 1) ? "quick" : "heavy");
+  }
+  const rank = MEN_BY_WEIGHT.indexOf(def), others = [...everybody(at)].filter(([x]) => x !== uid);
+  if (rank < 0 || others.some(([, id]) => BOSS_MOVES[id] !== undefined)) return {};
+  const heavier = ([x, id]: readonly [number, string]): boolean => MEN_BY_WEIGHT.includes(id) && (MEN_BY_WEIGHT.indexOf(id) < rank || (id === def && x < uid));
+  return by(others.some(heavier) ? "trips" : "tramps");
 }
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */

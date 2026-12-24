@@ -70,7 +70,7 @@ function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {
   if (w.times > 1) emitMech(es, COURSE, "walled", w.took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${w.took}: a battering hit of ${Math.ceil(w.took / w.times)} strikes a wall ${w.times === 2 ? "twice" : `${w.times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
   else emitAbout(es, "walled", w.took, about);
   if (w.bites !== null) coursePort(es).status(w.by, w.bites.status, w.bites.n, w.uid);
-  if (w.fell === "broke" && !getsUp(es, w)) {
+  if (w.fell === "broke" && !getsUp(es, c, w)) {
     // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
     emitAbout(es, "broke", 1, about);
     falls(c, dataFn(es.game), coursePort(es), { uid: w.uid, card: es.run.deck[w.uid as CardUid]!.card });

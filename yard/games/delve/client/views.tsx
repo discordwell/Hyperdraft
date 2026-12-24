@@ -59,7 +59,7 @@ import { Named, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
-import { BELT, LIP, WALL, overBelt } from "./frame/room.ts";
+import { BELT, LIP, STONE, WALL, overBelt } from "./frame/room.ts";
 import { Herself, besideHer, hersIn, inCorner, narrowIn } from "./frame/herself.tsx";
 import { kitDoes, metalInk, metalName } from "./bar.tsx";
 import { Frame } from "./frame/frame.tsx";
@@ -69,7 +69,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { LastCorner, RunCorner } from "./frame/corner.tsx";
+import { RunCorner } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -586,7 +586,6 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
       <Frame model={props.model} send={props.send} size={box.size} />
-      {props.region === "ending" && <LastCorner />}
     </>
   );
 }
@@ -1205,7 +1204,8 @@ function Ending(props: Props) {
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
         <div style={{ position: "absolute", left: 8, right: 8 + WALL[form], bottom: LIP[form], height: rock, display: "flex", alignItems: "center", justifyContent: "center" }}>{ways(credits)}</div>
-        {deals({ position: "absolute", left: "4%", right: "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
+        {/* A phone's corner stones reach down beside them. Regression (2026-12-24): the third wager ended 10 px under the settings' stone. */}
+        {deals({ position: "absolute", left: "4%", right: phone ? STONE.phone.w + 8 : "4%", bottom: LIP[form] + rock, height: DEALS_H[form] })}
       </div>
     </Page>
   );

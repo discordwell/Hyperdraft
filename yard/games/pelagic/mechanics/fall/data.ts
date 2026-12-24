@@ -294,7 +294,7 @@ function caseFaults(j: Json, path: string): MechFault[] {
   const out: MechFault[] = [];
   if (j["fall"] !== undefined && !isWhole(j["fall"])) out.push(fault(`${path}.fall`, "the food it opens on is a whole number"));
   if (j["kit"] !== undefined && j["kit"] !== true) out.push(fault(`${path}.kit`, "kit is true or absent"));
-  if (j["deeds"] !== undefined && (!Array.isArray(j["deeds"]) || !j["deeds"].every((d) => ["together", "untouched", "crowd"].includes(d as string)))) out.push(fault(`${path}.deeds`, "a deed is together, untouched or crowd"));
+  if (j["deeds"] !== undefined && (!Array.isArray(j["deeds"]) || !j["deeds"].every((d) => ["together", "untouched"].includes(d as string)))) out.push(fault(`${path}.deeds`, "a deed is together or untouched"));
   const arrivals = j["arrivals"];
   if (arrivals !== undefined && (!isRecord(arrivals) || !Object.entries(arrivals).every(([t, who]) => /^[1-9]\d*$/.test(t) && Array.isArray(who) && who.every((w) => typeof w === "string"))))
     out.push(fault(`${path}.arrivals`, "arrivals name the kin that come, by turn"));

@@ -69,7 +69,8 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
  * would throw itself before the hunter is out at the front, where it does.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
-export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+export function homes(now: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "comes" | "stood">>, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+  const b = now.stood ?? now;
   const kin: readonly Homed[] = [...b.kin, ...more];
   const under = !m.phone && lowKin(b);
   const at = new Map<number, Pt>();
@@ -743,7 +744,9 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const hs = homes(b, m);
   const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
-  const packed = attackers(pack, spots, m, held, roomIn(b, m));
+  // The foes stand where they stood without a card that is held over one of them.
+  const stood = b.stood ?? b;
+  const packed = attackers(pack, spots, m, held, roomIn(stood, m));
   const table = atTable(b.fish, spots, m);
   const figures = new Map<FigureId, Pt & Size>();
   figures.set("hero", { ...m.maren, ...MAREN() });
@@ -764,9 +767,9 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
     else p = table.get(f.id) ?? m.food;
     figures.set(f.fig, { x: p.x, y: p.y + (f.tapped ? TIRED.low * size.h : 0), ...size });
   }
-  const line = b.kin.filter((k) => k.holds !== null).sort((a, z) => (figures.get(`f${a.holds!.fish}`)?.y ?? 0) - (figures.get(`f${z.holds!.fish}`)?.y ?? 0));
+  const line = stood.kin.filter((k) => k.holds !== null).sort((a, z) => (figures.get(`f${a.holds!.fish}`)?.y ?? 0) - (figures.get(`f${z.holds!.fish}`)?.y ?? 0));
   const at = stations(line.map((k) => figures.get(`f${k.holds!.fish}`)?.y ?? m.zone.cy), m);
-  for (const k of b.kin) {
+  for (const k of stood.kin) {
     const i = line.indexOf(k);
     const to = k.holds === null ? undefined : packed.get(k.holds.fish);
     const p = i < 0 ? hs.get(k.uid)! : (to?.kin ?? at[i]!);

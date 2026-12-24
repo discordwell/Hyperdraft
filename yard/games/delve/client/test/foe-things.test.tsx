@@ -226,8 +226,8 @@ describe("what a foe holds or does on the stage", () => {
     expect([does({ ask: "climber" }, { rides: true }), does({ ask: "climber" }, { rides: true, reaches: true }), does({ ask: "climber" }, { rides: true, will: [sign("jumps")] }), does({ ask: "climber" }, { will: [sign("jumps")], done: [sign("jumps")] })]).toEqual(["rides", "rides-grab", "rides-grab", null]);
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
-    expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
-    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7 }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
+    expect([{ light: 1 }, { card: 1 }].map((on) => does({ ask: "thief", n: 3 }, { done: [{ ...sign("takes"), on }] })), "a light, and a wall of hers").toEqual(["sack-4", "sack-3"]);
+    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7, on: { light: 1 } }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
     // The Shield-bearer has it on his arm or behind her blocks, never both.
     expect([does({ ask: "bearer" }), does({ ask: "bearer", from: 3, to: 5 }), does({ ask: "bearer" }, { done: [{ ...sign("turns"), on: { block: 3, to: 5 } }] }), does({ ask: "bearer", from: 3, to: 5 }, { done: [sign("lowers")] }), does({ uid: 7, ask: "bearer", from: 3, to: 5 }, { done: [{ ...sign("lowers"), foe: 7 }], carries: 7 })]).toEqual([null, "set", "set", null, "set"]);
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");

@@ -25,7 +25,6 @@ import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { draw } from "./verbs/card.ts";
 import { sting, weakBy, willWeakBy } from "./verbs/mark.ts";
-import { LAST_BLOW } from "./verbs/index.ts";
 import { hit, pump } from "./verbs/strike.ts";
 
 /** What a Through strike loses more at its `i`th guard, from 0. */
@@ -531,7 +530,6 @@ export function hitsFoe(es: EncSim, s: FallState, f: Follower, foe: EnemyState, 
   hurtFrom(foe, cause);
   const lost = foeTakes(es, s, foe.uid, n, FALL_SOURCE, { cause, told: (told) => tell(es, s, FALL_EV.blow, told, own) });
   if (lost <= 0) return [];
-  if (!kin && es.enc.outcome !== null) s.flags[LAST_BLOW] = f.id;
   return [{ what: "hurts", n: lost, ...own, ...(kin && !isPart(s, foe) ? { blocked: true } : {}) }, ...(kin && foe.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
 }
 

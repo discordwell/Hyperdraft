@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, darkRise, drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
@@ -53,7 +53,7 @@ import { shell } from "./shell.ts";
 import { stone } from "./stone.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
-import { tender } from "./tender.ts";
+import { elder, tender } from "./tender.ts";
 import { thaw } from "./thaw.ts";
 import { thief } from "./thief.ts";
 import { toad } from "./toad.ts";
@@ -93,7 +93,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stone,
   stowe,
   tender,
-  tender2: tender,
+  tender2: elder,
   delver2: kingsDelver,
   thaw,
   thief,
@@ -338,6 +338,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
+    darkRise: darkRise(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },
