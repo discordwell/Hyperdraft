@@ -180,7 +180,8 @@ button.enc-block { --tick: 1.05; }
 /* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
 .enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
-.enc-cuff-link, .enc-pair-tie { transition: left calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Moved as the cards are, so that a busy stage never leaves it behind on their symbols (seen, 2026-12-24). */
+.enc-cuff-link, .enc-pair-tie { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
 @media (hover: none) { .enc-cuff-link, .enc-pair-tie { pointer-events: none; } }
 /* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
