@@ -126,8 +126,9 @@ export type End = {
   readonly longest?: number;
   /** A landing on what goes over one after another (Suet's pots): how many go (`Landing.pours`). */
   readonly pours?: number;
-  /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
+  /** The debts its feats let go, a ride's where the line lands as they hit her (`LandPrice.letsGo`, `EndPrice.letsGo`), and the line's sentence for them. */
   readonly letsGo: number;
+  readonly gone?: string;
   /** A landing that leaves her Block to the Receiver: how much it takes, and its next move's hits then (`LandPrice.collected`). */
   readonly collects?: { readonly n: number; readonly blow: Blow | null };
   /** A landing the Receiver answers with her cards: how many of those she lands hit her, and how many still in her hand (`LandPrice.cards`). */
