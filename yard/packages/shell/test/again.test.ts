@@ -9,7 +9,7 @@ import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { INERT_MS } from "../src/app/store.ts";
 import { memoryStore, readLast } from "../src/session/save.ts";
-import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
+import { AgainButton, OtherButton } from "../src/ui/Again.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { choose, rand, render, tagsWith, testStore } from "./helpers.ts";
 
@@ -89,6 +89,8 @@ describe("an ending's way on", () => {
     const main = render(store, createElement(AgainButton, { label: "Next video", difficulty: "hard", send }));
     expect(main).toContain(">Next video, on Hard<");
     expect(tagsWith(main, { "data-control": "again", "data-tip-line": "Start a new run on Hard now." })).toHaveLength(1);
-    expect(tagsWith(render(store, createElement(ChooseButton, { send })), { "data-control": "choose-run" })).toHaveLength(1);
+    // The other one by its name, in one press (2026-12-24, the owner).
+    expect(tagsWith(render(store, createElement(OtherButton, { difficulty: "hard" })), { "data-control": "new-regular", "data-tip-line": "Start a new run on Regular now." })).toHaveLength(1);
+    expect(render(store, createElement(OtherButton, { difficulty: "regular" }))).toContain(">Hard<");
   });
 });

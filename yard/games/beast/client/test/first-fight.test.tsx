@@ -1,4 +1,4 @@
-// His first fight as the lesson ends (packages/shell/src/app/store.ts `endCoached`): the lesson's things are gone, the hall is
+// His first fight as the Tutorial over it ends (packages/shell/src/app/store.ts `endCoached`): the lesson's things are gone, the hall is
 // empty, and then its foes and cards come in one by one, as in every later fight.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/first-fight.test.tsx
 
@@ -15,13 +15,14 @@ import type { Shape } from "../shape.tsx";
 
 const FRAME = 10;
 
-/** A browser's first run, its introduction pressed past: the lesson lies over it. */
+/** A run at its first fight, and the Tutorial opened over it before a step is taken. */
 function lessonOpen(motion: "full" | "reduced" = "full") {
   const clock = new ManualClock();
   const store = new Store<Shape>({ randomSeed: () => 7, strict: true, game: client, clock, storage: memoryStore(), replayer: createReplayer });
   store.setSettings({ motion });
   store.newRun("hard");
   store.closeIntro();
+  store.openTutorial();
   expect(store.getSnapshot().shell.coached).not.toBeNull();
   const seen = () => {
     const { model, shell } = store.getSnapshot();
