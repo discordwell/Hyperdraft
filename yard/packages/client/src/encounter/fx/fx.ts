@@ -128,6 +128,9 @@ export function acceptsOf(text: string): Set<CardSymbol> {
   return out;
 }
 
+/** How long a symbol the closed case had no room for takes to fall, ms. */
+const SPARE = 300;
+
 /**
  * Which pooled tokens a placement of `n` on a step takes, for the drawing only:
  * the fold has already counted them. Prefers symbols the step names that the
@@ -634,11 +637,32 @@ export class EncounterFx {
     }
     const ends = this.ends(d);
     if (ends !== null && this.getEnding() === null) this.ending = { session: this.store.getSnapshot().session, how: ends, closes: null };
+    if (ends !== null) this.leaves(this.time.of(d).t);
     const req = runEventCue(encounterCues, d) ?? runMarkCue(encounterMarkCues, d);
     if (req === null) return;
     this.apply(req, d);
     if (this.items.length > 0 || this.arrivals.size > 0 || this.ending !== null) this.loop();
     this.bump();
+  }
+
+  /**
+   * The case is over with symbols still waiting over the clip: no step has room for them and nothing says they are lost, so
+   * they drop out with the table. Regression (seen on film, 2026-12-24): a book hung beside Captain Royce under CASE CLOSED.
+   */
+  private leaves(t: number): void {
+    for (const tok of this.pool.splice(0)) {
+      const it = this.items.find((x) => x.id === tok.id);
+      if (it !== undefined && it.kind === "token") this.drops(it, t, SPARE);
+    }
+  }
+
+  /** A symbol nothing takes falls from where it waits, small and turning, and is gone after `dur`. */
+  private drops(it: Extract<Item, { readonly kind: "token" }>, t: number, dur: number): Rect {
+    const here = tokenAt(it, t).r;
+    it.lost = true;
+    if (!this.still) it.keys.push({ t, r: here }, { t: t + dur, r: { x: here.x + 4, y: here.y + 70, w: here.w * 0.4, h: here.h * 0.4 }, rot: 40 });
+    it.until = t + dur;
+    return here;
   }
 
   /** Facts kept for the faces, whatever the speed. */
@@ -823,11 +847,8 @@ export class EncounterFx {
         for (const tok of this.pool.splice(0, req.n)) {
           const it = this.items.find((x) => x.id === tok.id);
           if (it === undefined || it.kind !== "token") continue;
-          const here = tokenAt(it, t0).r;
+          const here = this.drops(it, t0, dur);
           pop ??= here;
-          it.lost = true;
-          if (!this.still) it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: { x: here.x + 4, y: here.y + 70, w: here.w * 0.4, h: here.h * 0.4 }, rot: 40 });
-          it.until = t0 + dur;
         }
         if (pop !== null) this.items.push({ kind: "pop", id: this.id("pop"), text: `${req.n} LOST`, at: { x: pop.x + pop.w / 2, y: pop.y }, from: t0, until: t0 + dur * 2, dir: "up" });
         return;
