@@ -167,11 +167,13 @@ describe("the things of the pages between fights", () => {
         if (View === null || View === undefined) continue;
         const drawers = Object.values(views.drawers ?? {});
         for (const html of [drawn(b, createElement(View, { model: m, box: b, send })), ...drawers.map((D) => drawn(b, createElement(D, { model: m, box: b, send })))])
-          for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
-            const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
+          for (const [, tag, first = ""] of html.matchAll(/(<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>)(?=(<[a-z0-9]+[^>]*>)?)/g)) {
+            const page = /data-thing="([^"]+)"/.exec(tag!)![1]!;
             named++;
-            // A stone of PRACTISE (slab.tsx) holds its card's words itself.
-            expect(tag, `${routeName(m)} at ${b.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="| data-slab="/);
+            // A stone of PRACTISE (slab.tsx) holds its card's words itself. A frame that says which card is in it (cards.tsx
+            // `asItIs`) has the anchor of that same page right inside.
+            const anchor = first.includes(`data-thing="${page}"`) ? first : tag;
+            expect(anchor, `${routeName(m)} at ${b.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="| data-slab="/);
             expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${routeName(m)} at ${b.form}: ${page}`).toBe(true);
           }
       }
