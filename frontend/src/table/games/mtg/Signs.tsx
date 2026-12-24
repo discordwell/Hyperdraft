@@ -2,12 +2,14 @@
 import { useId } from 'react';
 import { CROSS } from '../../magic/countered';
 import { Sign } from '../../magic/mana';
+import { Out } from '../../magic/rip';
 import { CREAM, GOLD, INK, LAND, type Dye } from './cloth/dye';
 
 const PETALS = Array.from({ length: 10 }, (_, i) => i * 36);
-/** A land: its heart is the mana it gives, in halves for two kinds. */
+/** A land: its heart is the mana it gives, in halves for two kinds. One that gives none, and is only given up for another land, says that it goes:
+ * with the diamond of colourless mana Escape Tunnel was laid to pay with, and could not (the critic, 2026-12-24). */
 export function Blossom({ dyes }: { dyes: Dye[] }) {
-  const [a, b = a] = dyes.length ? dyes : (['C'] as Dye[]), two = a !== b;
+  const [a = 'C', b = a] = dyes, two = a !== b;
   return (
     <svg viewBox="0 0 46 46" aria-hidden>
       <g className="ty-petals">{PETALS.map((turn, i) => <ellipse key={turn} cx="23" cy="6.400" rx="4.700" ry="5.800" transform={`rotate(${turn} 23 23)`} fill={LAND[i % 2 ? a : b].petals[i % 2]} stroke={INK} strokeWidth="1.300" />)}</g>
@@ -15,7 +17,7 @@ export function Blossom({ dyes }: { dyes: Dye[] }) {
       {two && <path d="M33.250 12.750A14.500 14.500 0 0 1 12.750 33.250Z" fill={LAND[b].disc} stroke={INK} strokeWidth="1.400" />}
       <g color={INK}>
         {two ? <><svg x="12" y="12" width="12.500" height="12.500"><Glyph of={a} /></svg><svg x="22" y="22" width="12.500" height="12.500"><Glyph of={b} /></svg></>
-          : <svg x="12.500" y="12.500" width="21" height="21"><Glyph of={a} /></svg>}
+          : !dyes.length ? <Out x="13.500" y="13" width="19" height="19" /> : <svg x="12.500" y="12.500" width="21" height="21"><Glyph of={a} /></svg>}
       </g>
     </svg>
   );
