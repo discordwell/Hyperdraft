@@ -62,8 +62,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
   const laid = useLaid(props.m, props.laidThen ?? null);
-  const kase = store.game.content.cases[enc.case.id];
-  const band = bandOf(enc, { laid, fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const band = bandOf(enc, { laid, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview?.landing ?? null, ...(props.laidThen == null ? {} : { put: props.laidThen.put }), meterNext: props.preview?.meter ?? null, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}

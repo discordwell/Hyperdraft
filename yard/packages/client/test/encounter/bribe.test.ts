@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CardUid } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { answerKey } from "../../src/encounter/answer.ts";
+import { askedOf } from "../../src/encounter/asked.ts";
 import { dragOf, drop, hitTest, placeTakes } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { boxAt, bribeAt, manAt, placesOf } from "../../src/encounter/places.ts";
@@ -25,7 +26,7 @@ const foe = (store: Store, name: string) => enc(store).enemies.find((e) => e.nam
 const lit = (markup: string) => tagsWith(markup, { "data-answer-takes": "true" }).map((t) => `${/data-answer-of="(\d+)"/.exec(t)![1]}${t.includes("data-answer-bribe") ? " paid" : ""}`).sort();
 
 /** At the Gilded Bell on turn 2, the Habit in play: the Bouncer asks for lips, the men beside him for nothing. */
-function bell(upgraded = false): Store {
+function bell(upgraded = false, held?: string): Store {
   const { store, clock } = testStore();
   store.setSettings({ speed: "instant" });
   const second = end(noir, firstTurnState(noir, "last_call_at_the_gilded_bell", { day: 14, cards: ["jab", "duck", "case_file", "jab", "duck", "case_file", "jab", "duck", "case_file", "jab"] }));
@@ -34,6 +35,7 @@ function bell(upgraded = false): Store {
     const uid = piles.unseen.pop()!;
     s.run.deck[uid] = { ...s.run.deck[uid]!, card: PRICE as never, tier: upgraded ? 1 : 0 } as never;
     piles.habits.push(uid);
+    if (held !== undefined) for (const [at, card] of [[-1, held], [-2, "jab"]] as const) s.run.deck[piles.hand.at(at)!.uid] = { ...s.run.deck[piles.hand.at(at)!.uid]!, card } as never;
   });
   store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   clock.advance(1000);
@@ -51,7 +53,9 @@ describe("the box of a man who has his price", () => {
   it("lights for any card but one he asks for himself, which has his own, on a desk and on a phone", () => {
     const store = bell();
     const he = foe(store, "Bouncer").uid;
-    const others = enc(store).enemies.flatMap((e) => (e.uid === he || e.justIn ? [] : [e.uid]));
+    const others = enc(store).enemies.flatMap((e) => (e.uid === he || e.justIn || e.intent === null ? [] : [e.uid]));
+    // The flatfoot does nothing this turn: he has no box, though the rules would take a card for him.
+    expect(enc(store).enemies.some((e) => e.intent === null && e.bribe !== undefined)).toBe(true);
     expect(others.length).toBeGreaterThan(0);
     const other = others[0]!;
     const want = { jab: [`${he} paid`, ...others.map((o) => `${o} paid`)], duck: [`${he}`, ...others.map((o) => `${o} paid`)] };
@@ -92,6 +96,21 @@ describe("the box of a man who has his price", () => {
     store.undo();
     store.timeline.finish();
     expect(enc(store).enemies[other]!.bribe?.left).toBe(1);
+  });
+
+  it("takes the card The Old One-Two asks for, which costs none of the turn's spends", () => {
+    const store = bell(false, "the_old_one_two");
+    const he = foe(store, "Bouncer").uid;
+    const m = () => model(store);
+    store.press(m().playsOf(uidOf(store, "the_old_one_two")).find((o) => o.target === he)!.key);
+    store.timeline.finish();
+    const asked = askedOf(m())[0]!.card;
+    const places = placesOf(store, m(), asked);
+    expect(places.get(bribeAt(he))?.goes).toEqual({ zone: "now", target: he });
+    const limit = enc(store).spendLimit;
+    expect(drop(store, m(), { uid: asked, from: "hand", x: 0, y: 0, zone: "now", target: he })).toBe("played");
+    store.timeline.finish();
+    expect([foe(store, "Bouncer").intent?.hesitate, enc(store).spendLimit]).toEqual([true, limit]);
   });
 
   it("takes the raised card by a press, says how often still where that is more than once, and is gone once it is used up", () => {
