@@ -10,6 +10,7 @@ import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } 
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
+import { drawnIn } from "../at-work.ts";
 import type { Night } from "../front.ts";
 import type { Running } from "../scene.tsx";
 import type { FieldSeen } from "../last-field.ts";
@@ -628,6 +629,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return f === undefined ? null : carryOf(f);
     },
     dress(who, at, layer) {
+      drawnIn(who, at.pose);
       if (going === null) return false;
       let on = layers.get(layer);
       if (on === undefined) {
