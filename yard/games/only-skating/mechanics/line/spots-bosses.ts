@@ -299,8 +299,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     hears: ({ now }, heard) => {
       const [struck, drops] = (["bell", "falls"] as const).map((thing) => heard.find((h) => h.ev === LINE_EV.spotMoved && h.thing === thing && h.at === "end"));
       if (struck === undefined && drops === undefined) return null;
-      const stays = drops === undefined ? ` The hand stays at ${numberWord(now.n)}.` : "";
-      return { n: struck?.n ?? drops!.n, later: true, says: `${[struck?.told, drops?.told].filter((x) => x !== undefined).join(" ")}${stays}`, mark: drops === undefined ? costs(struck!.n) : { ...costs(drops.n), n: `${drops.n}`, most: true } };
+      const stays = drops === undefined ? ` The hand stays at ${numberWord(now.n)}.` : "", after = drops?.n ?? now.n;
+      return { n: struck?.n ?? drops!.n, later: true, says: `${[struck?.told, drops?.told].filter((x) => x !== undefined).join(" ")}${stays}`, mark: { does: "costs", n: `${after}`, most: true } };
     },
     hearsLandings: true,
     turnEnds: (at) => {

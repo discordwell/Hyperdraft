@@ -259,7 +259,7 @@ describe("RIDE ON's number", () => {
 
   // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
   it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
-    const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
+    const clock = (block: number, difficulty: "hard" | "regular" = "hard"): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty, hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
     });
@@ -269,6 +269,10 @@ describe("RIDE ON's number", () => {
     expect(face(held).parts).toContain(`place ${n}`);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
+    // The hour the hand stays at is beside the dial where it is another number than the cost: half of it, on Regular.
+    const half = clock(50, "regular"), [hour, ...more] = face(half).numbers;
+    expect([Math.ceil(Number(hour) / 2), more]).toEqual([rideOf(half)!.after!.takes, []]);
+    expect(Number(hour)).toBeGreaterThan(rideOf(half)!.after!.takes);
     // Nor a fourth time at the top left (somebody new, 2026-12-24): it stands over the clock and on both ends.
     const o = client.engine.observe(held), at = { theirs: false, line: null, ride: false, thing: false, foe: null } as const;
     expect(endsOn(o, encounterOf(o)!, null, at).costs.place).toBeNull();

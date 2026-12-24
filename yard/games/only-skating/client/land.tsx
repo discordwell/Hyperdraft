@@ -114,12 +114,14 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
   );
 }
 /** What stands on the strip of what the landing does here: what it asks of her, or the number the whole fight is about (`SpotMark.most`), by the place's thing: his next blow, after this one. */
-type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean };
-function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undefined {
+export type LandMarked = { readonly sign: string; readonly does: SpotMark["does"]; readonly n: string | undefined; readonly would: boolean; /** It is taken of her, as her health is. */ readonly asks: boolean };
+export function markOf(e: End, then: EndNumbers | null | undefined): LandMarked | undefined {
   const mark = asksOf(e) ?? (e.trick?.mark?.most === true ? e.trick.mark : undefined), will = then?.mark ?? null;
   if (mark === undefined) return undefined;
   return { sign: mark.most === true ? thingGlyph(e.trick!.thing) : markGlyph(mark), does: mark.does, n: will === null ? mark.n : will === UNSURE ? "?" : will, would: will !== null && will !== mark.n, asks: mark.most !== true };
 }
+/** Whether that number is what the end takes of her as well: then it stands there once, with the price. */
+export const isPrice = (mark: LandMarked | undefined, comes: Priced["comes"] | undefined): boolean => mark?.asks === false && typeof comes === "object" && "n" in comes && String(comes.n) === mark.n;
 /** What it costs her here that is none of her health, where the place takes it for this landing by itself: coin, cards off her next hand, a card or a Fix for good. */
 const asksOf = (e: End): SpotMark | undefined => (e.trick?.mark !== undefined && ASKS.has(e.trick.mark.does) ? e.trick.mark : undefined);
 const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", "unfixed", "takes"]);
@@ -146,8 +148,7 @@ function LandFace(props: { /** The landing it is, null for one that only comes w
   // His blow after this one first: nothing else on the page says it. Then what no price holds, and what is most of the price.
   const shown = mark === undefined || (look.parts === 0 && !all) ? 0 : 1, parts = byWeight(all ? props.parts.filter((p) => p.part.why === "energy") : props.parts).slice(0, Math.max(0, look.parts - shown));
   const at = (p: SeenPart): number => props.parts.indexOf(p);
-  // The number a whole fight is about, where it is what this takes of her too: it stands on the strip once.
-  const twice = mark?.asks === false && typeof props.price.comes === "object" && "n" in props.price.comes && String(props.price.comes.n) === mark.n;
+  const twice = isPrice(mark, props.price.comes);
   const beside: CSSProperties = { display: "inline-flex", alignItems: "center", marginRight: u(2), padding: `${u(2)} ${u(5)}`, background: COSTS.ink, clipPath: "polygon(0 6%,97% 0,100% 93%,3% 100%)" };
   // What it does that no number says: her turn goes on after it, what is in him comes out, or it wins the fight.
   const does = props.goesOn ? <span data-goes-on="" style={{ display: "inline-flex", margin: `0 ${u(-4)}` }}><ThingHeld thing={{ picture: ART.part(part("double_set")), name: "", text: "" }} size={small(props.look) ? 18 : 30} /></span> : props.brings ? <Glyph name={thingGlyph("receiver")} style={{ width: u(z.f * 0.9), height: u(z.f * 0.9) }} /> : null;
