@@ -38,6 +38,8 @@ import { FRAMED_EDGE } from "./skin.tsx";
 import { figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
+import type { Takes as Taken } from "./takes.tsx";
+import { NOT_YET, TakesSlot, takenAs } from "./takes.tsx";
 import { u } from "./unit.ts";
 import type { Numbers } from "./would.ts";
 
@@ -68,6 +70,8 @@ export type LineChip = {
   readonly goes?: true;
   /** It comes onto it with the card she looks at. */
   readonly comes?: true;
+  /** That card is held over what takes it: it lies there whole. */
+  readonly lies?: true;
   /** What it would give there nobody can know yet. */
   readonly unsure?: true;
   /** A foe has just taken it off the line. */
@@ -152,7 +156,7 @@ const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * shar
 /** One a foe takes off it: knocked off the stone to his side, and gone. */
 const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38deg", transition: "translate var(--short) ease-in, rotate var(--short) ease-in, opacity var(--short) ease-in" };
 const ROW: CSSProperties = { position: "absolute", left: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1 };
-const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true ? { opacity: 0.62, filter: "saturate(0.6)" } : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
+const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true && t.lies !== true ? NOT_YET : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 
 /** The signs of what is on the bar, each of them lit until a ride has taken it off. */
 const signsOf = (signs: ReturnType<typeof stuckLay>["signs"], sign: number, off: Symbols): readonly ReactNode[] =>
@@ -333,6 +337,33 @@ function useKnock(cards: number): { readonly current: HTMLDivElement | null } {
   return row;
 }
 
+/** Her line as it is carried: how large its cards are, how far one lies from the next at the most, how wide all of them may be, and the total beside them. */
+const CARRIED = { desk: { k: 1.1, step: 34, most: 210, total: 44, gap: 10 }, phone: { k: 0.72, step: 20, most: 110, total: 28, gap: 6 } } as const;
+const carriedStep = (n: number, c: (typeof CARRIED)["desk" | "phone"]): number => (n < 2 ? 0 : Math.min(c.step, (c.most - CARD.w * c.k) / (n - 1)));
+/** How large that is, in design px (`k`: a px of the page as drawn). */
+export function carriedSize(cards: number, total: number, phone: boolean, k: number): { readonly w: number; readonly h: number } {
+  const c = CARRIED[phone ? "phone" : "desk"], n = Math.max(1, cards);
+  return { w: Math.round((CARD.w * c.k + (n - 1) * carriedStep(n, c) + c.gap + figure(total).length * 0.44 * c.total) * k), h: Math.round(CARD.h * c.k * k) };
+}
+
+/**
+ * Her line under the pointer: its tricks, laid over each other, and what it comes to on what it is over, and no more of it.
+ * It was a white capsule 640 px wide that lay over whoever it was aimed at (2026-12-24, somebody who had played an evening).
+ */
+export function CarriedLine(props: { readonly cards: readonly LineChip[]; readonly line: LineView; /** The foe it is over. */ readonly on: number | null; readonly strong: boolean; readonly phone?: boolean; readonly k: number }) {
+  const { cards, phone = false, k } = props, c = CARRIED[phone ? "phone" : "desk"], total = tallyOf(props.line, props.on).total, step = carriedStep(cards.length, c), size = carriedSize(cards.length, total, phone, k);
+  return (
+    <div data-carried-line="" style={{ position: "relative", ...size }}>
+      {cards.map((t, i) => (
+        <span key={i} style={{ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `translateX(${i * step * k}px) scale(${c.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES }}>
+          <Stuck card={t} room={i === cards.length - 1 ? CARD.w : Math.min(CARD.w, step / c.k)} />
+        </span>
+      ))}
+      <span className="display" data-carried-total={figure(total)} style={{ position: "absolute", right: 0, bottom: 0, fontSize: c.total * k, lineHeight: 0.86, color: props.strong ? "var(--game-spin)" : "var(--game-bone)", textShadow: "0 2px 3px rgba(9,11,16,.95), 0 0 8px rgba(9,11,16,.8)" }}>{figure(total)}</span>
+    </div>
+  );
+}
+
 /** The line in words, for a finger that holds it and for whoever hears the page: what it comes to, what is in it and what can be done with it. */
 export function lineWords(v: LineView, cards: readonly LineChip[], tally: Tally, lands: boolean, each: boolean): TipWords {
   if (v.cards.length === 0) return { title: "Your line", line: "Every card you play goes in here. Nothing hits until you land it." };
@@ -349,7 +380,7 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  * Her line. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere else springs back.
  * With nothing open to land it on, it is not lifted. `cards`: as she looks at a card, with that card on it.
  */
-export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number }) {
+export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null; /** It is carried itself, and not here meanwhile. */ readonly away?: boolean }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
   const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], long = lies.w / k;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar;
@@ -360,6 +391,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
   const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone);
   const tip = useTip({ ...words, ...(terms?.byId.has(TERM.line) === true ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}) });
+  const carried = carriedSize(v.cards.length, tally.total, phone, k);
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
     if (ends.size === 0) return;
@@ -367,8 +399,9 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       uid: LINE_UID,
       from: ZONE.line,
       event: e.nativeEvent,
-      card: designRect(e.currentTarget),
+      card: takenAs(designRect(e.currentTarget), e.nativeEvent, carried),
       blocked: props.blocked,
+      takes: (target) => landingAt(ends, target) !== undefined,
       onDrop: (_uid, target) => {
         const end = landingAt(ends, target);
         if (end === undefined) return "none";
@@ -381,6 +414,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   /** The `i`th place from the left. */
   const place = (i: number, by: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(i * by)})`, transition: "transform var(--short) var(--ride-ease)" });
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
+  /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
+  const end = [cards.some((c) => c.uid === gets?.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step] as const;
   const last = n - 1, empty = then === null ? v.cards.length === 0 && tally.total === 0 : then.cards !== UNSURE && then.cards.length === 0 && then.total === 0;
   return (
     <div
@@ -398,7 +433,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
     >
       <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: u(-g.wax.before), width: u(long + g.wax.after), bottom: u(below - g.wax.down - g.wax.h), height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
-      <span data-line-tricks="" style={{ display: "contents" }}>
+      <span data-line-tricks="" style={props.away === true ? { position: "absolute", inset: 0, opacity: 0.3 } : { display: "contents" }}>
         {held === 1 && (
           <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0, step)}>
             <span style={drawn}><Loose put={loose} room={last === 0 ? CARD.w : seen} /></span>
@@ -406,10 +441,13 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         )}
         {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(held, step), zIndex: 1 }} drawn={drawn} room={seen} />}
         {rest.map((c, i) => (
-          <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
+          <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
         ))}
+        {/* Where it goes home to, let go where nothing takes it. */}
+        <span aria-hidden="true" data-card-uid={LINE_UID} data-card-zone={ZONE.line} style={{ position: "absolute", left: 0, bottom: u(below), width: carried.w, height: carried.h, pointerEvents: "none" }} />
         {/* Where the next one flies to. */}
-        {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(cards.some((c) => c.uid === gets.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step), transition: "none", pointerEvents: "none" }} />}
+        {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(...end), transition: "none", pointerEvents: "none" }} />}
+        {gets !== null && props.takes != null && <TakesSlot place={ZONE.line} takes={props.takes} phone={phone} style={{ ...place(...end), transition: "none", zIndex: n + 2 }} />}
       </span>
       {props.dealt && (
         <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40 }}>
