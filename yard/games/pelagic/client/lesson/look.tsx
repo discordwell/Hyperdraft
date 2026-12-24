@@ -26,20 +26,40 @@ type At = { readonly x: number; readonly y: number };
 /** What the water on the page is like, by its picture's name; "" where the page shows none. */
 const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === null ? "" : backdropOf(o, encounterOf(o)!.enemies));
 
+/** The box in the run bar's place, which is empty while it stands: a sentence on paper, and at the page's corners how far it is and what can be pressed. */
+const bar = (phone: boolean): string => `
+[data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
+[data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
+[data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
+[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
+[data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }`;
+
 /**
- * The sentence stands in the run bar's place, which is empty in the lesson, with SKIP and how far she is at the page's
- * corners, the same through all of it. What this turn has no use for is off the page: MATH, the piles and the hand's limit.
+ * A turn of a lost run shown again ("Show me", packages/shell/src/lookback/show.ts), which the shell says in the lesson's
+ * box: what it is called, its longer sentence, and its buttons, for this goes on only when she says so. Nothing is taken
+ * back in it.
+ */
+export function ShownLook(props: { readonly phone: boolean }) {
+  const { phone } = props;
+  return (
+    <style>{`${bar(phone)}
+[data-region="lesson"] { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: start; }
+[data-region="lesson"] > span:first-child { flex-direction: column; gap: 2px; color: var(--paper); text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
+[data-region="lesson"] b { font-size: ${phone ? 15 : 24}px; line-height: 1.1; }
+[data-region="lesson"] p { max-width: ${phone ? 470 : 860}px; border-radius: ${phone ? 18 : 28}px; font-size: ${phone ? 15 : 24}px; text-align: center; }
+[data-region="fight"] [data-control="undo"] { visibility: hidden; }`}</style>
+  );
+}
+
+/**
+ * The lesson's own: SKIP and how far she is are the same through all of it. What this turn has no use for is off the page:
+ * MATH, the piles and the hand's limit.
  * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
  * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `
-[data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
+const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `${bar(phone !== null)}
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
-[data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
-[data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
 ${phone === null ? "" : `[data-region="lesson"][data-low] p { grid-column: auto; position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
-[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
-[data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
 body:has([data-region="lesson"]) :is([data-control="math"], [data-region="piles"] > *) { visibility: hidden; }
 ${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}

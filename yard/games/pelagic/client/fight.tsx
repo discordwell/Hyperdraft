@@ -55,7 +55,7 @@ import { Backs, Names, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, laye
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
-import { LessonLook } from "./lesson/look.tsx";
+import { LessonLook, ShownLook } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Inked } from "./inked.tsx";
 import { Looking } from "./looking.tsx";
@@ -326,9 +326,10 @@ ${written('[data-swims="on"]')} { opacity: 0 !important; transition: none !impor
 ${written('[data-swims="up"]')} { animation: pg-comes-up .3s ease-out backwards; }
 [data-swims="up"] > [data-hand] { animation: pg-hand-comes .42s cubic-bezier(.2, .8, .3, 1) backwards; }`;
 
-/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
+/** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. The same box tells of a turn shown again, which waits for nothing and judges nothing. */
 export function Fight(props: Props) {
-  const said = useStore().lesson();
+  const box = useStore().lesson(), shown = box !== null && box.waits === null && box.good === null;
+  const said = shown ? null : box;
   useLayoutEffect(() => void (lesson.on = said !== null), [said]);
   const page = <Hunt {...props} />;
   const kept = useRef(page);
@@ -337,6 +338,7 @@ export function Fight(props: Props) {
     <>
       {kept.current}
       {said !== null && <LessonLook m={props.model} box={props.box} said={said} />}
+      {shown && <ShownLook phone={props.box.form === "phone"} />}
     </>
   );
 }
