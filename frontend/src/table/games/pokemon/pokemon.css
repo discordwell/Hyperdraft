@@ -575,7 +575,7 @@
   .pk-once { min-height: 0; gap: calc(7 * var(--p)); }
   .pk-once > span { width: calc(32 * var(--p)); height: calc(32 * var(--p)); }
   .pk-once > span:first-child .pk-bead { --size: calc(30 * var(--p)); }
-  .pk-price { left: calc(100% + 4 * var(--p)); bottom: calc(100% - 3 * var(--p)); translate: none; /* beside the number of the Prize cards */ gap: calc(3 * var(--p)); padding: calc(2 * var(--p)) calc(3 * var(--p)) calc(2 * var(--p)) calc(8 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(18 * var(--p)); }
+  .pk-price { left: calc(100% + 6 * var(--p)); bottom: calc(100% + 2 * var(--p)); translate: none; /* beside the number of the Prize cards */ gap: calc(3 * var(--p)); padding: calc(2 * var(--p)) calc(3 * var(--p)) calc(2 * var(--p)) calc(8 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(18 * var(--p)); }
   .pk-price .pk-bead { --size: calc(22 * var(--p)); }
   .pk-end .t-controls { flex: 1; justify-content: flex-end; }
   .pk-end .t-controls .t-button { min-height: calc(42 * var(--p)); font-size: calc(14 * var(--p)); border-radius: calc(13 * var(--p)); }
