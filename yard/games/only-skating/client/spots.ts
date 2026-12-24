@@ -97,6 +97,8 @@ export const SPOTS = {
   parade: { in: "holy-ground", fights: ["a1-orders"], rides: "the empty plinth", hour: "stiff-frost", ...LEVELS["holy-ground"], sign: { x: 0.318, y: 0.45 }, near: { x: 0.393, y: 0.42 }, moves: [] },
   // The only gate, its portcullis over the wagon.
   gate: { in: "holy-ground", fights: ["a1-boss"], rides: "the gate's old oak bar", hour: "torches", ...LEVELS["holy-ground"], sign: null, moves: [] },
+  // The square before the same gate, with a clock tower standing in the way out.
+  "gate-clock": { in: "holy-ground", set: "gate", fights: ["a1-clock"], rides: "the gate's old oak bar", hour: "clock-dusk", ...LEVELS["holy-ground"], perches: [{ x: 0.755, y: 0.69 }], sign: null, moves: [] },
 
   // ---- The undercity.
 

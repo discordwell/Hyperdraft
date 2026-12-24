@@ -41,7 +41,7 @@ add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide
 portraits('villain', ['idle','sit','attack','hit','hang']);
 portraits('mentor', ['idle']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','bailiff','pay_wagon','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','bailiff','pay_wagon','town_clock','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.

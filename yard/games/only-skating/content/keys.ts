@@ -307,6 +307,7 @@ export const FOES = {
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
   unpaid: { party: "conscripts", act: 1, kind: "plain", sim: "none" },
+  town_clock: { party: "knights", act: 1, kind: "boss", sim: "none" },
   // The undercity, Act 1's side road. The simulation knew none of them.
   many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
@@ -398,6 +399,7 @@ const actOf = (key: string): 1 | 2 | 3 => (key.startsWith("a1-") ? 1 : key.start
  */
 export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
+  "a1-clock": { act: 1, tier: "boss", party: "knights", spot: "floor", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
   "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
   "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },

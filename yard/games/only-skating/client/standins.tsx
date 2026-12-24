@@ -785,6 +785,16 @@ function shrineWalker(pose: Pose): string {
   return figureSvg(320, legs + rot(lean, fx, fy - 60, hem + hung + chapel + windows + roof));
 }
 
+/** The Town Clock (skin/clock.ts), flat: a tower wider at the top, one dial, one hand. */
+function townClock(pose: Pose): string {
+  const x = 100, foot = 236, down = pose === "defeat";
+  const strokes = Array.from({ length: 12 }, (_, i) => at(x, 76, i * 30, rect(-2, -48, 4, i % 3 === 0 ? 11 : 7, K, 0, 0))).join("");
+  const dial = circle(x, 76, 54, down ? P.slate : P.paper, 4) + strokes + at(x, 76, ({ idle: 300, contact: 315, attack: 330, hit: 306, defeat: 200 } as Partial<Record<Pose, number>>)[pose] ?? 300, path("M-4 0v-30h-6l10-14 10 14h-6v30z", K, 0)) + circle(x, 76, 9, K, 0);
+  const niche = path(`M${x - 24} 212v-34q0 -24 24 -24t24 24v34z`, P.lemon, 3) + path(`M${x + 2} 212v-34h14v34z`, K, 0) + circle(x + 9, 172, 6, K, 0) + path(`M${x - 18} 188q0 -14 7 -14t7 14z`, K, 0) + (pose === "attack" ? stroke(`M${x + 9} 182L${x - 6} 180`, K, 4) : stroke(`M${x + 9} 182L${x + 6} 160`, K, 4));
+  const tower = rect(x - 62, 14, 124, 126, P.slate, 3, 4) + rect(x - 40, 138, 80, 88, P.slate, 3, 2) + rect(x - 52, 222, 104, 14, P.slate, 3, 2) + [-50, -25, 0, 25, 50].map((d) => rect(x + d - 8, 4, 16, 12, P.slate, 2, 3)).join("");
+  return figureSvg(200, down ? at(x + 40, foot, 62, `<g transform="translate(${-x - 40} ${-foot})">${tower + niche + dial}</g>`) : tower + niche + dial);
+}
+
 /** The Pay Wagon: an armoured wagon on spoked wheels, its cannon toward her, its strongbox on top, the gods' glow in its seams. */
 function payWagon(pose: Pose): string {
   const fx = 160;
@@ -914,6 +924,7 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   receiver: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
   // ---- the bosses' own ----
   pay_wagon: { w: 400, draw: payWagon },
+  town_clock: { w: 200, draw: townClock },
   // ---- her side, if their finals were missing ----
   player: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SCUFF, p, PERSON_W / 2, 1), 1) },
   mentor: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(WHEELS, p, PERSON_W / 2, 1), 1) },

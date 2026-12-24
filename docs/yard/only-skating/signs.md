@@ -154,6 +154,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
+| The Town Clock | `hour` | 5: the hour its hand shows | never | **health** −5, from turn 2; Block doesn't stop it |  |
 
 ### Act 2
 

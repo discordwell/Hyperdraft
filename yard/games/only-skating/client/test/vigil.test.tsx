@@ -41,7 +41,7 @@ import { glyphs } from "../glyphs.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { home, stash } from "../skin/home.ts";
 import { mapPage } from "../skin/map.ts";
-import { type Stage, stage } from "../skin/stage.ts";
+import { type Stage, portraitDensity, portraitWindow, stage } from "../skin/stage.ts";
 import * as ui from "../skin/ui.ts";
 import { actGods, type FightState, fight, fights, fightOverlay, godNames, icons, kicktail, lastPark, lineReadout, narration, type Offer, offers, overlayHeight, runs, type TrickMark, trickNames, violet } from "../skin/ui.ts";
 import { makeWorld, places } from "../skin/world.ts";
@@ -519,6 +519,11 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     const has = (s: readonly [number, number]): boolean => SCREEN_SIZES.some(([w, h]) => w === s[0] && h === s[1]);
     expect(has(least), `${least[0]}x${least[1]}`).toBe(true);
     expect(has(SIZE_GRID[0]) && has(SIZE_GRID[SIZE_GRID.length - 1]!)).toBe(true);
+  });
+
+  // The Town Clock's cut-out was a window as high as a man, its face cut off (2026-12-24): one built here was measured as he was made, before he had his height.
+  it("cuts a figure built in code out whole, whatever his height", () => {
+    for (const id of ["town_clock", "pay_wagon", "receiver"]) expect(portraitWindow(id, ["idle"]).height, id).toBeGreaterThan(heights[id]! * portraitDensity);
   });
 
   it("puts both speakers of the wagon scene in its picture, with Velvet small, skating off past the wagon (story a1-boss)", () => {

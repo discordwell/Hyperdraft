@@ -52,7 +52,7 @@ export function portraitWindow(key: string, moves: readonly Move[]): Window {
   actor.root.position.y = size / 2;
   for (const move of moves) {
     actor.pose(move, 0);
-    actor.settle();
+    actor.settle(); actor.root.updateWorldMatrix(true, true);
     const rail = move === 'sit' ? seat(actor.root) : null;
     actor.root.traverseVisible(o => { if (o instanceof T.Mesh) limits.expandByObject(o, true); });
     rail?.removeFromParent();
