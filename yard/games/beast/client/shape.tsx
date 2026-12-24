@@ -65,8 +65,10 @@ export type EndOffer = {
   readonly key: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
   readonly name: string;
-  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. */
-  readonly does: "none" | "shut" | "burst";
+  /** What the door does: nothing (the cage is empty), shuts (the bars hold, or he holds it), or bursts. `holds`: only what stays in the cage is in there (`stays`), and it is kept in. */
+  readonly does: "none" | "shut" | "burst" | "holds";
+  /** What stays in the cage whatever the door does (SCP-2317, 2026-12-24): how many bars it breaks at this end, what it `hits` for past them as they burst, before his Block, and whether one more chain then comes off it. */
+  readonly stays?: { readonly name: string; readonly breaks: number; readonly hits: number; readonly loosens: boolean };
   /** The health holding costs (Block does not stop it); 0 for any end that is not `hold`. */
   readonly takes: number;
   /**

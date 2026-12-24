@@ -355,10 +355,11 @@ function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly
  * Every home on the stage, in the order the things came in: every thing of the page's fight, loose, in the cage and shut,
  * by uid (a fight's things are dealt in board order, and one that comes in later stands to their right). The homes are
  * the page's whole fight from its first frame, so a figure stands where it ends from the moment it is drawn (the input
- * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved).
+ * loop's start spec at motion off, round 1, 2026-12-11: the first thing stood in a roster of one, then moved). What is in
+ * the cage for good has none: it stands where the cage does (chained.tsx).
  */
 export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
-  return [...new Set<number>(placesOf(m).map((x) => x.uid))].sort((a, b) => a - b);
+  return [...new Set<number>(placesOf(m).flatMap((x) => (FOES[keyOf(x.enemy)]?.stays === true ? [] : [x.uid])))].sort((a, b) => a - b);
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------
