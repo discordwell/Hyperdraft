@@ -34,7 +34,7 @@ export const BAR_ITEM = {
   subscribed: 50,
   variant: TAP,
   unsaved: 104,
-  undo: 56,
+  undo: 54,
   cells: 56,
   map: TAP,
   rules: TAP,
@@ -54,7 +54,7 @@ export type BarNeeds = {
   readonly owed: boolean;
   /** Bars a won dare puts up in the next fight. Absent: none. */
   readonly cells: boolean;
-  /** Between fights: there is something to take back. Absent: nothing. */
+  /** Between fights: UNDO stands (the shell's `undoStands`). Absent: it does not. */
   readonly undo?: boolean;
   readonly map: boolean;
   /** The run's variant's mark (the shell's `VariantMark`). */
@@ -114,10 +114,18 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
   const right = rightCorner(size.w);
   const made = new Set<Fold>();
   const room = (before: Rect): boolean => span(leftOf(need, made)) <= before.x - BAR_GAP - SIDE;
-  for (const f of FOLDS) {
-    if (room(right.undo)) break;
-    made.add(f);
-  }
+  const fold = (before: Rect): boolean => {
+    made.clear();
+    for (const f of FOLDS) {
+      if (room(before)) break;
+      made.add(f);
+    }
+    return room(before);
+  };
+  // Whether UNDO stands or not changes nothing else in the row (as asked, 2026-12-24). His cells have a place of their own
+  // before it, for which the rest folds; where not even that is room enough they stand in UNDO's while it does not.
+  const cells = !need.fight && need.cells, own = cells && fold(right.cells) && !(need.unsaved === true && made.has("unsaved"));
+  if (!own) fold(right.undo);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
   const stand = (name: string, kind: PartKind, r: Rect): void => void parts.push(part(name, kind, r, { in: "bar", ...(kind === "picture" ? {} : { px: 13 }) }));
   let x = SIDE;
@@ -125,10 +133,8 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
     stand(it.name === "bag" ? "deck" : it.name === "light" ? "rec" : it.name, it.kind, { x, y: 0, w: BAR_ITEM[it.name], h: BAR_H });
     x += BAR_ITEM[it.name] + BAR_GAP;
   }
-  // Where the row has no room for both, his cells stand in UNDO's place while there is nothing to take back (as asked,
-  // 2026-12-24): nothing is given up for an empty place.
   const undo = need.fight || need.undo === true;
-  if (!need.fight && need.cells && (room(right.cells) || !undo)) stand("cells", "explain", room(right.cells) ? right.cells : right.undo);
+  if (own || (cells && !undo)) stand("cells", "explain", own ? right.cells : right.undo);
   if (undo) stand("undo", "control", right.undo);
   if (need.map) stand("map", "control", right.map);
   stand("rules", "control", right.rules);

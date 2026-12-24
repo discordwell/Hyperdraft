@@ -28,7 +28,6 @@ import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
-import type { Went } from "./goes-back.ts";
 import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
@@ -159,9 +158,6 @@ function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): Delve
 /** The state with a new row laid. */
 const relaid = (s: DelveState, row: readonly Laid[]): DelveState => ({ ...s, row });
 
-/** Each of the pack's steps by its log, which is all `undoable` is told of it. */
-const wents = new WeakMap<object, Went>();
-
 function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   const g = gameOf(s);
   const blockOf = (uid: number) => s.row.find((l) => l.uid === uid)?.at ?? 0;
@@ -192,9 +188,7 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
       if (!r.ok) return { ok: false, reason: REFUSED };
       // Every step that is not a lay or a lift empties the row; one that empties a laid row says so, as a Work does.
       const cleared = s.row.length === 0 ? [] : [rowBlock({ e: "row", row: [], card: null, from: null, to: null })];
-      const log = [...r.events, ...cleared];
-      wents.set(log, { game: g, before: s.inner, action: a.action, after: r.state, page: (x) => observed({ inner: x, row: [] }, "all") });
-      return { ok: true, state: packed(s, r.state, r.events), action: a, log };
+      return { ok: true, state: packed(s, r.state, r.events), action: a, log: [...r.events, ...cleared] };
     }
   }
 }
@@ -791,11 +785,7 @@ export const engine: Engine<Shape> = {
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back. Between fights,
   // goes-back.ts.
-  undoable: (a, log) => {
-    if (a.t !== "inner") return a.t !== "work";
-    const went = wents.get(log);
-    return went !== undefined && goesBack(went);
-  },
+  undoable: (a, _, before) => (a.t !== "inner" ? a.t !== "work" : goesBack(gameOf(before), before.inner, a.action, (x) => observed({ inner: x, row: [] }, "all"))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

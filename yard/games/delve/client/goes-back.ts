@@ -1,7 +1,9 @@
 // What UNDO takes back between fights (asked for so, 2026-12-24): whatever she chose at a stop, until she sets out for the
-// next one, on the map too once the stop's page has closed. On Hard a choice stands that showed her something she could
-// not know: the next prize, what a gamble came to, how much gold lies in a block. It goes by the step and never by its
-// name, so what a pack adds later needs no word here.
+// next one, on the map too once the stop's page has closed. A choice stands that showed her something she could not know:
+// the next prize, what a gamble came to, how much gold lies in a block. It goes by the step and never by its name, so what
+// a pack adds later needs no word here. Core's `takesBack` says the same of all but two: it lets a card given to the
+// stonecutter's bench stand, whose level her page had told her, and takes back a dig that told her of a block's gold,
+// which lies in the map and no roll of the run's.
 
 import type { Action, Game, GameState, Seed } from "../../../packages/core/src/index.ts";
 import { seed, step } from "../../../packages/core/src/index.ts";
@@ -9,8 +11,8 @@ import { shows } from "../mechanics/course/digsite.ts";
 import { digOf, eventHere } from "../mechanics/course/events.ts";
 import { COURSE } from "../mechanics/types.ts";
 
-/** A step the engine took: the state it was taken in, the one it led to, and all she is shown of a state. */
-export type Went = { readonly game: Game; readonly before: GameState; readonly action: Action; readonly after: GameState; readonly page: (s: GameState) => unknown };
+/** All she is shown of a state. */
+type Page = (s: GameState) => unknown;
 
 const seeded = (s: GameState, to: Seed): GameState => ({ ...s, run: { ...s.run, seed: to } });
 
@@ -34,7 +36,7 @@ const RUNS = 32;
 const PAGES = 8;
 
 /** Whether she could not know what came: some run that looked the same to her before the step looks another way after it. Nearly no step at a stop rolls, and one that did not showed nothing new. */
-export function showsNew({ game, before, action, after, page }: Went): boolean {
+function showsNew(game: Game, before: GameState, action: Action, after: GameState, page: Page): boolean {
   if (!rolls(() => step(game, seeded(before, NO_DICE), action))) return false;
   const seen = (s: GameState): string => JSON.stringify(page(s)), bare = (s: GameState): string => JSON.stringify(seeded(s, after.run.seed));
   const was = seen(before), now = seen(after), end = bare(after), says = rolls(() => page(seeded(after, NO_DICE)));
@@ -58,9 +60,10 @@ function untold(game: Game, s: GameState): number {
   return dig === null ? 0 : dig.site.kinds.filter((_, at) => shows(game, s.run, dig, at)?.k === "between").length;
 }
 
-/** Whether a step taken between fights can be taken back. */
-export function goesBack(went: Went): boolean {
-  const { game, before, action, after } = went, to = after.screen.screen;
-  if (before.screen.screen === "encounter" || action.t === "travel" || to === "encounter" || to === "over") return false;
-  return before.run.difficulty === "regular" || (untold(game, after) === untold(game, before) && !showsNew(went));
+/** Whether a step taken between fights can be taken back, on either difficulty; on Regular the shell goes further by itself. */
+export function goesBack(game: Game, before: GameState, action: Action, page: Page): boolean {
+  if (before.screen.screen === "encounter" || action.t === "travel") return false;
+  const r = step(game, before, action);
+  if (!r.ok || r.state.screen.screen === "encounter" || r.state.screen.screen === "over") return false;
+  return untold(game, r.state) === untold(game, before) && !showsNew(game, before, action, r.state, page);
 }

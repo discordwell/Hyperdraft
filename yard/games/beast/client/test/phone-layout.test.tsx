@@ -147,9 +147,9 @@ describe("the run bar on a phone", () => {
     }
   });
 
-  // As asked, 2026-12-24: his cells do not go for a place that is mostly empty.
-  it("gives up his cells only while UNDO stands, and nothing else moves as it comes", () => {
-    const shared = new Set<boolean>();
+  // As asked, 2026-12-24: his cells do not go for a place that is mostly empty. On Regular UNDO always stands there, so they have one of their own wherever the rest can make room.
+  it("has his cells beside UNDO, and nothing moves as UNDO comes; only where the row is full do they stand in its place while it does not", () => {
+    const own = new Set<boolean>();
     for (const s of SIZES)
       for (const need of [RUN_BAR, { ...RUN_BAR, unsaved: false }, { ...RUN_BAR, trophies: 1, behind: false, owed: false, variant: false, unsaved: false }]) {
         const without = phoneBar(s, need), withIt = phoneBar(s, { ...need, undo: true });
@@ -158,9 +158,10 @@ describe("the run bar on a phone", () => {
         const [now, then] = [without, withIt].map((page) => page.parts.find((p) => p.name === "cells")?.r);
         expect(now, `${s.w}`).toBeDefined();
         if (then !== undefined) expect(then, `${s.w}`).toEqual(now);
-        shared.add(then === undefined);
+        if (need.unsaved === false && s.w >= 711) expect(then, `${s.w}`).toBeDefined();
+        own.add(then !== undefined);
       }
-    expect([...shared].sort()).toEqual([false, true]);
+    expect([...own].sort()).toEqual([false, true]);
   });
 
   it("gives up nothing a choice is made by: health, the purse, the deck, the trophies or a key", () => {
@@ -170,10 +171,9 @@ describe("the run bar on a phone", () => {
     }
   });
 
-  it("says all three counts of his channel in a first fight on the phone most hold, and folds no more than the last of them once he has trophies", () => {
+  it("says all three counts of his channel in a first fight on the phone most hold, with trophies too", () => {
     const plain = { ...FIGHT_BAR, behind: false, variant: false, unsaved: false };
-    expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies: 0 }).folds).toEqual([]);
-    expect(phoneBar({ w: 844, h: 390 }, plain).folds).toEqual(["subscribed"]);
+    for (const trophies of [0, plain.trophies]) expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies }).folds, `${trophies} trophies`).toEqual([]);
   });
 });
 

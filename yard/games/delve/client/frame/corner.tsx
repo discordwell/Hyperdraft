@@ -12,7 +12,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { type OwnButton, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { frameCell, usePixels } from "../card.tsx";
 import { mapStands } from "../grid.tsx";
 import { Cells } from "../painted.tsx";
@@ -58,14 +58,16 @@ function OnStone(props: { readonly i: number; readonly lit?: boolean; readonly c
   );
 }
 
-/** Between fights UNDO is one more stone under those four, only while there is something to take back; the rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by. */
+/** Between fights UNDO is one more stone under those four, where the shell's own would stand: always on Regular, else only while there is something to take back. The rock goes on there without it, so that nothing else moves as it comes (as asked, 2026-12-24). It stands out of the corner's own box, whose size the drawers go by, and is hidden under them. */
 function StopUndo() {
-  const { model, shell } = useSnap(), { shown, obs } = model as unknown as Model;
-  if (shell.undoDepth === 0 || shell.drawer !== null || (shown ?? obs)?.inner.screen.view === "encounter") return null;
+  const snap = useSnap(), { shown, obs } = snap.model as unknown as Model;
+  if (!undoStands(snap) || (shown ?? obs)?.inner.screen.view === "encounter") return null;
   return (
-    <OnStone i={CORNER.length}>
-      <UndoButton named style={{ ...LOOK, letterSpacing: 0 }} />
-    </OnStone>
+    <span style={snap.shell.drawer === null ? {} : { visibility: "hidden" }}>
+      <OnStone i={CORNER.length}>
+        <UndoButton style={{ ...LOOK, letterSpacing: 0 }} />
+      </OnStone>
+    </span>
   );
 }
 

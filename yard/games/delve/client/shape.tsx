@@ -478,8 +478,6 @@ export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 export type Local = {
   /** A hand card picked up by a click, waiting for a block's click; a drag needs none. */
   readonly aim: number | null;
-  /** The last thing done was an UNDO (slice.ts `cancel`), until the shell says so itself (`ShellState.back`). Absent: it was not. */
-  readonly back?: true;
   /** The card the forge raised on this page, and the tier it went to, while the page stands. */
   readonly raised: Raised | null;
   /** The walk over the map the step under way began with, while its page stands (walk.tsx). Absent or null: none. */
@@ -691,8 +689,7 @@ export type Model = {
   readonly took?: Took | null;
   readonly picked?: TradePick | null;
   readonly refused?: Refused | null;
-  /** `back`: she came to this page by UNDO (or by going forward again), and has done nothing on it since. */
-  readonly shell: ShellState & { readonly back?: boolean };
+  readonly shell: ShellState;
 };
 
 export type Shape = {

@@ -21,6 +21,7 @@ import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
@@ -103,7 +104,7 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
   const gold = useMoney(m) ?? o.run.gold;
   const deck = useDeckSays(useDeckNow(m, o));
   const hp = m.view?.hp ?? o.run.hp;
-  const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null, m.shell.undoDepth > 0));
+  const bar = phoneBar(props.box.size, barNeedsOf(o, m.shell.saveError !== null, undoStands(m)));
   const folds = new Set(bar.folds);
   return (
     <>

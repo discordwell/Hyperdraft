@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -27,8 +27,6 @@ import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
-import type { Went } from "./goes-back.ts";
-import { goesBack } from "./goes-back.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { wordsNow } from "./table.tsx";
 import { turnFrom } from "./turn.tsx";
@@ -44,7 +42,7 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 }
 
 /**
- * Undo in a fight (SPEC §6.9; between fights, goes-back.ts): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
+ * Undo in a fight (SPEC §6.9; between fights, core's `takesBack`): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
  * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
  * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
@@ -69,8 +67,17 @@ function reveals(e: GameEvent): boolean {
   }
 };
 
-/** Each step by its log, which is all `undoable` is told of it. */
-const wents = new WeakMap<object, Went>();
+/**
+ * Whether a choice at a stop ends in the same state whatever the run's rolls are: then it showed nothing. Core's `takesBack`
+ * comes to the same by drawing eight pages, which held every card taken up for 30 ms (2026-12-24); this goes when it asks so itself.
+ */
+function endsAlike(before: GameState, action: Action): boolean {
+  const ends = Array.from({ length: 8 }, (_, k) => {
+    const r = step(played(before), { ...before, run: { ...before.run, seed: seed(k + 1) } }, action);
+    return r.ok && r.state.screen.screen !== "encounter" ? JSON.stringify({ ...r.state, run: { ...r.state.run, seed: 0 } }) : null;
+  });
+  return ends[0] !== null && ends.every((x) => x === ends[0]);
+}
 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
@@ -312,7 +319,6 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
-    wents.set(r.events, { game: g, before: state, action: l.action, after: r.state, page: observed });
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },
   present: (state) => playerView(state),
@@ -330,11 +336,9 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => {
-    if (UNDOABLE.has(action.t)) return !walk(asBlocks(log), reveals);
-    const went = wents.get(log);
-    return went !== undefined && goesBack(went);
-  },
+  // Between fights whatever he chose at a stop, until he sets out for the next one, but for what showed him something he
+  // could not know: the next prize, what a gamble came to (asked for so, 2026-12-24).
+  undoable: (action, log, before) => (before.screen.screen === "encounter" ? UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals) : (action.t !== "travel" && endsAlike(before, action)) || takesBack(played(before), before, action, asBlocks(log))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {
