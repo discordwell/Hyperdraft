@@ -23,7 +23,7 @@ export type PartFace = {
   readonly text: string;
   readonly spans: CardView["spans"];
 };
-const WAY: Readonly<Record<Way, string>> = { own: "our way", metal: "the metal's way" };
+const WAY: Readonly<Record<Way, string>> = { own: "your way", metal: "the metal's way" };
 
 /** `both`: it has grown its other way as well. */
 export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { readonly both?: true }): PartFace {

@@ -27,7 +27,7 @@ it("every text has its numbers", () => {
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is down to 1, it holds and squeezes with 7. Comes with a grip of 1.");
   expect(textOf(GROWN.fatLip, "metal")).toBe("A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand 2 grip. The ship that struck loses half of its blow, too.");
   expect(textOf(GROWN.hush, "own")).toBe("While it holds, a ship that has stayed caught three turns is out of the fight.");
-  expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every ship has stayed caught two turns running, she has won. One turn is enough if no ship was hurt that turn.");
+  expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every ship has stayed caught two turns running, you have won. One turn is enough if no ship was hurt that turn.");
 });
 
 describe("Nip", () => {
@@ -350,9 +350,9 @@ describe("Midwife", () => {
 });
 
 describe("Bad Blood", () => {
-  it("every foe loses twice what she bleeds, all wounds together", () => {
+  it("every foe loses what she bleeds, all wounds together", () => {
     const s = night(board({ hand: ["badBlood"], foes: [{}, { hull: 9, acts: [shot(0, 5)] }], crates: 1, wounds: { 1: 5, 3: 4 }, on: { a0: "c0" } }));
-    expect([s.blood, s.foes.map((f) => f.hull), wound(s, 0)]).toEqual([61, [82], 0]);
+    expect([s.blood, s.foes.map((f) => f.hull), wound(s, 0)]).toEqual([61, [91], 0]);
   });
   it("only while it holds", () => {
     expect(hull(night(board({ hand: ["badBlood"], foes: [{}], wounds: { 1: 5 } })))).toBe(100);
@@ -366,7 +366,7 @@ describe("Bad Blood", () => {
     expect([at("badBlood+metal").over, at("badBlood+metal").blood]).toEqual(["won", 5]);
     expect([at("badBlood").over, at("badBlood").blood]).toEqual(["won", 1]);
     const lives = night(board({ hand: ["badBlood+metal"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0" } }));
-    expect([lives.blood, hull(lives)]).toEqual([65, 90]);
+    expect([lives.blood, hull(lives)]).toEqual([65, 95]);
   });
 });
 

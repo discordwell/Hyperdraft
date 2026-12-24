@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JIBS, rests, stance } from '../look/cranes.ts';
+import { armed, JIBS, rests, stance } from '../look/cranes.ts';
+import { boom } from '../look/jib.ts';
 import { laid } from '../look/laid.ts';
 
 const all = JIBS.map((_, i) => i), post = (i: number) => JIBS[i]!.post;
@@ -17,7 +18,16 @@ describe('the five cranes on her open back', () => {
     const tops = is.map((c) => c.top).sort((a, b) => a - b); tops.slice(1).forEach((t, n) => expect(t - tops[n]!).toBeGreaterThan(8));
   });
   it('nearer to its post a crane stands higher, and what is out of its reach it goes as near to as it can', () => {
-    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 900, y: 0 }); expect(wrist.x - post(i).x).toBeLessThan(250); expect(wrist.y - bend.y).toBeCloseTo(34, 3); }
+    for (const i of all) { const [near, far] = [60, 140].map((beside) => stance(i, { x: post(i).x + beside, y: 370 })); expect(near!.top).toBeLessThan(far!.top); const { wrist, bend } = stance(i, { x: post(i).x + 9000, y: -9000 }); expect(wrist.x - post(i).x).toBeLessThan(5000); expect(wrist.y - bend.y).toBeCloseTo(34, 6); }
+  });
+  it('has its hand wherever something stands on the station over her, on either side of its post', () => {
+    for (const i of all) for (const beside of [-800, -300, -60, 0, 60, 300, 800]) for (const over of [250, 450, 700]) { const hand = { x: post(i).x + beside, y: post(i).y - over }, { wrist, bend } = stance(i, hand); expect(Math.abs(wrist.x - hand.x), `crane ${i}, ${beside} beside, ${over} up`).toBeLessThan(2); expect(wrist.y).toBeCloseTo(hand.y, 3); expect(bend.y).toBeLessThan(hand.y - 33); }
+  });
+});
+describe('an arm along a line of its own', () => {
+  const { line, bend } = boom({ x: 400, y: 508 }, { x: 0, y: -1 }, { x: 470, y: 210 }, { x: 0.1, y: -0.995 }, 90, 1);
+  it('is all of a crane from its foot to its wrist, as wide there as it is asked to be, and only one that comes out of her hide is broader at its foot', () => {
+    for (const foot of ['post', 'hide'] as const) { const all = armed({ i: 2, id: 'a', line, bend, wrist: 14, foot, under: 8 }); all.slice(1).forEach((p, n) => expect(p.s).toBeGreaterThanOrEqual(all[n]!.s)); expect(all.at(-1)!.s).toBe(JIBS[2]!.long - 1); expect(all.at(-1)!.broad).toBeCloseTo(14 / 14.6, 2); expect(all[0]!.broad! / all.at(-1)!.broad!).toBeCloseTo(foot === 'post' ? 1 : 1.9, 2); expect(all[0]!.y).toBeCloseTo(500 + 42 * (14 / 14.6), 0); expect(all[0]!.s).toBeCloseTo(0, 3); }
   });
 });
 describe('a strip along a line', () => {

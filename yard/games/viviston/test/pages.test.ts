@@ -159,8 +159,8 @@ test("an arm somebody chose hangs on the side she shows, before it is taken and 
 
 // 2026-12-22: the last page of a lost run said who, and not that 24 blood had run out of her wounds in one turn.
 test("a lost run says what its last turn took", () => {
-  expect(bledOf([{ t: "wound", rib: 1, n: 9 }, { t: "bleed", rib: 1, n: 15 }, { t: "bleed", rib: 3, n: 9 }])).toBe("We bled 24 on the last turn, out of 2 wounds.");
-  expect(bledOf([{ t: "bleed", rib: null, n: 5 }])).toBe("We bled 5 on the last turn.");
+  expect(bledOf([{ t: "wound", rib: 1, n: 9 }, { t: "bleed", rib: 1, n: 15 }, { t: "bleed", rib: 3, n: 9 }])).toBe("You bled 24 on the last turn, out of 2 wounds.");
+  expect(bledOf([{ t: "bleed", rib: null, n: 5 }])).toBe("You bled 5 on the last turn.");
   expect(bledOf([])).toBe("");
 });
 // 2026-12-22: lost to the last ship at 20 of 265, and the page said only who.
