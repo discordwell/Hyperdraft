@@ -1,5 +1,5 @@
 // Fakes for the collaborators other units own (rng, startEncounter,
-// healPlayer, createLog, runEffect), so the run layer's tests run on
+// healPlayer, createLog), so the run layer's tests run on
 // hand-built states whatever state those units are in. Each follows its
 // documented contract. A test file mocks the modules with:
 //
@@ -7,12 +7,11 @@
 //
 // and likewise for the others.
 
-import type { Effect, EncSim, EncounterState, EventLog, GameEvent, GameState, RngKey, RunState, Seed, Sim } from "../../src/index.ts";
+import type { EncounterState, EventLog, GameEvent, GameState, RngKey, RunState, Seed, Sim } from "../../src/index.ts";
 import { encounterKey } from "../../src/rng-keys.ts";
 import type { EncounterStart } from "../../src/engine/encounter.ts";
 import { caseDef } from "../../src/engine/lookup.ts";
 import { effectiveCase } from "../../src/run/difficulty.ts";
-import { setFlag } from "../../src/run/flags.ts";
 
 // ---------------------------------------------------------------------------
 // Rolls
@@ -128,31 +127,9 @@ export function testLog(): TestLog {
 
 export const logFakes = { createLog: () => testLog() };
 
-// ---------------------------------------------------------------------------
-// The interpreter, for case effects: setFlag, if(flag), reward.
-
-/** The encounter outcome seen by each runEffect call. */
-export const outcomesSeen: (string | null)[] = [];
-
-function runEffect(es: EncSim, effect: Effect): void {
-  outcomesSeen.push(es.enc.outcome);
-  if (es.enc.outcome !== null) return;
-  for (const op of effect) {
-    if (op.op === "setFlag") setFlag(es, op.flag);
-    else if (op.op === "reward") es.enc.bonusRewards.push(op.grant);
-    else if (op.op === "if" && op.cond.cond === "flag") {
-      const holds = es.state.run.flags.includes(op.cond.flag) === op.cond.set;
-      runEffect(es, holds ? op.then : op.else);
-    } else throw new Error(`the fake interpreter cannot run ${op.op}`);
-  }
-}
-
-export const interpreterFakes = { runEffect };
-
 export function resetFakes(): void {
   resetRolls();
   started.length = 0;
-  outcomesSeen.length = 0;
 }
 
 export type { GameState };
