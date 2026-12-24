@@ -140,7 +140,7 @@ export const CAPTAINS = [[
     deck: [...n(3, 'corvette2'), ...n(2, 'gun2', 'bombers2', 'frigate2'), ...n(1, 'destroyer', 'fighters2', 'lead2', 'grapple2', 'ahead2', 'over2', 'slow2', 'long2')] },
 ]]
 /** The Other One with the ship she lost last: the same body and the same mind, and his cards and parts are hers (left.mjs). He stands at the end only in a run that was begun with a lost ship. What he has, in the lead's words. (Letters 46 and 47 of the lead, 24 December 2026.) */
-CAPTAINS[2].push({ ...CAPTAINS[2].find(({ id }) => id === 'other'), id: 'otherLost', heir: 1,
+CAPTAINS[2].push({ ...CAPTAINS[2].find(({ id }) => id === 'other'), id: 'otherLost', great: 'other' /* in the same ship */, heir: 1,
   does: 'A ship like yours, with the deck and the parts of the last ship you lost, two ships already out. On turn five his Bulkheads close, and he is the faster one.',
   asks: 'A ship like yours, a Frigate and Fighters already out, with the deck and the parts of the last ship you lost. On turn five his Bulkheads close, and from then on he is the faster one: hurt him before that, or have the ships for a long match.' })
 /** Whoever is met an act later than his own has grown, as she has: `again` of him, { now, parts, deck } and what else is different. He is the same captain with the same trick, and `now` says in a sentence what he has that he had not. His id is his own and a 2, with a hull of its own in tuning.mjs. (Letter 24, 23 December 2026: with the deck and the hull of act 1 four of the seven cost her under 1 of 12 in act 2.) */

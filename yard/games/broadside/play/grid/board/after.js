@@ -12,10 +12,10 @@ const LONG = 400, RAD = Math.PI / 180
 const GATE = { at: [0.775, 0.135], phone: [0.85, 0.2], px: 0.33 }, NEAR = 1900
 
 /** wounds: what the run kept (../shadow/wounds.mjs), missing: how much of her hull is not mended. lost: she is broken. tells(spot, sees): the eye has come to her, or the window has another size: spot(i) => [x, y] of a hole in it, and where she lies in it, sees(x0, x1) => [her upper edge, her lower one] between two places across it. */
-export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, tells = () => {}, leaves = () => {}, heard = () => {}, calm = false }) {
+export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, other = OTHER, tells = () => {}, leaves = () => {}, heard = () => {}, calm = false }) {
   const lay = him && { x: him.at0.x, z: him.at0.z, turn: him.at0.turn }, at = her.at0; ship.pose(her, { turn: 0, ...(lost && !her.end ? { sunk: true } : {}) }); const holes = ship.scars(her, wounds, { missing, burns: lost })
   const sky = space.scene.children.find((o) => o.name === 'sky'), rim = sky?.children[2], stays = new Set([her, ...(ship.stays?.() ?? [])]), away = space.scene.children.filter((o) => o.visible && !o.isLight && !stays.has(o) && o !== sky && o.type !== 'Object3D'), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', told = '', made = false
-  const last = gate({ shut: lost, calm, phone: innerHeight < 500, heard }), ray0 = new T.Vector3(); if (lost) { const h = captains(OTHER, 1); h.stand([{ x: 0, z: 0, turn: 0, size: 1, plain: 0.85 }]); last.him.add(h.m) } space.scene.add(last.g); stays.add(last.g)
+  const last = gate({ shut: lost, falls: other === 'fall', calm, phone: innerHeight < 500, heard }), ray0 = new T.Vector3(); if (lost) { const h = captains(other, 1); h.stand([{ x: 0, z: 0, turn: 0, size: 1, plain: 0.85 }]); last.him.add(h.m) } space.scene.add(last.g); stays.add(last.g)
   Promise.race([compiled(R, space.scene, cam), new Promise((go) => setTimeout(go, 3000))]).then(() => (made = true))
   const put = (is) => { for (const o of away) o.visible = is; if (rim) rim.visible = is }; put(false)
   const look = new T.Vector3(), off = new T.Vector3()

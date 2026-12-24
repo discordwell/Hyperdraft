@@ -124,7 +124,8 @@ function haulers(MOST, LONG, uSeen, phone) {
   } }
 }
 
-export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, phone, calm }) {
+/** other: whose ship the last one has, which says how he fights (../shadow/captains.mjs). 'fall': he lies still behind the gap and everything falls toward him, the plates that close it too. (The lead, 2026-12-24: "each needs his own picture far off".) */
+export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, phone, calm, other }) {
   const g = new T.Group(), uSeen = { value: 1 }, r0 = mid - (rows + 1) * STEP, LONG = phone ? 132 : 83, M = new T.Object3D(), end = place(rows + 1, null) // r0: the orbit the wall stands on; LONG: of a freighter, for they are what it is about (the lead, 2026-12-24). On a phone it is larger, or it would be dust there
 
   // ---- the wall, and beyond it the last gap of the run, which the other ship shuts. On the maps of the first acts it is far off before the planet, nearer in the second; in the third it is the end of the map. All of it blocks of ice in one draw
@@ -135,12 +136,13 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   const { wall, lay } = wallOf(blocks, uSeen)
 
   // ---- the other ship: of her own build, as large as she is, and small because he is far. chart.js puts him into `him`. He lies behind the gap with the next plate at his bow, and each time she goes on he pushes it in
-  const him = new T.Group(), PUSH = 0.46, BACK = (far ? 170 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
+  const him = new T.Group(), falls = other === 'fall', PUSH = 0.46, BACK = (falls ? (far ? -300 : -170) : far ? 170 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
   him.scale.setScalar(S);
   /** Everything of the last gap as it stands. u: how far he has pushed the next plate, 0 to 1; v: how far he has come from there to the one after it. */
   function shut(u = 0, v = 0, aside = 0) {
     if (aside) { for (let i = 0; i < OF; i++) { const q = blocks[FIRST + i], a = q.a; q.a += side(i) * aside * (70 + 150 * rnd(i, 61)) / q.r; lay(FIRST + i, -aside * (90 + 210 * rnd(i, 62)), i < laid.n ? 1 - 0.35 * aside : 0); q.a = a } return } // the last gap is open: what stood in it lies outside, before the wall
     const n = laid.n, sway = Math.sin(U.uT.value * 0.4) * 3 * S * (calm ? 0 : 1); for (let i = 0; i < OF; i++) lay(FIRST + i, i < n ? 0 : i === n ? BACK * (1 - u) : i === n + 1 ? BACK * (1 + 0.6 * (1 - v)) : 0, i < n || i === n ? 1 : i === n + 1 ? v : 0, blocks[FIRST + i].tone * (i === n || i === n + 1 ? 1.35 - 0.35 * v * (i === n) + (i === n && u >= 1 ? 0.5 * (1 - v) : 0) : 1))
+    if (falls) { if (far) { him.position.set(HIS[0] - HIS[2] + THICK * 0.95 * S + (HALF + 20) * S, 0, HIS[1]); him.rotation.set(0, Math.PI, 0) } return } // he holds on
     if (!far) { const to = n < OF ? u * (1 - v) : 0; him.position.set(16 * to, 0, side(n) * 12 * to); him.rotation.set(0, -side(n) * 0.13 * to, 0); return } // on the last map he lies in what is left of it, and swings toward the plate that he shuts
     const at = Math.min(n, OF - 1), to = Math.min(n + 1, OF - 1), off = Math.sin(Math.PI * v) * 90 * S, a = lerp(seat(at), seat(to), v), q = HIS[2] - THICK * 0.95 * S - (HALF + 6) * S - BACK * (1 - u * (1 - v)) - off + sway; him.position.set(HIS[0] - q * Math.cos(a), 0, HIS[1] + q * Math.sin(a)); him.rotation.set(0, a + Math.PI, 0)
   }
@@ -151,6 +153,11 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   /** What is open of the last gap is black, whatever lies behind it: one sees it grow narrower. (The lead, 2026-12-24.) */
   const dark = far && new T.Mesh(new T.BufferGeometry(), flat('dark', 'void main(){ gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', `void main(){ gl_FragColor = vec4(${vec(INK.space)}, 1.0); }`, { with: { side: T.DoubleSide } })); if (dark) { const N = 40, P = [], out = wide1(0) / HIS[2] + 0.012; for (let i = 0; i < N; i++) { const at = (k, q) => { const a = lerp(-out, out, k / N); return [HIS[0] - q * Math.cos(a), -110 * S, HIS[1] + q * Math.sin(a)] }, [a, b, c, d] = [at(i, HIS[2] - THICK * 1.25 * S), at(i + 1, HIS[2] - THICK * 1.25 * S), at(i, HIS[2] + THICK * 1.25 * S), at(i + 1, HIS[2] + THICK * 1.25 * S)]; P.push(...a, ...b, ...c, ...b, ...d, ...c) } dark.geometry.setAttribute('position', new T.Float32BufferAttribute(P, 3)); dark.frustumCulled = false; dark.renderOrder = -39; g.add(dark) }
   g.add(wall, ships, lamps, bits, him); shut()
+  /** And what is loose out there falls into the round mouth that he has for a bow, always, faster and faster. */
+  const DROPS = 30, drops = falls && new T.InstancedMesh(bits.geometry, bits.material, DROPS), fall = (t) => {
+    const mouth = far ? him.position.x - 146 * S : end[0] - 146, z0 = far ? him.position.z : end[1]
+    for (let i = 0; i < DROPS; i++) { const f = (t / (4.5 + 3 * rnd(i, 41)) + rnd(i, 42)) % 1, a = (rnd(i, 43) - 0.5) * 2.7 + 0.5 * f, q = (far ? 330 + 420 * rnd(i, 44) : 240 + 220 * rnd(i, 44)) * S * (1 - f * f); M.position.set(mouth - q * Math.cos(a), (70 * rnd(i, 45) * (1 - f) + 12) * S, z0 + q * Math.sin(a)); M.rotation.set(rnd(i, 46) * 6 + 2 * f, rnd(i, 47) * 6 + 3 * f, 0); M.scale.setScalar((9 + 17 * rnd(i, 48) ** 2) * S * smooth(0, 0.16, f) * (1 - smooth(0.93, 1, f))); M.updateMatrix(); drops.setMatrixAt(i, M.matrix) } drops.instanceMatrix.needsUpdate = true
+  }; if (drops) { drops.frustumCulled = false; drops.renderOrder = -37; g.add(drops); fall(0) }
 
   // ---- where she has gone, as one long line
   const POINTS = 24, run = (from, to) => { if (from[0] < 0) return [[-2.2 * STEP, 0], place(0)]; const f = course(from, to); return Array.from({ length: POINTS + 1 }, (_, i) => f(i / POINTS)) }
@@ -213,7 +220,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
     now() { if (out) { out.t = 9; if (out.all) { shut(0, 0, 1); ice.uGone.value = 9 } file = []; stand(0); return } if (laid.now) { laid.n++; laid.now = null; shut() } if (!trip) return; trip = null; if (ice) ice.uGone.value = 9; bits.count = 0 },
     /** k: how much of her way she has gone, null while she lies still; dim: 1 on the map, 0 where the eye is down with her. */
     frame(dt, clock, { k = null, dim = 1 } = {}) {
-      uSeen.value = dim; g.visible = dim > 0.004; if (ice) ice.uGone.value = k ?? 9; if (trip && k !== null) crumbs(k)
+      uSeen.value = dim; g.visible = dim > 0.004; if (drops && !calm && !out) fall(clock); if (ice) ice.uGone.value = k ?? 9; if (trip && k !== null) crumbs(k)
       if (out) { out.t += dt; if (out.all) { ice.uGone.value = out.t / 1.3; shut(0, 0, smooth(0, 1.1, out.t)) } file.forEach((q) => { const t = out.t - q.waits; if (t < 0) return; q.v = 1250 * smooth(0, 0.7, t); q.s += q.v * dt; q.b = Math.min(1, q.b + dt / 0.5) }); return stand(clock) }
       if (laid.now) { const t = laid.now.t += dt, u = clamp(t / PUSH); if (u >= 1) { laid.now.heard?.(); laid.now.heard = null } shut(u * u, smooth(0, 1, (t - PUSH - 0.25) / 1.2)); burst(t - PUSH); if (t > PUSH + 1.45) { laid.n++; laid.now = null } } else if (!calm) shut()
       const head = trip ? trip.base + trip.long * (k ?? 1) : sums.at(-1); if (!calm) file.forEach((q, j) => { const left = goal(j, head) - q.s; q.v = left <= 0 ? 0 : left > LAG ? SLOW + (left - LAG) * 2.2 : SLOW * left / LAG; q.s += Math.min(q.v * dt, Math.max(left, 0)); q.b = Math.min(1, q.b + dt / 1.6) }); stand(clock)
@@ -221,15 +228,15 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   }
 }
 
-/** The last gap by itself, for the page after a run (after.js), as one sees it from the map. shut: the ship in `him` pushes the plate that closes it, and the freighters before it lie there; else it stands open, and they go through, one after another, for as long as somebody looks. x, z: 0 in the gap. */
-export function gate({ shut = false, calm = false, phone = false, heard = () => {} }) {
-  const g = new T.Group(), him = new T.Group(), uSeen = { value: 0.85 }, R = 1700, on = [R, 0, R], WIDE = shut ? 78 : 250, LONG = phone ? 132 : 83, blocks = [], WAIT = 0.9, PUSH = 1.5, FROM = 330
+/** The last gap by itself, for the page after a run (after.js), as one sees it from the map. shut: the ship in `him` pushes the plate that closes it, or it `falls` toward him, and the freighters before it lie there; else it stands open, and they go through, one after another, for as long as somebody looks. x, z: 0 in the gap. */
+export function gate({ shut = false, falls = false, calm = false, phone = false, heard = () => {} }) {
+  const g = new T.Group(), him = new T.Group(), uSeen = { value: 0.85 }, R = 1700, on = [R, 0, R], WIDE = shut ? 78 : 250, LONG = phone ? 132 : 83, blocks = [], WAIT = 0.9, PUSH = 1.5, FROM = falls ? -330 : 330
   layers(blocks, on, WIDE, 1, () => 1, 0.27, 0); const LAST = blocks.length; blocks.push({ on, r: R, a: 0, low: 100, long: 2 * WIDE - 6, thick: THICK * 1.9, high: 158, tone: 1.9, i: 800 })
   const { wall, lay } = wallOf(blocks, uSeen), { ships, lamps, puts } = haulers(18, LONG, uSeen, phone), GOES = 185, NEXT = FILE + LONG * 0.6, reach = 1450; g.add(wall, ships, lamps, him); blocks.forEach(({ r, a }, n) => { if (n < LAST) lay(n, 0, 1 - smooth(WIDE + 130, WIDE + 330, Math.abs(r * Math.sin(a)))) }) /* its arms end in smaller and smaller pieces */; let t = calm ? 99 : 0, told = calm || !shut
   return { g, him, frame(dt, clock) {
     if (!calm) t += dt; const u = clamp((t - WAIT) / PUSH), k = u * u; if (u >= 1 && !told) { told = true; heard() }
-    lay(LAST, shut ? FROM * (1 - k) : 0, shut ? 1 : 0, 1.9 - 0.7 * smooth(WAIT + PUSH, WAIT + PUSH + 2, t)); him.visible = shut; him.position.set(THICK * 0.95 + 166 + FROM * (1 - k), 0, 0); him.rotation.y = Math.PI
-    puts(shut ? Array.from({ length: 7 }, (_, j) => { const f = calm ? 0 : (clock / 6.4 + rnd(j, 72)) % 1; return [-THICK - 60 - LONG * 0.5 - j * NEXT + (calm ? 0 : 9 * (smooth(0, 0.22, f) - smooth(0.36, 1, f))), 0, 0, 0, 0.25, 1 - smooth(500, 1300, j * NEXT)] })
+    lay(LAST, shut ? FROM * (1 - k) : 0, shut ? 1 : 0, 1.9 - 0.7 * smooth(WAIT + PUSH, WAIT + PUSH + 2, t)); him.visible = shut; him.position.set(THICK * 0.95 + 166 + (falls ? 14 : FROM * (1 - k)), 0, 0); him.rotation.y = Math.PI
+    puts(shut ? Array.from({ length: 7 }, (_, j) => { const f = calm ? 0 : (clock / 6.4 + rnd(j, 72)) % 1; return [-THICK - 60 - LONG * 0.5 - j * NEXT + (falls ? FROM * (1 - k) : 0) + (calm ? 0 : 9 * (smooth(0, 0.22, f) - smooth(0.36, 1, f))), 0, 0, 0, 0.25, 1 - smooth(500, 1300, j * NEXT)] })
       : Array.from({ length: 16 }, (_, j) => { const x = (((j * NEXT + (calm ? 0 : clock * GOES)) % (16 * NEXT)) + 16 * NEXT) % (16 * NEXT) - reach; return [x, 0, 74 * (j % 2 ? 1 : -1), 0, 1.1, smooth(-reach, -reach + 500, x) * (1 - smooth(reach * 0.55, reach * 0.9, x))] }))
   } }
 }
