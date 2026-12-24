@@ -16,9 +16,9 @@ import type { Shown, Told } from "../../shell/src/lookback/talk.ts";
 import type { Change, Look } from "./changes.ts";
 import { everyChange, lookAt, sizeOf, worthTrying } from "./changes.ts";
 import type { Rules, Turn } from "./fight.ts";
-import { asked, keysOf, markOf, startOf, turnsOf } from "./fight.ts";
+import { keysOf, startOf, turnsOf } from "./fight.ts";
 import type { Came } from "./play.ts";
-import { ownTurn, playFrom, shortOf, turnOut } from "./play.ts";
+import { ownTurn, playFrom, shortOf, taken, turnOut } from "./play.ts";
 import type { Count, Words } from "./words.ts";
 import { cameTo, leftOf, lines } from "./words.ts";
 
@@ -81,24 +81,20 @@ const better = <G extends GameShape>(a: Tried<G>, b: Tried<G>): number =>
 
 /**
  * The turn's keys with a change in them, and on to the turn's end on the cards as they really lay: what "Show me" plays, and
- * what the change came to that turn. After the change comes what he did after it, as far as it can still be done; where a
- * card asks what he never answered, or the turn is not over with that, the strong player has the rest of it.
+ * what the change came to that turn. After the change comes what he did after it, as far as it can still be done. From where
+ * the change shows something he never saw, and where the turn is not over with his own keys, the strong player has the rest, as in
+ * the plays it was counted on.
  */
 function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Change<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G> } {
-  const did = turn.parts.map((p) => p.taken.map((x) => x.key)), last = keysOf(turn).at(-1)!;
-  const keys: ActionKey[] = [], from = startOf(turn), { turn: n } = markOf(r, from);
-  let on = from;
-  for (const key of [...did.slice(0, change.part).flat(), ...change.keys, ...did.slice(change.part + 1).flat(), last]) {
-    if (markOf(r, on).turn !== n) break;
-    const s = r.engine.step(on, key);
-    if (!s.ok) {
-      if (asked(r, on)) break;
-      continue;
-    }
-    on = s.state;
-    keys.push(key);
+  const did = turn.parts.map((p) => p.taken.map((x) => x.key)), keys: ActionKey[] = [];
+  let on = startOf(turn);
+  for (const part of [...did.slice(0, change.part), change.keys, ...did.slice(change.part + 1), [keysOf(turn).at(-1)!]]) {
+    const t = taken(r, on, part);
+    on = t.state;
+    keys.push(...t.keys);
+    if (t.came === "ended") return { keys, end: on };
+    if (t.early) break;
   }
-  if (markOf(r, on).turn !== n) return { keys, end: on };
   const rest = turnOut(r, on);
   return { keys: [...keys, ...rest.keys], end: rest.end };
 }

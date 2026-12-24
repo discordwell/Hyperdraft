@@ -10,10 +10,12 @@ import type { ActionKey, Engine, GameShape } from "../../shell/src/engine.ts";
 import type { FightKept } from "../../shell/src/lookback/kept.ts";
 import type { Told } from "../../shell/src/lookback/talk.ts";
 import { encounterState } from "../../sim/src/index.ts";
+import { everyChange } from "../src/changes.ts";
 import type { Rules } from "../src/fight.ts";
 import { markOf, turnsOf } from "../src/fight.ts";
 import type { Job } from "../src/look.ts";
 import { answer, lookBack } from "../src/look.ts";
+import { taken } from "../src/play.ts";
 
 const asks: Op = { op: "exhaustFromHand", n: 1 };
 const made = (id: string, name: string, effect: Op[]): ActionCardDef => ({ id: cardId(id), name, rarity: "common", archetype: "neutral", type: "skill", symbols: [], base: { cost: 0, keywords: [], effect }, upgraded: { cost: 0, keywords: [], effect } });
@@ -93,6 +95,21 @@ describe("a card that asks", () => {
     }
     expect(asked).toBe(true);
     expect(markOf(r, s).turn).toBe(turns[1]!.n + 1);
+  });
+
+  // The strong player answers and no more: were the rest of the turn its own as well, a card that asks would be praised for what
+  // the others in the hand can do.
+  it("is answered and the turn goes on as it was, so what the others in the hand would have done is not laid to it", async () => {
+    const base = fightOf(40, ["x_wick", START.strike, START.strike, START.guard, START.guard]), wick = uidOf(base, "x_wick"), part = turnsOf(r, lostFrom(base))![0]!.parts[0]!;
+    const all = everyChange(r, part, 0), alone = all.find((c) => c.kind === "more" && c.about[0] === wick)!;
+    const { state, keys, came } = taken(r, part.start, alone.keys);
+    expect(came).toBe("ended");
+    expect(keys.filter((k) => k.startsWith("play:"))).toEqual([`play:${wick}`]);
+    // 9 of the blow, less the 1 it holds; and nothing done to the foe.
+    expect((state as GameState).run.hp).toBe(40 - 8);
+    // Told as part of a whole turn, the card given up for it is none he kept.
+    const whole = all.find((c) => c.kind === "turn" && c.keys.includes(`play:${wick}` as ActionKey));
+    if (whole !== undefined) expect(whole.about.every((uid) => whole.keys.some((k) => k.startsWith(`play:${uid}`)))).toBe(true);
   });
 
   // The turn a card leaves open, at its question or for what it drew, has not been lived through yet.

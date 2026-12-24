@@ -34,7 +34,7 @@ export type Change<G extends GameShape> = {
   /** What was done and is not, and what is done in its place. */
   readonly was: readonly Said<G>[];
   readonly now: readonly Said<G>[];
-  /** The cards of `now`, where each of its steps is about one. */
+  /** The cards `now` uses, where each of its steps is about one: a card picked for what another asks is no such card. */
   readonly about: readonly number[];
 };
 
@@ -133,10 +133,10 @@ function wholeTurns<G extends GameShape>(r: Rules<G>, part: Part<G>, at: number)
       const all = steps(r, part.start, keys);
       if (all === null) return [];
       const now = all.filter((x) => !did.includes(x.key));
-      const cards = now.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
+      const uses = now.filter((x) => !asked(r, x.on)), cards = uses.flatMap((x) => cardOf(r.engine.legal(r.engine.observe(x.on)).find((l) => l.key === x.key)?.action) ?? []);
       const was = part.taken.filter((x) => !keys.includes(x.key));
       if (was.length === 0 && now.length === 0) return [{ kind: "order", part: at, keys, was, now: all, about: [] }];
-      return [{ kind: "turn", part: at, keys, was, now, about: cards.length === now.length ? cards : [] }];
+      return [{ kind: "turn", part: at, keys, was, now, about: cards.length === uses.length ? cards : [] }];
     });
   });
 }
@@ -154,7 +154,7 @@ export type Look = { readonly same: string; readonly looks: number; readonly liv
  */
 export function lookAt<G extends GameShape>(r: Rules<G>, part: Part<G>, keys: readonly ActionKey[], shuffles: number, onTo: number | null = null): Look {
   const ended = Array.from({ length: shuffles }, (_, k) => {
-    const { state, came } = taken(r, shuffled(r, part.start, k), keys);
+    const { state, came } = taken(r, shuffled(r, part.start, k), keys, onTo ?? undefined);
     const pack = onTo !== null && part.ends && came !== "ended" ? turnEnd(r, state, onTo) : packOf(r, state);
     const over = pack.screen.screen === "over" && pack.screen.result === "lost";
     if (fightOn(pack) === null) return { same: `${over ? "lost" : "won"}|${pack.run.hp}`, value: over ? -1000 : 1000 + pack.run.hp, lives: over ? 0 : 1 };
