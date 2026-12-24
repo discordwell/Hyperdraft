@@ -389,7 +389,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none. If the landing fells him, nothing falls.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
-  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
+  the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
 - **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to

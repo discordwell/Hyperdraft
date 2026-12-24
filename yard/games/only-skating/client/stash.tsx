@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import type { DeckWork, ThingView } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { numberWord } from "../mechanics/line/say.ts";
@@ -78,7 +79,7 @@ export function StashPlace(props: { readonly things: readonly ThingView[]; reado
               if (t.gives === "card") {
                 const tall = Math.round(Math.min(CARD_TALL * at.k, slot * 0.9 * 1.4, at.ledge - EDGE_TOP));
                 return (
-                  <PlacedThing key={i} {...place} tall={tall} label={t.card.name} tip={null} does={does}>
+                  <PlacedThing key={i} {...place} tall={tall} label={cardLabel(t.card)} tip={null} does={does}>
                     <span style={{ transform: "rotate(-4deg)", transformOrigin: "50% 100%" }}>
                       <PageCard face={faceOf(t.card, 1000 + i)} size={{ w: Math.round(tall / 1.4), h: tall }} zone={ZONE.reward} />
                     </span>
