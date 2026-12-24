@@ -15,6 +15,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
@@ -133,10 +134,16 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     // Regression (2026-12-24): the dark's sign is no longer under a foe, and its words were nowhere on a desk where a foe's
     // own rule had used up his 45. What the pointer and a held finger open on him says the light laid, and with none laid
     // what the dark hides is said there or on the "?" over his head.
-    const hides = (uid: number): string => text(marksHere(engine.observe({ inner, row: [] }), { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line);
+    // Who tells his move in the dark too (the Miner at his pick) has nothing hidden: his is said.
+    const before = engine.observe({ inner, row: [] }), fight = before.inner.screen as EncounterView;
+    const says = (uid: number): string => {
+      const e = fight.enemies.find((x) => (x.uid as unknown as number) === uid)!;
+      return text(e.intentHidden === true ? marksHere(before, { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line : `${e.intent!.name}: `);
+    };
+    expect(fight.enemies.some((e) => e.intentHidden === true), "a foe hides his move").toBe(true);
     for (const form of ["desk", "phone"] as const) for (const { uid } of o.turn!.course.foes.filter((f) => !f.lit)) {
       const bare = opened(render({ inner, row: [] }, form), uid), laid = opened(render(both, form), uid);
-      expect(`${bare.him}\n${bare.head}`, form).toContain(hides(uid));
+      expect(`${bare.him}\n${bare.head}`, form).toContain(says(uid));
       for (const words of [laid.him, laid.head]) expect(words, form).toContain("he light on your blocks lights it when it activates.");
     }
   });
