@@ -547,11 +547,11 @@ export const welcomeAboard = part({
 });
 
 /** The ship that this Gullet has before an empty bay, and in how many turns it goes down: 1 is this one. null: nothing would. */
-const swallows = (c: C, a: Hand, n: { readonly turns: number }): { readonly f: SeenFoe; readonly rib: number; readonly left: number } | null => {
+const swallows = (c: C, a: Hand, n: { readonly turns: number; readonly few: number }): { readonly f: SeenFoe; readonly rib: number; readonly left: number } | null => {
   const f = c.foe(a.on), rib = f?.rib ?? null;
   if (f === undefined || rib === null || !c.stayed(f) || !c.emptyBays().includes(rib)) return null;
   const stood = a.memo["ship"] === f.id && a.memo["bay"] === rib && a.memo["on"] === c.s.turn - 1 ? 1 : 0;
-  return { f, rib, left: has(a, "gullet", "own") && a.ever["fed"] === 1 ? 1 : n.turns - stood };
+  return { f, rib, left: has(a, "gullet", "own") && a.ever["fed"] === 1 ? n.few : n.turns - stood };
 };
 export const gullet = part({
   id: "gullet", name: "Gullet", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
