@@ -62,7 +62,7 @@ function wall(side: -1 | 1, out: number, low: number, high: number) {
 /** The stones it is capped with, standing out over it; the last ones have gone down with the rest. */
 function cap({ put, roll }: Making): void {
   const heap = new Heap();
-  for (const [side, from, to] of [[-1, 1.3, 3.6], [1, 1.36, 8.3]] as const) for (let x = from; x < to;) { const w = 0.62 + 0.3 * roll(); hewn(heap, [side * (x + w / 2), TOP + 0.05, -THICK / 2], [w - 0.015, 0.13, THICK + 0.16], x * 5 + side, "#8b949f", x === from ? (side < 0 ? 1 : -1) : 0, [0, 0, x === from ? side * -0.03 : 0]); x += w; }
+  for (const [side, from, to] of [[-1, 1.3, 3.6], [1, 1.36, 8.3]] as const) for (let x = from; x < to;) { const w = 0.62 + 0.3 * roll(); hewn(heap, [side * (x + w / 2), TOP + 0.05, -THICK / 2], [w - 0.015, 0.13, THICK + 0.16], x * 5 + side, "#8b949f", x === from ? (side < 0 ? 1 : -1) : 0, [0, 0, x === from ? side * -0.03 : 0], x === from ? [6, 3, 4] : [4, 2, 2]); x += w; }
   put(heap);
 }
 

@@ -150,7 +150,8 @@ export function makeScene(scene: Scene, act: number, maps: Maps): Elsewhere {
     },
     set(f) {
       const { time, doing, guest } = f, deed = doing.deed ?? null, ms = deed?.ms ?? -1, lit = 1 - f.dark;
-      const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1), own = lampAfter(deed?.done, ms, deed !== null && takes?.[deed.done.answer] !== undefined) * lit * flicker;
+      // Its light goes with him to the next page.
+      const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1), own = lampAfter(deed?.done, ms, deed !== null && takes?.[deed.done.answer] !== undefined) * lit * flicker * (guest?.shown ?? 1);
       light.clock.value = time;
       pip.set({ time, guest, eye: eyeOf(f.half, time, doing.comes), comes: doing.comes, burn: 0.62 * own, deed: deed === null ? null : { answer: deed.done.answer, ms } });
       pip.lamp.getWorldPosition(held);

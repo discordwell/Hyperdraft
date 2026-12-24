@@ -117,7 +117,8 @@ export function makeActor(light: Light, first: Stand, answers: Readonly<Record<s
       spot.at.copy(root.position);
       spot.size = scale;
       const side = mix(a.flip === true ? -1 : 1, b.flip === true ? -1 : 1, k), faced = (side < 0 ? -1 : 1) * (EDGEWISE + (1 - EDGEWISE) * Math.abs(side));
-      root.scale.set(scale * faced, scale, scale).multiplyScalar(guest.shown);
+      // Not nought: his lantern's place is reckoned through it.
+      root.scale.set(scale * faced, scale, scale).multiplyScalar(max(0.01, guest.shown));
       // The stances are as somebody straight before him sees them.
       root.rotation.y = Math.atan2(faces[0] - root.position.x, faces[2] - root.position.z);
       root.updateMatrixWorld(true);
