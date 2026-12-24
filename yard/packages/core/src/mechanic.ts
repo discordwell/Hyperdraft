@@ -158,8 +158,9 @@ export type LandedOnYou = IncomingHit & { readonly absorbed?: number; readonly l
  * What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past
  * Block. `to`: the whole hit lands on that foe and never on the hero, so no step after it is asked and no `afterHit` hears it.
  * `amount`, where the step made the hit itself another (a strike halved): the log says that one, and at 0 there was none.
+ * `gold`: the run's money the step took for the part it kept from you (Harrow's Dips on the Trolley).
  */
-export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number };
+export type HitAnswer = { readonly pass: number; readonly block: boolean; readonly to?: EnemyUid; readonly amount?: number; readonly gold?: number };
 
 /** A status put on a figure (`Mechanic.hooks.statusApplied`): `n` is what came, after any cap. */
 export type StatusPut = { readonly unit: UnitRef; readonly status: StatusId; readonly n: number; readonly by: EffectSource };
@@ -1764,6 +1765,7 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   let pass = hit.amount;
   let block = true;
   let { amount } = hit;
+  let gold = 0;
   for (const m of modulesOf(es.game)) {
     const step = m.beforeBlock;
     if (step === undefined || pass <= 0) continue;
@@ -1772,8 +1774,9 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
     pass = Math.max(0, Math.min(pass, a.pass));
     block &&= a.block;
     amount = a.amount ?? amount;
+    gold += a.gold ?? 0;
   }
-  return { pass, block, amount };
+  return { pass, block, amount, ...(gold === 0 ? {} : { gold }) };
 }
 
 /** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
