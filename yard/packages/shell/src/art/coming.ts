@@ -77,16 +77,16 @@ export function hasGone(url: string): void {
 
 /** The pictures the page drew last, the newest last. */
 const kept = new Map<string, HTMLImageElement>();
-/** How many of them: a hand, a reward and a deck, some 5 MB as they came over the line. */
+/** How many of them: a hand, a reward and a deck, some 5 MB in all. */
 const KEPT = 64;
 
 /**
- * Keeps a picture the page draws in the browser's memory after no page shows it. Regression (filmed, 2026-12-23): half a
- * minute after a hand was last seen the browser had let its pictures go, and the next hand stood without them for some
- * frames while they were read from the disk again.
+ * Keeps a picture the page draws, a file's or one made in the page (a blob), in the browser's memory after no page shows
+ * it. Regression (filmed, 2026-12-23): seconds after a hand was last seen the browser had let its pictures go, and the
+ * next hand stood without them for some frames while they were read again.
  */
 export function keep(url: string): void {
-  if (typeof Image === "undefined" || url.startsWith("data:") || url.startsWith("blob:")) return;
+  if (typeof Image === "undefined" || url.startsWith("data:")) return;
   let img = kept.get(url);
   if (img === undefined) {
     img = new Image();
