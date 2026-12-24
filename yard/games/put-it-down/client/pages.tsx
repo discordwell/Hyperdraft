@@ -289,11 +289,12 @@ export function OfferPage(props: Props) {
 // ---------------------------------------------------------------------------
 // The stops.
 
+/** What was laid out where, by its stop: the page goes away while a key is taken out of the deck, and came back with its row closed up, so that the next press bought another ware (a stranger, 12-24). */
+const LAID = new Map<string, readonly { readonly id: string }[]>();
 /** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
-function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
-  const laid = useRef(now);
-  if (now.some((x) => !laid.current.some((y) => y.id === x.id))) laid.current = now;
-  return laid.current.map((x) => ((here) => ({ ...(here ?? x), gone: here === undefined }))(now.find((y) => y.id === x.id)));
+function useLaid<T extends { readonly id: string }>(at: string, now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
+  if (now.some((x) => !(LAID.get(at) ?? []).some((y) => y.id === x.id))) LAID.set(at, now);
+  return ((LAID.get(at) ?? now) as readonly T[]).map((x) => ((here) => ({ ...(here ?? x), gone: here === undefined }))(now.find((y) => y.id === x.id)));
 }
 
 /** What is left of the morning, where it is spent. */
@@ -302,8 +303,9 @@ const shutBy = (verb: string | null): string | undefined => (verb === null ? und
 
 export function ShopPage(props: Props) {
   const page = placeOf(props.model, "shop"), phone = useForm() === "phone";
-  const cards = useLaid(page?.cards ?? []);
-  const artifacts = useLaid(page?.artifacts ?? []);
+  const visit = `${props.model.obs?.chart.at}`;
+  const cards = useLaid(`${visit} cards`, page?.cards ?? []);
+  const artifacts = useLaid(`${visit} things`, page?.artifacts ?? []);
   if (page === null) return null;
   const late = (open: boolean): string | undefined => (open ? undefined : shutBy("pay"));
   return (
