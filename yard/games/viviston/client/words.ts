@@ -228,6 +228,8 @@ export const PAIR = { now: "Now", own: "Better, your way", metal: "Grown the met
 export const FIGHT = { end: { title: "End the turn", line: "Then the ships do what they show." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
   dims: { mark: "A light goes out", line: (last: boolean): string => `Then the ships do what they show, and a light of Viviston goes out. Each light left helps${last ? "" : " in the last fight"}.` },
+  /** One hand's act taken back by itself, as UNDO and a run told again name it. */
+  back: (hand: string): string => `${hand}: its act taken back`,
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
