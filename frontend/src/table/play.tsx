@@ -364,7 +364,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const got = answer(moves, hold ?? NOTHING, spot, nowhere, sole);
     if (!got) return;
     const lie = got.kind === 'more' ? unseen(got.hold) : null;
-    if (got.kind === 'move') {
+    if (got.kind === 'move' && hold?.source && laysOn(got.move.targets[0] ?? null)) { // a card of the question itself: it lies there until all is made
+      lay(got.move.targets[0]);
+      drop();
+    } else if (got.kind === 'move') {
       setAim(spot);
       make(got.move);
     } else if (got.kind === 'ways' || lie) {
@@ -378,7 +381,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setAim(null);
       setMark(null);
     }
-  }, [moves, hold, nowhere, sole, make, unseen, el]);
+  }, [moves, hold, nowhere, sole, make, unseen, el, lay, laysOn, drop]);
 
   /** What a card raised as an answer to them does: all it can, or what a finger has pointed out. */
   const replies = replying(table.ask, board.active !== 'you' || table.step?.by === 'foe', (game.endMove ?? endMoveOf)(moves));
@@ -675,6 +678,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at > askedAt.current && !twice) { // one on its way before the question was seen is no answer to it
         laidAt.current = { id, at };
         lay(id);
+        if (s.hold) drop();
       }
       return;
     }

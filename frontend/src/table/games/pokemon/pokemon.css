@@ -290,12 +290,7 @@
 .pk-hand .pk-scan { box-shadow: 0 4px 12px rgb(20 35 60 / .35); }
 .pk-hand .t-hand-card[data-can=no] .pk-scan { filter: saturate(.6) brightness(.93); }
 .pk-hand .t-hand-card[data-heap] .pk-scan { box-shadow: calc(4 * var(--u)) calc(-4 * var(--u)) 0 calc(-1 * var(--u)) #dfe5ea, calc(5 * var(--u)) calc(-5 * var(--u)) 0 0 #8e9aa8, 0 4px 12px rgb(20 35 60 / .35); }
-.pk-looked { position: absolute; left: calc(50% + 330 * var(--u)); top: calc(300 * var(--u)); z-index: 24; translate: -50% -50%; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12 * var(--u)); width: max-content; padding: calc(12 * var(--u)) calc(22 * var(--u)) calc(20 * var(--u)); border-radius: calc(22 * var(--u)); background: rgb(246 250 251 / .97); box-shadow: 0 14px 40px rgb(20 35 60 / .45); animation: t-rise .2s; }
-.pk-looked small { flex: 1 0 100%; font-size: calc(17 * var(--u)); font-weight: 700; }
-.pk-looked > span { width: calc(134 * var(--u)); }
-.pk-looked > span[data-no] { opacity: .5; }
-:is(.pk-hand, .pk-spread) .pk-heap { position: absolute; width: auto; height: auto; left: calc(-6 * var(--u)); top: calc(-8 * var(--u)); padding: 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--edge); color: #fff; font-size: calc(18 * var(--u)); font-weight: 800; box-shadow: 0 0 0 2px #fff; z-index: 2; }
-.pk-spread .pk-heap { left: 4%; top: auto; bottom: 3%; } /* a chosen neighbour grows over the edge, and the mark of a chosen one has the upper corner */
+:is(.pk-hand, .pk-spread) .pk-heap { position: absolute; width: auto; height: auto; left: 4%; bottom: 3%; padding: 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: var(--edge); color: #fff; font-size: calc(18 * var(--u)); font-weight: 800; box-shadow: 0 0 0 2px #fff; z-index: 2; } /* where nothing is written: the name is above, and the next card covers the other corner */
 .pk-end { position: absolute; right: calc(50% - 834 * var(--u)); bottom: calc(24 * var(--u)); width: calc(268 * var(--u)); z-index: 7; display: grid; gap: calc(14 * var(--u)); }
 .pk-end .t-controls { flex-direction: row; }
 .pk-end .t-controls .t-button { min-height: calc(62 * var(--u)); padding: 0 calc(14 * var(--u)); font-size: calc(17 * var(--u)); border-radius: calc(16 * var(--u)); box-shadow: 0 3px 10px rgb(20 35 60 / .35); }
@@ -343,7 +338,6 @@
 .pk-counter { --size: calc(36 * var(--u)); display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at 34% 26%, #ffd98a, #ff9d1e 46%, #ea6a0c); box-shadow: inset 0 0 0 calc(var(--size) * .055) #fff3d6, 0 2px 5px rgb(20 35 60 / .5); color: #2a1503; font-size: calc(var(--size) * .46); font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .pk-tray { gap: calc(7 * var(--u)); }
 .pk-tray > span { transition: opacity .15s, scale .15s; }
-.pk-tray .pk-bead { --size: calc(36 * var(--u)); }
 .pk-tray > span[data-laid] { opacity: .22; scale: .8; }
 .pk-tray strong { margin-left: calc(9 * var(--u)); }
 .pk-laid { position: absolute; left: 5%; bottom: 5%; z-index: 5; display: flex; align-items: center; gap: calc(4 * var(--u)); pointer-events: none; animation: pk-pop .18s cubic-bezier(.3, 1.8, .5, 1); }
@@ -373,6 +367,10 @@
   .t-table .pk-spread.t-large:is([data-n=few], [data-n=row]) { padding-block: 4px 6px; }
   .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-cards { gap: calc(24 * var(--u)); padding-block: calc(12 * var(--u)) calc(14 * var(--u)); }
   .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-group { gap: calc(12 * var(--u)); }
+  /* What goes on to your Pokémon lies below them, and covers none. */
+  .pk-spread[data-gives] { --card: 92; min-width: calc(480 * var(--u)); }
+  .pk-spread[data-gives] .pk-spread-head { padding-block: calc(8 * var(--u)) calc(2 * var(--u)); }
+  .pk-spread[data-gives] .pk-spread-cards.pk-spread-cards { padding-block: calc(8 * var(--u)) calc(10 * var(--u)); }
   .pk-spread:is([data-n=many], [data-n=all]):not([data-aside]) { top: calc(404 * var(--u)); max-height: calc(792 * var(--u)); } /* from the strip to Undo */
   /* What is chosen is taken where a turn is ended, as everything else is. */
   .pk-spread-head .t-main:not(.pk-yes) { display: none; }
@@ -384,7 +382,9 @@
 /* The pile is not the table: no card there is said to go, and the one you point out is taken by the button beside your words. */
 .pk-spread .t-fate { display: none; }
 .pk-spread[data-marked]:not([data-lays]) .pk-spread-card:not([data-aimed], [data-chosen]) { opacity: .5; }
-.pk[data-asked=deck] .pk-end .t-end, .pk[data-asked=discard] .pk-end .t-end { visibility: hidden; }
+.pk[data-tray] .pk-end .t-end { visibility: hidden; }
+/* The bright button is what one wants: what declines is white until something is chosen. */
+.pk[data-refuses] .pk-end .t-end:not(:disabled) { background: linear-gradient(#fff, #eef1f4); color: #1b2b45; }
 .pk-spread[data-aside] { top: calc(60 * var(--u)); }
 .pk-spread-head { display: flex; align-items: center; gap: calc(14 * var(--u)); padding: calc(14 * var(--u)) calc(18 * var(--u)) calc(8 * var(--u)) calc(26 * var(--u)); }
 .pk-spread-head > span:not(.pk-spread-by) { display: grid; margin-right: auto; }
@@ -392,6 +392,7 @@
 .pk-spread-head strong { font-size: calc(24 * var(--u)); line-height: 1.1; text-wrap: balance; }
 .pk-spread-head .t-button { flex: none; white-space: nowrap; min-height: calc(44 * var(--u)); padding: 0 calc(18 * var(--u)); font-size: calc(16 * var(--u)); }
 .pk-spread-head small { font-size: calc(16 * var(--u)); opacity: .65; }
+.pk-spread-head .t-button.t-main { background: #ffcb1f; color: #1b2b45; } /* as in the words over the table */
 .pk-spread-head .t-button:not(.t-main) { background: var(--key); color: var(--key-ink); box-shadow: var(--key-edge); }
 .pk-spread-cards { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: safe center; justify-content: safe center; gap: calc(16 * var(--u)) calc(34 * var(--u)); padding: calc(20 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u)); overflow: auto; }
 /* More lies below the edge: the cards fade out over it, and a sign says which way they slide. */
@@ -404,14 +405,14 @@
 .pk-spread-card:is([data-aimed], [data-chosen]) { scale: 1.09; z-index: 3; }
 .pk-spread-card:is([data-aimed], [data-chosen])::after { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-accent), 0 8px 26px rgb(20 35 60 / .5); }
 .pk-spread-card[data-no] { opacity: .42; filter: saturate(.4); }
+.pk-spread[data-gives] .pk-spread-card { touch-action: none; }
+.pk-spread[data-gives] .pk-spread-card[data-can=use]::after { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-can); opacity: 1; }
+.pk-spread-card[data-gone] { opacity: .16; pointer-events: none; } /* it lies on a Pokémon now */
 /* One of several that is chosen stands up and bears its mark, from the first on. */
-.pk-hand [data-picked]:not([data-raised]) { translate: 0 -8%; } /* no higher: the question lies over the hand */
-.pk :is(.pk-hand, .pk-spread) .t-chosen { left: 5%; right: auto; top: 4%; } /* where the next card does not cover it */
+.pk .pk-spread .t-chosen { left: 5%; right: auto; top: 4%; } /* where the next card does not cover it */
 .pk .t-chosen { font-size: calc(30 * var(--u)); }
 .pk :is(.pk-active, .pk-benched) .t-chosen { top: 12%; right: 0; }
 .pk .pk-bead-thing > .t-chosen { right: -34%; top: -46%; font-size: calc(17 * var(--u)); }
-.pk[data-asked=hand] .t-hand-card[data-can=spot]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--t-can); opacity: 1; }
-.pk .pk-hand .t-hand-card[data-picked]::after { box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--t-accent); opacity: 1; }
 
 /* ---- what arrives (Lands.tsx) */
 .pk-lands { position: fixed; inset: 0; z-index: 41; pointer-events: none; } @media (max-width: 700px) { .t-table:has(.t-announce-card) .pk-lands { z-index: 49; } } /* as `.t-moving` there: a card taken back passes in front of the words of the one that takes it */
@@ -590,8 +591,6 @@
   .pk-ability b::after { content: '✦'; font-size: calc(14 * var(--p)); }
   .pk-beads .pk-bead { --size: calc(17 * var(--p)); } .pk-beads[data-asked] { gap: calc(6 * var(--p)) calc(5 * var(--p)); } .pk-benched .pk-beads[data-asked] .pk-bead { --size: calc(21 * var(--p)); }
   .pk .pk-bead-thing > .t-chosen { font-size: calc(12 * var(--p)); }
-  .pk-hand [data-picked]:not([data-raised]) { translate: none; } /* the buttons lie over it: its mark and its edge say it */
-  .pk .pk-hand .t-chosen { left: 7%; top: 13%; font-size: calc(22 * var(--p)); }
   .pk-bead-waits { width: calc(14 * var(--p)); height: calc(14 * var(--p)); border-width: 2px; }
   .pk-active .pk-bead-waits { width: calc(21 * var(--p)); height: calc(21 * var(--p)); }
 
@@ -606,6 +605,7 @@
   .pk-piles .t-pile { width: calc(27 * var(--p)); }
   .pk-piles .t-pile-count { font-size: calc(11 * var(--p)); min-width: 0; padding: 0 calc(4 * var(--p)); height: auto; line-height: 1.3; }
   .pk-piles[data-who=foe] { top: calc(5 * var(--p)); right: calc(10 * var(--p)); }
+  .pk-piles[data-who=foe] .t-pile-count { top: calc(-3 * var(--p)); bottom: auto; } /* the bar of their last Benched Pokémon stands over the lower edge */
   .pk-piles[data-who=you] { top: calc(582 * var(--p)); left: auto; right: calc(10 * var(--p)); }
   .pk-their-hand { top: calc(-8 * var(--p)); left: calc(74 * var(--p)); right: auto; width: calc(66 * var(--p)); }
   .pk-their-hand > :not(b) { flex-basis: calc(24 * var(--p)); }
@@ -638,7 +638,7 @@
   .pk-asked[data-big] { padding: calc(14 * var(--p)); }
   .pk-asked[data-big] strong { font-size: calc(18 * var(--p)); }
   .pk-tray { gap: calc(5 * var(--p)); padding-left: calc(10 * var(--p)); }
-  .pk-tray .pk-counter, .pk-tray .pk-bead { --size: calc(27 * var(--p)); }
+  .pk-tray .pk-counter { --size: calc(27 * var(--p)); }
   .pk-tray strong { margin-left: calc(5 * var(--p)); }
   .pk-laid .pk-counter { --size: calc(34 * var(--p)); }
   .pk-laid .pk-bead { --size: calc(23 * var(--p)); }
@@ -655,14 +655,20 @@
   .pk-spread-head .t-main { margin-left: auto; }
   .pk-spread[data-marked] .pk-spread-head .t-button:not(.t-main) { background: rgb(255 255 255 / .18); color: #fff; box-shadow: none; }
   .pk-spread-cards { gap: 10px; padding: 10px 10px 12px; align-content: flex-start; }
-  .pk-spread-group { gap: 9px; }
+  .pk-spread-group { gap: 9px; } .pk-spread:not([data-n=all], [data-gives]) .pk-spread-group { display: contents; } /* as few rows as they need */
   .pk-spread-card { width: calc((100vw - 80px) / clamp(3, var(--n), 4)); } /* up to eight lie in two rows, and the two who fight stay in sight */
-  .pk-spread .pk-heap { font-size: 14px; padding: 0 7px; }
+  :is(.pk-hand, .pk-spread) .pk-heap { font-size: 14px; padding: 0 7px; }
+  .pk-hand .pk-heap { left: 1%; bottom: 14%; font-size: 12px; padding: 0 4px; border-radius: 9px; } /* whole at eleven cards side by side, and above the edge of the window */
+  /* Low, and in one row: the Bench it goes to stands above it. */
+  .pk-spread[data-gives] .pk-spread-head { flex-wrap: nowrap; padding: 6px 12px 2px 16px; }
+  .pk-spread[data-gives] .pk-spread-head > span:not(.pk-spread-by) { flex: 1 1 0; }
+  .pk-spread[data-gives] .pk-spread-head strong { font-size: 15.5px; }
+  .pk-spread[data-gives] .pk-spread-head .t-button { flex: 0 0 86px; }
+  .pk-spread[data-gives] :is(.pk-spread-cards, .pk-spread-group) { flex-wrap: nowrap; }
+  .pk-spread[data-gives] .pk-spread-cards { padding-block: 6px 8px; }
+  .pk-spread[data-gives] .pk-spread-card { width: min(74px, calc((100vw - 56px) / var(--n) - 9px)); }
   .pk-spread .t-button:disabled { opacity: .6; }
   .pk-force:is([data-twice], [data-long]) { font-size: calc(17 * var(--p)); letter-spacing: -.05em; }
-  .pk-looked { left: 50%; top: calc(6 * var(--p)); translate: -50% 0; gap: calc(6 * var(--p)); padding: calc(8 * var(--p)) calc(10 * var(--p)) calc(12 * var(--p)); width: calc(100% - 12px); }
-  .pk-looked small { font-size: 13px; }
-  .pk-looked > span { width: calc(66 * var(--p)); }
   .pk-spread-cards { justify-content: safe center; }
 
   .pk-coin { width: 96px; height: 96px; }
