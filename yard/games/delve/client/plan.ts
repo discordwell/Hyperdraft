@@ -98,11 +98,11 @@ export const BELOW = .4;
  * Who sits on another foe's back, drawn over that one until his own feet are on the ground: the Climber of Shell and
  * Climber (2026-12-24, as asked: "He is hit where he sits"). His feet are so far up that one's height, and so far behind its
  * middle, of its width; what is said over that one ends before him, so far (of its height) from its middle and up it: over
- * its head; and what is said over him stands so far (of his own height) over his feet. He lies low there: so much of his
- * height is over them, and what he holds on with hangs under them.
+ * its head; and what is said over him stands so far (of his own height) over his feet. He lies there: of the height he
+ * stands in, his body goes so far over and under them, and is so wide.
  */
 export const ridesOf = (s: StageScene): readonly FigureId[] => (s as Partial<CourseScene>).rides ?? [];
-export const RIDES = { up: .66, back: .16, says: { before: .24, up: .7 }, his: .86, lies: .76 } as const;
+export const RIDES = { up: .66, back: .16, says: { before: .3, up: .7 }, his: .42, lies: { over: .34, under: .12, wide: .7 } } as const;
 export const toldOf = (s: StageScene): readonly Rect[] => (s as Partial<CourseScene>).told ?? [];
 export const spotsOf = (s: StageScene): readonly number[] => (s as Partial<CourseScene>).spots ?? [];
 export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour ?? DUSK;
