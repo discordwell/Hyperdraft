@@ -11,7 +11,7 @@
   "{flame:2}": ["", "the number next to the flame", "the flame with a number", "the fire number", "the red number", "the fire with a number", "the flame", "the red light", "the red flame with a number under the curtain"],
   "{flame:1/3}": ["The heat a monster has, and how much it needs before it can be locked up.", "the flame with two numbers", "the fire with a slash"],
   "{ash:2}": ["", "the smoking pile with a number", "the burning card with a number", "the black pile"],
-  "{moon}": ["It has lain in this cell for a round.", "the moon in a cell", "the moon"],
+  "{moon}": ["It has lain in this cell for a round.", "the moon in a cell", "the moon", "the moon sign"],
   "{dashed}": ["It was laid this turn, so it cannot be locked up yet.", "the moon with a dashed line", "the dotted moon"],
   "{eye}": ["The thieves have seen this card.", "the eye on a cell", "the eye"],
   "{padlock}": ["", "the closed lock", "the padlock"],

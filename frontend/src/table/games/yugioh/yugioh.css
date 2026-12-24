@@ -211,6 +211,9 @@
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
 .yg-stance.t-place[data-aimed]::after { background: var(--yg-gold); }
+.yg-turns { padding: 0; }
+.yg-turns i { max-width: 9.5em; padding-top: .1em; color: var(--yg-ink); font: 400 max(13px, calc(18 * var(--s)))/1.15 var(--t-font); white-space: normal; }
+.yg-turns .t-button { display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); font: inherit; }
 .yg-stance small { color: var(--yg-ink); font: 400 max(14px, calc(21 * var(--s)))/1 Nib, var(--t-font); text-transform: uppercase; }
 
 /* ---- life, painted on the floor */
@@ -245,6 +248,7 @@
 .yg-pile .t-pile-count { display: none; } /* it stands beside its sign, and is told by itself */
 .yg-pile > .t-pile .yg-count { bottom: -14%; font-size: max(13px, calc(24 * var(--s))); }
 .yg-heads { position: absolute; display: flex; gap: 5px; transform: translate(-100%, -62%); }
+.yg-heads[data-beside] { transform: translate(-100%, -42%); } /* and beside its own number while somebody stands on it who can come out of there: over his head stands your middle monster */
 .yg-heads .t-pile { position: relative; padding: 0; border-radius: 0; }
 .yg-heads .yg-count::after { content: ''; position: absolute; inset: -9px -3px; } /* for a finger */
 .yg-heads .t-pile-count { display: none; }
@@ -568,6 +572,8 @@
 .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { bottom: -21px; }
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; top: auto; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
+.yg[data-phone] .yg-turns { padding: 0; transform: translate(-50%, -96%); }
+.yg[data-phone] .yg-turns .t-button { padding: 7px 10px; }
 .yg[data-phone] .yg-life:has(.yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; }

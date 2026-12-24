@@ -348,6 +348,7 @@ export default defineGame<PokemonBoard>({
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability', 'ex'],
   says: (_, where) => (where === 'hand' ? ['name'] : []),
   wiki: true,
+  toldOf: ({ you: { prize_cards_known: known } }) => (Array.isArray(known) ? [{ name: 'Your Prize cards', cards: known.map((name) => `card-${slug(String(name))}`) }] : []),
   signs: withSigns,
   uses: platesOf,
   emptyDeck: 'Who cannot draw a card at the start of a turn loses the match.',

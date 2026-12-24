@@ -105,7 +105,7 @@ const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
-const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NOD = 240, DROPS_IN = [40, 230] as const;
+const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NOD = 280, DROPS_IN = [40, 230] as const;
 export const MEET_MS = 1050;
 /** When the two touch the ground, ms. */
 export const LAND_MS = DROPS_IN.map((at) => at + 420 * 0.5);
@@ -971,6 +971,7 @@ export class Stage {
       let fade = a.fade ?? 1;
       let up = a.up;
       let tip = 0;
+      let nod = 0;
       const squash = [...(a.squash ?? [1, 1, 1])];
       const moving = t - l.moved < l.takes;
       if (moving && t >= l.moved && a.as !== 'thing') { how = 'walk'; up += Math.abs(Math.sin((t - l.moved) / 48)) * 0.06; }
@@ -1086,7 +1087,7 @@ export class Stage {
       }
       if (l.looks) {
         const { from, nods, for: { turns, looks, back } } = l.looks, k = t - l.looks.t;
-        if (nods !== undefined && k > nods && k < nods + NOD) tip += (l.looks.at[0] < at[0] ? 1 : -1) * 13 * Math.sin(((k - nods) / NOD) * Math.PI);
+        if (nods !== undefined && k > nods && k < nods + NOD) nod = Math.sin(((k - nods) / NOD) * Math.PI);
         if (k > turns + looks + back || l.act?.to) l.looks = undefined;
         else if (k > 0) {
           const faces = yaw + ((Math.atan2(l.looks.at[0] - at[0], l.looks.at[2] - at[2]) * 180) / Math.PI - yaw) * 0.88;
@@ -1162,6 +1163,11 @@ export class Stage {
       if (float && !hand && sways) up += Math.sin(s * 1.9 + a.at[0] * 3) * 0.035;
       const pose = { ...poseOf(a.fig, how, sways ? s + a.at[0] * 3 : 0) };
       if (float && pose.wingL && sways) this.beat(pose, s);
+      if (nod) {
+        const bows = (part: string, by: number) => { const [x = 0, ...yz] = pose[part]?.r ?? [0, 0, 0]; pose[part] = { ...pose[part], r: [x + by * nod, ...yz] }; };
+        bows('body', 11);
+        bows('head', 30);
+      }
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
       const air = !!hand || (((!!l.let && !l.let.thrown) || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
       const drawn = fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: l.front ? undefined : a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air || !!goesOut, rim: a.as !== 'thing', edge: pointed ? POINTED : undefined });

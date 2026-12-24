@@ -19,6 +19,7 @@ import { Face } from './Face';
 import { useFront } from './front';
 import { BREAKS, LAND_MS, Stage, fallsFor, inPurse, shot, type Sent } from './scene/stage';
 import { useCovered } from '../../../turning';
+import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
@@ -658,7 +659,7 @@ const wanted = (board: McBoard) => {
 /** What passes from an event to whom it is played on: the slime of its picture, its oil, its hex, or the thing itself. What drags them down comes along the ground. */
 const SPELLS: Record<string, Sent> = {
   Disfigure: { colours: [0xb06ad0, 0x6a3a8a, 0x2a1838], arc: 0.6 }, Putrefy: { colours: [0xb8e04a, 0x9dbf3a, 0x5a7a2a], arc: 0.9 }, 'Glistening Oil': { colours: [0x58e0b0, 0x1f1c30, 0x2f2a48], arc: 0.5 },
-  'Goatman\'s Hex': { colours: [0xb04aff, 0xff5a7a, 0x6a2ad0], arc: 0.4 }, 'Drag to the Dark': { colours: [0x3a2a5a, 0x0c0a18, 0x241a3a], arc: 0 },
+  'Goatman\'s Hex': { colours: [0xb04aff, 0xff5a7a, 0x6a2ad0], arc: 0.4 }, 'Drag to the Dark': { colours: [0x7450b0, 0x0c0a18, 0x3a2a5a], arc: 0 },
   'TNT Blast': { colours: [0xd8402c], arc: 1.1, fig: shot('tnt') },
 };
 const SPELL: Sent = { colours: [0xffffff, 0xffe08a], arc: 0.6 };
@@ -960,12 +961,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
       const home = own.current.getBoundingClientRect(), figure = el(`thing:${board[who].id}`), stands = figure && laid(figure);
       const now = beat.last ? figure?.getBoundingClientRect() : undefined; // the world is close to them
       const [x, y] = now?.width ? [now.left - home.left + now.width / 2, now.top - home.top + now.height * 0.3] : typeof beat.into === 'number' ? places.cam.project(places.square(who, beat.into)) : stands ? [stands[0] + figure.offsetWidth / 2, stands[1] + figure.offsetHeight * 0.3] : [0, 0];
-      const says = document.createElement('span');
-      Object.assign(says, { className: 't-float', textContent: `${by > 0 ? '+' : '−'}${Math.abs(by)}`, onanimationend: () => says.remove() });
-      says.dataset.way = by > 0 ? 'good' : 'bad';
-      Object.assign(says.style, { left: `${home.left + x}px`, top: `${home.top + y}px` });
-      says.style.setProperty('--much', Math.min(1, Math.abs(by) / 6).toFixed(2));
-      own.current.append(says);
+      flies(own.current, { of: `${who} life`, by, much: Math.min(1, Math.abs(by) / 6) }, home.top + y, () => home.left + x); // the next blow pushes it up: of two that struck one after another the second lay on the first (2026-12-24)
     }
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1026,7 +1022,7 @@ export function World({ board }: BoardProps<McBoard>) {
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
     made.onStanding = () => {
-      begins.current = table.step?.n === 0 && !table.coming;
+      begins.current = table.step?.n === 0 && !table.beat; // what they do first may be there already; it waits for the hand
       if (begins.current) made.enter([board.you.id, board.foe.id], true);
       setStanding(true);
     };
