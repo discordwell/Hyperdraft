@@ -790,7 +790,7 @@ describe("the noise's words", () => {
   });
 
   it("states one rule a part, each with its text", () => {
-    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.hush", "noise.mark", "noise.bill", "noise.one-a-work", "noise.draws-in", "noise.level", "noise.held-back", "noise.won", "noise.waits", "noise.act-count"]);
+    expect(noise.rules.map((r) => r.id)).toEqual(["noise.heard", "noise.hush", "noise.mark", "noise.bill", "noise.one-a-work", "noise.draws-in", "noise.last-one", "noise.level", "noise.held-back", "noise.won", "noise.waits", "noise.act-count"]);
     expect(noise.rules.every((r) => r.text.length > 0)).toBe(true);
   });
 });

@@ -44,7 +44,7 @@ import { digAt, idleAt, magnitudeAt, settled, sizeAt } from "../mechanics/course
 import { kindNamed, levels } from "../mechanics/course/who.ts";
 import { NOISE } from "../mechanics/types.ts";
 import type { Heavier } from "../mechanics/noise/index.ts";
-import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
+import { LAST_WORDS, drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { foeHeight, isHeavy, type FoeRoom } from "./foe-heights.ts";
@@ -1600,6 +1600,9 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   const foe = d?.foes.find((x) => x.uid === uid);
   return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, now: true, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
+
+/** The Rise of the last foe left says why it grows (rule noise.last-one; 2026-12-24, as asked: over the foe, in the sign it has for Rise already, and one sentence behind it). */
+export const lastChips = (chips: readonly StatusChip[], noise: NoiseView | null, uid: number): StatusChip[] => chips.map((c) => (c.glyph === RISE && noise?.last === uid ? { ...c, tip: `${c.tip} ${LAST_WORDS}` } : c));
 
 /**
  * The Lake Serpent's coils, or the notches of the King, the Badger or the Geode, as the health bar is cut at them; and with one who waits with this boss

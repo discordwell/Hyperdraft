@@ -232,6 +232,22 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
+    // noise.last-one (2026-12-24). The roots-metal Pick fells the front Digger in turn 1. The other stands alone from
+    // turn 2 on, which costs nothing more, and has Rise 1 as turn 3 starts and 2 as turn 4 does.
+    id: "last-one",
+    title: "Of two foes the one left gains 1 Rise at the start of each turn it stands alone, but for the first",
+    teaches: [],
+    setup: fight(3, [card("Pick", "pick", 4), ...cards("Brace", "brace", 23)], { enemies: { DiggerA: 1, DiggerB: 2 } }),
+    script: [
+      work(`{Pick}@0,${braces(1, 3, 1)}`),
+      expect({ check: "enemies", are: ["DiggerB"] }, { check: "status", unit: "DiggerB", status: RISE, is: 0 }),
+      work(braces(6, 4)),
+      expect({ check: "status", unit: "DiggerB", status: RISE, is: 1 }),
+      work(braces(12, 4)),
+      expect({ check: "status", unit: "DiggerB", status: RISE, is: 2 }),
+    ],
+  },
+  {
     // noise.level; promise 9. The act's count is 12 noise, so this fight opens at level 1 and the crawler that sleeps here
     // is a level heavier. A bluesilver Mattock digs 6 ore and Once More rings the spike twice, two marks; its ring
     // with the next Work is the third.

@@ -44,9 +44,10 @@ export type Came = { readonly uid: number; readonly level: number };
  * rings heard this fight in units (Sacking Cloth). Both absent in a fight saved before the pool: none. `least` is the
  * health each foe that must fall (`mustFall`) had, by its uid, as the count of Works that bring none nearer to falling last
  * started again, and `still` that count (`drawsIn`). `woke`: who this fight's noise woke, and the turn whose Work did.
- * `forward`: he who waited with the boss, and the turn in whose Work he stepped in (`comesForward`).
+ * `forward`: he who waited with the boss, and the turn in whose Work he stepped in (`comesForward`). `several`: two of the
+ * fight's own foes have stood at once; `lone`: the last one left as the last turn started (`lastGrows`).
  */
-export type NoiseFight = NoiseState & { came?: Came[]; forward?: { readonly turn: number; readonly uid: number }; woke?: { readonly turn: number; readonly level: number }; rung?: number; digs?: number; alone?: number; least?: Record<string, number>; still?: number };
+export type NoiseFight = NoiseState & { came?: Came[]; forward?: { readonly turn: number; readonly uid: number }; woke?: { readonly turn: number; readonly level: number }; rung?: number; digs?: number; alone?: number; least?: Record<string, number>; still?: number; several?: true; lone?: number };
 
 const st = (s: Json): NoiseFight => s as unknown as NoiseFight;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -245,6 +246,34 @@ function drawsIn(es: EncSim, n: NoiseFight): void {
   n.least = Object.fromEntries(mustFall(es, n).map((e) => [e.uid, nearer ? Math.min(e.hp, was?.[e.uid] ?? e.hp) : (was[e.uid] ?? e.hp)]));
   const more = drawnRise(noiseTuning(es.game), n.still);
   if (more > 0) for (const e of es.enc.enemies) changeStacks(es, { unit: "enemy", uid: e.uid }, RISE, more);
+}
+
+/** The words behind the last one's Rise, as asked (2026-12-24). */
+export const LAST_WORDS = "The last one left hits 1 harder each turn.";
+
+/**
+ * The last of several hits harder the longer it is left (2026-12-24, as asked): with one foe left of a fight most players
+ * dug on, for a turn more cost next to nothing. The first whole turn it stands alone costs nothing more; each turn after that
+ * starts with 1 Rise more for it. So one that has only just come in, or sat a turn out, has made a move before it grows.
+ */
+function lastGrows(es: EncSim, n: NoiseFight): void {
+  const woke = new Set((n.came ?? []).map((c) => c.uid as number));
+  if (es.enc.enemies.filter((e) => !woke.has(e.uid) && !e.origin.includes("/")).length > 1) n.several = true;
+  const last = lastOne(es, n), alone = n.lone;
+  delete n.lone;
+  if (last === null) return;
+  n.lone = last.uid;
+  if (alone === last.uid) changeStacks(es, { unit: "enemy", uid: last.uid }, RISE, 1);
+}
+
+/**
+ * The one foe left of a fight in which several of its own stood at once; null for none. No boss is, nor one the noise woke,
+ * which `bolderAlone` has grow, and none is while the dark has drawn in, which gives more.
+ */
+function lastOne(es: EncSim, n: NoiseFight): EnemyState | null {
+  const [last, ...others] = es.enc.enemies;
+  if (last === undefined || others.length > 0 || n.several !== true || es.enc.outcome !== null || es.enc.tier === "boss" || drawnIn(es)) return null;
+  return n.came?.some((c) => c.uid === last.uid) === true ? null : last;
 }
 
 /** The health a foe has still to lose before it has lost a quarter of its full health since the count last started again. */
@@ -462,6 +491,8 @@ export type NoiseView = {
   readonly joins: readonly (Heavier | null)[];
   /** The dark drawing in on a fight that stands still, from `DRAWS_SHOWN` turns before its first Rise; null else. */
   readonly draws: DrawsView | null;
+  /** The last foe left of several, by its uid, which hits 1 harder each turn (`lastGrows`); absent for none. */
+  readonly last?: number;
   /** What of the next Work's noise a keepsake keeps from the dark (made.ts), so many digs and so much in units; absent for nothing. */
   readonly deaf?: Pick<Deaf, "digs" | "less">;
 };
@@ -718,6 +749,8 @@ const RULES: readonly MechRule[] = [
     id: "noise.draws-in",
     text: `There is no safe place to wait. When ${T.drawsInAfter} Works pass and no foe has fallen in that time, or lost a quarter of its full health, the dark draws in. Each turn then starts with Rise for every foe standing: 1, then 2, then 4, twice as much each turn, until one does. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
   },
+  // 2026-12-24: `lastGrows`.
+  { id: "noise.last-one", text: "Where two or more of a fight's own foes have stood at once, the last one left gains 1 Rise at the start of each turn it stands alone, but for the first. No boss does, nor a foe the noise woke, and none while the dark has drawn in." },
   { id: "noise.level", text: `It wakes at ${listed(T.wakesAt.map((k, a) => `size ${k} in Act ${a + 1}`))}, and one size bigger for each further mark its Work passes. The act's count can add more. Each size above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
   // 2026-12-22 (Brace the Door): `Told.held`.
   { id: "noise.held-back", text: "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn, if it activates before he has stepped in. Nothing is held back twice." },
@@ -830,6 +863,7 @@ export const noise: Mechanic = {
       wakes(es, n);
       bolderAlone(es, n);
       drawsIn(es, n);
+      lastGrows(es, n);
     },
     // After the course's Work (ask 8), on a turn end that won the fight too: everything heard counts.
     turnEnd: (es, s, end) => {
@@ -860,7 +894,7 @@ export const noise: Mechanic = {
     const at = (l: number): ArrivalView => arrivalView(es.game, es.run, { kind: n.sends, level: l });
     const next = emptied(es, n) ? null : at(arrivalLevel(es.game, es.run, n.level0 + wakingMark(es, n)));
     const fresh = next === null || fromAct <= 0 ? null : at(arrivalLevel(es.game, es.run, n.level0 - fromAct + wakingMark(es, n)));
-    const deaf = deafTo(es, t, n.digs ?? 0);
+    const deaf = deafTo(es, t, n.digs ?? 0), last = lastOne(es, n);
     const view: NoiseView = {
       rings: Math.floor((n.heard % markUnits(t)) / t.unit),
       heard: (n.heard % markUnits(t)) / t.unit,
@@ -882,6 +916,7 @@ export const noise: Mechanic = {
         return was === null ? null : { who: arrivalView(es.game, es.run, joined(was, [x])!), was: arrivalView(es.game, es.run, was) };
       }),
       draws: drawsView(es, n),
+      ...(last === null ? {} : { last: last.uid }),
       ...(deaf.digs === 0 && deaf.less === 0 ? {} : { deaf }),
     };
     return view;
@@ -896,6 +931,7 @@ export const noise: Mechanic = {
     if (v.owed !== null) lines.push(`${cap(weightText(v.owed))} is awake behind the door. It comes in as the next turn starts.`);
     for (const a of v.told) lines.push(`${cap(weightText(a))} has waited here for you. It ${a.waited === "boss" ? "steps in front of the boss" : "comes in"} ${a.turns <= 1 ? "next turn" : `in ${a.turns} turns`}${a.low === undefined ? "" : `, or as soon as the boss is down to ${a.low.hp} health`}.`);
     if (v.draws !== null && v.draws !== undefined) lines.push(drawsWords(v.draws));
+    if (v.last !== undefined) lines.push(LAST_WORDS);
     return lines;
   },
   // Minus each arrival on his way; once the fight is won, those that go on to the act's boss, who meet her there

@@ -359,6 +359,15 @@
       ]
     },
     {
+      "id": "noise.last-one",
+      "by": "noise",
+      "text": "Where two or more of a fight's own foes have stood at once, the last one left gains 1 Rise at the start of each turn it stands alone, but for the first. No boss does, nor a foe the noise woke, and none while the dark has drawn in.",
+      "kind": "exact",
+      "examples": [
+        "last-one"
+      ]
+    },
+    {
       "id": "noise.level",
       "by": "noise",
       "text": "It wakes at size 1 in Act 1, size 3 in Act 2 and size 4 in Act 3, and one size bigger for each further mark its Work passes. The act's count can add more. Each size above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
