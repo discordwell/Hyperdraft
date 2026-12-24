@@ -3,7 +3,7 @@
 
 import { expect } from "vitest";
 import type { Effect, GameState, RunState } from "../../../../packages/core/src/index.ts";
-import { SCHEMA, contentHash, initialRun, legalActions, makeMap, opsIn, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, SCHEMA, contentHash, initialRun, legalActions, makeMap, opsIn, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
@@ -111,7 +111,7 @@ export const PROOFS: Proofs = {
       const health = all.flatMap((e) => (e.hardBaseHp === undefined ? [] : [e.hardBaseHp / e.hp]));
       expect(health.length).toBeGreaterThan(all.length / 2);
       expect(middle(health)).toBeCloseTo(1.5, 0.5);
-      const dealt = (e: Effect): number => opsIn(e).reduce((n, o) => n + (o.op === "attack" && typeof o.n === "number" ? o.n * (o.times ?? 1) : 0), 0);
+      const dealt = (e: Effect): number => opsIn(e).reduce((n, o) => n + (o.op === "attack" && typeof o.amount === "number" && typeof o.times === "number" ? o.amount * o.times : 0), 0);
       const hits = all.flatMap((e) => e.pattern.actions.flatMap((x) => (x.hardEffect === undefined || dealt(x.effect) === 0 ? [] : [dealt(x.hardEffect) / dealt(x.effect)])));
       expect(middle(hits)).toBeGreaterThan(1.7);
       expect(middle(hits)).toBeLessThan(2.3);
@@ -127,7 +127,29 @@ export const PROOFS: Proofs = {
       const { acts } = game.content;
       expect(acts).toHaveLength(4);
       expect(acts.map((x) => x.road ?? "a map")).toEqual(["a map", "a map", "a map", ["rest"]]);
-      for (const x of acts) expect(makeMap(game, runOf(1), x.act).stops.filter((p) => p.kind === "boss"), `Act ${x.act}`).toHaveLength(1);
+      for (const x of acts) expect(makeMap(game, runOf(1), x.act).stops.filter((p) => p.kind === LAST_STOP), `Act ${x.act}`).toHaveLength(1);
+    },
+  },
+  "what-a-shop-costs": {
+    says: "fact",
+    shows: "over many shops of Act 1: every price asked of a card, but the one at half price, is its rarity's or half as much again where it comes fixed; every part's is between the two named; the first card out is the price named",
+    run: (a) => {
+      const eco = game.content.economy;
+      const seen = new Set<number>();
+      for (const n of SEEDS) {
+        const { screen } = shop(n);
+        if (screen.screen !== "fence") throw new Error("no shop");
+        const { cards, relics, removalPrice } = screen.stock;
+        expect(cards.filter((c) => c.full !== undefined)).toHaveLength(1);
+        for (const c of cards) {
+          const plain = eco.cardPrice[game.content.cards[c.offer.card]!.rarity as keyof typeof eco.cardPrice];
+          expect([plain, plain * 1.5].map(Math.floor), `${c.offer.card} on seed ${n}`).toContain(c.full ?? c.price);
+          seen.add(plain);
+        }
+        for (const r of relics) expect(r.price >= eco.relicPrice.common && r.price <= eco.relicPrice.rare).toBe(true);
+        expect(a).toContain(`deck costs ${removalPrice}.`);
+      }
+      for (const price of seen) expect(a).toContain(String(price));
     },
   },
   "what-i-start-with": {

@@ -60,7 +60,7 @@ const PLAIN: OwnEntries["plain"] = {
   land: "You hit a foe with everything you have built up. That ends your turn.",
   ride: "You end your turn and hit nobody. What you have built stays, and you go on with it next turn.",
   decay: "Go a turn without hitting, and you lose one symbol of each kind.",
-  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing.",
+  stale: "The same card, played again before you hit, does half. The next time a quarter, then nothing. Another card of the same name counts in full.",
   style: "A card that stays on the table and helps you for the whole fight.",
   spin: "One of the four symbols. It makes your hit bigger than the others do.",
   grind: "One of the four symbols. Most cards that have it also guard you.",
@@ -339,7 +339,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "After your first fight, after a hard fight, and in shops.", uncommon: "After your first fight, after a hard fight, and in shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too." },
     helper: { name: "Wheels", pic: "person/mentor" },
-    examples: ["why did my line do nothing", "when should I land", "skeleton with a spear", "how do I stop wiping out", "720", "how do I get more coin"],
+    examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
     how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },

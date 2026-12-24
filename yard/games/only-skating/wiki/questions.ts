@@ -434,7 +434,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "trick-did-not-count",
       q: "Why did my trick not count?",
-      a: "Most often because you had played that card already. The same card again in one line counts half, then a quarter, then nothing. A foe can do it as well, and then it says so on him.",
+      a: "Most often because that very card is in your line already: you drew it again and played it again. It counts half, then a quarter, then nothing, until you land. Another card of the same name counts in full. A foe can do it as well, and then it says so on him.",
       also: [
         "Why did my trick do nothing?", "Why did this trick not count?", "Why did my trick score nothing?", "Why didn't my trick count?", "Why does my trick not count?", "Why did my card do less?", "Why did my card count half?", "Why is my card worth half?", "Why is my card worth less?",
         "Can I play the same card twice?", "Does the same card count twice?", "What happens if I play the same card twice?", "The same card twice", "Why did my card give no points?", "Why did my trick give less?", "Why did I get no points for a trick?",
@@ -641,7 +641,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Do I lose cards I don't play?", "What happens to cards I don't play?", "What happens to the cards I don't play?", "What happens to my hand?", "What happens to my hand at the end of the turn?", "Do I keep my hand?", "Do I keep cards I don't play?", "Do I keep my cards for the next turn?", "Can I keep cards for next turn?", "Can I save a card for the next turn?", "Where do my cards go?"],
     },
   ],
+  "t:shop": [
+    {
+      id: "what-a-shop-costs",
+      q: "What does a shop cost?",
+      a: `A card costs ${eco.cardPrice.common} coin, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}. A card that is already fixed costs half as much again, and one card is at half price. A board part costs ${eco.relicPrice.common} to ${eco.relicPrice.rare}. The first card you have taken out of your deck costs ${eco.removal.base}.`,
+      also: ["How much does the shop cost?", "How much is a card?", "How much does a card cost in the shop?", "How much is a board part?", "What can I buy?", "What does the shop sell?", "What do things cost in the shop?", "Prices in the shop", "Shop prices", "What should I buy?"],
+    },
+  ],
   "t:energy": [
+    {
+      id: "cannot-play-a-card",
+      q: "Why can't I play this card?",
+      a: `It costs more energy than you have left. You get ${eco.energy} a turn. Some foes also stop one kind of trick for a turn, and say so the turn before.`,
+      also: ["Why can't I play my card?", "Why can't I play a card?", "Why is my card grey?", "Why are my cards dark?", "Why can I not play this?", "I can't play my cards", "Why won't it let me play a card?", "Why does my card do nothing when I press it?"],
+    },
     {
       id: "spare-energy",
       q: "Do I keep energy I don't use?",

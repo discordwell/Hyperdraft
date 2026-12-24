@@ -55,7 +55,9 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
   // Last Train, 2026-12-24: the search found The Steakhouse twice, as an event and as a page under "How to play".
   it("tells a thing in one entry: a page of the game's own that an event or a stop has the name of leads there", () => {
     const names = new Map(allEntries(e).filter((x) => x.kind !== "u" && x.it.waits?.unsaid !== true).map((x) => [x.it.name.toLowerCase(), x.to]));
-    expect(e.pages.filter((p) => names.has(p.name.toLowerCase())).map((p) => p.name)).toEqual([]);
+    // One page is meant beside a namesake: what one sells and what he is like in a fight are two things, and each leads to the other.
+    const beside = new Set(Object.keys(from.own.beside ?? {}));
+    expect(e.pages.filter((p) => names.has(p.name.toLowerCase()) && !beside.has(names.get(p.name.toLowerCase())!)).map((p) => p.name)).toEqual([]);
     const stand = new Set<string>([...allEntries(e).map((x) => x.to), ...Object.keys(e.moved), ...left]);
     expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
   });
