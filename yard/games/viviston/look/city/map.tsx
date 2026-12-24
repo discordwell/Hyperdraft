@@ -10,12 +10,13 @@ import { CHART } from '../../client/words.ts';
 import type { Observation } from '../../rules/observe.ts';
 import { Icon } from '../icon.tsx';
 import { Brought } from './brought.tsx';
-import { CITY } from './draw.ts';
+import { BeforeCity } from './stands.tsx';
+import { CITY, type Spot } from './draw.ts';
 import type { Over } from './canvas.ts';
 import { CityPicture, useBurning } from './picture.tsx';
 
-type Props = { readonly box: DesignBox; readonly obs: Observation; readonly lights: number; /** What the way to the stop that is pointed at would leave. */ readonly to: number | null; /** Where she will lie at the end of her way, once she is on it. */ readonly her: Lying | null; readonly at: CityHangs; /** The ways and what stands at them, on the page. */ readonly over: Over; readonly phone: boolean };
-export function CityOnMap({ box, obs, lights, to, her, at, over, phone }: Props): ReactNode {
+type Props = { readonly box: DesignBox; readonly obs: Observation; readonly lights: number; /** What the way to the stop that is pointed at would leave. */ readonly to: number | null; /** Where she will lie at the end of her way, once she is on it. */ readonly her: Lying | null; /** Where the one light is of the ship that ends the act. */ readonly stop: Spot | null; readonly at: CityHangs; /** The ways and what stands at them, on the page. */ readonly over: Over; readonly phone: boolean };
+export function CityOnMap({ box, obs, lights, to, her, stop, at, over, phone }: Props): ReactNode {
   const { near, x, y, w, number } = at, { sheet } = useSea().under();
   // They go out here as they do in the bar.
   const lit = useBurning(lights), tip = useTip({ title: CHART.city(lit), line: CHART.helps(lit) }), left = x - w / 2, top = y - (w * CITY) / 2;
@@ -28,6 +29,7 @@ export function CityOnMap({ box, obs, lights, to, her, at, over, phone }: Props)
       {near === 'near'
         ? createPortal(picture(w * box.scale, 1, { position: 'absolute', left: left * box.scale + box.offset.x, top: top * box.scale + box.offset.y }), sheet)
         : <div className="lk-viviston" {...tip} style={{ left, top }}>{picture(w, box.scale, {})}</div>}
+      <BeforeCity last={obs.last} at={at} stop={stop} shown={box.scale} of={obs.lightsMax} drawn={obs.city} lit={lit} />
       <b className="lk-viviston-left" {...tip} style={{ left: number.x, top: number.y }}><Icon id="light" size={phone ? 15 : 24} />{lit}</b>
       {her !== null && <Brought her={her} at={at} shown={box.scale} of={obs.lightsMax} drawn={obs.city} />}
     </>
