@@ -38,7 +38,7 @@ import { aspectDrawn } from "./staged.tsx";
 import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
+import { HER_HALF, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
 
@@ -157,6 +157,7 @@ function signPages(): Readonly<Record<string, string>> {
     ash: "t:ash-pan",
     arrive: "t:intent",
     bet: "e:riverboat_queen",
+    "bet-block": "e:riverboat_queen",
   };
   return Object.fromEntries(Object.entries(pages).map(([sign, page]) => [SIGN_SAYS[sign as SignName].title, page]));
 }
@@ -186,8 +187,9 @@ const TITLED: Readonly<Record<string, string>> = {
   "Your carriages hit this one first": "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
-  // The mark at half on the Company Town's bar (table.tsx `halfOf`): the house it is about.
+  // The mark at half on a boss's bar (table.tsx `halfOf`): the house the Company Town's is about, and her own page for the Queen's.
   [TRAIT_SIGNS.throws.title]: "e:company_house",
+  [HER_HALF]: "e:riverboat_queen",
   "This turn too": "t:intent",
   "After that": "t:intent",
   Junk: "t:intent",

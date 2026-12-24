@@ -1,7 +1,8 @@
 // The Riverboat Queen on the page: at each notch of the lever her sign shows the damage dealt towards her bet and her bet, lit
-// where that notch meets it, and the hit beside it only where one lands; what it says of the next bet is the next bet; her chips
-// are those of the bet that stands, on an earlier page too; and a bet is seen settled: met, her chips go over onto her and her
-// health after them, and not met, they go with her blow.
+// where that notch meets it, and the hit beside it only where one lands; what it says of the next bet is the next bet; from half
+// her health on it is another sign, with the Block that stands; her chips are those of the bet that stands, on an earlier page
+// too; and a bet is seen settled: met, her chips go over onto her and her health after them, and not met, they go with her blow;
+// and called off, they go back over onto her deck and one of the other kind is set down.
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
@@ -13,6 +14,7 @@ import { HARD } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
 import type { CardKey } from "../../content/keys.ts";
+import { halfOf } from "../../mechanics/train/foe-words/bets.ts";
 import { at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
@@ -22,7 +24,7 @@ import { client } from "../index.tsx";
 import type { Pots } from "../rail/pot.ts";
 import { sceneOf } from "../scene.tsx";
 import { aspectOf } from "../art.tsx";
-import { endsOf, enemyPlate } from "../table.tsx";
+import { endsOf, enemyPlate, halfOf as halfMark } from "../table.tsx";
 import type { Lever, LtState, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { boxAt } from "./page-at.tsx";
@@ -33,15 +35,20 @@ const { hp: HP, data: { bets } } = HARD.riverboat_queen;
 const { first: BET, step: STEP } = bets!;
 const HER = FIG.foe(1);
 
-/** Her fight on Hard with `cars` cards of a kind coupled, and this much damage dealt her in the turn. */
-function river(cars: number, dealt = 0, kind: CardKey = "headbutt"): LtState {
+/** The health she changes her game at. */
+const HALF = halfOf(HP);
+
+/** Her fight on Hard with `cars` cards of a kind coupled, and this much damage dealt her in the turn; `from`: the health she had before that, where it is not all of it; and Daisy's Block. */
+function river(cars: number, dealt = 0, kind: CardKey = "headbutt", { from = HP, block = 0 }: { readonly from?: number; readonly block?: number } = {}): LtState {
   const s = fightStart(game, { caseId: fight("a1_queen"), deck: Array.from({ length: 24 }, () => ({ card: card(kind), tier: 0 })), hp: 900, maxHp: 900, flatcars: 6, seed: 1, difficulty: "hard" });
   const inner = edit(s, (es, t) => {
     const on = es.enc.piles.unseen.splice(0, cars);
     es.enc.piles.exhausted.push(...on);
     t.cars = Object.fromEntries(on.map((uid, i) => [at(i + 1), uid]));
     t.order = [...on];
-    es.enc.enemies[0]!.hp -= dealt;
+    es.enc.enemies[0]!.hp = from - dealt;
+    t.fight.notes["betMark:1"] = from;
+    es.enc.player.block = block;
   }, game);
   return { inner, seam: [] };
 }
@@ -70,28 +77,49 @@ const step = (s: LtState, key: string) => {
 const betOn = (s: LtState) => modelOf(s).obs!.fight!.train.bets[0]!;
 
 describe("the Riverboat Queen's signs", () => {
-  it("say at each notch of the lever what is dealt towards her bet, the hit that lands and the bet that comes next", () => {
-    const seen = { met: 0, missed: 0 };
-    for (const [cars, dealt] of [[0, 0], [3, 0], [4, BET - 8], [2, BET - 1], [0, BET], [5, 0]] as const) {
-      const s = river(cars, dealt);
+  it("say at each notch of the lever how much of her bet there is, the hit that lands and the bet that comes next, in both her games", () => {
+    const seen = { bet: 0, "bet-block": 0, met: 0, missed: 0 };
+    const near = { from: HALF + 7 };
+    for (const [cars, dealt, more] of [[0, 0], [3, 0], [4, BET - 8], [2, BET - 1], [0, BET], [5, 0], [2, 2, near], [2, 2, { ...near, block: BET + STEP }], [1, 2, { ...near, block: 4 }], [3, 6, near]] as const) {
+      const s = river(cars, dealt, "headbutt", more);
       for (const notch of ["end", "highball", "wide"] as const) {
         const key = endsOf(modelOf(s).legal)[KEY[notch]];
         if (key === null) continue;
         const signs = signsAt(s, notch);
         const { log, state } = step(s, key);
         const events = flat(log as never) as readonly GameEvent[];
-        const lands = events.flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
-        const [bet, hit] = [signs.find((c) => c.glyph === "bet")!, signs.find((c) => c.glyph === "hit")];
-        const where = `${cars} carriages, ${dealt} dealt, ${notch}`;
-        expect([bet.of, hit === undefined ? [] : [hit.n]], where).toEqual([BET, lands]);
-        expect(bet.n! >= BET, where).toBe(lands.length === 0);
-        const next = betOn(state).n;
-        expect(next, where).toBe(lands.length === 0 ? 2 * BET : BET + STEP);
-        expect(bet.tip, where).toContain(`bets ${next} next`);
-        seen[lands.length === 0 ? "met" : "missed"]++;
+        const blow = events.some((e) => e.e === "hit" && e.target.unit === "player");
+        const [bet, hit] = [signs.find((c) => c.glyph.startsWith("bet"))!, signs.find((c) => c.glyph === "hit")];
+        const where = `${cars} carriages, ${dealt} dealt, ${JSON.stringify(more ?? {})}, ${notch}`;
+        // What she has bet by the time she moves: her first, or on Block a step above it.
+        const off = events.some((e) => e.e === "mech" && e.ev === "newGame") && bet.glyph === "bet-block";
+        const n = off ? BET + STEP : BET;
+        expect([bet.of, hit?.n ?? null], where).toEqual([n, blow ? n : null]);
+        expect(bet.n! >= n, where).toBe(!blow);
+        expect(bet.tip?.includes("her bet of 10 is off"), where).toBe(off);
+        const next = betOn(state);
+        // Below half with that bet settled, the one after it is on Block already.
+        if (off || next.on === "damage") expect(bet.tip, where).toContain(`bets ${next.n} next`);
+        seen[bet.glyph as "bet" | "bet-block"]++;
+        seen[blow ? "missed" : "met"]++;
       }
     }
-    expect(Math.min(seen.met, seen.missed)).toBeGreaterThan(3);
+    expect(Math.min(...Object.values(seen))).toBeGreaterThan(3);
+  });
+
+  it("say how much more damage takes her to half and calls the bet off, only where that comes before the bet is met", () => {
+    const says = (from: number, dealt: number) => signsAt(river(0, dealt, "headbutt", { from }), "end").find((c) => c.glyph === "bet")!.tip;
+    expect(says(HALF + 7, 2)).toContain(`5 more damage brings her to half her health. Then this bet is off, and she bets ${BET + STEP} on your Block instead.`);
+    expect([says(HP, 0), says(HALF + BET, 0), says(HALF + 1, BET)].map((t) => t!.includes("half"))).toEqual([false, false, false]);
+  });
+
+  it("stand on her bar at half for as long as she bets on damage", () => {
+    const at = (s: LtState) => { const m = modelOf(s), e = encounter(m).enemies[0]!; return halfMark(m.obs!.fight!.foes[String(e.enemy)], e.maxHp, m.view, m.obs!.fight!.train.bets[0]); };
+    expect(at(river(0))).toMatchObject({ hp: HALF, glyph: "bet-block", n: null });
+    const s = river(0, 1, "headbutt", { from: HALF + 2 });
+    expect([betOn(step(s, endsOf(modelOf(s).legal).endTurn!).state).on]).toEqual(["damage"]);
+    const paid = river(0, BET, "headbutt", { from: HALF + BET });
+    expect(at(step(paid, endsOf(modelOf(paid).legal).endTurn!).state)).toBeNull();
   });
 });
 
@@ -110,7 +138,7 @@ describe("her chips", () => {
   });
 });
 
-/** What the page plays as `key` is pressed, each beat with when; and what it is told of her words and her fall. */
+/** What the page plays as `key` is pressed, each beat with when; what it is told of her words and her fall; and the bets on her rake, as they come. */
 function played(s: LtState, key: string) {
   const { engine } = client;
   const [before, r] = [engine.observe(s), step(s, key)];
@@ -118,7 +146,9 @@ function played(s: LtState, key: string) {
   const shown = engine.shown(r.log, before, after);
   const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
   const told = (flat(shown as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated").map((e) => e.text ?? e.e);
-  return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told };
+  const lots = laid.map((c) => c.view.bets[0]).filter((b, i, all) => b !== undefined && b.nth !== all[i - 1]?.nth).map((b) => `${b!.on} ${b!.chips}`);
+  expect(engine.differ(laid.at(-1)!.view, engine.present(r.state))).toBeNull();
+  return { beats: laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b }))), told, lots };
 }
 const pays = (x: { readonly b: { readonly beat: string } }): boolean => x.b.beat === "scenery" && (x.b as unknown as { readonly cue: string }).cue === "pays";
 
@@ -138,6 +168,21 @@ describe("a bet settled, played", () => {
     expect(beats.filter(pays)).toEqual([]);
     expect(beats.filter(({ b }) => b.beat === "attack" && b.who === HER)).toHaveLength(1);
     expect(beats.find(({ b }) => b.beat === "hit" && b.who !== HER)!.b).toMatchObject({ amount: BET });
+  });
+
+  it("called off at half her health: her chips go back over onto her deck while she laughs, one of the other kind is set down, and it is played for in that same turn", () => {
+    const off = (x: { readonly b: { readonly beat: string } }): boolean => x.b.beat === "scenery" && (x.b as unknown as { readonly cue: string }).cue === "newGame";
+    for (const block of [0, BET + STEP]) {
+      const s = river(3, 2, "headbutt", { from: HALF + 7, block });
+      const { beats, lots } = played(s, endsOf(modelOf(s).legal).highball!);
+      const [goes, laughs] = [beats.find(off)!, beats.find(({ b }) => b.beat === "pose" && b.who === HER && b.pose === "attack")!];
+      expect(beats.filter(off)).toHaveLength(1);
+      expect(laughs.at).toBe(goes.at);
+      // The rest of the turn waits for her.
+      const next = beats.find(({ at: when, b }) => when > goes.at && b.beat === "attack")!;
+      expect(next.at - goes.at).toBeGreaterThanOrEqual((goes.b as { readonly ms: number }).ms);
+      expect(lots).toEqual(["damage 1", "block 1", block > 0 ? "block 2" : "block 1"]);
+    }
   });
 
   it("her last: she says what she says to its end, by a bet she can't pay or by a carriage, and then she falls", () => {

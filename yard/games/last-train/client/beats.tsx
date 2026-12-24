@@ -44,7 +44,7 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, HOUSE_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, HOUSE_MS, NEW_GAME_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES } from "./said.ts";
 import { gaitOf } from "./rail/ride.ts";
@@ -709,6 +709,15 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     // They go at the train with the hit she then makes, and the next is set down.
     case "betMissed":
       return at.level === "off" ? [] : [heard("scrip.in", { after: RAKES_MS, gain: -2 })];
+    // At half her health she calls it off: she rakes her chips back over onto her deck, laughing, and sets one down of another colour.
+    case "newGame": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined) return [];
+      const who = FIG.foe(foe);
+      const set = heard("scrip.in", { after: at.level === "off" ? 0 : NEW_GAME_MS.sets + 60 });
+      if (at.level === "off") return [set, { beat: "hold", ms: PAYS_MS.seen }];
+      return [STEADY, { beat: "scenery", cue: "newGame", who, ms: NEW_GAME_MS.all }, { beat: "pose", who, pose: "attack", after: 160, ms: NEW_GAME_MS.sets - 160 }, heard("by.club", { rate: 1.3, gain: -4 }), heard("card.slide", { after: 60, rate: 0.7 }), heard("whistle.long", { after: 200, rate: 0.8, gain: -4, dip: 10 }), set];
+    }
     default:
       return [];
   }

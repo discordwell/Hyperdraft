@@ -88,9 +88,9 @@ export class Drives {
    * `f` strikes at `lands`, for the first time in its act (`first`) or again while it is still out there; `pace` ms of the
    * stage's time to one at Normal. `at`: where it stands as each frame is drawn; `hangs`: where its own hook hangs, if it
    * has one; `to`: what it strikes; `room`: from its back to the page's edge; `ahead`: from its front to the back of the
-   * one before it on its rail, which it runs no nearer to.
+   * one before it on its rail, which it runs no nearer to; `chips`: the ink of the Riverboat Queen's.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number }): void {
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string }): void {
     const { lands, pace, at, k } = o;
     const dir = f.faces === "right" ? 1 : -1;
     const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));
@@ -109,7 +109,7 @@ export class Drives {
       const s = at();
       return s === null ? { x: 0, y: 0 } : { x: s.x + dir * x * s.w, y: s.y - y * s.h };
     };
-    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art) });
+    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art), ...(o.chips === undefined ? {} : { chips: o.chips }) });
   }
 
   /** What its brake throws up as it is driven back against it: steam out of the cylinders of one that has them, else sparks from under its wheels. */

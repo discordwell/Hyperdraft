@@ -95,6 +95,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: SIGN_SAYS.pull.title },
   // Bets on your damage: a poker chip, its rim notched.
   bet: { svg: `${ring(12, 12, 9, 3)}${line("M12 1.8v4.4M12 17.8v4.4M1.8 12h4.4M17.8 12h4.4M4.8 4.8l3.1 3.1M16.1 16.1l3.1 3.1M4.8 19.2l3.1-3.1M16.1 7.9l3.1-3.1", 2.6)}${dot(12, 12, 2.6)}`, title: SIGN_SAYS.bet.title },
+  // Bets on your Block: the same chip, a shield in it.
+  "bet-block": { svg: `${ring(12, 12, 10.2, 2)}${line("M12 1.2v2.2M12 20.6v2.2M1.2 12h2.2M20.6 12h2.2M4.4 4.4L6 6M18 18l1.6 1.6M4.4 19.6L6 18M18 6l1.6-1.6", 2.6)}${fill("M12 5.4L17.6 7.6V11.8c0 3.2-2.5 5.6-5.6 6.4-3.1-.8-5.6-3.2-5.6-6.4V7.6Z")}`, title: SIGN_SAYS["bet-block"].title },
   // Makes a carriage sit out: a snowflake.
   freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
   // Turns the train round: two arrows, each after the other.

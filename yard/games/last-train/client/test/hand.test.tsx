@@ -58,7 +58,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: ashOf(s.inner)?.pan ?? 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, thrown: null, burst: null };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: [], pan: ashOf(s.inner)?.pan ?? 0, riding: t === null ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, thrown: null, burst: null, bets: [] };
 }
 
 const client = {

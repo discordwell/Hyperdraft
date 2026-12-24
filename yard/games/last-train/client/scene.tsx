@@ -150,7 +150,7 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const lost = m.land !== undefined && m.land.fell === null;
   const hp = m.view.inner.hp;
   const hers: Pick<Running, "heat" | "over" | "low" | "out"> = lost ? { heat: 0, over: 1, out: 1 } : { heat: o.fight.train.heat, ...(hp <= 0 ? { out: 1 } : isLow(hp, o.inner.run.maxHp) ? { low: 1 } : {}) };
-  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.obs), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view) };
+  const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, ...hers, fight: o.inner.run.day, turn: m.view.inner.encounter.turn, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)), ...bearing(m.view, o, m.shell?.busy === true), ...(coming === null || coming.beside === 0 ? {} : { comes: coming.how }), ...houseUp(l, m.view) };
   // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
   const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
   const { aboard, bills } = onBoard(trainInFight(o, Object.entries(m.view.cars).map(([f, card]) => ({ flatcar: Number(f), card: card ?? null }))), l);
@@ -164,7 +164,7 @@ function houseUp(l: TrainLayout, view: LtView): Pick<Running, "house"> {
 }
 
 /** What the scenery reads of a fight's Block, its hooks, what is bet and what is laid (`Running`), each left out where there is none. */
-function bearing(view: LtView, o: LtObs, newest: LtObs | null): Pick<Running, "block" | "hooked" | "laid" | "pot"> {
+function bearing(view: LtView, o: LtObs, busy: boolean): Pick<Running, "block" | "hooked" | "laid" | "pot"> {
   const block = view.inner.encounter?.block ?? 0;
   const foes = o.inner.screen.view === "encounter" ? o.inner.screen.enemies : [];
   const kindOf = (name: string): string | undefined => o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined;
@@ -174,12 +174,7 @@ function bearing(view: LtView, o: LtObs, newest: LtObs | null): Pick<Running, "b
       return kinds.length === 0 ? [] : [[FIG.foe(e.uid as number), kinds.map(ART.car)] as const];
     }),
   );
-  const pots = Object.fromEntries(
-    o.fight!.train.bets.map(({ foe, n, chips }) => {
-      const then = newest === o ? undefined : newest?.fight?.train.bets.find((b) => b.foe === foe);
-      return [FIG.foe(foe), { n, chips, ...(then === undefined || then.n === n ? {} : { then: { n: then.n, chips: then.chips } }) }];
-    }),
-  );
+  const pots = Object.fromEntries(view.bets.map(({ foe, ...bet }) => [FIG.foe(foe), { ...bet, ...(busy ? { told: true } : {}) }]));
   const laid = view.lays.flatMap((l) => (cardKind(o.inner, l.card) === null ? [] : [ART.car(cardKind(o.inner, l.card)!)]));
   return { ...(block > 0 ? { block } : {}), ...(Object.keys(hooked).length > 0 ? { hooked: JSON.stringify(hooked) } : {}), ...(laid.length > 0 ? { laid: laid.join(" ") } : {}), ...(Object.keys(pots).length > 0 ? { pot: JSON.stringify(pots) } : {}) };
 }
