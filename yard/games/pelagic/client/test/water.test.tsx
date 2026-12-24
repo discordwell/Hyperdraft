@@ -788,13 +788,13 @@ describe("a card held that has one of hers strike at once", () => {
     // Regression (a stranger, 2026-12-23, twice): "my ghost vanished without a question"; "he struck a gannet, not the hunter, and died from it".
     const { b, u } = held(["krill", "ghost", "fry"]);
     const ghost = b.fish.find((f) => f.name === "Ghost")!;
-    expect(b.swift).toEqual([{ who: ghost.id, foe: b.kin[0]!.fig, n: 0, back: 3 }]);
+    expect(b.swift).toEqual([{ who: ghost.id, foe: b.kin[0]!.fig, n: 0, back: b.kin[0]!.view.now.power }]);
     expect(ghost.dies).toBe("now");
     const pins = restPins(b, u, restOf(b, u, new Map()), ghostsAt(b, new Map(), u));
     expect(pins.has("swift:0") && pins.has("back:0")).toBe(true);
     // With no kin to block, the hunter.
     const open = held(["grouper", "krill"], "a1-shark").b;
-    expect(open.swift).toEqual([{ who: open.fish[0]!.id, foe: open.hunter!.fig, n: 2, back: 0 }]);
+    expect(open.swift).toEqual([{ who: open.fish[0]!.id, foe: open.hunter!.fig, n: open.fish[0]!.plate.power, back: 0 }]);
   });
 
   it("never stands who comes on top of who dies of it", () => {
