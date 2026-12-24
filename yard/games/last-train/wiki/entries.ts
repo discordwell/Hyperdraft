@@ -395,7 +395,6 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
   health: "health",
   aim: "aim",
   "sit-out": "freeze",
-  "next-turn": "later",
   intent: "hit",
   "back-carriage": "cut",
 };
@@ -576,18 +575,30 @@ function unhidden(s: GameState): GameState {
   return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [TRAIN]: hit as unknown as NonNullable<typeof enc.mech>[string] } } } };
 }
 
+/** The place each act's foes stand in, by its art key (client/scene.tsx `BACKDROPS`). */
+const GROUND: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: "bg/steerworks/flats", 3: "bg/over_the_moon/trestles" };
+
 const WHAT = { relic: ["fitting", "fittings"], upgraded: "Upgraded", money: "money", other: "to the train" } as const;
 
 export const entries: OwnEntries = {
   say: {
     ...WHAT,
-    acts: game.content.acts.map((a) => ({ name: (a as { readonly name?: string }).name ?? `Act ${a.act}` })),
+    acts: game.content.acts.map((a) => ({ name: (a as { readonly name?: string }).name ?? `Act ${a.act}`, ground: GROUND[a.act]! })),
     rarities: { fence: "shop" },
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights and shops, and under a wreck.", rare: "The same places, less often.", boss: "Only a boss has them. Most take something, too.", fence: "Only in shops." },
-    helper: { name: "Clinker" },
+    helper: { name: "Clinker", pic: "char/stoker/idle" },
     examples: ["why did my carriage burn", "a name, a number, a word", "snowman", "most carriages", "16 damage", "what does Drag do", "beaver"],
   },
-  sections: { relics: { name: "Fittings" }, events: { name: "Events", line: "Where the line can stop, and what you find there." }, hints: { line: "Most good trains are about one of these, with a little of another." } },
+  sections: {
+    how: { pic: "char/player/idle" },
+    cards: { pic: "c:cowhand" },
+    foes: { pic: "e:yard_bull" },
+    relics: { name: "Fittings", pic: "r:nose_ring" },
+    events: { name: "Events", line: "Where the line can stop, and what you find there.", pic: "char/villain/idle" },
+    words: { pic: "glyph:heat" },
+    hints: { line: "Most good trains are about one of these, with a little of another.", pic: "char/stoker/idle" },
+    plan: { pic: "glyph:flatcar" },
+  },
   how: HOW,
   plain: PLAIN,
   first: FIRST,
