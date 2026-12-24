@@ -228,7 +228,7 @@ const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit
 
 /**
  * How many times what is written on them they want it on this floor: nearly four times as much on the twelfth as on the first. The lift's people are their own measure.
- * Set so that on Hard a player who thinks each turn through wins 23 of 100 whole runs with the first ten, 56 with keys taken by chance and 73 with the keys he picks (12-24).
+ * Set so that on Hard a player who thinks each turn through was to win 23 of 100 whole runs with the first ten, 56 with keys taken by chance and 73 with the keys he picks (12-24). Those counts were too low: after a floor he had won in the middle of a turn the player ended the first turn of the next one unplayed. Mended, he wins 43, 94 and 99 by these numbers.
  */
 export const wants = (floor: number): number => 1 + 0.25 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {

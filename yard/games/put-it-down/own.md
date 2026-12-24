@@ -27,7 +27,7 @@ put down; at 0 he goes home, and when all of them have, the floor is won.
 **Behind the doors.** From the third floor on others hear it through the wall: one on floors 3 to 5, two up to 9, three above. When somebody goes home the next one gets on as the turn
 ends, so as many as began are on it until nobody is left. They hang as small figures under the bar, the next one with his number, at the end where he will get on. Without them a floor was over in two
 turns and ten keys, and the deck did not matter: 82 runs of 100 were won with the first ten alone and 87 with the keys one picks (`players/`, Hard). With them, and with everybody wanting it a little more on every floor, and with keys that stay paying half as much again, it is 27 with the
-first ten, 54 with keys taken by chance and 83 with the keys one picks. Those numbers were a test player's who had too few ways in his head at once. He was given more of them on 12-24, won 95, 79 and 51 by the same rules, and everybody was made to want it more again: it is 23 with the first ten, 56 with keys taken by chance and 73 with the keys one picks (80 runs each). Five keys of one way, given at the third floor, win 78 to 93 of 100, five of any kind 60, none 28.
+first ten, 54 with keys taken by chance and 83 with the keys one picks. Those numbers were a test player's who had too few ways in his head at once. He was given more of them on 12-24, won 95, 79 and 51 by the same rules, and everybody was made to want it more again: it is 23 with the first ten, 56 with keys taken by chance and 73 with the keys one picks (80 runs each). That was still too few: after every floor he won in the middle of a turn he ended the first turn of the next one unplayed. Mended, he wins 43 with the first ten, 94 with keys taken by chance and 99 with the keys one picks, by the same rules (Hard, 80 runs each). How much everybody wants it was set by the wrong numbers and has not been set again. The newcomer, who goes by what the page shows, had the same fault. Mended, he wins 15, 30 and 43 of 100 on Regular (40 runs each). Five keys of one way, given at the third floor, win 78 to 93 of 100, five of any kind 60, none 28 (counted before the player was mended, so too low as well).
 
 **A turn.** It begins level, with everybody on the lid.
 1. Keys place people and crates. He has two black keys to spend in a turn and she has two.
@@ -72,7 +72,24 @@ each floor has one such habit, two at most.
 
 **The lift** stands open at her end, and whatever falls off there stands in it. Each weight lights a square of its sign, and when all are lit it goes down with them, whole and at
 once, and they are home. It is back when that turn ends, with others. Two trips, of eight squares each, and nobody who comes with it is heavy enough to fill it: one
-waits, carries them, and throws them together. That is the one floor where throwing early is wrong.
+waits, carries them, and throws them together. There throwing early is wrong. That way of the lift is called Full Up.
+
+**The other way of the lift: Mind the Step.** A run meets one of the two, which one is dealt with the house. Here the cage has stopped under her end, so and so many rungs down, and the next one of them
+stands in it. One sees how far down it hangs, how far down it will hang next, who gets out next and when, and eighteen squares.
+Her end goes down as far as the cage and no further. When the piano is level again, by END TURN or by a key, it was the lift that took her end up: she carries nothing for it, and every rung
+lights a square. Then the cage goes on to its next stop: 2, 4, 3, 1, 5, 4, and round again. With eighteen lit the piano goes in, whoever still sits on it. Every second turn (on Regular every third) one more gets out and
+stands beside her end for a turn before he gets on, five on the lid at most, and at once when nobody is left on it.
+
+| What is so | Why |
+|---|---|
+| It is the rungs that win, and not who goes home | Everywhere else her end down is a price. Here it is the way, and the people are what makes it dear: whoever she has thrown to stands at the end that has to come up |
+| The cage says how far down her end goes | One deep pull is not the answer of every turn. At a stop of 1 one pulls his end instead, and gets her end empty for the stop of 5 |
+| It moves on only when it has taken her up | A good stop can be waited for, and a second pull in a turn (Get On Then, And Up, Seesaw) meets another height, so there and back wins squares |
+| One more gets out by the turns, and not by the squares | Taking two rungs a turn and waiting was free otherwise |
+| They want it twice what they want on a floor | At the numbers of a floor they were gone by the second turn, and nobody was left to mind |
+
+What each way of a deck has to do there: there and back lights squares twice in a turn; crates at his end roll through all who sit towards hers; music takes from everybody while one waits for a deep stop; rungs to spend throws once
+more. Counted from the doors of 80 runs with the keys one picks and 80 with keys by chance (Hard): nobody who thinks a turn through lost at either; Full Up is over in 2.2 turns, Mind the Step in 3.9 with the keys one picks and 4.7 with keys by chance.
 
 **The ways to win** are kinds of keys: there and back (the same people over the whole lid twice in a turn), crates (what rolls goes through all of them), music (they sit
 together and somebody plays), one deep pull (the price of it is taken away), rungs to spend. A key that asks for nothing and makes the deep pull free wins alone, so there is none.
