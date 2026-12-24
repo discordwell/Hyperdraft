@@ -1,8 +1,9 @@
 // What the game says of itself, a page for each thing: the turn, its words, every card, part, foe, stop and signal. All of
-// it is read from the tables the rules read, so a new card has its page the day it is written. No strategy goes in, but for
-// the one sentence of what a captain asks (the lead, 2026-12-23).
+// it is read from the tables the rules read, so a new card has its page the day it is written. What helps stands in hints.ts
+// (the owner, 24 December 2026; until then no strategy went in but what a captain asks).
 // The shell's Rules draw these (content/index.ts `ask`), and wiki/build.ts draws them as one page beside the game.
 
+import type { Way } from "../../../packages/wiki/src/hints.ts";
 import type { AskPage } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { fight, run } from "../content/run.ts";
@@ -11,6 +12,7 @@ import { drawn, ICONS } from "../play/grid/board/icons.js";
 import { FOES, RULES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
+import { hints } from "./hints.ts";
 import { captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
 import { terms } from "./terms.ts";
 
@@ -36,10 +38,12 @@ const cardPage = (id: string): Page => {
   });
 };
 const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] });
-const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
+/** What helps against whom: nothing for somebody who is met nowhere. */
+const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefined ? [] : [`What helps: ${hints.helps[id]}`]);
+const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
-  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
+  return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
 /** The captains of an act, him at its end with them. */
@@ -53,11 +57,21 @@ export const SIGNS: readonly { readonly id: string; readonly name: string; reado
   ...Object.entries(LIES).map(([id, [name, says]]) => ({ id, name, says: says("so many") })),
 ].filter((q, i, all) => drawn(q.id) !== "" && all.findIndex((p) => p.id === q.id) === i);
 
+const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
+/** A way to win: how it plays, and what it is built on. */
+const wayPage = (w: Way, i: number): Page => page({
+  id: `u:way-${i + 1}`, kind: "rule", title: w.name, shelf: "turn", under: "Ways to win",
+  lines: [w.lines.join(" "), `Cards: ${listed((w.cards ?? []).map((id) => WORDS.cards[id]!.name))}.`, `Parts: ${listed((w.relics ?? []).map((id) => WORDS.parts[id]!.name))}.`],
+}, [...(w.cards ?? []).map(cardId), ...(w.relics ?? []).map(partId), ...ACTS.flatMap((_, act) => captainsOf(act)).filter((id) => w.lines.some((l) => l.includes(run.captain(id).name))).map(captainId)]);
+
 /** Every page, in the order it stands on its shelf. */
 export const PAGES: readonly Page[] = [
-  page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", lines: WORDS.turn }),
+  page({ id: "u:play", kind: "rule", title: "How to play", shelf: "turn", under: "How to play", lines: hints.play }),
+  ...hints.ways.map(wayPage),
+  page({ id: "u:mistakes", kind: "rule", title: "What beginners get wrong", shelf: "turn", under: "What beginners get wrong", lines: hints.mistakes }),
+  page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", under: "The turn, step by step", lines: WORDS.turn }),
   page({ id: "u:signs", kind: "rule", title: "Signs", shelf: "signs", lines: SIGNS.map((q) => `${q.name}: ${q.says}`) }),
-  page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", lines: WORDS.match }),
+  page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", under: "Against a captain", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
   ...[...Object.keys(ROAD.cards), "jammed", ...HIS].map(cardPage),
   ...Object.entries(run.PARTS).map(partPage),
