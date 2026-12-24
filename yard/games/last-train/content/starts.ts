@@ -49,9 +49,11 @@ export type StartId = "slag" | "milk" | "cook" | "hired" | "tutorial";
  * every foe, the Bull Bar gives Block and hits. The Powder Car stands last, for the Go Down Swinging in the hand: its Play
  * line twice and its own blast. Milk It has Buckshot to go before, two empty carriages, and Moove Over changes who is hit.
  * Twice Cooked's has a carriage of each of its cards' uses: the Ladles set the front carriage alight and the one that hit
- * hardest, and Twice Cooked stands last, so both are back a turn later, upgraded and for nothing. Dead Man's Switch in front
- * goes first when All Change! takes the train off, and sends the rest once more. Carry On, coupled, keeps what stands ahead
- * of it: the run goes on up the line from here, and the next fight starts with it.
+ * hardest, and Twice Cooked stands behind them, so both are back a turn later, upgraded and for nothing. A Headbutt stands
+ * last, for the Twice Cooked in the hand, and one in front, which hits as Carry On played sends it. Dead Man's Switch goes
+ * right after that one when All Change! takes the train off, and sends the rest once more. Carry On, coupled, keeps what
+ * stands ahead of it: won with something kept, the run goes on up the line to its next fight, which starts with it
+ * (client/trial.tsx `goesUp`).
  * You're Hired's stands its foe ready: the train leaves the Bailiff 12 health on Regular, about to hit for 11, so the card
  * fells him and he rides along. The Déjà Moo coupled does it again as the next turn starts, or whatever was played last, and
  * the other in the hand holds the Repossessor to a move. Three empty carriages: one for the man hired, one for each card more.
@@ -76,8 +78,8 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
   },
   cook: {
     fight: "a2_slag",
-    flatcars: 6,
-    coupled: ["dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
+    flatcars: 7,
+    coupled: ["headbutt", "dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
     hand: ["all_change", "carry_on", "twice_cooked", "trip_hammer", "headbutt"],
     rest: ["all_change", "carry_on", "cowhand", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
   },
