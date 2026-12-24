@@ -75,7 +75,7 @@
 .pk-evolve-comes { position: fixed; z-index: 43; border-radius: 4.6% / 3.3%; pointer-events: none; }
 .pk-evolve-comes u { position: absolute; inset: 0; border-radius: inherit; background: #fff; opacity: 0; box-shadow: 0 0 14px 5px rgb(255 246 200 / .9); }
 .t-table:has(.pk[data-own-spent]) .t-moving > [data-gone]:not([data-gone=dies]) { visibility: hidden; }
-.pk-mon[data-fallen] { animation: pk-fall .78s linear both; transform-origin: 50% 100%; }
+.pk-mon[data-fallen] { animation: pk-fall .78s linear both; transform-origin: 50% 100%; pointer-events: none; }
 .pk-mon[data-can=use] .pk-scan:first-of-type, .pk-mon[data-can=use] > .pk-stand { box-shadow: 0 0 0 calc(3 * var(--u)) #fff, 0 0 calc(18 * var(--u)) calc(7 * var(--u)) rgb(255 205 40 / .85); }
 .pk-mon[data-can=spot] > .pk-stand { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-can); }
 .pk-mon[data-side=foe][data-can=spot] > .pk-stand { box-shadow: 0 0 0 calc(4 * var(--u)) #fff, 0 0 0 calc(8 * var(--u)) var(--t-aim); }

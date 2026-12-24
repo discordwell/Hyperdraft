@@ -414,16 +414,27 @@ class Game:
                     return "P"
         return card.weak
 
+    def guard(self, me: int, source: Mon, target: Mon) -> Optional[str]:
+        """The Pokémon that lets no damage of an attack by ``source`` through to ``target``: often ``target`` itself."""
+        foe, to = self.seats[1 - me], self.face(target)
+        if to.ability is not None and to.ability.name == "Safeguard" and "ex" in self.face(source).tags and self.has(target, "Safeguard"):
+            return target.id
+        if target is foe.active:
+            return None
+        if "tera" in to.tags:
+            return target.id
+        for m in foe.mons():
+            if self.has(m, "Wave Veil"):
+                return m.id
+        return None
+
     def dealt(self, me: int, source: Mon, target: Mon, amount: int) -> int:
         """What ``amount`` from ``source`` does to ``target`` once everything between them has counted."""
-        if amount <= 0:
+        if amount <= 0 or self.guard(me, source, target) is not None:
             return 0
         foe = self.seats[1 - me]
         card, to = self.face(source), self.face(target)
-        front = target is foe.active
-        if to.ability is not None and to.ability.name == "Safeguard" and "ex" in card.tags and self.has(target, "Safeguard"):
-            return 0
-        if front:
+        if target is foe.active:
             if source.tool:
                 tool = self.cards[source.tool].name
                 if tool == "Defiance Band" and self.behind(me):
@@ -438,8 +449,6 @@ class Game:
                 amount *= WEAKNESS
             if to.resist and to.resist == card.type:
                 amount -= RESISTANCE
-        elif "tera" in to.tags or any(self.has(m, "Wave Veil") for m in foe.mons()):
-            return 0
         return max(0, amount)
 
     def base(self, me: int, m: Mon, attack: Attack) -> int:
@@ -462,7 +471,8 @@ class Game:
             to = self.touch(to)
             to.damage += done
             self.struck += (to.id,)
-        self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id,
+        held = self.guard(me, source, to) if amount > 0 and not done else None
+        self.beat("damage", on=to.id, n=done, left=self.left(to), by=source.id, **({"held": held} if held else {}),
                   weak=to is foe.active and self.weakness(1 - me, self.face(to)) == self.face(source).type)
         return done
 

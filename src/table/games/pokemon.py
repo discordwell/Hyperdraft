@@ -88,6 +88,15 @@ def theirs_to_spread(g: Game, me: int) -> bool:
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
 
 
+def down(g: Game) -> list[str]:
+    """Who has no HP left while a question is still open that no longer touches them: they are Knocked Out whatever is answered. The
+    rules take them away after the last answer, but there is no need to wait for that to see them fall."""
+    if g.asked is None:
+        return []
+    touched = {*g.asked.options, *(g.asked.data[1] if g.asked.kind == "counter" else ())}
+    return [m.id for s in g.seats for m in s.mons() if g.left(m) == 0 and touched.isdisjoint((m.id, *m.energy))]
+
+
 def laid(a: C.Ask) -> Optional[dict[str, Any]]:
     """A question that comes again for each of several like things to lay down: ``many`` are left, each a damage counter of
     ``each`` or an Energy; ``put`` is where the counters of this attack lie. In what order they are laid is all the same, so a
@@ -200,7 +209,7 @@ class Pokemon(TableGame):
     def beats(self, before: Game, after: Game, action: Action, seat: str) -> list[dict[str, Any]]:
         """What the board after the move does not show by itself: coins, blows, Knock Outs, Prize cards, and the cards
         the other side shows or throws away. Cards moved together are one beat; ``on`` and ``by`` are Pokémon in play."""
-        me, out = SEATS.index(seat), []
+        me, out, fell = SEATS.index(seat), [], down(before)
         spread = before.asked if theirs_to_spread(before, me) else None
         if spread is not None and action.kind == "pick":
             for mid, n in Counter((*spread.data[1], last := action.id.split("|")[1])).items():
@@ -212,6 +221,8 @@ class Pokemon(TableGame):
                 break  # the draw that begins a turn
             if spread is not None and what == "counters":
                 continue  # told together, with the last of them
+            if what == "ko" and b["on"] in fell:
+                continue  # seen when its last HP went
             beat = {"kind": what, **{k: v for k, v in b.items() if k not in ("do", "seat", "cards", "private")}}
             if "seat" in b:
                 beat["seat"] = "you" if b["seat"] == me else "foe"
@@ -238,6 +249,7 @@ class Pokemon(TableGame):
             elif what not in TOLD:
                 continue
             out.append(beat)
+        out += [{"kind": "ko", "on": mid, "seat": "you" if after.owner(mid) == me else "foe"} for mid in down(after) if mid not in fell]
         return self._with_strike(before, after, action, out)
 
     def _with_strike(self, before: Game, after: Game, action: Action, beats: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -389,6 +401,8 @@ class Pokemon(TableGame):
             "new": m.came == g.turn, "evolved_this_turn": bool(m.grew) and m.grew == g.turn,
             "ability_used": bool(ability and ability.once and m.used == g.turn),
             "ability_silenced": card.ability is not None and ability is None}
+        if m.id in down(g):
+            cards[m.id]["fallen"] = True
         if cards[m.id]["ability_silenced"]:
             cards[m.id]["silenced_by"] = silencer(g, m)
         if "confused" in m.status:

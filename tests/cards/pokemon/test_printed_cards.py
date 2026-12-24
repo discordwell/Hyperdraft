@@ -389,6 +389,7 @@ def test_a_wave_veil_keeps_damage_off_the_bench_and_counters_reach_it():
     applin = g.seats[1].bench[1].id
     attack(g, "Cruel Arrow"), pick(g, lambda g, o: o == applin)
     assert g.mon(applin).damage == 0
+    assert [name(g, b["held"]) for b in g.beats if b["do"] == "damage"] == ["Manaphy"]  # who held it off is shown (2026-12-24)
     g = position(["Drakloak", "Dusclops"], ["Dipplin", "Manaphy", "Applin"])
     C.make(g, ("ability", g.seats[0].bench[0].id, g.seats[1].bench[1].id))
     assert [name(g, m.cards[-1]) for m in g.seats[1].bench] == ["Manaphy"]
