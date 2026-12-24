@@ -252,12 +252,12 @@ function shown(es: EncSim, s: S): void {
 }
 
 /**
- * From which act on a foe of an ordinary fight hits once more with every plain attack on Hard, and one that hit once hits twice for two thirds as much. 2026-12-24:
+ * From which act on a foe, but not in the last fight, hits once more with every plain attack on Hard, and one that hit once hits twice for two thirds as much. 2026-12-24:
  * a good deck lost nothing in most rooms of the last act, with its foes half as strong again too. What it answers with (Here It Comes, Rather
- * the Arm, Oiled Silk) is an answer to one blow, however hard. The hard fights there have somebody come in instead (content/foes/act3.ts).
+ * the Arm, Oiled Silk) is an answer to one blow, however hard. The hard fights there ended none of 30 good decks until theirs did it too.
  */
 export const ONCE_MORE = 3;
-const onceMore = (es: EncSim, { flags }: Pick<FoeAttack, "flags">): boolean => es.run.difficulty === "hard" && es.run.act >= ONCE_MORE && flags.length === 0 && caseDef(es.game.content, es.enc.caseId).tier === "normal";
+const onceMore = (es: EncSim, { flags }: Pick<FoeAttack, "flags">): boolean => es.run.difficulty === "hard" && es.run.act >= ONCE_MORE && flags.length === 0 && caseDef(es.game.content, es.enc.caseId).tier !== "boss";
 /** What one hit of this move comes to by the beast's own rules, before statuses. */
 function sized(a: At, move: string, as: FoeAttack): number {
   let n = as.amount + (dataOf(a.es, a.e.enemy).grows[move] ?? 0) * (a.mine.made[move] ?? 0);

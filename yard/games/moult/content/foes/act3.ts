@@ -337,8 +337,8 @@ export const fights3: CaseDef[] = [
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   // Three sizes to break, and her Taster eats the first card of every turn.
   late(fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"), 1, { comes: ["taster@fork"], after: 1, strikes: true }),
-  // A moult a turn kept the suit on its knees. The first time she ends a turn in Shell he sews her up, and the next moult costs her.
-  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["barber_surgeon"], after: 1, strikes: true }),
+  // A moult a turn kept the suit on its knees, and it brings the Petitioner on to her arm.
+  late(fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"), 1, { comes: ["petitioner"], after: 1, strikes: true }),
   // A run draws one of these for its end. On the map it goes by its name, so each has its own.
   fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
   fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),

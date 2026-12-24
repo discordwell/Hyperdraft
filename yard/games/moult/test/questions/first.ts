@@ -785,11 +785,11 @@ export const PROOFS: Proofs = {
       expect(second[1]).toBeLessThan(second[0]!);
       const starts = (difficulty: "regular" | "hard") => Object.values(newRun(game, { seed: seed(1), difficulty }).run.deck).filter((c) => c.card === "grit_in").length;
       expect([starts("regular"), starts("hard")]).toEqual([0, 1]);
-      // Once more in the third act and not in the second, nor in a hard fight nor from the boss.
+      // Once more in the third act, in an ordinary fight and a hard one, and not in the second nor from the boss.
       const run = (act: 2 | 3, room: string, foe: string) => [false, true].map((hard) => Play.at(room, FULL, { hard, act }).seen(foe).intent!.text);
       expect(run(3, "a3_seam", "seam_louse")).toEqual(["Hooks 11", "Hooks 7x2"]);
       expect(new Set(run(2, "a2_men", "victuallers_man")).size).toBe(1);
-      expect(new Set(run(3, "a3_boxer", "bet_hannaway")).size).toBe(1);
+      expect(new Set(run(3, "a3_boxer", "bet_hannaway")).size).toBe(2);
       expect(new Set(run(3, "a3_loy_you", "loy_you")).size).toBe(1);
       const more = (p: Play) => p.fighting && p.beasts.more !== null;
       expect(Play.walked(1, "hard", more)).not.toBe(null);
