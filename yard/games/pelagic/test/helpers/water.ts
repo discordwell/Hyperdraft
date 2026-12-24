@@ -265,8 +265,8 @@ export class Water {
   private cardOfPick(window: readonly number[]): string | undefined {
     return (this.es.run.deck[window[0] as never] as { readonly card: string } | undefined)?.card;
   }
-  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. */
-  end(orders: readonly (readonly [string, string])[] = []): this {
+  /** Ends the turn: each follower by its key and what it does, "s", "e", "s@kin-mouth-1" (at a part of the hunter), or a guard's "g>h" (the hunter's strike) or "g>kin-squid-1". Those of one key take the orders in turn. `light`: the hunter's strikes she puts her Dazzles on. */
+  end(orders: readonly (readonly [string, string])[] = [], light: readonly string[] = []): this {
     const used = new Set<number>();
     const text = orders
       .map(([k, o]) => {
@@ -278,7 +278,7 @@ export class Water {
         return `${f.id}:${kind}${part === undefined ? "" : `@${this.foe(part)}`}${against === undefined ? "" : `>${against.startsWith("kin") ? this.foe(against) : against}`}`;
       })
       .join(",");
-    this.take({ t: "endTurn", payload: text });
+    this.take({ t: "endTurn", payload: light.length === 0 ? text : `${text};light:${light.join(".")}` });
     if (this.state.screen.screen === "encounter") this.refill();
     return this;
   }
