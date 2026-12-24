@@ -195,13 +195,14 @@ export function Cover(props: ViewProps<Shape>) {
         <TitlePicture w={W} h={H} phone={!desk} calm={calm} line={line} />
         <div style={dusk(!desk)} />
       </div>
+      {/* Under everything that takes a press of its own, on each of the title's pages. */}
+      <LineHold h={H} phone={!desk} still={calm || store.clock.frozen()} line={line} onPress={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "cage" ? "lands" : "horn" } })} />
       {signs ? (
         <Contracts {...props} left={edge} width={Math.min(COLUMN.most, Math.round(W * COLUMN.share))} foot={foot} />
       ) : atGate !== null ? (
         <GateCard at={atGate} paper={gatePaper} name={{ ...NAME, fontSize: gateSize }} phone={!desk} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS }}>
-          <LineHold h={H} phone={!desk} still={calm || store.clock.frozen()} line={line} onPress={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "cage" ? "lands" : "horn" } })} />
           {/* What lies over him takes a press only where there is something to press. */}
           <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, pointerEvents: "none", ...(desk ? { bottom: WAYS_FOOT } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
             <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
