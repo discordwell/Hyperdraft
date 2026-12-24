@@ -7,7 +7,7 @@ export function volley(turn, id) {
   const all = new Map(); let g = null
   for (const e of turn?.events ?? []) {
     if (e.t === 'gun') { g = e.id === id ? all.get(e.bay) ?? { bay: e.bay, card: e.card, lanes: [], met: [] } : null; if (g) { all.set(e.bay, g); g.lanes.push(e) } continue }
-    const who = e.t === 'hit' ? e.by === g?.card && e.to : e.t === 'gone' && e.why === 'destroyed' && e.id; if (!g || !who) { g = null; continue }
+    const who = e.t === 'hit' ? e.by === g?.card && e.to : e.t === 'gone' && e.why === 'destroyed' && e.id !== id /* whoever fires does not break by it: with a mine at her bow Fire said "She breaks" (act 1 by hand, 2026-12-23) */ && e.id; if (!g || !who) { g = null; continue }
     let m = g.met.find((q) => q.id === who); if (!m) g.met.push(m = { id: who, at: e.cell ?? e.at, hits: [], gone: false }); if (e.t === 'hit') m.hits.push(e); else m.gone = true
   }
   return [...all.values()]

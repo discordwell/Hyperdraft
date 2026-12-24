@@ -30,6 +30,12 @@ describe("the cards that ask for a second kind", () => {
     }
   });
 
+  it("St. Elmo's Fire strikes every foe as it burns, and only then", () => {
+    const [, burns] = nums("elmo") as [number, number], s = fight(["elmo", "kindling", ...FILL], three), foes = page(s).enemies.length;
+    expect(lost(play(s, "play:2", "chooseCard:1"))).toEqual(Array(foes).fill(burns));
+    expect(lost(play(s, "play:1:e1")).slice(1)).toEqual(Array(foes - 1).fill(0));
+  });
+
   it("St. Elmo's Fire goes round with Burn the Boats, a turn at a time", () => {
     let s = play(fight(["boats", "elmo", ...FILL]), "play:1");
     for (let turn = 0; turn < 3; turn++) {

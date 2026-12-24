@@ -5759,3 +5759,25 @@ Of HOLD FAST's events:
   effect kept "for the next fight" twice counts twice.
 - Count it for a new game before its events are written: event stops a run, chains offered,
   returns, and how many new events a run shows.
+
+### 5.147 Regular, Hard and Tutorial on every title; runs kept on demand; names anybody understands (2026-12-24)
+
+> general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on
+
+> we should store run histories locally but only on demand
+
+> I really don't understand how "sand the rails" reduces drag. [...] It's kinda confusing
+
+- A title starts a run in one press: **Regular**, **Hard**, **Tutorial**, and no page with a second
+  START behind them. With a saved run Continue stands first and largest, and only then do Regular
+  and Hard ask for a second press, in their own place, and say what is given up.
+- The tutorial has that name in every game, is always there, can be left at any moment and does
+  not open by itself. For a browser that has never played it is the button that is lit.
+- A real choice at the start (who one is, which deck) is the first page of the run.
+- A run is kept when the player presses **Keep this run** on its ending: the way it took, what was
+  offered and taken, each fight, deck and relics, in his browser only. Without the press only its
+  mark stays. What a browser already holds counts as kept.
+- The row of last runs goes from the oldest at the left to the newest at the right, and each mark
+  says its date.
+- Name and picture of a card, a relic and a status point at what it does, for somebody who does
+  not know the trade it comes from. Last Train's Sand the Rails is Release the Brakes.
