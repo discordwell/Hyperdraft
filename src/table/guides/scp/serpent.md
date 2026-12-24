@@ -24,4 +24,4 @@ Good: the Cold Trail, the Borrowed Lock, the Leaked Photograph. Agent Lucid Marr
 
 ## Against the sites
 
-All four are even, but you burn out in four matches of ten against the Night Shift and in three against the Black Files: there keep five cards. The Black Files have a Negative Portrait: looking at it burns 1 card for each heat on it, so look at cold cards first. The Night Shift warms every other card with each of your break-ins: go first where the monster is. The Second Chance takes back one or two of what you steal: take what they cannot protect again.
+All four are even, but you burn out in four matches of ten against the Night Shift and in three against the Black Files: there keep five cards. The Night Shift warms every other card with each of your break-ins: go first where the monster is. The Second Chance takes back one or two of what you steal: take what they cannot protect again.
