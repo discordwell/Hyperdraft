@@ -63,7 +63,7 @@ ${on("rules")}, ${on("settings")} { font-size: 0 !important; min-width: 0 !impor
 ${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)}; } ${on("rules", "::after")} { content: "Rules"; } ${on("settings", "::after")} { content: "Settings"; }
 /* The way back is the shell's button too: its sign is painted, and it is there only while there is something to take back. */
 ${on("undo")}, ${on("undo", ":hover:not(:disabled)")} { border-image: none !important; padding: 0 ${k(5)} 0 ${k(SEWN + 2)} !important; gap: ${k(5)} !important; font-size: ${k(19)} !important; text-transform: lowercase; }
-${on("undo", "::before")} { content: none; } ${on("undo", " > svg:first-child")} { width: ${k(42)}; height: ${k(35)}; }
+${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${k(42)}; height: ${k(35)}; }
 /* While the deck lies over the shop, that button stands over it once more. */
 [inert] [data-region="run-bar"] > [data-control="undo"] { visibility: hidden; }
 .m-tabs-over { display: contents; --at: calc(-1 * var(--f-right)); } .m-tabs-over .m-tab[data-control="rules"] span, .m-tabs-over .m-tab[data-control="settings"] span { display: none; }
@@ -81,7 +81,7 @@ ${LEAD.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--
 ${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: 28px; height: 28px; }
 ${phone(on("rules", "::after"))}, ${phone(on("settings", "::after"))} { content: none; }
 ${phone(on("rules"))}, ${phone(on("settings"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; }
-${phone(on("undo"))}, ${phone(on("undo", ":hover:not(:disabled)"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; gap: 3px !important; font-size: 16px !important; } ${phone(on("undo", " > svg:first-child"))} { width: 30px; height: 25px; }
+${phone(on("undo"))}, ${phone(on("undo", ":hover:not(:disabled)"))} { padding: 0 3px 0 ${SEWN_PHONE}px !important; gap: 3px !important; font-size: 16px !important; } ${phone(on("undo", " > svg"))} { width: 30px; height: 25px; }
 ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="run-bar"] > .m-tab span { font-size: 16px; }
 
 ${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: 5px; }
