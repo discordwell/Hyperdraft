@@ -1373,10 +1373,10 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["stargazer"], hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end(), { hurt: 10 + 4, dealt: 3 + 6, floor: ["stargazer 3/4", "arm 6/6"] }],
       [{ floor: ["stargazer"], hand: ["it-grows-back"], hunt: "twice" }, (w) => w.cast("it-grows-back").end([["arm", "s"]]).end(), { hurt: 10 + 4 + 8, dealt: 6 + 3 + 9 + 9, floor: ["stargazer 3/4"] }],
     ],
-    // When a strike nobody guards reaches Maren, all your followers that wait grow 1, then strike that foe.
+    // When a strike nobody guards reaches Maren, all your followers that wait strike that foe. Once a turn they grow 1 first.
     practised: [
       [{ floor: ["stargazer+", "wreckfish", "krill"] }, (w) => w.end([["krill", "s"]]), { hurt: 4, dealt: 1 + 4 + 5, floor: ["stargazer 4/5", "wreckfish 5/5", "krill 1/1"] }],
-      [{ floor: ["stargazer+", "wreckfish"], hunt: "twice" }, (w) => w.end().end(), { hurt: 12, dealt: 9 + 11 + 13, floor: ["stargazer 6/7", "wreckfish 7/7"] }],
+      [{ floor: ["stargazer+", "wreckfish"], hunt: "twice" }, (w) => w.end().end(), { hurt: 12, dealt: 9 + 11 + 11, floor: ["stargazer 5/6", "wreckfish 6/6"] }],
     ],
   },
   "trade-teeth": {

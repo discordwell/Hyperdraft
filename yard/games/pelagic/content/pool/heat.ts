@@ -459,8 +459,8 @@ export const HEAT: Cards = {
       rule: ["reached if unguarded: waiters(it)"],
     },
     practised: {
-      text: "When a strike nobody guards reaches Maren, all your followers that wait grow 1, then strike that foe.",
-      rule: ["reached if unguarded: waiters(it,grow=1)"],
+      text: "When a strike nobody guards reaches Maren, all your followers that wait strike that foe. Once a turn they grow 1 first.",
+      rule: ["reached if unguarded once: growwaiters(1)", "reached if unguarded: waiters(it)"],
     },
     fact: "Buries itself until only its eyes and mouth are out. Some kinds give electric shocks.",
   }),

@@ -216,6 +216,8 @@ const heals = (c: Ctx, n: number): void => {
   c.es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: c.es.run.hp, cause: "heal" });
   tell(c.es, c.s, FALL_EV.heals, healed, { cause: c.cause });
 };
+/** Who waits: no order, and not tired, for that one has Acted. */
+const waiting = (c: Ctx): readonly Follower[] => c.s.followers.filter((f) => !f.tapped && leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
 /** Whether Maren has the health to give an arm. */
 export const armSpared = (es: EncSim): boolean => es.run.hp > ARM.health;
 /** The flag of the fight that counts the arms she has given and not had back. */
@@ -425,13 +427,14 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     }
   }),
   answer: v("b foe", 2, (c, b, x) => void (isFollower(b) && isFoe(x) && answers(c, b, x))),
-  // Who waits has no order, and is not tired: it has not Acted.
-  waiters: v("foe grow", 1, (c, x, by) => {
+  waiters: v("foe", 1, (c, x) => {
     if (!isFoe(x)) return;
-    const waits = c.s.followers.filter((f) => !f.tapped && leftOf(c.es, c.s, f) > 0 && !c.s.orders.some((o) => o.follower === f.id));
-    if (by !== undefined) for (const f of waits) grow(c.es, c.s, f, whole(by), c.cause);
+    const waits = waiting(c);
     for (const f of waits) setsForth(c.s, f);
     for (const f of waits) if (x.hp > 0) answers(c, f, x, waits.length);
+  }),
+  growwaiters: v("n", 1, (c, n) => {
+    for (const f of waiting(c)) grow(c.es, c.s, f, whole(n), c.cause);
   }),
   fight: v("b kin", 2, (c, b, x) => {
     if (!isFollower(b)) return;
