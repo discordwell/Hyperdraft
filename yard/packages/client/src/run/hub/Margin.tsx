@@ -12,9 +12,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { stageReach } from "../../stage/reach.ts";
 import { useHold } from "./parts.tsx";
 import type { Box, Point } from "./note-place.ts";
-import { COVERS, FACES, KEEP_CLEAR, NoteSizes, PRESSES, RULE, coveredShare, cross, faceOf, placeNote, tiltOf, union } from "./note-place.ts";
+import { COVERS, FACES, KEEP_CLEAR, NoteSizes, PRESSES, RULE, coveredShare, cross, faceOf, hisFace, placeNote, tiltOf, union } from "./note-place.ts";
 import type { Note } from "./notes.ts";
 import { NOTES } from "./notes.ts";
 import { knows, notesWanted } from "./teaching.ts";
@@ -68,6 +69,8 @@ export function Margin() {
   // A note's own size, measured once it is drawn, so it is placed whole.
   const box = useRef<HTMLDivElement>(null);
   const [sizes] = useState(() => new NoteSizes());
+  /** Augie's face where he stands: not where a blow of his takes him, or the note would hop with it. */
+  const his = useRef<Box | null>(null);
   // Between two acts the whole page is a picture's, a heal's or an act card's (App.tsx): a note is about what is under it.
   // Regression (a player's log, 2026-12-22): the kit's note lay on Act 2's closing painting, its arrow at nothing.
   const away = snap.seam !== null || snap.cutscene !== null;
@@ -103,7 +106,10 @@ export function Margin() {
       const { w, h } = sizes.of(line, appW) ?? guess(line, el.closest('[data-form="phone"]') !== null);
       const tilt = tiltOf(w);
       const size = { w, h: h + tilt, tilt };
-      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
+      const chest = stageReach(store).get()?.chest("augie") ?? null;
+      if (chest === null) his.current = null;
+      else if (his.current === null || !snap.busy) his.current = hisFace(chest);
+      const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e))).concat(his.current ?? []);
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
       const presses = [...document.querySelectorAll(PRESSES)].filter((e) => apart(e) && shown(e)).map(boxOf);
       const never = [...covers, ...faces, ...rule, ...presses];
