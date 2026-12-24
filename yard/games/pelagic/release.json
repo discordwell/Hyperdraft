@@ -1,14 +1,14 @@
 {
- "commit": "7dbd5de3394cb7757342a8946db79f1b95f2891d",
+ "commit": "2f8cee6714ecf5ed19a02071e77f1ecff66d80e7",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-24T16:31:08Z",
+ "moved": "2026-12-24T16:57:17Z",
  "news": {
-  "said": "The first ten minutes",
-  "at": "2026-12-24T16:31:08Z"
+  "said": "Large text, full screen",
+  "at": "2026-12-24T16:57:17Z"
  }
 }
