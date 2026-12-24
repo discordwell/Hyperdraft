@@ -404,15 +404,16 @@ export function inkCloud(g: G, x: number, y: number, r: number, clock: number, a
 // ---- a defender's line -------------------------------------------------------------------------------------------------
 
 /** What a kin throws: a squid's arm with its suckers, a jointed feeler, a stinging thread with its lights; Maren's own arm; the Frozen Squid's, that has hooks on it; a ribbon of the Phantom's; and a brisinga's ray. */
-export type Arm = "arm" | "feeler" | "thread" | "hers" | "hooks" | "ribbon" | "ray";
+export type Arm = "arm" | "feeler" | "thread" | "hers" | "hooks" | "ribbon" | "ray" | "carmine";
 const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string; readonly dot: string; readonly thick: number }>> = {
   arm: { skin: "#f3ebf1", shade: "#cbb9d3", dot: "#c06f9b", thick: 1 },
   feeler: { skin: "#d5cedd", shade: "#a79fb1", dot: "#8d839c", thick: 0.86 },
-  thread: { skin: "#efe6f2", shade: "#c7b5cf", dot: "#dff09a", thick: 0.66 },
+  thread: { skin: "#e8c8e4", shade: "#9f6c9e", dot: "#f4efa5", thick: 0.66 },
   hers: { skin: "#a8577f", shade: hers.deep, dot: hers.ring, thick: 1.2 },
   hooks: { skin: "#dce4f1", shade: "#93a4bb", dot: "#3b2c55", thick: 1.25 },
   ribbon: { skin: "#a33a45", shade: "#6d212d", dot: "#c9666b", thick: 1.3 },
   ray: { skin: "#ef8a4a", shade: "#b9572a", dot: "#ffd9a0", thick: 1 },
+  carmine: { skin: "#d94a5f", shade: "#7f1d38", dot: "#f2a0ac", thick: 1.08 },
 };
 /** One hook on an arm: a dark claw, its root at the arm and its point back along it. */
 function hook(g: G, x: number, y: number, rot: number, r: number, col: string): void {
@@ -428,7 +429,7 @@ function hook(g: G, x: number, y: number, rot: number, r: number, col: string): 
   g.fill();
   g.restore();
 }
-export const armOf = (art: string): Arm => (/phantom/.test(art) ? "ribbon" : /brisinga/.test(art) ? "ray" : /thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
+export const armOf = (art: string): Arm => (/carmine/.test(art) ? "carmine" : /phantom/.test(art) ? "ribbon" : /brisinga/.test(art) ? "ray" : /thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
 
 /** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
 export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {
@@ -478,15 +479,17 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
     const b = pts[Math.min(n - 1, i + 1)]!;
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const u = i / (n - 1);
-    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.7, u)) * lerp(0.42, 1, smooth(0, 0.1, u)) + (kind === "feeler" ? 0 : club * smooth(0.8, 0.97, u))) * K.thick) / 2 };
+    // Keep the root full and let the line taper toward its working end. A small late swell is reserved for a
+    // squid's club, so the end reads as a clubbed tip rather than a round disc.
+    return { q, nx: -(b.y - a.y) / d, ny: (b.x - a.x) / d, w: ((lerp(w0, w1, smooth(0, 0.7, u)) * lerp(0.76, 1, smooth(0, 0.1, u)) + (kind === "feeler" ? 0 : club * smooth(0.8, 0.97, u))) * K.thick) / 2 };
   });
   const body = new Path2D();
   way.forEach(({ q, nx, ny, w }, i) => (i > 0 ? body.lineTo(q.x + nx * w, q.y + ny * w) : body.moveTo(q.x + nx * w, q.y + ny * w)));
   for (let i = n - 1; i >= 0; i--) body.lineTo(way[i]!.q.x - way[i]!.nx * way[i]!.w, way[i]!.q.y - way[i]!.ny * way[i]!.w);
   body.closePath();
+  const end = way[n - 1]!;
   body.moveTo(pts[0]!.x + way[0]!.w, pts[0]!.y);
   body.arc(pts[0]!.x, pts[0]!.y, way[0]!.w, 0, TAU);
-  const end = way[n - 1]!;
   body.moveTo(end.q.x + end.w, end.q.y);
   body.arc(end.q.x, end.q.y, end.w, 0, TAU);
   g.save();
@@ -496,7 +499,14 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
   g.strokeStyle = C.ink;
   g.lineWidth = 5.4;
   g.stroke(body);
-  g.fillStyle = bright > 0.4 ? "#ffffff" : K.skin;
+  if (bright > 0.4) g.fillStyle = "#ffffff";
+  else {
+    const shade = g.createLinearGradient(pts[0]!.x, pts[0]!.y, end.q.x, end.q.y);
+    shade.addColorStop(0, K.skin);
+    shade.addColorStop(0.56, K.skin);
+    shade.addColorStop(1, K.shade);
+    g.fillStyle = shade;
+  }
   g.fill(body);
   g.strokeStyle = g.fillStyle;
   g.lineWidth = 1;
@@ -515,6 +525,22 @@ export function tentacle(g: G, pts: readonly Pt[], w0: number, w1: number, kind:
   });
   g.stroke();
   g.restore();
+  if (kind === "carmine") {
+    // A wet crimson crest catches the same light as the squid's mantle.
+    g.save();
+    g.globalAlpha *= 0.52;
+    g.strokeStyle = "#ffb4bd";
+    g.lineWidth = 1.35;
+    g.beginPath();
+    way.forEach(({ q, nx, ny, w }, i) => {
+      const x = q.x - nx * w * 0.42;
+      const y = q.y - ny * w * 0.42;
+      if (i > 0) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.stroke();
+    g.restore();
+  }
   const at = (u: number) => {
     const k = Math.min(n - 2, Math.floor(u * (n - 1)));
     const t = u * (n - 1) - k;

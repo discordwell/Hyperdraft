@@ -205,6 +205,8 @@ function reaching(j: Joint, looks: Joint, r: number, moves: Rig['moves']) {
     const side = i % 2 ? 1 : -1, k = Math.floor(i / 2)
     const lead = j.joint(13 - k * 1.5, side * (8 - k * 2.2), 9 + k * 2)
     lead.name = 'arm' + i
+    // Expose the true shoulder as well as the club tip so a strike painted over the water can leave the body cleanly.
+    lead.joint().name = 'root' + i
     const stalk = lead.joint(), club = lead.joint(LONG, 0, 0)
     stalk.tube(p.pearl, [[-4,0,0,5.4],[18,2*side,1,4.2],[45,3.4*side,2,3.3],[76,1.4*side,1,3],[LONG+1,0,0,3]], 0, p.opal, 6)
     club.tube(p.pearl, [[-3,0,0,2.9],[7,-.6*side,0,5.4,4.4],[18,-1.6*side,0,6.2,4.6],[28,-4.4*side,0,3.6,3],[35,-8*side,0,.1]], 0, p.opal, 6)

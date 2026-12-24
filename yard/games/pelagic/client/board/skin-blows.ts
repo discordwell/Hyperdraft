@@ -177,28 +177,44 @@ export function paintLimb(g: G, s: Scene): void {
   const a = q === null ? undefined : s.actor(q.who);
   if (q === null || a === undefined || q.tip <= 0 || q.sent) return;
   const { way } = q.l.way;
-  const root: Pt = { x: a.x - a.w * 0.12 * (a.f < 0 ? 1 : -1), y: a.y + a.h * 0.08 };
+  const shoulder = a.art.includes("carmine") ? s.marks.get("root0") : undefined;
+  const root: Pt = shoulder ?? { x: a.x - a.w * 0.12 * (a.f < 0 ? 1 : -1), y: a.y + a.h * 0.08 };
   const first = along(way, 0);
   const lead = Math.hypot(first.x - root.x, first.y - root.y);
   const kind = armOf(a.art);
   const thick = clamp(q.l.way.wide / 24, 0.8, 1.7);
-  const n = 44;
+  const n = 48;
+  // The arm leaves the body on a cubic whose final tangent is the lane's tangent. This keeps the root
+  // continuous with the hunter even when the lane starts below or behind it.
+  const c1 = { x: lerp(root.x, first.x, 0.42), y: lerp(root.y, first.y, 0.42) };
+  const c2 = { x: first.x - first.dx * lead * 0.7, y: first.y - first.dy * lead * 0.7 };
+  const cubic = (u: number): Pt => {
+    const v = 1 - u;
+    return {
+      x: v ** 3 * root.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u ** 3 * first.x,
+      y: v ** 3 * root.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u ** 3 * first.y,
+    };
+  };
+  const progress = clamp(q.tip / Math.max(1, q.l.stop));
+  const slack = q.back ? lerp(3, 15, 1 - progress) : lerp(15, 2, progress);
   // An arm goes alone; threads go several together, each on its own wave, and close on one another where they sting.
   const strands = kind === "thread" ? [-1, 1, 0] : [0];
   for (const side of strands) {
     const pts = Array.from({ length: n + 1 }, (_, i): Pt => {
       const u = i / n;
-      const at = u * (lead + q.tip + 26 * smooth(0, 200, q.tip)) - lead;
-      const w = Math.sin(Math.PI * u) * ((strands.length > 1 ? 7 : 9) * Math.sin(i * 0.42 - s.clock * 16 + side * 2.1) + side * 13);
-      if (at >= 0) {
-        const p = along(way, at);
-        return { x: p.x - p.dy * w, y: p.y + p.dx * w };
+      const at = u * (lead + q.tip);
+      const w = Math.sin(Math.PI * u) * (slack * Math.sin(i * 0.32 - s.clock * (q.back ? 10 : 16) + side * 2.1) + side * (strands.length > 1 ? 11 : 4));
+      if (at < lead) {
+        const p = cubic(at / Math.max(1, lead));
+        // The parallel threads leave the same soft root, then separate as they enter the water.
+        const spread = side * a.w * 0.035 * smooth(0, lead, at);
+        return { x: p.x - first.dy * (w + spread), y: p.y + first.dx * (w + spread) };
       }
-      const v = 1 + at / lead;
-      return { x: lerp(root.x + side * a.w * 0.12, first.x, v), y: lerp(root.y, first.y, v ** 1.7) + w };
+      const p = along(way, at - lead);
+      return { x: p.x - p.dy * w, y: p.y + p.dx * w };
     });
     if (strands.length > 1) tentacle(g, pts, (side === 0 ? 17 : 11) * thick, (side === 0 ? 10 : 6) * thick, kind);
-    else tentacle(g, pts, 28 * thick, 13 * thick, kind, 1, 0, false, 13 * thick);
+    else tentacle(g, pts, 25 * thick, 11 * thick, kind, 1, 0, false, kind === "carmine" ? 4 * thick : 13 * thick);
   }
 }
 

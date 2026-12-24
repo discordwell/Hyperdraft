@@ -1,5 +1,5 @@
 import type { Rig } from './poses.ts'
-import { eye, type XY, type Joint } from './sculpt.ts'
+import { eye, type XY, type Joint, type Knot } from './sculpt.ts'
 import { p } from './palette.ts'
 
 const { sin, cos, PI } = Math
@@ -124,9 +124,11 @@ export function rockfish({ body, moves }: Rig) {
 
 export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphonophore') {
   const chain = kind !== 'jelly', count = chain ? (kind === 'thread' ? 4 : 17) : 9
+  // A jelly is a soft body. Keeping the low-detail mesh smooth also makes the ink hull round at the bell's crown.
+  body.smooth = true
   const bell = body.joint()
   if (!chain) {
-    bell.tube(p.drift,[[0,4,0,34],[0,11,0,35],[0,23,0,32],[0,34,0,23],[0,40,0,0]],0,p.pink,7)
+    bell.tube(p.drift,[[0,2,0,28],[0,6,0,34],[0,14,0,37],[0,23,0,34],[0,31,0,27],[0,38,0,15],[0,42,0,.2]],0,p.pink,4)
     for (let i=-3; i<=3; i++) {
       const x = i*10, z = 36*cos(i*.34)
       bell.oval(p.opal,x,4,z-5,6,5,6)
@@ -142,11 +144,20 @@ export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphon
     }
     const arm = body.joint(x,y-1,3*sin(i))
     const h = 38+24*sin(i*4.26)**2, r = chain ? 1.2 : i%3 ? 1.1 : 3
-    arm.tube(i%2 ? p.pink : p.pearl,[[0,0,0,r],[3,-14,3,r*.78],
-      [-2,-h*.56,1,r*.65],[3,-h*.81,0,r*.36],[-3,-h,4,.06]])
+    // The old four-point zigzag made every tentacle look jointed. These gently bowed knots keep a
+    // living taper while retaining the small, inexpensive tube mesh.
+    const bow = 2.2 + 1.1 * sin(i * 1.7)
+    const trail: Knot[] = Array.from({ length: 6 }, (_, k) => {
+      const u = k / 5
+      const sway = bow * sin(PI * u) + 0.7 * sin(PI * 2 * u + i * 0.8) * u * (1 - u)
+      return [sway, -h * u, 2.2 * sin(i * 0.9) * u * (1 - u), Math.max(.06, r * (1 - .82 * u))]
+    })
+    arm.tube(i%2 ? p.pink : p.pearl, trail, 0, undefined, 1)
     moves.push(({ t, strike, recoil, leave }) => {
-      arm.rotation.z = -.33+.12*sin(2*t+i*.7)+1.25*strike-.7*recoil
+      const breathe = .12 * sin(2*t+i*.7), whip = .07 * sin(3.1*t+i*1.3)
+      arm.rotation.z = -.33+breathe+whip*(1-strike)+1.25*strike-.7*recoil
       arm.scale.y = 1-.65*leave+.5*strike
+      arm.scale.x = 1+.035*sin(1.6*t+i*.9)-.08*recoil
     })
   }
   moves.push(({ breath, strike, recoil, leave }) => {
