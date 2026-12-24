@@ -135,12 +135,13 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     // own rule had used up his 45. What the pointer and a held finger open on him says the light laid, and with none laid
     // what the dark hides is said there or on the "?" over his head.
     // Who tells his move in the dark too (the Miner at his pick) has nothing hidden for a light to show.
+    // One that has just come in does nothing this turn, and says that he hides what comes after.
     const before = engine.observe({ inner, row: [] }), hidden = (before.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden === true).map((e) => e.uid as unknown as number);
-    const hides = (uid: number): string => text(marksHere(before, { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line);
+    const hides = (uid: number, said: string): boolean => [marksHere(before, { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line, "from where you stand you can't see what comes after."].some((line) => said.includes(text(line)));
     expect(hidden.length, "a foe hides his move").toBeGreaterThan(0);
     for (const form of ["desk", "phone"] as const) for (const uid of hidden) {
       const bare = opened(render({ inner, row: [] }, form), uid), laid = opened(render(both, form), uid);
-      expect(`${bare.him}\n${bare.head}`, form).toContain(hides(uid));
+      expect(hides(uid, `${bare.him}\n${bare.head}`), `${form}: ${bare.him}`).toBe(true);
       for (const words of [laid.him, laid.head]) expect(words, form).toContain("he light on your blocks lights it when it activates.");
     }
   });
