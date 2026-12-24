@@ -1347,7 +1347,7 @@ describe("SCP-3125 on his lens", () => {
       { by: null, text: "with her coat on and her key in her hand." },
     ];
     expect(fitLines(said, 700)).toEqual(said);
-    const cut = fitLines(said, 420);
+    const cut = fitLines(said, 380);
     expect(cut).toEqual([
       { by: "The Beast", text: "The Director's at" },
       { by: null, text: "the lift to the yard," },
