@@ -40,7 +40,6 @@ export const content: Content = {
   notOffered: laidAsideCards.map((c) => c.id),
   hardJunk: HANGOVER,
   fallEndsCase: true,
-  lastComesAlong: true,
 };
 
 /** The run Augie tells himself: it sets nothing. */

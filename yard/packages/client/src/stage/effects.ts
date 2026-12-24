@@ -137,11 +137,10 @@ export class FxLayer {
   private readonly stampPool: Sprite[] = [];
   private readonly puffs = new Container();
   private readonly puffPool: Sprite[] = [];
-  /**
-   * A blow's mark struck with a contact painting stands where its weapon ended when the mark was first drawn (art top-up
-   * 4), and stays there while the striker recoils.
-   */
+  /** Where a mark stood when it was first drawn, and stays while whoever made it draws back. */
   private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
+  /** How far from the feet of the one struck a blow's mark was as it fell: it is stuck to him, and goes where he goes. */
+  private readonly stuck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
   /** Where the last blow on each of them is marked, and since when. */
   private readonly onWhom = new Map<Who, { readonly t: number; readonly x: number; readonly y: number }>();
 
@@ -410,25 +409,27 @@ export class FxLayer {
   }
 
   /**
-   * Where a blow's mark stands, as first drawn: where its striker's fist or weapon ends, no further into his victim
-   * (`victim`) than the middle of him; or, for a blow from across the room that ends short of him, on his front at the
-   * weapon's height, never in the air between them. A mark with no striker (`f.by`) is on his front at its own height.
+   * Where a blow's mark stands: as it fell where its striker's fist or weapon ended, which was taken to the man's body
+   * (`f.aimed`), or no further into him (`victim`) than the middle of him; or, for a blow from across the room that ends
+   * short of him, on his front at the weapon's height, never in the air between them. A mark with no striker (`f.by`) is on
+   * his front at its own height. From then on it goes with him.
    */
   private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } {
-    const was = this.struck.get(f);
-    if (was !== undefined) return was;
+    const on = this.stuck.get(f);
+    if (on !== undefined) return { x: victim.x + on.x, y: victim.feetY + on.y };
+    const at = this.falls(f, victim, spots);
+    this.stuck.set(f, { x: at.x - victim.x, y: at.y - victim.feetY });
+    this.onWhom.set(f.who, { t: f.t0, ...at });
+    return at;
+  }
+
+  private falls(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } {
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip === null) return this.stands(f, { x: victim.front, y: victim.feetY - victim.height * f.high });
+    if (tip === null) return { x: victim.front, y: victim.feetY - victim.height * f.high };
     const near = victim.side === 1 ? Math.max : Math.min, far = victim.side === 1 ? Math.min : Math.max;
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;
-    return this.stands(f, { x: near(victim.x, far(victim.front, tip.x)), y: Math.min(low, Math.max(top, tip.y)) });
-  }
-
-  private stands(f: Fx, at: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
-    this.struck.set(f, at);
-    this.onWhom.set(f.who, { t: f.t0, ...at });
-    return at;
+    return { x: f.aimed === true ? tip.x : near(victim.x, far(victim.front, tip.x)), y: Math.min(low, Math.max(top, tip.y)) };
   }
 
   /** Where the blow that fell on `who` no earlier than `since` is marked, or null when none is drawn yet: what it took, or the shield that stopped it, stands there too (encounter/fx/fx.ts). */
