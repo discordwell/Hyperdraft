@@ -157,7 +157,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "Light falls out" },
   turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
   // A leg on its broad stone foot, as the King's house has them (skin/walker.ts).
-  foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "A foot" },
+  foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "Foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },
