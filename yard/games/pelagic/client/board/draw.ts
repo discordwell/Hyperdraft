@@ -17,13 +17,14 @@ import type { Pt, Way } from "./measure.ts";
 import { LAPS, type Out } from "./limbs.ts";
 import { ROOF, TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./measure.ts";
 import { goneBy } from "./onward.ts";
-import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
+import { IN_INK, blinded, eyeOn, eyesOf, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, heavy, shut, sign, stillWater, sting, stingers, strand, taken, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, crossed, current, dazzle, fizzing, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, ready, rim, heavy, shut, sign, stillWater, sting, stingers, strand, taken, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintAnswers } from "./skin-answers.ts";
+import { paintShields } from "./shield.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
@@ -215,7 +216,8 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     return (b.planning ? 1 : 0.4 * shows) * lerp(rest * (1 - 0.6 * mood.hold), 1, takes);
   };
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show("s", attackers === 0 ? 0.72 : 0.5), clock);
-  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show("w", 0.62), clock);
+  // The shut eye stands there while one is held: over those that rest there wide awake it said that they sleep.
+  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show("w", 0), clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show("bed", 0.66), clock);
 
   paintSix(g, s, act);
@@ -393,6 +395,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   paintAnswers(g, s);
   // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
+  paintShields(g, s);
 
   // The shade under the heap, and under the fish in the hand.
   g.save();
@@ -496,7 +499,9 @@ export const paintOver = passing((g, s, act) => {
   for (const a of s.actors.values()) {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
-    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
+    if (a.fresh > 0.02) fizzing(g, a.x, a.y, a.w, a.h, s.calm ? 0.3 : clock, clamp(a.fresh));
+    // That of a kin that strikes is over the mouth its strike leaves.
+    if (a.shield > 0.02) ready(g, a.x + a.f * a.w * 0.5, a.y + (kin?.does === "strike" ? -a.h * 0.3 - 13 : a.h * 0.24), 13.5 * Math.max(1, a.s), a.side === "hunt" ? C.hunt : C.foam, s.calm ? 0.5 : clock, clamp(a.shield) * clamp(a.fade));
     // A hunter that goes takes its threads with it.
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null && !(a.id === b.hunter?.fig && s.past.dead.has(a.id)) ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
@@ -522,8 +527,12 @@ export const paintOver = passing((g, s, act) => {
     // A ghost of the ink has its own (skin-cloud.ts `ghost`), and does not roll over.
     if (gone > 0.05 && inInk(a)) continue;
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
-    else if (tired > dozes) heavy(g, x, y, Math.max(e.r * a.h, 4), a.rot, tired);
-    else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, dozes);
+    else {
+      // Both eyes of a ghost are seen, and it sleeps and tires with both.
+      const eyes = inInk(a) ? eyesOf().map(([ex, ey, r]) => { const [c, q] = [Math.cos(a.rot), Math.sin(a.rot)]; return { x: a.x + a.f * ex * a.w * c - ey * a.h * q, y: a.y + a.f * ex * a.w * q + ey * a.h * c, r: 1.25 * r * a.h }; }) : [{ x, y, r: e.r * a.h }];
+      for (const i of eyes) if (tired > dozes) heavy(g, i.x, i.y, Math.max(i.r, 4), a.rot, tired);
+      else shut(g, i.x, i.y, Math.max(i.r, 4), a.rot, dozes);
+    }
   }
 
   s.pearls.forEach((p) => (p.heat > 0.02 && !p.gone ? simmering(g, p, clamp(p.heat), s.calm ? null : clock) : pearl(g, p.x, p.y, Math.max(0.5, p.r), p.i, clamp(p.alpha))));
@@ -626,7 +635,7 @@ function losses(g: G, s: Scene): void {
 }
 
 /** What an Act does, for its button's picture. */
-const deedOf = (act: Fish["act"]): Deed => (act?.does?.startsWith("sink") === true ? "sink" : act?.does?.startsWith("split") === true ? "split" : "stone");
+const deedOf = (act: Fish["act"]): Deed => (act?.does?.startsWith("fetch") === true ? "fetch" : act?.does?.startsWith("sink") === true ? "sink" : act?.does?.startsWith("split") === true ? "split" : "stone");
 
 /** Where a green button of the seabed stands now: it comes up to meet the fish. */
 export function seabedButton(s: Pick<Scene, "m" | "mood">, kind: "eat" | "act"): Pt & { readonly r: number } {

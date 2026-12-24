@@ -80,7 +80,8 @@ const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?
 
 /**
  * What she has been paid. A jar stands there as its picture alone, and says itself where it is pointed at: the owner, 2026-12-23,
- * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki".
+ * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki". Its name is said once, at its
+ * place on the bar (goes.tsx `useJars`).
  */
 function PaidOut(props: { readonly paid: Paid | null }) {
   if (props.paid === null) return null;
@@ -101,7 +102,7 @@ function JarFound(props: { readonly id: string; readonly name: string }) {
   const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn. Costs nothing.`.trim() }, does);
   return (
     <span {...tip}>
-      <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
+      <i className="m-jar" data-name={props.name}><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
       <Said>And a jar: {props.name}</Said>
     </span>
   );

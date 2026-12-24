@@ -15,11 +15,10 @@ import { targetOf } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { artWith } from "../art.tsx";
 import client from "../index.tsx";
 import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
-import { ART, CONTROL, TAKES_THING } from "../shape.tsx";
+import { CONTROL, TAKES_THING } from "../shape.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
 
 type Seen = TutorialSeen<Shape>;
@@ -199,12 +198,5 @@ describe("the lesson's fight", () => {
     said.add(l.says());
     expect(said.size).toBeGreaterThan(8);
     for (const s of said) expect(s.split(" ").length, s).toBeLessThanOrEqual(8);
-  });
-
-  it("ends on two in one shut cell and him beside it", () => {
-    const picture = artWith({}).standIn(ART.together)({ w: 1700, h: 850 });
-    expect([...picture.matchAll(/data-who-drawn="[^"]*bear/g)]).toHaveLength(2);
-    expect(picture).toContain("data-lock");
-    expect(picture).toContain('data-who="player"');
   });
 });

@@ -54,6 +54,8 @@ export type Cut = {
   readonly foot: number;
   /** The rock over the face's top row, up to the grass. */
   readonly over: number;
+  /** Where the lamp on the road's sign hangs, before the rock. */
+  readonly sign: { readonly x: number; readonly y: number };
 };
 
 /** Splinters of gold in a block's face: small while it stands behind another, larger once it is reached, and more of them the richer it is. */
@@ -253,6 +255,7 @@ export function cut(c: Cut): Raster {
   const py = (at: number) => y0 + (c.h - 1 - Math.floor(at / c.w)) * SIDE;
   for (const [at, b] of c.blocks.entries()) if ((b.is === "lamp" || b.is === "star") && !b.open) r.lamp(px(at) + SIDE / 2, py(at) + SIDE / 2, -8, b.is === "star" ? 20 : b.near ? 34 : 30);
   if (c.lamp !== null) r.lamp(px(c.lamp) + SIDE / 2, py(c.lamp) + SIDE * 0.7, -8, 46);
+  r.lamp(c.sign.x, c.sign.y, -8, 44);
   // The mass: beds of the place's rock from the grass down, a block at a time so its texture never repeats in rows.
   const beds = [g.strata[0]?.[0] ?? g.under, g.under, g.strata[1]?.[0] ?? g.under];
   const bedAt = (y: number) => beds[Math.min(beds.length - 1, Math.floor((top - y - 1) / (SIDE * 2)))]!;

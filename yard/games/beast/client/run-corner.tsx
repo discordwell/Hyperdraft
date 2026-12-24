@@ -13,6 +13,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { deckSays } from "./bag.tsx";
+import { listAsked } from "./card-now.ts";
 import { ROW, SIGNS_H, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
 import { rightCorner } from "./phone/bar.tsx";
@@ -30,13 +31,13 @@ const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corn
 const SIGN_ALONE = `[data-region="corner"] [data-control="undo"] > span { display: none; }`, SMALL = 740;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
 
-/** UNDO on a page between fights, hidden under what is open over it. It stands out of the corner's own box, so its coming moves nothing. */
+/** UNDO on a page between fights, and on the one a card opens in a fight to pick from (pick-page.tsx), which covers the fight's own. It stands out of the corner's own box, so its coming moves nothing. */
 function StopUndo(props: { readonly model: Model; readonly style: CSSProperties }) {
   const { shell } = props.model;
-  const at = pageObs(props.model)?.screen.view;
+  const o = pageObs(props.model), at = o?.screen.view;
   // On a run's last page only where it leads back, as the shell's own stands there (its app/App.tsx).
-  if (!undoStands(props.model) || at === "encounter" || (at === "over" && shell.undoDepth === 0)) return null;
-  return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0, ...(shell.drawer === null ? {} : { visibility: "hidden" }) }} />;
+  if (!undoStands(props.model) || (at === "encounter" && listAsked(o) === null) || (at === "over" && shell.undoDepth === 0)) return null;
+  return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0 }} />;
 }
 
 export function RunCorner({ box, model }: ViewProps<Shape>) {

@@ -4,6 +4,7 @@
 
 import type { ActKey, CountKey, Kind, Moment, Purse, Reader } from "../types.ts";
 import { KINDS } from "../types.ts";
+import type { CardKey } from "../../content/keys.ts";
 import type { PoolCard } from "./cards.ts";
 
 export type Reads = (c: PoolCard) => boolean;
@@ -32,6 +33,9 @@ export const says = (o: { readonly acts?: readonly ActKey[]; readonly counts?: r
 /** Whether a card is paid for from this purse. */
 export const paidIn = (purse: Purse): Reads => (c) => clauses(c).some((x) => x.purse === purse);
 export const either = (...of: readonly Reads[]): Reads => (c) => of.some((is) => is(c));
+
+/** The cards a card does something with, for one that is worth nothing without them: a page that offers it counts them in her deck. */
+export const NEEDS: Readonly<Partial<Record<CardKey, Reads>>> = { lap_of_honour: says({ on: ["ride"] }), back_to_basics: isPlainCard };
 
 export const falls = says({ acts: ["wipe", "softFall"], on: ["wipeOut"] });
 export const spendsCoin = either(paidIn("coin"), says({ acts: ["coin"], on: ["paid"] }));

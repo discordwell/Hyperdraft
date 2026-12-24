@@ -18,6 +18,7 @@ import client from "../index.tsx";
 import { cues } from "../beats.tsx";
 import { COSTS, DUG, STAYS, type Dug, dugBy } from "../place-times.ts";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
+import { paidBy } from "../slice.tsx";
 import { HerPlate } from "../slabs.tsx";
 import { OUT, TAKE } from "../taken.tsx";
 import { choiceKey, eventAt } from "./event-at.ts";
@@ -81,16 +82,16 @@ describe("at the flattened cottage's anvil", () => {
 });
 
 // Regression (2026-12-24, a walk through the game): one frame after the press a "-4" stood over an empty hook, and she had not moved.
-describe("at the old camp", () => {
+describe("at the old camp, and at the tinker's rug", () => {
   /** The first run of a few in which the choice comes to `dug`, and when the page after it comes. */
-  const told = (choice: number, dug: Dug, level: MotionLevel) => {
+  const told = (choice: number, dug: Dug, level: MotionLevel, place = "camp") => {
     for (let seed = 1; seed < 40; seed++) {
-      const s = eventAt("camp", { act: 2, hp: 30, seed }), before = engine.observe(s), r = engine.step(s, choiceKey(before, choice)!);
-      if (!r.ok) throw new Error("the camp takes no such choice");
+      const s = eventAt(place, { act: 2, hp: 30, seed, gold: 200 }), before = engine.observe(s), key = choiceKey(before, choice)!, r = engine.step(s, key);
+      if (!r.ok) throw new Error(`the ${place} takes no such choice`);
       const after = engine.observe(r.state);
       if (dugBy(before.event, after.event) !== dug) continue;
       const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level, reach: () => 0 } } as never, "normal");
-      return { turns: laid.find((x) => x.beats.some((b) => b.beat === "cut"))?.at ?? 0, sounds: laid.flatMap((x) => x.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : []))) };
+      return { turns: laid.find((x) => x.beats.some((b) => b.beat === "cut"))?.at ?? 0, sounds: laid.flatMap((x) => x.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : []))), paid: paidBy({ before, after, action: before.legal.find((l) => l.key === key)!.action })?.gold ?? null };
     }
     throw new Error(`no run comes to ${dug}`);
   };
@@ -98,6 +99,15 @@ describe("at the old camp", () => {
     const moves = told(choice, dug, "lively"), still = told(choice, dug, "off");
     expect([moves.turns, moves.sounds.filter((x) => x === sound).length]).toEqual([DUG[dug].ends, 1]);
     expect([still.turns, still.sounds.includes(sound)]).toEqual([0, false]);
+  });
+
+  // Regression (2026-12-24, filmed): the cup was up a fifth of a second after the press, and where the bet won, no coin of
+  // hers was seen to go: she had more gold after it than before.
+  it.each([["found", 1], ["missed", 2]] as const)("%s: her coins go, the cups change places and hers is lifted before the page says what lay there", (dug, lifted) => {
+    const moves = told(0, dug, "lively", "cups"), heard = (sound: string) => moves.sounds.filter((x) => x === sound).length;
+    expect([moves.turns, moves.paid, heard("stall.lift")]).toEqual([DUG[dug].ends, 30, lifted]);
+    expect(heard("stall.coin")).toBeGreaterThan(0);
+    expect(told(0, dug, "off", "cups").turns).toBe(0);
   });
 });
 
