@@ -43,7 +43,7 @@ it('a hit that takes a part off is one moment, thrown by the AI whose program it
   const beats = [{ what: 'off', robot: 'r', part: 'p', off: ['p'] }, { what: 'hit', robot: 'r', amount: 5 }], step = { board: then, beats, source: 'program', by: 'you' } as unknown as Step<Clankers>;
   expect(beat(beats[0], was, step)).toBeNull();
   expect(beat(beats[1], was, step)).toMatchObject({ hit: 5, off: ['p'], thrown: 'a', set: { yard: ['p'], r: { parts: [], body: 4 } } });
-  expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'Riot Mortar' }, was, step)).toMatchObject({ thrown: 'q', through: 2 });
+  expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'Riot Mortar', fires: 'q' }, was, step)).toMatchObject({ thrown: 'q', through: 2 });
   expect(beat({ what: 'workshop', side: 'foe', amount: 2, cause: 'overtime' }, was, step)!.thrown).toBeUndefined();
 });
 
@@ -122,38 +122,89 @@ const parade = (workshop: number, more: Record<string, unknown>[] = []) => {
   const ids = Array.from({ length: 9 }, (_, i) => `r${i}`), cards = Object.fromEntries([...ids.map((id) => [id, { name: 'Tinkerling', art: '/x/tinkerling.png', power: 1, body: 1, parts: [] }]), ['j', { name: 'Joyful Walker', power: 3, body: 4, parts: [] }], ['w', { name: 'Workshop Sprinkler', art: 'card/workshop_sprinkler.png' }], ['x', { name: 'Buzzer', power: 2, body: 2, parts: [] }]]);
   const was = { cards, you: { core: 'a', robots: [...ids, 'j', 'x'], machines: [], workshop: 9 }, foe: { core: 'b', robots: [], machines: ['w'], workshop }, yard: [] } as unknown as Clankers;
   const then = { ...was, you: { ...was.you, robots: ['j', 'x'] }, foe: { ...was.foe, workshop: Math.max(0, workshop - 9) } } as unknown as Clankers;
-  const beats = [{ what: 'attack', robots: ids }, ...ids.map((robot) => ({ what: 'hit', robot, amount: 1, machine: 'w' })), ...more, ...ids.map((robot) => ({ what: 'breaks', robot })), ...ids.map((id) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Joyful Walker', answers: id }))];
+  const beats = [{ what: 'attack', robots: ids }, ...ids.map((robot) => ({ what: 'hit', robot, amount: 1, machine: 'w' })), ...more, ...ids.map((robot) => ({ what: 'breaks', robot })), ...ids.map((id) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Joyful Walker', fires: 'j', answers: id }))];
   const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'you', kind: 'fight', source: null, targets: [], beats, placement: null, undoes: null, board: then }] as unknown as Step<Clankers>[];
   const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
   return { told, blows: told.inside.map(({ beat: b }) => b as Beat & Blow), left: told.inside.map(({ board: b }) => b.foe.workshop), ms: told.beats.map((b) => b * 1300) };
 };
-it('what answers each of many that break comes with the one it answers, faster and faster, and the last has the weight', () => {
+it('what answers each of many that break comes with those it answers, faster and faster, and the last has the weight', () => {
   const { blows, left, ms } = parade(30);
-  expect(blows.map((b) => b.broken)).toEqual(Array.from({ length: 9 }, (_, i) => [`r${i}`]));
-  expect(blows.map((b) => b.answers)).toEqual(Array.from({ length: 9 }, (_, nth) => [{ side: 'foe', amount: 1, by: ['j'], nth, of: 9, kills: undefined }]));
-  expect(left).toEqual([29, 28, 27, 26, 25, 24, 23, 22, 21]);
+  expect(blows.map((b) => b.broken!.length)).toEqual([1, 1, 1, 3, 3]);
+  expect(blows.flatMap((b) => b.broken)).toEqual(Array.from({ length: 9 }, (_, i) => `r${i}`));
+  expect(blows.map((b) => b.answers)).toEqual([[1, 0], [1, 1], [1, 2], [3, 3], [3, 6]].map(([amount, nth]) => [{ side: 'foe', amount, by: ['j'], nth, of: 9, kills: undefined }]));
+  expect(left).toEqual([29, 28, 27, 24, 21]);
   expect(blows[0].says).toMatch(/breaks; Joyful Walker takes 1 off their workshop/);
-  for (let i = 1; i < 8; i++) expect(ms[i]).toBeLessThanOrEqual(ms[i - 1]);
-  expect(Math.min(...ms)).toBeGreaterThan(195);
-  expect(ms[8]).toBeGreaterThan(ms[7] * 1.4);
-  expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(3100); // no longer than the breaks alone were
-  const clock = timesOf(blows[7], { you: { robots: [] }, foe: { robots: [] } } as unknown as Clankers, ms[7]);
-  expect(lossOf(blows[7], 'foe', clock)).toEqual({ amount: 1, at: clock.arrives });
-  expect(clock.arrives).toBeLessThan(ms[7]);
+  for (let i = 1; i < 4; i++) expect(ms[i]).toBeLessThan(ms[i - 1]);
+  expect(Math.min(...ms)).toBeGreaterThan(180);
+  expect(ms[4]).toBeGreaterThan(ms[3] * 1.4);
+  expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(2000);
+  const clock = timesOf(blows[3], { you: { robots: [] }, foe: { robots: [] } } as unknown as Clankers, ms[3]);
+  expect(lossOf(blows[3], 'foe', clock)).toEqual({ amount: 3, at: clock.arrives });
+  expect(clock.arrives).toBeLessThan(ms[3]);
 });
 it('of them the one that brings the workshop down is the last; and one that struck before it by the rules has its blow', () => {
   const some = parade(4).blows;
-  expect(some.map((b) => b.answers?.[0])).toEqual([0, 1, 2, 3].map((nth) => ({ side: 'foe', amount: 1, by: ['j'], nth, of: 4, kills: nth === 3 || undefined })).concat(Array(5).fill(undefined)));
+  expect(some.map((b) => b.answers?.[0])).toMatchObject([[1, 0], [1, 1], [1, 2]].map(([amount, nth]) => ({ side: 'foe', amount, nth, of: 4 })).concat({ side: 'foe', amount: 1, nth: 3, of: 4, kills: true } as never, undefined as never));
   const { blows, left } = parade(2, [{ what: 'workshop', side: 'foe', amount: 2, by: 'x', cause: 'Buzzer' }]); // it was down before anybody answered
   expect(blows.filter((b) => b.answers?.length)).toEqual([]);
-  expect(blows[9]).toMatchObject({ source: 'x', through: 2 });
-  expect(left[9]).toBe(0);
+  expect(blows[5]).toMatchObject({ source: 'x', through: 2 });
+  expect(left[5]).toBe(0);
+});
+
+// The end of Bulwark's turn told each repair and each 1 by itself, 4.7 s of them with a wall of ten, and won with a small one (the critic, 2026-12-24).
+const guard = (hurt: number, whole: number, workshop: number, mortars = 0) => {
+  const ids = Array.from({ length: hurt + whole }, (_, i) => `r${i}`), cards = Object.fromEntries(ids.map((id) => [id, { name: id, power: 1, body: 5, parts: [] }]));
+  const was = { cards, you: { core: 'a', robots: ids, machines: [], workshop: 30 }, foe: { core: 'b', robots: [], machines: [], workshop }, yard: [] } as unknown as Clankers;
+  const total = whole + 2 * mortars, then = { ...was, cards: Object.fromEntries(ids.map((id, i) => [id, { ...cards[id], body: i % 2 && (i - 1) / 2 < hurt ? 7 : 5 }])), foe: { ...was.foe, workshop: Math.max(0, workshop - total) } } as unknown as Clankers;
+  // As the rules go along the wall: first the mortars, then who is damaged and who is not, one beside the other.
+  const beats: Record<string, unknown>[] = ids.slice(0, mortars).map((fires) => ({ what: 'workshop', side: 'foe', amount: 2, cause: 'Riot Mortar', fires }));
+  const left = { hurt, whole };
+  ids.forEach((id, i) => {
+    const mends = left.hurt > 0 && (i % 2 === 1 || !left.whole);
+    left[mends ? 'hurt' : 'whole']--;
+    beats.push(mends ? { what: 'repair', robot: id, amount: 2 } : { what: 'workshop', side: 'foe', amount: 1, cause: 'BULWARK-9', fires: id });
+  });
+  const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'you', kind: 'end', source: null, targets: [], beats, placement: null, undoes: null, board: then }] as unknown as Step<Clankers>[];
+  const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+  return { was, blows: told.inside.map(({ beat: b }) => b as Beat & Blow), left: told.inside.map(({ board: b }) => b.foe.workshop), ms: told.beats.map((b) => b * 1300) };
+};
+it.each([[1, 1, 0], [4, 6, 2], [0, 10, 0], [0, 10, 3], [7, 6, 3], [2, 18, 3]])('as the turn ends %i are mended together, and then %i fire with %i mortars, faster and faster, in no more than two seconds', (hurt, whole, mortars) => {
+  const { blows, left, ms } = guard(hurt, whole, 60, mortars), shots = blows.filter((b) => b.kind === 'blow'), rows = ms.slice(hurt ? 1 : 0);
+  expect(blows.map((b) => b.kind)).toEqual([...(hurt ? ['repair'] : []), ...shots.map(() => 'blow')]);
+  if (hurt) expect(blows[0].targets).toHaveLength(hurt);
+  expect(shots.flatMap((b) => b.fires!)).toHaveLength(whole + mortars);
+  expect(left[left.length - 1]).toBe(60 - whole - 2 * mortars);
+  for (let i = 1; i < shots.length; i++) expect(shots[i].through).toBeGreaterThanOrEqual(shots[i - 1].through!);
+  for (let i = 1; i < shots.length - 1; i++) expect(rows[i]).toBeLessThan(rows[i - 1]);
+  expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(2000);
+});
+it.each([[1, 4, 4], [4, 6, 6], [0, 10, 3], [0, 1, 1]])('the shot that brings the workshop down (%i mended, %i fire at %i) winds up, is held, and is the last', (hurt, whole, workshop) => {
+  const { was, blows, left, ms } = guard(hurt, whole, workshop), last = blows.length - 1, clock = timesOf(blows[last], was, ms[last]);
+  expect(left[last]).toBe(0);
+  expect(blows[last].wave?.full).toBe(true);
+  expect(clock.winds).toBeGreaterThan(200);
+  expect(clock.gives - clock.hits).toBeGreaterThan(100);
+  expect(clock.gives).toBeLessThan(ms[last]);
+  for (const b of blows.slice(0, last)) expect(b.wave?.full).toBeFalsy();
+  expect(ms.reduce((sum, x) => sum + x)).toBeLessThan(2050);
+});
+it('a program that hits everybody twice strikes in waves, and is told in no more time than two attacks', () => { // Subroutine Cascade out of a Recursive Sentinel hit seven robots twice: 5.5 s (2026-12-24)
+  const ids = Array.from({ length: 7 }, (_, i) => `r${i}`), cards = Object.fromEntries([...ids.map((id) => [id, { name: id, power: 1, body: 5, parts: [] }]), ['g', { name: 'Subroutine Cascade', kind: 'program' }]]);
+  const was = { cards, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: ids, workshop: 9 }, yard: [] } as unknown as Clankers;
+  const then = { ...was, cards: Object.fromEntries(Object.entries(cards).map(([id, c]) => [id, { ...(c as object), body: 3 }])) } as unknown as Clankers;
+  const hits = ids.map((robot) => ({ what: 'hit', robot, amount: 1 })), beats = [{ what: 'run' }, ...hits, { what: 'again' }, ...hits.map((e) => ({ ...e }))];
+  const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'you', kind: 'run', source: 'g', targets: [], beats, placement: null, undoes: null, board: then }] as unknown as Step<Clankers>[];
+  const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 }), blows = told.inside.map(({ beat: b }) => b as Beat & Blow);
+  expect(blows.map((b) => b.targets!.length)).toEqual([1, 2, 4, 1, 2, 4]);
+  expect(blows.map((b) => b.wave!.full)).toEqual([false, false, true, false, false, true]);
+  expect(blows[2]).toMatchObject({ hits: [1, 1, 1, 1], thrown: 'a' });
+  expect(told.beats.reduce((sum, b) => sum + b * 1300, 0)).toBeLessThan(2500);
 });
 it('a part that comes off is answered as it falls; one that only goes elsewhere, by itself', () => {
   const gun = { name: 'Gun', power: 3, body: 1 }, sergeant = { name: 'Containment Sergeant', power: 2, body: 5, parts: [] }, frame = { name: 'Frame', power: 8, body: 6, parts: ['p', 'q'] };
   const was = { cards: { p: gun, q: gun, r: frame, s: sergeant }, you: { core: 'a', robots: ['s'], workshop: 9 }, foe: { core: 'b', robots: ['r'], workshop: 9 }, yard: [] } as unknown as Clankers;
   const then = { ...was, cards: { ...was.cards, r: { ...frame, parts: [], power: 2, body: 4 } }, yard: ['p', 'q'] } as unknown as Clankers;
-  const off = { what: 'off', robot: 'r', part: 'q', off: ['q', 'p'] }, pays = ['q', 'p'].map((answers) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Containment Sergeant', answers }));
+  const off = { what: 'off', robot: 'r', part: 'q', off: ['q', 'p'] }, pays = ['q', 'p'].map((answers) => ({ what: 'workshop', side: 'foe', amount: 1, cause: 'Containment Sergeant', fires: 's', answers }));
   const step = { board: then, beats: [off, ...pays], source: 'g', by: 'you' } as unknown as Step<Clankers>, told = beat(off, was, step)!;
   expect(told).toMatchObject({ kind: 'off', answers: [{ side: 'foe', amount: 2, by: ['s'], nth: 0, of: 2 }], set: { 'foe.workshop': 7 } });
   const now = { ...was, cards: { ...was.cards, r: told.set!.r }, foe: { ...was.foe, workshop: 7 } } as unknown as Clankers;

@@ -173,3 +173,17 @@ describe('a king', () => {
     expect([...document.querySelectorAll('.t-board [data-thing][data-can=spot]')].map((e) => e.getAttribute('data-thing')).sort()).toEqual(['Sangan', 'Stealth Bird']);
   });
 });
+
+/** 2026-12-24: the large picture of the card they played lay over the face-down card beside it, and a Typhoon could not be aimed at it there. */
+describe('the card of theirs that you answer', () => {
+  const large = () => document.querySelector('.yg-chain [data-look="their Premature Burial"]'), lying = () => thing('their Premature Burial').getAttribute('data-away') === null;
+  it('is held up, and lies on its place while you point one of them out', async () => {
+    await sit('burial');
+    expect([!!large(), lying()]).toEqual([true, false]);
+    carry(thing('Mystical Space Typhoon'), () => thing('their Sakuretsu Armor'), 'mouse');
+    await waitFor(() => expect([!!large(), lying()]).toEqual([false, true]));
+    point('pointerup', window, 700, 200, 'mouse');
+    await waitFor(() => expect(sent).toEqual(['answer:Mystical Space Typhoon:their Sakuretsu Armor']));
+    expect(!!large()).toBe(true);
+  });
+});
