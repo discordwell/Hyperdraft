@@ -43,10 +43,6 @@ export const KEEP_CLEAR = [
   '[data-region="rival"]',
   "[data-enemy-uid]",
   '[data-region="player-plate"]',
-  "[data-intent-of]",
-  "[data-arrival-of]",
-  "[data-tell]",
-  "[data-scene-chips]",
   "[data-line]",
   '[data-region="hand"]',
   '[data-region="end-turn"]',
@@ -112,6 +108,13 @@ export const OFFERED = [
   ".his-leaf",
   ".his-block",
 ].join(", ");
+
+/**
+ * What somebody is about to do, what the room is, and who comes in: every row of signs that is not the one a note is
+ * about. Regression (2026-12-24, a first player on a phone): "Extra pay, if you fill it." lay on the bear's 14 while the
+ * rule beside it spoke of his paw.
+ */
+export const SIGNS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
 /** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall), nor on Augie's, whom only the stage draws (stage/reach.ts `face`). */
 export const FACES = "[data-stander], [data-enemy-hit]";

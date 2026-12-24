@@ -1,6 +1,7 @@
 // When the first-time teaching shows: the pencil notes (Margin.tsx), the first fight's showing (encounter/Demo.tsx) and
 // the showings of a Hunch and of the window (encounter/Lessons.tsx).
 
+import type { CaseView } from "@yard/mechanics";
 import type { Snapshot } from "../../shared/app/store.ts";
 
 /** Whether the page asks for the notes on a frozen picture (`?teach=1`); a frozen page shows none otherwise. */
@@ -26,6 +27,17 @@ export const DEMO = "first-fight";
  */
 export function demoOwed(s: Snapshot): boolean {
   return s.mode === "run" && !s.profile.taught.includes(DEMO) && !knows(s, "step");
+}
+
+/**
+ * Whether the slip with the case's odd rule tells a first player what the steps are for, over the rule itself: nobody has
+ * told him yet, and his first turn waits for its first press. The slip hangs from the steps, so a note about them had no
+ * room there until the second turn, and the one about spending came before it (2026-12-24, two first players).
+ */
+export function slipTells(s: Snapshot): boolean {
+  const enc = s.encounter;
+  const says = (enc?.mech?.["case"] as CaseView | undefined)?.says;
+  return s.mode === "run" && notesWanted() && enc !== null && says !== undefined && enc.turn <= 1 && !s.turnBegun && s.staging.spend.length === 0 && !knows(s, "step");
 }
 
 /** What the profile keeps once it has seen what a Hunch is, and what the window is. */
