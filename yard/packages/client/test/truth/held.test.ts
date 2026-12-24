@@ -48,6 +48,12 @@ describe("a card held over the room", () => {
     ["wine_cellar", "mutual_friend", ["smoked_glasses"]],
     ["cuffed_to_the_witness", "mutual_friend", ["smoked_glasses"]],
     ["night_court", "the_whole_story", []],
+    ["ninth_street_shakedown", "come_on_in", []],
+    ["ninth_street_shakedown", "sleep_on_it", []],
+    ["ninth_street_shakedown", "every_man_has_his_price", []],
+    ["nobody_touches_him", "come_on_in", ["duchess"]],
+    ["glass_plates", "crack_wise", []],
+    ["glass_plates", "crack_wise", ["smoked_glasses"]],
     ["night_court", "the_whole_story", ["matchbook"]],
   ] as const)("in %s, %s with %j", (kase, card, relics) => {
     for (const tier of [0, 1]) {

@@ -18,6 +18,7 @@ export const quickDoor: FightDoor<Quick> = {
   step: (f, a) => ({ state: { ...f, over: a.key === "lose" ? "lost" : "won", how: a.key }, events: [], reveals: true }),
   noted: (f) => ({ from: f, acts: [] }), without: () => null,
   forecast: (f) => f,
+  won: () => false,
   over: (f) => f.over,
   health: (f) => ({ you: f.setup.blood, youMax: f.setup.bloodMax, foes: 1, foesMax: 1 }),
   value: () => 0,
@@ -25,7 +26,7 @@ export const quickDoor: FightDoor<Quick> = {
   see: (f) => ({ foes: f.setup.foes }),
   result: ({ setup, how }) => ({
     blood: how === "graze" ? Math.max(1, setup.blood - 10) : setup.blood, containers: how === "graze" ? Math.max(0, setup.containers - 1) : setup.containers, turns: 1, earned: [], carry: {}, counts: {}, cost: {}, wounds: how === "lose" ? [0, 6, 0, 0, 14] : [0, 0, 0, 0, 0],
-    wrecks: how === "slip" ? [] : setup.foes.map((foe) => ({ foe, parts: book.foes[foe]?.parts ?? [] })),
+    kept: [], wrecks: how === "slip" ? [] : setup.foes.map((foe) => ({ foe, parts: book.foes[foe]?.parts ?? [] })),
   }),
 };
 

@@ -27,7 +27,7 @@ export type Piece = {
   readonly puts: readonly (number | null)[];
   /** It goes into a hollow, and what of it is under this line is out of sight: the edges of the hollow that are nearer to us, from left to right. If not said, it stands before the stone and shuts what is behind it. */
   readonly into?: readonly P[];
-  /** It wipes its light out as it goes over it: what is behind it is dark, what is before it is lit. */
+  /** It wipes its light out as it goes over it: what is behind it is dark, what is before it is lit, and at its place all of it is out. */
   readonly wipes?: true;
 };
 export type Stone = {
@@ -71,6 +71,8 @@ function legs({ from, to }: Trip): { readonly rises: number; readonly over: numb
 /** Seconds until it is there, and whether it comes down there with all its weight. */
 export const lasts = (q: Trip): number => { const { rises, over, falls } = legs(q); return rises + over + falls; };
 export const lands = (q: Trip): boolean => legs(q).falls > 0;
+/** Seconds in which a piece goes level to its place, stone along stone, and shuts something there; undefined: it comes down there with all its weight. */
+export const slides = ({ goes }: Piece): number | undefined => { const q: Trip = { from: [0, 0], to: goes[0]!, t: 0 }; return lands(q) ? undefined : lasts(q); };
 export function onWay(q: Trip, now: number): P {
   const t = now - q.t, { from, to } = q, { rises, over, falls } = legs(q); if (t >= rises + over + falls) return to; if (t <= 0) return from;
   if (over === 0) return between(from, to, falls > 0 ? dropped(t / falls) : up(0, rises, t));
@@ -85,7 +87,7 @@ const footOf = ({ cut: [, y, , h] }: Piece): number => y + h - 4, rimOf = (into:
 function shut({ pieces, lights }: Stone, j: number, where: readonly P[] | null): number {
   let most = 0; if (where === null) return most;
   for (const [i, it] of pieces.entries()) for (const [k, light] of it.puts.entries()) if (light === j) {
-    const [x, y] = where[i]!, [tx, ty] = it.goes[k]!; if (it.into === undefined) { most = Math.max(most, it.wipes === true ? 0 : soft(1 - Math.hypot(x - tx, y - ty) / (0.3 * lights[j]![3]))); continue; }
+    const [x, y] = where[i]!, [tx, ty] = it.goes[k]!; if (it.into === undefined) { most = Math.max(most, soft(1 - Math.hypot(x - tx, y - ty) / (0.3 * lights[j]![3]))); continue; }
     const gap = rimOf(it.into) - footOf(it); most = Math.max(most, soft((y - 0.35 * gap) / Math.max(0.2 * ty, 1.1 * gap)));
   }
   return most;

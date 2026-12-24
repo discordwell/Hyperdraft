@@ -66,6 +66,11 @@ export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe
 }
 /** How many parts a wreck shows after such a fight. A ship that stands in no group and comes only when it is called shows what one does after a plain fight. */
 const showsOn = (book: Book, foe: string, rank: Rank): number => book.numbers.shows[Object.values(book.groups).some((g) => g.foes.includes(foe)) ? rank : "fight"];
+/** All the numbers of parts that wrecks of a fight with this group show, the least first. Whatever a ship of it calls stands in no group. */
+export const showsIn = (book: Book, group: string | null, rank: Rank): readonly number[] => {
+  const called = (book.groups[group ?? ""]?.foes ?? []).some((id) => book.foes[id]?.wrecks === "more");
+  return [...new Set([...(called ? [book.numbers.shows.fight] : []), book.numbers.shows[rank]])].sort((a, b) => a - b);
+};
 
 /** Whoever asks nothing in return for being aboard. */
 export function costless(book: Pick<Book, "people">, id: string): boolean {

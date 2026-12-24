@@ -8,6 +8,7 @@
 import type { OpModule } from "../rules.ts";
 import { defeatEnemy, settle } from "../engine/encounter.ts";
 import { lying, takeAway } from "../engine/down.ts";
+import { yourDoing } from "../engine/pins.ts";
 import { selectEnemies } from "../engine/interpreter.ts";
 import { namedPhrase, voiceOf } from "../text/grammar.ts";
 
@@ -21,7 +22,7 @@ export const flee: OpModule<"flee"> = {
     for (const uid of selectEnemies(es, op.target, ctx)) {
       if (es.enc.outcome !== null) return;
       if (!es.enc.enemies.some((e) => e.uid === uid)) continue;
-      defeatEnemy(es, uid, "fled");
+      defeatEnemy(es, uid, "fled", yourDoing(ctx.source));
       settle(es, [uid]);
     }
   },

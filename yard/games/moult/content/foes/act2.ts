@@ -97,7 +97,7 @@ export const beasts2: EnemyDef[] = [
     acts, hp: 260, role: "elite",
     moves: [move("butts", "Butts", "club", strikes(22)), move("plaster", "Drops plaster", "earth", strikes(13, 2)), move("listens", "Listens", null, does("listens"))],
     lunge: move("lunge", "Falls on you", "club", strikes(25)),
-    rules: [{ is: "knocks", at: 8, falls: 29, more: 5 }],
+    rules: [{ is: "knocks", first: 4, at: 8, falls: 19, more: 10 }],
   }),
 
   // ---- bosses ----

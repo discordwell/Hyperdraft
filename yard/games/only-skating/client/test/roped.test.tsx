@@ -77,8 +77,26 @@ describe("the giants of No Man's Land", () => {
     for (const [kase, his] of [["a2_boss", true], ["a2_ring", false], ["a2_plank", false]] as const) {
       expect(endsOnTheCook(ending(kase)), kase).toBe(his);
       expect(whoHeIs(giant, his)).toBe(his ? "The Cook's Greedygut" : "Greedygut");
-      const reads = readsOf({ ...run, map: { ...run.map, ...ending(kase) } } as unknown as typeof run);
+      const reads = readsOf({ run: { ...run, map: { ...run.map, ...ending(kase) } } as unknown as typeof run });
       expect(stopWords(stop, "Fight", reads).line, kase).toContain(his ? "The Cook's Greedyguts" : "The Greedyguts");
     }
+  });
+});
+
+// Regression (2026-12-24, somebody's whole evening): a fight had taken 100 off the act's boss, and the map said nothing of it.
+describe("what a place has left on a fight ahead", () => {
+  const act1 = (of: object) => {
+    const s = { ...newRun(game, { seed: seed(1), difficulty: "hard" }), screen: { screen: "board" } } as unknown as GameState;
+    Object.assign(s.run.mech!, { line: { bar: null, notches: {}, marks: { act: 1, of } } });
+    return s;
+  };
+  it("stands on whom it touches, on a desk and on a phone, from the moment she has it", () => {
+    for (const [size, form] of [[[1440, 900], undefined], [[844, 390], "phone"]] as const) {
+      const shown = (of: object): readonly string[] => [...renderState(client, act1(of), size, form).matchAll(/data-left-here="(\w+)"/g)].map((x) => x[1]!);
+      expect(shown({})).toEqual([]);
+      expect(shown({ home: 2 })).toEqual(["home"]);
+      expect(new Set(shown({ home: 2, tip: 1 }))).toEqual(new Set(["home", "tip"]));
+    }
+    expect(renderState(client, act1({ home: 2 }), [1440, 900])).toContain("\u2212100");
   });
 });

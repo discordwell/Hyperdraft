@@ -37,8 +37,8 @@ function layersOf(at: HTMLElement): Layers {
 /** Those of the page. A component asks for its own (`useSea`), for it may stand in what lies open over the page. */
 export function under(): Layers {
   let at = document.getElementById("hf-under");
-  // The build drew it into the page's first picture (`first/first.tsx`).
-  if (at !== null && at.parentElement !== document.body) document.body.prepend(at);
+  // The build drew it into the page's first picture (`first/first.tsx`). That one may stand over the page yet, until what was pressed on it is there: it keeps its own.
+  if (at !== null && at.parentElement !== document.body) document.body.prepend((at = at.cloneNode(true) as HTMLElement));
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";

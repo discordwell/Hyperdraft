@@ -19,7 +19,9 @@ export const MOVE_CSS = `
 body[data-came]:not([data-came="fight"]) :is(.hf-main, .hf-foot) { animation-delay: calc(${TURN.goes}ms * var(--pace, 1)); animation-duration: calc(${TURN.comes}ms * var(--pace, 1)); } body[data-came] .hf-title { animation: hf-in-water calc(${TURN.comes}ms * var(--pace, 1)) calc(${TURN.goes}ms * var(--pace, 1)) backwards; } body[data-came="chart"] .hf-collars { animation: hf-in-water calc(.4s * var(--pace, 1)) calc(${TURN.goes}ms * var(--pace, 1)) backwards; }
 /* While she goes from page to page all that comes on the next one waits until she is nearly there, and no edge is laid over her (travels.ts; asked for so, 2026-12-24). */
 body:is([data-travels="waits"], [data-travels="goes"]) .hf:not(#hf-leaving *), body:is([data-travels="waits"], [data-travels="goes"]) .hf:not(#hf-leaving *) * { animation-play-state: paused !important; }
-[data-travels] #hf-under > .hf-her { mask-image: none !important; } [data-travels="waits"] #hf-under > #hff { opacity: 0; } #hf-under > #hff { transition: opacity calc(.3s * var(--pace, 1)) calc(.2s * var(--pace, 1)); }
+[data-travels] #hf-under > .hf-her { mask-image: none !important; } [data-travels="waits"] #hf-under > #hff { opacity: 0; } #hf-under > #hff, #hf-under:has(> #hff) > .hf-hold > canvas, .hf-signs { transition: opacity calc(.3s * var(--pace, 1)) calc(.2s * var(--pace, 1)); }
+/* Of her arms in a fight a part is drawn behind her: with the board out of sight she stood on the title and on the chart with the stumps of them. And the title has a corner of its own, on which the signs of the run came to lie (found 2026-12-24). */
+[data-travels="waits"] #hf-under:has(> #hff) > .hf-hold > canvas, body[data-came="title"][data-travels="waits"] .hf-signs { opacity: 0; transition: none; }
 /* The chart's own sheet goes with its page: its ground is still seen for a moment after that. */
 #hf-under .pl-ground, #hf-under .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* She comes to lie where the name of the stop is written. */

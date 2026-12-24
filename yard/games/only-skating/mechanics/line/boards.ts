@@ -41,27 +41,33 @@ export const countsTimes = (game: Game, trick: boolean): number => (trick && pla
 /** Whether a trick of this kind counts for nothing in this fight. */
 export const saysNo = (s: LineState, kind: Kind | null): boolean => kind !== null && kind === s.refused;
 
+/** Clauses with the points they bring so many times over. */
+const timesFx = (fx: readonly Clause[], n: number): readonly Clause[] => (n === 1 ? fx : fx.map((c) => ({ ...c, do: c.do.map((d) => (d.act === "points" ? { ...d, n: d.n * n } : d)) })));
 const doubled = new WeakMap<readonly Clause[], readonly Clause[]>();
 /** A card's clauses with the points they bring as they count on her board. */
 export function countedFx(game: Game, fx: readonly Clause[], trick: boolean): readonly Clause[] {
   const n = countsTimes(game, trick);
   if (n === 1) return fx;
-  const hit = doubled.get(fx) ?? fx.map((c) => ({ ...c, do: c.do.map((d) => (d.act === "points" ? { ...d, n: d.n * n } : d)) }));
+  const hit = doubled.get(fx) ?? timesFx(fx, n);
   doubled.set(fx, hit);
   return hit;
+}
+
+/** What a card's count and its clauses bring to the line so many times over, at each tier; its own points are as they were. */
+export function countsOver(d: CardLine, low: number, high: number): CardLine {
+  if (low === 1 && high === 1) return d;
+  const { reader, fx } = d;
+  return {
+    ...d,
+    ...(reader === undefined || reader.pays === "block" ? {} : { reader: { ...reader, per: [reader.per[0] * low, reader.per[1] * high] as const } }),
+    ...(fx === undefined ? {} : { fx: [timesFx(fx[0], low), timesFx(fx[1], high)] as const }),
+  };
 }
 
 /** A line card with its own points, its count's and its clauses' as they count on her board, at each tier. */
 export function countedLine(game: Game, d: CardLine): CardLine {
   const [low, high] = [0, 1].map((tier) => countsTimes(game, barSize({ ...emptyBar(), ...d.symbols[tier as 0 | 1] }) > 0)) as [number, number];
-  if (low === 1 && high === 1) return d;
-  const { reader, fx } = d;
-  return {
-    ...d,
-    points: [d.points[0] * low, d.points[1] * high],
-    ...(reader === undefined || reader.pays === "block" ? {} : { reader: { ...reader, per: [reader.per[0] * low, reader.per[1] * high] as const } }),
-    ...(fx === undefined ? {} : { fx: [countedFx(game, fx[0], low > 1), countedFx(game, fx[1], high > 1)] as const }),
-  };
+  return low === 1 && high === 1 ? d : { ...countsOver(d, low, high), points: [d.points[0] * low, d.points[1] * high] };
 }
 
 // ---- Encore: everybody gets up once, and a landing counts double the one before -------------------------------------------------

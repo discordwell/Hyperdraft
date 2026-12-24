@@ -28,6 +28,7 @@ import { cardLineOf, symbolsAt } from "../line/data.ts";
 import type { Bar, BarRead, BlessingId, DebtRun, DebtTuning, Kind, Seen } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { blessingDef, blessingNumbers } from "./blessings.ts";
+import { healthFor } from "./price.ts";
 import { debtTuning } from "./tuning.ts";
 
 // ---- the road ahead --------------------------------------------------------------------------------------------------
@@ -287,14 +288,14 @@ export function linePerTurn(game: Game, run: RunState): Bar {
 /** The cost of the fights ahead. */
 const aheadCost = (t: DebtTuning, road: readonly FightsAhead[]): number => road.reduce((a, f) => a + f.n * fightCostOf(t, f.act, f.tier), 0);
 
-/** A blessing taken now, over the run: what it is worth and what its Bailiff costs until he is paid, in health, and the fights ahead. */
+/** A blessing taken now, over the run: what it is worth and what it costs, its Bailiff until he is paid or the health it takes now, in health, and the fights ahead. */
 export type Weighed = { readonly worth: number; readonly cost: number; readonly fights: number };
 
 export function weighTaking(game: Game, run: RunState, r: DebtRun, id: BlessingId, god: Kind): Weighed {
   const t = debtTuning(game);
   const road = roadAhead(game, run);
   const life = debtLife(game, run, r, { god, heldBefore: r.blessings.length, ahead: r.owed.filter((d) => d.god === god).length }, road);
-  return { worth: shareOf(id, t) * aheadCost(t, road) + onceOf(id, t), cost: life.cost, fights: life.fights };
+  return { worth: shareOf(id, t) * aheadCost(t, road) + onceOf(id, t), cost: healthFor(t, Number(run.act), r.blessings) ?? life.cost, fights: life.fights };
 }
 
 /** A blessing's worth less its debt's cost to this run, in health a fight; taken when above `weigh.margin`. */
