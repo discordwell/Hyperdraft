@@ -158,7 +158,7 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
   { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
-  { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
+  { makes: [/^(guest|runNow|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
   { makes: [/^(star|starLoose|spook|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];

@@ -118,8 +118,10 @@ export type RuleKit = {
   readonly calmHardest: () => { readonly uid: number; readonly taken: number } | null;
   /** What this card pays for the panic its calms take off, paid as it is done. */
   readonly payByCalm: (ev: CalmPay, n: number) => void;
-  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs; `first`: a thing that runs in before them, whatever its Fright. */
-  readonly runIn: (first?: number) => void;
+  /** Every loose thing at its nerve runs in, Everybody Back In's echo with it, until no one else runs; `first`: who runs in before them, whatever its Fright and whatever would keep it waiting. */
+  readonly runIn: (...first: readonly number[]) => void;
+  /** Everything a door can shut in runs out of the cage and straight back in, each a run-in like any other. */
+  readonly runAgain: () => void;
   /** A door shuts now on `who` (the `mid` door of Slam the Door; `held` pays nothing here: the caller hurts him first). */
   readonly door: (who: readonly number[], how: { readonly held: boolean; readonly mid: boolean }) => TurnMark | null;
   /**

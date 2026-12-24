@@ -365,7 +365,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   n percent of its push as bars), `scareByHeads` (aimed: n for each head in the cage; A3 r2),
  *   `scareClass` (n on it and on each loose thing of its class), `passOn` (the loose thing to its right takes the Fright
  *   it holds, and on down the row past each thing it brings to its nerve; A3 r2), `passBoth` (the same, both ways),
- *   `runAll` (everything at n percent of its nerve or more runs in now), `scareRun` (n on every loose thing, and again
+ *   `scareRun` (n on every loose thing, and again
  *   while that runs one in), `scareRunUp` (the same, harder each time), `scareByLoose` (every loose thing n for each loose
  *   thing), `scareByGuests` (n on it for each Special Guest, loose or caged), `scareByShut` (every
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).

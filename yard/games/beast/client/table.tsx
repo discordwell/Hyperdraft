@@ -1689,7 +1689,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByHeads: { glyph: "bars", per: "cage" },
   scareByHeads: { glyph: "scare", per: "cage" },
   scareClass: { glyph: "scare" },
-  runAll: { glyph: "runs", bare: true },
   passBoth: { glyph: "scare", bare: true },
   scareRun: { glyph: "scare" },
   scareRunUp: { glyph: "scare" },
@@ -1777,6 +1776,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   tug: { glyph: "bars", per: "push", as: "share" },
   swap: { glyph: "runs", bare: true },
   swapNear: { glyph: "runs", bare: true },
+  runAgain: { glyph: "runs", bare: true },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };

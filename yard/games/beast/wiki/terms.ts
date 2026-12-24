@@ -216,10 +216,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByGuests: scare(T.guest),
   scareByShut: SCARE,
   usedUpOn: { makes: [T.used] },
-  runAll: { makes: [T.fright, T.push] },
   // It runs in at the Fright it has, which is no more than its nerve: no panic.
   swap: { reads: [T.push] },
   swapNear: { reads: [T.push] },
+  runAgain: { reads: [T.panic] },
   payIn: { reads: [T.fright, T.money] },
   // The clean break: no Fright goes past a nerve, or what would goes on, or its noise panics nothing.
   stopAtNerve: { clears: [T.panic] },

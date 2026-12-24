@@ -98,7 +98,7 @@ const staying = (s: CageState): readonly number[] => s.inCage.filter((uid) => fo
  * its company adds (cage/foes `pushes`), its panic (2.1; panic "off": none), and then what the families' `push` point
  * makes of it: the half, once at most whoever halves it (There, There, or a thing in there with it: `halvedBy`), is one of
  * those. A loose thing's is what it would be in the cage as it stands. Under A Cell for Two who it is paired with comes last
- * (`pairOf`).
+ * (`pairOf`), and one a card keeps from pushing this turn does not push at all.
  */
 export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, told?: PushTold): number {
   return pushAs(s, port, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
@@ -275,6 +275,9 @@ export const walkPrice = (left: number, n: number): number => Math.ceil(Math.max
 /** Why a card that swaps two is refused while nobody is in there it can let out. */
 export const NOBODY_TO_SWAP = "nobody is in the cage to swap places with";
 
+/** Why Fire Drill is refused while nobody is in there who can run. */
+export const NOBODY_TO_RUN = "nobody is in the cage to run out";
+
 /** Why a card that shuts the door is refused while nobody is in there but what stays. */
 export const NOBODY_TO_SHUT = "nobody in the cage can be shut in";
 
@@ -432,11 +435,11 @@ function frightenLoose(s: CageState, port: CagePort, ctx: RuleCtx, n: number, st
 /**
  * A loose thing runs into the cage, whatever its Fright, which it keeps: its nerve is gone, it goes along with another or
  * it walks in by itself (cage/foes; 2026-12-22). Each is a run-in of its own, and what hears one hears it. False, and it
- * stays loose, where something keeps it waiting (`foesWait`).
+ * stays loose, where something keeps it waiting (`foesWait`); `sure`: nothing does.
  */
-function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): boolean {
+function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, sure = false): boolean {
   const th = inCage(s, uid) ? undefined : viewOf(port, uid);
-  if (th === undefined || foesWait(s, port, th)) return false;
+  if (th === undefined || (!sure && foesWait(s, port, th))) return false;
   s.inCage.push(uid);
   port.emit("ran", 1, uid);
   if (acts("ran")) at.ran({ ...pointCtx(s, port, ctx), th });
@@ -447,17 +450,16 @@ function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): boolean 
  * Every loose thing at its nerve runs in, then Everybody Back In's Fright lands for each one that ran, and again until
  * no one else runs (2.4). The echo is a share of each runner's own nerve, rounded down (`sim.py` `runIn`). A thing kept
  * waiting stays loose, and is asked again as its turn in the row comes, so one held by the thing in front of it runs in
- * right behind it, and once more when others have gone in, so one held by a thing behind it is in with them too. `first`: a
- * thing that runs in ahead of them whatever its Fright (Switcheroo).
+ * right behind it, and once more when others have gone in, so one held by a thing behind it is in with them too. `first`:
+ * who runs in ahead of them whatever its Fright and whatever would keep it waiting (Switcheroo's, once `swapOf` has asked; Fire Drill's, who were in).
  */
-function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first?: number): void {
-  for (let lead = first; ; lead = undefined) {
+function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first: readonly number[] = []): void {
+  for (let lead = first; ; lead = []) {
     const was = [...s.inCage];
     let moved = false;
-    let row = loose(s, port).flatMap((th) => (th.uid !== lead && frightOf(s, th) >= th.nerve ? [th.uid] : []));
-    if (lead !== undefined) row = [lead, ...row];
+    let row = [...lead, ...loose(s, port).flatMap((th) => (!lead.includes(th.uid) && frightOf(s, th) >= th.nerve ? [th.uid] : []))];
     for (let again = true; again; ) {
-      const left = row.filter((uid) => !goIn(s, port, ctx, uid));
+      const left = row.filter((uid) => !goIn(s, port, ctx, uid, lead.includes(uid)));
       again = left.length < row.length;
       moved ||= again;
       row = left;
@@ -467,6 +469,14 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx, first?: number): void
     if (s.powers.echo <= 0) continue;
     for (const r of ran) frightenLoose(s, port, ctx, shareFloor(r.nerve, s.powers.echo), true);
   }
+}
+
+/** Everything a door can shut in runs out of the cage and straight back in, in the order it stood there (Fire Drill, 2026-12-24): each is a run-in like any other, and what hears one hears it. */
+function runAgain(s: CageState, port: CagePort, ctx: RuleCtx): void {
+  const who = caged(s, port).map((th) => th.uid);
+  s.inCage = [...staying(s)];
+  for (const uid of who) port.emit("crowd:drill", who.length, uid);
+  runIn(s, port, ctx, who);
 }
 
 /**
@@ -939,7 +949,8 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
       return uid === null ? null : { uid, taken: calm(s, port, ctx, 0, uid) };
     },
     payByCalm: (ev, n) => void calming(s).pays.push({ ev, n }),
-    runIn: (first) => runIn(s, port, ctx, first),
+    runIn: (...first) => runIn(s, port, ctx, first),
+    runAgain: () => runAgain(s, port, ctx),
     goIn: (uid) => goIn(s, port, ctx, uid),
     getOut: (uid, by) => getOut(s, port, ctx, uid, by),
     openCell: () => openCell(s, port, ctx),
@@ -1274,7 +1285,10 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
     // told twice, the loss before the hold).
     const paid = holdPrice(s, port, ctx);
     // Doorstop names itself where it sets the price (T5 r9, looker-screen S5).
-    if (ctx.r.spare_key) port.emit("spareKey", ctx.t.spareKey);
+    if (ctx.r.spare_key && paid > 0) port.emit("spareKey", ctx.t.spareKey);
+    const { hype } = hypeHeld(s, port, ctx);
+    s.hype -= hype;
+    if (hype > 0) port.emit("hypeSpent", hype);
     port.emit("held", paid);
     port.hurt(paid);
     const mark = door(s, port, who, { held: true, mid: false, own: null }, ctx);

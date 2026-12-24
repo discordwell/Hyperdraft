@@ -283,17 +283,6 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  it("Fire Drill: half their nerve, or a third with the better one", () => {
-    // All at half of 29, 14 and 8 (15, 7, 4) or a third of them (10, 5, 3) run in, and its Loud 4 lands after.
-    const fright = [11, 6, 3];
-    for (const [tier, at] of [[0, []], [1, [0, 1, 2]]] as const) {
-      const { s, uids: [u] } = table("mixed", [["dinner_gong", tier]], (es) => fright.forEach((f, i) => void (es.enc.enemies[i]!.hp -= f)));
-      const after = play(s, u!).state;
-      expect([...cageIn(after).inCage].sort()).toEqual(at.map((i) => uids(s)[i]!));
-      expect(usedUp(after, u!)).toBe(true);
-    }
-  });
-
   it("Slam the Door: the better one frightens for each head its own door shut in", () => {
     for (const [tier, more] of [[0, 0], [1, 4]] as const) {
       const { s, uids: [u] } = table("boss", [["slam", tier]], (es, c) => {

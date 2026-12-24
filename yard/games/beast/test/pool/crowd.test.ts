@@ -357,8 +357,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
       at("scareByHeads", 3),
       at("scareClass", 5),
       at("passOn", 0),
-      at("runAll", 50),
-      at("runAll", 33),
+      at("runAgain", 1),
     ]).toEqual([
       "it counts as 2 in the cage",
       "gain 2 Block for each thing in the cage",

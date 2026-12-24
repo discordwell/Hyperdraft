@@ -16,8 +16,6 @@
 //   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2). A3 r2 (judge-bold B16): each
 //   thing it so brings to its nerve passes its own Fright on to the loose thing to its right in turn, down the row, until
 //   the row ends or a link falls short of its nerve. `passBoth` goes both ways.
-// - Fire Drill (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
-//   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
 // - Switcheroo (`swap`, `swapNear` n; 2026-12-24): what ran in last goes back out, halfway to its nerve or n short of it, and the
 //   thing the card lands on runs in in its place, whatever its Fright. Who swaps is rules.ts `swapOf`.
@@ -39,7 +37,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { makersOf } from "../../../content/statuses.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { NOBODY_TO_SWAP, countHeads, frightOf, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
+import { NOBODY_TO_RUN, NOBODY_TO_SWAP, countHeads, frightOf, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -277,16 +275,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       kit.runIn(aim.uid);
       return;
     }
-    case "runAll": {
-      const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
-      if (fit.length === 0) {
-        port.emit("crowd:none", 0);
-        return;
-      }
-      for (const th of fit) kit.toNerve(th.uid);
-      kit.runIn();
+    // Calm first: whoever is over its nerve comes back in without its panic.
+    case "runAgain":
+      if (kit.caged().length === 0) return kit.idle("emptyCage");
+      kit.calm();
+      for (let i = 0; i < n; i++) kit.runAgain();
       return;
-    }
     default:
       throw new Error(`the Crowd has no word ${ev}`);
   }
@@ -315,9 +309,6 @@ function share(pct: number, noun: string, whole: string): string {
       return `${pct}% of ${noun}`;
   }
 }
-
-/** Fire Drill's act, said of `who`. */
-const runsAt = (who: string, k: number): string => `${who} at least ${k === 50 ? "halfway" : share(k, "the way", "all the way")} to breaking runs in`;
 
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
@@ -356,8 +347,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     // As asked, 2026-12-24.
     case "payIn":
       return `pay ${who} 1 prize money for every ${num} Fright it still needs to break, and it walks into your cage`;
-    case "runAll":
-      return runsAt("every loose thing", k);
+    case "runAgain":
+      return `everything in the cage runs out and straight back in${k > 1 ? ", twice" : ""}, calm`;
     case "scareRun":
       return `frighten every loose thing ${num}. If one runs in, do it again`;
     case "scareRunUp":
@@ -393,10 +384,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "Nothing in the cage can change places with it.";
     case "crowd:dear":
       return `${it.charAt(0).toUpperCase()}${it.slice(1)} asks ${n} prize money, more than there is, and stays out.`;
+    case "crowd:drill":
+      return `${it.charAt(0).toUpperCase()}${it.slice(1)} runs out and straight back in.`;
     case "crowd:kept":
       return `Something keeps ${it} waiting, so it isn't paid.`;
-    case "crowd:none":
-      return "Nothing loose is frightened enough to run in.";
     default:
       return null;
   }
@@ -408,7 +399,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
  * The fight a card's worth is sized on, from value.ts's (`A_FIGHT`, `LATER`): things loose when a card lands, a thing's
  * hit, the Show's Hype reader (its rate a point, drawn half the time, held by half the decks), doors a fight and the
  * share of them on two or more (so a cell's mean heads), holds and the bars short at one, and the chance a thing short
- * of half its nerve comes in on the next hand. Every one is the probe's fight's, none a win rate's.
+ * of half its nerve comes in on the next hand. Every one is the probe's fight's, none a win rate's. `answers`: the share of
+ * decks with a card down that answers a run-in.
  */
 const FIGHT = { loose: 1.5, hit: 5, perHype: 3, drawn: 0.5, reader: 0.5, doors: 2, doorsOfTwo: 0.35, holds: 0.5, short: 3, later: 0.5 } as const;
 /** A cell's mean heads, and the things a fight runs in (doors times heads). */
@@ -458,9 +450,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(k.nerve / 2) * (FIGHT.loose - 1) * (1 + FIGHT.later / 1.5);
     case "passBoth":
       return fright(k.nerve / 2) * (FIGHT.loose - 1) * (1 + FIGHT.later / 1.5) * BOTH;
-    // Each thing far enough along, run in now (Last One In's worth for each): the lower the bar, the more it takes in.
-    case "runAll":
-      return fright(k.nerve * (1 - n / 100)) * FIGHT.loose;
+    // The panic of a cage, and what answers a run-in answers each of them once more: a third of a nerve on the room, where he has the card for it.
+    case "runAgain":
+      return k.caged * (BAR * k.loudAfter + n * fright(k.nerve / 3) * FIGHT.loose * FIGHT.answers);
     // A big thing in for a small one: half a nerve more than the one let out, and better, that one is in again at a whisper.
     case "swap":
       return k.caged * fright(k.nerve);
@@ -624,7 +616,7 @@ export const crowd: Family = {
     const on = s.fam?.crowd?.onRun ?? 0;
     return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: [] };
   },
-  refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : null),
+  refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : ev === "runAgain" && lastIn(s) === null ? NOBODY_TO_RUN : null),
   // Special Guest, for the thing's chip and One More Thing's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },
   at: {

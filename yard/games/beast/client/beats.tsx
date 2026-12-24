@@ -1062,10 +1062,17 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
  * What a family's own event shows, where no other event shows it (2026-12-22; every other says its line alone). Take
  * Cover: the Block that stays, on his guard as his turn starts; where it grows, the Block after it shows it instead.
  */
-const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue) => readonly Beat[]>> = {
+const FAMILY_BEATS: Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>> = {
   "turn:kept": (e, cue) => {
     const { list, i } = placeOf(cue);
     return list[i + 1]?.e === "block" ? [] : [{ beat: "guard", who: HERO, amount: e.n }];
+  },
+  // Fire Drill: they all run out at once, and are seen out there before the first runs back in.
+  "crowd:drill": (e, cue, at) => {
+    const foe = foeOf(e), { list, i } = placeOf(cue), next = list[i + 1];
+    if (foe === null || at.level === "off") return [];
+    const last = next === undefined || next.e !== "mech" || next.ev !== e.ev;
+    return [{ beat: "pose", who: thingFigure(foe), pose: FLEES, as: "hit", ms: FLEES_MS }, ...(last ? [hold(HOLD.foe, at)] : [])];
   },
 };
 
