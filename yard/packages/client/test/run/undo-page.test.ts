@@ -2,20 +2,25 @@
 // choice between two cases is taken back on the page: he stands where he stood when he made it, and nothing on that page
 // is told, paid or played again.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { pageKey } from "../../src/shared/app/page-keys.ts";
 import type { Snapshot } from "../../src/shared/app/store.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { memoryStore, readSave } from "../../src/shared/session/save.ts";
-import { undoThere } from "../../src/shared/ui/Undo.tsx";
+import { Undo, undoThere } from "../../src/shared/ui/Undo.tsx";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { rand } from "@yard/sim";
+import { frameAt } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 
 const run = (act: ActNo, day: number, difficulty: Difficulty = "regular") => ({ ...initialRun(noir, { seed: seed(1), difficulty, forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
@@ -110,6 +115,49 @@ describe("UNDO between two cases", () => {
     expect(now()).toMatchObject({ screen: "board", hub: { at: "office" } });
     store.undo();
     expect(now()).toEqual(before);
+  });
+
+  // Regression (2026-12-24): under the pictures between two acts UNDO was gone, and Z turned them on.
+  it("stands over every picture his step brought, and there its key takes the step back", () => {
+    for (const el of ["HTMLInputElement", "HTMLTextAreaElement"]) if (!(el in globalThis)) (globalThis as unknown as Record<string, unknown>)[el] = class {};
+    /** The boss's pay answered, and `on` pictures later: a page that has seen none of them each time. */
+    const beatsIn = (act: ActNo, difficulty: Difficulty, on: number) => {
+      const t = at(won(act, 12, noir.content.acts.find((a) => a.act === act)!.boss.fallback, difficulty));
+      let before = t.now();
+      for (let n = 0; n < 12 && t.store.getSnapshot().seam === null; n++) {
+        t.clock.advance(1000);
+        before = t.now();
+        const { legal } = t.store.getSnapshot().obs!;
+        expect(t.store.press((legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t)) ?? legal[0]!).key)).toBeNull();
+      }
+      t.clock.advance(1000);
+      for (let i = 0; i < on; i++) t.store.getSnapshot().cutscene !== null ? t.store.advanceCutscene() : t.store.advanceSeam();
+      return { ...t, before };
+    };
+    for (const [act, difficulty] of [[1, "regular"], [1, "hard"], [2, "regular"], [2, "hard"]] as const) {
+      const seen = new Set<string>();
+      for (let on = 0; on < 40; on++) {
+        const { store, now, before } = beatsIn(act, difficulty, on);
+        const s = store.getSnapshot(), what = s.seam?.phase;
+        if (what === undefined) break;
+        seen.add(what);
+        expect(undoThere(s), what).toBe(true);
+        expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Undo, { frame: frameAt(1728, 934) })))).toContain('data-control="undo"');
+        pageKey({ key: "z", preventDefault: () => undefined } as unknown as KeyboardEvent, store);
+        expect(now(), what).toEqual(before);
+      }
+      expect([...seen], `Act ${act}, ${difficulty}`).toEqual(["close", "closing", "heal", "act", "opening"]);
+    }
+  });
+
+  it("does not stand over a scene the casebook plays again", () => {
+    const { store } = at(won(2, 3, "glass_plates"));
+    store.press(store.getSnapshot().obs!.legal[0]!.key);
+    expect(undoThere(store.getSnapshot())).toBe(true);
+    const scene = store.currentSession()!.scenes()[0]!;
+    store.replayCutscene(scene.id);
+    expect(store.getSnapshot().cutscene).not.toBeNull();
+    expect(undoThere(store.getSnapshot())).toBe(false);
   });
 
   it("goes back from the morning of a day with its own case, and once he has gone out to it on Regular alone", () => {

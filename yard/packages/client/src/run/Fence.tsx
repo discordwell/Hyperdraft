@@ -39,7 +39,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { CardRoom, Many, listFace, once } from "./CardRoom.tsx";
 import { InHand, PickTile, PickedUp } from "./PickedUp.tsx";
-import { Fact, RunScreen } from "./parts.tsx";
+import { Fact, Price, RunScreen } from "./parts.tsx";
 import { DayMark, LookBack } from "./hub/dayoff.tsx";
 import { useHold } from "./hub/parts.tsx";
 
@@ -77,22 +77,6 @@ export function fenceFaceScale(boxWidth: number): number {
   const beside = hisPlaces({ w: boxWidth, h: 900 }).column;
   const room = boxWidth - beside - (wide ? 8 + 16 + ROSA + 18 + 5 * 10 : 2 * 12 + 5 * 8);
   return Math.min(wide ? 1.15 + Math.max(0, boxWidth - WIDE.w) / 600 : 1, room / (6 * skin.card.wide.w));
-}
-
-/**
- * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
- * often he has pressed for it all the same: then it says what he is short.
- */
-function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
-  const { asked = 0 } = props;
-  return (
-    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
-      {props.list != null && props.list > props.price && <s>{props.list}</s>}
-      <Sym name="coin" size={20} />
-      <span>{props.price}</span>
-      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
-    </span>
-  );
 }
 
 /**

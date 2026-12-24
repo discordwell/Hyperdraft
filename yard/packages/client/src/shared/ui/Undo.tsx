@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { holdPress } from "../../../../shell/src/ui/hold.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Snapshot } from "../app/store.ts";
-import { behindPictures } from "../app/store.ts";
+import { beatOf } from "../app/seam.ts";
 import type { EncounterLayout } from "../layout/encounter.ts";
 import { encounterLayout } from "../layout/encounter.ts";
 import { undoAtEnd } from "../layout/end.ts";
@@ -16,9 +16,21 @@ import { words } from "../theme/symbols.ts";
 import { Sym } from "./Sym.tsx";
 import { tips, useTip } from "./Tip.tsx";
 
-/** Whether a page that is no fight has it: there is a step to take back, and the page is not behind pictures. */
-export const undoThere = (s: Pick<Snapshot, "screen" | "mode" | "undoDepth" | "wayThere" | "seam" | "cutscene" | "actCard" | "prologue">): boolean =>
-  (s.undoDepth > 0 || s.wayThere) && s.mode !== "guided" && ["board", "reward", "fence", "study", "room9", "over"].includes(s.screen) && !behindPictures(s);
+/** Pictures over a fight, whose own UNDO is under them. */
+const overFight = (s: Pick<Snapshot, "beatPanel" | "actCard">): boolean => s.beatPanel !== null || s.actCard !== null;
+
+const playedAgain = (s: Pick<Snapshot, "seam" | "cutscene">): boolean => {
+  const beat = beatOf(s.seam, s.cutscene);
+  return beat?.at === "cutscene" && beat.again;
+};
+
+/**
+ * Whether a page that is no fight has it: there is a step to take back. The pictures between two acts and what lies over a
+ * fight have it too, at the same place, for they came of his last step. Not the run's opening, before his first, nor a
+ * scene the notebook plays again; and a run won is won.
+ */
+export const undoThere = (s: Pick<Snapshot, "screen" | "mode" | "undoDepth" | "wayThere" | "seam" | "cutscene" | "actCard" | "beatPanel" | "prologue">): boolean =>
+  (s.undoDepth > 0 || s.wayThere) && s.mode !== "guided" && s.prologue === null && !playedAgain(s) && (["board", "reward", "fence", "study", "room9", "over"].includes(s.screen) || (s.screen === "encounter" && overFight(s)));
 
 type Beside = Pick<EncounterLayout, "endTurn" | "u" | "phone">;
 
