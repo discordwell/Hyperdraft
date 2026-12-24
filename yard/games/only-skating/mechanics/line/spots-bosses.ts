@@ -3,7 +3,7 @@
 // foes, their health and their moves are content/act1.ts's; numbers here are Hard's with Regular's beside them.
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
+import { andList, blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
 import type { Kind, Landing } from "../types.ts";
@@ -12,7 +12,7 @@ import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
+import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -144,6 +144,37 @@ export const nextHour = (h: number): number => (h % 12) + 1;
 const strikeAt = (h: number, hard: boolean): number => Math.ceil(h * (hard ? CLOCK.per.hard : CLOCK.per.regular));
 const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 : strikeAt(now.n, isHard(es)));
 
+// ---- the Giant at the Gate -----------------------------------------------------------------------------------------------
+
+/**
+ * The Giant's two hammers, on Regular and on Hard: what each weighs as the fight opens, which is the least it ever does;
+ * and by how much the one that has hit her is heavier from then on and the other lighter. If they only grew, a small deck
+ * would always be dead: it can't outlast them.
+ */
+export const HAMMERS = { least: [4, 8], by: [4, 8] } as const;
+/** The hammer for a landing, which is the left one as she sees him, and the one for a ride: their places in `now.on`. */
+export const [LANDS, RIDES] = [0, 1] as const;
+type Hammer = typeof LANDS | typeof RIDES;
+const giantOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "giant")[0] ?? null;
+/** The hammer in his hand: the one her turn has ended on (`now.n`, 0 while it is hers), and till then the ride's, since a landing asks for its own (`does`). */
+const inHand = ({ now }: SpotAt): Hammer => (now.n === 0 ? RIDES : ((now.n - 1) as Hammer));
+const weighs = ({ es, now }: SpotAt, h: Hammer): number => now.on[h] ?? HAMMERS.least[+isHard(es)]!;
+/** What a hammer would take as things stand, with whatever halves his blow: the number that stands on it. 0 while he does nothing. */
+function hammerHits(at: SpotAt, h: Hammer): number {
+  const uid = giantOf(at), he = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
+  if (he === null) return 0;
+  const was = at.now.n;
+  at.now.n = h + 1;
+  try {
+    return blowsOf(at.es, he)[0] ?? 0;
+  } finally {
+    at.now.n = was;
+  }
+}
+/** What is written on a hammer, for the stage: 0 with nothing on it, nearer 1 the more it is and never there; and the number that stands for (client/skin/giant.ts). */
+export const writtenAt = (n: number): number => n / (n + 1);
+export const writtenFrom = (at: number): number => Math.round(at / (1 - at));
+
 // ---- the Prizefighter ----------------------------------------------------------------------------------------------------
 
 /**
@@ -217,8 +248,10 @@ const pieceOf = ({ now }: { readonly now: Pick<SpotAt["now"], "on"> }, k: Kind):
 const piecesAt = (at: Parameters<typeof pieceOf>[0], where: number): readonly Kind[] => KINDS.filter((k) => pieceOf(at, k) === where);
 /** The kinds whose pieces a card with these symbols on it would bring down, as the pool stands (`SpotTrickView.on`). */
 export const bringsDown = (on: readonly number[], puts: Readonly<Partial<Record<Kind, number>>>): readonly Kind[] => piecesAt({ now: { on: [...on] } }, UP).filter((k) => (puts[k] ?? 0) > 0);
+/** What a piece that is down does for her: said wherever it is, in the words a trick's points have everywhere. */
+export const doubles = (...kinds: readonly Kind[]): string => `the points of ${andList(kinds.map((k) => KIND_WORD[k].many))} count double`;
 /** His fight in two sentences. */
-const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind counts double.`;
+const pieceSays = (hard: boolean): string => `The first trick of a kind drops ${pieceHits(hard)} on you. Then that kind's points double.`;
 const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "lord_collection")[0] ?? null;
 /** His health each time he gets back up, the next first (`n`: how often he has). */
 const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
@@ -309,6 +342,47 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
         ? [{ id: "strikes_next", name: "Strikes the Hour", says: `From turn ${CLOCK.from} it strikes as your turn ends. If the hand stays here, you lose ${n} health then.`, n }]
         : [{ id: "strikes_hour", name: "Strikes the Hour", says: `As your turn ends you lose ${n} health, and Block doesn't stop it.`, n }];
     },
+  },
+  // The only way out of the city goes between his feet. He has a hammer for whoever stops and one for whoever doesn't.
+  "a1-giant": {
+    says: "One hammer if you land, one if you ride on. The one that hits gets heavier.",
+    rule: (hard) => `As your turn ends he hits you once: with the left hammer if you landed, with the right one if you rode on. Each starts at ${HAMMERS.least[+hard]}. The one that hit is ${HAMMERS.by[+hard]} heavier from then on and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it. He doesn't close in.`,
+    more: (hard) => `The one that hits gets ${HAMMERS.by[+hard]} heavier and the other ${HAMMERS.by[+hard]} lighter, but never less than ${HAMMERS.least[+hard]}. Block stops it, and he doesn't close in.`,
+    name: "Two Hammers",
+    thing: "hammers",
+    // What each takes now stands on the hammer itself, and on the button it is for: here is only how it goes on.
+    sign: (h) => figure(null, [{ does: "harder", n: `+${HAMMERS.by[+h]}` }]),
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "giant",
+    opens: ({ es, now }) => void (now.on = [HAMMERS.least[+isHard(es)]!, HAMMERS.least[+isHard(es)]!]),
+    quiet: () => true,
+    // The one move he shows is one of the two: this says both, and the page has their numbers on the hammers (client/table.tsx `intentOf`).
+    stands: (at, uid) => (uid !== giantOf(at) || !acts(at.es, uid) ? [] : [{ id: "two_hammers", name: "Two Hammers", says: `The left one hits you for ${hammerHits(at, LANDS)} if you land, the right one for ${hammerHits(at, RIDES)} if you ride on.` }]),
+    attack: (at, uid, as) => (uid === giantOf(at) ? { ...as, amount: weighs(at, inHand(at)), times: 1 } : null),
+    // The blow that comes back after it, on LAND.
+    asksAfter: true,
+    does: (at, end) => {
+      const he = giantOf(at);
+      if (he === null || end.t === "ride" || end.landing.fells.includes(he)) return null;
+      const n = end.t === "land" && end.comes !== undefined ? end.comes.get(he) : hammerHits(at, LANDS);
+      return (n ?? 0) === 0 ? null : { n: n!, later: true, says: `Then the left hammer hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+    },
+    turnEnds: (at) => {
+      const he = giantOf(at);
+      if (he === null) return;
+      at.now.n = (at.s.rode ? RIDES : LANDS) + 1;
+      if (acts(at.es, he)) moved(at.es, hammerHits(at, inHand(at)), 1, () => `He swings the ${at.s.rode ? "right" : "left"} hammer.`, he, at.s.rode ? "hammer_rides" : "hammer_lands");
+    },
+    acted: (at, uid) => {
+      if (uid !== giantOf(at) || at.now.n === 0) return;
+      const h = +isHard(at.es), hit = inHand(at);
+      at.now.on = [LANDS, RIDES].map((x) => (x === hit ? weighs(at, x) + HAMMERS.by[h]! : Math.max(HAMMERS.least[h]!, weighs(at, x) - HAMMERS.by[h]!)));
+    },
+    turnStarts: ({ now }) => void (now.n = 0),
+    things: (at) => ({ weighs_lands: writtenAt(hammerHits(at, LANDS)), weighs_rides: writtenAt(hammerHits(at, RIDES)) }),
   },
   // Nobody eats before it's hot, and he cooks for everybody: a pot over the road, him behind it, and the next one on its
   // way as soon as she has had that one over. A landing goes on from pot to pot as long as it has the heat for the next, and
@@ -555,14 +629,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // never thought anybody would want them down. The first time she does what one of them is for, it comes off its chain.
   "a3-collection": {
     says: pieceSays,
-    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind counts double.`,
-    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and every trick of that kind counts double in your landings. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
+    ahead: (hard) => `Your first trick of each kind drops ${pieceHits(hard)} on you unless you Block it. From the next turn that kind's points double.`,
+    rule: (hard) => `Four pieces of the park hang over the pool, one for each kind of trick. The first time you do a trick of a kind its piece comes loose, and as your turn ends it falls on you for ${pieceHits(hard)}. Block stops it like any other hit. From your next turn on it stands in the pool, and the points of every trick of that kind count double, of those in your line already as well. A card with two kinds on it brings two pieces down, and a card with no symbol brings none. Lord Alabaster himself does nothing on your first turn, and hits you every turn after it. When he falls he gets up once more, hangs up again what stands in the pool, and hits you that same turn with what has come loose.`,
     more: "Block stops a piece, and from turn 2 he hits you himself as well. When he falls he gets up once, hits you all the same, and hangs up what stands in the pool.",
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
       const up = at === null ? KINDS.length : piecesAt(at, UP).length;
-      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "strikes", n: `×${COLLECTION.counts}` }]);
+      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "points", n: `×${COLLECTION.counts}` }]);
     },
     pays: [],
     place: true,
@@ -577,6 +651,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       }
     },
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
+    countsSays: (at, card) => {
+      const kind = piecesAt(at, DOWN).find((k) => card.put[k] > 0)!;
+      return `The ${PIECE[kind]} is down, so ${doubles(kind)}.`;
+    },
     // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
       if (uid !== collectorOf(at)) return null;
@@ -614,7 +692,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ [HAULS]: 0, ...Object.fromEntries(KINDS.flatMap((k) => [[`loose-${k}`, pieceOf(at, k) === UP ? 0 : 1], [`fall-${k}`, pieceOf(at, k) === DOWN || pieceOf(at, k) === FALLS ? 1 : 0]])) }),
     note: (at) => {
       const down = piecesAt(at, DOWN);
-      return down.length === 0 ? null : `${down.map((k, i) => (i === 0 ? KIND_WORD[k].many.replace(/^./, (c) => c.toUpperCase()) : KIND_WORD[k].many)).join(", ")} count double`;
+      return down.length === 0 ? null : doubles(...down);
     },
   },
   "a3-deep": DEEP_POOL,

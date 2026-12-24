@@ -107,6 +107,7 @@ What a rule does is one of these, always with the same picture. The first three 
 | spares | he does not hit her this turn | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
 | over | the fight is over | new: a chequered flag |
 | strikes | it hits them, for so much | new: a man and the blow on him |
+| points | the points of one kind of trick, so many times over | the sign points have in the wiki: the line |
 | nobody | nobody else comes in | `arrive` with the red ring |
 | comes | one more comes in | `arrive` |
 | out | one is out of the fight | `flee` |
@@ -155,6 +156,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
 | The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
+| The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **harder** +8, for the one that hits |  |
 
 ### Act 2
 
@@ -202,7 +204,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down |  |
+| Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **points** ×2, those of a kind whose piece is down |  |
 
 ### The Last Park
 
@@ -254,7 +256,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the stop plate on it; LAND stays lit |
 | Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |

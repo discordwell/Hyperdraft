@@ -54,7 +54,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", "giant", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
@@ -111,7 +111,7 @@ describe("the kept look, vigil", () => {
 
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
-    for (const id of ["prizefighter", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+    for (const id of ["prizefighter", "town_clock", "giant"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   // A stranger's report (2026-12-24): he stood bent and harmless under a 56, and with both fists up under a small number.
@@ -1159,6 +1159,8 @@ describe("the look in the played game (T7 r5)", () => {
   /** How near a top edge must stand to its level, as a share of the stage's height (about 3 px at 1024 x 768). */
   const NEAR_LEVEL = 0.008;
   const ASPECTS = [1.94, 2.18, 3, 3.8];
+  /** Sets that are one painting from edge to edge: what she rides and what they stand on there has no top edge to be found, and is looked at on the page. */
+  const ONE_PAINTING: readonly string[] = ["gate-clock"];
 
   // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
   // on the Holy Stair; the front's drop ships came only for the dotted key.
@@ -1174,6 +1176,7 @@ describe("the look in the played game (T7 r5)", () => {
     for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
       // A spot whose set is not drawn yet stands in its act's place, at its act's levels.
       if (place in SPOTS && setHere(place as SpotId) === null && SET[place].floor === SET[countryOf(place)].floor && SET[place].hero === SET[countryOf(place)].hero) continue;
+      if (place in SPOTS && ONE_PAINTING.includes(spotOf(place as SpotId).set ?? place)) continue;
       const s = SET[place];
       const painted = place in SPOTS && spotOf(place as SpotId).painted === true;
       const floorXs = (painted ? [] : [0.45, 0.6, 0.75, 0.9]).filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));

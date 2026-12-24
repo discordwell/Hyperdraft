@@ -51,7 +51,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { blowSays, cardLanding, carries, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf, reachesNext } from "./playback.ts";
-import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { COMES_DOWN, FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { TIPS } from "./tips.ts";
 import { HELD, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
@@ -384,13 +384,19 @@ function ofHit(uid: number, cue: EventCue): boolean {
  * with what is seen (skin/cast.ts `strongbox`).
  */
 type BossMove = { readonly sounds: readonly SoundAsk[]; readonly ms: number };
-const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /** By its own count, `SpotMoved`'s `n`. */ ((n: number) => BossMove)>>>> = {
+/** The Giant lifts the hammer her turn ended on: a stone off the ground. */
+const LIFTS: BossMove = { sounds: [{ sound: "foe.breech", rate: 0.6, gain: -3 }], ms: 260 };
+/** How long after the first piece has begun to fall his own blow begins: it lands as that one does, and the others come down on her in it. */
+const BLOW_COMES = FALL.strikes - 480;
+const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /** By its own count, `SpotMoved`'s `n`, and how many things fall on her with it. */ ((n: number, falls: number) => BossMove)>>>> = {
   "a1-boss": {
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
   // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
   "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
+  // One of his two hammers goes up over him, and his blow follows (skin/giant.ts).
+  "a1-giant": { hammer_lands: LIFTS, hammer_rides: LIFTS },
   // The next pot is pushed in along the road and set down on the fire.
   "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.
@@ -403,7 +409,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   "a3-collection": {
     ...Object.fromEntries(KINDS.flatMap((k, i) => [
       [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
-      [`fall-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.8, gain: -5, after: FALL.strikes + 420 }], ms: 240 }],
+      // All of them within his one blow, however many they are.
+      [`fall-${k}`, (_: number, all: number) => ({ sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.72 + i * 0.03, gain: -3, after: COMES_DOWN[k].lands }, ...(COMES_DOWN[k].over ? [{ sound: "case.floor", rate: 0.6, gain: -5, after: COMES_DOWN[k].flat } as const] : [])], ms: BLOW_COMES / all })],
     ] as const)),
     // The chains come for what stands in the pool, take hold, and up it goes.
     [HAULS]: { sounds: [{ sound: "foe.block", rate: 0.62, gain: -5, after: 250 }, { sound: "foe.breech", rate: 0.62, after: 330 }, { sound: "foe.block", rate: 0.5, gain: -7, after: HAULS_MS - 60 }], ms: HAULS_MS },
@@ -416,8 +423,9 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   },
 };
 /** Whether what he does comes to her as a thing of the place already: his cart, or a piece of the park he lets go over her. */
-const comesOver = (at: At): boolean =>
-  BOSS_MOVES[keyAt(at) ?? ""]?.["cart"] !== undefined || (at.log ?? []).flatMap(flat).some((e) => isMech(e, LINE, LINE_EV.spotMoved) && (e.about?.own as SpotMoved | undefined)?.thing?.startsWith("fall-") === true && e.about?.foe !== undefined);
+const comesOver = (at: At): boolean => BOSS_MOVES[keyAt(at) ?? ""]?.["cart"] !== undefined || fallsOn(at) > 0;
+/** How many pieces of the park he lets go over her now. */
+const fallsOn = (at: At): number => (at.log ?? []).flatMap(flat).filter((e) => isMech(e, LINE, LINE_EV.spotMoved) && (e.about?.own as SpotMoved | undefined)?.thing?.startsWith("fall-") === true && e.about?.foe !== undefined).length;
 /** The fight whose place this is, by its key. */
 const keyAt = (at: At): string | undefined => mechOf(at.before ?? null)?.line.spot.trick?.key;
 /** A Crawler's meal (the shell's cinema/figure/crawl.ts), ms at Normal: how long, when its teeth close on it, and how far one's is behind the next one's. */
@@ -443,7 +451,7 @@ function movedBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   }
   const own = BOSS_MOVES[keyAt(at) ?? ""]?.[thing ?? ""];
   if (own !== undefined) {
-    const { sounds, ms } = typeof own === "function" ? own(e.n) : own;
+    const { sounds, ms } = typeof own === "function" ? own(e.n, Math.max(1, fallsOn(at))) : own;
     return [...(thing === undefined ? calledIn(at) : []), ...sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(ms, at.level)];
   }
   return [{ beat: "sound", ...PLACE }, ...thrownBy(e, cue, at), hold(thing === undefined ? HOLD.place : HOLD.comes, at.level)];
