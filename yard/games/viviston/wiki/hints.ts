@@ -35,7 +35,7 @@ const HELPS: Readonly<Record<string, string>> = {
   boom: "Hurt both in the same turn, or what you took off the one comes back at once. Hold both, and throw at whichever your hands can't reach.",
   bosun: "Leave it for last, for it strikes nobody. Break the others first: with fewer of them left, there is less to strike {times:times}.",
   cutter: "Have it caught as the turn ends, and don't leave it for last. If you can't, hold on with weak hands only, for it cuts the strongest.",
-  kettle: "Go at it early and with several hands. After a turn that ends with no hand on it, its blow is {times:times} as large.",
+  kettle: "Your first hands hardly catch it: that takes a grip that grows, a hand that needs no place or a Hauling Hook. Without one, break it fast.",
   loft: "Break the others first. It strikes nobody itself, and as it breaks {rest:word} small ships come out at once: have hands ready for them.",
   pigeon: "One or two hands catch it, and a caught one can stand in front of a bay.",
   bouncer: "Throw nothing at it before it's caught, for that comes back. Catch it early, with hands alone.",

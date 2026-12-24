@@ -566,6 +566,8 @@ export type FoeOf<N> = {
   readonly n: N;
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
+  /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
+  readonly asks?: { readonly icon: "catch"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
