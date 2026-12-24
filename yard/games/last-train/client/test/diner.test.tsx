@@ -105,7 +105,7 @@ describe("the places beside him", () => {
     const shown = NOTCHES.map((notch) => enemyPlate(screen.enemies[0]!, null, false, [], shownAhead(m, { on: "lever", notch, turn: screen.turn }, null)).intent!.chips.find((c) => c.glyph === "hit")!.n);
     const lands = NOTCHES.map((notch) => (flat(step(s, keyOf(s, notch)).log as never) as readonly GameEvent[]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []))[0]);
     expect(shown).toEqual(lands);
-    expect(shown).toEqual([14, 42, 42]);
+    expect(shown).toEqual([16, 48, 48]);
   });
 });
 

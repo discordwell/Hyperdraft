@@ -44,7 +44,7 @@ describe("Act 3's foes", () => {
     her_hook: { at: "alongside", hard: ["70", "hook:rear", "hit 8, +1"], regular: ["60", "hook:rear", "hit 7, +1"] },
     devil: { at: "alongside", hard: ["440", "hit 42, +3", "drag 1", "pull, hit 44, +3", "block 20"], regular: ["330", "hit 29, +3", "drag 1", "pull, hit 31, +3", "block 20"] },
     devil_aboard: { at: "aboard", hard: ["670", "hit 34, +4", "again", "block 20", "kick 32, hit 19x2, +4", "drag 1", "kick 32, hit 33, +4"], regular: ["503", "hit 24, +4", "again", "block 20", "kick 22, hit 13x2, +4", "drag 1", "kick 22, hit 23, +4"] },
-    devil_table: { at: "alongside", hard: ["900", "serve 14, +3", "car:beside 34, +3", "hit 26, +3"], regular: ["675", "serve 10, +3", "car:beside 24, +3", "hit 18, +3"] },
+    devil_table: { at: "alongside", hard: ["1000", "serve 16, +3", "car:beside 40, +3", "hit 30, +3"], regular: ["750", "serve 11, +3", "car:beside 28, +3", "hit 21, +3"] },
   });
 
   it("starts foes of a kind a move apart, but the Coyotes, the Hounds, the Night Riders and the Sawyers move together", () => {
@@ -127,8 +127,8 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_devil", 0, 1, same("42; 1 Drag")],
       ["a3_devil", 0, 2, { whole: "takes 1, 47", short: "takes 2, 47", burning: "takes 2, 47", none: "47" }],
       // One place is beside him by then.
-      ["a3_devil_table", 0, 1, same("14")],
-      ["a3_devil_table", 0, 2, { whole: "37 on 1", short: "37", burning: "37", none: "37" }],
+      ["a3_devil_table", 0, 1, same("16")],
+      ["a3_devil_table", 0, 2, { whole: "43 on 1", short: "43", burning: "43", none: "43" }],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });

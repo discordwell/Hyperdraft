@@ -160,7 +160,7 @@ export const ACT3_FOES = {
   // the places beside him can hit him, and his dinner hits for each of those places (mechanics/train/foe-words/beside.ts). So
   // she comes up for his other two moves and falls back for the first, and what hits belongs at the front.
   devil_table: {
-    name: "The Devil Himself", role: "boss", hp: 900, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
-    cycle: [move("Dinner Is Served", null, [word("serve", 14)], 3), move("I'll Have That One", "hook", [onCar(34, "car:beside")], 3), move("Spill the Gravy", "club", [hit(26)], 3)],
+    name: "The Devil Himself", role: "boss", hp: 1000, data: { at: "alongside", beside: { n: 2 } }, stands: { tall: 1.3, on: "rails" },
+    cycle: [move("Dinner Is Served", null, [word("serve", 16)], 3), move("I'll Have That One", "hook", [onCar(40, "car:beside")], 3), move("Spill the Gravy", "club", [hit(30)], 3)],
   },
 } as const satisfies FoeRows;

@@ -3,7 +3,7 @@
 //
 // - How many is one number in the fight's notes. It starts at the foe's own, is never under 1 and never more than the
 //   places of your train.
-// - Each Highball brings up one more, and a turn that ends without one loses you one. The lever's own moves it before
+// - Each Highball brings up one more, and a turn that ends without one drops one back. The lever's own moves it before
 //   anything else of the turn's end, so what couples, runs and strikes then does it at the new number; a card's moves it at
 //   once, before its pass, and the turn that ends has had its Highball.
 // - A carriage that is not beside it does not touch it: no hit, no Flag, no Rattle, nothing off its Strength. What it would
@@ -119,7 +119,7 @@ export const BESIDE_WORDS: Readonly<Record<Extract<FoeWord, "serve">, FoeWordRow
 export const BESIDE_TRAITS: Readonly<Record<Extract<FoeTrait, "beside">, FoeTraitRow>> = {
   beside: {
     now: (ctx, own) => ({ ...own, beside: { n: besideNow(ctx) ?? own.beside!.n } }),
-    says: ({ beside }) => `Your front ${beside!.n === 1 ? "carriage is" : `${beside!.n} carriages are`} beside him. Only ${beside!.n === 1 ? "it" : "they"} can hit him.\nA Highball brings up one more. A turn without one loses you one.`,
+    says: ({ beside }) => `Your front ${beside!.n === 1 ? "carriage is" : `${beside!.n} carriages are`} beside him. Only ${beside!.n === 1 ? "it" : "they"} can hit him.\nEach Highball brings up one more. A turn without a Highball drops one back.`,
     more: ({ beside }) => `The fight starts with ${beside!.n}, and there is always at least 1. Cards you play reach him from anywhere, and so does a carriage as it burns up.`,
   },
 };

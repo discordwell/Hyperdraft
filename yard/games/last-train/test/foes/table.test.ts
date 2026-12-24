@@ -18,7 +18,7 @@ import { edit, trainIn } from "../helpers/train-fixture.ts";
 const HIGHBALL = ":hb";
 const WIDE = ":wo";
 /** His numbers on Hard: his dinner for each place, the blow at his table, the gravy, and the Strength each of his first moves brings. */
-const [DINNER, FORK, GRAVY, GROWS] = [14, 34, 26, 3];
+const [DINNER, FORK, GRAVY, GROWS] = [16, 40, 30, 3];
 /** What a Slag Shot and a Headbutt deal as carriages. */
 const [SLAG, BUTT] = [8, 2];
 
