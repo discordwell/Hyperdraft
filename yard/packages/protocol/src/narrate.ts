@@ -334,10 +334,12 @@ function names(list: readonly string[]): string {
 function marksLines(screen: EncounterView, card: (uid: CardUid) => string): string[] {
   const out: string[] = [];
   const misses = screen.hand.filter((h) => h.miss === "misses").map((h) => card(h.uid));
+  const sweeps = screen.hand.filter((h) => h.miss === "sweeps").map((h) => card(h.uid));
   const paid = screen.hand.filter((h) => h.miss === "paid").map((h) => card(h.uid));
   const dead = screen.hand.filter((h) => h.deadSymbols.length > 0).map((h) => card(h.uid));
   const each = (list: readonly string[], one: string, many: string) => (list.length === 1 ? one : many);
   if (misses.length > 0) out.push(`${names(misses)} ${each(misses, "misses", "miss")} this turn: no damage, the rest of the text happens.`);
+  if (sweeps.length > 0) out.push(`${names(sweeps)} ${each(sweeps, "misses", "miss")} this turn, and ${each(sweeps, "hits", "hit")} all enemies instead.`);
   if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more energy to play, and ${each(paid, "it hits", "they hit")}.`);
   if (dead.length > 0) {
     const spend = screen.drinking.relief.deadSpendsWild ? `${each(dead, "it spends", "each spends")} as 1 wild` : `${each(dead, "it cannot", "they cannot")} be spent`;

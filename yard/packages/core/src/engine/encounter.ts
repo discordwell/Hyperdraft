@@ -30,7 +30,7 @@ import { closesAfterBlows } from "./enemy-turn.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
-import { playCost, willMiss } from "./drunk.ts";
+import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
@@ -356,7 +356,7 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
-  const again = landsTwice(es, uid) && ctx.misses !== true;
+  const again = landsTwice(es, uid) && !hitsNobody(ctx);
   const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
   // The case waited for a blow that whoever was held still by this card no longer has.
@@ -432,7 +432,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
-  return { face, cost, ctx: misses ? { ...ctx, misses: true } : ctx };
+  const sweeps = misses ? missSweeps(es) : 0;
+  return { face, cost, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
 }
 
 /**
@@ -605,15 +606,15 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
  * A fallen enemy stands on the board again (delve's Mender, 2026-12-22), the same one: its uid and its name, with `hp`
  * health (all of its own where none is said), no Block and no status, in front of the first foe standing that was behind
  * it when it fell. It takes no part in the enemy turn it gets up in and shows its intent with the others at that turn's
- * end, or with `acts` it makes the move it was about to; its moves run on from where they were. It still counts among the
- * defeated, once for each fall.
+ * end, or with `acts` it makes the move it was about to, and one only just in still sits that turn out; its moves run on
+ * from where they were. It still counts among the defeated, once for each fall.
  */
 export function raiseFallen(es: EncSim, fallen: FallenFoe, how: { readonly hp?: number; readonly acts?: true } = {}): void {
   const { was, behind } = fallen;
   if (enemyByUid(es, was.uid) !== null) throw new Error(`enemy ${was.uid} is on the board`);
   const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
   const at = place === -1 ? es.enc.enemies.length : place;
-  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: false, exposedFresh: false };
+  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: how.acts === true && was.justIn, exposedFresh: false };
   es.enc.enemies.splice(at, 0, up);
   es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, name: enemyDef(es.game.content, up.enemy).name, hp: up.hp, cast: up.cast, from: null, at });
   if (up.intent !== null) es.log.emit({ e: "intent", actor: up.uid, action: up.intent.action, hesitate: up.intent.hesitate });

@@ -1,6 +1,6 @@
 // What an open choice asks for that is answered on the table and not on a card of the hand: a card that goes on the case at
 // once (The Old One-Two), or symbols that come off it (The Murder Weapon). And, before a card is let go, which cards beside
-// it it would ask for, read from the play itself as the engine has it.
+// it, or which symbols, it would ask for, read from the play itself as the engine has it.
 
 import type { ChosenCard, EncounterView, StepKey, Tears } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
@@ -31,6 +31,13 @@ export function reachedBy(session: Session | null, m: EncounterModel, uid: numbe
   const key = uid === null || session === null || !m.live || m.enc.pending !== null ? undefined : m.playsOf(uid)[0]?.key;
   const after = key === undefined ? null : (session!.previewPlay(key)?.obs?.screen ?? null);
   return new Set(after === null || after.view !== "encounter" ? [] : (pendingOf(after)?.cards ?? NO_CARDS).map((c) => c.card as number));
+}
+
+/** The symbols a card in his hand would take off the case, held over the man it is played on. */
+export function tearsAhead(session: Session | null, m: EncounterModel, held: { readonly uid: number; readonly zone: string | null; readonly target: number | null } | null): Tears | null {
+  const key = held?.zone === "play" ? m.playsOf(held.uid).find((o) => o.target === held.target)?.key : undefined;
+  const after = key === undefined ? null : (session?.previewPlay(key)?.obs?.screen ?? null);
+  return after === null || after.view !== "encounter" ? null : (pendingOf(after)?.tears ?? null);
 }
 
 /** The step of that key, the optional one too. */

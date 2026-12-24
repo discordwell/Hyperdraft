@@ -237,7 +237,7 @@ describe("Act 1 elites (story section 10)", () => {
   });
 
   // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
-  it("The Professor: 90 HP (tune-cards, 2026-12-06: the elites x1.4, and extra loose again); Rap the Knuckles (10, 2 Shaken on you), Hold Forth (12 Block, 4 Grit on extra loose, the one tuning), Class Is in Session (a Pickpocket, up to 1)", () => {
+  it("The Professor: 100 HP; Rap the Knuckles (10, 2 Shaken on you), Hold Forth (12 Block, 4 Grit on extra loose, the one tuning), Class Is in Session (a Pickpocket, up to 1)", () => {
     const { log, s } = watch(begin("t_professor"), 5);
     expect(first(log)).toEqual(["Rap the Knuckles: 10 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 12 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 2 Grit"]);
     expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
@@ -246,7 +246,7 @@ describe("Act 1 elites (story section 10)", () => {
     expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
     expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
-    expect(enc(s).enemies[0]!.maxHp).toBe(90);
+    expect(enc(s).enemies[0]!.maxHp).toBe(100);
   });
 
   // tune-summons (2026-12-06; the owner, BRIEF 5.13: "one guy who was calling two dudes"): up to 1, was 2.

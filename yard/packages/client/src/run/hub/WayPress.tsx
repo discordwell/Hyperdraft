@@ -22,7 +22,8 @@ export function wayLabel(way: WayOn): string {
 export function WayPress(props: { readonly way: WayOn; readonly className: string; readonly style: React.CSSProperties; readonly children: ReactNode }) {
   const store = useStore();
   const { way, className, style, children } = props;
-  const tip = useTip(way.to === "walk" ? { page: "t:street-case", title: "Go out", line: "No lead is open, so you walk the streets until you meet a case. It takes the day.", only: null } : { page: "t:lead", title: way.name, line: FOLLOW_SAYS, only: null });
+  const who = way.to === "own" && way.case !== null ? whoItIsAbout(store.game, way.case) : null;
+  const tip = useTip(way.to === "walk" ? { page: "t:street-case", title: "Go out", line: "No lead is open, so you walk the streets until you meet a case. It takes the day.", only: null } : { page: who === null ? "t:lead" : `e:${who.enemy}`, title: way.name, line: FOLLOW_SAYS, only: null });
   if (way.to === "own")
     return (
       <button type="button" {...tip} className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>

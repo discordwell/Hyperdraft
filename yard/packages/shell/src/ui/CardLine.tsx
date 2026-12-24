@@ -11,6 +11,7 @@ import { RulesText } from "./card/Card.tsx";
 import { wordsOf } from "./card/faces.ts";
 import { titleOf } from "./card/name.ts";
 import { Glyph } from "./Glyph.tsx";
+import { useTextPx } from "./text-px.ts";
 
 /** The least a line is wide and tall, and its picture, px of the page's design. */
 export const LINE = { least: 236, tall: 60, pic: 40 } as const;
@@ -18,6 +19,8 @@ export const LINE = { least: 236, tall: 60, pic: 40 } as const;
 /** `n`: how many there are of it. `says`: what the list says of it, under its words. */
 export function CardLine(props: { readonly face: CardFace; readonly n?: number | undefined; readonly selected?: boolean | undefined; readonly says?: ReactNode }) {
   const { face, n = 1 } = props, slots = useStore().skin.card;
+  // A line is as tall as its words, so they stand as large as the player has the page's.
+  const px = useTextPx(), words = px(LISTED_WORDS);
   const cost = face.cost === null ? null : slots?.cost !== undefined ? slots.cost(face, { form: "phone", w: LINE.pic * 2 }) : <span className="card-cost display" style={{ width: 24, height: 24, fontSize: 15 }}>{face.cost}</span>;
   return (
     <span
@@ -28,15 +31,15 @@ export function CardLine(props: { readonly face: CardFace; readonly n?: number |
         {face.art !== null ? <Art artKey={face.art} w={LINE.pic} h={LINE.pic} /> : <Glyph name={face.glyph ?? "card"} size={30} />}
       </span>
       <span style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-        <span className="display" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 15, lineHeight: 1.15 }}>
+        <span className="display" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: words, lineHeight: 1.15 }}>
           {cost !== null && <span style={{ position: "relative", flex: "none", display: "inline-flex" }}>{cost}</span>}
           <span style={{ flex: "1 1 0", minWidth: 0, overflowWrap: "anywhere" }}>{titleOf(face)}</span>
           {n > 1 && <Many n={n} />}
         </span>
-        <span className="card-text" data-words="rules" style={{ fontFamily: "var(--font-body)", fontSize: LISTED_WORDS, lineHeight: 1.2, whiteSpace: "pre-line" }}>
-          <RulesText text={wordsOf(face)} size={LISTED_WORDS} tips={false} />
+        <span className="card-text" data-words="rules" style={{ fontFamily: "var(--font-body)", fontSize: words, lineHeight: 1.2, whiteSpace: "pre-line" }}>
+          <RulesText text={wordsOf(face)} size={words} tips={false} />
         </span>
-        {props.says != null && <span style={{ fontSize: 13, lineHeight: 1.2, opacity: 0.8 }}>{props.says}</span>}
+        {props.says != null && <span style={{ fontSize: px(13), lineHeight: 1.2, opacity: 0.8 }}>{props.says}</span>}
       </span>
     </span>
   );

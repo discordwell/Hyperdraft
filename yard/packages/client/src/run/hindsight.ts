@@ -3,9 +3,8 @@
 // A play that turned up anything he could not have known (a card drawn, an answer rolled) is never held against him.
 
 import type { Action, EncounterView, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { atDoor, cloneState, legalActions, observe, parseSpendPayload, spendAction, step } from "@yard/core";
+import { atDoor, cloneState, legalActions, observe, parseSpendPayload, reveals, spendAction, step } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import { reveals } from "../shared/session/undo.ts";
 import { runAccount } from "./account.ts";
 import { said } from "./again.ts";
 import { cardName } from "../shared/ui/card/words.ts";

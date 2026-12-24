@@ -71,7 +71,8 @@ export const act1Elites: readonly EnemyDef[] = [
     // could keep two dips he had called beside him: on the expert's Hard every-elite route (dev[0..300); notes
     // /tune-summons.notes.md) he called 1.3 a fight (P90 3, 6 at most) and had two of his own up at once.
     // tune-cards (2026-12-06): 62 (x1.4 with the other elites; Big Sal's comment); extra loose 90, Hold Forth's Grit 4.
-    id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 90,
+    // 100 (2026-12-24): any symbol goes on him once Stanley is talked out (dsl.ts `defeatOrLay`), and that made him the cheaper.
+    id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 100,
     pattern: cycle([], [
       rapTheKnuckles,
       // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.

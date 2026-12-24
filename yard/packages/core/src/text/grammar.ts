@@ -532,8 +532,12 @@ export function quantity(
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   // One that starts late, the Ragman's interest: 2 on turn 4, 3 on turn 5.
   if (of.count === "turn" && base < 0 && per > 0 && base % per === 0) return words(`${per}`, noun(per), after, `for each turn after turn ${idiv(-base, per)}`);
-  const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
-  return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;
+  // Each number as it would land: Exposed and Grit are in the first, and Exposed in what each one adds.
+  const fix = opts.fix ?? ((n: number) => n);
+  const first = fix(base);
+  const each = fix(base + per) - first;
+  const more = each < 0 ? `minus ${-each}` : `plus ${each}`;
+  return `${words(`${first}`, noun(first), after)}, ${more} for each ${eachPhrase(tc, of)}`;
 }
 
 /** Joins the non-empty parts with spaces; a part that opens with a comma sits against the one before it. */

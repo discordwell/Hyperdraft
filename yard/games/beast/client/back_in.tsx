@@ -9,7 +9,7 @@ import type { Game } from "../../../packages/core/src/index.ts";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { RISEN, foeId } from "../content/act3/index.ts";
-import { art, dayOneCell, look, PLATE } from "./art.tsx";
+import { dayOneCell, look, PLATE } from "./art.tsx";
 import { LOCKED_UP, cellTip } from "./grid.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, Stroke, chalked, darkOver, lightIn } from "./lights-up.tsx";
@@ -20,6 +20,7 @@ import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import type { Seat } from "./skin/back_in.ts";
 import { HIS, blockWall, cellBars, cellBehind, crowdIn, hisFrame, lampLight, room, seats, spareCell } from "./skin/back_in.ts";
+import { pictureOr } from "./skin/outline.ts";
 import { stills } from "./skin/site.tsx";
 
 /** Who the ending has somewhere else by then: the Doorman, holding the Beast's own door, and SCP-3125, in its room. */
@@ -42,17 +43,8 @@ export function usePicturesOf(things: readonly string[]): void {
   }, [figures]);
 }
 
-/** A thing's picture: the 3D figure its fight draws; where the page draws no 3D, its painting or its drawing; null until it is here. */
-function pictureOf(figure: string): string | null {
-  return stills.of(figure) === "waiting" ? null : pictureNow(figure);
-}
-
-/** The same, for a picture that cannot wait: until the 3D one is here, its painting or its drawing. */
-export function pictureNow(figure: string): string {
-  const still = stills.of(figure);
-  if (typeof still === "object") return still.url;
-  return art.figure(figure, "idle") ?? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art.standIn(figure)({ w: 192, h: 192 }))}`;
-}
+/** A thing's picture as it is now: the 3D figure its fight draws, or its outline (skin/outline.ts). */
+export const pictureNow = (figure: string): string => pictureOr(stills.of(figure), figure);
 
 /** One cell's hover: who is in it and since when, and the days on its lintel. */
 function Lintel(props: { readonly cell: BlockCell; readonly i: number; readonly seat: Seat; readonly game: Game; readonly reads: boolean; readonly lit: boolean; readonly moves: boolean }) {
@@ -114,9 +106,8 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
         {inside.map((c, k) => {
           const stand = crowdIn(plan.cells[k]!, c.things.length);
           return c.things.map((id, j) => {
-            const url = pictureOf(look.figureArt(id));
             const s = stand[j]!;
-            return url === null ? null : <image key={`${c.i}.${j}`} data-caught={id} href={url} x={s.x} y={s.y} width={s.w} height={s.h} filter="url(#back-in-line)" />;
+            return <image key={`${c.i}.${j}`} data-caught={id} href={pictureNow(look.figureArt(id))} x={s.x} y={s.y} width={s.w} height={s.h} filter="url(#back-in-line)" />;
           });
         })}
         <g dangerouslySetInnerHTML={{ __html: plan.cells.map(cellBars).join("") }} />

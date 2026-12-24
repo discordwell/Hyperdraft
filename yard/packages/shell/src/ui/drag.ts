@@ -10,6 +10,12 @@
 // place are one point, `DragState.x` and `y`, however large it is drawn there. A place it nearly reaches takes it too, the
 // nearest first (`reachOf`). A target that has to be pointed at all the same says so (`data-drop-by="pointer"`).
 //
+// One line more (the owner's rule, with 602 of 2026-12-24): the open ground is everywhere else and never wins over a place.
+// In this order, as the page shows it before the hand lets go and as the drop does it: the place its middle is on; with its
+// middle on none, the one that takes it under the pointer itself; only then the open ground (`TABLE`, by its name in every
+// game). Regression (2026-12-24): a card gripped near its corner was let go with the mouse on a lit carriage and its middle over
+// the ground, and was played on the ground, in 5 of 14 drags.
+//
 // Positions are in design pixels: the design box is scaled to the window, so a pointer's client position is divided
 // back by the box's scale.
 //
@@ -25,7 +31,8 @@
 import type { Point, Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
 import { clickFor, swallowReleaseClick } from "./click.ts";
-import { cancelDrags, underWay, untilTakenAway } from "./taken-away.ts";
+import { TABLE } from "./hand/plays.ts";
+import { cancelDrags, swallowMenu, underWay, untilTakenAway } from "./taken-away.ts";
 
 export { cancelDrags };
 
@@ -390,7 +397,7 @@ const NOWHERE: Landed = { over: null, on: null };
  * card that hangs clear of it, whose place is there where it is on none itself. `slop`: how far past its edge a place takes it.
  */
 function landing(from: string, home = false, { near, takes }: Pick<Parameters<typeof startDrag>[0], "near" | "takes"> = {}): { readonly measure: () => void; readonly inHand: (p: Point) => boolean; readonly over: (held: Held, slop: number, low?: number | null) => Landed } {
-  let targets: readonly DropTarget[] = [], pointed: readonly DropTarget[] = [];
+  let targets: readonly DropTarget[] = [], places: readonly DropTarget[] = [], pointed: readonly DropTarget[] = [];
   let hand: Rect | null = null;
   const inHand = (p: Point): boolean => hand !== null && inside(hand, p.x, p.y, 0);
   return {
@@ -398,19 +405,27 @@ function landing(from: string, home = false, { near, takes }: Pick<Parameters<ty
     measure: () => {
       const all = targetsOnPage().filter((t) => takes === undefined || takes(t.name));
       [targets, pointed] = [all.filter((t) => t.by !== "pointer"), all.filter((t) => t.by === "pointer")];
+      places = targets.filter((t) => t.name !== TABLE);
       if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
     },
     over: (held, slop, low = null) => {
       const by = (p: Point, on: readonly DropTarget[], within: number): DropTarget | null => (inHand(p) ? null : targetUnder(on, p.x, p.y, within));
       const mid = { x: held.x, y: held.y }, under = low === null ? null : { x: held.x, y: low };
-      const t = by(held.at, pointed, SEAM) ?? by(mid, targets, 0) ?? (under === null ? null : by(under, targets, 0)) ?? by(mid, targets, slop) ?? (under === null ? null : by(under, targets, slop)) ?? (inHand(mid) ? null : (near?.(targets, mid, hand) ?? null));
+      const on = (which: readonly DropTarget[]): DropTarget | null => by(mid, which, 0) ?? (under === null ? null : by(under, which, 0));
+      // Where a drag does not say what takes it (`takes`), the pointer may be on a place that would send it back.
+      const t = by(held.at, pointed, SEAM) ?? on(places) ?? (takes === undefined || inHand(mid) ? null : by(held.at, places, 0)) ?? on(targets) ?? by(mid, targets, slop) ?? (under === null ? null : by(under, targets, slop)) ?? (inHand(mid) ? null : (near?.(targets, mid, hand) ?? null));
       return t === null ? NOWHERE : { over: t.name, on: t.rect };
     },
   };
 }
 
+/** Ends a card's going with the mouse (`carry`). `back`: it flies home from there; `refused`: a press there was on a place that did not take it. */
+export type Carried = (back: boolean, refused?: boolean) => void;
+
 /** How far the mouse goes till a card a click took up has come to it by its middle, in design px. */
 const COMES = 110;
+/** The mouse's other button as it goes down (`PointerEvent.button`). */
+const RIGHT_DOWN = 2;
 
 /**
  * A card taken up by a click goes with the mouse as a dragged one does, with no button held (asked for so of the Beast,
@@ -418,9 +433,10 @@ const COMES = 110;
  * it springs back to its place. The page keeps which card is up, and its own controls take the press that plays it: the
  * card lets every press through. So here it is the pointer that says the place, and as it goes the card comes to it by its
  * own middle: what is drawn, what is lit and what a press plays are one place. `aims`, `over`: as a drag's (`startDrag`).
- * `onLost`: something opened over the page took it away (`cancelDrags`).
+ * `onLost`: it was taken away, by something opened over the page (`cancelDrags`), the mouse's other button, a window that lost
+ * the focus or a hidden page, as one a button holds is (taken-away.ts). Escape puts down what the page has up, and so this.
  */
-export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void } & Pick<Parameters<typeof startDrag>[0], "over" | "aims" | "store">): (back: boolean) => void {
+export function carry(opts: { readonly uid: number; readonly from: string; readonly card: Rect; readonly at: { readonly clientX: number; readonly clientY: number }; readonly onLost: () => void } & Pick<Parameters<typeof startDrag>[0], "over" | "aims" | "store">): Carried {
   if (typeof window === "undefined") return () => undefined;
   const store = opts.store ?? drags;
   const { x, y, w, h } = opts.card;
@@ -436,7 +452,7 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     far = Math.max(far, Math.min(1, Math.hypot(p.x - start.x, p.y - start.y) / COMES));
     const come = opts.aims === true ? 0 : far, reach = opts.from === "hand" ? SEAM : SLOP;
     const held: Held = { ...p, grab: { x: taken.x + (w / 2 - taken.x) * come, y: taken.y + (h / 2 - taken.y) * come }, w, h, at: p, ...(opts.aims === true ? { aims: true } : {}) };
-    store.set({ uid: opts.uid, from: opts.from, ...held, carried: true, ...(opts.over === undefined ? land.over(held, reach) : { over: opts.over(p.x, p.y, null, reach), on: null }) });
+    store.set({ uid: opts.uid, from: opts.from, ...held, carried: true, ...(opts.over === undefined ? land.over(held, reach) : { over: opts.over(p.x, p.y, null, reach, p), on: null }) });
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -448,14 +464,27 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     land.measure();
     follow();
   });
-  const stop = (back: boolean) => {
+  const other = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || e.button !== RIGHT_DOWN) return;
+    // Nothing under it explains itself by that press.
+    e.stopPropagation();
+    swallowMenu();
+    lost();
+  };
+  const hidden = () => {
+    if (document.visibilityState === "hidden") lost();
+  };
+  const stop: Carried = (back, refused = false) => {
     if (!underWay.delete(lost)) return;
     window.removeEventListener("pointermove", move, { capture: true });
+    window.removeEventListener("pointerdown", other, { capture: true });
     window.removeEventListener("resize", resized);
+    window.removeEventListener("blur", lost);
+    document.removeEventListener("visibilitychange", hidden);
     const s = store.get();
     if (s?.carried !== true || s.uid !== opts.uid) return;
     store.set(null);
-    if (back) store.springBack(s);
+    if (back) store.springBack(s, refused);
   };
   const lost = () => {
     stop(true);
@@ -463,7 +492,10 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
   };
   underWay.add(lost);
   window.addEventListener("pointermove", move, { capture: true });
+  window.addEventListener("pointerdown", other, { capture: true });
   window.addEventListener("resize", resized);
+  window.addEventListener("blur", lost);
+  document.addEventListener("visibilitychange", hidden);
   land.measure();
   follow();
   return stop;
@@ -488,14 +520,15 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
-  /** Which of the page's places take it. One that does not is no place for it: what is held goes home from there, or to one near by that does. Absent: `onDrop` alone says so. */
+  /** Which of the page's places take it. One that does not is no place for it: what is held goes home from there, or to one near by that does. Absent: `onDrop` alone says so, and the pointer alone says no place. */
   readonly takes?: (target: string) => boolean;
   /**
    * What its middle is over, in design px, in the place of the page's `data-drop` boxes: the card's own places. `low`: the
    * height of the finger under a card that hangs clear of it, else null; one that is on none of them by its middle is on
-   * the one there. `reach`: how far past its edge a place takes it (`reachOf`; an arrow's point keeps to `SEAM`).
+   * the one there. `reach`: how far past its edge a place takes it (`reachOf`; an arrow's point keeps to `SEAM`). `pointer`:
+   * where the mouse or the finger is, which says the place before the open ground does.
    */
-  readonly over?: (x: number, y: number, low: number | null, reach: number) => string | null;
+  readonly over?: (x: number, y: number, low: number | null, reach: number, pointer: Point) => string | null;
   /** Over no target, with its middle at a point that is not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
   readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** Where a place that `over` names stands: a finger's arrow stays on it (`aims`). */
@@ -506,6 +539,12 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
+  /**
+   * It is in the air from here on, at this move: the one by which a finger that read the hand left the row. Regression
+   * (2026-12-24): it was drawn there at the finger's next move only, and one that had gone to its foe in a single move and
+   * let go played nothing.
+   */
+  readonly now?: PointerEvent;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -536,7 +575,7 @@ export function startDrag(opts: {
   };
   const on = (held: Held): Landed => {
     const reach = opts.aims === true ? (opts.from === "hand" ? SEAM : SLOP) : reachOf(held), low = clear ? held.at.y : null;
-    return opts.over === undefined ? landsOn(held, reach, low) : { over: opts.over(held.x, held.y, low, reach), on: null };
+    return opts.over === undefined ? landsOn(held, reach, low) : { over: opts.over(held.x, held.y, low, reach, held.at), on: null };
   };
   /**
    * It, held with the pointer at `p`, and what it is over. What a finger that aims is on itself comes first, as it does for a
@@ -563,7 +602,7 @@ export function startDrag(opts: {
     if (!dragging) {
       const [dx, dy] = [p.x - start.x, p.y - start.y];
       if (slidFrom === null) {
-        if (Math.hypot(dx, dy) < THRESHOLD) return;
+        if (Math.hypot(dx, dy) < THRESHOLD && ev !== opts.now) return;
         // A card lifted, or a row slid, is no press to read: a finger's hold that opened its words is over, and one still
         // to come never comes (Tip.tsx `lifted`).
         tips.lifted(e.pointerId);
@@ -609,12 +648,20 @@ export function startDrag(opts: {
   };
   const release = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
-    stop();
-    const s = store.get();
     client = { x: ev.clientX, y: ev.clientY };
+    // Not even what may be let go anywhere is let go out there.
+    if (dragging && outside(client)) {
+      swallowReleaseClick();
+      return lost();
+    }
+    stop();
+    // A press that lifted nothing leaves what goes with the mouse to its click (`carry`).
+    const s = dragging ? store.get() : null;
     const point = designPoint(ev.clientX, ev.clientY);
-    if (dragging) measure();
-    store.set(null);
+    if (dragging) {
+      measure();
+      store.set(null);
+    }
     // The row slid under the finger: its release picks no card up.
     if (!dragging && slidFrom !== null) swallowReleaseClick();
     // A mouse's press for another card than the one it came down on (`pressFor`): the browser would click that one, or none.
@@ -631,9 +678,10 @@ export function startDrag(opts: {
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const lost = () => {
     stop();
+    if (!dragging) return;
     const s = store.get();
     store.set(null);
-    if (!dragging || s === null) return;
+    if (s === null) return;
     store.springBack(s);
     opts.onLost?.();
   };
@@ -650,4 +698,5 @@ export function startDrag(opts: {
   window.addEventListener("pointermove", move, { capture: true });
   window.addEventListener("pointerup", release, { capture: true });
   window.addEventListener("resize", resized);
+  if (opts.now !== undefined) move(opts.now);
 }

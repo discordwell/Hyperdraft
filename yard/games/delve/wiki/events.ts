@@ -21,11 +21,14 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import { RUN_PAGES, STOPS, said } from "./run.ts";
 
-const { cards, enemies, firstChoice } = game.content;
+const { cards, enemies, firstChoice, economy } = game.content;
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-/** A run at an act, for the words of a price or a gift, which read of it only the act, for its ore's metal, and a deck with no card in it. */
-const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
+/**
+ * A run at an act, for the words of a price or a gift, which read of it the act, for its ore's metal, a deck with no card in it,
+ * and health: as much there and as much missing as any choice takes or gives.
+ */
+const atAct = (act: number): RunState => ({ act, deck: {}, hp: economy.maxHp, maxHp: 2 * economy.maxHp }) as unknown as RunState;
 
 /** What a thing is in each of an event's acts: once where it is the same in all, or "In Act 1: 9 to 13 gold. In Act 2: 17 to 22 gold". */
 function inActs(acts: readonly number[], of: (act: number) => string): string {
