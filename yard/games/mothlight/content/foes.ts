@@ -110,7 +110,8 @@ const harbour = {
   // Break the eggs and she is the worse for each; leave them and there are three of them.
   // The best decks lost 6 health to her where the other hard rooms took 18 (twenty runs, 2026-12-23): she strikes harder from the first turn on, since a few more health alone ends the weaker decks.
   blackback: foe(1, "nest", "Old Blackback", "elite", 66, [{ is: "mourns", n: 2 }], ["Mob", hit(5, 2)], ["Shriek", on("exposed", 1), hit(6)], ["Swoop", hit(13)]),
-  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 60 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  // He took half as much health as the other two, from the strongest test player and from a beginner (2026-12-24).
+  king: foe(1, "boss", "The Buoy King", "boss", 150, [{ is: "rights", n: 60 }], ["Black tide", hit(11), block(6)], ["Shipwreck", hit(6, 2)], ["Low water", block(8), hit(8)], ["High water", hit(20)]),
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
