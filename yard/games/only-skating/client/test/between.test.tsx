@@ -21,9 +21,10 @@ import { route } from "../laid.tsx";
 import { SceneOver } from "../over.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
+import { underCorner } from "../margins.ts";
 import { unitOf } from "../unit.ts";
 import { DESK_PAGES } from "../views.tsx";
-import { tailW } from "../way-on.tsx";
+import { tailH, tailW } from "../way-on.tsx";
 
 type Form = "desk" | "phone";
 const boxOf = (form: Form, w: number, h: number) => {
@@ -113,14 +114,19 @@ describe("what is given for nothing", () => {
 });
 
 describe("a boss's cards on a phone", () => {
-  it("hang clear of the tail, where there is no room for her board under them", () => {
-    // Regression (2026-12-24, 844 by 390): the tail lay over the last card's words.
+  it("hang clear of the tail, and what is said of the boss takes no room from them", () => {
+    // Regression (2026-12-24, 844 by 390): the tail lay over the last card's words; and a line about the boss over them pushed them out under the page's foot.
     const beaten = (s: GameState): GameState => ({ ...s, diary: { ...NEW_DIARY, won: 60, beaten: { enemy: "prizefighter", name: "the Prizefighter" } } }) as GameState;
-    const html = renderToStaticMarkup(stands("reward", "phone", undefined, beaten).node), at = /data-region="reward"[^>]* style="([^"]*)"/.exec(html)![1]!;
-    expect(html).toContain("Prizefighter is down");
-    const [, right] = /padding:\S+ (\S+?)px/.exec(at)!, cards = [...html.matchAll(/data-raises="[^"]*"[^>]* style="[^"]*?width:(\d+)px/g)].map((m) => Number(m[1]));
-    expect(Number(right)).toBeGreaterThanOrEqual(Math.floor(tailW(BOX.phone)));
-    expect(cards.reduce((n, w) => n + w, 0)).toBeLessThan(844 - Number(right));
+    const html = renderToStaticMarkup(stands("reward", "phone", undefined, beaten).node), page = html.indexOf('data-region="reward"');
+    expect(html.indexOf("Prizefighter is down")).toBeGreaterThan(-1);
+    expect(html.indexOf("Prizefighter is down")).toBeLessThan(page);
+    const right = Number(/data-region="reward"[^>]* style="[^"]*padding:\S+ (\S+?)px/.exec(html)![1]), box = BOX.phone, tail = { over: box.size.h - tailH(box), w: tailW(box) };
+    const cards = [...html.slice(page).matchAll(/display:flow-root;width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => ({ w: Number(m[1]), h: Number(m[2]) }));
+    expect(cards.length).toBe(3);
+    // They end over the tail, or before it.
+    const foot = underCorner(box.size.w, true) + Math.max(...cards.map((c) => c.h));
+    expect(foot <= tail.over || right >= tail.w, `the cards' foot at ${foot}, the tail from ${tail.over}`).toBe(true);
+    expect(cards.reduce((n, c) => n + c.w, 0)).toBeLessThan(box.size.w - right);
   });
 });
 
@@ -142,7 +148,8 @@ describe("a picture of the story", () => {
       expect(html.slice(html.indexOf('data-region="tail"'))).toContain('data-control="scene-continue"');
       const on = await mounted(node), at = store.getSnapshot().model.scene;
       for (const line of said) expect(on.says()).toContain(line);
-      expect(on.of("button")).toHaveLength(1);
+      // UNDO is no way on: it stays in reach on the kerb.
+      expect(on.of("button").filter((x) => x["data-control"] !== "undo")).toHaveLength(1);
       await on.point("data-control", "scene-continue");
       await on.click();
       expect(store.getSnapshot().model.scene).toBe(at + 1);
