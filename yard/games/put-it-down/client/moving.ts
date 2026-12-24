@@ -117,7 +117,8 @@ export function hasten(by: number): void {
 /** The moments are over: what still holds its last place lets go of it. */
 export function settle(): void {
   for (const a of running) {
-    if (a.playState === "finished") a.cancel();
+    // The board has just drawn each as he rests, into the first of his pictures, which the moment had hidden by now: he would be gone while it rings on.
+    if (a.playState === "finished" || (a.effect as KeyframeEffect).target?.hasAttribute("data-from") === true) a.cancel();
     // One that is still under way when the page is ready again (a press cut the turn short) lets go as it ends.
     else a.onfinish = () => a.cancel();
   }

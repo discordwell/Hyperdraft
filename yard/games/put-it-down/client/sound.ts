@@ -397,21 +397,21 @@ function keyOf(id: string): number | null {
  * off the board as it is drawn (its grip, `data-end`, and what the sign of the slope says), so that nothing is heard that is not seen.
  */
 function followsHand(play: (a: SoundAsk) => void): void {
-  let grip: { readonly el: HTMLElement; readonly from: number } | null = null, stood = 0;
-  const topOf = (el: Element): number => el.getBoundingClientRect().y;
+  let grip: string | null = null, stood = 0;
+  const topOf = (end: string): number | null => document.querySelector(`[data-end="${end}"]`)?.getBoundingClientRect().y ?? null;
   const steep = (): number => Number(/\d+/.exec(document.querySelector("[data-level]")?.getAttribute("aria-label") ?? "")?.[0] ?? 0);
   const hears = (): void => {
-    if (grip === null || !grip.el.isConnected) return;
-    const y = topOf(grip.el), by = y - stood;
-    if (Math.abs(by) < 3) return;
+    const y = grip === null ? null : topOf(grip);
+    if (y === null || Math.abs(y - stood) < 3) return;
+    const by = y - stood;
     stood = y;
-    const n = steep(), rate = (grip.el.dataset["end"] === "1" ? HER : 1) * semis(-1.1 * n);
+    const n = steep(), rate = (grip === "1" ? HER : 1) * semis(-1.1 * n);
     play({ sound: by > 0 ? "hand.down" : "hand.up", rate });
     play(n === 0 ? { sound: "end.sets", gain: -5 } : { sound: "murmurs", rate: semis(-n), gain: Math.min(0, 1.5 * n - 7) });
   };
   document.addEventListener("pointerdown", (e) => {
     const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-end]") : null;
-    if (el !== null) grip = { el, from: (stood = topOf(el)) };
+    if (el !== null) grip = el.dataset["end"]!, stood = topOf(grip) ?? 0;
   }, { capture: true });
   // The board is drawn anew with the rung the hand asks for, a frame later.
   document.addEventListener("pointermove", () => void (grip !== null && requestAnimationFrame(hears)), { capture: true, passive: true });
@@ -425,10 +425,16 @@ function hearsEarly(): void {
   document.addEventListener("pointerover", function first(e): void {
     if (!(e.target instanceof Element) || e.target.closest("button") === null) return;
     document.removeEventListener("pointerover", first, { capture: true });
-    if (navigator.userActivation?.hasBeenActive === true) return;
     const tries = new AudioContext();
     // Let in, the shell's own is made as by a press (packages/shell/src/audio/install.ts `windowPresses`).
-    setTimeout(() => { if (tries.state === "running") window.dispatchEvent(new Event("touchend")); void tries.close(); }, 60);
+    const nth = Number((e.target.closest(".pid-white") as HTMLElement | null)?.style.getPropertyValue("--pid-nth") || NaN);
+    setTimeout(() => {
+      if (tries.state === "running") {
+        window.dispatchEvent(new Event("touchend"));
+        if (!Number.isNaN(nth)) setTimeout(() => itself(keyNote(nth, -17)), 80);
+      }
+      void tries.close();
+    }, 60);
   }, { capture: true });
 }
 
