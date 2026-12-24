@@ -227,9 +227,10 @@ export type Outcome = {
    * before her Guard and walls (core `total`). `next`: her health as her next turn starts, the number her tag draws
    * (ADDENDUM-13 item 1, 2026-12-20; LN446: the tag drew `hp`, her health before the foes act, and a tester read →70 as
    * the turn's end and ended it at 69): the health she has as you look, less core's `lost` for this end, never below 0; `hp` when the Work ends the fight. With a foe in the dark acting it is the most she can have.
+   * `was`: the health she has as you look, so `was` less `next` is what is certain to go.
    * `kept`: the Guard her next turn starts with (2026-12-22, Standing Stone; course/forecast.ts `foesTurn`).
    */
-  readonly hero: { readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number };
+  readonly hero: { readonly was: number; readonly hp: number; readonly block: number; readonly snapped: number; readonly struck: number; readonly hits: number; readonly next: number; readonly kept: number };
   /**
    * Each foe as the Work leaves it: its health and Guard, whether it falls, and whether the row takes its move away (a
    * light's shy, the Pail's stone: its intent turns to a lost move in the Work, felled after or not), which the page shows before Work; and

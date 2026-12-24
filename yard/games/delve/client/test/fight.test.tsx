@@ -1128,7 +1128,7 @@ describe("an after tag's words", () => {
     expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
-    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
+    const hero = { was: 53, hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
     expect(nextLine(hero, true)).not.toContain("foes");
     expect(nextLine(hero, true)).toContain("This Work ends the fight.");
   });
