@@ -331,7 +331,8 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
   const phone = useForm() === "phone";
   const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
   const whole = props.gap === undefined ? {} : { "data-bar-whole": "" };
-  const gap = props.gap ?? 14;
+  // A phone's items are a tap's width already, so they stand closer, and what a game folds beside them has that room.
+  const gap = props.gap ?? (phone ? 10 : 14);
   const unsaved = snap.shell.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>;
   if (dress === undefined && props.middle === undefined)
     return (
