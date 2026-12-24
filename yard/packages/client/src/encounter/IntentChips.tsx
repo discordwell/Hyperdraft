@@ -69,7 +69,8 @@ export type RowSize = { readonly own: number; readonly tail: number; readonly hi
  * file, the buttons) or right of it, or all in one line, smaller, but no smaller than `spills`. `from`: where the stretch it
  * was given begins. It is no wider than that, so nobody's row lies on the next man's. Regressions (2026-12-24): at Dutch Albrecht's
  * Funeral four men's rows ran into one another, 3x1 in letters 11 px high; on a phone, with five men at Lindauer's, the
- * box that stops the Doorway lay under the next man's 17, and a finger there read his blow.
+ * box that stops the Doorway lay under the next man's 17, and a finger there read his blow; at The Midnight Reading the
+ * Lamplighter's stood half under the corner's buttons.
  */
 export function rowFit(row: RowSize, gap: number, slot: { readonly x: number; readonly w: number; readonly foot: number }, apart: number, lids: readonly Rect[] = [], spills = 0): { readonly lines: 1 | 2; readonly natural: number; readonly k: number; readonly from: number } {
   const { own, tail } = row, end = slot.x + slot.w;

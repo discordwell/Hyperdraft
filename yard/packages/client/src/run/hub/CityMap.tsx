@@ -229,7 +229,7 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   return (
     <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
       <span className="ahead-name" style={{ maxWidth: room }}>{name}</span>
-      {p.who === null ? <Sym name="ko" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
+      {p.who === null ? <Sym name="folder" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
     </div>
   );
 }

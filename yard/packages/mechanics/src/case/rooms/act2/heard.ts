@@ -22,7 +22,7 @@ export const heardRule: RoomRule<Heard | null> = {
   pitched: (es, _s, symbols) => keep(es, { dead: SYMBOLS.filter((x) => symbols.includes(x)) }),
   symbolsOf: (_es, s, _card, shows) => (s === null ? shows : shows.filter((x) => x === "wild" || !s.dead.includes(x))),
   foes: {
-    traits: (es, _s, foe) => (es.enc.enemies.some((e) => e.uid === foe && e.enemy === dataOf(es).by) ? [{ id: "listens", name: "On the line", says: `Close the case with him on the line, and you choose your next lead from ${dataOf(es).calls} he overheard. Beat him, and they hang up.` }] : []),
+    traits: (es, _s, foe) => (es.enc.enemies.some((e) => e.uid === foe && e.enemy === dataOf(es).by) ? [{ id: "on_the_line", name: "On the line", says: `Close the case with him on the line, and you choose your next lead from ${dataOf(es).calls} he overheard. Beat him, and they hang up.` }] : []),
   },
   counter: (es) => (listening(es) ? 1 : 0),
   carries: true,
