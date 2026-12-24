@@ -530,6 +530,7 @@
 :is(.yg-tray-head strong, .yg-asks b) { color: #1f3585; font-weight: 400; }
 .yg-tray-ways { display: flex; gap: 8px; margin-left: auto; }
 .yg-tray-ways .t-button, .yg-asks .t-button { flex: none; min-height: 36px; padding: .42em .8em .26em; border-radius: 0; background: #1f3585; color: #fff8e8; font: 400 19px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 5px 0 #131f52; }
+:is(.yg-tray-ways, .yg-asks) .yg-none { background: #fffaf0; color: #1c2140; box-shadow: 0 5px 0 #b9ad9a; } /* the bright button is the one that does something */
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }

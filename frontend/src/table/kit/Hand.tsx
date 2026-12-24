@@ -1,10 +1,24 @@
 /** Your cards in a fan: they overlap to stay inside their box, and the one you touch comes up. */
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { usePlay } from '../here';
 import { makesRoom } from './carry';
+import { still } from './motion';
 import { makesWay } from './read';
 import type { Shown } from './compare';
 import { Thing } from './things';
+
+const ASIDE_MS = 240;
+/** The hand gives its place to cards that are to be chosen from, and comes back: the board's style says where to, this makes it a way and not a jump. What flies to
+ * the hand is measured in the same moment, so it sets off only after that. */
+export function useAside(box: RefObject<HTMLElement | null>, away: boolean): void {
+  const middle = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current, was = middle.current, r = el?.getBoundingClientRect();
+    if (!el || !r?.width) return;
+    const now = (middle.current = r.left + r.width / 2);
+    if (was !== null && Math.abs(was - now) > 1 && !still()) queueMicrotask(() => el.animate?.([{ translate: `${was - now}px` }, { translate: '0' }], { duration: ASIDE_MS, easing: 'cubic-bezier(.3, .7, .2, 1)' }));
+  }, [away, box]);
+}
 
 export interface HandProps {
   /** The zone the hand is: "you.hand". */
@@ -12,11 +26,13 @@ export interface HandProps {
   className?: string;
   /** Degrees between the outermost cards. 0 lays them flat. */
   fan?: number;
+  /** It lies elsewhere for now: other cards are to be chosen from where it lies (`useAside`). */
+  aside?: boolean;
   /** What is drawn on each card. Default: the game's `Face`. */
   children?: (card: Shown) => ReactNode;
 }
 
-export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: HandProps) {
+export function Hand({ zone = 'you.hand', className = '', fan = 16, aside = false, children }: HandProps) {
   const play = usePlay();
   const box = useRef<HTMLDivElement | null>(null);
   const { bind } = play;
@@ -38,6 +54,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+  useAside(box, aside);
   const cards = play.zone(zone);
   const { hold, raised, carried } = play;
   const n = cards.length;

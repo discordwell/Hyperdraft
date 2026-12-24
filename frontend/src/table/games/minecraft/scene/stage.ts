@@ -9,6 +9,7 @@ import { OPENS, STANDS, comes, groundOf, rubble } from './giants';
 import type { Who } from '../../../types';
 import { BED_MS, COMING_MS, LAST_MS, TOSS_MS } from '../board';
 import { makePainter, type Blob, type Glow, type Item, type Mark, type Mesh, type P3, type Painter } from './gl.js';
+import type { Kind } from './land.js';
 import { extentOf, type Places } from './places';
 import { SKY, paintSky, type Sky } from './sky.js';
 import { still, thing } from './things.js';
@@ -190,16 +191,16 @@ function between(a: Sky, b: Sky, t: number): Sky {
 
 
 type Told = { is: string; mesh?: { data: Uint8Array; quads: number }; min?: P3; size?: P3; light?: { w: number; h: number; d: number; out: Float32Array } };
-let ahead: { phone: boolean; worker: Worker; told: Told[] } | null = null;
+let ahead: { kind: Kind; worker: Worker; told: Told[] } | null = null;
 /** Builds the land for the next match, beside the page, while a deck is still being chosen. */
-export function prepare(phone: boolean) {
-  if (ahead?.phone === phone || typeof Worker === 'undefined') return;
+export function prepare(kind: Kind) {
+  if (ahead?.kind === kind || typeof Worker === 'undefined') return;
   ahead?.worker.terminate();
   const worker = new Worker(new URL('./light.worker.js', import.meta.url), { type: 'module' });
   const told: Told[] = [];
   worker.onmessage = ({ data }) => told.push(data);
-  worker.postMessage({ is: 'land', phone });
-  ahead = { phone, worker, told };
+  worker.postMessage({ is: 'land', kind });
+  ahead = { kind, worker, told };
 }
 
 const numbers = new WeakMap<Fig, number>();
@@ -289,7 +290,7 @@ export class Stage {
   }
 
   size(places: Places) {
-    const turned = this.places?.phone !== places.phone;
+    const turned = this.places?.kind !== places.kind;
     this.places = places;
     this.skyKey = '';
     if (turned && this.painter) {
@@ -299,7 +300,7 @@ export class Stage {
       this.asked = [];
       this.next = null;
       this.live.clear();
-      prepare(places.phone);
+      prepare(places.kind);
       const { worker, told } = ahead!;
       ahead = null;
       this.worker = worker;
@@ -1257,7 +1258,7 @@ export class Stage {
       ? [{ items: [ground], ...light }, { ...still, ...light, marks: pools }, { ...stirs, ...light, marks }]
       : [{ items: [ground, ...still.items, ...stirs.items], ...light, blobs: [...still.blobs, ...stirs.blobs], glows: [...still.glows, ...stirs.glows], marks: [...pools, ...marks] }], cam, {
       keep: soft ? [`${this.litAt}`, `${stands}${JSON.stringify([pools, view.eyes])}`, stirred ? `${t}` : `${ghosts}${JSON.stringify(marks)}`] : undefined,
-      shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 },
+      shadowBox: places.phone ? { c: L.at(L.cx + 6, L.floor + 8, L.z[1] + 10), r: 6.4 } : { c: L.at(L.w / 2, L.floor + 12, L.back + 22), r: 8.2 + L.out / U },
       vol: { min: land.min, size: land.size }, volMix: this.litAt === 1 || soft ? 1 : ease(Math.min(1, (t - this.litAt) / 600)), time: quiet ? 0 : s, dpr, sunDir: sky.sunDir,
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],

@@ -201,10 +201,10 @@ MANUAL = (
         "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
         "On a boat: {{plate}}how much hull it has left, and the water in it is what it has lost. {{head}}its power. {{ready}}With a gold edge it can fire now. "
         "{{sand}}Under a sandglass it was launched this turn, and waits for the next. {{hollow}}Hollow, it has fired.",
-        "Who sees it: {{open}}they see your boat, {{shut}}they see only a shadow. On a shadow of theirs {{glass}}is what a look costs, and {{brass}}what they paid for it.",
+        "Who sees it: {{open}}they see your boat, {{shut}}they see only a shadow. On a shadow of theirs {{glass}}is what a look costs, and {{torn}}the torn corner says what they paid for it.",
         "What will come of it: {{to}}stands between what is and what will be, {{skull}}means that a boat sinks. {{dashed}}Dashed is what may come of it, if another boat steps in. "
         "{{depths}}is what a shot loses on its way. {{again}}Nothing has happened yet: one more tap there does it.",
-        "At a shot: {{shield}}this boat can take it and fire back. {{asks}}Perhaps this one can: nobody knows what lies there. {{later}}This one can as soon as you have found who fired. "
+        "At a shot: {{shield}}this boat can take it and fire back. {{back}}This one is hit in any case, and fires back if you press it. {{asks}}Perhaps this one can: nobody knows what lies there. {{later}}This one can as soon as you have found who fired. "
         "{{nobody}}Nobody can guard this turn. While you point at “End turn”, {{shield}}stands on each of your own boats that can guard on their turn.",
         "The water: {{sun}}the light reaches down to here, and in so many rounds it goes one depth deeper. {{pennant:{PERISCOPE_AT}}}{PERISCOPE}, {{pennant:{MID_AT}}}{MID}, "
         "{{pennant:{DEEP_AT}}}{DEEP}, {{pennant:{CRUSH_AT}}}{BOTTOM}.",

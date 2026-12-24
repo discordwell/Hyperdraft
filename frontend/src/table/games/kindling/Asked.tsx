@@ -1,5 +1,5 @@
 /** The three questions the game asks outside a turn: who begins, who comes to the front, which card to take. */
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { say } from '../../audio';
 import { MoveButton, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -23,7 +23,8 @@ export function Asked({ board }: { board: KinBoard }) {
   );
 }
 
-/** Cards off the deck, one of which you may take. They lie there until it is in your hand and the others go back (`Fx`, `take`). */
+/** Cards off the deck, one of which you may take. They lie where the hand lies, below all who stand on the table, and the hand has gone aside: what one takes is
+ * for the two in front (on the wall they lay over both). They lie there until it is in your hand and the others go back (`Fx`, `take`). */
 function Taking() {
   const { table, card, hold, bind, el } = usePlay<KinBoard>();
   const asked = useRef<readonly Move[]>([]);
@@ -43,7 +44,7 @@ function Taking() {
   }, [n, el]);
   if (!n) return null;
   return (
-    <div className="kin-asks" data-of="take" data-holding={hold ? '' : undefined} data-taken={table.yours ? undefined : ''}>
+    <div className="kin-asks" data-of="take" data-holding={hold ? '' : undefined} data-taken={table.yours ? undefined : ''} data-beside=".kin-being[data-front]" style={{ '--n': n } as CSSProperties}>
       <b>Take one</b>
       <div className="kin-spread" ref={spread}>
         {asked.current.map((m) => (

@@ -21,15 +21,16 @@ const grain = (x: number, y: number) => NOISE[(x * 13 + y * 557) & 65535];
 const moulding = (d: number) =>
   d < 0 ? 0 : d < 15 ? 3 + d * 0.85 : d < 18 ? 13.4 : d < 31 ? 14 + Math.sqrt(Math.max(0, 42 - (d - 24.5) ** 2)) * 0.9 : 15.5;
 
-/** The wall with its openings, and from `table` down the board they work on. `u` is 1 at a desk, less on a phone. */
+/** The wall with its openings, and from `table` down the board they work on. `u` is 1 at a desk, less on a phone. It is more than a
+ *  million places, and a door waits for it: what holds for a whole row, a course or a stone is worked out once for that. */
 export function carve(W: number, H: number, openings: Opening[], table: number, u: number): Sheet {
   const [sheet, brush] = canvas(W, H), image = brush.createImageData(W, H), out = image.data;
   const away = new Float32Array(W * H).fill(999), whose = new Uint8Array(W * H), reach = 60;
   openings.forEach((o, i) => {
-    const depth = inside[o.frame](o.w, o.h, o.rise ?? 0);
+    const depth = inside[o.frame](o.w, o.h, o.rise ?? 0), lip = o.lip ?? 1;
     for (let y = Math.max(0, Math.floor(o.y - reach)); y < Math.min(H, o.y + o.h + reach); y++) {
       for (let x = Math.max(0, Math.floor(o.x - reach)); x < Math.min(W, o.x + o.w + reach); x++) {
-        const d = -depth(x + 0.5 - o.x, y + 0.5 - o.y) / (o.lip ?? 1), p = y * W + x;
+        const d = -depth(x + 0.5 - o.x, y + 0.5 - o.y) / lip, p = y * W + x;
         if (d < away[p]) {
           away[p] = d;
           whose[p] = i;
@@ -37,22 +38,29 @@ export function carve(W: number, H: number, openings: Opening[], table: number, 
       }
     }
   });
-  const height = Float32Array.from(away, (d) => moulding(d / u) * u);
-  const course = 58 * u, plank = 71 * u;
+  const height = new Float32Array(W * H), course = 58 * u, plank = 71 * u;
+  for (let p = 0; p < height.length; p++) height[p] = moulding(away[p] / u) * u;
+  const round = openings.map((o) => { // the stones of an arch stand round its centre
+    const rise = o.rise ?? 0, low = rise < o.w * 0.5, r = (o.w * o.w / 4 + rise * rise) / (2 * rise);
+    return { to: o.frame === 'arch' ? o.y + rise + 4 : -1, cx: o.x + o.w / 2, cy: low ? o.y + r : o.y + rise, per: low ? (Math.round(o.w / (54 * u)) / o.w) * r : 14 / Math.PI };
+  });
+  const middle = Float64Array.from({ length: W }, (_, x) => ((x / W - 0.5) * 1.7) ** 2), sides = Float64Array.from({ length: W }, (_, x) => 1 - 0.18 * smooth(0.3, 1, Math.abs(x / W - 0.5) * 2));
   for (let y = 0, p = 0; y < H; y++) {
-    for (let x = 0; x < W; x++, p++) {
-      const q = p * 4, n = fbm(x * 0.021, y * 0.021), fine = grain(x, y);
-      if (y < table) {
-        const d = away[p] / u;
+    if (y < table) {
+      const row = Math.floor((y + 26) / course), long = (118 + hash(row) * 60) * u, off = hash(row * 7) * long, jy = y + 26 - row * course, flat = Math.min(jy, course - jy);
+      const down = ((y / H - 0.42) * 1.25) ** 2, low = 1 - 0.28 * smooth(table - 40 * u, table, y);
+      let col = NaN, stone = 0;
+      for (let x = 0; x < W; x++, p++) {
+        const q = p * 4, n = fbm(x * 0.021, y * 0.021), fine = grain(x, y), d = away[p] / u;
         // Which block of stone, and how near its joint.
-        const row = Math.floor((y + 26) / course), long = (118 + hash(row) * 60) * u, off = hash(row * 7) * long;
-        const col = Math.floor((x + off) / long), jx = x + off - col * long, jy = y + 26 - row * course;
-        let block = hash(col * 131 + row * 17), joint = Math.min(jx, long - jx, jy, course - jy);
-        const o = openings[whose[p]];
-        if (d < 46 && o.frame === 'arch' && y < o.y + (o.rise ?? 0) + 4) { // the stones of an arch stand round its centre
-          const rise = o.rise ?? 0, low = rise < o.w * 0.5, r = (o.w * o.w / 4 + rise * rise) / (2 * rise);
-          const cx = o.x + o.w / 2, cy = low ? o.y + r : o.y + rise, far = Math.hypot(x - cx, y - cy);
-          const per = low ? (Math.round(o.w / (54 * u)) / o.w) * r : 14 / Math.PI, t = Math.atan2(y - cy, x - cx) * per, f = t - Math.floor(t);
+        const c = Math.floor((x + off) / long), jx = x + off - c * long;
+        if (c !== col) {
+          col = c;
+          stone = hash(col * 131 + row * 17);
+        }
+        let block = stone, joint = Math.min(jx, long - jx, flat);
+        if (d < 46 && y < round[whose[p]].to) {
+          const { cx, cy, per } = round[whose[p]], far = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2), t = Math.atan2(y - cy, x - cx) * per, f = t - Math.floor(t);
           block = hash(Math.floor(t) * 91 + whose[p]);
           joint = (Math.min(f, 1 - f) / per) * far;
           if (d > 44) joint = Math.min(joint, (46 - d) * u * 0.7);
@@ -60,27 +68,28 @@ export function carve(W: number, H: number, openings: Opening[], table: number, 
         // Lit from the upper left.
         const rough = ((fine - 0.5) * 0.12 + (n - 0.5) * 0.3) * 0.3;
         const nx = -(x ? height[p] - height[p - 1] : 0) * 0.8 + rough, ny = -(y ? height[p] - height[p - W] : 0) * 0.8 + rough;
-        const k = 1 / Math.hypot(nx, ny, 1);
+        const k = 1 / Math.sqrt(nx * nx + ny * ny + 1);
         let light = (0.6 + 0.44 * (nx * -0.5 + ny * -0.62) * k + 0.24 * k) * (0.86 + n * 0.26 + (block - 0.5) * 0.075 + (fine - 0.5) * 0.05);
         if (joint < 1.7 * u && d > 31) light *= 0.74 + (joint * 0.14) / u;
         if (d > 15 && d < 19) light *= 0.72;
-        light *= 1 - 0.3 * smooth(0.35, 1, Math.hypot((x / W - 0.5) * 1.7, (y / H - 0.42) * 1.25));
-        light *= 1 - 0.28 * smooth(table - 40 * u, table, y);
+        light *= (1 - 0.3 * smooth(0.35, 1, Math.sqrt(middle[x] + down))) * low;
         out[q] = 214 * light + 6;
         out[q + 1] = 190 * light + 6;
         out[q + 2] = 158 * light + 14;
-      } else { // whitened oak, drawn on and wiped for years
-        const t = y - table, row = Math.floor(t / plank), jy = t - row * plank, bend = noise(x * 0.006 + row * 9, row) * 9;
-        const vein = noise(x * 0.01 + row * 31, (y + bend) * 0.34) * 0.45 + noise(x * 0.035 + row * 17, (y + bend) * 0.95) * 0.55;
-        const worn = smooth(0.5, 0.86, fbm(x * 0.012 + 40, y * 0.05 + row * 3)) * 0.42 + smooth(0.6, 0.86, vein) * 0.5;
-        let light = (0.8 + vein * 0.12 + n * 0.08 + (hash(row * 5) - 0.5) * 0.06) * (1 - 0.45 * Math.exp(-t / (16 * u)))
-          * (1 - 0.18 * smooth(0.3, 1, Math.abs(x / W - 0.5) * 2));
-        if (row && jy < 1.6) light *= 0.62;
-        else if (row && jy < 3.4) light *= 1.07;
-        out[q] = mix(216, 184, worn) * light;
-        out[q + 1] = mix(205, 156, worn) * light;
-        out[q + 2] = mix(184, 118, worn) * light;
+        out[q + 3] = 255;
       }
+      continue;
+    }
+    // Whitened oak, drawn on and wiped for years.
+    const t = y - table, row = Math.floor(t / plank), jy = t - row * plank, wood = 0.8 + (hash(row * 5) - 0.5) * 0.06, shade = 1 - 0.45 * Math.exp(-t / (16 * u)), seam = row && jy < 1.6 ? 0.62 : row && jy < 3.4 ? 1.07 : 1;
+    for (let x = 0; x < W; x++, p++) {
+      const q = p * 4, n = fbm(x * 0.021, y * 0.021), bend = noise(x * 0.006 + row * 9, row) * 9;
+      const vein = noise(x * 0.01 + row * 31, (y + bend) * 0.34) * 0.45 + noise(x * 0.035 + row * 17, (y + bend) * 0.95) * 0.55;
+      const worn = smooth(0.5, 0.86, fbm(x * 0.012 + 40, y * 0.05 + row * 3)) * 0.42 + smooth(0.6, 0.86, vein) * 0.5;
+      const light = (wood + vein * 0.12 + n * 0.08) * shade * sides[x] * seam;
+      out[q] = mix(216, 184, worn) * light;
+      out[q + 1] = mix(205, 156, worn) * light;
+      out[q + 2] = mix(184, 118, worn) * light;
       out[q + 3] = 255;
     }
   }
