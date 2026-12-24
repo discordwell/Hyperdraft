@@ -476,6 +476,18 @@ describe("a ride and their turn", () => {
     expect(hit.at).toBe(comes.at + comes.dur);
   });
 
+  // Regression (filmed, 2026-12-24): he came in through the one who was still going over, and struck while she was on her way home, so that he stood over all of her.
+  it("has the next one set out only when the one before him lies, however long his body takes for it", () => {
+    const s0 = edit(game, fightOf(game, fight("a2-larder"), STARTER, { seed: SEED }), (es) => { es.enc.enemies.length = 1; es.enc.enemies[0]!.hp = 1; });
+    standsIn(["brute"]);
+    try {
+      const { laid } = take(plays(s0, ["ollie"], ["ollie"]).state, "endTurn:land:1"), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
+      expect(laid.find((c) => beatsOf([c], "arrive").length > 0)!.at).toBeGreaterThanOrEqual(blow.at + blowPause(only(beatsOf([blow], "hit"), "blows")) + fallsFor("brute"));
+    } finally {
+      standsIn([]);
+    }
+  });
+
   it("has the Crawler that is called come up out of the ground, once whoever called it has bitten, and keeps the turn no longer than one that walked in", () => {
     // Two in three of its turns it only bites; the third time she rides on it calls.
     const called = (): ReturnType<typeof take>["laid"] => {
@@ -952,7 +964,8 @@ describe("a boss", () => {
     try {
       const cook = edit(game, fightOf(game, fight("a2-boss"), STARTER, { seed: SEED, act: 2 }), (es) => { es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("cook")); es.enc.enemies[0]!.hp = 1; es.enc.waves.length = 0; });
       for (const [speed, factor] of [["normal", 1], ["fast", 0.5]] as const) {
-        const { laid } = take(plays(cook, ["ollie"], ["ollie"]).state, "endTurn:land:1", "light", speed), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
+        const { state } = plays(cook, ["ollie"], ["ollie"]);
+        const { laid } = take(state, `endTurn:land:${read(game, state).enc.enemies[0]!.uid}`, "light", speed), blow = laid.find((c) => beatsOf([c], "hit").length > 0)!;
         const down = blow.at + (blowPause(only(beatsOf([blow], "hit"), "blows")) + fallsFor("cook")) * factor;
         expect(laid.find((c) => beatsOf([c], "cut").length > 0)!.at - down, speed).toBeGreaterThanOrEqual(200);
       }

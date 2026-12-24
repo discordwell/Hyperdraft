@@ -36,7 +36,7 @@ import type { Game, GameEvent, HowDone, Observation, UnitRef, Zone } from "../..
 import { cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
-import { GOES_DOWN, READ_MS } from "../../../packages/shell/src/stage/timing.ts";
+import { GOES_DOWN, READ_MS, RETURN_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../packages/shell/src/stage/beats.ts";
 import { blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
@@ -154,9 +154,10 @@ const ENDS_HER = { force: 0.8, jolt: 14, after: 214, lies: 330, ms: 1250 } as co
  * then, or she comes off her board. As she rides on her push is alone for `push`; the front one puts his boot in (`boot`,
  * what he draws back for that), stands beside her at the most for `stands`, and has only to raise his weapon for his own
  * blow (`again`). Where he has no more for her, what follows starts so soon after his boot (`goesOn`), and he goes home under it.
- * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), and what follows starts `after` it.
+ * One who swings as he steps in lands it so long after he came into the picture (`stepsIn`), as she is home on her place and not still
+ * on her way there under his arm, and what follows starts `after` it.
  */
-export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 480, after: 80 } as const;
+export const COMES = { raises: 150, push: 200, boot: 90, again: 90, goesOn: 60, stands: 1600, home: 350, stepsIn: 560, after: 80 } as const;
 /** Her board up between her and a blow her Block is there for: it is up when he comes, and down again after his last. */
 const GUARDS = { ms: 1050, more: 290, both: 750 } as const;
 
@@ -508,6 +509,11 @@ function swingIn(list: readonly (GameEvent | Block<GameEvent>)[]): { readonly by
     else if (x.e !== "intent" && x.e !== "hp" && x.e !== "block") break;
   }
   return { by: [...last.values()].slice(0, hits.length), hits };
+}
+/** Whether the next of them walk in after this blow of hers, and she strikes nobody before they do. */
+function nextWalksIn(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), rest = list.slice(i + 1).filter((x) => !isBlock(x)), wave = rest.findIndex((x) => x.e === "waveIn");
+  return wave >= 0 && !rest.slice(0, wave).some(isFoeHit);
 }
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
 function goesOver(uid: number, cue: EventCue): boolean {
@@ -1206,8 +1212,11 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         const times = landedTimes(e, cue, at), hit = hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at), times);
         const blow = { ...hit, ...goesOn(e, hit, cue) } as Extract<Beat, { readonly beat: "hit" }>;
         const held = blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }), goes = felled(e.target.uid, cue, at, held);
-        // The last of them is seen to lie: the quiet begins as he does, however long his body takes for it.
-        return [slowed(goes) ? { ...blow, next: held + fallsIn(e.target.uid as number, at) } : blow, ...again(times), ...goes];
+        // The last of them is seen to lie: the quiet begins as he does, however long his body takes for it. And the next of
+        // them, who else walks in through him, sets out as he does: a blow's own way home (`RETURN_MS`) is over by then.
+        const lies = held + fallsIn(e.target.uid as number, at), walks = goes.some((b) => b.beat === "defeat" && b.own === undefined) && nextWalksIn(cue);
+        const next = slowed(goes) ? { next: lies } : walks ? { next: Math.max(held + GOES_DOWN.fall, lies - RETURN_MS) } : {};
+        return [{ ...blow, ...next }, ...again(times), ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
