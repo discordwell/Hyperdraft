@@ -42,7 +42,7 @@ import { madeCard, madeOf, madeSeen } from "./made.ts";
 import { cardDefOf, kindId } from "./cards.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { PRIZE_DOES } from "./ops/aims.ts";
-import { boutNow, doorBars } from "./ops/build.ts";
+import { FOOT_IN, ajarNow, boutNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestTitle } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -882,7 +882,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.cornered", text: `A thing hits ${harder(t0.cornerBps)} for each burst it got out in, until a door shuts on it.` },
   // cage/foes (2026-12-22): rules.ts `getOut`.
   { id: "cage.out", text: "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half the Fright it breaks at, or at the Fright it had if that is less, with no extra push, and hits no harder for it. A thing gets out that way twice in a fight at most." },
-  { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cliffhanger stops." },
+  { id: "cage.their-turn", text: "On the things' turn everything not shut in acts, but what waits in the cage behind a door you kept open. A thing holding a prize loses that move, and so does a thing Cliffhanger stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
   // 2026-12-22: the rule named O-5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
@@ -1181,8 +1181,10 @@ export type DoorForecast = {
   readonly heads: number;
   /** Bars short of the push (0: they hold). */
   readonly short: number;
-  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. */
-  readonly press: "shut" | "burst" | "none" | "holds";
+  /** `press`: the door shuts, the cage bursts, or the cage is empty and nothing happens. `holds`: nobody is in there but what stays (cage/foes `stays`), and the bars hold it. `open`: his foot is in the door, and who is in there waits (2026-12-24). */
+  readonly press: "shut" | "burst" | "none" | "holds" | "open";
+  /** His foot is in the door this turn (Foot in the Door), so a door he holds has it out first; absent otherwise. */
+  readonly foot?: true;
   /** What stays in the cage (cage/foes `stays`; 2026-12-24), by uid: `hits`, what it hits for past the bars if he lets it burst, before his Block. Absent with nothing in there for good. */
   readonly stays?: { readonly uid: number; readonly hits: number };
   /** `hold`: the health it costs, or null where it is not offered. */
@@ -1205,20 +1207,20 @@ export type DoorForecast = {
 export function doorForecast(s: CageState, port: CagePort, ctx: RuleCtx): DoorForecast {
   const inside = shutsOn(s);
   const by = short(s, port, ctx);
-  const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : "shut";
+  const press = s.inCage.length === 0 ? "none" : by > 0 ? "burst" : inside === 0 ? "holds" : ajarNow(s) ? "open" : "shut";
   const push = cagePush(s, port, ctx);
   const huge = port.things().find((th) => foeStays(s, th.uid));
-  const slips = press === "none" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
+  const slips = press === "none" || press === "open" ? [] : slipping(s, port, ctx, { held: press === "burst", mid: false, own: null }).map((x) => x.uid);
   const heads = press === "shut" ? inside - slips.length : inside;
   const off = holdRefused(s, port, ctx);
   const hold = off === null ? holdPrice(s, port, ctx) : null;
   const holdOff = off === "would-end-run" ? holdPrice(s, port, ctx) : null;
   // As rules.ts `door` takes them (`barsLeftBy`): every bar, or all but the share of the surplus it keeps.
   const pull = pullOf(s, port, ctx);
-  const takes = press === "holds" ? s.bars - barsLeftStanding(push, s.bars, pull) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, pull);
+  const takes = press === "open" ? brokenOpen(s, port, ctx) : press === "holds" ? s.bars - barsLeftStanding(push, s.bars, pull) : press !== "shut" ? 0 : s.bars - barsLeftBy(s, ctx, { held: false, mid: false }, push, s.bars, pull);
   const leaves = hold === null || inside === 0 ? 0 : barsLeftBy(s, ctx, { held: true, mid: false }, push, s.bars, pull);
   const stays = huge === undefined ? {} : { stays: { uid: huge.uid, hits: Math.max(0, pushOf(s, port, ctx, huge) - s.bars) } };
-  return { heads, short: by, press, ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
+  return { heads, short: by, press, ...(ajarNow(s) ? { foot: true } : {}), ...stays, hold, holdOff, ...(off === "keeps-nobody" ? { keepsNobody: true } : {}), takes, ...(leaves > 0 ? { leaves } : {}), ...(slips.length > 0 ? { slips } : {}) };
 }
 
 /** What ending the turn does in a fight now, or null before the cage keeps a state (the dare reads it: T5 r7, S6). `spare`: the bars past the push, which a bet on a tight door reads (2026-12-22). */
@@ -1242,9 +1244,11 @@ export function panicNow(es: EncSim): number {
 
 /** The control's words for a payload, given the door's forecast (or none, off a fight): LN17, LN24, it says what it does. */
 export function doorName(payload: DoorPayload | string, f: DoorForecast | null): string {
-  if (payload === "hold") return f === null || f.hold === null ? "End turn: hold the door" : `End turn: hold the door (take ${f.hold})`;
+  if (payload === "hold") return `End turn: hold the door${f?.foot === true ? ", foot out" : ""}${f === null || f.hold === null ? "" : ` (take ${f.hold})`}`;
   if (f === null || f.press === "none") return "End turn";
   if (f.press === "shut") return `End turn: shut the door on ${f.heads === 0 ? "nobody" : numberWord(f.heads)}`;
+  // As asked, 2026-12-24, in these words.
+  if (f.press === "open") return "End turn: the door stays open";
   if (f.press === "holds") return `End turn: the bars hold (${f.takes} ${f.takes === 1 ? "breaks" : "break"})`;
   if (f.stays !== undefined && f.heads === 0) return `End turn: the bars give (it hits for ${f.stays.hits})`;
   return `End turn: the cage bursts (${f.heads} ${f.heads === 1 ? "gets" : "get"} out)`;
@@ -1273,7 +1277,7 @@ export const REFUSED = {
   unknown: (payload: string): string => `"${payload}" does not end the turn: press, or hold the door.`,
   /** A press typed as what it does (`shut`, `burst`) where press would do `does`: what the end of the turn does now. */
   press: (typed: "shut" | "burst", does: DoorForecast["press"]): string =>
-    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "holds" ? "the bars hold, and nobody in the cage can be shut in" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
+    `${typed === "shut" ? "The door would not shut" : "The cage would not burst"}: ${does === "none" ? "the cage is empty, so ending the turn shuts nothing" : does === "open" ? FOOT_IN : does === "holds" ? "the bars hold, and nobody in the cage can be shut in" : does === "shut" ? "the bars hold, so ending the turn shuts the door" : "the bars are short, so pressing on lets the cage burst"}.`,
   // A card's refusal is said after "cannot play:", lower case as core's are (T5 r7, looker-screen S11).
   lockEmpty: (empty = true): string => (empty ? "the cage is empty: there is nothing to shut in a cell of its own" : NOBODY_TO_SHUT),
   pushEmpty: (): string => "the cage is empty: there is no push to read",
@@ -1789,6 +1793,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   }
   if (v.door.press === "none") lines.push("  End of turn: the cage is empty, and its bars stay up.");
   else if (v.door.press === "holds") lines.push(`  End of turn: the bars hold${v.door.takes === 0 ? "" : `, and ${v.door.takes === up ? "every bar breaks" : `${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}`}.`);
+  else if (v.door.press === "open") lines.push(`  End of turn: the door stays open, and ${v.door.heads === 1 ? "what is in the cage waits" : `the ${numberWord(v.door.heads)} in the cage wait`} there${v.door.takes === 0 ? "" : `. ${v.door.takes} ${v.door.takes === 1 ? "bar breaks" : "bars break"}`}.`);
   // The Old Padlock is named only where it leaves bars standing (T5 r9, looker-first-timer F4: "takes every bar (The Old
   // Padlock leaves the bars it does not need)" where the push met the bars). A3 r1: half of them, at every door.
   else if (v.door.press === "shut") lines.push(`  End of turn: the door shuts on ${v.door.heads === 0 ? "nobody" : numberWord(v.door.heads)}${takes(v.door.takes)}${v.padlock && v.door.takes < up ? " (The Old Padlock leaves half the bars it does not need)" : ""}.`);

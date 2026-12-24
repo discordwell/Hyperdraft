@@ -365,7 +365,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   while that runs one in), `scareRunUp` (the same, harder each time), `scareByLoose` (every loose thing n for each loose
  *   thing), `scareByGuests` (n on it for each Special Guest, loose or caged), `scareByShut` (every
  *   loose thing n for each head this card's own door shut in), `usedUpOn` (the card is used up the nth time it is played).
- *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve).
+ *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
+ *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
  *   the bars it did need), `cheapHold` (a held
  *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
@@ -376,7 +377,9 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   `barsByCaughtAgain` (the same, and as many again for each cell shut this fight), `barsUp` (power: every card that puts up
  *   bars puts up n percent more), `holdNow` (the door shuts now at the door's price a bar short, or at 1 health for every n bars where n is
  *   above 0; refused when the price would end the run, or on an empty cage).
- *   2026-12-24: `tug` (this turn, n percent of the push of what is loose counts as bars at the door).
+ *   2026-12-24: `tug` (this turn, n percent of the push of what is loose counts as bars at the door), `ajar` (this turn's door stays open where the bars
+ *   hold: what is in the cage waits there), `barsNextByHeads` (and as the next turn starts puts up n bars for each head), `jam` and `jamLeast` (this
+ *   turn, only the hardest push in the cage counts, or only the weakest).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
  *   n more; Down the Chute, 2026-12-22); `giveAll` (use up the hand); `giveaway` (power: each card used up
@@ -405,9 +408,9 @@ export const POOL_WORDS = {
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
-  build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug"],
+  build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet"],
   aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose"],

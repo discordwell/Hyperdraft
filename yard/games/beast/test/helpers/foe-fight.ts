@@ -184,11 +184,11 @@ const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {
   const { state, events } = act(f.s, `endTurn:${payload}`, f.game);
   const evs = flat(events).flatMap((e) => (e.e === "mech" && e.by === "cage" ? [e] : []));
-  const [shut, burst] = [evs.find((e) => e.ev === "shut"), evs.find((e) => e.ev === "burst")];
+  const [shut, burst, open] = (["shut", "burst", "build:waits"] as const).map((ev) => evs.find((e) => e.ev === ev));
   // What stays in the cage is held by its bars with no door shut on it.
   const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
-  const does = burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
-  return { ...toldIn(thisTurn(events)), does, heads: (shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
+  const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
+  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */

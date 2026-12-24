@@ -325,7 +325,7 @@ const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge", "stampede"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {

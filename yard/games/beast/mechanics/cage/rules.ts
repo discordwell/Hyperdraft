@@ -26,7 +26,7 @@
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, CardInfo, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
-import { doorBars, tugNow } from "./ops/build.ts";
+import { ajarNow, doorBars, jamNow, tugNow } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright } from "./tuning.ts";
@@ -178,8 +178,18 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
 /** The push of everything in the cage, of what leans on it from outside (cage/foes `outside`) and of those woken in it (`CageState.stored`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
+  const each = pushesIn(s, port, ctx);
+  const jam = jamNow(s);
+  // Traffic Jam: one of them counts alone.
+  if (jam !== null) return each.length === 0 ? 0 : jam === "most" ? Math.max(...each) : Math.min(...each);
+  return each.reduce((sum, n) => sum + n, 0);
+}
+
+/** Every push that is on the bars, one for each thing: those in the cage, those that lean on it from outside, and each sleeper woken in it. */
+function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[] {
   const pushing = s.foes === undefined ? caged(s, port) : [...inThere(s, port), ...foesOutside(s, loose(s, port))];
-  return pushing.reduce((sum, th) => sum + pushOf(s, port, ctx, th), s.stored?.awake === true ? asleepIn(s) * STORAGE.push : 0);
+  const woken = s.stored?.awake === true ? asleepIn(s) : 0;
+  return [...pushing.map((th) => pushOf(s, port, ctx, th)), ...Array.from({ length: woken }, () => STORAGE.push)];
 }
 
 /** What one loose thing pulls for at your door under Tug of War (`tug`, in percent): its push as it would push in the cage, under A Cell for Two without its pair. */
@@ -253,6 +263,12 @@ export function barsLeftBy(s: CageState, ctx: RuleCtx, how: { readonly held: boo
 
 /** With nobody in the cage but what stays in it no door shuts: it breaks as many bars as it pushes, and every one where they are too few (2026-12-24). */
 export const barsLeftStanding = (push: number, before: number, pull: number): number => Math.max(0, before - Math.max(0, push - pull));
+
+/** The bars that what stays in the cage breaks as a turn ends with the door open (Foot in the Door): its own push, of what counts in there. */
+export function brokenOpen(s: CageState, port: CagePort, ctx: RuleCtx): number {
+  const huge = staying(s).reduce((n, uid) => n + (viewOf(port, uid) === undefined ? 0 : pushOf(s, port, ctx, viewOf(port, uid)!)), 0);
+  return s.bars - barsLeftStanding(Math.min(huge, cagePush(s, port, ctx)), s.bars, pullOf(s, port, ctx));
+}
 
 /** Who ran in last of what a door can shut in, by uid; null with nobody. */
 export const lastIn = (s: CageState): number | null => s.inCage.findLast((uid) => !foeStays(s, uid)) ?? null;
@@ -716,6 +732,7 @@ export { burstFright };
  */
 function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const out = caged(s, port);
+  const push = cagePush(s, port, ctx);
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
   s.breaking = [...s.inCage];
@@ -732,6 +749,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   }
   s.inCage = [...staying(s)];
   if (out.length > 0 || s.inCage.length === 0) port.emit("burst", out.length);
+  if (acts("burstOver")) at.burstOver({ ...pointCtx(s, port, ctx), push, out: out.map((th) => th.uid) });
   // What stays in there comes at him through the bars as they give, and they take the first of it (`breakBars`).
   foesBreakIn(pointCtx(s, port, ctx));
   return mark;
@@ -1185,6 +1203,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       if (s.inCage.length === 0) return idle(port, "shutEmpty");
       if (shutsOn(s) === 0) return idle(port, "shutStays");
       if (short(s, port, ctx) > 0) return idle(port, "shutShort");
+      if (ajarNow(s)) return port.emit("build:footIn", 0);
       door(s, port, caged(s, port).map((th) => th.uid), { held: false, mid: true, own: null }, ctx);
       return;
     case "lockOne": {
@@ -1232,7 +1251,7 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
  * price, past Block, and shuts; under `press` it bursts (everything out at `burstBps` of its nerve with no panic,
  * Cornered once more, each breaking the bars still up with its hits on the things' turn: `burst`, `breakBars`). Its mark is appended to `s.marks` before anyone is caged.
  * What runs in as the turn ends runs in before the bars are counted (cage/foes), so nothing is in the cage over the
- * things' turn (promise 9).
+ * things' turn (promise 9) but what waits behind a door kept open (Foot in the Door), and that makes no move.
  *
  * `hold` where it is not a payload (`holdRefused`) is `press`: the module's `problem` refuses it first, and the rules
  * never take the run for it.
@@ -1258,6 +1277,15 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   const who = caged(s, port).map((th) => th.uid);
   /** Those of the cage the door shut in: what it did not is loose again on the board. */
   const shutIn = (): readonly number[] => who.filter((uid) => viewOf(port, uid) === undefined);
+  // Foot in the Door: nobody is shut in and every bar stays up, but those that what is in there for good breaks (2026-12-24).
+  if (ajarNow(s) && short(s, port, ctx) === 0) {
+    const broken = brokenOpen(s, port, ctx);
+    s.bars -= broken;
+    const [huge] = staying(s);
+    if (broken > 0 && huge !== undefined) port.sign({ foe: huge, kind: "leans", on: { bars: s.bars }, n: broken });
+    if (who.length > 0) port.emit("build:waits", who.length);
+    return { mark: null, shut: [], out: [], paid: 0 };
+  }
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, own: null }, ctx), shut: shutIn(), out: [], paid: 0 };
   if (payload === "hold" && canHold(s, port, ctx)) {
     // The hold first, then the health it costs, told once by the chassis's line (T5 r7, looker-screen S4: the price was

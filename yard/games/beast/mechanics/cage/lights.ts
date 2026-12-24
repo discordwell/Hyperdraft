@@ -14,7 +14,8 @@ const LIT = {
     "bars", "barsByCalm", "scaffold", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "shutNow",
     "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold",
     "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
-    "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays",
+    "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "ajar", "barsNextByHeads", "jam", "jamLeast",
+    "stampede",
   ],
   caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
   loose: [

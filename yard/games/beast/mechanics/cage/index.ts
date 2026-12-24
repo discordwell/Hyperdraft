@@ -38,7 +38,7 @@ import { cageCounts } from "./counts.ts";
 import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, shutInLast, sleepersOf, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
 import { madeFace, madeOf, unmake } from "./made.ts";
-import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
+import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, foeStays, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
@@ -361,6 +361,9 @@ const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "picks" | "blow
   return own === undefined || FOES[own.ask]?.[k] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe);
 };
 
+/** Whether a thing sits out the things' turn in the cage, behind a door that stayed open (Foot in the Door); what stays in there for good has its own say. */
+const waitsInside = (s: CageState, foe: EnemyUid): boolean => s.inCage.includes(foe) && !foeStays(s, foe);
+
 /** What a thing does by a rule of its own around its move (core `FoeRules`), answered by the table (cage/foes). */
 const FOE_RULES: FoeRules = {
   came: (es, s) => foesEnter(pointOf(es, cageOf(s))),
@@ -386,11 +389,12 @@ const FOE_RULES: FoeRules = {
     return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
-    if (staysPut(es, cageOf(s), foe)) return true;
+    if (staysPut(es, cageOf(s), foe) || waitsInside(cageOf(s), foe)) return true;
     const a = askedOf(es, s, foe, "acts");
     return a?.foe.acts !== undefined && a.x.move !== null && a.foe.acts(a.x) === true;
   },
   acted: (es, s, foe) => {
+    if (waitsInside(cageOf(s), foe)) return;
     const a = askedOf(es, s, foe, "after");
     if (a?.foe.after !== undefined && a.x.move !== null) a.foe.after(a.x);
     endOneHand(es, cageOf(s), foe);
@@ -677,7 +681,7 @@ export const cage: Mechanic = {
       if (w === "") return BARE;
       if (/^press\b/.test(w)) return "press";
       if (/^(shut|the door shuts)\b/.test(w)) return "shut";
-      if (/^the bars (hold|give)\b/.test(w)) return "press";
+      if (/^the (bars (hold|give)|door stays open)\b/.test(w)) return "press";
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },

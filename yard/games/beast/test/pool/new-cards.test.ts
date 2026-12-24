@@ -45,8 +45,8 @@ describe("the three new cards", () => {
     for (const s of said.flat()) expect(s.length).toBeLessThanOrEqual(108);
   });
 
-  it("the two that left are offered nowhere, and whoever holds one plays it", () => {
-    expect(game.content.notOffered).toEqual(["got_you", "lean_in_hard"].map((k) => kindId(k as KindKey)));
+  it("the cards that left are offered nowhere, and whoever holds one plays it", () => {
+    expect(game.content.notOffered).toEqual(["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house"].map((k) => kindId(k as KindKey)));
     const f = playIn(foeFight(["monitor"], ["lean_in_hard"]), 0);
     expect(cage(f).bars).toBe(6);
   });
