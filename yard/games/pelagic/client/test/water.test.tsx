@@ -1044,6 +1044,13 @@ describe("a small foe under a held card", () => {
         const [was, now] = [rest.figures.get(kin.fig)!, restOf(held, u, new Map()).figures];
         const it = now.get(kin.fig)!;
         expect(Math.hypot(it.x - was.x, it.y - was.y), `${card.name} over ${kin.name}`).toBeLessThan(2);
+        if (kin.holds === null) continue;
+        const scene = new Scene(b, u, new Map());
+        const swims = (): Pt => { for (let i = 0; i < 90; i++) scene.step(0.016); return { ...scene.actor(kin.fig)! }; };
+        scene.settle();
+        const before = swims();
+        scene.board = held;
+        expect(Math.hypot(swims().x - before.x, scene.actor(kin.fig)!.y - before.y), `${card.name} over ${kin.name}, drawn`).toBeLessThan(24);
       }
     }
     expect(blocking).toBeGreaterThan(1);

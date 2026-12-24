@@ -2725,12 +2725,12 @@ export class Scene {
     // The line of defenders keeps its order while a fish is moved about; it untangles when the fish rests or is let go.
     const holdOf = new Map<number, number>();
     const heldBy = new Map<number, number>();
-    if (!past.attack) for (const k of b.kin) if (k.holds !== null && !past.met.has(k.uid)) {
-      holdOf.set(k.uid, k.holds.fish);
-      heldBy.set(k.holds.fish, k.uid);
-    }
+    // With a card held over one of them they stand by the fight without it, as in restOf (stand.ts); who is held it tells already.
+    const stood = b.stood ?? b;
+    if (!past.attack) for (const k of stood.kin) if (k.holds !== null && !past.met.has(k.uid)) holdOf.set(k.uid, k.holds.fish);
+    if (!past.attack) for (const k of b.kin) if (k.holds !== null && !past.met.has(k.uid)) heldBy.set(k.holds.fish, k.uid);
     const pack = b.fish.filter((f) => sameKind(f.order, "s"));
-    const packed = (this.packed = attackers(pack, this.spots, m, hand?.id ?? null, roomIn(b, m)));
+    const packed = (this.packed = attackers(pack, this.spots, m, hand?.id ?? null, roomIn(stood, m)));
     const yOf = (fish: number): number => (hand?.id === fish ? hand.y : (packed.get(fish)?.y ?? this.actor(FIG.follower(fish))?.y ?? 0));
     const line = this.lineup.filter((k) => holdOf.has(k));
     for (const k of holdOf.keys()) if (!line.includes(k)) {
