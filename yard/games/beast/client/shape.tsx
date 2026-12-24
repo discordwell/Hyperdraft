@@ -126,11 +126,12 @@ export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">)
 /** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
 export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
 
-/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), and how tall a wall somebody in the room asks for (`Rods.wall`). */
-export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number } => ({
+/** The rods of the open cage: every bar up, how many of them count at the door, the rest pale from the turn they go up (`Rods.old`), how tall a wall somebody in the room asks for (`Rods.wall`), and whether locks hang on its rail (`Rods.locked`). */
+export const rodsOf = (c: Pick<CageView, "bars" | "counted" | "things"> | null): { readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean } => ({
   up: c?.bars ?? 0,
   old: c?.counted?.bars ?? Infinity,
   wall: Math.max(0, ...(c?.things ?? []).map((x) => (x.foe?.bars !== undefined && "wall" in x.foe.bars ? x.foe.bars.wall : 0))),
+  locked: (c?.things ?? []).some((x) => x.foe?.chains !== undefined),
 });
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts, kennel_dog.ts): "tomorrow" today, then his next card; null for one that waits for none. */
@@ -1043,8 +1044,8 @@ export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly 
 
 /** How the open cage stands: how far its bars are bowed out by what is in it, 1 as they give, and its gate, 1 swung open, 0 to, null gone. */
 export type CageBent = { readonly bow: number; readonly gate: number | null };
-/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). */
-export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number };
+/** The bars he has put up, each a rod of the open cage: how many are `up`, how far off its place each is as it drops in or is drawn out (in the cage's heights, null for one not to be seen), and how many `more` a card held would put up. `old`: only so many of them count at the door, and the rest are pale (`CageView.counted`). `wall`: somebody in the room steps over fewer than so many, so the places of those not up yet stand empty (cage/foes/fence_walker.ts). `locked`: SCP-2317's locks are on its rail, so no tag hangs there (pay.tsx `tagAt`). */
+export type Rods = { readonly up: number; readonly dropped?: (k: number) => number | null; readonly more?: number; readonly old?: number; readonly wall?: number; readonly locked?: boolean };
 
 /** The look's parts the fight, the map and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {

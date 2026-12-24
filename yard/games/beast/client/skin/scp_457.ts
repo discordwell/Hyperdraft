@@ -244,7 +244,7 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
     for (const y of [168, 186, 204]) { leaf.box(rivet, x, y, 9, 104, 12, 3); slots.box(slot, x, y, 10.4, 94, 5, 1.6); }
     for (const [dx, y] of [[74, 20], [74, 90], [74, 160], [-74, 20], [-74, 90], [-74, 160], [48, 232], [-48, 232]] as const) leaf.ball(rivet, x + dx, y, 9, 3.6, 3.6, 2.2);
     leaf.box(rivet, x - 52, 96, 13, 14, 34, 9);
-    leaf.cord(gold, 3.4, [x - 52, 106, 17], [x - 46, 106, 25], [x - 24, 96, 25], [x - 18, 90, 24]);
+    leaf.cord(rivet, 3.4, [x - 52, 106, 17], [x - 46, 106, 25], [x - 24, 96, 25], [x - 18, 90, 24]);
     for (const y of [52, 150, 226]) leaf.box(rivet, x, y, -2, 2 * MOUTH[0] - 24, 9, 5);
     for (const y of [44, 206]) leaf.box(rivet, -3, y, 2, 12, 26, 13);
   }

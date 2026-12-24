@@ -226,7 +226,7 @@ export function useStanding(bars: number): number {
 }
 
 /** The open cage's bars, and what becomes of them. `up`: how many he has put up, `old` how many of them count and `wall` how many somebody asks for (`rodsOf`), and `more` how many the card held would put up; `onRod`: one of them has come down in its place, the so-manieth of its card. `under`: a cell just shut is in their place, and `onStands` the next ones have come down there; `inside`: the things in it; `onLands`: one that ran in has come up against them. `tight`: the door would burst it, as the turn stands or with the card held played; `burst`: it has, in the turn's end that is playing. */
-export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
+export function CageBars(props: { readonly size: Size; readonly under?: boolean; readonly onStands?: () => void; readonly inside: readonly Inside[]; readonly onLands: () => void; readonly tight: boolean; readonly burst: boolean; readonly up: number; readonly old: number; readonly wall: number; readonly locked: boolean; readonly more: number; readonly onRod: (step: number) => void; readonly attrs?: Readonly<Record<string, string>> }) {
   const bars = useRef<HTMLSpanElement>(null);
   const gate = useRef<HTMLDivElement>(null);
   const store = useStore();
@@ -245,8 +245,8 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
   const drawn = useRef<() => void>(() => {});
-  const held = useRef({ old: props.old, wall: props.wall, more: props.more });
-  held.current = { old: props.old, wall: props.wall, more: props.more };
+  const held = useRef({ old: props.old, wall: props.wall, more: props.more, locked: props.locked });
+  held.current = { old: props.old, wall: props.wall, more: props.more, locked: props.locked };
   const heard = useRef(props.onRod);
   heard.current = props.onRod;
   useLayoutEffect(() => {
@@ -327,7 +327,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       return !now.over;
     });
   }, [store, moves, props.up, props.under]);
-  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall]);
+  useLayoutEffect(() => drawn.current(), [props.more, props.old, props.wall, props.locked]);
   return (
     <>
       <span ref={down.el} style={{ display: "inline-block", lineHeight: 0, transformOrigin: "50% 100%" }}>
