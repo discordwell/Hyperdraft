@@ -142,7 +142,7 @@ describe("a lost fight looked back at", () => {
     const p = planted(), t = await told(p.fight);
     expect(t.end).toBe("found");
     expect(t.lines[0]).toBe(`Turn ${p.turn.n}. You kept ${p.card} in your hand.`);
-    expect(t.lines[1]).toMatch(/^(Had you|It would have been better to) (played?|laid|lay) it\b/);
+    expect(t.lines[1]).toMatch(/^(Had you|It would have been better to) (played?|coupled?) it\b/);
     const [, was, other] = /Your way it won (none|\d+), the other way (\d+)\.$/.exec(t.lines[2]!)!;
     expect(Number(other) - (was === "none" ? 0 : Number(was))).toBeGreaterThanOrEqual(4);
     // "Show me": his own turn, and the other, each to the turn's end from the state it began in.
@@ -204,8 +204,8 @@ describe("a lost fight looked back at", () => {
     const none = { won: 0, of: 10 }, all = { won: 10, of: 10 };
     const said = (now: typeof hits, was: typeof hits = []) => say.found([3], { change: { kind: "turn", part: 0, keys: [], was, now, about: was.length > 0 ? [] : uids(now) }, stood: on, comes: "you would have won the fight that turn", goesOn: false }, none, all).slice(0, 2);
     const foe = engine.name(engine.observe(on), hits[0]!.key).replace(/^Play Headbutt/, "");
-    const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Lay Brace/, "");
-    expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and laid Brace${place}, you would have won the fight that turn.`]);
+    const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Couple Brace/, "");
+    expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and coupled Brace${place}, you would have won the fight that turn.`]);
     expect(said([...hits, shovels[0]!])[1]).toMatch(foe === "" ? /^Had you played both Headbutts and Coal Shovel/ : /^Had you played both Headbutts.*, and Coal Shovel/);
     // A name that takes no plain s.
     expect(said(shovels)[0]).toBe("Turn 3. You kept two copies of Coal Shovel in your hand.");

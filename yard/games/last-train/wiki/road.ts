@@ -44,8 +44,8 @@ export type Happening = { readonly key: string; readonly name: string; readonly 
 const t = trainTuning(game);
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
-/** Where a choice is read for the wiki: an act, of no run. Its words ask nothing else of one. */
-const reading = (act: ActNo): At => ({ game, run: { act } as RunState, r: { flatcars: t.startFlatcars } as TrainRun, stop: null, choice: "" });
+/** Where a choice is read for the wiki: an act, of no run, with the train every run starts with and no fitting on it. Its words ask nothing else of one. */
+const reading = (act: ActNo): At => ({ game, run: { act, relics: [] as RunState["relics"] } as RunState, r: { flatcars: t.startFlatcars } as TrainRun, stop: null, choice: "" });
 
 const sceneOf = (key: string) => {
   const s = story.scenes.find((x) => x.key === key);
@@ -89,8 +89,8 @@ const SOUGHT: { readonly [K in Step["do"]]?: (s: StepOf<K>) => readonly string[]
   carriage: () => ["another carriage", "longer train"],
   cards: (s) => [`${s.of} card`, "new card"],
   fitting: (s) => [...s.of.map((r) => `${r} fitting`), "fitting", "relic"],
-  work: (s) => (s.work === "remove" ? ["remove a card", "take a card out"] : ["upgrade a card", "better card"]),
-  ask: (s) => ({ siding: ["sell a card"], repent: ["remove a card", "take a card out"], sell: ["sell a card", "sell a fitting"], favour: ["cheat death", "extra life"] })[s.of],
+  work: (s) => (s.work === "remove" ? ["remove a card", "take a card out of your deck"] : ["upgrade a card", "better card"]),
+  ask: (s) => ({ siding: ["sell a card"], repent: ["remove a card", "take a card out of your deck"], sell: ["sell a card", "sell a fitting"], favour: ["cheat death", "extra life"] })[s.of],
   fight: () => ["fight"],
   ahead: () => ["hard fight"],
   jump: () => ["skip a day"],
