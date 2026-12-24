@@ -114,6 +114,9 @@ const lost = (now: At, was: At): number => was.obs.run.hp - now.obs.run.hp;
 /** What landing the line would do to the first foe. */
 const lands = (now: At): number => mechOf(now.obs)!.line.lands[0]!.landing.deals;
 
+/** What the plain cards on the line put on top. */
+const plain = (now: At): number => mechOf(now.obs)!.line.points.plain;
+
 const LAND = LAND_WORD.toUpperCase();
 const RIDE = RIDE_ON.toUpperCase();
 /** Any card in the hand, and either way to end the turn. */
@@ -133,8 +136,8 @@ const FIRST: Position = { foes: [{ foe: "trooper", shows: 0 }, { foe: "trooper",
 const TWO: Position = { foes: [{ foe: "attendant", shows: 2 }, { foe: "attendant", shows: 2 }], line: ["ollie_flip"], hand: ["ollie_flip", "ollie_180"], energy: 1 };
 /** A captain of the Unbending with his hammer up, and more health than one line of two takes. */
 const CAPTAIN: Position = { foes: [{ foe: "knight_captain", shows: 1, hp: 45 }, { foe: "sergeant", shows: 1 }], line: ["ollie_flip", "ollie_180"], next: ["ollie_flip", "ollie_180"], energy: 0 };
-/** One who falls to the right card, and a knight behind him who hits hard. */
-const FRONT: Position = { foes: [{ foe: "trooper", shows: 1, hp: 9 }, { foe: "knight", shows: 2 }], line: ["ollie_flip"], hand: ["ollie", "boneless", "brace"], energy: 1 };
+/** The line of the steps before, a front man, and a knight behind him who hits hard. */
+const FRONT: Position = { foes: [{ foe: "sergeant", shows: 1 }, { foe: "knight", shows: 2 }], line: ["ollie_flip", "ollie_180"], hand: ["ollie", "boneless", "brace"], energy: 1 };
 /** Everybody who stands in them, whoever is there first, first: first.ts has their bodies fetched. */
 export const LESSON_FOES: readonly string[] = [FIRST, TWO, CAPTAIN, FRONT].flatMap((p) => p.foes ?? []).map((f) => foe(f.foe));
 
@@ -143,6 +146,8 @@ export function steps(): readonly Step<At>[] {
   const [flips, mixed] = [2, 3].map((uid) => lands(laid(press(two, `play:${uid}`))));
   const captain = position(CAPTAIN);
   const once = lands(laid(captain));
+  // Her hit leaves the front man up by less than a plain card adds.
+  const front: Position = { ...FRONT, foes: [{ ...FRONT.foes![0]!, hp: once + 3 }, ...FRONT.foes!.slice(1)] };
   return [
     {
       over: by,
@@ -191,12 +196,12 @@ export function steps(): readonly Step<At>[] {
     },
     {
       over: by,
-      state: laid(position(FRONT)),
+      state: laid(position(front)),
       moves: CARD_OR_LAND,
       given: (now) => enc(now).energy === 0,
       also: LANDS,
       asks: "One energy. Drop the front one, and don't let the other one hurt me.",
-      then: [`${LAND} it on the front one.`],
+      then: [(now) => `${plain(now) > 0 ? `The white ${plain(now)} isn't multiplied. ` : ""}${LAND} it on the front one.`],
       good: (now, was) => down(now, was) > 0 && lost(now, was) === 0,
       answer: "He's down, and I blocked the other one.",
       wrong: (now, was) => (down(now, was) > 0 ? `He's down, but the other one got me for ${lost(now, was)}.` : "He's still up."),
