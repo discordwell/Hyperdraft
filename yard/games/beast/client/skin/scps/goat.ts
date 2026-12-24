@@ -13,7 +13,7 @@ import { type Stand, type Stuff, V, Welded, band, bent, between, copied, disc, g
 // and that tells them apart: a staff with an iron ball, two sickles, a glaive, two short swords. Nothing on it glows.
 const { sin, cos, abs, max, min, floor, PI } = Math;
 
-const DULL = stuff('steel', 0xd9dde0, .34, 19, .12), DARK = stuff('steel', 0x9a9894, .3, 15, .08), BRIGHT = stuff('steel', 0xf0f2f2, .45, 24, .12), RUST = stuff('rust', 0xffffff, .14, 22, .16), DEEP = stuff('rust', 0xc4aa9c, .12, 17, .12), BONE = stuff('steel', 0xf6e4c4, .12, 30, .16), BRASS = stuff('steel', 0xdaa745, .4, 17, .12), STONE = stuff('stone', 0xd8d2c4, 0, 24);
+const DULL = stuff('steel', 0xe4e8ea, .3, 19, .24), DARK = stuff('steel', 0xaeaca8, .28, 15, .17), BRIGHT = stuff('steel', 0xf4f6f6, .4, 24, .24), RUST = stuff('rust', 0xffffff, .1, 22, .34), DEEP = stuff('rust', 0xcfb5a7, .1, 17, .28), BONE = stuff('steel', 0xfbeccf, .08, 30, .3), BRASS = stuff('steel', 0xe0ad4a, .35, 17, .24), STONE = stuff('stone', 0xd8d2c4, 0, 24);
 const SEAM = stuff('steel', 0x8d8a87, .5, 6), HOLE = stuff('cast', 0x05070b, -.6, 1, 0), TOOTH = stuff('steel', 0xd8c9a8, .2, 9), MOSS = stuff('cast', 0x44591f, -.9, 1, .03), LEAF = stuff('cast', 0x71873a, -.9, 1, .04);
 
 /** Its bones, in units of which it is a hundred high to its brow. */

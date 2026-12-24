@@ -166,7 +166,7 @@ export const grub: Build = kit => {
     const slap = (f: number[], s: number, k: number): void => { const at: Point = [[-104, 15, 40], [-110, 24, 26], [-98, 8, 56], [-107, 18, 48]][k]! as Point, high = sin(min(1, s) * PI) * 16; f[0]! += (at[0] - f[0]!) * s; f[1]! += (at[1] - f[1]!) * s + high; f[2]! += (at[2] - f[2]!) * s; const ins = [-60, -24, 0], outs = [[10, 60, 40], [-30, 50, 0], [20, 44, 50], [-20, 50, 50]][k]!; for (const j of [0, 1, 2] as const) { f[3 + j]! += (outs[j]! - f[3 + j]!) * s; f[6 + j]! += (ins[j]! - f[6 + j]!) * s; } };
     let jolt = 0; const all = [now.up, now.far, now.near, now.low];
     if (blow > 0) {
-      if (slaps) { go(now, SLAPS, blow); const beat = still ? .2 : (t - setOut) / .15; all.forEach((f, k) => { const s = max(0, 1 - abs(((beat - k) % 4 + 4) % 4 - .8) / .8) ** .7 * ease(blow, 0, .6); slap(f, s, k); jolt = max(jolt, s); }); }
+      if (slaps) { go(now, SLAPS, blow); const beat = still ? .8 : (t - setOut) / HITS; all.forEach((f, k) => { const s = max(0, 1 - abs(((beat - k) % 4 + 4) % 4 - .8) / .8) ** .7 * ease(blow, 0, .6); slap(f, s, k); jolt = max(jolt, s); }); }
       else go(now, READS, ease(blow, 0, .8));
     }
     // The stage has it stop short of him by as much as its feelers go out.
@@ -211,5 +211,7 @@ export const grub: Build = kit => {
     it.rotation.set(-.1 * attack, flees < 0 ? 2.6 * ease(-flees, .1, .9) : 0, .15 * hit - .08 * attack);
   });
 };
+/** How far apart the stage lands the hits of one blow, in seconds at Normal (filmed 2026-12-24): a feeler for each. The first is down .8 of that after it sets out. */
+const HITS = .293;
 const TENT = new THREE.Euler(PI * .5 + .1, .4, 0, 'YXZ');
 

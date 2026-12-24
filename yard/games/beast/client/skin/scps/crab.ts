@@ -196,13 +196,13 @@ export const crab: Build = kit => {
   // Its eyes shut by going down into its head.
   const now = copied(RESTS), clock = new Clock(), dt = steps(), lag = new Spring(17), drop = new Spring(38), tips = new Spring(0), look = new Spring(0);
   const S = V(), T = V(), D = V(), A = V(), B = V(), C = V(), E = V(), pole = V(), front = V(), joints = Array.from({ length: LINKS + 1 }, () => V());
-  let was = 0, since = -9, both = false, before = 0;
+  let was = 0, since = -9, both = false, before = 0, setOut = -9;
   for (const stalk of stalks) kit.face(stalk as unknown as Piece, 1.1);
 
   kit.move((time, attack, hit) => {
     const { down, flees, eyes, across } = kit.mood, still = time === 0, t = clock.at(time), d = dt(time);
     const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), one = kit.stands('braced', time) * (1 - .8 * penned), two = kit.stands('braced_2', time) * (1 - .8 * penned), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, max(0, flees)), out = min(1, max(0, -flees)), pulls = min(1, abs(across) * 1.6), holds = kit.wears('claw_in', time) * (1 - penned) * (1 - down);
-    const blow = pulls > 0 ? 0 : max(0, min(1, attack)); if (one + two > .1) both = two > one; before = max(blow, before - d * 4);
+    const blow = pulls > 0 ? 0 : max(0, min(1, attack)); if (one + two > .1) both = two > one; if (blow > .06 && before <= .06) setOut = t; before = blow;
     if (hit > .05 && was <= .05 && !still) since = t; was = hit;
     // Struck, it is in; one eye looks out; and it gets up again.
     const struck = still ? 9 : t - since, fright = min(1, max(0, eyes - 1) * 2.2) * (1 - runs) * (1 - out), inside = max(trip(struck, 0, .09, .62, 1.05), fright * .9 * (struck < 1.1 ? 0 : 1), sleeps), peeps = trip(struck, .28, .5, 1.1, 1.4);
@@ -227,9 +227,9 @@ export const crab: Build = kit => {
     go(now, HIDES, inside);
     go(now, DRAGS, max(runs, out));
     if (blow > 0) {
-      // One claw goes out as far as it reaches and shuts; or both of them, by turns.
+      // One claw goes out as far as it reaches and shuts; or both of them, by turns, one for each hit the stage lands (293 ms apart, filmed 2026-12-24).
       if (!both) { go(now, SHOOTS, ease(blow, 0, .85)); now.ao[0] = mix(now.ao[0]!, blow > .7 ? .05 : 1.05, ease(blow, 0, .4)); }
-      else { const beat = still ? 0 : t * 14, s = .5 + .5 * sin(beat), r = 1 - s, w_ = ease(blow, 0, .8); go(now, { at: [-24, 30, 0, .1], boat: [12, 36, -3, .1, -.1, -.1], a: [-58 - 38 * s, 60 - 26 * s, 14], ad: [-1, -.3, 0], ab: [10, 22 - 14 * s, 8], ao: [.06 + .95 * r], b: [-50 - 40 * r, 72 - 30 * r, -8], bd: [-1, -.4, .1], bb: [12, 24 - 12 * r, -4], bo: [.06 + .95 * s], eyes: [.7, 0, .2] }, w_); }
+      else { const beat = still ? 0 : (t - setOut) * PI / .293 - .93, s = .5 + .5 * sin(beat), r = 1 - s, w_ = ease(blow, 0, .8); go(now, { at: [-24, 30, 0, .1], boat: [12, 36, -3, .1, -.1, -.1], a: [-58 - 38 * s, 60 - 26 * s, 14], ad: [-1, -.3, 0], ab: [10, 22 - 14 * s, 8], ao: [.06 + .95 * r], b: [-50 - 40 * r, 72 - 30 * r, -8], bd: [-1, -.4, .1], bb: [12, 24 - 12 * r, -4], bo: [.06 + .95 * s], eyes: [.7, 0, .2] }, w_); }
     }
     // The stage has it stop short of him by as much as its claws go out.
     kit.reaches(both ? -104 : -117);
