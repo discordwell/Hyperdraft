@@ -110,7 +110,7 @@ function mirrored(renderer: THREE.WebGLRenderer, room: Lit["room"]): THREE.WebGL
 function softSpot(): THREE.CanvasTexture {
   return paintedTexture(128, 128, (pen) => {
     const dark = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
-    for (const [at, white] of [[0, "#ffffffff"], [0.35, "#ffffffdb"], [0.62, "#ffffff66"], [0.85, "#ffffff14"], [1, "#ffffff00"]] as const) dark.addColorStop(at, white);
+    for (const [at, light] of [[0, "#ffffffff"], [0.35, "#ffffffdb"], [0.62, "#ffffff66"], [0.85, "#ffffff14"], [1, "#ffffff00"]] as const) dark.addColorStop(at, light);
     pen.fillStyle = dark;
     pen.fillRect(0, 0, 128, 128);
   });
