@@ -28,7 +28,8 @@ import type { Line as StoryLine, Scene } from "../../../packages/lint/src/story/
 import { parties, story } from "../bible/story.ts";
 import type { CaseLine, DebtFoeEv, FoeDebt, FoeHabit, FoeParts, FoeLine, HitFlag, Kind, LineFoeEv } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
-import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
+import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
+import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
@@ -156,7 +157,9 @@ const WALL = (block_: number, shove: number): Move => move("Plate Wall", "club",
 
 const CAPTAIN = { wall: WALL(14, 5), turn: TURN(7) };
 const hammer = (r: number): Move => move("Great Hammer", "club", hit(13 + 3 * (r - 1)));
-const OLD_NO = { post: move("Mind the Post", "club", block(12), hit(7)), nono: move("No, No, No", "club", hits(5, 3)) };
+const OLD_NO = { post: move("Mind the Post", "club", block(6), hit(6)), nono: move("No, No, No", "club", hits(4, 3)) };
+/** One of his signs: it does nothing in his turn, and is against one kind of trick in hers. */
+const sign = (kind: Kind): Foe => ({ name: noKind(kind), hp: 14, habit: { does: "bans", kind, n: 2, hard: 4 }, cycle: [move("Stands There", null)] });
 const PROVOST = { whistle: move("Whistle", "fist", hit(7), line("whistle")), call: move("Call the Watch", null, { call: "trooper", upTo: 2 }) };
 const pistol = (r: number): Move => move("Pistol", "gun", hit(12 + 3 * (r - 1)));
 const CATHEDRAL = { glass: move("Stained Glass", "club", block(10), hit(7)) };
@@ -238,13 +241,15 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   lost: { name: "Lost Property", hp: 33, habit: { does: "keeps", n: 4 }, cycle: [move("Umbrella", "knife", hit(9)), move("Rummage", "fist", hits(4, 2)), move("Chew", "club", hit(11))] },
   old_no: {
     name: "Old No",
-    hp: 84,
-    habit: { does: "signs", n: 4 },
-    // Told to go, he says his own name. The landing that keeps him down holds three kinds, and his sign is on one of them.
-    getsUp: true,
-    ...rounds((r) => [move("No", "club", hit(15 + 3 * (r - 1))), OLD_NO.post, OLD_NO.nono]),
+    hp: 92,
+    // The small one first: nobody is met with a No before she has seen what his signs do.
+    ...rounds((r) => [OLD_NO.post, move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.nono]),
     traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
   },
+  no_spin: sign("spin"),
+  no_grind: sign("grind"),
+  no_hands: sign("hands"),
+  no_flip: sign("flip"),
 };
 
 // ---- a fight's spot (LN616, LN617, LN638; mechanic synthesis 2.9; story 6.9) ---------------------------------------------
@@ -417,6 +422,9 @@ export function marksOf(key: string): readonly string[] {
   return [cap(parties[f.party].name), cap(f.spot)];
 }
 
+/** A Bailiff is one kind in every act, written with Act 1's health: one who is a room's own, there from the start or stepping in, has the act's. */
+const roomsOwn = (k: FoeKey, act: number): Pick<EnemySlot, "hp"> => (FOES[k]?.kind === "bailiff" ? { hp: DEBT_TUNING.bailiff.room.hp[act - 1]! } : {});
+
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
  * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548). `orders`:
@@ -428,7 +436,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
-  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
+  const slot = (k: FoeKey, i: number): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...roomsOwn(k, f.act), ...(typeof orders[i] === "object" && orders[i].length > 0 ? { opensWith: orders[i] as NonEmpty<ActionId> } : {}), ...(f.newcomer === true || orders[i] === "late" ? { late: true as const } : {}) });
   return {
     id,
     name: s.title,
@@ -513,7 +521,7 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
+  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------

@@ -700,7 +700,7 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const ship = end(board({ hand: ["palm:9"], foes: ["bumboat", { hull: 40, pull: 5 }, {}], on: { a0: "f2" } }));
     expect(press(ship, "throw:f2:f3").foes.find((f) => f.id === "f3")?.hull).toBeLessThan(100);
   },
-  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"); expect(s.foes.map((f) => f.max - f.hull)).toEqual([1, 1]); },
+  station: () => { const s = press(board({ hand: ["whip"], foes: ["station", "picket"], crates: 1 }), "grab:a0:c0", "drop:a0"), x = PARTS["whip"]!.n["x"]; expect(s.foes.map((f) => f.max - f.hull)).toEqual([x, x]); },
   cable: () => {
     const t = board({ hand: ["palm:1", "palm:9", "palm", "palm+metal"], foes: ["cable"], on: { a0: "f1", a1: "f1" }, things: [{ kind: "crate", in: "a2" }] });
     expect(hullOf(end(t))).toBe(hullOf(t) - 2);

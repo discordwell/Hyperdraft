@@ -3,7 +3,8 @@
 
 import { useEffect, useState } from "react";
 import type { Settings } from "../../../packages/shell/src/game.ts";
-import { goesMs, paceOf } from "./offered.tsx";
+import { goesMs } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 
 /** Marks a number of the working (board/water.tsx `Tag`). */
 export const WORKING = { "data-working": "" } as const;

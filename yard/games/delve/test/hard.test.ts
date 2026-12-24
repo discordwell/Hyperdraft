@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
-import { SHOCK } from "../mechanics/course/foes/eel.ts";
+import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -50,15 +50,16 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   bear: { Swipe: (n, rise) => 4 * (n + rise) },
   // Two harder for each ore it has dug, one a turn over the six turns.
   noonman: { Strike: (n, rise) => n + rise + 12, "Two Blows": (n, rise) => 2 * (n + rise + 12) },
-  // One hit, for each block of the caves' five.
-  eel: { Shock: (n, rise) => 5 * n + rise },
+  // One hit, for each block of the caves' five, on Hard at a harder fight's number.
+  eel: { Shock: (n, rise, on) => 5 * (on === "hard" ? SHOCK_HARDER : n) + rise },
   // One more blow for each card over or under his number, three at most.
   foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
   // One for each light in the sack, up to his most.
   thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
-  hound: {},
+  // From under a wall of hers, 12 more in all (`FROM_UNDER`).
+  hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
@@ -272,5 +273,5 @@ describe("the first turn of a fight on Hard", () => {
     const len = courseTuning(game).lengths[placeIndex((c.mech![COURSE] as unknown as CourseCaseData).place)]!;
     const at = [1, 2].map((on) => worst(opened(c, on), len, dice(on))).sort((a, b) => b.lost - a.lost)[0]!;
     expect(at.lost, at.row.map((i) => (i === null ? "nothing" : `${CARDS[i]!.kind} at ${CARDS[i]!.tier}`)).join(", ")).toBeLessThan(FULL);
-  }, 120_000);
+  });
 });

@@ -2,16 +2,18 @@ import type { ReactNode } from "react";
 import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { AHEAD, moodBehind, moodOf } from "./skin/light.ts";
+import type { Does } from "./skin/light.ts";
+import { AHEAD, AT, DOES, PACE, PLACES, WARMED, moodBehind, moodOf } from "./skin/light.ts";
 import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
-import { foesAhead } from "./ahead.ts";
+import { covesAhead, foesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
 import type { Model, MothObs, Shape } from "./engine.tsx";
 import { SettingsPage } from "./lamp-room.tsx";
@@ -20,8 +22,10 @@ import { DRESS } from "./dress.tsx";
 import { Boat } from "./boat.tsx";
 import { Fight, endTurnKey, framedOf } from "./fight.tsx";
 import { layerOf } from "./grid.tsx";
+import { paceOf } from "./pace.ts";
 import { withLesson } from "./lesson/page.tsx";
-import { Deck } from "./pages/deck.tsx";
+import { Deck, PilesOf } from "./pages/deck.tsx";
+import { cornerKey, useCornerKeys } from "./corner.ts";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
@@ -30,7 +34,7 @@ import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
-import { pipOn } from "./water.ts";
+import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
 import type { PartKind } from "./road/deed.ts";
 import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
@@ -48,12 +52,14 @@ function Bar({ box, model, send }: Dressed) {
   const o = pageObs(model);
   if (o === null) return null;
   // Between fights gold and cards are told as they come, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
-  const { hp = o.run.hp, gold = o.run.gold, deck } = model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  const { gold = o.run.gold, deck } = model.view ?? {}, cards = o.screen.view === "encounter" ? o.owned.length : deck?.length ?? o.owned.length;
+  // What a lit beacon heals is there with the next chart, which says so.
+  const hp = model.lit?.run.hp ?? model.view?.hp ?? o.run.hp;
   const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
     <>
-      <LightString box={box} o={kept} />
-      <Boat box={box} send={send} gold={gold} cards={cards} health={{ hp, most }} chart={o.run.map === undefined ? null : { open: model.chart }} />
+      <LightString box={box} o={kept} cards={cards} map={onChart(model) ? "here" : model.chart ? "open" : "shut"} />
+      <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
     </>
   );
 }
@@ -67,7 +73,15 @@ const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} 
 
 const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Shop {...props} /><Bar {...props} /></>);
 
-const ChartOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>);
+function ChartOpen(props: Dressed) {
+  useCornerKeys(props.model, props.send, true);
+  return onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>;
+}
+
+function DeckOpen(props: Props) {
+  useCornerKeys(props.model, props.send, hasChart(props.model));
+  return <Deck {...props} />;
+}
 
 const Ending = (props: Dressed) => (onPhone(props) ? <PhoneEnding {...props} /> : <LastPage {...props} />);
 
@@ -104,6 +118,11 @@ export function route(m: Model): Route {
   }
 }
 
+/** The page is the chart itself, and no dark water that asks something. */
+const onChart = (m: Model): boolean => route(m).view === "run" && pageObs(m)?.road.choice === null;
+/** The page has a chart to lay over it. */
+const hasChart = (m: Model): boolean => pageObs(m)?.run.map !== undefined && route(m).view !== "ending" && !onChart(m);
+
 export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
   const enc = encounterOf(o);
@@ -130,20 +149,59 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
 const OPEN: ReadonlySet<PageKind> = new Set(["title", "newRun", "reward"]);
 
 /**
+ * The last page of a run that was lost is the sea it was lost on: every light is out but the eyes of who put it out, and
+ * nothing is cut (2026-12-23: a drawing of another sea came up over it). Null where nobody is known to have.
+ */
+function lostSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m), left = lostStood(m);
+  if (o === null || left === null) return null;
+  const sea = windowIn(box), at = o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind;
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, false), tier: at === LAST_STOP ? 2 : 0, alive: 0, dark: 1, flame: 0 },
+    backdrop: BETWEEN,
+    figures: lostFigures(box, left).map((f, i) => ({ id: f.id, art: i === 0 ? "hero" : `enemy/${left[i - 1]!.enemy}`, faces: i === 0 ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: i === 0 ? "medium" : weightOf(left[i - 1]!.enemy), kind: "fighter", dark: false, ...(i === 0 ? { mood: healthOf(o, 0) } : {}) })),
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/** The last page of a run that was won stands on the sea too, once that has the scene for it (skin/scenes/end.ts). */
+function wonSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m);
+  if (o?.screen.view !== "over" || o.screen.result !== "won") return null;
+  const sea = windowIn(box), pip = pipHome(box);
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, true), flame: 5, alive: 1, lit: 0, near: 1, home: paceOf(m) },
+    backdrop: BETWEEN,
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/**
  * The sea behind a page between fights, with Pip on it: the fight's own stage, which so lasts from the title to the end of
  * a run, and no page before a fight or after it is a cut to another picture. Null where it can't be drawn.
  */
 export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
   if (unavailable()) return null;
-  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box);
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), ended = page === "ending" ? lostSea(m, box) ?? wonSea(m, box) : null;
+  if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
   const study = page === "service" && o?.screen.view === "study";
+  // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
+  const does: Does | null = o === null || stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
-    scenery: { [AHEAD]: foesAhead(o).join(" ") },
+    scenery: {
+      [AHEAD]: foesAhead(o).join(" "), [PLACES]: covesAhead(o).join(" "),
+      ...(does === null ? {} : { [AT]: `cove-${o!.run.act}`, [DOES]: does, [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+    },
     figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
     bandTop: sea.h,
@@ -164,7 +222,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
-    drawers: { deck: Deck },
+    drawers: { deck: DeckOpen, draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
     settings: SettingsPage,
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
@@ -179,7 +237,7 @@ const keys: Views<Shape>["keys"] = (e, m, send) => {
     send({ kind: "act", key: end });
     return true;
   }
-  return false;
+  return cornerKey(e.key, m, send, hasChart(m));
 };
 
 export const views: Views<Shape> = viewsOf(DRESS);

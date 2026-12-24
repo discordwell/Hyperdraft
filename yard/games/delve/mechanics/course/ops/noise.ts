@@ -22,7 +22,7 @@ import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
-import { REACHED, is } from "./family.ts";
+import { is, reachedDo } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
 const aboutAt = (card: number, b: number): About => (b < 0 ? { card } : { card, block: b });
@@ -62,9 +62,9 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
     words: (op) =>
       op.climb === true
         ? op.count === "marks"
-          ? `${REACHED[op.at]} fires once more if the dark has heard you, twice more if ${rise(2)} times`
-          : `${REACHED[op.at]} fires once more with one ${countWords(op.count)}, twice more with ${rise(2)}`
-        : `${REACHED[op.at]} fires once more per ${countWords(op.count)}`,
+          ? `${reachedDo(op.at, "activate", "again")} if the dark heard you, twice if ${rise(2)} times`
+          : `${reachedDo(op.at, "activate", "again")} with one ${countWords(op.count)}, twice with ${rise(2)}`
+        : `${reachedDo(op.at, "activate", "once more")} per ${countWords(op.count)}`,
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     // `own` is a spike's own number, which no move holds: a repeat of it grows with the turns, as the spike does.
@@ -87,7 +87,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
     fields: { n: is.whole },
     fire: (op, x) => x.port.hush(stepsAt(op.n, x.s.tier)),
     // Short (LN159): when it falls and how far is rule noise.hush's.
-    words: (op, s) => `the noise falls by ${s.n(op.n)}, this Work's included`,
+    words: (op, s) => `${s.n(op.n)} less noise`,
     // The noise it takes off is priced where the noise prices it: an arrival it keeps from waking (noise `value`).
     worth: () => 0,
     scales: () => [],
@@ -99,7 +99,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
       x.port.guard(sizeAt(x.r.t, op.size, x.tier) * x.count("foes"));
       x.port.holdBack();
     },
-    words: (op, s) => `Guard ${s.n(op.size)} per foe. What your noise woke comes in a turn later, once`,
+    words: (op, s) => `Guard ${s.n(op.size)} per foe. What your noise wakes comes a turn later`,
     // A move: its Guard is in the leaf's HP after the foes' turn.
     worth: () => 0,
     scales: () => [SCALES.foes],

@@ -474,8 +474,8 @@ function shareWord(n: number): string {
 /** What a stack does as it grows by `n` percent a copy, `n` added up over the copies down: "doubles", "doubles twice". */
 const grown = (n: number): string => (n === 100 ? "doubles" : n % 100 === 0 ? `doubles ${n === 200 ? "twice" : `${n / 100} times`}` : `grows by ${shareWord(n)}`);
 
-/** What a cash-in turns Creeped Out into: "triple Fright". */
-const asFright = (k: number): string => ({ 100: "Fright", 200: "double Fright", 300: "triple Fright", 400: "quadruple Fright" } as Readonly<Record<number, string>>)[k] ?? `${k}% as much Fright`;
+/** What a cash-in turns Creeped Out into: "Fright ×3" (as asked, 2026-12-23: a picture needs the room "quadruple" took). */
+const asFright = (k: number): string => (k === 100 ? "Fright" : k % 100 === 0 ? `Fright ×${k / 100}` : `${k}% as much Fright`);
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -508,9 +508,9 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "contagion":
       return `this fight, what runs in copies ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out onto the rest`;
     case "creepGrows":
-      return `this fight, Creeped Out ${grown(k)} each turn it lands`;
+      return `this fight, Creeped Out ${grown(k)} as it lands`;
     case "creepGrowsNow":
-      return `this fight, Creeped Out ${grown(k)} now and each turn it lands`;
+      return `Creeped Out ${grown(k)} now and, this fight, as it lands`;
     case "creepLeft":
       return `this fight, each door passes ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out on to what is loose`;
     case "doubleTick":
@@ -547,9 +547,9 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:halved":
       return `${it === null ? "Its" : `${it}'s`} Creeped Out halves to ${n}.`;
     case "dread:footage":
-      return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that went past another thing's nerve.`;
+      return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that another thing had no need of.`;
     case "dread:nightLight":
-      return `Night Light: ${n} Fright past ${it === null ? "its" : `${it}'s`} nerve makes no panic.`;
+      return `Night Light: ${n} Fright more than ${it ?? "it"} breaks at brings no extra push.`;
     case "dread:held":
       return `${thing} runs in, and puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
     case "dread:none":
@@ -772,7 +772,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: () => FOE_HP * T.doll * FIGHT.turns * FIGHT.loose,
   },
   bedtime: {
-    text: () => `The thing with the most nerve starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
+    text: () => `The thing hardest to break starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
     worth: () => FOE_HP * T.bedtime * FIGHT.ticks * FIGHT.gives * FIGHT.loose * FIGHT.makers,
   },
   glow_stick: {
@@ -781,7 +781,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   },
   // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
   night_light: {
-    text: () => `${plainSaid("night_light")} Creeped Out past a thing's nerve makes no panic.`,
+    text: () => `${plainSaid("night_light")} Creeped Out brings no extra push.`,
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
   // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
@@ -792,7 +792,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `${plainSaid("found_footage")} Creeped Out past a nerve lands on the loose thing nearest its own. Price: Creeped Out things push ${T.footagePush} more.`,
+    text: () => `${plainSaid("found_footage")} Creeped Out a thing has no need of lands on the loose thing nearest breaking. Price: Creeped Out things push ${T.footagePush} more.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };
@@ -808,10 +808,13 @@ export const dread: Family = {
   now,
   grows: GROWS,
   // Contagious's Creeped Out now, said of the loose things its rule has just named.
+  // Double Feature gives its Creeped Out first, and then says what "it" does (as asked, 2026-12-23).
   // Nightmare Fuel's door is said in the sentence of its growth, which has just named the Creeped Out.
   joins: (ev, k, q, last, said) =>
     ev === "creepLeft" && k === 100 && (last.ev === "creepGrows" || last.ev === "creepGrowsNow")
       ? `${last.text}. Each door passes it on`
+      : ev === "doubleTick" && last.ev === "creepLoose"
+        ? `${last.text}. This fight, it lands once more each turn`
       : ev === "creepLoose" && last.ev === "contagion"
         ? `${last.text}, +${q(() => "")} now`
         : (ev === "creepByFright" || ev === "creepLooseByNoise") && last.ev === "creepLoose"

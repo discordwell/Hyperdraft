@@ -82,8 +82,8 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   turncoats: { asks: "come owing nothing", holds: (d) => has(d, says(DEBT, "sign"), flagged("oath")) },
   // Their hiding is the line's, read by their party (mechanics/line/foes.ts `lineIntentHidden`).
   seers: { asks: "land to see them", holds: (d) => lineOfFoe(d)?.party === "seers" },
-  // Each of the undercity's has a habit of its own (line/habits.ts), and Brother Many comes apart into two who do.
-  undercity: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || (d.traits ?? []).some((t) => t.id === "comes_apart") },
+  // Each of the undercity's has a habit of its own (line/habits.ts); Brother Many comes apart into two who do, and Old No plants signs that do (line/spots-hard.ts).
+  undercity: { asks: "skate round its rule", holds: (d) => lineOfFoe(d)?.habit !== undefined || d.id === foe("old_no") || (d.traits ?? []).some((t) => t.id === "comes_apart") },
   // A god's Bailiff: his god under the debt, and his hook in that god's coin.
   collectors: { asks: "the feat, or the arm's price", holds: (d) => godOf(d) !== undefined && has(d, flagged(dueFlag(godOf(d)!))) },
 };
@@ -418,7 +418,8 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const [privateer] = foesOn(s0);
     const s = setPlayer(tricks(next(only(s0, [privateer!]), privateer!, says(LINE, "fee")), 2), 99);
     expect(gold(endTurn(game, s, "ride").state)).toBe(gold(s) - 8);
-    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s));
+    // What his licence pays, and no charge.
+    expect(gold(endTurn(game, s, `land:${privateer}`).state)).toBe(gold(s) + 15);
   });
 
   it("the Licensed and the Critic: a card fewer in her next hand (a2-seal, a3-review)", () => {
@@ -461,7 +462,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     const cue = (opsOf(game.content.enemies[foe("mummer")]!).find(flagged("cue")) as { readonly amount: number }).amount;
     const landed = endTurn(game, tricks(s, 1), `land:${mummer}`).state;
     const rode = endTurn(game, tricks(s, 1), "ride").state;
-    expect(hpLost(s, landed), "and 4 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 4);
+    expect(hpLost(s, landed), "and 2 health on Regular for landing with Grip left (line/spots3.ts)").toBe(cue + 2);
     expect(hpLost(s, rode)).toBe(2 * cue + LINE_TUNING.closing.first);
   });
 

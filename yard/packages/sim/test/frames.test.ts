@@ -85,7 +85,7 @@ describe("frames", () => {
   });
 
   // Her Mark 4d. C1: Dot stands on the Ragman's vault figure until the vault door fills, then on her own behind Augie
-  // (`stands:<figure>`); item 1: whose line shows (`line:<who>`), the Ball's opening Ashworth's, his face beside it.
+  // (`stands:<figure>`); item 1: whose line shows (`line:<who>`), his face beside it.
   it("tags who stands on which figure, Dot out of the vault from its second beat, and whose line shows", () => {
     const w: Where = { kind: "encounter", skill: "greedy", seed: 7_600_301, difficulty: "regular", at: 0, case: "sorkins_vault" };
     const scanned = scanRuns(noir, [w]);
@@ -93,10 +93,14 @@ describe("frames", () => {
     const beat = (t: (typeof scanned)[number]) => Number(t.tags.find((x) => x.startsWith("beat:"))!.slice(5));
     for (const t of scanned.filter((x) => x.tags.includes("case:sorkins_vault"))) expect(t.tags, t.where.at.toString()).toContain(beat(t) === 1 ? "stands:dot_vault" : "stands:dot");
     expect(scanned.some((t) => beat(t) > 1), "the vault door filled").toBe(true);
-    // The Ragman's opening as the fight starts: his line, from where he waits.
-    expect(scanned[0]!.tags).toContain("line:ragman");
-    const ball = scanRuns(noir, [{ kind: "encounter", skill: "greedy", seed: 7_600_302, difficulty: "regular", at: 0, case: "the_civic_improvement_ball" }]);
-    expect(ball[0]!.tags).toEqual(expect.arrayContaining(["line:ashworth", "stands:ashworth_lectern"]));
+    const at = (id: string) => scanRuns(noir, [{ ...w, seed: 7_600_302, case: id }])[0]!.tags;
+    expect(at("the_civic_improvement_ball")).toContain("stands:ashworth_lectern");
+    // Whoever opens a fight, a foe or a person: his line as it starts. Which fights are opened is the game's to change.
+    for (const by of ["enemy", "person"] as const) {
+      const opened = Object.values(noir.content.cases).find((c) => c.opening?.who.by === by)!;
+      const { who } = opened.opening!;
+      expect(at(opened.id), opened.id).toContain(`line:${who.by === "enemy" ? who.enemy : who.by === "person" ? who.person : who.by}`);
+    }
   });
 
   it("takes the very states a scan tagged", () => {

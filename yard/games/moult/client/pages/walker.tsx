@@ -6,7 +6,7 @@ import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { PLATES, SHAPES } from "./pictures.ts";
 import { WALK_MS, WALK_STEPS } from "./times.ts";
-import type { Point } from "./tree.tsx";
+import type { Point } from "./spots.ts";
 
 const HER = "page/her", TALL = 84;
 

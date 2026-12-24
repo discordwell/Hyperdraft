@@ -16,6 +16,8 @@ import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson/waters.ts";
+import { PILE_NAMES } from "./pages/deck.tsx";
+import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -23,6 +25,8 @@ import { upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
+
+installPress();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 
@@ -53,12 +57,12 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    drawers: { deck: "Deck" },
+    drawers: { deck: "Deck", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,
     keywords: {},
     kinds: KINDS,
-    hard: "Stronger foes, no healing after a fight, and a card in your deck that can't be played.",
+    hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
   wiki: { cardFace, thingPage, why },

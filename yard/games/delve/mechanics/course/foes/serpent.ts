@@ -31,7 +31,7 @@ export const serpent: Foe = {
   says: () => "One card can take it no further than the end of a coil.",
   more: [
     `Its health is six coils, ${COIL[0]} each on Regular and ${COIL[1]} on Hard. A card, or a thing that stands, takes it no further than the end of the coil it was in when that card first struck it this Work. The rest of that card's harm is lost.`,
-    "A card that ends on the end of a coil leaves the next card a whole one. A card that fires twice has the same end both times.",
+    "A card that ends on the end of a coil leaves the next card a whole one. A card that activates twice has the same end both times.",
     "Its Guard goes first and is no part of a coil. Cracks belong to no card and run through every coil.",
   ],
   enters: (x) => void (x.me.n = COIL[x.hard ? 1 : 0]),

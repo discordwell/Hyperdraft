@@ -14,8 +14,10 @@ export default defineConfig({
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
-    include: ["test/**/*.test.tsx"],
+    include: ["test/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**"],
+    // The pages between two fights come behind the title (laid.tsx): a test that draws one has them.
+    setupFiles: ["test/between.ts"],
     testTimeout: 300_000,
   },
 });

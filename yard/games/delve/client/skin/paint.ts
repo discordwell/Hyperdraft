@@ -17,6 +17,15 @@ export function buried(r: Raster, rows: number): Raster {
   return top;
 }
 
+/** A canvas to paint on. A worker (still-worker.ts) has no page to make one: there it is one of the worker's own, which is drawn on and copied from alike. */
+export function blank(w: number, h: number): HTMLCanvasElement {
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
 // The title and reward use these surfaces directly. The fight uploads
 // each distinct surface to the GPU once per sheet.
 const surfaces = new WeakMap<Raster, Map<Lighting, HTMLCanvasElement>>();
@@ -31,9 +40,7 @@ export function surface(r: Raster, light: Lighting = 0) {
 }
 /** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
 export function picture(r: Raster, light: Lighting = 0, foot = 0) {
-  const canvas = document.createElement("canvas");
-  canvas.width = r.w;
-  canvas.height = r.h;
+  const canvas = blank(r.w, r.h);
   // Kept in the page's own memory: it is copied from there, to the stage's sheet and into the cards' pictures (still.ts),
   // and one that lies with the graphics process is waited for while that draws the stage.
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -89,14 +96,14 @@ export const solid = cached(12, ink => {
   return surface(r);
 });
 
-const underfoot = cached(24, key => {
+export const underfoot = cached(24, key => {
   const span = Number(key);
   const r = new Raster(span+6, Math.ceil(span/4)+6, { x: 0, y: Math.ceil(span/4), cell: 0 });
   r.box(0,0,0,span,1,9,I.coal,"bed",-8);
   return r;
 });
 export const shadow = (key: string) => surface(underfoot(key));
-const SHADE = .54;
+export const SHADE = .54;
 
 /** A figure and the shadow it stands on, each a raster and its place: cells of `unit`, its foot at (x, y). */
 function standing(key: string, pose: string, x: number, y: number, height: number, unit: number, rise = 0, ground = y) {
@@ -132,8 +139,23 @@ export function rimOf(r: Raster, ink: string): Raster {
   return out;
 }
 
-/** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */
-export function flat(scene: Raster, key: string, pose: string, x: number, y: number, height: number): Painted {
+/** A picture's cells, a pixel each, made with no canvas: for the title before the page's script. */
+export function cellsOf(r: Raster): Painted {
+  const rgb = new Uint8Array(4*r.w*r.h);
+  r.pixels.forEach((ink, i) => { if (ink) rgb.set([1, 3, 5].map((at) => parseInt(ink.slice(at, at+2), 16)).concat(255), 4*i); });
+  return { w: r.w, h: r.h, rgb, clear: true };
+}
+
+/** A picture written into the page, a pixel to a cell; as a drawing where there is nothing to paint on. */
+export function written(r: Raster): string {
+  const paints = typeof document !== "undefined" && blank(1, 1).getContext("2d") !== null;
+  return paints ? surface(r).toDataURL() : `data:image/svg+xml,${encodeURIComponent(r.svg({ w: r.w, h: r.h })).replace(/'/g, "%27")}`;
+}
+
+/** A picture laid over another: its top left there, and how much of it is seen. */
+export type Laid = { readonly r: Raster; readonly x: number; readonly y: number; readonly alpha: number };
+/** A scene with what is laid over it, the lowest first, a pixel to a cell, made with no canvas: the title's before the page's script (title.ts `titleStill`). */
+export function flat(scene: Raster, over: readonly Laid[]): Painted {
   const rgb = new Uint8Array(3*scene.w*scene.h);
   function lay(r: Raster, left: number, top: number, alpha: number) {
     r.pixels.forEach((ink, i) => {
@@ -144,9 +166,7 @@ export function flat(scene: Raster, key: string, pose: string, x: number, y: num
     });
   }
   lay(scene,0,0,1);
-  const { r, box, s, under } = standing(key,pose,x,y,height,1);
-  lay(s,under.x,under.y,SHADE);
-  lay(r,box.x,box.y,1);
+  for (const { r, x, y, alpha } of over) lay(r,x,y,alpha);
   return { w: scene.w, h: scene.h, rgb };
 }
 

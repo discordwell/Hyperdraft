@@ -247,36 +247,36 @@ describe("taken commons", () => {
     expect(allowed(press(s, "grab:a0:c0"), "throw:c0:f1")).toBe(false);
   });
 
-  const x = Number(TAKEN.sorryGun.n["x"]), more = Number(TAKEN.looseOne.n["more"]);
+  const more = Number(TAKEN.looseOne.n["more"]);
   // It struck for the same small number whichever hand let go (asked for so, 2026-12-24).
-  it("Trip Hammer: while it holds, a hand that lets go or throws strikes the ship with the least hull for so many times the grip it had left", () => {
+  it("Trip Hammer: while it holds, a hand that lets go or throws strikes the ship with the least hull for the grip it had left", () => {
     const s = press(board({ hand: ["sorryGun", "palm:3", "greatArm:7"], crates: 3, foes: [{}, { hull: 50 }] }), "grab:a1:c0", "grab:a2:c1");
     expect(hulls(press(s, "drop:a1"))).toEqual([100, 50]);
     const t = press(s, "grab:a0:c2", "drop:a1");
-    expect(hulls(t)).toEqual([100, 50 - x * 3]);
-    expect(hulls(press(t, "drop:a2"))).toEqual([100, 50 - x * (3 + 7)]);
-    expect(hulls(press(t, "drop:a0"))).toEqual([100, 50 - x * 3]);
+    expect(hulls(t)).toEqual([100, 50 - 3]);
+    expect(hulls(press(t, "drop:a2"))).toEqual([100, 50 - 3 - 7]);
+    expect(hulls(press(t, "drop:a0"))).toEqual([100, 47]);
     const thrown = press(board({ hand: ["sorryGun", "sling:2"], crates: 2, foes: [{}, { hull: 50 }] }), "grab:a0:c0", "grab:a1:c1", "throw:c1:f1");
-    expect(hulls(thrown)).toEqual([100 - 7, 50 - x * 2]);
+    expect(hulls(thrown)).toEqual([100 - 7, 50 - 2]);
   });
   it("Trip Hammer: a hand that has tired strikes for less, and one that slips has no grip left and strikes nobody", () => {
     const s = board({ hand: ["sorryGun:4", "palm:2"], crates: 2, on: { a0: "c0", a1: "c1" }, foes: [{ shots: [] }] }), tired = press(s, "end");
-    expect(hulls(press(tired, "drop:a1"))).toEqual([100 - x]);
+    expect(hulls(press(tired, "drop:a1"))).toEqual([100 - 1]);
     expect(hulls(press(tired, "end"))).toEqual([100]);
   });
   it("Trip Hammer: what lends that hand grip goes into the blow", () => {
     const s = board({ hand: ["sorryGun", "goodRiddance:1", "palm:3", "palm:3"], crates: 4, on: { a0: "c0", a1: "c1", a2: "c2", a3: "c3" } });
-    expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - x * (3 + 3)]);
-    expect(hulls(press(s, "drop:a2", "drop:a3", "drop:a1"))).toEqual([100 - x * (3 + 3 + (1 + 6))]);
+    expect(hulls(press(s, "drop:a2", "drop:a3"))).toEqual([100 - 3 - 3]);
+    expect(hulls(press(s, "drop:a2", "drop:a3", "drop:a1"))).toEqual([100 - 3 - 3 - (1 + 6)]);
   });
   it("Trip Hammer, Running Hot: 2 harder each further time in the turn, and from the start next turn", () => {
     const s = press(board({ hand: ["sorryGun+own", "palm:3", "palm:3", "palm:3"], crates: 4 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "grab:a3:c3", "drop:a1", "drop:a2");
-    expect(hulls(s)).toEqual([100 - x * 3 - (x * 3 + 2)]);
-    expect(hulls(press(s, "end", "drop:a3"))).toEqual([hulls(s)[0]! - x * 2]);
+    expect(hulls(s)).toEqual([100 - 3 - 5]);
+    expect(hulls(press(s, "end", "drop:a3"))).toEqual([92 - 2]);
   });
   it("Trip Hammer, Left Loaded: from among the spent as well", () => {
     const s = board({ hand: ["palm:3", "greatArm:7"], gone: ["sorryGun+metal"], crates: 2 });
-    expect(hulls(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c1", "drop:a1"))).toEqual([100 - x * (3 + 7)]);
+    expect(hulls(press(s, "grab:a0:c0", "drop:a0", "grab:a1:c1", "drop:a1"))).toEqual([100 - 3 - 7]);
   });
 
   // It hit for the same small number however many were there (asked for so, 2026-12-24).
@@ -668,7 +668,7 @@ describe("taken uncommons", () => {
   });
   it("Dinner Gong: it rings for her own shots at the foe it holds, and once for one at a rib; not for a throw", () => {
     const s = board({ hand: ["dinnerGong:3", "palm", "sorryGun:2", "sling:2"], crates: 3, on: { a0: "f1", a1: "f1", a2: "c0", a3: "c1" }, foes: [{ pull: 5, shots: [] }, { shots: [shot(2, 4)] }] });
-    expect(hulls(press(s, "drop:a3"))).toEqual([100 - Number(TAKEN.sorryGun.n["x"]) * 2 - 3, 100]);
+    expect(hulls(press(s, "drop:a3"))).toEqual([100 - 2 - 3, 100]);
     expect(hulls(press(board({ hand: ["dinnerGong:3", "palm", "sling:2"], crates: 1, on: { a0: "f1", a1: "f1" } }), "grab:a2:c0", "throw:c0:f1"))).toEqual([93]);
     expect(hulls(press(board({ hand: ["dinnerGong:3", "palm"], on: { a0: "f1", a1: "f1" }, foes: [{ pull: 5 }, { shots: [shot(2, 4)] }] }), "put:f1:2", "end"))).toEqual([100 - 6 - 4 - 3, 100]);
     const chair = board({ hand: ["dinnerGong:3", "palm", "captainsChair:4"], on: { a0: "f1", a1: "f1", a2: "f2" }, foes: [{ hull: 50 }, { pull: 4, shots: [shot(2, 9)] }] });

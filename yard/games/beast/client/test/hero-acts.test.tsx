@@ -5,12 +5,14 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { ACTS, CHASE, DOOR, FALLS, THUMB, actNamed, goesTo, keyOf } from "../skin/acts.ts";
+import { ACTS, CHASE, DOOR, FALLS, WON, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Room } from "../skin/places.ts";
 import { ROOM } from "../skin/places.ts";
 import { LANDS, MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
+import { SCENERY_NAMES } from "../skin/scenery.ts";
+import { STAGED } from "../skin/staged.ts";
 import { inFight, roomOf } from "../skin/theatre.tsx";
 import { isDark } from "../skin/flies.ts";
 import type { Shape } from "../shape.tsx";
@@ -59,11 +61,13 @@ describe("the Beast's acts", () => {
     expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
   });
 
-  it("names no card the pack does not have, and builds nothing no card holds", () => {
+  it("names no card the pack does not have, and builds nothing that no card holds and no picture shows", () => {
     const ids = new Set(Object.keys(game.content.cards).map(keyOf));
     expect(Object.keys(ACTS).filter((key) => !ids.has(key))).toEqual([]);
-    const held = new Set([...NAMES, THUMB].map((name) => actNamed(name)?.hand));
-    expect(PROP_NAMES.filter((name) => !held.has(name))).toEqual([]);
+    const shown = new Set(Object.values(STAGED).flatMap(({ him, things = [] }) => [him?.holds?.name, ...things.map(({ name }) => name)]));
+    const held = new Set([...NAMES, ...Object.values(WON)].map((name) => actNamed(name)?.hand));
+    expect(PROP_NAMES.filter((name) => !held.has(name) && !shown.has(name))).toEqual([]);
+    expect(SCENERY_NAMES.filter((name) => !shown.has(name))).toEqual([]);
   });
 
   it("goes to the thing for every card that aims at one", () => {
