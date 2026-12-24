@@ -163,17 +163,3 @@ export function gauntlet(g: T.Group) {
   rod(g, P.nickel, [3.38, 1, 5], [1.34, -1.33, 5.7], 1.55, 1.17);
   g.scale.setScalar(1.22);
 }
-
-export function apron(p: T.Group) {
-  const hem = hanging(p, P.bone, 16, 29, -33, 21.28, 3, 1.33, 1);
-  const r = random(197);
-  for (let i = 0; i<119; i++) {
-    const [x, y, z] = hem(2+Math.floor(r()*43), 1+Math.floor(r()*19));
-    const d = r()**3;
-    egg(p, i%2 ? P.stain : P.hide, x, y, z+.15, .16+d*.84, .27+d*1.38, .19);
-  }
-  for (const d of both) rod(p, P.hide, [10*d, 24, 20], [16*d, 32, 8], 1.52);
-  for (let j = 0; j<8; j++) ring(p, P.scrap, 19+Math.sin(j*.72)*1.68, -2-j*1.49, 17+j*.71, 1.57, .46).rotation.y = j%2 ? .26 : 1.05;
-  cord(p, P.steel, [[18, -13, 22], [19, -20, 23], [22, -24, 23], [26, -22, 24], [26, -20, 24]], 1.12);
-  rod(p, P.pewter, [26, -20, 24], [24, -14, 24], 1.22, .047);
-}

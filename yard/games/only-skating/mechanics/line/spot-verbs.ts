@@ -67,6 +67,8 @@ export type Falls = { readonly each: number; readonly words: string };
 export type SpotRow = {
   /** The sentence said large as the fight starts, and again beside the sign while it is pointed at. */
   readonly says: Says;
+  /** On the map in place of `says`, for one she builds towards from the first step: first what he asks of a deck, then how it plays. */
+  readonly ahead?: Says;
   /** The whole of it, for the wiki. */
   readonly rule: Says;
   /** Under the pointer, beside the sentence: what that leaves out and she needs here, in two plain sentences at most; the rule itself, where it is as short. */

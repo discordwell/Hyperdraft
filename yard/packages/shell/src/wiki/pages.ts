@@ -9,10 +9,13 @@
 // (`showHeld`; Panel.tsx). Some are held back past their act (registry.ts `MetPage`): what a foe comes back as when it
 // falls has its page once it has stood in front of the player (`foesStood`), and nothing says there is one before that.
 
+import type { Entries, Reached } from "../../../wiki/src/entries.ts";
+import { allEntries, isOpen } from "../../../wiki/src/entries.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf, pagesAt } from "../../../wiki/src/registry.ts";
+import { ownPage, pageOf, pagesAt } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
 import { askFile } from "./ask.ts";
+import { ENTRIES } from "./entries.ts";
 import { compiledTerms, termNamed, termPage } from "./terms.ts";
 
 /** The pages known now: their ids, and each card page's id by its title in lower case. */
@@ -31,7 +34,7 @@ export const onHard = (line: string): string => line.replace(/^(Health) .+?, (.+
 /** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
   // One that tells of a later act waits for the file, which knows how far a run has come.
-  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: ownPage(p), kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
   return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
@@ -80,6 +83,15 @@ export function foesStood(ids: readonly string[]): void {
 /** The foes that have stood in front of the player, as pages. */
 export const stoodNow = (): ReadonlySet<string> => stood;
 
+/** How far the player has come over all their runs here, as an entry's `waits` asks it. */
+export const reachedNow = (): Reached => ({ act: reached, met: new Set([...stood].map((id) => id.slice(2))) });
+
+/** The pages of the entries every game's frame is filled with: all of them but the ones nobody is told of yet. */
+export function entryPages(e: Entries, at: Reached): Pages {
+  const all = allEntries(e).filter(({ it }) => it.waits?.unsaid !== true || isOpen(it.waits, at));
+  return { ids: new Set(all.map(({ to }) => to)), cards: new Map(e.cards.map((c) => [c.name.toLowerCase(), `c:${c.id}`])) };
+}
+
 /** A run has come to this act: its pages open, and those of the acts before it. */
 export function reachAct(act: number): void {
   if (!(act > reached)) return;
@@ -97,6 +109,8 @@ export function showHeld(id: string): void {
 }
 
 let file: AskFile | null = null;
+/** The game has the frame every game's wiki has (game.ts `WikiParts.frame`): its pages are the ones of `ENTRIES`, once they are here. */
+let framed = false;
 let asking = false;
 let terms: GameTerms | undefined;
 let title: string | undefined;
@@ -104,7 +118,8 @@ let now: Pages = NONE;
 const listeners = new Set<() => void>();
 
 function emit(): void {
-  now = pagesOf(file === null ? null : openPages(file), terms);
+  const entries = framed ? ENTRIES.now().it : null;
+  now = entries !== null ? entryPages(entries, reachedNow()) : pagesOf(file === null ? null : openPages(file), terms);
   for (const l of [...listeners]) l();
 }
 
@@ -116,11 +131,26 @@ export function setGameTerms(next: GameTerms | undefined, gameTitle?: string): v
   emit();
 }
 
+let unheard: () => void = () => {};
+/**
+ * Whether the game has the frame every game's wiki has, handed in with its terms. Its pages are known as the entries come,
+ * whoever asked for them. Regression (2026-12-24): they were read only where this file had asked, and of a page of offered
+ * cards the wiki lit the money and the health and none of the cards.
+ */
+export function setFramed(on: boolean): void {
+  if (on === framed) return;
+  framed = on;
+  unheard();
+  unheard = on ? ENTRIES.subscribe(emit) : () => {};
+  emit();
+}
+
 /**
  * Reads the wiki file if it is not read yet (once; a read lost on the way is asked again next time). A game that gives no
  * terms has no file beside its page (packages/shell/bin/build.ts `writeShellAsk`), so none is asked for.
  */
 export function wantPages(): void {
+  if (framed && typeof fetch === "function") return void ENTRIES.want();
   if (file !== null || asking || terms === undefined || typeof fetch !== "function") return;
   asking = true;
   void askFile().then((f) => {
@@ -169,6 +199,7 @@ export const thingPageNamed = (word: string): string | null => termPageNamed(wor
 /** Forgets the file, the terms and how far the player has come, for tests. */
 export function forgetPages(): void {
   file = null;
+  framed = false;
   asking = false;
   terms = undefined;
   title = undefined;

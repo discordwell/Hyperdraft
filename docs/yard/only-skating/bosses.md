@@ -208,6 +208,10 @@ had 430; nobody fell, and the one who came with 41 health went on with 4. Six of
 two turns with 30 Block and more, and land 450 on turn 3 before it can fire at them a third time. A gun that adds more is no
 answer to them, since it is the others who feel it; a longer fight would be.
 
+On Regular a newcomer from the same sixty doors as before pays 8.8 health in 4.2 turns and falls in 8 of them, where it was 9.2 and
+6: the three it fells now came to it with 3, 8 and 11 health, and one it felled then gets through. With the shot at half, 1 and not
+2, it is the same 8, so it stays 2. With the starting deck alone 1 of 20 falls, with the guns and without.
+
 Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
@@ -292,6 +296,9 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
   him down by turn 2; the same with 2,300 health, 16.5 in 3.6, one falls and one pays nothing; with 2,700, 22.8 in 4.2.
 - **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
   that is far too big, since nothing else asks it anything.
+  `POT.more` at 150 for 70 on Hard is worth about one win in twenty: the first ten cards as they stand at his door (four of them
+  Fixed, seven kits, two shuffles) lose 36.2 health for 20.1 and fall 4 times in 14 for once; eight chosen decks lose 18.2 for
+  11.8 and none falls (2026-12-24). So the pots stay as they are.
 
 **Why it isn't the plan.** The plan was one pot that doubled, 150, 300, 600, 1,200, with half her landing on each of them and
 the heat on top, and him beside it at 2,200 health. By numbers it was right (2.9 turns, 11 health). On the page it was one
@@ -340,8 +347,8 @@ numbers are (`PUNCH`); his health is in `content/act2.ts`.
 - **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
   His size on the page is how much is off him.
 - **Landing never makes it worse.** A line hits her back while it lies there as much as once it has landed, so there is no
-  hiding from him by riding on, and nothing against a landing: it even stops them closing in. 100 health is 1 or 2 more in
-  his blow, less than one trick's Block.
+  hiding from him by riding on, and nothing against a landing: it even stops them closing in. Only a line that stays after it has landed
+  (Run It Back) counts again. 100 health is 1 or 2 more in his blow, less than one trick's Block.
 - **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** to be quick: every turn between
   the first big line and the one that fells him costs her that line's blow.
 - **A turn-1 kill** is a line of 3,400 on turn 1.
@@ -363,12 +370,16 @@ took nothing from him at any health: they rode behind their Block, which stopped
 down, so his blow had never grown. Since then what waits in her line is in it (`waits`). He hits for 8 at the start and not
 10, since many a deck can do nothing about the first turn's blow.
 
+Counted again as he is, by the careful player before twelve other decks that came to his door: 4.0 turns, 15.3 health, 1 of 12
+lost. Two or three strong decks still pay nothing, since their Block grows as fast as his blow; one with little Block
+paid 38.
+
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
-  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  with their cloths, and the lord at the far side with his long rod. The number on the floor is 0. Two sand carts stand full.
   A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
   where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
@@ -442,6 +453,11 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **On Regular:** 65 in 100 of his health, half the blow and half the sand.
 - **To make it harder or easier:** `DEEP.sand` is what a deck with a hundred Block a turn feels, `DEEP.blow` what one with
   little of it does. `DEEP.hp` makes him longer for a middling deck and is not noticed by a strong one.
+- **Counted** on Hard before fourteen decks the strongest test player had brought to Act 3's last fight (44 health in the
+  middle): 17 health and 3.7 turns, eight of them over on turn 3. Two were lost, that came in with 10 and 17 health. On
+  Regular ten of the same decks: 9 health and 3.6 turns, and the one with 10 health lost. Another test player, who is always
+  in a hurry, met him on Hard with thirteen of the decks: 28 health and 2.8 turns, nobody through for nothing, the one with 17
+  health lost.
 - **Tried first:**
   - The step she stood on as the turn began for his blow, and the one after it for her landing, so that the first ride cost
     no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.
@@ -451,7 +467,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 20 on you. Then that kind counts double.**
+> **The first trick of a kind drops 25 on you. Then that kind counts double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -459,30 +475,31 @@ scene before it, the reward and the story are the ones of every way; his first l
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
-  ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none.
-- **He gets up once.** When he falls, he has all four hauled up again, the ones in the pool and the ones over her head, and
-  stands there with 2,000 health where he had 4,500. Nothing falls on her that turn but his own blow. It says so on him, under
-  the pointer, from the first turn, and LAND says it of the landing that would fell him. The second time it is over.
+- **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
+  is there with 4,200 health where he had 3,000. What she had brought loose by then still comes down on her as that turn ends,
+  with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
+  and has the price of it. The second time it is over, and that landing costs her nothing.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
   own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
-- **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
+- **What she sees as she plays:** a card of a kind that still hangs says +25 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
-- **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
+- **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
   that counts double throughout.
-- **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing with no kind
-  doubled. A deck whose turn goes on after it lands can do both in one.
+- **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
+  kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
-  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The second number of `hp` is a turn for every
-  deck however small it is, and dear for one that needs two or three turns to build a line.
+  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The first number of `hp` says how soon he goes
+  down and up again, the second how many of his pieces she needs once more.
 
 Counted before he got up again, when he had all his health at once:
 
@@ -495,7 +512,13 @@ Counted before he got up again, when he had all his health at once:
 
 Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him in 2.6 turns, 18.6 for the Clean
 Floor, 5.4 for the Deep Pool as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
-would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer.
+would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer. At first the
+pieces over her head went back up as well, so the landing that felled him was free, and thirteen of the same decks paid 8.9 in
+3.0 turns, nine of them 6 or less. With the loose ones falling, 9.5 in 2.9. All that was with 4,500 health and then 2,000: the
+first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
+small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
+pieces again. With 20 a piece still, thirteen other decks paid 9.1 in 3.0 turns, and it ended one that came in with 24 health; so a
+piece hits for 25, which every deck feels, and he stays so.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by

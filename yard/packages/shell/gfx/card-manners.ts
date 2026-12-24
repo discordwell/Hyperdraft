@@ -350,8 +350,67 @@ function pointOf(row: ReturnType<typeof rowOf>, i: number, w: CardsNow["window"]
 
 const away = async (page: Page, w: CardsNow["window"] | null): Promise<void> => page.mouse.move((w?.w ?? 800) / 2, 4);
 
+/** A fight with a card in hand that draws and can be played as it lies: that card is the hand's first in `save`. */
+type Drawer = { readonly save: unknown; readonly uid: string };
+
+/** The first such fight a page offers, found by playing the card; null where none has one. */
+async function drawerIn(page: Page, frames: readonly Frame[]): Promise<Drawer | null> {
+  const seen = new Set<string>();
+  for (const f of frames) {
+    const save = structuredClone(f.save), at = f.tags.includes("page:fight") && AT_REST(f.tags) ? fightIn(save) : null;
+    if (at === null || at.pending !== null || at.piles.hand.length < 3) continue;
+    const hand = at.piles.hand.map((c) => at.deck[c.uid]?.card).sort().join();
+    if (seen.has(hand)) continue;
+    if (seen.add(hand).size > 30) return null;
+    await open(page, f.save);
+    const now = await page.evaluate(cardsOnPage), keys = await page.evaluate(() => (window as unknown as Win).__yard.legal().map((l) => l.key));
+    const uid = rowOf(now).find((c) => /\bdraws?\b/i.test(c.words) && keys.includes(`play:${c.uid}`))?.uid;
+    if (uid === undefined || !(await playedDrew(page, uid))) continue;
+    at.piles.hand.sort((a, b) => Number(String(b.uid) === uid) - Number(String(a.uid) === uid));
+    return { save, uid };
+  }
+  return null;
+}
+
+/** Plays a card by its key, and whether others have come into the hand for it. */
+async function playedDrew(page: Page, uid: string): Promise<boolean> {
+  const held = rowOf(await page.evaluate(cardsOnPage)).map((f) => f.uid);
+  await page.evaluate((k) => (window as unknown as Win).__yard.act(k), `play:${uid}`);
+  await still(page, 8000).catch(() => undefined);
+  return rowOf(await atRest(page)).some((f) => !held.includes(f.uid));
+}
+
+/** What has become of the card the pointer rests on at `x`: it is no longer up, or up and not under the pointer any more. Null while it stays. `lay`: how it lay at rest. */
+async function strayed(page: Page, lay: Face, x: number): Promise<string | null> {
+  await page.waitForTimeout(260);
+  const now = await atRest(page), up = raisedFor(now, lay.uid, lay);
+  if (up === null) return `${lay.name}, pointed at, is no longer up${now.of === null || now.of === lay.uid ? "" : `, but ${now.faces.find((f) => f.uid === now.of)?.name ?? "another"} is`}`;
+  const off = Math.max(0, up.x - x, x - right(up));
+  return off > 2 ? `${lay.name}, pointed at, goes ${px(off)} from under the pointer` : null;
+}
+
+/**
+ * A draw as the game makes it: one of `n` cards is played and draws while the pointer rests on another. What became of
+ * that one, null where it stayed up; undefined where it could not be seen.
+ */
+async function drawnBeside(page: Page, d: Drawer, n: number): Promise<string | null | undefined> {
+  await away(page, null);
+  await page.waitForTimeout(700);
+  await open(page, withHand(d.save, n));
+  const rest = await atRest(page), row = rowOf(rest), mid = Math.floor(row.length / 2), i = row[mid]?.uid === d.uid ? mid - 1 : mid, lay = row[i];
+  if (lay === undefined || row.length < 3) return undefined;
+  const p = pointOf(row, i, rest.window);
+  await page.mouse.move(p.x - 3, p.y);
+  await page.mouse.move(p.x, p.y);
+  if ((await strayed(page, lay, p.x)) !== null || !(await playedDrew(page, d.uid))) return undefined;
+  const lost = await strayed(page, lay, p.x);
+  if (lost !== null) return lost;
+  await page.mouse.move(p.x + 2, p.y);
+  return strayed(page, lay, p.x + 2);
+}
+
 /** One hand, read at rest, beside a raised card, along it and while three are drawn. `elsewhere`: a page without a hand. */
-async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: number, o: MannersOpts, say: (m: Manner) => void, cannot: (what: string) => void): Promise<boolean> {
+async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: number, o: MannersOpts, say: (m: Manner) => void, cannot: (what: string) => void, drawer: () => Promise<Drawer | null>): Promise<boolean> {
   const where = `${n} cards`;
   const lay = async (k: number): Promise<boolean> => {
     const save = withHand(fight.save, k);
@@ -426,38 +485,27 @@ async function handOf(page: Page, fight: Frame, elsewhere: Frame | null, n: numb
 
   await along(page, row, rest, tells, where, say);
 
-  // Three drawn while the pointer rests: the same fight with one card more each time, which the page takes as it takes a card drawn.
+  // Three drawn while the pointer rests: the same fight with one card more each time, which most hands take as a draw.
   await away(page, rest.window);
   await atRest(page);
-  const i = Math.floor(n / 2), p = pointOf(row, i, rest.window), { uid, name } = row[i]!;
-  const upNow = async (): Promise<{ readonly now: CardsNow; readonly up: Face | null }> => {
-    await page.waitForTimeout(260);
-    const now = await atRest(page);
-    return { now, up: raisedFor(now, uid, row[i]) };
-  };
+  const i = Math.floor(n / 2), p = pointOf(row, i, rest.window), rests = row[i]!;
   await page.mouse.move(p.x - 3, p.y);
   await page.mouse.move(p.x, p.y);
-  if ((await upNow()).up === null) return true;
-  // The same hand opened once more: a game that begins its page anew at every save has let go of the card by that alone.
-  await lay(n);
-  if ((await upNow()).up === null) {
-    cannot("a card drawn under the pointer: this hand begins anew at every save");
-    return true;
-  }
-  let [far, by] = [0, 0], lost: string | null = null;
+  let lost = await strayed(page, rests, p.x);
+  if (lost !== null) return true;
   for (const more of [1, 2, 3]) {
-    if (!(await lay(n + more))) break;
-    // As it rests, and as a hand on the mouse stirs.
-    for (const stirs of [false, true]) {
-      if (stirs) await page.mouse.move(p.x + 2 * (more % 2), p.y);
-      const { now, up } = await upNow(), at = rowOf(now).find((f) => f.uid === uid);
-      if (up === null && lost === null) lost = `${stirs ? "2 px on is no longer up" : "is no longer up"}${now.of === null || now.of === uid ? "" : `, but ${now.faces.find((f) => f.uid === now.of)?.name ?? "another"} is`}`;
-      const moved = at === undefined ? 0 : Math.abs((at.place ?? at).x - (row[i]!.place ?? row[i]!).x);
-      if (moved > far) [far, by] = [moved, more];
-    }
+    if (lost !== null || !(await lay(n + more))) break;
+    // As the mouse rests, and as a hand on it stirs.
+    lost = await strayed(page, rests, p.x + 2 * ((more + 1) % 2));
+    if (lost !== null) break;
+    await page.mouse.move(p.x + 2 * (more % 2), p.y);
+    lost = await strayed(page, rests, p.x + 2 * (more % 2));
   }
-  if (lost !== null) say({ kind: "jumps", where, what: `three drawn: ${name}, pointed at, ${lost}`, much: 500 });
-  else if (far > 0.5 * row[i]!.sight) say({ kind: "jumps", where, what: `three drawn: ${name}, pointed at, went ${px(far)} as ${by === 1 ? "one" : by === 2 ? "the second" : "the third"} came`, much: far });
+  if (lost === null) return true;
+  // Some hands begin anew with every save (2026-12-24: one said to let go kept its card at every draw), so a draw as the game makes it decides.
+  const d = await drawer(), drawn = d === null ? undefined : await drawnBeside(page, d, n);
+  if (drawn === undefined) cannot("a card drawn under the pointer: this hand lets go of its card as a save is opened, and no card that draws was found to play");
+  else if (drawn !== null) say({ kind: "jumps", where, what: `as others are drawn ${drawn}`, much: 500 });
   return true;
 }
 
@@ -508,7 +556,8 @@ async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, 
     // Before the first card is read, none is.
     const got = read[0] === null ? read.slice(1) : read, cards = got.filter((u) => u !== null), missed = want.filter((u) => !cards.includes(u));
     if (missed.length > 0) return [`${missed.slice(0, 3).map((u) => line.find((f) => f.uid === u)!.name).join(", ")} ${missed.length === 1 ? "is" : "are"} passed over`, 100 * missed.length];
-    if (cards.length > want.length) return [`it goes back and forth between cards (${cards.length} for ${want.length})`, 10 * (cards.length - want.length)];
+    const again = cards.find((u, i) => cards.indexOf(u) !== i);
+    if (again !== undefined) return [`it goes back to ${line.find((f) => f.uid === again)?.name ?? "one"} (${cards.length} cards for ${want.length})`, 10 * (cards.length - want.length)];
     return got.length > cards.length ? [`between two cards none is up, ${many(got.length - cards.length, "time")}`, got.length - cards.length] : null;
   };
   const order = line.map((f) => f.uid);
@@ -757,7 +806,13 @@ export async function mannersOf(page: Page, o: MannersOpts = {}): Promise<Manner
   const found: Manner[] = [], hands: number[] = [], unread = new Set<string>();
   const say = (m: Manner): void => void found.push(m);
   const fight = fullestFight(frames), elsewhere = frames.find((f) => f.save !== null && f.tags.some((t) => /^page:(?!fight|title|ending|over)/.test(t)) && AT_REST(f.tags)) ?? null;
-  if (fight !== null) for (const n of o.counts ?? [5, 8, 10, 12]) if (await handOf(page, fight, elsewhere, n, o, say, (what) => unread.add(what))) hands.push(n);
+  let draws: Promise<Drawer | null> | null = null;
+  const drawer = (): Promise<Drawer | null> => (draws ??= drawerIn(page, frames));
+  const asked = o.counts ?? [5, 8, 10, 12];
+  if (fight !== null) for (const n of asked) if (await handOf(page, fight, elsewhere, n, o, say, (what) => unread.add(what), drawer)) hands.push(n);
+  // A game with rules of its own keeps its cards where none is found, and a hand nobody laid has no fault to show.
+  const never = asked.filter((n) => !hands.includes(n));
+  if (never.length > 0) unread.add(hands.length > 0 ? `a hand of ${never.join(" or ")} cards: the page showed none` : `its hand: ${fight === null ? "no saved page of it is a fight that holds cards in the way this command knows" : "the page showed no cards of the hands laid on it"}`);
   return { hands, lists: await lists(page, frames, o, say), found, unread: [...unread] };
 }
 
@@ -772,5 +827,15 @@ export function mannerLines(found: readonly (Manner & { readonly at?: string })[
   });
 }
 
-/** The findings of an open page as lines, for whoever has one open: none where the manners are kept. */
-export const cardManners = async (page: Page, o: MannersOpts = {}): Promise<readonly string[]> => mannerLines((await mannersOf(page, o)).found);
+/** That nothing is wrong, said of what was looked at and of no more; null where something is, or where nothing was looked at. */
+export function allWell({ hands, lists, found }: Omit<MannersRead, "unread">): string | null {
+  if (found.length > 0 || hands.length + lists.length === 0) return null;
+  return `nothing is covered, cut${hands.length === 0 ? " or too small" : ", too small or jumps"}${hands.length === 0 ? " in its lists" : lists.length === 0 ? " in its hand" : ""}`;
+}
+export const unreadLines = (unread: readonly string[]): readonly string[] => unread.map((what) => `not looked at: ${what}`);
+
+/** The findings of an open page as lines, for whoever has one open, and what could not be looked at: none where the manners are kept. */
+export async function cardManners(page: Page, o: MannersOpts = {}): Promise<readonly string[]> {
+  const { found, unread } = await mannersOf(page, o);
+  return [...mannerLines(found), ...unreadLines(unread)];
+}

@@ -34,15 +34,18 @@ const HELD = 1;
 export const depthAt = (down: number): number => down / (down + 1);
 export const downFrom = (at: number): number => at / (1 - at);
 
+// The owner's pick of three rules, 2026-12-23; the sentence is his page's.
+const DEEPER = "Each ride goes a step deeper: your landing and his blow count ×2, ×3, ×4.";
+
 export const DEEP_POOL: SpotRow = {
-  // The owner's pick of three rules, 2026-12-23; the sentence is his page's.
-  says: "Each ride goes a step deeper: your landing and his blow count ×2, ×3, ×4.",
+  says: DEEPER,
+  ahead: `If he falls before step ${DEEP.bottom}, he gets back up. ${DEEPER}`,
   rule: (hard) => `You start at the top of the pool, on step 1. Each time you ride on you go a step deeper, and there is no last step. On step 2 your landing counts ×2, on step 3 ×3, and so on. Every turn Lord Alabaster tips a cart of sand over you: a hit of ${blowOf(hard)} on step 1, ${blowOf(hard) * 2} on step 2, ${blowOf(hard) * 3} on step 3. Some of the sand gets past your Block as well: ${sandOf(hard)} health on step 1, ${sandOf(hard) * 2} on step 2, ${sandOf(hard) * 3} on step 3. A landing takes you back up to step 1 before he tips it. On turn 1 he tips it only if you ride on. When he falls while you are on step ${DEEP.bottom} or deeper, he stays down. When he falls while you are higher up, he gets back up with ${upOf(hard)} health.`,
   more: (hard) => `Some of the sand gets past your Block: ${sandOf(hard)} health a step. Fell him from step ${DEEP.bottom} or deeper, or he gets back up.`,
   name: "Deeper",
   thing: "deep",
-  // The price on it is the ride's, as the number over his head is.
-  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : `×${stepOf(at)}`, [{ does: "strikes" }, { does: "harder" }, at === null ? { does: "costs" } : costs(sandOf(hard) * (stepOf(at) + 1))]),
+  // The price on it is a landing's, as in every place's sign: one step's sand, and none on turn 1.
+  sign: (hard, at) => figure(at === null ? "×2 ×3 ×4" : `×${stepOf(at)}`, [{ does: "strikes" }, { does: "harder" }, ...(at?.es.enc.turn === 1 ? [] : [costs(sandOf(hard))])]),
   pays: [],
   allFight: true,
   again: true,

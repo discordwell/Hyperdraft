@@ -264,7 +264,7 @@ export function said(was: string, now: string): readonly Said[] {
 export type AfterMoult = { readonly text: string; readonly said: readonly Said[]; readonly cost: number | null };
 /**
  * The hand as it would be if she moulted now, by card: the rules make the moult on a copy, relics and cards in play and
- * Crab's Eyes included, and `state` is not touched. Null where she cannot. Only cards she holds now: one that the moult
+ * Another One Under It included, and `state` is not touched. Null where she cannot. Only cards she holds now: one that the moult
  * would draw or bring back is not hers to see yet.
  */
 export function handAfterMoult(game: Game, state: GameState): Readonly<Record<number, AfterMoult>> | null {

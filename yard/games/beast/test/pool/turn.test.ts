@@ -93,14 +93,11 @@ describe("Steel Bars: 6 bars, and 6 more as the next turn starts (and the one af
   it.each(TIERS)("tier %i", (tier) => {
     let s = cast(fight([["steel_bars", tier]]), "steel_bars");
     const bars = [cageIn(s).bars];
-    const welded = [cageIn(s).fam!.marks!.welded];
     for (let k = 0; k < 3; k++) {
       s = endTurn(quiet(s), "press").state;
       bars.push(cageIn(s).bars);
-      welded.push(cageIn(s).fam!.marks!.welded);
     }
     expect(bars).toEqual([[6, 12, 12, 12], [6, 12, 18, 18]][tier]);
-    expect(welded).toEqual([[1, 0, 0, 0], [2, 1, 0, 0]][tier]);
   });
 
   it("two copies add, and Deluxe Cage lifts the bars still to come once, as the card is played", () => {
@@ -112,25 +109,16 @@ describe("Steel Bars: 6 bars, and 6 more as the next turn starts (and the one af
   });
 });
 
-describe("Take Cover: 7 Block, better half of all he has again, and what is left stays", () => {
+describe("Take Cover: 7 Block, better 11, and what is left stays", () => {
   it.each(TIERS)("tier %i: after the things have moved, once", (tier) => {
     const s = cast(fight([["take_cover", tier]]), "take_cover");
-    expect(blockOf(s)).toBe([7, 7 + 3][tier]);
+    expect(blockOf(s)).toBe([7, 11][tier]);
     const kept = endTurn(quiet(s), "press").state;
-    expect(blockOf(kept)).toBe([7, 7 + 3][tier]);
+    expect(blockOf(kept)).toBe([7, 11][tier]);
     expect(blockOf(endTurn(quiet(kept), "press").state)).toBe(0);
-    // Two of them keep it once; the second better one grows the first's too: 10, then 17 and 8 more.
+    // Two of them keep it once.
     const two = cast(cast(fight([["take_cover", tier], ["take_cover", tier]]), "take_cover"), "take_cover");
-    expect(blockOf(endTurn(quiet(two), "press").state)).toBe([14, 25][tier]);
-  });
-
-  it("the better one grows the Block of every card before it, and its number in the hand says all it gives", () => {
-    const s = cast(fight(["duck", ["take_cover", 1]]), "duck");
-    const before = blockOf(s);
-    expect(before).toBeGreaterThan(0);
-    const got = 7 + Math.floor((before + 7) / 2);
-    expect(faceOf(s, "take_cover")).toContain(`Gain 7 Block, then half your Block again (${got} now). Block stays for next turn.`);
-    expect(blockOf(cast(s, "take_cover")) - before).toBe(got);
+    expect(blockOf(endTurn(quiet(two), "press").state)).toBe([14, 22][tier]);
   });
 
   it("what a hit takes is gone first, and Block of another card stays with it", () => {
@@ -256,7 +244,7 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
     const s = cast(fight(["wait_for_it", "duck", "surprise"]), "wait_for_it");
     const text = renderObservation(observe(fixture, s));
     expect(text).toContain("Your next hand: 7 cards, those that come back among them.");
-    expect(text).toContain("at turn's end, each card in hand gives 2 Hype, 3 Block and stays a turn");
+    expect(text).toContain("keep your hand for next turn: each card kept gives 2 Hype and 3 Block");
   });
 });
 

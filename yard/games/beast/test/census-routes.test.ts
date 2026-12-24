@@ -26,7 +26,7 @@ describe("the route decks the census reads", () => {
     const show = routes.find((r) => r.id === "show")!.cards;
     for (const k of ["double_dare", "big_reveal", "cool_down", "turn_it_up"] as const) expect([k, show.includes(kindId(k))]).toEqual([k, true]);
     const volume = routes.find((r) => r.id === "volume")!.cards;
-    // A3 r1 fixer: Going Live reads the big noise, which only the Volume's deck makes; with it in no deck, the census
+    // A3 r1 fixer: Going Live reads the turn's Loud, which the Volume's deck makes most of; with it in no deck, the census
     // left it unread.
     for (const k of ["air_horn", "wall_of_sound", "make_noise", "going_live"] as const) expect([k, volume.includes(kindId(k))]).toEqual([k, true]);
   });

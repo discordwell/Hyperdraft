@@ -323,7 +323,7 @@ export function bedclothes({ bed, light, onFrame, seats }: Making, patches?: rea
   head.rope(THINGS.rope, Array.from({ length: 40 }, (_, i): V3 => { const a = i * 0.52, r = 0.1 - 0.0008 * i; return [-1.42 + r * Math.cos(a), 0.66 + 0.0026 * i, 0.0 + r * sin(a)]; }), 0.018, 150);
   head.rope(THINGS.rope, [[-1.34, 0.74, 0.06], [-1.4, 0.73, 0.2], [-1.44, 0.6, 0.3], [-1.42, 0.2, 0.36], [-1.36, -0.12, 0.44], [-1.1, -0.2, 0.7], [-0.7, -0.24, 0.8]], 0.018);
   all.add(head.mesh(stuff));
-  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45; made[1]!.visible = !made[0]!.visible; });
+  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45 || doing.bed !== true; made[1]!.visible = !made[0]!.visible; });
 }
 
 /** The wings he is making, pinned out flat at `where`; `ink`: their deep, middle and pale silk. */
@@ -347,7 +347,7 @@ export function wings({ bench: at, light, onFrame }: Making, where: V3, turn: V3
 }
 
 /** Land far off over the water: each ridge `z` off, so high, from here to there. */
-export function ridges({ far, light, roll }: Making, all: readonly (readonly [z: number, high: number, color: string, from: number, to: number])[]): void {
+export function ridges({ far, light, roll }: Pick<Making, "far" | "light" | "roll">, all: readonly (readonly [z: number, high: number, color: string, from: number, to: number])[]): void {
   const heap = new Heap(), N = 60;
   for (const [z, high, color, from, to] of all) {
     const tops = Array.from({ length: N + 1 }, (_, i) => { const u = i / N; return high * sin(PI * u) ** 0.6 * (0.45 + 0.35 * sin(u * 9 + z) + 0.2 * roll()); });
@@ -382,7 +382,7 @@ export function cot({ bed, light, onFrame, seats }: Making, at: V3, turn: V3, si
   frame.within([0, 0, 0]).sheet({ color: "#cbbd9f", under: "#8f7f66", of: "cloth", rough: 0.95 }, 24, 12, (u, v): V3 => { const k = mix(-1, 1, v); return [mix(-long / 2 + 0.03, long / 2 - 0.03, u), top - 0.05 + 0.07 * sqrt(max(0, 1 - k ** 6)), k * w]; }, (x, _y, z) => [x, z, 0]);
   all.add(frame.mesh(stuff));
   const head = -long / 2 + 0.34, made = [0, 1].map((under) => { const heap = new Heap(); quilt(heap, head + 0.4 - 0.16 * under, long / 2 - 0.06, under, 7, 6, overCot(top, w)); pillow(heap, [head, top + 0.13 - 0.04 * under, 0.02], [0.14, 0.06, 0.2 - 0.05 * under], 0.29, 0.4, 0.14 - 0.035 * under); const m = heap.mesh(stuff); all.add(m); return m; });
-  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45; made[1]!.visible = !made[0]!.visible; });
+  onFrame(({ doing }) => { made[0]!.visible = doing.sleeps < 0.45 || doing.bed !== true; made[1]!.visible = !made[0]!.visible; });
   lies(seats.sleeps, all, [head + 0.13, top + 0.22, 0.04], 1.16);
   seats.sleeps.rotateY(-0.4);
   all.position.set(...at);

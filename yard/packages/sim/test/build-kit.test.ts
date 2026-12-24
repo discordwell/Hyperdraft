@@ -16,7 +16,7 @@ import { playerOf } from "../src/kit-play.ts";
 import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
-import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withWonWorth } from "../src/kit-mend.ts";
+import { MENDS, mendBuild, withClock, withClockAtRoot, withLasting, withRestKeys, withLossAtRoot, withLossUnder, withWonWorth } from "../src/kit-mend.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { ownLock } from "./own-lock.ts";
 import { game as stubMap } from "../../../games/stub-map/content/index.ts";
@@ -44,7 +44,7 @@ describe("the kit's files", () => {
       "clock.ts": ["mechValue", "payloadsOf"],
       // These are loaded only where a route is laid or a draft by trials. Six of 105 kept builds lack some of these: they play all but those.
       "route-chain.ts": ["LAST_STOP", "UNKNOWN_STOP", "actionKey", "caseDef", "kindPools", "leadDef", "mulBps"],
-      "trial-draft.ts": ["LAST_STOP", "bossCase", "createCard", "kindPools", "mapRulesOf", "seed"],
+      "trial-draft.ts": ["LAST_STOP", "bossCase", "bossesOf", "createCard", "kindPools", "mapRulesOf", "seed"],
       "deck-trials.ts": ["createCard", "step"],
       "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
       "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
@@ -77,9 +77,20 @@ describe("the kit's files", () => {
 });
 
 describe("the mend of a build's search", () => {
-  const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8"), search: readFileSync(join(SRC, "turn-search.ts"), "utf8") };
-  // This tree's eval.ts as it stood while an open fight was held under a win with the open fight's own worth.
-  const openWorth = now.eval.replace("import { lastingValue, wonWorth }", "import { lastingValue }").replace("mechValue, missPaidExtra", "mechValue, mechWonValue, missPaidExtra").replace("+ wonWorth(es) +", "+ (mechWonValue(es) ?? mechValue(es)) +");
+  const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8"), search: readFileSync(join(SRC, "turn-search.ts"), "utf8"), bots: readFileSync(join(SRC, "bots.ts"), "utf8") };
+  // This tree's files as they stood while a state the run lives in could be worth less than a death.
+  const cheapDeath = {
+    eval: now.eval.replace(/^import \{ aboveTheLoss \}.*\n/m, "").replace("aboveTheLoss(v + lastingValue(es) - timeCost(ctx.clock, es), w.loss);", "v + lastingValue(es) - timeCost(ctx.clock, es);"),
+    bots: now.bots
+      .replace(/^import \{ (evaluate|lossUnder) \}.*\n/gm, "")
+      .replace(/    const params = lossUnder.*\n/, "")
+      .replace("sample, params, counter)", "sample, this.params, counter)")
+      .replace("const { ahead } = params;", "const { ahead } = this.params;")
+      .replace("result, params, ahead", "result, this.params, ahead")
+      .replace("lossUnder(this.params, (w) => evaluate(es, w))", "this.params"),
+  };
+  // Its eval.ts as it stood while an open fight was held under a win with the open fight's own worth.
+  const openWorth = cheapDeath.eval.replace("import { lastingValue, wonWorth }", "import { lastingValue }").replace("mechValue, missPaidExtra", "mechValue, mechWonValue, missPaidExtra").replace("+ wonWorth(es) +", "+ (mechWonValue(es) ?? mechValue(es)) +");
   // And that and turn-search.ts before a long fight paid for its time.
   const untimed = {
     eval: openWorth
@@ -95,7 +106,10 @@ describe("the mend of a build's search", () => {
   // And its files before a fight's lasting changes to the deck were priced and keyed.
   const unpriced = {
     model: now.model.replace(/^import \{ deckKey \}.*\n/m, "").replace(" + deckKey(es, true);", ";"),
-    eval: untimed.eval.replace(/^import \{ lastingValue \}.*\n/m, "").replace(/\): number \{\n  const v = fightValue\(es, w, ctx\);\n[^}]*\}\n\n\/\*\*.*\*\/\nfunction fightValue\(.*\n/, "): number {\n"),
+    eval: untimed.eval
+      .replace(/^import \{ lastingValue \}.*\n/m, "")
+      .replace(/^export function evaluate\(.*\n(?:  .*\n)*\}\n/m, "")
+      .replace("function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext)", "export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT)"),
   };
   // And model.ts before the keys held the rest of a position: a hosted build of the morning of 2026-12-22 has this text.
   const before = unpriced.model
@@ -149,8 +163,22 @@ describe("the mend of a build's search", () => {
 
   it("holds an open fight under what a win would hold, once, and leaves a leaf from before that as it is", () => {
     expect(openWorth).not.toContain("wonWorth(es)");
-    expect(code(withWonWorth(openWorth))).toEqual(code(now.eval));
+    expect(code(withWonWorth(openWorth))).toEqual(code(cheapDeath.eval));
     for (const same of [now.eval, "another build's\n"]) expect(withWonWorth(same)).toBe(same);
+  });
+
+  it("keeps a death worth less than any state the run lives in, once, at the leaf and where a turn's search begins, and leaves a player written otherwise as it is", () => {
+    expect(cheapDeath.eval + cheapDeath.bots).not.toMatch(/aboveTheLoss|lossUnder/);
+    for (const [mend, old, is] of [[withLossUnder, cheapDeath.eval, now.eval], [withLossAtRoot, cheapDeath.bots, now.bots]] as const) {
+      const made = text(mend(old));
+      expect(code(made)).toEqual(code(is));
+      expect(mend(made)).toEqual({ text: made });
+      expect(mend(is)).toEqual({ text: is });
+    }
+    // One the clock does not fit pays for no time.
+    expect(text(withLossUnder(text(withLasting(unpriced.eval))))).toContain("aboveTheLoss(v + lastingValue(es), w.loss);");
+    expect(withLossUnder(unpriced.eval)).toEqual({ why: "its leaf is not written as the mend expects" });
+    expect(withLossAtRoot(cheapDeath.bots.replace("takeChoice(es, this.params", "takeOne(es, this.params"))).toEqual({ why: "its turn player is not written as the mend expects" });
   });
 
   it("brings files that import only what comes with them or what every build has", () => {
@@ -168,6 +196,7 @@ describe("the mend of a build's search", () => {
     mkdirSync(src, { recursive: true });
     writeFileSync(join(src, "model.ts"), before);
     writeFileSync(join(src, "turn-search.ts"), untimed.search);
+    writeFileSync(join(src, "bots.ts"), "another player\n");
     writeFileSync(join(src, "eval.ts"), "another build's\n");
     writeFileSync(join(src, "rest-key.ts"), "an older checkout's\n");
     writeFileSync(join(src, "own-table.ts"), "the build's own\n");
@@ -179,16 +208,19 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "turn-search.ts"), other);
     expect(mendBuild(yard)).toEqual({ clock: false });
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toBe(other);
-    expect(readFileSync(join(src, "eval.ts"), "utf8")).toBe(withWonWorth(text(withLasting(unpriced.eval))));
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toBe(text(withLossUnder(withWonWorth(text(withLasting(unpriced.eval))))));
+    expect(readFileSync(join(src, "bots.ts"), "utf8")).toBe("another player\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
     writeFileSync(join(src, "turn-search.ts"), untimed.search);
+    writeFileSync(join(src, "bots.ts"), cheapDeath.bots);
     expect(mendBuild(yard)).toEqual({ clock: true });
     expect(mendBuild(yard)).toEqual({ clock: true });
-    expect(readdirSync(src).sort()).toEqual(["clock.ts", "deck-change.ts", "eval.ts", "honest-sample.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
-    for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
+    expect(readdirSync(src).sort()).toEqual(["bots.ts", "clock.ts", "deck-change.ts", "eval.ts", "fingerprint.ts", "honest-sample.ts", "lasting.ts", "loss.ts", "model.ts", "own-table.ts", "rest-key.ts", "trials.ts", "turn-search.ts"]);
+    for (const f of ["rest-key.ts", "deck-change.ts", "fingerprint.ts", "lasting.ts", "clock.ts", "loss.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
-    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es) - timeCost(ctx.clock, es)");
+    expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("aboveTheLoss(v + lastingValue(es) - timeCost(ctx.clock, es), w.loss)");
+    expect(readFileSync(join(src, "bots.ts"), "utf8")).toContain("lossUnder(");
     expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("+ wonWorth(es) +");
     expect(readFileSync(join(src, "turn-search.ts"), "utf8")).toContain("clocked(");
   });

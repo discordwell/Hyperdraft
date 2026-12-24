@@ -32,7 +32,7 @@ const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") 
 const FIGHTS = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-"));
 const FOES = [...new Set(Object.keys(game.content.enemies).map(figureOf))];
 /** Who else stands on the run's map. */
-const PEOPLE = ["player", "mentor"];
+const PEOPLE = ["player"];
 const draft = process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "new";
 /** The front page's picture, and the final it is taken from. */
 const FRONT = "front", FIRST_PICTURE = "panel.intro_city";
@@ -115,7 +115,7 @@ if (places.length > 0)
   await shoot("spots.html", "__spots", async (page, cut) => {
     await page.setViewportSize({ width: DESK.w, height: DESK.h });
     for (const fight of places) {
-      const { stage } = (await page.evaluate(`window.__spots.draw(${JSON.stringify({ fight, ...DESK, time: 2.5, plays: [], bare: true, old: false })})`)) as { stage: { x: number; y: number; w: number; h: number } };
+      const { stage } = (await page.evaluate(`window.__spots.draw(${JSON.stringify({ fight, ...DESK, time: 2.5, plays: [], bare: true, machine: null, old: false })})`)) as { stage: { x: number; y: number; w: number; h: number } };
       const png = await page.screenshot({ clip: { x: stage.x, y: stage.y, width: stage.w, height: Math.floor(stage.h * KEPT) }, timeout: 120_000 });
       keep(`place.${fight}`, await webp(cut, png, "png", PLACE, false));
       keep(`place.${fight}.small`, await webp(cut, png, "png", SMALL, false));

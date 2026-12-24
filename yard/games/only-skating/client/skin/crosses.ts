@@ -39,19 +39,31 @@ function stones(): Look {
   } };
 }
 
-/** An empty frame turns over in the air, and she is in it. */
+/** Old gold over wood, as the frame the Framer carries is (framer.glb). */
+const GILT = { high: 0xa8722a, deep: 0x5e3a14, bare: P.alabaster } as const;
+
+/** An empty frame turns over in the air, and she is in it: leaves carved along its bars, and one corner knocked down to the plaster. */
 function frame(): Look {
-  const root = new T.Group(), gilt = stuff(P.brass, { roughness: .38, metalness: .55, emissive: P.bronze, emissiveIntensity: .35 }), dark = stuff(P.tomb), W = .82, H = 1.12;
-  for (const [mat, far, thick, z] of [[gilt, 0, .1, 0], [dark, .075, .03, .02], [gilt, .11, .035, .035]] as const) for (const s of [-1, 1]) {
+  const old = (color: number, glow: number) => stuff(color, { roughness: .46, metalness: .4, emissive: color, emissiveIntensity: glow });
+  const root = new T.Group(), gilt = old(GILT.high, .22), deep = old(GILT.deep, .2), bare = stuff(GILT.bare, { roughness: .9 }), W = .82, H = 1.12;
+  for (const [mat, far, thick, z] of [[deep, 0, .11, 0], [gilt, -.045, .025, .03], [gilt, .062, .022, .035]] as const) for (const s of [-1, 1]) {
     const across = new T.Mesh(new T.BoxGeometry(W-2*far+thick, thick, .09), mat), along = new T.Mesh(new T.BoxGeometry(thick, H-2*far+thick, .09), mat);
     across.position.set(0, s*(H/2-far), z); along.position.set(s*(W/2-far), 0, z); root.add(across, along);
   }
+  const r = random(19), leaf = new T.SphereGeometry(1, 7, 5), at = new T.Object3D(), leaves: T.Matrix4[] = [];
+  for (const [long, off, turn] of [[W, H/2, 0], [W, -H/2, 0], [H, W/2, Math.PI/2], [H, -W/2, Math.PI/2]] as const) for (let n = Math.round(long/.062), i = 0; i <= n; i++) {
+    const a = (i/n-.5)*long, big = i%3 === 0 ? 1.25 : .85;
+    at.position.set(turn ? off : a, turn ? a : off, .05); at.rotation.set(0, 0, turn+(i%2 ? .5 : -.5)+(r()-.5)*.3); at.scale.set(.036*big, .021*big, .03); at.updateMatrix(); leaves.push(at.matrix.clone());
+  }
+  const carved = new T.InstancedMesh(leaf, gilt, leaves.length); leaves.forEach((m, i) => carved.setMatrixAt(i, m)); carved.frustumCulled = false;
+  const chip = new T.Mesh(new T.IcosahedronGeometry(.075, 0), bare); chip.position.set(W/2, H/2, .035); chip.scale.z = .7;
+  root.add(carved, chip);
   return { root, show({ u, after, from, to, tall }) {
     const go = soft(u), size = tall*mix(.3, 1.02, go)*(1+.05*after);
     root.position.set(mix(from[0], to[0], go), mix(from[1], to[1], go)+Math.sin(Math.PI*go)*.35, 0);
     root.rotation.set(0, (1-go)*4.4, (1-go)*.7);
     root.scale.setScalar(size);
-    gilt.opacity = dark.opacity = 1-soft(after);
+    gilt.opacity = deep.opacity = bare.opacity = 1-soft(after);
   } };
 }
 
@@ -82,16 +94,16 @@ void main(){
 
 /** A line from him to her with a head and an end: a stroke that passes, or a cord that is out as long as it touches her and then draws back. */
 function line(dye: T.ColorRepresentation, edge: T.ColorRepresentation, thick: number, draws: boolean): Look {
-  const uniforms = { head: { value: 0 }, end: { value: 0 }, long: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(dye) }, edge: { value: new T.Color(edge) }, cord: { value: draws ? 1 : 0 } };
+  const uniforms = { head: { value: 0 }, end: { value: 0 }, run: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(dye) }, edge: { value: new T.Color(edge) }, cord: { value: draws ? 1 : 0 } };
   const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
-varying vec2 at; uniform float head,end,long,gone,cord; uniform vec3 dye,edge;
+varying vec2 at; uniform float head,end,run,gone,cord; uniform vec3 dye,edge;
 float hash(float n){return fract(sin(n)*43758.5453);} float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
 void main(){
   float x=at.x, y=at.y*2.-1., part=(x-end)/max(.001,head-end);
   if(part<0.||part>1.) discard;
-  float bow=cord>.5?.22*sin(x*long*2.4+head*5.)*(1.-part):.34*sin(x*3.14159);
-  float w=cord>.5?mix(.34,.16,part)+.05*noise(x*long*7.):.5*pow(sin(3.14159*pow(part,.55)),.6)*(.75+.25*noise(x*long*11.));
-  float d=abs(y-bow)/w, dry=cord>.5?1.:smoothstep(.05,.5,part+.5*noise(x*long*5.+y*9.)*noise(y*23.));
+  float bow=cord>.5?.22*sin(x*run*2.4+head*5.)*(1.-part):.34*sin(x*3.14159);
+  float w=cord>.5?mix(.34,.16,part)+.05*noise(x*run*7.):.5*pow(sin(3.14159*pow(part,.55)),.6)*(.75+.25*noise(x*run*11.));
+  float d=abs(y-bow)/w, dry=cord>.5?1.:smoothstep(.05,.5,part+.5*noise(x*run*5.+y*9.)*noise(y*23.));
   float a=(1.-smoothstep(.86,1.,d))*dry*(1.-gone);
   if(a<.02) discard;
   gl_FragColor=vec4(mix(dye,edge,smoothstep(.55,.8,d)),a);
@@ -101,7 +113,7 @@ void main(){
     root.position.set(from[0]+dx*.5*(draws ? 1 : 1.12), from[1]+dy*.5*(draws ? 1 : 1.12), 0);
     root.rotation.z = Math.atan2(dy, dx);
     root.scale.set(long, thick*tall, 1);
-    uniforms.long.value = long;
+    uniforms.run.value = long;
     uniforms.head.value = draws ? go*(1-soft(after)) : go*.9+after*.1;
     uniforms.end.value = draws ? 0 : clamp(go*1.25-.55)+after*.45;
     uniforms.gone.value = draws ? 0 : after*after;

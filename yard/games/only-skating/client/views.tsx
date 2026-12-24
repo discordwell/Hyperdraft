@@ -11,24 +11,24 @@
 // draws its own (phone/pages.tsx; LN4011 to LN4014).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
 import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { placeNow } from "./bar.tsx";
-import { KERB_H, Tail } from "./kerb.tsx";
+import { looksLike } from "../content/keys.ts";
+import { Nuts, kerbH } from "./kerb.tsx";
+import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
-import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
+import { PAGE_CARD, cardMost } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
 import { EndingPage } from "./end.tsx";
 import type { CloseUp } from "./closer.tsx";
@@ -36,33 +36,36 @@ import type { Listed } from "./card-list.tsx";
 import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
 import { CardList, LISTED, Large } from "./card-list.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
-import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
-import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
+import { ZineMap, lastDoor, layerOf, readsOf, stopsOpen } from "./grid.tsx";
+import { GODS_SLIP, OFFER_HIGH, Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
 import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
-import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
-import type { ShelfCard, Size } from "./shop.tsx";
+import { ZONE, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
+import type { ShelfCard, ShopRead, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
-import { Costs, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
+import { Costs, OnTailCosts, PartsForSale, Price, ShopWithDeck, Sold, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
-import type { Figure } from "./quits.tsx";
-import { QuitsHead, Standing } from "./quits.tsx";
-import { RestPlace, restThings } from "./rest.tsx";
-import { HOME_PEOPLE, PERSON_CANVAS, FirstParts, PrizeTray } from "./sellers.tsx";
+import { QuitsHead, quitterOf } from "./quits.tsx";
+import type { Raised } from "./raise.tsx";
+import { Raise, TakeIt, useRaised } from "./raise.tsx";
+import { DropIn, RestPlace, restThings } from "./rest.tsx";
+import { BOLTED, Bolted } from "./bolted.tsx";
+import { PERSON_CANVAS, FirstParts } from "./sellers.tsx";
 import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
 import { faceOf } from "./table.tsx";
-import { PAD, overPictures, under } from "./over.tsx";
+import { PAD, under } from "./over.tsx";
+import { unit, unitOf } from "./unit.ts";
 import { offTo } from "./ways.ts";
+import { OnPaper, OnTail, OverTail, Tail, tailW } from "./way-on.tsx";
+import { Wall } from "./wall.tsx";
+import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 import { marginOf } from "./margins.ts";
 
 type Props = ViewProps<Shape>;
-
-/** The band the offer stands in at a page's foot (the map, a Rest, a reward): the gods' line over a row of gifts and Walk on. */
-const OFFER_BAND = 212;
 
 const CARD = PAGE_CARD;
 /** The gap between offered cards. */
@@ -80,25 +83,25 @@ function Body(props: { readonly region: string; readonly rect: Rect; readonly ch
   );
 }
 
-/** The band at the page's foot the gods' offer takes while it stands. */
-const bandOf = (o: SkateObs | null): number | undefined => (offerOf(o).length > 0 ? OFFER_BAND : undefined);
+/** What the gods' offer takes at a page's foot while it stands, in design px. */
+const bandOf = (o: SkateObs | null, box: Props["box"]): number | undefined => (offerOf(o).length > 0 ? OFFER_HIGH * unitOf(box) : undefined);
 
-/** The gods' offer in its band at the page's foot; nothing with none. */
-function BandOffer(props: Props & { readonly o: SkateObs | null; /** The page has no way on of its own: this one's is the tail. */ readonly tail?: boolean }) {
-  const o = props.o;
-  if (o === null || bandOf(o) === undefined) return null;
-  const { w, h } = props.box.size;
-  const x = marginOf(w, false) + PAD, rect = { x, y: h - KERB_H - PAD - OFFER_BAND, w: w - 2 * x, h: OFFER_BAND };
-  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
-  return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => (props.tail === true ? <><Offer {...offer} walkApart onLook={look} /><WalkTail offer={offer.offer} /></> : <Offer {...offer} onLook={look} />)} />;
+/** The gods' offer at the left end of the page's foot, over the kerb, with the way past it on the tail; nothing with none. */
+function OfferAtFoot(props: Props & { readonly o: SkateObs | null }) {
+  const o = props.o, { box } = props, k = unitOf(box);
+  if (offerOf(o).length === 0 || o === null) return null;
+  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o) }, x = OFFER_EDGE * k;
+  return <WithCloser room={box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <><Offer {...offer} k={k} w={Math.min(GODS_SLIP.desk.w, (box.size.w - tailW(box) - 2 * x) / k)} onLook={look} style={{ position: "absolute", left: x, bottom: kerbH(box) + GODS_SLIP.desk.apart * k }} /><WalkTail offer={offer.offer} /></>} />;
 }
+/** How far from the page's edge its slips begin, in px of the page as drawn. */
+const OFFER_EDGE = 28;
 
 /** The way past the gods' offer, on the tail. */
 export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[0] }) {
   const { walk } = offerParts(props.offer);
   return walk === null ? null : (
     <Tail>
-      <WalkOn k={walk} row={false} />
+      <WalkOn k={walk} />
     </Tail>
   );
 }
@@ -106,13 +109,13 @@ export function WalkTail(props: { readonly offer: Parameters<typeof offerParts>[
 /** Every legal action a page draws no other control for, each with its plain word, on the tail over the kerb's right end: a page's way on. */
 function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
   const ways = props.legal.filter((l) => !isOffer(l) && props.except?.(l) !== true);
-  if (ways.length === 0) return null;
+  const [on, ...more] = ways, way = (l: Legal<Shape>, onTail: boolean) => <ActionWay key={l.key} l={l} onTail={onTail} moveOn={props.moveOn?.(l)} offerOpen={props.legal.some(isOffer)} />;
+  if (on === undefined) return null;
   return (
-    <Tail>
-      {ways.map((l) => (
-        <ActionWay key={l.key} l={l} moveOn={props.moveOn?.(l)} offerOpen={props.legal.some(isOffer)} />
-      ))}
-    </Tail>
+    <>
+      <Tail>{way(on, true)}</Tail>
+      {more.length > 0 && <OverTail>{more.map((l) => way(l, false))}</OverTail>}
+    </>
   );
 }
 
@@ -120,14 +123,14 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
  * A way on, with what it does and what it leaves open (T7 r5 p1, first-timer 9: Leave, tipped "LEAVE THEM", and Walk on
  * stood on the stash's first page, and neither said whether the other choice stayed).
  */
-function ActionWay(props: { readonly l: Legal<Shape>; readonly moveOn: string | undefined; readonly offerOpen: boolean }) {
+function ActionWay(props: { readonly l: Legal<Shape>; /** It lies on the tail; else on a strip over it. */ readonly onTail: boolean; readonly moveOn: string | undefined; readonly offerOpen: boolean }) {
   const name = useStore().nameOf(props.l.key);
   const said = WAY_LINE[props.l.action.t];
   const word = WORD[props.l.action.t] ?? name.charAt(0).toUpperCase() + name.slice(1);
   const tip = useTip({ title: word, line: said === undefined ? `${name.charAt(0).toUpperCase()}${name.slice(1)}.` : `${said}${props.offerOpen ? ` ${OFFER_STAYS}` : ""}` });
   return (
     <ActionButton actionKey={props.l.key} moveOn={props.moveOn} tip={tip}>
-      <ActionName k={props.l.key} t={props.l.action.t} />
+      {props.onTail ? <OnTail word={word} attrs={{ "data-action-label": props.l.key }} /> : <OnPaper><span data-action-label={props.l.key}>{word}</span></OnPaper>}
     </ActionButton>
   );
 }
@@ -138,63 +141,9 @@ const WAY_LINE: Readonly<Record<string, string>> = { skipCard: "Take none of the
 export const OFFER_STAYS = "The dark gods' offer stays open until you move on.";
 
 /** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it. */
-function ActionName(props: { readonly k: ActionKey; readonly t: string }) {
-  const name = useStore().nameOf(props.k);
-  const word = WORD[props.t] ?? name.charAt(0).toUpperCase() + name.slice(1);
-  return <span data-action-label={props.k}>{word}</span>;
-}
-
 const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "Leave", leaveFence: "Leave", finishStudy: "Done" };
 
-/**
- * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
- * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
- */
-function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; /** Told which one the pointer or the keys come onto; its words then keep a list's size. */ readonly onPoint?: (uid: number) => void; /** That one stands large beside them: nothing opens over the others. */ readonly beside?: boolean; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
-  const size = props.size ?? CARD;
-  return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
-      {props.cards.map((c) => (
-        <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} {...(props.onPoint === undefined ? {} : { onPoint: props.onPoint })} beside={props.beside === true} />
-      ))}
-    </div>
-  );
-}
-
-type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean; readonly tip?: { readonly title: string; readonly line: string }; /** The name it is looked at closer by, where taking it costs something (closer.tsx): a press brings it up and takes nothing. */ readonly at?: string };
-
-/** One card offered: the control that takes it, its price under it, its upgrades in its held explanation. */
-function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; readonly size: Size; readonly onLook?: (name: string) => void; readonly onPoint?: (uid: number) => void; readonly beside: boolean }) {
-  const c = props.card, point = () => props.onPoint?.(c.uid);
-  // A card bought is gone from the shelf, its place kept empty so the row does not move (T7 r5 p1, first-timer 5: it
-  // stood in the row with its price greyed and an empty tooltip, and read as still for sale).
-  if (c.sold === true) return <SoldPlace size={props.size} />;
-  if (c.at !== undefined && props.onLook !== undefined)
-    return (
-      <span className="col" onPointerEnter={(e) => e.pointerType === "mouse" && point()} onFocus={point} style={{ alignItems: "center", gap: 4 }}>
-        <LookAt at={c.at} label={cardLabel(c.face)} tip={c.tip ?? { title: cardLabel(c.face), line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} hovers={!props.beside} onLook={props.onLook} style={BARE}>
-          <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} {...(props.onPoint === undefined ? {} : { words: LISTED.desk.words })} />
-        </LookAt>
-        {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
-      </span>
-    );
-  return (
-    <ActionButton actionKey={c.key} style={{ ...BARE, minHeight: 0, minWidth: 0, textTransform: "none" }}>
-      {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
-      <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} />
-    </ActionButton>
-  );
-}
-
-/** The empty place a card bought leaves on the shelf: a dashed outline the card's size, and its price's room under it. */
-function SoldPlace(props: { readonly size: { readonly w: number; readonly h: number } }) {
-  return (
-    <span className="col" style={{ alignItems: "center", gap: 4 }}>
-      <Sold style={{ width: props.size.w, height: props.size.h }} />
-      <span style={{ height: 22 }} />
-    </span>
-  );
-}
+type OfferedCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number };
 
 // ---- the run on the zine's page ---------------------------------------------------------------------------------------------
 
@@ -203,7 +152,7 @@ function Run(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   const map = layerOf(m).map;
-  const band = bandOf(o);
+  const band = bandOf(o, props.box);
   const whole = mapRoom(props.box), r = { w: whole.w, h: whole.h - (band === undefined ? 0 : band + PAD) };
   return (
     <>
@@ -216,7 +165,7 @@ function Run(props: Props) {
           </div>
         )}
       </div>
-      <BandOffer {...props} o={o} tail />
+      <OfferAtFoot {...props} o={o} />
     </>
   );
 }
@@ -233,18 +182,19 @@ function RestStop(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null) return null;
-  const band = bandOf(o);
+  const band = bandOf(o, props.box);
   const { w, h } = props.box.size;
   return (
     <>
-      <RestPlace things={restThings(o, m.legal, lastDoor(m))} pump={atPump(o)} room={{ w, h }} foot={KERB_H} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
-        <TurnedUp o={o} w={w} h={h - KERB_H} side="left" foot={band ?? 0} />
+      <RestPlace things={restThings(o, m.legal)} pump={atPump(o)} room={{ w, h }} foot={kerbH(props.box)} health={{ hp: o.run.hp, max: o.run.maxHp }} {...(band === undefined ? {} : { band: band + PAD })}>
+        <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={band ?? 0} />
         <div style={{ position: "absolute", left: marginOf(w, false), top: 12 }}>
           <PartNote part="all_nighter" relics={o.run.relics} />
         </div>
       </RestPlace>
       <KerbBar {...props} />
-      <BandOffer {...props} o={o} tail />
+      <DropIn door={lastDoor(m)} offered={band !== undefined} />
+      <OfferAtFoot {...props} o={o} />
     </>
   );
 }
@@ -255,7 +205,7 @@ function RestStop(props: Props) {
  * looker-screen 4, first-timer 11; LN518). Act 4's is the pump room: its one stop comes before the Last Park is seen. A
  * picture, never a control.
  */
-export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string; readonly foot?: number | undefined }) {
+export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string; readonly foot?: number | undefined; /** Where who has turned up stands, where that is not the page's left. */ readonly at?: number }) {
   const phone = useForm() === "phone";
   const pump = props.region === "rest" && atPump(props.o);
   return (
@@ -263,7 +213,7 @@ export function PlaceBehind(props: { readonly o: Observation | null; readonly w:
       <Art artKey={pump ? scenePictureKey("a4-rest", 1) : plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
       <div style={{ position: "absolute", inset: 0, background: pump ? PUMP_DIM : PLACE_DIM }} />
       {/* A phone's Shop is cards from edge to edge: there they stand in its last row (phone/pages.tsx). */}
-      {props.region !== "study" && !(phone && props.region === "fence") && <TurnedUp o={props.o} w={props.w} h={props.h} side="left" foot={props.foot ?? 0} />}
+      {props.region !== "study" && !(phone && props.region === "fence") && <TurnedUp o={props.o} w={props.w} h={props.h} side="left" foot={props.foot ?? 0} {...(props.at === undefined ? {} : { x: props.at })} />}
     </div>
   );
 }
@@ -276,27 +226,17 @@ export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4
 
 // ---- after a fight: the reward, and the offer beside it ----------------------------------------------------------------------
 
-/** The heights round a page's offered cards: the coin a fight paid, a boss lying down beside his name, what her parts say, parts that hang with their words; and the column's gap. */
-const ROUND_CARDS = { won: 42, down: 106, note: 46, parts: 450, gap: 18 } as const;
-/** On the wall, in shares of the page's width: her board, the most and the least room between two stickers, and the smallest her board is drawn, in px. */
-const WALL = { board: 0.77, between: 150, least: 24, smallest: 520 } as const;
-/** Between two stickers this far apart stands the coin the fight paid; closer, over them. */
-const COIN_ROOM = 110;
-/** A part a fight pays has this much of the page across. */
-const PRIZE_W = 320;
-
-/** The wall of the place she has just cleared, across the whole page over the kerb (docs/yard/only-skating/frame.md 4). */
-export function Wall(props: { readonly w: number; readonly h: number }) {
-  const { w, h } = props;
-  return (
-    <div data-region="reward-wall" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey="thing/wall" w={w} h={h} fit="cover" style={{ width: "100%", height: "100%", scale: "1.03" }} />
-      <div style={{ position: "absolute", inset: 0, background: WALL_LIT }} />
-    </div>
-  );
-}
-/** The light on it lies in the middle, where the page's things are. */
-const WALL_LIT = "radial-gradient(70% 90% at 50% 46%, transparent 55%, color-mix(in srgb, var(--back) 62%, transparent))";
+/** What is between a page's own things over each other, in px. */
+const APART = 18;
+/**
+ * The cards a fight pays, and her board under them, in px of the page as drawn (unit.ts; the owner's sheet, 2026-12-24): a
+ * card's size, from the middle of one to the next, the least between two, where their feet stand, and the bolts of parts in their place, how far askew each hangs,
+ * and what of one is its words and its strip (in px of a card 152 wide); her board, whose tail has the place for the next, and the smallest it is drawn.
+ * All of it 12 px lower than on the sheet, under the signs that stand at the page's corner now.
+ */
+const HANGS = { w: 301, h: 428, step: 466, least: 24, feet: 498, bolts: 64, edge: 40, lean: [-0.5, 0.35, 0.6], line: { words: 79, strip: 38 }, board: { w: 1263, top: 542, least: 520 }, lower: 64 } as const;
+/** Between two cards this far apart stands the coin the fight paid; closer, over them. */
+const COIN_ROOM = 130;
 
 function Reward(props: Props) {
   const m = props.model;
@@ -307,63 +247,105 @@ function Reward(props: Props) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
-  const band = bandOf(o);
-  const body = under(props, band === undefined ? {} : { bottom: band });
+  const raised = useRaised();
   // The run's first parts are given under the rail (sellers.tsx).
   if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
     return (
       <>
-        <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={KERB_H} />
+        <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={kerbH(props.box)} />
         <KerbBar {...props} />
       </>
     );
   const { w, h } = props.box.size;
-  // What stands over the cards, and her board under them, each with the column's gap: they have the rest of the page.
-  const { won: wonH, down, note, parts, gap } = ROUND_CARDS;
-  const widest = Math.round(w * WALL.board), partsW = Math.min(body.w, relics.length * PRIZE_W), n = choice?.choice === "card" ? choice.options.length : 0;
-  const plain = m.beaten == null && m.place == null;
-  const over = (coinOver: boolean): number => [...(m.won != null && (!plain || coinOver) ? [m.beaten == null ? wonH : down] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : [])].reduce((sum, x) => sum + x + gap, 0);
-  // Stickers take what her board leaves them; parts are as tall as their words, and she has the rest.
-  const left = Math.floor((body.h - over(true) - parts - gap) / BOARD_HIGH), boardW = n > 0 || left >= widest ? widest : left < WALL.smallest ? 0 : left;
-  const sized = (coinOver: boolean): { readonly size: Size; readonly between: number } => {
-    const picked = pickSize(n, { w: body.w, h: body.h - over(coinOver) - Math.round(boardW * BOARD_HIGH) - gap }, WALL.least, cardMost(h)), size = picked.w < CARD.w ? CARD : picked;
-    return { size, between: Math.max(WALL.least, Math.min(WALL.between, Math.floor((widest - n * size.w) / Math.max(1, n - 1)))) };
-  };
-  const roomy = sized(false), coinOver = n < 2 || roomy.between < COIN_ROOM, { size, between } = coinOver ? sized(true) : roomy;
   if (choice?.choice === "thing")
     return (
       <>
-        <StashPlace things={choice.options} legal={legal} room={{ w, h }} foot={KERB_H} behind={<TurnedUp o={o} w={w} h={h - KERB_H} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <StashPlace things={choice.options} legal={legal} room={{ w, h }} foot={kerbH(props.box)} behind={<TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
         <KerbBar {...props} />
       </>
     );
-  return (
+  const k = unitOf(props.box), body = under(props), run = o?.run;
+  // Her board ends where the tail begins, on a narrow page too.
+  const boardW = Math.round(Math.min(HANGS.board.w * k, w - tailW(props.box) - HANGS.edge * k)), boardX = Math.min((w - boardW) / 2, w - tailW(props.box) - boardW);
+  const skip = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
+  const page = (region: ReactNode): ReactNode => (
     <>
-      <Wall w={w} h={h - KERB_H} />
+      <Wall w={w} h={h - kerbH(props.box)} />
       <KerbBar {...props} />
-      <Body region="reward" rect={body}>
-        {/* The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
-            looker-screen 10: a hard fight's part page had no heading). */}
-        {m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} paid={m.place ?? null} {...(plain && !coinOver ? { at: { left: Math.round((body.w - n * size.w - (n - 1) * between) / 2 + size.w + between / 2), top: 40, translate: "-50% 0" } } : {})} />}
-        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
-        {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-        {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it; beside it whoever it is of, who quits. */}
-        {relics.length > 0 && (
-          <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: 40 }}>
-            {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
-            <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone={false} />
+      {region}
+      <TakeIt raised={raised} all={choice?.choice === "card" && choice.all === true}>{skip}</TakeIt>
+    </>
+  );
+  // The fight just won, and the coin it paid, on each reward page it pays (T7 r2, first-timer 12; T7 r5 p1, first-timer 11,
+  // looker-screen 10: a hard fight's part page had no heading).
+  const plain = m.beaten == null && m.place == null, won = (at?: CSSProperties) => m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} paid={m.place ?? null} {...(at === undefined ? {} : { at })} />;
+  if (choice?.choice === "card" && run !== undefined) {
+    const n = choice.options.length, widest = Math.min(HANGS.w * k, (w - 2 * HANGS.edge * k - (n - 1) * HANGS.least * k) / n);
+    const step = Math.min(HANGS.step * k, (w - 2 * HANGS.edge * k - widest) / Math.max(1, n - 1)), first = (w - (n - 1) * step) / 2;
+    const beside = plain && n > 1 && step - widest >= COIN_ROOM * k, over = (m.won != null && !beside) || offerNotes(run, choice) > 0;
+    const up = choice.options.findIndex((f) => take(f.card) === raised.up && raised.up !== null);
+    // Under a boss's name they hang lower, and her board, smaller, under them.
+    const lower = m.beaten == null ? 0 : HANGS.lower * k, low = HANGS.board.top * k + lower;
+    const wide = lower === 0 ? boardW : Math.min(boardW, Math.floor((h - kerbH(props.box) - low - APART / 2) / BOARD_HIGH)), left = wide === boardW ? boardX : Math.min((w - wide) / 2, w - tailW(props.box) - wide);
+    return page(
+      <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
+        {over && (
+          <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center", gap: APART }}>
+            {!beside && won()}
+            <OfferNotes run={run} choice={choice} />
           </div>
         )}
-        {o !== null && boardW > 0 && <WallBoard deck={o.run.deck as unknown as readonly Owned[]} wide={boardW} next={n > 0} />}
-      </Body>
-      <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
-      <BandOffer {...props} o={o} />
-    </>
+        <Hung cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} raised={raised} all={choice.all === true} says={choice.own === true ? "You keep one. The others go." : choice.all === true ? "All of them go into your deck." : "One of them goes into your deck."} at={(i) => first + i * step} size={{ w: widest, h: Math.min(HANGS.h * k, (widest * HANGS.h) / HANGS.w) }} feet={HANGS.feet * k + lower} over={over ? body.y : null} />
+        {beside && won({ left: first + step / 2, top: 150 * k, translate: "-50% 0" })}
+        <div style={{ position: "absolute", left, top: low + (lower === 0 ? ((HANGS.board.w * k - boardW) * BOARD_HIGH) / 2 : 0), filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
+          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next laid={up < 0 ? null : choice.options[up]!} />
+        </div>
+      </div>,
+    );
+  }
+  // Parts hang where cards do, their names on one line, and her board lies where it does under those; under a boss's name both are lower.
+  const z = BOLTED.desk, n = relics.length, step = Math.min(HANGS.step * k, (w - 2 * HANGS.edge * k - z.slip * k) / Math.max(1, n - 1)), mid = w / 2 + (n === 1 && quitterOf(relics[0]!.relic) !== null ? step / 2 : 0);
+  const beside = plain && step - z.d * k >= COIN_ROOM * k, head = m.won == null || beside ? 0 : (plain ? 42 : 106) + APART;
+  const top = head === 0 ? HANGS.bolts * k : body.y + head, low = Math.max(HANGS.board.top * k, top + z.high * k + APART), high = h - kerbH(props.box) - low - APART / 2;
+  const wide = Math.min(boardW, Math.floor(high / BOARD_HIGH));
+  return page(
+    <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h - kerbH(props.box), ...unit(k) }}>
+      {head > 0 && <div className="col" style={{ position: "absolute", left: body.x, width: body.w, top: body.y, alignItems: "center" }}>{won()}</div>}
+      {/* A part offered (a hard fight's, a boss's): its picture, name and what it does; beside it whoever it is of, who quits. */}
+      {n === 1 && <div style={{ position: "absolute", left: mid - step, translate: "-50% -100%", top: HANGS.feet * k }}><QuitsHead relic={relics[0]!.relic} tall={300 * k} /></div>}
+      <Bolted parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} raised={raised} at={(i) => mid + (i - (n - 1) / 2) * step} top={top} />
+      {beside && won({ left: mid + (n > 1 ? step / 2 - ((n - 1) / 2) * step : step / 2), top: 150 * k, translate: "-50% 0" })}
+      {run !== undefined && wide >= HANGS.board.least * k && (
+        <div style={{ position: "absolute", left: wide === boardW ? boardX : (w - wide) / 2, top: low, filter: `drop-shadow(0 ${10 * k}px ${12 * k}px #000a)` }}>
+          <WallBoard deck={run.deck as unknown as readonly Owned[]} wide={wide} next={false} />
+        </div>
+      )}
+    </div>,
   );
 }
 
-/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut. */
-export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean }) {
+/** The cards themselves, each hung by its middle over one line of feet: under what stands `over` them they are as large as there is room for. */
+function Hung(props: { readonly cards: readonly OfferedCard[]; readonly raised: Raised; readonly all: boolean; readonly says: string; readonly at: (i: number) => number; readonly size: Size; readonly feet: number; readonly over: number | null }) {
+  const { size, feet, raised } = props, row = useRef<HTMLDivElement>(null), [top, setTop] = useState(feet - size.h);
+  // What stands over them has the height its words ask, which only the page knows.
+  useLayoutEffect(() => {
+    const over = row.current?.previousElementSibling as HTMLElement | null;
+    setTop(props.over === null || over === null ? feet - size.h : Math.max(feet - size.h, props.over + over.offsetHeight + APART));
+  }, [feet, props.over, size.h]);
+  const high = feet - top, wide = (size.w * high) / size.h;
+  return (
+    <div ref={row} data-zone={ZONE.reward} data-glide="">
+      {props.cards.map((c, i) => (
+        <Raise key={c.uid} k={c.key} raised={raised} all={props.all} name={cardLabel(c.face)} line={props.says} at={{ position: "absolute", left: props.at(i) - wide / 2, top, width: wide, height: high }}>
+          <PageCard face={faceOf(c.face, c.uid)} size={{ w: wide, h: high }} zone={ZONE.reward} even={{ lean: HANGS.lean[i % HANGS.lean.length]!, line: HANGS.line }} />
+        </Raise>
+      ))}
+    </div>
+  );
+}
+
+/** Her board under what is offered. While a sticker over it is pointed at, the dashed place on its tail has that sticker's cut, and the one she has chosen lies there (`laid`). */
+export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: boolean; readonly laid?: CardFaceView | null }) {
   const [cut, setCut] = useState<readonly Kind[]>([]), here = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const page = here.current?.closest<HTMLElement>('[data-region="reward"]');
@@ -378,7 +360,7 @@ export function WallBoard(props: { readonly deck: readonly Owned[]; readonly wid
   }, [props.next]);
   return (
     <div ref={here} style={{ flex: "none" }}>
-      <HerBoard deck={props.deck} wide={props.wide} next={props.next ? cut : null} />
+      <HerBoard deck={props.deck} wide={props.wide} next={props.next ? (props.laid == null ? cut : { ...props.laid, uid: 0 }) : null} />
     </div>
   );
 }
@@ -388,9 +370,9 @@ const NO_CUT: readonly Kind[] = [];
 const FELLED = { desk: 240, phone: 84 } as const;
 /** One painted as he lies (`felled.<foe>`, fetched with the rest of a run's pictures): how high, as a share of that, over the edges of his room. */
 const PAINTED = 0.62;
-/** One painted with all that is round it hangs on the wall as a print. On a desk it is larger, so high as a share of that, and hangs so much of itself up from the row its name is in, clear of what is offered under it. */
+/** One painted with all that is round it hangs on the wall as a print: larger, so high as a share of that, and so much of itself up from the row its name is in, clear of what is offered under it. A phone's page begins under its four signs and cuts off what is higher. */
 const PRINTS: ReadonlySet<string> = new Set(["town_clock"]);
-const PRINT = { tall: 0.84, up: 0.13 } as const;
+const PRINT = { desk: { tall: 0.84, up: 0.13 }, phone: { tall: 0.86, up: 0 } } as const;
 
 /**
  * A beaten boss as he lies. A picture, never a control. One with no painting of it is the figure's standing pose, tipped
@@ -398,9 +380,10 @@ const PRINT = { tall: 0.84, up: 0.13 } as const;
  * fetching here.
  */
 function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
-  const px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${props.enemy}`);
-  if (painted !== null && PRINTS.has(props.enemy)) {
-    const tall = Math.round(px * (props.phone ? PAINTED : PRINT.tall)), over = (tall - px * 0.44) / 2, up = props.phone ? 0 : tall * PRINT.up;
+  // By the figure he is, whichever way he fought.
+  const who = looksLike(props.enemy), px = props.phone ? FELLED.phone : FELLED.desk, painted = useStore().game.art.picture(`felled/${who}`);
+  if (painted !== null && PRINTS.has(who)) {
+    const print = props.phone ? PRINT.phone : PRINT.desk, tall = Math.round(px * print.tall), over = (tall - px * 0.44) / 2, up = tall * print.up;
     return (
       <span aria-hidden="true" data-felled={props.enemy} style={{ flex: "none", height: px * 0.44, marginRight: px * 0.05 }}>
         <img src={painted} alt="" draggable={false} style={{ display: "block", height: tall, width: "auto", maxWidth: "none", margin: `${-over - up}px 0 ${up - over}px`, border: `${Math.max(2, Math.round(px * 0.022))}px solid var(--paper)`, rotate: "-2deg", boxShadow: "0 6px 16px rgba(0,0,0,.55)" }} />
@@ -416,7 +399,7 @@ function Felled(props: { readonly enemy: string; readonly phone: boolean }) {
   return (
     <span aria-hidden="true" data-felled={props.enemy} style={{ display: "block", position: "relative", flex: "none", width: px * 0.62, height: px * 0.44, overflow: "visible" }}>
       <span style={{ position: "absolute", left: "50%", top: "50%", width: px * PERSON_CANVAS.aspect, height: px, transform: "translate(-50%, -50%) rotate(82deg)" }}>
-        <Art artKey={`char/${props.enemy}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
+        <Art artKey={`char/${who}/idle`} w={Math.round(px * PERSON_CANVAS.aspect)} h={px} fit="contain" />
       </span>
     </span>
   );
@@ -436,12 +419,12 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
       </h2>
     );
   return (
-    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, color: "var(--game-brass)", rotate: "-5deg", ...props.at } : {}) }}>
+    <h2 data-region="won" className="display" style={{ display: "inline-flex", alignItems: "center", gap: props.phone === true ? 8 : 10, fontSize: props.phone === true ? "var(--fs-lg)" : boss === null ? "var(--fs-xl)" : 44, ...(props.phone === true ? { margin: 0, flexShrink: 0 } : {}), textShadow: "0 2px 0 var(--game-ink)", ...(large ? { position: "absolute", margin: 0, fontSize: props.phone === true ? 30 : 44, lineHeight: 1, rotate: "-5deg", ...props.at } : {}) }}>
       {boss !== null && <Felled enemy={boss.enemy} phone={props.phone === true} />}
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} is down`}
       {props.coin > 0 && (
-        <span role="img" aria-label={`${props.coin} coin`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <Glyph name="gold" size={glyph} />+{props.coin}
+        <span role="img" aria-label={`${props.coin} coin`}>
+          <Nuts n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
       {paid !== null && <PlacePays paid={paid} phone={props.phone === true} />}
@@ -451,84 +434,30 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
 
 // ---- Wheels's cart: the Shop ------------------------------------------------------------------------------------------------
 
-/** The room between the Shop's shelves and between the groups on one, the height of the parts' shelf, of a group's word and a card's price. */
-const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26 } as const;
-/** The Shop's cards: the narrowest one that has a place beside the shelves for the one pointed at, how wide that place is, and one with no such place at the least. */
-const SHOP_CARD = { reads: 140, beside: [230, 300], least: 120, tall: 1.5 } as const;
 /**
- * The Shop's cards as large as two shelves of them, their words and prices, and the parts' shelf fit in the page's room;
- * how wide the place beside the shelves is where the one pointed at stands large, 0 in a room too narrow for it; and how high
- * the parts' shelf is, which gives where the cards are at their least, so that the first shelf begins under the page's signs.
- */
-export function shopCard(r: Size): Size & { readonly beside: number; readonly parts: number } {
-  const h = Math.floor(Math.min(cardMost(r.h), (r.h - SHELF.parts - 2 * SHELF.gap) / 2 - SHELF.label - SHELF.price));
-  const across = (room: number) => Math.min(Math.floor((h * CARD.w) / CARD.h), Math.floor((room - SHELF.between - 6 * CARD_GAP) / 7));
-  const beside = Math.round(Math.max(SHOP_CARD.beside[0], Math.min(SHOP_CARD.beside[1], r.w * 0.18))), w = across(r.w - beside - SHELF.between);
-  if (w >= SHOP_CARD.reads) return { w, h: Math.min(h, Math.round(w * SHOP_CARD.tall)), beside, parts: SHELF.parts };
-  const alone = Math.max(SHOP_CARD.least, across(r.w)), high = Math.round((alone * CARD.h) / CARD.w);
-  return { w: alone, h: high, beside: 0, parts: Math.min(SHELF.parts, Math.floor(r.h) - 2 * (SHELF.gap + SHELF.label + high + SHELF.price)) };
-}
-
-/**
- * Wheels's cart, on three shelves: the parts; the cards a fight could offer with the ones sold only here; then the ones she
- * has fixed and the tile that takes a card out of the deck. More, and other things, than after a fight (the owner, 2026-12-19:
- * "the card selection is just the same 3 cards you'd get after a fight but you're also paying money"). The cart stays open
- * until she leaves it.
+ * Wheels's cart on its shelves (cart.tsx): the parts and the card taken out, the cards a fight could offer, and the ones she
+ * has fixed with the ones sold only here. More, and other things, than after a fight (the owner, 2026-12-19: "the card
+ * selection is just the same 3 cards you'd get after a fight but you're also paying money"). The cart stays open until she
+ * leaves it.
  */
 function Shop(props: Props) {
-  const m = props.model;
-  const shop = shopOf(m);
-  const r = under(props);
-  const size = shopCard(r), shelves = size.beside === 0 ? r : { ...r, w: r.w - size.beside - SHELF.between };
-  const [on, setOn] = useState<number | null>(null);
-  const seen = shop === null ? undefined : [...shop.offered, ...shop.only, ...shop.fixed].find((c) => c.uid === on && !c.sold);
-  // She stands as high as the lowest shelf and the room round it: over that her head was before a price at 1366 by 768.
-  const wheels = Math.min(props.box.size.h * 0.36, SHELF.label + size.h + SHELF.price + 2 * SHELF.gap, (props.box.size.w - 3 * size.w - SHELF.between - size.w) / 2 / 1.3);
-  /** A group of a shelf; nothing at all, its sign included, where a run is sold none of them (deals/the-same-ten.ts). */
-  const cards = (of: readonly ShelfCard[], look: (name: string) => void, shelf: "offered" | "only" | "fixed") =>
-    of.length > 0 && (
-      <ShelfGroup shelf={shelf}>
-        <Offered zone={ZONE.shop} size={size} onLook={look} onPoint={setOn} beside={size.beside > 0} cards={of.map((c) => ({ ...c, at: shelfName.card(c.face) }))} />
-      </ShelfGroup>
-    );
+  const m = props.model, shop = shopOf(m), { box } = props, at = cartOf(box), foot = kerbH(box);
+  const [dear, setDear] = useState(false);
   return (
     <>
-      <PlaceBehind o={pageObs(m)} w={props.box.size.w} h={props.box.size.h - KERB_H} region="fence" />
-      <WheelsAtTheCart tall={wheels} style={{ position: "absolute", right: 14, bottom: KERB_H }} />
+      <PlaceBehind o={pageObs(m)} w={box.size.w} h={box.size.h - foot} region="fence" at={at.wheels.x} />
+      <WheelsAtTheCart shop={shop} tall={at.wheels.tall} dear={dear} style={{ position: "absolute", left: at.wheels.x, bottom: foot - 4 * unitOf(box) }} />
       <KerbBar {...props} />
       {shop !== null && (
         <ShopWithDeck
           shop={shop}
-          room={props.box.size}
-          foot={KERB_H}
+          room={box.size}
+          foot={foot}
+          onDear={setDear}
           page={(open, look) => (
             <>
-            {/* Over her, beside the shelves and on none of them. */}
-            {seen !== undefined && size.beside > 0 && (
-              <div style={{ position: "absolute", left: shelves.x + shelves.w + SHELF.between, top: r.y, width: size.beside, height: r.h - wheels, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Large card={{ face: faceOf(seen.face, seen.uid) }} room={{ w: size.beside, h: r.h - wheels - SHELF.gap }} zone={ZONE.shop} />
-              </div>
-            )}
-            <Body region="fence" rect={shelves} style={{ gap: SHELF.gap }}>
-              <PartsForSale parts={shop.parts} h={size.parts} onLook={look} />
-              {shop.offered.length + shop.only.length > 0 && (
-                <Shelf>
-                  {cards(shop.offered, look, "offered")}
-                  {cards(shop.only, look, "only")}
-                </Shelf>
-              )}
-              {(shop.fixed.length > 0 || shop.takesOut) && (
-                <Shelf>
-                  {cards(shop.fixed, look, "fixed")}
-                  {shop.takesOut && (
-                    <ShelfGroup shelf="out">
-                      <TakeOutTile takeOut={shop.takeOut} size={size} onOpen={open} />
-                    </ShelfGroup>
-                  )}
-                </Shelf>
-              )}
-            </Body>
-            <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+              <Shelves shop={shop} box={box} onLook={look} onOpen={open} />
+              <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
             </>
           )}
         />
@@ -537,39 +466,18 @@ function Shop(props: Props) {
   );
 }
 
-/** Wheels's picture with her cart behind her (char.mentor.idle): what of its canvas they fill. */
-const WHEELS: Figure = { art: "char/mentor/idle", tall: 0.591, wide: 976 / 1200, broad: 0.869, mid: 0.5, foot: 0.059 };
-/** Wheels, whose cart the Shop is, by it and turned to what she sells; nowhere on a page with no room for her. */
-export function WheelsAtTheCart(props: { readonly tall: number; readonly style?: CSSProperties }) {
-  const person = HOME_PEOPLE.wheels;
-  const tip = useTip({ title: story.cast.find((c) => c.id === person.id)?.name ?? person.id, line: person.who }, { focusable: false });
-  if (props.tall < 80) return null;
-  return (
-    <div {...tip} data-person={person.id} style={{ transform: "scaleX(-1)", ...props.style }}>
-      <Standing figure={WHEELS} tall={props.tall} />
-    </div>
-  );
-}
-
-/** A shelf of the cart: its groups side by side, each under its word. */
-function Shelf(props: { readonly children: ReactNode }) {
-  return (
-    <div className="row" style={{ gap: SHELF.between, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
-      {props.children}
-    </div>
-  );
-}
-function ShelfGroup(props: { readonly shelf: "offered" | "only" | "fixed" | "out"; readonly children: ReactNode }) {
-  const tip = useTip({ title: "Fixed", line: "These cards are Fixed already: you buy them as they are after a Fix." }, { focusable: false });
-  return (
-    <div className="col" data-shelf={props.shelf} style={{ gap: 4, alignItems: "center" }}>
-      {/* The wrench over those that come Fixed. */}
-      <span {...(props.shelf === "fixed" ? tip : {})} style={{ height: SHELF.label - 4, display: "inline-flex", alignItems: "center" }}>
-        {props.shelf === "fixed" && <Glyph name="upgrade" size={SHELF.label - 4} />}
-      </span>
-      {props.children}
-    </div>
-  );
+/** Wheels, whose cart the Shop is, by it and turned to what she sells: glad as something is bought, worried while a thing too dear is looked at (`dear`) and as it is put down. Nowhere on a page with no room for her. */
+export function WheelsAtTheCart(props: { readonly shop: ShopRead | null; readonly tall: number; readonly dear: boolean; /** To her right is what she sells. */ readonly turned?: boolean; readonly style?: CSSProperties }) {
+  const { shop, dear, turned = false } = props, [mood, says] = useWheelsMood();
+  const bought = shop === null ? 0 : [...shop.offered, ...shop.only, ...shop.fixed, ...shop.parts].filter((x) => x.sold).length + (shop.takesOut && shop.takeOut === null ? 1 : 0);
+  const had = useRef({ bought, dear });
+  useEffect(() => {
+    const was = had.current;
+    had.current = { bought, dear };
+    if (bought > was.bought) says("glad");
+    else if (dear !== was.dear) says("worried", dear ? null : undefined);
+  }, [bought, dear, says]);
+  return props.tall < 80 ? null : <WheelsStands page="shop" tall={props.tall} mood={mood} turned={turned} {...(props.style === undefined ? {} : { style: props.style })} />;
 }
 
 // ---- the fix (the template's Study) -----------------------------------------------------------------------------------------
@@ -584,7 +492,7 @@ function Fix(props: Props) {
   const r = under(props);
   return (
     <>
-      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - KERB_H} region="study" />
+      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} region="study" />
       <KerbBar {...props} />
       <WithCloser
         room={props.box.size}
@@ -602,7 +510,7 @@ function Fix(props: Props) {
           {back && finish !== undefined && (
             <Tail>
               <ActionButton actionKey={finish.key} moveOn="back">
-                Back
+                <OnTail word="Back" />
               </ActionButton>
             </Tail>
           )}
@@ -658,13 +566,7 @@ export function fixCloser(m: Model, name: string): CloseUp | null {
     show: { cards: was === undefined ? [it.face] : [was, it.face] },
     stays: was === undefined ? "stands" : "turns",
     free: does !== "remove" && o.screen.costs === undefined,
-    take: (
-      <>
-        <Glyph name={WORK[does].glyph} size={24} />
-        <span className="display">{WORK[does].take}</span>
-        {o.screen.costs !== undefined && <Costs n={o.screen.costs} />}
-      </>
-    ),
+    take: { word: WORK[does].take, ...(o.screen.costs === undefined ? {} : { costs: <OnTailCosts n={o.screen.costs} /> }) },
   };
 }
 
@@ -681,68 +583,5 @@ export function fixWords(was: Pick<CardFaceView, "name" | "tierMark" | "cost" | 
   return { title, line: [cost, words].filter((x) => x !== "").join(" ") || `It becomes ${cardLabel(now)}.` };
 }
 
-// ---- the end of the run -----------------------------------------------------------------------------------------------------
-
-
-/**
- * What is said over a run lost in an act (the bible's `loss/act-<n>`; story 8.6), by the dark gods; null for an act whose
- * loss is told with no words: every act but the last, where what they have done to her cannot be seen.
- */
-export function lossLine(act: number): { readonly by: string; readonly text: string } | null {
-  const text = story.strings?.find((x) => x.path === `loss/act-${act}`)?.text;
-  return text === undefined ? null : { by: GODS_SAY, text };
-}
-
-/**
- * Where a lost run fell, in a line: the act by its number and name, and which of the act's fights she fell in, counted by
- * the fights she stood on there (the map's stops taken whose kind is a fight). Null with no map. T7 r6 (looker-screen 7,
- * first-timer 6): a run lost in Act 1 or 2 ended on "You lost" and TITLE alone, no word of how far she got.
- */
-export function lossWhere(o: Pick<Observation, "run"> | null): string | null {
-  const map = o?.run.map;
-  if (o === null || map === undefined) return null;
-  const glyphs = mapGlyphs(game);
-  const fights = map.stops.filter((x) => x.been === "taken" && ["fight", "hard", "boss"].includes(glyphs[x.kind] ?? "")).length;
-  const act = o.run.act;
-  const name = placeNow(o);
-  const where = name === null ? `Act ${act}` : `Act ${act}, ${name}`;
-  return fights > 0 ? `${where}. She fell in fight ${fights}.` : `${where}.`;
-}
-
-/** The dark gods as a line's speaker. */
-const GODS_SAY = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
-
-/**
- * The end of the run: the act's own place behind it, darkened under the words, and on a loss the line the story keeps
- * for that act (T7 r1 p1 fixer, 2026-12-15; the lookers' found 8 and 16: a bare "You lost" on slate). A won run's
- * pictures, the ending its last act chose, play over it first (`overPictures`).
- */
-function Ending(props: Props) {
-  const o = pageObs(props.model);
-  const won = o?.screen.view === "over" && o.screen.result === "won";
-  const act = o?.run.act ?? 1;
-  const said = won ? null : lossLine(act);
-  // A Last Park win names the ending it played (the bible's title: "Free and Clear", "Down at Last").
-  const ending = won ? (props.model.ending ?? null) : null;
-  const named = ending === null ? null : (story.scenes.find((x) => x.key === ending)?.title ?? null);
-  const { w, h } = props.box.size;
-  // While the ending's pictures play over it, the page under the panel draws its place alone: its words are said once
-  // the last picture is gone on from (T7 r5 p1: the secret ending's first picture counted "You won Free and Clear TITLE"
-  // under the panel, 21 words over the ending's 20).
-  const playing = props.model.scene < overPictures(props.model).length;
-  return (
-    <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
-      {won && (
-        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(act)} w={w} h={h} fit="cover" />
-          {/* The page's own ground laid over it, so its words read as they did on the bare page. A lost run's page has its own picture (end.tsx). */}
-          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-        </div>
-      )}
-      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(act)} />}
-    </Body>
-  );
-}
-
 /** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */
-export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: Ending, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };
+export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: EndingPage, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };

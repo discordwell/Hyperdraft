@@ -49,7 +49,7 @@ function Pile(props: { readonly kind: PileKind; readonly more: string | null; re
   const block = props.kind === "draw";
   const ticks = useRises(props.n);
   return (
-    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} data-ticks={ticks} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
+    <button type="button" {...tip} className={block ? "enc-block" : "enc-loose"} data-pile={props.kind} data-pile-count={props.n} data-ticks={ticks} onClick={() => store.openDrawer(props.kind)} aria-label={`${w.title}. ${w.line}`} style={{ pointerEvents: "auto", ...props.style, ...(block ? { backgroundImage: `url(${BLOCK})` } : {}) }}>
       {block ? (
         <span className="block-slip">{props.n}</span>
       ) : (

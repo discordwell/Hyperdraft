@@ -54,7 +54,10 @@ it("cards keep their places for the thumb that has played one, and a press as th
     };
     const { tells } = await mounted(<Hand />);
     class Place {
-      constructor(readonly uid: number) {}
+      readonly uid: number;
+      constructor(uid: number) {
+        this.uid = uid;
+      }
       closest = () => this;
       getAttribute = (name: string) => (name === HAND_PLACE ? String(this.uid) : null);
     }
@@ -99,5 +102,46 @@ it("cards keep their places for the thumb that has played one, and a press as th
     expect(picks).toBe(at(moved[1] + 10));
   } finally {
     vi.useRealTimers();
+  }
+});
+
+// Regression (tried at each corner, 2026-12-24): a card come up large is drawn over its neighbours' places, and there the
+// pointer was on the neighbour: taken near its edge, the other one came along.
+it.each([2, 5, 10])("the card come up is the one the pointer is on, and the one a press takes, wherever it is drawn: of %i, each comes up in turn, both ways", async (n) => {
+  let on!: ReturnType<typeof useHandOn>, lies!: HandLies;
+  const cards = Array.from({ length: n }, (_, i) => i + 1);
+  const Hand = () => {
+    on = useHandOn();
+    on.zone.ref.current = ZONE;
+    lies = on.lay(cards, ROOM, HAND_ROW, null, false);
+    return null;
+  };
+  const up = () => (lies.at < 0 ? null : lies.row.uids[lies.at]!);
+  await mounted(<Hand />);
+  const at = (x: number) => ({ pointerType: "mouse", clientX: x, target: null }) as unknown as PointerEvent;
+  const swept = async (from: number, to: number): Promise<number[]> => {
+    const seen: number[] = [];
+    for (let x = from; from < to ? x <= to : x >= to; x += from < to ? 3 : -3) {
+      await act(async () => on.zone.onPointerMove(at(x)));
+      const uid = up();
+      if (uid === null) continue;
+      if (seen.at(-1) !== uid) seen.push(uid);
+      const { way } = lies, inside = x >= way!.x && x < way!.x + way!.w;
+      expect(inside, `${uid} up at ${x} lies under the pointer`).toBe(true);
+      expect(lies.under(at(x), false)).toBe(uid);
+    }
+    return seen;
+  };
+  const { spots } = lies.row, first = spots[0]!, last = spots.at(-1)!;
+  expect(await swept(first.x + 2, last.x + last.w - 2)).toEqual(cards);
+  expect(await swept(last.x + last.w - 2, first.x + 2)).toEqual([...cards].reverse());
+  // Up, it keeps the pointer to the last px of its either edge.
+  const mid = spots[n >> 1]!;
+  await act(async () => on.zone.onPointerLeave(at(0)));
+  await act(async () => on.zone.onPointerMove(at(mid.x + mid.w / 2)));
+  const uid = up()!, { x, w } = lies.way!;
+  for (const px of [x + 1, x + w - 1, x + w / 2]) {
+    await act(async () => on.zone.onPointerMove(at(px)));
+    expect([up(), lies.under(at(px), false)]).toEqual([uid, uid]);
   }
 });

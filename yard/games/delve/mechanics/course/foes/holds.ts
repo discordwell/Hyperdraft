@@ -70,7 +70,7 @@ function closeUp(c: CourseState, at: number): void {
 
 /** What the King or a Hall Miner has, as his hover says it; null with nothing. */
 export function heldSaid(me: FoeState, thing: (uid: number) => string, does: "holds" | "carries"): string | null {
-  const has = [...(me.holds ?? []).map(thing), ...((me.n ?? 0) > 0 ? ["a block of your course"] : [])];
+  const has = [...(me.holds ?? []).map(thing), ...((me.n ?? 0) > 0 ? ["one of your blocks"] : [])];
   return has.length === 0 ? null : `He ${does} ${has.join(" and ")}.`;
 }
 

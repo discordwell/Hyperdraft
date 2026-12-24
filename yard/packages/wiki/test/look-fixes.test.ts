@@ -308,26 +308,28 @@ describe("the fourth game's wiki data (games/delve/wiki)", async () => {
   // looker-rules F9, F10, F11: no page said what the noise wakes, nor what lies between the fights.
   it("says what each fight's noise wakes, and gives the run between fights a page", () => {
     const run = visibleText(page("run.html"));
-    expect(run).toContain("The Trader");
+    expect(run).toContain("The Stall");
     expect(run).toMatch(/Events in Act 1/);
     expect(visibleText(page("manual.html"))).not.toMatch(/Events in Act [23]/);
     const fights = [...files].filter(([p]) => p.startsWith("cases/") && p !== "cases/index.html");
     expect(fights.every(([, h]) => /The (?:first|second|third|fourth) time the dark hears you here, an? .+ wakes and comes in\./.test(visibleText(h)))).toBe(true);
   });
 
-  // looker-screen 7, looker-rules F17, F20: the People page showed four empty frames, and Keld was on no page.
-  it("pictures the people the game draws, and names Keld", () => {
-    const people = page("people.html");
-    expect(people).toContain('data-art="bust/surveyor"');
-    expect(people).toContain('data-art="bust/smith"');
-    expect(visibleText(people)).toContain("Keld");
+  // looker-screen 7, looker-rules F17: the People page showed four empty frames. Since 2026-12-23 a stop is a place, and
+  // the tinker is the one person a run meets.
+  it("pictures the people the game draws", () => {
+    const people = source.wiki?.people ?? [];
+    expect(people.map((p) => p.name)).toEqual(["The tinker"]);
+    const shown = page("people.html").match(/<li class="person"[\s\S]*?<\/li>/g) ?? [];
+    expect(shown).toHaveLength(people.length);
+    for (const li of shown) expect(li).toMatch(/data-art="event\/[a-z]+"/);
   });
 
-  // looker-screen 4: Temper's page printed one sentence five times, and its + changed nothing but the metal.
-  it("says once that a card's words are the same at every tier, and draws it no upgraded face", () => {
-    const temper = model.cards.find((c) => c.def.name === "Temper")!;
-    const h = page(`cards/${temper.slug}.html`);
-    expect(visibleText(h)).toContain("The same words at every tier, from Temper (wood) to Temper (roots-metal).");
+  // looker-screen 4: a card's page printed one sentence five times, and its + changed nothing but the level.
+  it("says once that a card's words are the same at every level, and draws it no upgraded face", () => {
+    const lode = model.cards.find((c) => c.def.name === "Struck Lode")!;
+    const h = page(`cards/${lode.slug}.html`);
+    expect(visibleText(h)).toContain("The same words from Struck Lode (level 1) to Struck Lode (level 4).");
     expect(h).not.toContain("cf-up");
   });
 

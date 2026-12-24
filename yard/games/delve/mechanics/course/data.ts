@@ -13,7 +13,7 @@ import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passes
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
-import { foeName } from "./port.ts";
+import { foeNow } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -354,10 +354,10 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     holds: (b, uid, fits) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
       const by = shutBy(c, b);
-      if (by !== null) return `${foeName(es, by)} holds block ${b + 1}`;
+      if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
       const there = `${named(s.uid)} is on block ${b + 1}`;
-      return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
+      return fits.length === 0 ? `${there}, so ${named(uid)} fits on no block now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
     },
   };
 }

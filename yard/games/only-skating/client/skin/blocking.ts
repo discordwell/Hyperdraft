@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { cornerOf, meshesOf, settle } from '../../../../packages/shell/src/cinema/figure/read.ts';
 import type { Stage } from './stage.ts';
 import type { Move } from './poses.ts';
 import { P, random } from './palette.ts';
@@ -50,9 +51,20 @@ export function bendLeg(a:T.Group,d:number,knee:Pt,ankle:Pt) {
   return foot;
 }
 
+function lowestOf(a:T.Group): number {
+  const at=new T.Vector3();
+  settle(a);
+  return meshesOf(a).filter(mesh=>mesh.visible).reduce((low,mesh)=>{
+    for(let i=0;i<mesh.geometry.getAttribute('position').count;i++) low=Math.min(low,cornerOf(mesh,i,at).y);
+    return low;
+  },Infinity);
+}
+
 // Keep both axles level and measure from the actual tyres, also when the
 // board is re-seated or viewed from the far side of the figure.
 export function hover(a:T.Group,top:number,gap:number) {
+  // The board of one who moves by himself is on the same skin as he is: its tyres are the lowest of him.
+  if(byHimself(a)) { a.position.y+=top+gap-lowestOf(a); return; }
   const board=joint(a,'board');
   board.updateWorldMatrix(true,true);
   a.position.y+=top+gap-new T.Box3().setFromObject(board,true).min.y;
@@ -67,9 +79,12 @@ export function wallShadow(s:Stage,a:T.Group,x:number,y:number,z:number,k:number
     0,k,0,y-k*a.position.y, 0,0,0,z, 0,0,0,1);
   a.traverseVisible(o=>{
     if(!(o instanceof T.Mesh)) return;
-    const patch=new T.Mesh(o.geometry,ink);
+    // One with bones throws the shadow of how they have him.
+    const bent=o instanceof T.SkinnedMesh ? new T.BufferGeometry().setIndex(o.geometry.index) : null;
+    bent?.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:o.geometry.getAttribute('position').count},(_,i)=>cornerOf(o,i,new T.Vector3()).toArray()).flat(),3));
+    const patch=new T.Mesh(bent ?? o.geometry,ink);
     patch.matrixAutoUpdate=false;
-    patch.matrix.multiplyMatrices(project,o.matrixWorld);
+    patch.matrix.multiplyMatrices(project,bent ? new T.Matrix4() : o.matrixWorld);
     shade.add(patch);
   });
   if(horns) {

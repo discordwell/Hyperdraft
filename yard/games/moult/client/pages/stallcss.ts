@@ -71,9 +71,11 @@ ${P} .m-hung-says { font-size: 15px; line-height: 1.12; margin-top: 3px; }
 ${P} .m-hung .m-price { margin-top: 3px; }
 ${P} .m-hung-gone { width: 62px; padding: 14px 0 7px; font-size: 16px; }
 ${P} button.m-lies { height: 108px; }
-${P} .m-lies-on { left: 24px; width: 84px; height: 84px; }
-${P} .m-lies-says { left: 66px; top: 80px; height: 25px; padding: 0 7px; }
+${P} .m-lies-on { left: calc(50% - 43px); width: 84px; height: 84px; }
+${P} .m-lies-says { left: calc(50% - 1px); top: 80px; height: 25px; padding: 0 7px; }
 ${P} .m-lies-says > b { font-size: 17px; }
+${P} [data-narrow] .m-hung.m-hung { padding: 12px 5px 4px 6px; } ${P} [data-narrow] .m-hung-head { gap: 4px; }
+${P} [data-narrow] .m-hung-head > b { font-size: 14px; } ${P} [data-narrow] .m-hung-says { font-size: 13.5px; } ${P} .m-shop [data-narrow] .m-price { font-size: 17px; }
 ${P} .m-shop .m-price { font-size: 19px; }
 ${P} .m-cord, ${P} .m-lies { scroll-snap-align: start; } ${P} .m-lies { scroll-margin-top: 2px; }
 ${P} .m-counter { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 5px; }
@@ -94,9 +96,10 @@ ${P} .m-counter > button:not(.m-main) { min-height: 44px; padding: 4px 6px; back
 .m-large.m-large .m-hung-says { font-size: 19px; line-height: 1.17; margin-top: 7px; }
 .m-large .m-hung-bar { left: 7px; top: 60px; }
 .m-large-thing.m-large-thing { position: relative; --in: 14px; } .m-large-thing > .m-lies-on { inset: 0; margin: auto; width: 150px; height: 150px; }
-.m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; overflow-y: auto; }
+.m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: safe center; gap: 10px; min-width: 0; overflow-y: auto; }
 .m-large-says h2 { font-size: 27px; line-height: 1.05; } .m-large-says p { font-size: 21px; line-height: 1.25; }
 .m-large-says .m-means { margin: 0; font-size: 17px; }
+.m-large-says { --said-e: 17px; } .m-large-says .m-becomes { margin-bottom: 0; }
 .m-large-buys { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 130px; }
 ${P} .m-large-buys .m-price { justify-content: center; font-size: 28px; }
 ${P} .m-large-buys .m-way { min-height: 48px; font-size: 20px; text-align: center; }

@@ -7,7 +7,7 @@ import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { betterWith, underRelics } from "../pack.tsx";
 import { INK } from "../inks.ts";
-import { Initial, nameOf } from "./entry.tsx";
+import { Initial, Named } from "./entry.tsx";
 import { hangs } from "./foot.ts";
 
 const TIP = ".tip:has(.m-becomes-head)";
@@ -55,17 +55,18 @@ export const Becomes = (props: { readonly face: CardFace; readonly relics: reado
     tip.addEventListener("scroll", goes, { passive: true });
     return () => { grows?.disconnect(); tip.removeEventListener("scroll", goes); };
   });
-  return <>
+  // Marked as the shell marks its own (ui/Tip.tsx `CardSection`).
+  return <div data-explain-card={props.face.title} data-upgrades="" data-upgrades-none={up === undefined ? "" : undefined}>
     <span ref={head} className="m-becomes-head">{up === undefined ? "No further upgrade." : "Upgraded"}</span>
     {up !== undefined && (
-      <span className="m-entry m-becomes" data-kind={up.kind} data-rarity={up.rarity}>
+      <span className="m-entry m-becomes" data-upgrade="1" data-kind={up.kind} data-rarity={up.rarity}>
         <Initial cost={up.cost} />
-        <b className="m-entry-name">{nameOf(up)}</b>
+        <b className="m-entry-name"><span><Named face={up} /></span></b>
         <span className="m-entry-says" data-words="rules"><RulesText text={up.text} was={props.face.text} size={15} tips={false} /></span>
       </span>
     )}
     {by.length > 0 && <span className="m-without">Without {by.map((name, i) => <b key={name}>{i > 0 && " and "}{name}</b>)}: {printed}</span>}
-  </>;
+  </div>;
 };
 
 const SAID = TIP;
@@ -76,14 +77,17 @@ ${SAID}[data-on]::after { content: ""; display: block; position: sticky; bottom:
 /* Its name stands on the page already. */
 ${SAID} > .display, ${SAID} > [data-tip-head] > .display { position: absolute; width: 1px !important; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* What it is, the way to the wiki and the way out stand in one row at its head. */
-${SAID} > [data-tip-head] { height: 44px; margin: -7px -10px -37px !important; padding: 0 6px 0 10px !important; align-items: center !important; flex-wrap: nowrap !important; background: none !important; }
+${SAID} > [data-tip-head] { height: 44px; margin: -7px -10px -37px !important; padding: 0 6px 0 10px !important; align-items: center !important; flex-wrap: nowrap !important; }
 ${SAID} > [data-tip-head] > div { align-items: center !important; } ${SAID} :is([data-tip-wiki], [data-tip-close]) { margin: 0 !important; } ${SAID} > [data-tip-head] > :is([data-tip-close], div) { margin-left: auto !important; }
-.tip > [data-tip-head] ~ * .m-becomes-head { height: 37px; margin: -11px 0 0; }
+/* Drawn on, the rest goes in under that row: its name stood through "Wiki" on a small phone (2026-12-24). */
+.tip > [data-tip-head] ~ * .m-becomes-head { position: relative; z-index: 2; width: max-content; height: 37px; margin: -11px 0 0; }
 /* The way out of anything, and the way to the wiki, are ink on the leaf and no boxes. */
 :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]), :is([data-control="drawer-close"], [data-tip-close], [data-tip-wiki]):is(:hover, :active) { min-width: 44px; min-height: 44px; background: none !important; border: none !important; border-image: none !important; box-shadow: none !important; color: ${INK.iron}; font-size: 25px !important; line-height: 1; }
 [role="dialog"]:not([data-sheet]) [data-control="drawer-close"][data-control] { font-size: 33px !important; }
 :is([data-control="drawer-close"], [data-tip-close]):hover { color: ${INK.hornDark}; }
 [data-tip-wiki], [data-tip-wiki]:is(:hover, :active) { font-family: var(--font-display); font-size: 17px !important; text-decoration: underline ${INK.horn} 2px; text-underline-offset: 5px; } [data-tip-wiki]:hover { text-decoration-thickness: 4px; }
+/* Held by a mouse, it has the mark of that beside its way out. */
+${SAID} > [data-tip-head] > [data-held-mark] { margin: 0 0 0 auto !important; } ${SAID} > [data-tip-head] > [data-held-mark] ~ [data-tip-close] { margin-left: 0 !important; }
 ${SAID} [data-tip-terms] { display: none !important; }
 .m-without { display: block; margin: 4px 0 6px; font-size: var(--said-e); line-height: 1.17; }
 .m-becomes-head { display: flex; align-items: center; line-height: 1.1; font-size: var(--said-e); font-style: italic; }

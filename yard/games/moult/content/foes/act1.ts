@@ -2,7 +2,7 @@
 // notes. Numbers are Hard's.
 
 import type { CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
+import { DEEP, ball, beast, cracks, does, fall, fight, grows, late, move, or, past, plates, strikes, winds } from "./kit.ts";
 
 export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
@@ -76,7 +76,7 @@ export const beasts1: EnemyDef[] = [
   beast("slater", "The Slater", {
     hp: 180, role: "elite",
     moves: [
-      move("back", "Casts the back half", "club", strikes(14), does("back", 0)), move("front", "Casts the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
+      move("back", "Sheds the back half", "club", strikes(14), does("back", 0)), move("front", "Sheds the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
       move("grows", "Grows plate", null, plates(25)), move("leans", "Leans on you", "club", strikes(19)),
     ],
     lunge: move("lunge", "Walks over you", "club", strikes(19)),
@@ -109,9 +109,9 @@ export const beasts1: EnemyDef[] = [
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
     moves: [move("rasps", "Rasps", "bite", strikes(14)), move("draws", "Draws back the dart", null, winds()), move("dart", "Dart", "knife", strikes(31)), move("rolls", "Rolls over you", "club", strikes(18))],
-    put: [move("shut", "Behind its door", null, does("shut", 14)), move("out", "Comes out", null, does("out", 0))],
+    put: [move("shut", "Shoots darts", "knife", strikes(8, 3)), move("out", "Comes out", null, does("out", 0))],
     lunge: move("lunge", "Rears and drops", "club", strikes(20)),
-    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, heals: 14, then: "dart" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
+    rules: [{ is: "rasps", on: "rasps" }, { is: "lid", shell: 55, then: "rolls" }], grows: { rasps: 5, dart: 5, rolls: 5, lunge: 4 }, blind: ["shut", "out"],
   }),
   beast("hornet", "The Hornet", {
     hp: 250, role: "boss",
@@ -120,15 +120,31 @@ export const beasts1: EnemyDef[] = [
     lunge: move("lunge", "Darts in", "bite", strikes(10, 2)),
     rules: [{ is: "limbs" }, { is: "strikesFirst", name: "Not before its turn", deed: "it has stung you or carried you off", till: ["sting", "carries"] }], grows: { bites: 1, sting: 4, worries: 1, lunge: 1 },
   }),
+  beast("dor", "The Dor", {
+    hp: 360, role: "boss",
+    moves: [move("rolls", "Rolls the ball back", null, does("rolls")), move("butts", "Butts you, and rolls", "club", strikes(15), does("rolls"))],
+    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(15), ball())],
+    order: { cycle: ["rolls", "butts", "butts"] },
+    rules: [{ is: "ball", far: 60, from: 30, back: 40, heavy: 30, more: 8, over: { rolls: "over", butts: "butts_over" } }], grows: { butts: 5, butts_over: 5 },
+  }),
+  beast("forty_legs", "Forty-legs", {
+    hp: 300, role: "boss",
+    // Its lunge is never less than its run: she would moult in front of it to be hit by fewer.
+    moves: [move("runs", "Runs over you", "hook", strikes(1)), move("turns", "Turns and runs back", "hook", strikes(2)), move("sheds", "Sheds its skin", null, does("regrows", 3))],
+    order: { cycle: ["runs", "turns", "sheds"] },
+    lunge: move("lunge", "Runs at you", "hook", strikes(2)),
+    rules: [{ is: "pairs", n: 15, none: "sheds" }], grows: { runs: 1, lunge: 1 },
+  }),
 ];
-
-/** From this stop on she has a deck, and on Hard somebody more comes into the wood's ordinary rooms, or they open otherwise (`late`). 2026-12-23: 24 of 25 rooms there cost a knowing hand nothing. */
-const DEEP = 7;
 
 /** The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move. */
 export const fights1: CaseDef[] = [
   fight(1, "a1_watchman", "Lousy Watchman", "normal", "watchman"),
   fight(1, "a1_trapjaw", "Trap-jaw", "normal", "trapjaw"),
+  // The second stop on Hard, as often as those two. What gets past her Shell; what is dug in where one falls; and one who waits for her to moult beside one who runs when she does.
+  fight(1, "a1_bitten", "Snail-hunter and Ked", "normal", "snail_hunter@squeaks", "ked"),
+  fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"),
+  fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"] }),
   // One big moult does for the pair. These two come for her while she is Soft from it.
@@ -155,4 +171,5 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_stag", "The Stag", "boss", "stag"),
   fight(1, "a1_wallfish", "The Wallfish", "boss", "wallfish"),
   fight(1, "a1_hornet", "The Hornet", "boss", "hornet"),
+  fight(1, "a1_dor", "The Dor", "boss", "dor"), fight(1, "a1_forty", "Forty-legs", "boss", "forty_legs"),
 ];

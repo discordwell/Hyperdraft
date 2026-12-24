@@ -286,7 +286,8 @@ export function pool(s:Stage) {
     player(s,'attendant',.35+1.12*d,lip,-10,1.15,'idle',.063,d<0);
     handcart(p,.35+.58*d,lip,-9.8);
   }
-  player(s,'lord',.35,lip,-10,1.5,'idle',.24);
+  // As far off the one at his left as his rod is long.
+  player(s,'lord',.64,lip,-10,1.5,'idle',.1);
   player(s,'wheels',-2.42,lip+.05,-10,1.24,'idle',.13);
   player(s,'hero',-1.5,lip+.03,-9.9,1.2,'idle',.24);
   const velvet=player(s,'velvet',2.3,lip,-10,1.36,'idle',-.03,true);
@@ -334,7 +335,6 @@ export function session(s:Stage) {
   reach(swept,1,[17,55,11],[-3,60,11]);
   limbs(swept).turn('crown',-.1,0,-.06);
   rope(p,.12,-1.35,.61,2.54,.59,2);
-  cord(p,P.velvet,[[.12,-.82,.61],[.66,-.98,.66],[.98,-.3,.69]],.028);
 }
 
 export function lastPark(s:Stage) {
@@ -344,10 +344,8 @@ export function lastPark(s:Stage) {
   poolOfLight(p,P.violet,1.05,.48,-4.31,6.3,1.99,.64);
   poolOfLight(p,P.violet,-2.49,-.27,-3.16,3.36,.82,.38);
   ledge(p,0,-1.28,-.87,10,1.68);
-  const lord=stand(s,'lord',-2.7,-1.27,.21,2.6,'idle',2.24);
-  joint(lord,'crown').rotation.x=-.27;
-  reach(lord,-1,[-25,71,8],[-39,82,13]);
-  reach(lord,1,[19,49,8],[21,33,12]);
+  // Before what is his no longer, the little hand on his rod held out to it.
+  const lord=stand(s,'lord',-2.86,-1.27,.21,2.5,'idle',-.2,true);
   const scuff=stand(s,'hero',.66,-1.26,.97,1.88,'idle',3.18);
   joint(scuff,'crown').rotation.x=-.3;
   const v=stand(s,'velvet',2.42,-1.28,.37,2.28,'idle',0,true);

@@ -12,6 +12,7 @@ import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef, showIntents } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
+import { clearedBy } from "../../src/observe.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
 import { foldEvents, projectView } from "../../src/view.ts";
@@ -83,6 +84,40 @@ describe("a module's rules for its foes", () => {
     const still = fight(rules(false));
     still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
     expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  it("moves again before the next foe while a module says so, each time the next move of its order, and shows the one after", () => {
+    const moves = (times: number) => {
+      let left = times;
+      const es = fight({ again: (_es, _s, uid) => uid === es.enc.enemies[0]!.uid && left-- > 0 }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] });
+      const [first, second] = es.enc.enemies.map((e) => e.uid);
+      const order = enemyDef(es.game.content, E.dummy).pattern;
+      const did: string[] = [];
+      runEnemyTurn(es, (_es, who, at) => void (at === "runs" && who.actor === "enemy" && did.push(who.uid === first ? "first" : "second")));
+      return { did, second: second !== undefined, taken: es.enc.enemies[0]!.cursor.taken, order: order.actions.length };
+    };
+    const [once, twice, thrice] = [moves(0), moves(1), moves(2)];
+    expect([once.did, twice.did, thrice.did]).toEqual([["first", "second"], ["first", "first", "second"], ["first", "first", "first", "second"]]);
+    expect([twice.taken - once.taken, thrice.taken - once.taken], "its order goes on by a move each time").toEqual([1, 2]);
+  });
+
+  // Regression (a look at Last Train's Devil, 2026-12-23): his second move laid Drag on a train that lets it slip off, and
+  // his plate read "0 damage" over the 34 he hit for.
+  it("shows a move as one that does nothing only where no move of its turn does anything", () => {
+    const nothing = (...lands: readonly boolean[]) => {
+      const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.rat, intent: A.bite }] });
+      const nth = (sim: EncSim): number => sim.enc.enemies[0]!.cursor.taken - es.enc.enemies[0]!.cursor.taken;
+      module.foes = { again: (sim) => nth(sim) < lands.length - 1, attack: (sim, _s, _foe, as) => ({ ...as, times: lands[nth(sim)] === true ? 1 : 0 }) };
+      return forecastTurn(es).enemies.get(es.enc.enemies[0]!.uid)!.nothing;
+    };
+    expect([nothing(true, false), nothing(false, true), nothing(false, false), nothing(true), nothing(false)]).toEqual([null, null, "noEffect", null, "noEffect"]);
+  });
+
+  it("does not move again once it has fallen, or the fight is over", () => {
+    let asked = 0;
+    const es = fight({ acted: (sim, _s, uid) => defeatEnemies(sim, [uid], "killed"), again: () => (asked++, true) });
+    runEnemyTurn(es);
+    expect(asked).toBe(0);
   });
 
   // Regression (a test player on Mothlight, 2026-12-23): Whalebone's Flame felled a foe that had just struck, and the game's next rule for it broke the run.
@@ -170,6 +205,8 @@ describe("a module's rules for its foes", () => {
     expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
     expect(es.enc.outcome).toBeNull();
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    // Regression (2026-12-24): what felling it brings was told as "1 Dummy comes in", a second one.
+    expect(clearedBy(es.game, block.filter((e) => "e" in e))).toMatchObject({ then: "up", comes: [], text: `1 ${enemyDef(es.game.content, E.dummy).name} gets up again` });
     expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
   });
 

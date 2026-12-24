@@ -84,6 +84,13 @@ function writeJson(store: KeyValueStore | null, key: string, v: unknown): void {
   }
 }
 
+/** Whether a line is a header that says the run could go back freely (@yard/protocol RunLogHeader.free), and the line without that. */
+const marked = (l: RecordLine): boolean => l.t === "head" && l.free === true;
+const unmarked = (l: RecordLine): RecordLine => {
+  if (l.t !== "head") return l;
+  const { free: _, ...head } = l;
+  return head;
+};
 const sameChunk = (a: RecordChunk, b: RecordChunk) => a.runId === b.runId && a.chunk === b.chunk;
 
 export class RunLogBox {
@@ -240,6 +247,11 @@ export class RunLogBox {
     else writeJson(this.storage, this.keys.outbox, kept);
   }
 
+  /** Whether this build sends anywhere at all, whatever the switch says. */
+  get sends(): boolean {
+    return this.url !== null;
+  }
+
   /** Whether a session may take lines out of its record now: recording is on and this build sends somewhere. */
   get sending(): boolean {
     return this.on && this.url !== null;
@@ -271,7 +283,10 @@ export class RunLogBox {
         for (;;) {
           const next = this.queued()[0];
           if (next === undefined) return;
-          const status = await t.post(url, JSON.stringify(next)).catch(() => 0);
+          const put = (c: RecordChunk): Promise<number> => t.post(url, JSON.stringify(c)).catch(() => 0);
+          let status = await put(next);
+          // A service older than the mark refuses the run for it, and is deployed with the site, not with the game: the run is kept without.
+          if (status === 400 && next.lines.some(marked)) status = await put({ ...next, lines: next.lines.map(unmarked) });
           if (status === 404 || status === 405 || status === 501) {
             this.noEndpoint = true;
             return;

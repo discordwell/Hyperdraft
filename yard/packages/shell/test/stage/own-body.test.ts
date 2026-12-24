@@ -99,6 +99,48 @@ describe("a body that goes and falls by itself", () => {
     expect(pulled.home).toBeLessThanOrEqual(thrown.home);
   });
 
+  it("does not go home from the blow that ends one: it comes up to them where that has thrown them, and looks down at them", () => {
+    const WAY = 1250, lands = 1200, blows = { near: "blow", far: "shot" } as const;
+    const [near, far, plain] = [[blows.near, true], [blows.far, true], [blows.near, false]].map(([swing, ends]) => {
+      const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true });
+      d.place(scene(CAST), 0);
+      for (let t = 0; t <= 800; t += 16) d.present(t);
+      d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: swing as "blow" | "shot", weight: "medium" }, 800, lands - 800, []);
+      d.beat({ beat: "hit", who: "hero", amount: 2, blocked: false, by: "medium", ...(ends ? { ends: true as const, pause: 200 } : {}) }, lands, ends ? WAY : 300, []);
+      const foe = d.rigs.get("foe")!, hero = d.rigs.get("hero")!;
+      const x = (t: number) => foe.slot.at(t) + foe.side * foe.lunge.at(t), lies = (t: number) => hero.slot.at(t) - hero.side * hero.knock.at(t);
+      return { far: (t: number) => Math.abs(x(lands + t) - lies(lands + t)) / foe.height, thrown: hero.knock.at(lands + WAY), head: lies(lands + WAY) - hero.height, home: foe.slot.final() - x(lands + WAY), told: (t: number) => ({ hero: d.toldOf(hero, lands + t)!, foe: d.toldOf(foe, lands + t) }) };
+    }) as [Over, Over, Over];
+    type Over = { far(t: number): number; thrown: number; head: number; home: number; told(t: number): { hero: Told; foe: Told | null } };
+    for (const over of [near, far]) {
+      expect(over.far(WAY)).toBeLessThan(0.6);
+      expect(over.far(WAY - 100)).toBeCloseTo(over.far(WAY), 1);
+      expect(over.thrown).toBeGreaterThan(5);
+      // All of whoever lies there is on the stage.
+      expect(over.head).toBeGreaterThan(0);
+      expect(over.told(WAY).foe?.over).toBe(1);
+      expect(over.told(20).foe?.over).toBeUndefined();
+      expect(over.told(20).hero.struck?.hard).toBe(1);
+    }
+    expect(plain.told(20).hero.struck!.hard).toBeLessThan(0.3);
+    expect(plain.told(WAY).foe?.over).toBeUndefined();
+    expect(Math.abs(plain.home)).toBeLessThan(1);
+  });
+
+  it("stands on over them where it has come to, on the page that says so, without a step", () => {
+    const d = new Director({ ...tableEnv(), ...BODY, strikes: () => true, answers: () => true }), lands = 1200, END = lands + 1250;
+    d.place(scene(CAST), 0);
+    d.beat({ beat: "attack", who: "foe", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }, 800, lands - 800, []);
+    d.beat({ beat: "hit", who: "hero", amount: 2, blocked: false, by: "medium", ends: true, pause: 200 }, lands, 1250, []);
+    const foe = d.rigs.get("foe")!, x = (t: number) => foe.slot.at(t) + foe.side * foe.lunge.at(t), there = x(END), then = scene(CAST);
+    d.place({ ...then, figures: then.figures.map((f) => (f.id === "foe" ? { ...f, feet: { ...f.feet, x: there }, over: true as const } : f)) }, END);
+    for (const t of [0, 100, 400, 2000]) {
+      expect(x(END + t)).toBeCloseTo(there, 0);
+      expect(d.toldOf(foe, END + t)).toMatchObject({ over: 1 });
+      expect(d.toldOf(foe, END + t)?.steps).toBeUndefined();
+    }
+  });
+
   it("is told how long it has been falling, and is gone from the stage no later than any other", () => {
     const gone = [{}, BODY].map((env) => {
       const m = mount(CAST, { env, prune: true });

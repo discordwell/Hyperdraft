@@ -77,19 +77,22 @@ const press = (s: DelveState): DelveState => {
 
 describe("dig on's control", () => {
   // Regression (a stranger, 2026-12-23): "'+1, 4 this fight, 16, 24, 34, 46' on one yellow board. I had to point at it to
-  // understand it." As asked: in the hole what a press gives now, by it he who waits, with one number on him, "the one that hurts": his blow.
+  // understand it." And another, the same day: "Only the hover says the wolf at the boss grows from 34 to 50 to 68 health. I
+  // pressed twice first." In the hole what a press gives now, and on him who waits his health and what the press makes of it.
   it.each(FORMS)("on a %s, says what a press gives and whom it feeds, and nothing else", (form, size) => {
     let s = frame("reward");
     const seen = [shown(page(s, form, size))!], blow = engine.observe(s).face!.more.who.hit;
     for (let i = 0; i < 3; i++) seen.push(shown(page((s = press(s)), form, size))!);
-    const says = (n: number) => String(blow + Math.floor((n - OWN) / NOISE_TUNING.moreAHit));
+    const hit = (n: number) => blow + Math.floor((n - OWN) / NOISE_TUNING.moreAHit);
+    // His blow is there only where the press changes it.
+    const grows = (a: number, b: number) => [String(a), `→ ${b}`, ...(hit(a) === hit(b) ? [] : [String(hit(a)), `→ ${hit(b)}`])];
     expect(seen.map(({ left, open, says, there, hp }) => ({ left, open, says, there, hp }))).toEqual([
-      { left: 3, open: true, says: ["Dig on", "+1", says(A)], there: false, hp: A },
-      { left: 2, open: true, says: ["Dig on", "+1", says(A)], there: true, hp: A },
-      { left: 1, open: true, says: ["Dig on", "+1", says(A + B)], there: true, hp: A + B },
-      { left: 0, open: false, says: [says(A + B + C)], there: true, hp: A + B + C },
+      { left: 3, open: true, says: ["Dig on", "+1", `→ ${A}`], there: false, hp: A },
+      { left: 2, open: true, says: ["Dig on", "+1", ...grows(A, A + B)], there: true, hp: A },
+      { left: 1, open: true, says: ["Dig on", "+1", ...grows(A + B, A + B + C)], there: true, hp: A + B },
+      { left: 0, open: false, says: [String(A + B + C)], there: true, hp: A + B + C },
     ]);
-    expect(says(A + B + C)).not.toBe(says(A));
+    expect(hit(A + B + C)).not.toBe(hit(A));
     // Each press after the one that woke him makes him larger, and his teeth longer.
     expect([seen[1]!.tall, seen[1]!.teeth]).toEqual([seen[0]!.tall, seen[0]!.teeth]);
     for (const n of [2, 3]) {
@@ -118,14 +121,16 @@ describe("dig on's control", () => {
     }
   });
 
-  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. The heart is hers; on the control
-  // the foe about to come wears his blow by its sign in a fight, on the map his health by the sign he wears for it there.
-  it.each(FORMS)("on a %s, the health of him who comes never wears her heart", (form, size) => {
+  // Regression (a fresh player, 2026-12-22): "+1 [wolf] heart +16" read as health for Wren. So the control gives her
+  // ore alone, and as asked (2026-12-23) the heart stands on him, with his health and what the press makes of it, never as a
+  // gain; on the map his health wears it at his feet too, as everybody's does.
+  it.each(FORMS)("on a %s, the heart at the hole is on him who comes, with no gain beside it, and on the map as well", (form, size) => {
     const glyphs = (m: string) => [...m.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
     const first = frame("reward"), run = frame("run"), dug = press(first);
-    for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size)))).toEqual(["ore", "hit"]);
+    for (const s of [first, dug]) expect(glyphs(controlOf(page(s, form, size))).slice(0, 2)).toEqual(["ore", "health"]);
+    for (const s of [first, dug]) expect(/data-grows="health".*?<\/svg>(.*?<\/span>.*?<\/span>)/s.exec(controlOf(page(s, form, size)))![1]!.replace(/<[^>]*>/g, "")).toMatch(s === first ? /^→ \d+$/ : /^\d+→ \d+$/);
     const s = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 1 as const, mech: { ...run.inner.run.mech, noise: dug.inner.run.mech!["noise"]! } } } };
-    expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("arrive");
+    expect(glyphs(/data-boss-wait="".*?data-wait-hp="\d+".*?<\/svg>.*?<\/span>/s.exec(page(s, form, size))![0])).toContain("health");
   });
 
   // Regression (a fresh player, 2026-12-22): the tooltip of "Take Bag of Wedges" lay over the ore won and half of Dig on.
@@ -150,9 +155,9 @@ describe("dig on's control", () => {
 
   it("says the same in words, and names itself to a reader of the page", () => {
     const s = frame("reward");
-    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which waits with the Great Tor and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
-    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the Great Tor comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
-    expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) goes to wait with the Great Tor"`);
+    expect(digOnWords(engine.observe(s).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 1} noise. Its noise wakes a Starving Wolf with ${A} health, which joins the boss of this act and steps in front of him on turn 2, or as soon as he has lost half his health. You can do this 3 times here, to ${A}, ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
+    expect(digOnWords(engine.observe(press(s)).face!)).toBe(`Take 1 bluesilver ore at ${HEARD + 2} noise. The Starving Wolf waiting with the boss of this act comes with ${A + B} health, not ${A}. You can do this twice more here, to ${A + B} and ${A + B + C} health. Once you take or skip what's offered, you leave the seam.`);
+    expect(page(s, "desk", FORMS[0][1])).toContain(`aria-label="Dig on: 1 bluesilver ore. A Starving Wolf (${A} health) joins the boss of this act"`);
   });
 
   // Regression (a first-time player, 2026-12-23): he took his card, and dig on was gone with the page. Nothing had said so.
@@ -187,9 +192,9 @@ describe("dig on's control", () => {
     expect(Math.min(is.hp - was.hp, is.rise - was.rise)).toBeGreaterThan(0);
     const m = page(s, form, size);
     expect(controlOf(m)).toContain('data-wait-grows="grown"');
-    expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hit)] });
+    expect(shown(m)).toMatchObject({ there: true, hp: is.hp, says: ["Dig on", "+1", String(is.hp), `→ ${now.more.who.hp}`, ...(now.more.who.hit === is.hit ? [] : [String(is.hit), `→ ${now.more.who.hit}`])] });
     expect(is.hit).toBe(was.hit + is.rise - was.rise);
-    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the Great Tor heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
+    expect(digOnWords(now)).toContain(`What your last Work woke made the Starving Wolf waiting with the boss of this act heavier: ${is.hp} health, not ${was.hp}, and each hit ${is.rise} harder, not ${was.rise}.`);
     // His hits are nowhere on his figure, so his words have them after each press.
     expect(digOnWords(now)).toContain(`comes with ${now.more.who.hp} health, not ${is.hp}, each hit ${now.more.who.rise} harder.`);
     expect(page(press(s), form, size)).not.toContain("data-wait-grows");

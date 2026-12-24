@@ -54,8 +54,7 @@
 // 2026-12-19, LN622, the owner's instruction, kept: Velvet is redeemed in place of the last hit, the two kiss, and she
 // is last seen in a naval officer's coat flying a drop ship that carries the armoured knights to battle (`a4-free`).
 //
-// 2026-12-13, LN259, the owner's word, kept: "booty". The Levy say it in earnest and mean her loot (`a1-close`, `a3-close`; and
-// `a1-call`, which no run plays).
+// 2026-12-13, LN259, the owner's word, kept: "booty". The Levy say it in earnest and mean her loot (`a3-close`).
 // 2026-12-13, LN262, the owner's words, kept: "never ends well". Wheels says them in the intro's third picture.
 // 2026-12-13, LN258, the owner's words, kept: "only Skating". They are the title, and Scuff says them once, in the intro's
 // second picture.
@@ -93,8 +92,8 @@ const cast: Bible["cast"] = [
   // The dark gods' saleswoman (LN629: a woman). She sells to whoever is in Scuff's way, and is fought in Act 4.
   { id: "villain", name: "Velvet", role: "villain", want: "to come down and land, once", fear: "the dark gods losing interest in her", voice: ["I can make it so you never fall again, if you want."] },
   { id: "tagalong", name: "Nibs", role: "ally", want: "a go on a board", fear: "the Cook's pot", voice: ["I'm not going to eat you."] },
-  // The Levy's sergeant. He never jokes and never catches her.
-  { id: "chaser", name: "Sergeant Tolley", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["And I have an order for your booty, miss."] },
+  // A sergeant of the Levy. He never jokes and never catches her. She knows his kind from the fights, so he is called what his plate says there.
+  { id: "chaser", name: "Sergeant", role: "recurring", want: "to hand in one full sack, once", fear: "going home empty-handed again", voice: ["Put her booty down as lost, lads."] },
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["Bring it to me and you'll all be paid in full!"] },
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
@@ -162,11 +161,10 @@ const facts: Bible["facts"] = [
 
 // ---- 7.1 Act 1, Holy Ground ------------------------------------------------------------------------------------------
 
-/** The front seen through the gate, whoever stood in it. */
+/** The front seen through the gate, whoever stood in it, and Lord Alabaster's dome behind it: nobody else is named here. */
 const throughTheGate = (when: string): Line[] => [
   say("player", "That's the best skatepark I've ever seen.", { when }),
   say("mentor", "That's a war."),
-  say("chaser", "She's gone through the gate with the booty. Fall in, lads. We're going after her.", { when: "on the gate steps, with the sacks still empty" }),
 ];
 
 const act1: Scene[] = [
@@ -174,29 +172,18 @@ const act1: Scene[] = [
   // from under her; and the road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning
   // is generally good, in the way that villains work", so he stands in front in the second, on every run, and his name is
   // over his own line. Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The
-  // armoured knights stand in the first (LN281). The third gives each god's name beside its kind's sign, in the zine's
-  // margin, so every run sees which god is whose kind (LN624; the names are `gods`, at the foot).
+  // armoured knights stand in the first (LN281). The third warns of the gods with one hand and names none of them: their
+  // signs mean the four tricks on the cards a minute later, and each god's name is met on its own offer (LN624).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Lift", fight: false,
     meets: meet(["player", "narrator"], ["sweeper", "narrator"], ["boss-3", "boss-3"], ["mentor", "mentor"], ["sellers", "mentor"]),
     objects: ["obj.hook"], states: ["hook.goal", "want.ground"],
     lines: [
       say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
-      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: the best ledges in the city go up on chains into the smoke with her on them; an Attendant has hung a velvet rope round them, a squad of the Unbending stands behind it, as still as pillars, and Lord Alabaster stands in front, as tall as he is" }),
+      say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: a square of the street goes up on four taut chains with Scuff's wheels on it, earth, roots and a broken pipe hanging from its under side, and the hole it was torn from is in the street below it; a velvet rope is round it already and an Attendant sweeps up at the hole, and Lord Alabaster stands in front, more than twice her height, a little carved hand on a rod held out to her" }),
       say("player", "I'm not taking anything. I'm only skating it."),
-      say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
+      say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, and under the road one long black hand held out of the dark, with DON'T written over it in an old skater's hand" }),
       say("mentor", "If something in the dark offers to help you, say no. It never ends well."),
-    ],
-  },
-  // LN259 (2026-12-13): the owner's word, in a sergeant's mouth, in earnest. Nobody on screen laughs.
-  {
-    key: "a1-call", act: 1, day: 0.5, slot: "call", title: "Back Pay", fight: false,
-    meets: meet(["chaser", "chaser"]), states: ["want.loot"],
-    lines: [
-      say("chaser", "Everything in this shop is the regiment's back pay.", { when: "at the shop door, reading from a paper, with the Levy behind him holding empty sacks" }),
-      say("chaser", "And I have an order for your booty, miss."),
-      say("player", "My what?"),
-      say("mentor", "He means your bag. Go out the back. I'll find you."),
     ],
   },
   // The cold opens: a run sees one. Three parties, three wants.
@@ -229,7 +216,7 @@ const act1: Scene[] = [
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
   { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
-  // 8.2: the closing, through the gate; the sergeant goes after her anyway. Where the Pay Wagon stood in it, it lies on its side.
+  // 8.2: the closing, through the gate. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
     names: { people: ["boss-1"] },
@@ -400,9 +387,10 @@ const act3: Scene[] = [
   // beats the lord: she skates the Deep End. No trick is landed for the player.
   {
     key: "a3-close", act: 3, day: 13, slot: "cutscene", title: "One Session", fight: false,
-    names: { people: ["boss-3"] }, states: ["end.ridden"],
+    meets: meet(["chaser", "chaser"]), names: { people: ["boss-3"] }, states: ["want.loot", "end.ridden"],
     lines: [
       say("mentor", "Somebody finally skated it.", { when: "Scuff carving the Deep End under the painted noon, round a drift of sand in the shallow end, with Wheels and Nibs at the coping" }),
+      // 2026-12-13, LN259, the owner's word, kept: "booty", in a sergeant's mouth, in earnest.
       say("chaser", "Put her booty down as lost, lads.", { when: "on the plinth behind the pool, his section sitting down to watch, their sacks still empty; the lord stops an Attendant's blade over her line in the pool, and has hung a rope round it himself" }),
     ],
   },

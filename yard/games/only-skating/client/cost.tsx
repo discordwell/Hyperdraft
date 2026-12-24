@@ -16,12 +16,13 @@ import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
+import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
-const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
+export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
 const STARS = [
@@ -61,11 +62,11 @@ export const WOULD_LINE: CSSProperties = { background: `linear-gradient(${COSTS.
 /** What a number says where it may be that nobody can know it. */
 export const figureOf = (n: N | null): string => (n === null || n === UNSURE ? "?" : String(n));
 
-/** What one foe does to her this turn: 78 by 68, wider for two figures and for three. */
+/** What one foe does to her this turn: 78 by 68, wider for two figures and for three. Nothing: it is struck out. */
 export function BlowSplash(props: Star & { readonly n: N | null; readonly h?: number; readonly attrs?: object }) {
-  const { n, h = 68, attrs, ...star } = props, says = figureOf(n), k = h / 68;
+  const { n, h = 68, attrs, ...star } = props, says = figureOf(n), k = h / 68, none = n === 0;
   const size = says.length > 2 ? { w: 100, f: 44 } : { w: says.length > 1 ? 86 : 78, f: 48 };
-  return <Splash {...star} w={size.w * k} h={h} f={size.f * k} attrs={{ ...attrs, "data-blow": says }}>{says}</Splash>;
+  return <Splash {...star} w={size.w * k} h={h} f={size.f * k} struck={none} attrs={{ ...attrs, "data-blow": says }}>{none ? null : says}</Splash>;
 }
 
 /** One of her plasters, `h` px high. `empty`: she has none left. */
@@ -119,12 +120,16 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
 
 /** Its four slightly crooked corners, and the same one rim wider. */
 const CROOKED = "polygon(0 6%,97% 0,100% 93%,3% 100%)";
+const DEED = { rim: 1.5, gap: 5, side: (h: number): number => (h < 40 ? 7 : 9), type: 30 / 42 } as const;
+/** How wide that stands, `h` px high, with so many signs and letters in it. */
+export const deedWide = (h: number, signs: number, letters: number): number =>
+  2 * (DEED.rim + DEED.side(h)) + signs * h * DEED.type + letters * h * 0.32 + DEED.gap * Math.max(0, signs + (letters > 0 ? 1 : 0) - 1);
 /** What else somebody does, or has done to her: its sign and its number in bone on ink, 42 px high, or 34. `gods`: it is the dark gods'. `on`: another ground than ink, `rim`: another edge and writing than bone. */
 export function Deed(props: { readonly children: ReactNode; readonly h?: number; readonly gods?: boolean; readonly on?: string; readonly rim?: string; readonly would?: boolean; readonly style?: CSSProperties; readonly attrs?: object }) {
   const h = props.h ?? 42, rim = props.rim ?? (props.gods === true ? COSTS.gods : COSTS.bone);
   return (
-    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(1.5), background: rim, clipPath: CROOKED, ...props.style }}>
-      <span style={{ display: "inline-flex", alignItems: "center", gap: u(5), boxSizing: "border-box", height: u(h), padding: `0 ${u(h < 40 ? 7 : 9)}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u((h * 30) / 42), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
+    <span data-deed="" {...props.attrs} style={{ display: "inline-flex", flex: "none", boxSizing: "border-box", padding: u(DEED.rim), background: rim, clipPath: CROOKED, ...props.style }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: u(DEED.gap), boxSizing: "border-box", height: u(h), padding: `0 ${u(DEED.side(h))}`, background: props.on ?? COSTS.ink, color: rim, clipPath: CROOKED, fontFamily: "var(--font-display)", fontSize: u(h * DEED.type), lineHeight: 1, whiteSpace: "nowrap" }}>{props.children}</span>
     </span>
   );
 }
@@ -136,6 +141,14 @@ export const useThing = (name: string): string => {
   const url = useStore().game.art.picture(`thing/${name}`);
   return url === null ? "none" : `url("${url}")`;
 };
+
+/** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
+export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
+
+/** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
+export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {
+  return <span data-undo="" {...props.attrs} style={{ ...props.style, ["--paper-of" as string]: useThing("paper"), ["--sign" as string]: u(props.sign) }}>{props.children}</span>;
+}
 
 const CUT = "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)";
 const TORN = "polygon(0 3%,.7% 0,99.6% 1.5%,98.9% 9%,99.7% 17%,99% 27%,99.8% 38%,99.1% 47%,100% 58%,99.2% 70%,99.8% 82%,99% 90%,99.5% 98%,.4% 100%)";
@@ -155,34 +168,36 @@ export function Strip(props: { readonly h: number; readonly f: number; readonly 
 }
 
 /** Her Block, given or taken off her: a shield with `+4` or `−4` in it. */
-function Shield(props: { readonly h: number; readonly says: string; readonly gives: boolean }) {
+export function Shield(props: { readonly h: number; readonly says: string; /** Block that comes or goes; absent, Block there is. */ readonly gives?: boolean; readonly would?: boolean; readonly attrs?: object }) {
   const { h } = props;
   return (
-    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives ? COSTS.hersDeep : COSTS.theirs }}>
+    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives === undefined ? COSTS.ink : props.gives ? COSTS.hersDeep : COSTS.theirs }}>
       <svg aria-hidden="true" viewBox="0 0 42 50" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
+        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives === true ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
         <path d="M21 6.5L34.7 11.3 33.5 26.5Q31.3 36.5 21 43.2 10.7 36.5 8.5 26.5L7.3 11.3Z" fill="none" stroke={COSTS.steel} strokeWidth={1.8} />
       </svg>
-      <span style={{ position: "relative", top: u(h * -0.04) }}>{props.says}</span>
+      <span {...props.attrs} style={{ position: "relative", top: u(h * -0.04), ...(props.would === true ? { ...WOULD_LINE, backgroundImage: "linear-gradient(currentColor, currentColor)" } : {}) }}>{props.says}</span>
     </span>
   );
 }
 
 /** What each cause is shown by, where that is a sign: they close in, she falls off, a Grip is spent, what hung over her comes down, something hits back at once. */
 const SIGN: { readonly [K in BillPart["why"]]?: string } = { closes: "closing", falls: "wipeout", grip: "grip", hangs: "held", strikes: "hit", asks: "relic" };
-const TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
+export const PART_TITLE: { readonly [K in BillPart["why"]]: string } = { closes: "They close in", falls: "You wipe out", grip: "A Grip", hangs: "What hangs over you", place: "This place", strikes: "Hits back", asks: "It asks", mends: "Health back", block: "Block", bares: "Block gone" };
 /** A part of a bill in words, for whoever hears the page. */
-const partSaid = (p: SeenPart): string => `${p.part.name ?? TITLE[p.part.why]} ${figureOf(p.n)}`;
+const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.why]}${bare(p) ? "" : ` ${figureOf(p.n)}`}${p.part.energy === undefined ? "" : `, energy −${p.part.energy}`}`;
+/** A fall that takes no health, only the energy that stands beside it. */
+const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
-/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). */
-export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean }) {
+/** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `attrs`: its own words, where it has them. */
+export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
   const box: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(h * 0.09), flex: "none", fontFamily: "var(--font-display)", fontSize: u(h * (25 / 34)), lineHeight: 1, whiteSpace: "nowrap", color: COSTS.bone, opacity: p.pale ? PALE : undefined };
-  const attrs = { "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
+  const attrs = { ...props.attrs, "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  const sign = why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
+  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
@@ -193,26 +208,32 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
       ) : (
-        <Glyph name={sign} style={look} />
+        <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
-      {props.all !== true && (
+      {props.all !== true && !bare(p) && (
         <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
           {says}
         </Splash>
+      )}
+      {p.part.energy !== undefined && (
+        <span data-part-energy={p.part.energy} style={{ display: "inline-flex", alignItems: "center" }}>
+          <Glyph name="energy" style={{ width: u(h * 0.6), height: u(h * 0.6) }} />−{p.part.energy}
+        </span>
       )}
     </span>
   );
 }
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
-  if (all) return h * 0.82;
+  const energy = p.part.energy === undefined ? 0 : h * (0.09 + 0.6 + 0.62);
+  if (all || bare(p)) return h * 0.82 + energy;
   const n = figureOf(p.n).length;
   switch (p.part.why) {
     case "block":
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
     case "grip": return h * (0.92 + 0.3 * n);
-    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
+    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34)) + energy;
   }
 };
 

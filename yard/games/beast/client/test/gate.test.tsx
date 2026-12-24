@@ -6,11 +6,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { GATE_DECKS } from "../../content/gate-decks.ts";
+import { ACT_ONE_DECKS, GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
+import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { engine } from "../engine.tsx";
-import { GATE_HEALTH, GATE_STARTS, gateStart, gateStartOf } from "../gate.ts";
+import { GATE_HEALTH, GATE_STARTS, LAST_FIGHTS, gateStart, gateStartOf } from "../gate.ts";
+import { wayOf } from "../how-he-comes.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -22,9 +24,10 @@ const page = (storage = memoryStore()) => {
 };
 
 describe("a start at the last fight", () => {
-  it.each(GATE_DECKS.map((d) => [d.id, d] as const))("stands him before the Front Gate with the %s deck, on Hard, and the one press there brings the Doorman", (_, d) => {
+  // A page for each way the Doorman fights there (2026-12-24, asked for so), with the same three decks.
+  it.each(GATE_WAYS.flatMap((way) => GATE_DECKS.map((d) => [gateStart(d, way), d, way] as const)))("%s stands him before the Front Gate with that deck, on Hard, and the one press there brings the Doorman as the page says", (name, d, way) => {
     for (const n of [1, 2, 3]) {
-      const s = GATE_STARTS[gateStart(d)]!(n);
+      const s = GATE_STARTS[name]!(n);
       const o = engine.observe(s);
       expect([o.run.act, o.run.difficulty, o.run.hp, o.run.maxHp]).toEqual([3, "hard", GATE_HEALTH, 70]);
       expect(Object.values(s.run.deck).map((c) => `${c.card.slice(6)}${c.tier > 0 ? "+" : ""}`).sort()).toEqual([...d.cards].sort());
@@ -33,17 +36,30 @@ describe("a start at the last fight", () => {
       const r = engine.step(s, o.legal[0]!.key as string as ActionKey);
       if (!r.ok) throw new Error(r.reason);
       const enc = r.state.screen.screen === "encounter" ? r.state.screen.enc : null;
-      expect(enc?.caseId).toBe(BOSSES_LATER.cases.gate);
+      expect(enc?.caseId).toBe(BOSSES_LATER.cases.gates[way]);
+      expect(wayOf(o)).toBe(way);
       expect(enc?.enemies.map((e) => e.enemy)).toEqual([BOSSES_LATER.enemies.doorman]);
       // What stood in every Hard room it was never in waits there, as in any run.
       expect(s.run.flags.filter((f) => f.endsWith("_loose"))).toHaveLength(9 - d.fought.length);
     }
   });
 
-  it("shows each deck by three of its own cards", () => {
-    for (const d of GATE_DECKS) for (const k of d.shows) expect(d.cards, d.id).toContain(k);
-    expect(new Set(GATE_DECKS.map((d) => d.name)).size).toBe(3);
-    for (const d of GATE_DECKS) for (const k of [...d.cards, ...d.trophies.map((t) => t)]) expect(game.content.cards[`beast_${k.replace(/\+$/, "")}` as never] ?? game.content.relics[`beast_${k}` as never], `${d.id}: ${k}`).toBeDefined();
+  // 2026-12-24: Act 1's bosses besides the Grey Man have pages too, with decks that came to that act's end.
+  const ofActOne = (Object.keys(ACT_ONE_DECKS) as (keyof typeof ACT_ONE_DECKS)[]).flatMap((at) => ACT_ONE_DECKS[at].map((d) => [gateStart(d, at), d, at] as const));
+  it.each(ofActOne)("%s stands him at the end of Act 1 with that deck, on Hard, and the one press there brings that boss", (name, d, at) => {
+    const s = GATE_STARTS[name]!(1);
+    const o = engine.observe(s);
+    expect([o.run.act, o.run.difficulty, o.run.hp, o.legal.length]).toEqual([1, "hard", LAST_FIGHTS[at].health, 1]);
+    expect(Object.values(s.run.deck)).toHaveLength(d.cards.length);
+    const r = engine.step(s, o.legal[0]!.key as string as ActionKey);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.screen.screen === "encounter" && r.state.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name)).toEqual([LAST_FIGHTS[at].title]);
+  });
+
+  it.each([["the gate", GATE_DECKS], ...Object.entries(ACT_ONE_DECKS)] as const)("shows each deck before %s by three of its own cards", (_, decks) => {
+    for (const d of decks) for (const k of d.shows) expect(d.cards, d.id).toContain(k);
+    expect(new Set(decks.map((d) => d.name)).size).toBe(3);
+    for (const d of decks) for (const k of [...d.cards, ...d.trophies.map((t) => t)]) expect(game.content.cards[`beast_${k.replace(/\+$/, "")}` as never] ?? game.content.relics[`beast_${k}` as never], `${d.id}: ${k}`).toBeDefined();
   });
 
   it("writes nothing: a run under way goes on as he left it, no win or loss is counted, and he begins again at once", () => {

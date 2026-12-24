@@ -14,9 +14,9 @@ function focusNth(selector: string, n: number): boolean {
 }
 
 /**
- * Keys between cases (office-and-city.md §2): M the map, F the case file, D the deck, L the log, Space the next
- * passage, Esc back a place (a district to the map, the map or the case file to the office; on the close scene, home;
- * in the office, every passage read). Returns whether the key was used.
+ * Keys between cases (office-and-city.md §2): F the case file, L the log, N the notebook, Space the next passage, Esc
+ * back a place (a district to the map, the map to where he came from, the case file to the office; on the close scene,
+ * home; in the office, every passage read). Returns whether the key was used.
  */
 export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean {
   const k = e.key.toLowerCase();
@@ -40,7 +40,8 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     // What somebody at the office door has, open on the page (run/hub/AtTheDoor.tsx): he puts it back under his coat.
     if (snap.pickedUp !== null) store.pickUp(null);
     else if (h.at === "district") store.goHub({ at: "map" });
-    else if (h.at === "map" || h.at === "file") store.goHub({ at: "office" });
+    else if (h.at === "map") store.toggleMap();
+    else if (h.at === "file") store.goHub({ at: "office" });
     else if (unread) store.readPassage(true);
     else return false;
     return true;
@@ -49,9 +50,7 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     store.readPassage();
     return true;
   }
-  if (k === "m") store.goHub(h.at === "map" ? { at: "office" } : { at: "map" });
-  else if (k === "f" && (h.at === "file" || (snap.obs?.screen.view === "board" && snap.obs.screen.leads.length > 0))) store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
-  else if (k === "d") store.openDrawer("deck");
+  if (k === "f" && (h.at === "file" || (snap.obs?.screen.view === "board" && snap.obs.screen.leads.length > 0))) store.goHub(h.at === "file" ? { at: "office" } : { at: "file" });
   else if (k === "l") store.openDrawer("log");
   else if (k === "n") store.openDrawer("notebook");
   else return false;

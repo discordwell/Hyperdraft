@@ -20,7 +20,7 @@ import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
 import { barLanded, blessingSize, holds, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
-import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
+import { GODS, loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
 import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
@@ -122,7 +122,12 @@ export const owedBy = (s: Pick<LineState, "owes">, foe: EnemyUid): number => (s.
  * and the mark last; the foes it fells in carry order, Velvet stopping at 1; Dead Hang's held hit it would pay; and the
  * spot's trick where it does it. With no `foe` it is on the thing in the row (`on`, spots.ts `targetNow`), and each of them gets his share of it, or all the thing holds.
  */
-export function landingOf(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null = null): Landing {
+export const landingOf = (es: EncSim, s: LineState, foe: number | null, on: ThingNow | null = null): Landing => landed(es, s, foe, on, true);
+
+/** The same with no play-back in it (`tally`), for whoever reckons with a landing and shows it to nobody: that is a third of its price. */
+export const landingUntold = (es: EncSim, s: LineState, foe: number | null, on: ThingNow | null = null): Landing => landed(es, s, foe, on, false);
+
+function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null, told: boolean): Landing {
   const t = lineTuning(es.game);
   const items: LandingItem[] = [];
   const bar = barLanded(es, s.bar);
@@ -213,7 +218,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
     plainPoints: s.plainPoints,
     times,
     parts,
-    tally: tallyOf(es, s, parts, line),
+    tally: told ? tallyOf(es, s, parts, line) : [],
     seven20,
     items,
     fells: carry.fells,
@@ -228,7 +233,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, on: Thin
 }
 
 /** What it lands on each of them it reaches, and that as the one landing it is: each has the whole of it against his own Block, and nothing carries on. Reads, never writes. */
-const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+const onEach = (es: EncSim, s: LineState): readonly { readonly uid: EnemyUid; readonly landing: Landing }[] => es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingUntold(es, s, e.uid) }));
 export function landingOnAll(es: EncSim, s: LineState): Landing {
   const each = onEach(es, s), first = each[0]!.landing;
   const fells = each.filter((x) => x.landing.fells.includes(x.uid)).map((x) => x.uid), up = fells.filter((uid) => each.find((x) => x.uid === uid)!.landing.up.includes(uid));
@@ -239,7 +244,7 @@ export function landingOnAll(es: EncSim, s: LineState): Landing {
 /** What the line as it stands lands on the first of the fight's own, or null with nothing on it: for whatever goes by its size, whoever it is on. */
 export function landsNow(es: EncSim, s: LineState): Landing | null {
   const first = theirs(es)[0];
-  return s.cards.length === 0 || first === undefined ? null : landingOf(es, s, first);
+  return s.cards.length === 0 || first === undefined ? null : landingUntold(es, s, first);
 }
 
 /** Those a landing can reach, left to right: all of them but one the place has put out of reach. */
@@ -383,11 +388,11 @@ export function landingShares(es: EncSim, s: LineState): { readonly card: CardUi
 
 /** Deals the landing `landingOf` gives through each foe's Block, carrying on; Velvet's health stops at 1 and nothing carries past her (promise 30). Returns it. */
 export function deal(es: EncSim, s: LineState, foe: number): Landing {
-  const l = landingOf(es, s, foe);
+  const l = landingUntold(es, s, foe);
   beforeBlow(es, s, l);
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   let left = l.deals;
   s.keeps = keepsDown(es, s);
   for (const uid of carryOrder(es, s, foe as EnemyUid)) {
@@ -402,9 +407,9 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
 
 /** Deals the landing on the thing in the row (`landingOf` with no foe): each of them what he gets of it, against his own Block. Returns it. */
 export function dealThing(es: EncSim, s: LineState, on: ThingNow): Landing {
-  const l = landingOf(es, s, null, on);
+  const l = landingUntold(es, s, null, on);
   if (on.all === undefined) beforeBlow(es, s, l);
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   s.keeps = keepsDown(es, s);
   // Who it reaches is settled as it falls: the thing may have been what stood in front of somebody.
   for (const uid of under(es, s, on.all !== undefined)) {
@@ -442,7 +447,7 @@ export function dealAll(es: EncSim, s: LineState): Landing {
   const each = onEach(es, s);
   const was = new Map(es.enc.enemies.map((e) => [e.uid, e.enemy]));
   beforeBlow(es, s, each[0]!.landing);
-  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
+  if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1), GODS);
   const fells: EnemyUid[] = [];
   for (const { uid, landing } of each) {
     if (es.enc.outcome !== null) break;

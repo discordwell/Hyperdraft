@@ -46,7 +46,7 @@ function drawn(store: Store<Shape>, [w, h]: readonly [number, number]): { readon
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   const { shell } = store.getSnapshot();
   const html = (el: ReturnType<typeof createElement>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
-  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
+  return { page: html(createElement(Page, { box: b.box })) + html(createElement(CornerLayer, { box: b.box, panel: null, inert: false, fight: false })), drawer: shell.drawer === null ? "" : html(createElement(DrawerLayer, { box: b.box, name: shell.drawer })) };
 }
 const press = (key: string) => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} }) as KeyPress;
 const listed = (html: string): number[] => [...html.matchAll(/data-pile="([^"]*)"/g)].flatMap((m) => m[1]!.split(" ").map(Number));
@@ -102,6 +102,23 @@ it("the signs lie over the stage while a card is picked up", () => {
   store.send({ kind: "local", msg: { t: "aim", card: free.card } });
   const { page } = drawn(store, [1728, 934]), z = (tag: string): string | undefined => /z-index:([^;"]+)/.exec(new RegExp(`<${tag}[^>]*>`).exec(page)![0])?.[1];
   expect(over(z('div data-region="corner"'))).toBeGreaterThan(over(z(`button[^>]*data-control="${CONTROL.playHere}"`)));
+});
+
+// Regression (filmed, 2026-12-24): as a fight ended the board under her hand left by the bottom edge, and the hand, the
+// wheel, the piles and RIDE ON stood on where they were, over her health that had come down to the page's foot.
+it.each(PAGES)("goes off the page with all that lies on her board as a fight ends, at %i by %i", (w, h) => {
+  const { page } = drawn(opened(fought()), [w, h]), inside: string[] = [], stays: string[] = [], hers = /data-(?:energy|undo|tail|hand-place|pile-thick)=/;
+  const goes = (tag: string): boolean => /data-goes=""|data-region="band"/.test(tag);
+  let seen = 0;
+  for (const [tag, ends, , alone] of page.matchAll(/<(\/?)([\w-]+)[^>]*?(\/?)>/g)) {
+    if (ends !== "") inside.pop();
+    else {
+      if (hers.test(tag)) (seen++, [...inside, tag].some(goes) || stays.push(tag.slice(0, 120)));
+      if (alone === "" && !/^<(?:img|br|input|hr)\b/.test(tag)) inside.push(tag);
+    }
+  }
+  expect(seen).toBeGreaterThan(8);
+  expect(stays).toEqual([]);
 });
 
 describe("an empty pile", () => {

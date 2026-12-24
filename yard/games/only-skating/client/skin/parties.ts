@@ -5,7 +5,7 @@ import { skeletalLimb } from './bones.ts';
 import { changes } from './changes.ts';
 import { bought, huntsman, privateer } from './front.ts';
 import { boot, hand, join, limb } from './limbs.ts';
-import { critic, seer } from './masks.ts';
+import { seer } from './masks.ts';
 import { both, box, finish, group, loft, v, weather, type Pt } from './materials.ts';
 import { officer, sister, wright } from './orders.ts';
 import { P, type Step } from './palette.ts';
@@ -15,7 +15,7 @@ import { shrine } from './shrine.ts';
 
 const cloth = {
   provost:P.velvet, marshal:P.velvet, sister:P.silk, wright:P.stone, bought:P.slate,
-  privateer:P.blue, huntsman:P.fern, critic:P.tyre, seer:P.dusk,
+  privateer:P.blue, huntsman:P.fern, seer:P.dusk,
 };
 type Person = keyof typeof cloth;
 type Party = Person | 'shrine_walker';
@@ -63,8 +63,6 @@ function stance(id:Person, k:number, h:number, breath:number, fit:number): Stanc
       const x=-1-19*k+17*h,y=54+14*k-7*h;
       return [[x-24*Math.sin(angle),y+24*Math.cos(angle),angle],[x,y,angle]];
     }
-    case 'critic':
-      return [[-24-26*k+20*h,52+6*k+4*h,.22+1.3*k-.7*h],[17-6*k+12*h,56+5*k+16*h,-.12+.05*breath-.3*k-.8*h]];
     case 'seer':
       return [[-21-15*k+21*h,58-2*k-3*h,.28+1.18*k-.6*h],[12-21*k+16*h,50+9*k+22*h,-.21-.95*h]];
   }
@@ -75,7 +73,7 @@ const drawn:Partial<Record<Person,Stance>>={
   marshal:[[-2,74,-1.2],[2,52,.4]], provost:[[-2,72,-1.2],[2,52,.4]],
   sister:[[-3,76,-.78],[-8,52,.3]], wright:[[-2,78,-.7],[-10,60,.4]],
   bought:[[2,56,-1.9],[34,86,-.5]],
-  critic:[[2,64,1.2],[-12,62,.3]], seer:[[2,76,-.6],[-14,56,.2]],
+  seer:[[2,76,-.6],[-14,56,.2]],
 };
 
 // What an officer's two hands do that is no blow (poses.ts `Does`); a whistle he holds where his mouth is.
@@ -84,10 +82,14 @@ const does:Readonly<Record<Does['what'],Stance>>={
 };
 // The kick of his pistol: his arm up and back, in the same three.
 const KICKS:Pt=[12,13,-.66];
+// How much lower and further on he has what he takes hold of her wheels with than what he strikes her with, in the same three.
+const LOW:Pt=[-7,-6,.3];
+// How he stands over whom his blow has ended: his head down to them, and an officer his pistol.
+const OVER={head:.42,pistol:[-38,52,.62] as Pt} as const;
 
 function person(base:T.Group,id:Person,rank:number) {
   const nun=id==='sister', priest=id==='wright', skater=id==='bought',
-    thin=id==='seer'||id==='critic', hunter=id==='huntsman', chief=id==='marshal';
+    thin=id==='seer', hunter=id==='huntsman', chief=id==='marshal';
   const fit=Math.sin(rank*2.41);
   const pistol=chief||id==='provost';
   // Leave a strip of light between adjacent robes and their raised tools.
@@ -102,7 +104,6 @@ function person(base:T.Group,id:Person,rank:number) {
     case 'huntsman': huntsman(coat,head,weapon); break;
     case 'privateer': privateer(coat,head,weapon,other,fit); break;
     case 'bought': bought(coat,head); break;
-    case 'critic': critic(coat,head,weapon,other); break;
     case 'seer': seer(coat,head,weapon); break;
   }
   coat.scale.x=(skater?.84:1)*(1+.07*fit);
@@ -110,7 +111,8 @@ function person(base:T.Group,id:Person,rank:number) {
   const deck=skater ? board(base) : null;
   const joints:T.Object3D[]=[body,coat,head,weapon,other];
   const jaws=priest ? weapon.children.filter(part=>part.name==='jaw') : [];
-  joints.push(...jaws);
+  const blades=jaws.flatMap(jaw=>jaw.children.filter(part=>part.name==='blade'));
+  joints.push(...jaws,...blades);
   weapon.name='weapon';
   // The grip of it runs up through his hand, and its mouth ends it where he strikes with it too.
   if(pistol) {
@@ -132,8 +134,8 @@ function person(base:T.Group,id:Person,rank:number) {
         g.scale.x=g.scale.z=.63;
         return g;
       }
-      if(priest && lower) return skeletalLimb(base,arm,lower,false);
-      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower,false);
+      if(priest && lower) return skeletalLimb(base,arm,lower);
+      const g=limb(base,arm?dye:lower&&!skater?P.boot:P.asphalt,r*(arm?.93:1)*(lower?.89:1),arm,lower);
       if(priest && arm) loft(g,P.stone,[[0,6,6],[12,7,7],[22,9,9]],.86,.071,2);
       if(skater && !arm && lower) box(g,P.rubber,0,2,4,8,8,4,1.41);
       return g;
@@ -193,7 +195,17 @@ function person(base:T.Group,id:Person,rank:number) {
       [-32,priest?15:12,pistol?.16:Math.PI/2],
       [hunter?-8:9,nun?30:priest?19:12,nun?0:priest?-Math.PI/2:Math.PI/2]
     ] : act ? resting().map((rest,i)=>blend(rest,does[act.what][i]!,act.by)) as Stance : a<0 && drawn[id] ? resting().map((rest,i)=>blend(rest,drawn[id]![i]!,-a)) as Stance : stance(id,k,h,breath,fit);
-    if(aims) near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    if(aims) {
+      near[2]+=((act?.dips??0)-does.aims[0][2])*aims;
+      near.forEach((n,i)=>{ near[i]=n+KICKS[i]!*aims*kicks; });
+    }
+    const over=steps?.over??0;
+    if(over>0) {
+      head.rotation.x+=OVER.head*over;
+      if(pistol) blend([near[0],near[1],near[2]],OVER.pistol,over).forEach((n,i)=>{ near[i]=n; });
+    }
+    // At her wheels he goes in lower and further than for a blow.
+    if(steps?.opens!==undefined && k>0) near.forEach((n,i)=>{ near[i]=n+LOW[i]!*k; });
     // The far hand to his mouth, wherever that is by now.
     if(whistles) {
       head.updateMatrix();
@@ -201,8 +213,10 @@ function person(base:T.Group,id:Person,rank:number) {
       far[0]+=mouth.x*whistles; far[1]+=mouth.y*whistles;
     }
     if(pistol) other.visible=whistles>.4;
-    // Its jaws open about their pin.
-    for(const jaw of jaws) { const open=-jaw.scale.x*.42*(steps?.opens??0); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
+    // Its jaws open about their pin, and its blades go to until their points meet.
+    const opens=steps?.opens??0;
+    for(const blade of blades) blade.rotation.z=.155*Math.max(0,-opens);
+    for(const jaw of jaws) { const open=-jaw.scale.x*.42*Math.max(0,opens); jaw.rotation.z=open; jaw.position.set(28*Math.sin(open),28-28*Math.cos(open),0); }
     for(const {s,leg,shin,sleeve,fore,fist,shoe} of sides) {
       const hip=point(s*5.7,0,0);
       const width=thin?8:skater?13:11;
@@ -222,7 +236,8 @@ function person(base:T.Group,id:Person,rank:number) {
       const target:Pt=[x,y+.69*breath+hover,hunter?17:s<0?10:16];
       const gear=s<0?weapon:other;
       gear.position.set(...target);
-      gear.rotation.z=angle+(down||hunter?0:.11*fit+.018*breath);
+      // What he aims lies as he aims it, whichever of his kind he is.
+      gear.rotation.z=angle+(down||hunter?0:(.11*fit+.018*breath)*(s<0?1-aims:1));
       if(hunter && s<0) gear.translateY(-17);
       const elbow=blend(shoulder,target,.5);
       elbow[0]+=s*4+(hunter?6:1);
