@@ -14,6 +14,7 @@ import { getsIn } from "../../fight/words.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
+import { OWED } from "./ink.ts";
 import type { Act, Ev, Fight, Foe, Hand, Next, Reach, Refusal, Rules, Sign, Tried } from "./seam.ts";
 import { foeOf, handOf, isWound, outFor, stowedIn, thingOf } from "./seam.ts";
 import { lateSlot } from "./late.ts";
@@ -29,7 +30,7 @@ const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) as
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
-const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul"]);
+const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
 /** The acts that an icon says (`look/icons.ts`). */
 const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
@@ -287,6 +288,8 @@ export const rules: Rules = {
       icons.push({ icon, says, ...(a.n === undefined ? {} : { n: a.n }), ...(of === undefined ? {} : { of }) });
       if (a.t === "leave" && foe.has?.some((q) => q.kind === "crate") === true) icons.push({ icon: "box", says, ...(foe.has.length > 1 ? { n: foe.has.length } : {}) });
     }
+    // What it took is hers again once it is broken.
+    const owed = Number(foe.memo?.["blood"] ?? 0); if (owed > 0) icons.push({ icon: "gives", n: owed, color: OWED, says: rules.owes(owed) });
     return { icons, words: words.length === 0 ? null : [...new Set(words)].join(" ") };
   },
   gets: getsIn,
@@ -307,9 +310,10 @@ export const rules: Rules = {
       default: { const other: never = icon; return other; }
     }
   },
+  owes: (blood) => (blood === 0 ? "It never hurt us." : `It took ${blood} blood from us in this run. We get it back when it breaks.`),
   short: (a) => { const { card, way } = a as unknown as Arm; return shortOf(card, way); },
   // Hulls go from 13 to 265: the root keeps the small ones apart and the large ones on the page.
-  bulk: (kind) => Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
+  bulk: (kind) => KINDS[kind]?.tally === true ? 1.9 : Math.max(0.7, Math.min(1.9, 0.35 + 0.112 * Math.sqrt(KINDS[kind]?.hull ?? 30))),
   tell(f, id) {
     if (id === "city") return { title: "Viviston", words: `${(f.city ?? 0) > 0 ? `It burns the ship with the most hull for ${f.city} as each turn ends. ` : ""}From turn ${RULES.dark} on, each turn a fight goes on puts out one of its lights.`, now: f.turn >= RULES.dark - 1 ? `One goes out as ${f.turn >= RULES.dark ? "this" : "the next"} turn ends, unless the fight is won by then.` : "" };
     if (lateSlot(id) !== null) return ask(f).tell(id);

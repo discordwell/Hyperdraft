@@ -148,13 +148,16 @@ export type Foe = {
 /** From here on a pull is no number, but says that no grip catches that ship. */
 export const NEVER = 90;
 
-export type Wound = { n: number; was: number; by: string | null };
+export type Wound = { n: number; was: number; by: string | null; /** The kind of ship that opened it: what it bleeds is that one's doing, also once it is broken. */ of?: string };
 
 /** An act of hers. `on`: what it was done to. */
 export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
 export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };
+
+/** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; readonly sent?: true };
 
 export type State = {
   readonly group: string;
@@ -205,7 +208,9 @@ export type State = {
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
   /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.foes` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
-  comes?: readonly { readonly kind: string; readonly in: number; readonly slot: number }[];
+  comes?: readonly Coming[];
+  /** What each kind of ship has cost her in this fight, in blood: its blows, what its wounds bled, its burns. A fight saved before 24 December 2026 has none. */
+  cost?: Readonly<Record<string, number>>;
   /** The rib every shot comes to, whatever it was aimed at, while no hand says otherwise. */
   lure: number | null;
   /** Her blood as the fight began. */
@@ -552,6 +557,8 @@ export type FoeOf<N> = {
   readonly frees?: string;
   /** The fight is won though it is not broken. */
   readonly meek?: boolean;
+  /** Its hull is a number of something and no plate: the difficulty doesn't change it. */
+  readonly tally?: boolean;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
@@ -569,6 +576,8 @@ export type FoeOf<N> = {
   readonly on?: FoeHooks<N>;
 };
 export type FoeKind = FoeOf<any>;
+/** The hull a ship begins with where every hull is multiplied by `share`. */
+export const fullHull = (k: Pick<FoeKind, "hull" | "tally">, share: number): number => (k.tally === true ? k.hull : Math.round(k.hull * share));
 export const foe = <N extends Record<string, number>>(f: FoeOf<N>): FoeOf<N> => f;
 
 // ---------------------------------------------------------------------------
@@ -646,6 +655,8 @@ export interface C {
   enter(kind: string): SeenFoe | undefined;
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
+  /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
+  comesIn(slot: number, turns: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
   seize(f: SeenFoe, x: SeenThing): void;
   /** What it has taken drifts. */
