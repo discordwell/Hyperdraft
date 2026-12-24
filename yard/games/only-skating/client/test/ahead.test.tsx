@@ -134,7 +134,7 @@ describe("the run page's view of the act ahead", () => {
     const baseOf = (id: string): string => { const at = html.indexOf(tagOf(id)); return /<span[^>]*data-base="[^>]*>/.exec(html.slice(at))![0]; };
     const red = COSTS.theirs, plain = map.stops.find((x) => x.kind === "fight" && x.been === undefined && !next.includes(x.id))!;
     for (const s of map.stops) {
-      const base = baseOf(s.id), kind = attr(base, "data-base"), hardOne = s.kind === "hard" || s.kind === LAST_STOP;
+      const base = baseOf(s.id), kind = attr(base, "data-base"), hardOne = s.kind.endsWith("hard") || s.kind === LAST_STOP;
       expect(kind, s.id).toBe(s.id === map.at ? "her" : next.includes(s.id) ? "open" : s.been === "passed" ? "gone" : s.been === "taken" ? "been" : hardOne ? "hard" : "plain");
       if (s.been !== "passed") expect(attr(base, "style")!.includes(red), s.id).toBe(hardOne);
     }

@@ -477,6 +477,8 @@ export function ZineMap(props: ZineMapProps) {
             <g key={`${a}>${b}`}>
               {onCourse(a, b) && !walked && !closed && <line {...line} stroke={COSTS.hers} strokeWidth={16 * unit} strokeLinecap="round" opacity={0.85} />}
               {walked && <line {...line} {...road("cased", unit)} />}
+              {/* The last road crosses the dome, which is as dark as ink. */}
+              {look === "open" && byId.get(b)?.kind === LAST_STOP && <line {...line} stroke={MAP.under} strokeWidth={10 * unit} opacity={0.6} />}
               <line data-path={`${a}>${b}`} data-road={look} {...line} {...road(look, unit)} />
               {under !== null && !walked && <line x1={under.p.x} y1={under.p.y} x2={under.q.x} y2={under.q.y} {...road(look, unit)} stroke={look === "down" ? POCKET.down : MAP.under} />}
             </g>
