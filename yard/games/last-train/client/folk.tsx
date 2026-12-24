@@ -145,6 +145,11 @@ const FOLK = {
     w: 72, h: 92,
     body: () => shape("M6 12L64 6L68 82L56 78L46 88L34 80L22 88L8 80Z", DRAW.devil) + stroke("M18 30L54 27M18 42L55 39M19 54L42 52", 4, DRAW.white) + oval(50, 64, 9, 9, DRAW.white, 2.5) + oval(35, 13, 5, 5, DRAW.steel, 2.5),
   },
+  /** The luggage label on a carriage that starts the next fight coupled: the sign for it (glyphs.tsx `label`) as a thing, nothing written on it. */
+  label: {
+    w: 100, h: 74,
+    body: () => shape("M34 22H95V70H34L10 46Z", PAINT.bone, 4) + shade("M95 58V70H34L24 60Z") + oval(33, 46, 6, 6, DRAW.steel, 2.5) + limb("M33 46C20 34 12 20 7 5", 2.5, DRAW.hide),
+  },
 } as const satisfies Readonly<Record<string, Figure>>;
 
 export type FolkId = keyof typeof FOLK;

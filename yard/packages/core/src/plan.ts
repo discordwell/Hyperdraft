@@ -38,10 +38,13 @@ import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { spendLimit } from "./engine/turn.ts";
 import { aboutToPlay, actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
+import { runEffect } from "./engine/interpreter.ts";
+import { createLog } from "./engine/log.ts";
+import { decayStatuses } from "./engine/statuses.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { mechIntentText, payloadsOf } from "./mechanic.ts";
+import { mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, known, landingAndStopped, partsOf, zeroed } from "./parts.ts";
@@ -218,6 +221,102 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
 export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
   const intent = enemyByUid(es, uid)?.intent ?? null;
   return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
+}
+
+/** A move to come, its numbers as its foe comes to make it, and the statuses the foe has then. */
+export type MoveToCome = IntentView & { readonly has: Statuses };
+/** The moves a foe makes after the one it shows: those that come once more, then the round it goes on with, from its place in it. */
+export type MovesToCome = { readonly once: readonly MoveToCome[]; readonly round: readonly MoveToCome[] };
+/**
+ * What the order of a foe's moves turns on that a game's module knows. `skip`: how many of those to come it makes in the same
+ * turn as the one it shows. `again`: on how many of its next turns it will be had to do this turn's over (ops/changeIntent.ts
+ * `showsNext`). `acts`: in how many turns it still acts, for one that this turn fells: what it gives the others ends there.
+ */
+export type MakesThem = { readonly skip?: number; readonly again?: number; readonly acts?: number };
+
+/** What a foe makes, by its actions: this turn's moves, then those to come. `turn`: how many of these it makes in each. Null once and round where no row of moves tells its order. */
+type Order = { readonly now: readonly ActionId[]; readonly once: readonly ActionId[]; readonly round: readonly ActionId[]; readonly turn: number };
+
+function orderOf(es: EncSim, e: EnemyState, { skip = 0, again = 0 }: MakesThem): Order | null {
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  const { then } = pattern;
+  if (pattern.ruled === true || then.kind !== "cycle" || pattern.swaps.length > 0 || mechFoePuts(es.game, e.enemy) !== null) return null;
+  // Its place in its order is not to be told: the whole of it, from its top.
+  if (intentHidden(es, e.uid)) return { now: [], once: pattern.opener, round: then.order, turn: 1 + skip };
+  const first = e.cursor.first ?? [];
+  const taken = e.cursor.taken + Math.max(0, skip - first.length);
+  const from = Math.max(0, taken - pattern.opener.length) % then.order.length;
+  const round = [...then.order.slice(from), ...then.order.slice(0, from)];
+  const held = first.slice(skip);
+  const start = Math.max(0, e.cursor.taken - pattern.opener.length) % then.order.length;
+  const order = [...first, ...pattern.opener.slice(e.cursor.taken), ...then.order.slice(start), ...then.order.slice(0, start)];
+  const now = e.intent === null || e.intent.hesitate ? [] : [e.intent.action, ...Array.from({ length: skip }, (_, i) => order[i % order.length]!)];
+  if (again > 0 && now.length > 0) {
+    // Turns it was to do them in already count, as `showsNext` has it.
+    let there = 0;
+    while (there < again && now.every((m, i) => held[there * now.length + i] === m)) there += 1;
+    held.unshift(...Array.from({ length: again - there }, () => now).flat());
+  }
+  return { now, once: [...held, ...pattern.opener.slice(taken)], round, turn: 1 + skip };
+}
+
+/** The move a foe makes after the one it shows, by its order alone and at no cost; null where no row of moves tells it. */
+export function moveAfter(es: EncSim, uid: EnemyUid, makes: MakesThem = {}): ActionId | null {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  const order = e === undefined ? null : orderOf(es, e, makes);
+  return order === null ? null : ([...order.once, ...order.round][0] ?? null);
+}
+
+/**
+ * Each enemy's moves to come in their order, every one with its numbers as they will stand when its turn comes, as far as
+ * the foes' own moves say: turn after turn, each foe as it acts, what a move gives the foes in statuses (its Strength) is
+ * given on a copy, and theirs count down. What the player does till then, and what a module's word makes of the board, are
+ * nobody's to know. For one whose move is hidden the whole order from its top, its numbers as it stands: neither its place in
+ * it nor what it gives the others is told. None for one whose order isn't told by a row of moves: a pick at random, a room's
+ * rule, a step or a module that changes one (packages/wiki `foeOrder` says those).
+ *
+ * Regression (a stranger's look, 2026-12-24): they were read off the encounter as it stood, so a foe that grows was said to
+ * hit for 20 two turns on and hit for 22.
+ */
+export function movesToCome(es: EncSim, of: (uid: EnemyUid) => MakesThem = () => ({})): ReadonlyMap<EnemyUid, MovesToCome> {
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+  const foes = at.enc.enemies.map((e) => {
+    const makes = of(e.uid);
+    // One that has just come in makes the move it shows a turn later.
+    return { e, order: orderOf(at, e, makes), hidden: intentHidden(at, e.uid), acts: makes.acts ?? Number.POSITIVE_INFINITY, late: e.justIn ? 1 : 0, read: [] as MoveToCome[] };
+  });
+  const view = (e: EnemyState, id: ActionId): MoveToCome => {
+    const actor = { actor: "enemy", uid: e.uid } as const;
+    return { ...intentView(at, { actor, intent: { action: effectiveAction(at, actor, id), hesitate: false }, at, shown: true, nothing: null })!, has: { ...e.statuses } };
+  };
+  /** What a move gives the foes' side in statuses; the others get nothing of one who is gone by then. */
+  const give = (e: EnemyState, id: ActionId, stands: boolean): void => {
+    const { def, ctx } = intentAction(at, { actor: "enemy", uid: e.uid }, { action: effectiveAction(at, { actor: "enemy", uid: e.uid }, id), hesitate: false });
+    runEffect(at, def.effect.filter((op) => op.op === "gainGrit" || (op.op === "applyStatus" && (op.target.sel === "self" || (stands && op.target.sel === "allEnemies")))), ctx, null);
+  };
+  for (const f of foes) if (f.hidden && f.order !== null) f.read.push(...[...f.order.once, ...f.order.round].map((id) => view(f.e, id)));
+  const wants = ({ order, read }: (typeof foes)[number]): boolean => order !== null && read.length < order.once.length + order.round.length;
+  for (let turn = 0; foes.some(wants); turn++) {
+    decayStatuses(at, "player");
+    for (const f of foes) {
+      const { e, order, acts, late, read } = f;
+      const mine = turn - late;
+      if (f.hidden || mine < 0) continue;
+      const stands = mine < acts;
+      // One whose order nobody can tell shows this turn's move all the same.
+      if (mine === 0) for (const id of order?.now ?? (e.intent === null || e.intent.hesitate ? [] : [e.intent.action])) give(e, id, stands);
+      if (mine === 0 || order === null) continue;
+      const row = [...order.once, ...order.round];
+      for (let i = 0; i < order.turn; i++) {
+        const nth = (mine - 1) * order.turn + i;
+        const id = nth < row.length ? row[nth]! : order.round[(nth - order.once.length) % order.round.length]!;
+        if (nth < row.length) read.push(view(e, id));
+        give(e, id, stands);
+      }
+    }
+    decayStatuses(at, "enemies");
+  }
+  return new Map(foes.flatMap(({ e, order, read }) => (order === null ? [] : [[e.uid, { once: read.slice(0, order.once.length), round: read.slice(order.once.length) }] as const])));
 }
 
 const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });

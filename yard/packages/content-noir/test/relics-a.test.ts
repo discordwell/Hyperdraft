@@ -89,8 +89,8 @@ describe("text: each relic prints part 4's text", () => {
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
     breath_mints: "At the end of your turn, if you played no Drink card this turn, gain 3 Block and your Drunk drops by 1.",
-    hair_of_the_dog: "Each Drink you play gives 1 card its dead symbols back, leftmost first. The first each case heals 3.",
-    rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild. At the start of each case, gain 2 energy and your Drunk becomes 4.",
+    hair_of_the_dog: "Each Drink you play gives 1 card its lost symbols back, leftmost first. The first each case heals 3.",
+    rosas_tab: "A card that lost its symbols can be spent, and shows 1 wild. At the start of each case, gain 2 energy and your Drunk becomes 4.",
     bootleggers_truck: "At the start of each case, add a temporary Bathtub Gin to your hand. Whenever an Attack card misses, deal 5 damage to all enemies.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
     fight_card: "Whenever an enemy is defeated or flees on your turn, apply 2 Exposed to all enemies.",

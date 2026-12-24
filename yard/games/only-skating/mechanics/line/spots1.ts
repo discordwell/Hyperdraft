@@ -9,7 +9,7 @@ import type { Bar, Kind, LineState, SpotDid } from "../types.ts";
 import { KINDS, LINE } from "../types.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
-import { KIND_WORD, numberWord } from "./say.ts";
+import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
 import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
 import { GOLDER } from "./effects.ts";
@@ -18,7 +18,6 @@ import { GOLDER } from "./effects.ts";
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
 /** Whom an end of the turn leaves standing, of one kind, left to right. */
 const leftOf = (es: EncSim, k: FoeKey, end: SpotEnd): number[] => kindOf(es, k).filter((uid) => !leavesDown(end, uid));
-const NTH = ["", "first", "second", "third"] as const;
 const NONE: Bar = { spin: 0, grind: 0, hands: 0, flip: 0 };
 
 /** The kind there is most of, the first of the kinds where two are level; null where there is none. */

@@ -2,7 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { Part } from "../src/ui/press-fill.ts";
-import { FILLS, FILLS_AFTER_MS, fillPress, shareHere, wayThere } from "../src/ui/press-fill.ts";
+import { FILLS, FILLS_AFTER_MS, FIRST, fillPress, shareHere, wayThere } from "../src/ui/press-fill.ts";
+
+/** How far a control is bright with so much here: a first piece is so before anything is. */
+const at = (share: number): number => Math.round((FIRST + (1 - FIRST) * share) * 100) / 100;
 
 /** A control, how far it is bright, 0 to 1, or null where nothing of it fills. */
 function control() {
@@ -36,14 +39,14 @@ describe("the control he pressed", () => {
     expect([it.bright(), it.marks.size]).toEqual([null, 0]);
     pass(2000);
     // What was here as he pressed is no part of what he waits for.
-    expect([it.bright(), [...it.marks]]).toEqual([0, [FILLS]]);
+    expect([it.bright(), [...it.marks]]).toEqual([at(0), [FILLS]]);
     done = 0.6;
     pass(2000);
-    expect(it.bright()).toBe(0.5);
+    expect(it.bright()).toBe(at(0.5));
     // It never goes back.
     done = 0.4;
     pass(2000);
-    expect(it.bright()).toBe(0.5);
+    expect(it.bright()).toBe(at(0.5));
     done = 1;
     pass(3000);
     expect(it.bright()).toBe(1);
@@ -64,7 +67,7 @@ describe("the control he pressed", () => {
     pass(100);
     on = is.it;
     pass(100);
-    expect([was.bright(), was.marks.size, is.bright(), is.marks.size]).toEqual([null, 0, 0, 1]);
+    expect([was.bright(), was.marks.size, is.bright(), is.marks.size]).toEqual([null, 0, at(0), 1]);
     ends();
     pass(32);
     expect([is.marks.size, waits()]).toEqual([0, 0]);

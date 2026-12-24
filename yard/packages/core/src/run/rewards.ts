@@ -332,7 +332,9 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const power = slot === "power" ? left.filter((c) => (eco.powers ?? []).includes(c.id)) : [];
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
     const from = power.length > 0 ? power : nearestRarity(left, wanted);
-    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
+    // A rare you left comes back only when there is no other. Regression (a player on Hard, 2026-12-24): one rare was offered four times in an evening.
+    const news = eco.raresLeftLast === true && from[0]!.rarity === "rare" ? from.filter((c) => run.leftBehind?.cards.includes(c.id) !== true) : from;
+    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, news.length > 0 ? news : from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, news.length > 0 ? news : from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     out.push({ card: card.id, tier: offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, n + 2, 10000)) });
@@ -358,7 +360,9 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
 export function rollRelics(game: Game, run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
   const out: RelicId[] = [];
   for (let i = 0; i < count; i++) {
-    const relic = drawWeighted(run.seed, key, start + i, pool, (r) => r, (r) => mechLikelier(game, run, r));
+    // Two with the same catch are one choice fewer (RelicDef.apart).
+    const catches = out.map((r) => relicDef(game.content, r).apart), others = pool.filter((r) => ((a) => a === undefined || !catches.includes(a))(relicDef(game.content, r).apart));
+    const relic = drawWeighted(run.seed, key, start + i, others.length > 0 ? others : pool, (r) => r, (r) => mechLikelier(game, run, r));
     if (relic === undefined) break;
     pool.splice(pool.indexOf(relic), 1);
     out.push(relic);
