@@ -38,6 +38,8 @@ const GATHERS = 1.25, STRIKES = 4;
 export const BUMPS: readonly number[] = Array.from({ length: STRIKES }, (_, i) => Math.round(FALL.maul+(FALL.foot-FALL.maul)*((i+1)/STRIKES)**(1/GATHERS)));
 /** How much smaller he is up on the landing. */
 const FAR = .58;
+/** How far up him a blow's number stands, of his height (../numbers.tsx `WOUND`). */
+const MIDDLE = .56;
 const REELS: Motion<Blow> = { keys: [[0,STILL],[.3,{tilt:26,nod:26,arm:150,stride:-30},out],[1,{tilt:16,nod:10,arm:110,stride:-20}]] };
 const TEETERS: Motion<Blow> = { keys: [[0,{...STILL,low:5,tilt:-14,arm:40}],[.35,{low:0,tilt:12,arm:120,nod:20}],[.6,{tilt:-9,arm:166,nod:36,stride:10}],[1,{tilt:10,arm:174,nod:44,stride:-10}]] };
 /** Doubled up, to go over and over. */
@@ -106,6 +108,8 @@ const none: Count = { from: 0, to: 0, t0: -Infinity };
 
 export class Mason extends Boss {
   private stones = none;
+  /** Where he was drawn last as he falls, and how large, of what he stood. */
+  private falling: { readonly x: number; readonly y: number; readonly size: number } | null = null;
   private courses = none;
   private hauled: { readonly t0: number; readonly ms: number } | null = null;
   private crack: { readonly t0: number; readonly from: number; readonly to: number } | null = null;
@@ -118,7 +122,7 @@ export class Mason extends Boss {
   protected override clear() {
     super.clear();
     this.stones = this.courses = none;
-    this.hauled = this.crack = this.bar = null;
+    this.hauled = this.crack = this.bar = this.falling = null;
     this.rung = -Infinity;
     this.comes.clear();
   }
@@ -274,19 +278,23 @@ export class Mason extends Boss {
     // While he is on it he is behind whoever stands on the floor.
     if (front !== e >= FALL.foot) return;
     const flees = part(e, FALL.flees, FALL.landing), falls = part(e, FALL.foot, FALL.floor), empty = "empty", art = `${plain(f.art)}+m0`, h = f.height;
+    this.falling = { x: rest.x, y: rest.y, size: 1 };
     if (e < FALL.landing) {
       const x = f.x+h*.07*out(part(e, 0, FALL.flees)), y = f.y+(up.y-f.y)*flees-h*.3*Math.sin(Math.PI*flees)*(1-flees*.6);
       stands(art, h*size(y), empty, flees > 0 ? { ...STILL, tilt: 14-24*flees, arm: 110+40*Math.sin(v.t/40), stride: 34*Math.sin(v.t/36) } : poseAt(REELS, part(e, 0, FALL.flees), 0, STILL), x+(up.x-x)*both(flees), y, 0, f.y+(up.y-f.y)*flees);
+      this.falling = { x: x+(up.x-x)*both(flees), y, size: size(y) };
       burst(v, part(e, FALL.flees, FALL.flees+260), 80, 12, f.x, f.y, h*.4, h*.08, EARTH);
     } else if (e < FALL.maul) {
       const u = part(e, FALL.landing, FALL.maul);
       stands(art, h*(1-FAR), empty, poseAt(TEETERS, u, 0, STILL), up.x, up.y, 0, up.y);
+      this.falling = { ...up, size: 1-FAR };
       burst(v, u*1.3, 81, 8, up.x, up.y, h*.2, h*.05, EARTH);
     } else if (e < FALL.floor) {
       // Over and over, a bounce for every third step.
       const spin = -990*(down*.86+.14*falls), on = { x: up.x+(foot.x-up.x)*down, y: up.y+(foot.y-up.y)*down }, x = on.x+(rest.x-on.x)*falls, y = on.y+(rest.y-on.y)*fall(falls), s = size(y);
       const hop = Math.abs(Math.sin(down*STRIKES*Math.PI))*h*.09+Math.sin(Math.PI*falls)*h*.2;
       stands(art, h*s, empty, { ...BALL, spin }, x, y-hop-h*s*.2*(1-Math.cos(spin*Math.PI/180))/2, 0, y);
+      this.falling = { x, y, size: s };
       for (let i = 0; i < 4; i++) burst(v, part(rolls, .1+i*.24, .4+i*.24), 82+i, 8, up.x+(foot.x-up.x)*(.2+i*.26), up.y+(foot.y-up.y)*(.2+i*.26), h*.2, h*.1, STONE);
     } else {
       const u = part(e, FALL.floor, FALL.floor+260), hop = Math.sin(Math.PI*u)*h*.06;
@@ -301,6 +309,11 @@ export class Mason extends Boss {
       const x = up.x+(foot.x-up.x)*u, y = up.y+(foot.y-up.y)*u, s = size(y)*LARGE;
       put(v, block(`${round(540*u+180*last)}:${so(k*(s+(LARGE-s)*last))}`), x+(lies.x-x)*last, y+(lies.y-y)*fall(last)-Math.abs(Math.sin(u*(3+i%2)*Math.PI))*h*.07-3*k*s*v.unit-Math.sin(Math.PI*last)*h*.08);
     }
+  }
+  /** What he took goes up his stair with him and down it: it hung over the empty floor (filmed, 2026-12-24). He is smaller up there, so it comes nearer to his feet. */
+  override goesBy(who: string, now: number) {
+    const on = super.goesBy(who, now), by = this.falling;
+    return on === null || by === null ? on : { ...on, x: by.x, y: by.y+(1-by.size)*on.w*MIDDLE };
   }
   /** Up out of his hands and out of sight, and down on the landing he stands on. */
   private maulsWay(v: View, e: number, f: { readonly x: number; readonly y: number; readonly height: number }, up: { readonly x: number; readonly y: number }, stones: number, k: number) {

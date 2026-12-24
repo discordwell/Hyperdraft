@@ -150,6 +150,11 @@ export class Boss {
     const u = both(part(now-f.t0, ...this.thrown)), size = Math.ceil(u*SIZES)/SIZES;
     return { ...f, x: f.x+(to.x-f.x)*u, y: f.y+(to.y-f.y)*u, height: f.height+(to.height-f.height)*size };
   }
+  /** Where he is on the stage as he goes down, for the number of the blow that felled him, and how wide; null for one who stands. */
+  goesBy(who: string, now: number): { readonly x: number; readonly y: number; readonly w: number } | null {
+    const f = this.fell?.who === who ? this.goingTo(now) : null;
+    return f === null ? null : { x: f.x, y: f.y, w: f.height };
+  }
   /** What of his the page drew beside the stage goes down with him from now on, and is drawn here (../adder.tsx `NeckOf`). */
   hasNeck(): boolean { return false; }
   moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }

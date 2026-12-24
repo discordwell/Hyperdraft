@@ -443,16 +443,10 @@ export function Theatre(props: StageProps) {
     }
     // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
     // while the ring turns"): the plate passes under the others', a plate lower, and the marks rise with its head
-    // (fight.tsx `FoeParts`, `FoeHead`). The number of the blow goes with the one struck: the next one turns in at its place.
+    // (fight.tsx `FoeParts`, `FoeHead`).
     let moved: readonly HTMLElement[] = [], thrown: readonly HTMLElement[] = [];
-    const numbers = new WeakMap<HTMLElement, string>();
     function carry() {
-      const carried = stage.carried(), pops = carried.size === 0 ? [] : [...document.querySelectorAll<HTMLElement>('[data-fx="pop"]')];
-      const now = [...carried].flatMap(([who, { x, went, struck, up, under }]) => {
-        for (const pop of pops) {
-          if (struck && !numbers.has(pop) && pop.dataset["fxWho"] === who) numbers.set(pop, who);
-          if (numbers.get(pop) === who) pop.style.translate = `${went}px`;
-        }
+      const now = [...stage.carried()].flatMap(([who, { x, up, under }]) => {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) return [];
         parts.style.transform = `translate(${x}px, calc(${under} * var(--foe-tall)))`;
@@ -516,7 +510,11 @@ export function Theatre(props: StageProps) {
     replay.setPlaced(() => stage.placed());
     const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); }), unpoint = onPointed(() => end.ask());
     place.current();
-    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw, drawnAt: who => {
+      const id = who === HERO_OUT ? HERO : who, f = facts.figures.find(x => x.id === id), { rect } = latest.current.scene;
+      const at = f?.box ? { x: f.x, y: f.y, w: f.box.w } : stage.boss.goesBy(id, stage.driver.time.now());
+      return at === null ? null : { x: rect.x+at.x, y: rect.y+at.y, w: at.w };
+    } });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;

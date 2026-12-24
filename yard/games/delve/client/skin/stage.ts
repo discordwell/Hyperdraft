@@ -141,11 +141,10 @@ const THUD = 340, DUSTS = [I.stone, I.granite, I.slateLight] as const;
 const ROW_DUST = { wide: .9, from: 6, high: 14 } as const;
 
 /**
- * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`) and from where it set out
- * (`went`), whether it is the one struck, how far `up` its head is as it goes behind the others, and how far its
- * plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
+ * A figure on its way round the ring: how far it is drawn from the page's place for it (`x`), how far `up` its head is as
+ * it goes behind the others, and how far its plate is `under` theirs (1: a whole plate lower, so both are read as they pass).
  */
-export type Carried = { readonly x: number; readonly went: number; readonly struck: boolean; readonly up: number; readonly under: number };
+export type Carried = { readonly x: number; readonly up: number; readonly under: number };
 
 export class FightStage {
   readonly driver: StageDriver;
@@ -520,21 +519,21 @@ export class FightStage {
     return { x: r.from+(r.to-r.from)*on, behind: r.back ? Math.sin(Math.PI*u) : 0 };
   }
 
-  /** Where the ring has each figure whose place is new: its plate, its marks and the number of the blow that sent it go with it. */
+  /** Where the ring has each figure whose place is new: its plate and its marks go with it, as the number of the blow that sent it does (theatre.tsx `drawnAt`). */
   carried(): ReadonlyMap<string, Carried> {
     const now = this.driver.time.now(), out = new Map<string, Carried>();
-    for (const [who, { from, back }] of [...this.ring]) {
+    for (const who of [...this.ring.keys()]) {
       const rig = this.driver.director.rigs.get(who), at = rig === undefined ? null : this.ringAt(rig, now);
-      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), went: at.x-from, struck: back, up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
+      if (at !== null) out.set(who, { x: at.x-rig!.slot.final(), up: at.behind*BEHIND*rig!.height, under: Math.min(1, at.behind*2) });
     }
     // One who makes room takes his plate with him. The plate of one who comes in is at his place before him: he may come down a stair.
     // That of one who comes off another's back has been there all along.
-    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who) && !this.perches(who, now)) out.set(who, { x, went: 0, struck: false, up: 0, under: 0 });
+    for (const [who, x] of this.walking()) if (this.stood.has(who) && !out.has(who) && !this.perches(who, now)) out.set(who, { x, up: 0, under: 0 });
     // A boss's plate and marks go with him, and his marks up with his head: the page has them where they will be.
     for (const rig of this.driver.director.rigs.values()) {
       if (!this.boss.is(rig.who)) continue;
       const over = this.boss.over(rig.height, now), x = this.boss.off(now);
-      if (over !== 0 || x !== 0) out.set(rig.who, { x, went: 0, struck: false, up: over, under: 0 });
+      if (over !== 0 || x !== 0) out.set(rig.who, { x, up: over, under: 0 });
     }
     return out;
   }
