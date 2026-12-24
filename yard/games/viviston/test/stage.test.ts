@@ -1250,6 +1250,21 @@ test("the row by the end of the turn has as many hands lit as come with it, dark
   }
 });
 
+// "A hand had stowed a container the turn before; I thought it was done. It lay on the deck with a small 1" (a stranger, 2026-12-24).
+test("a hand that stowed lies over its bay while it has had its act, and from the next turn on it hangs among the free ones, answers there and says that it can act", async () => {
+  try { for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    rests = painted = true; { const { under } = lying(w, h); herBack.at = (x) => under(x).y; herBack.belly = (x) => under(x).y + 0.12 * w; } const { bays } = FLANK, k = w / 1728, stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; overBay(a: object | undefined): { readonly palm: Spot } | null }; stage.finger = phone;
+    let s = board({ hand: ["palm:4", "palm:3", "palm:3"], deck: Array.from({ length: 9 }, () => "palm"), foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }), what = keys(K, s).find((q) => q.startsWith("stow:"))!; const id = s.arms[0]!.on!, bay = Number(what.split(":")[2]);
+    cargo = new Map([[`cubicle:${bay}`, { x: standsAt(bays!, bay).x * k, y: standsAt(bays!, bay).y * k }]]);
+    const tell = (it: string): string => { const { words: says, now = "" } = rules.tell(s as unknown as Fight, it)!; return `${says} ${now}`.trim(); }, a0 = (): { readonly grip: number } => s.arms.find((a) => a.id === "a0")!, place = (): Spot => seen.home.get("a0")!;
+    await lies(stage, s); expect(tell(id), "what is held").toBe("It can be thrown, or stowed in a free cubicle.");
+    s = step(K, s, what).state; await lies(stage, s); const lay = place(); expect(seen.overBay(a0())?.palm, "it lies there").toMatchObject({ x: lay.x, y: lay.y }); expect(tell("a0")).toBe("It has had its act. It stays, and can act again next turn."); expect(tell(id), "another hand may take it").toBe("A hand can take it.");
+    s = step(K, s, "end").state; await lies(stage, s); const row = s.arms.map((a) => seen.home.get(a.id)!), hangs = place(); expect(keys(K, s, true).some((q) => q.startsWith("grab:a0:")), "it can act").toBe(true);
+    expect(seen.overBay(a0()), `${w}`).toBe(null); expect(row.every((p) => Math.abs(p.y - hangs.y) < 60 * k), `${w}: in one row, ${row.map((p) => Math.round(p.y))}`).toBe(true); expect(hangs.y, `${w}: under her`).toBeGreaterThan(lay.y + 100 * k);
+    expect(stage.under(seen.p("a0")), `${w}`).toBe("a0"); expect(tell("a0")).toBe("It can act again. It stayed after stowing, so no new hand came for it."); stage.dispose();
+  } } finally { herBack.at = herBack.belly = () => null; }
+});
+
 // "I pointed at nine places: the same sign, or nothing" (a stranger at the first boss, 2026-12-24), and a throw that came late was nowhere spoken of.
 test("wherever a ship is pointed at, at its middle, its hull, its ring, its name or any icon, it says all that it asks for", async () => {
   rests = painted = true; /* no line is said meanwhile, that would be known to the next test */ hush(true); const missing: string[] = []; let names = 0;

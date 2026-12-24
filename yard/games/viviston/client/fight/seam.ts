@@ -183,7 +183,7 @@ export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefi
 /** Her containers in this fight, on her back, in a hand or before a rib. */
 export const crates = (f: Fight): number => f.things.reduce((n, x) => n + (x.kind === "crate" ? 1 : 0), 0);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
-/** The cubicle that this hand has stowed something in: it stays over it, tired, through the next turn (asked for so, 2026-12-23). Null: it has stowed nothing, or has something else to do. */
-export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
+/** The cubicle that this hand has stowed something in: it lies over it, tired, as long as it has had its act (asked for so, 2026-12-23). From the next turn on it can act again and hangs in its place like every free hand: it lay there flat with a small 1, and a stranger took it for done (asked for so, 2026-12-24). Null: it has stowed nothing this turn, or has something else to do. */
+export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && a.acted && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
 export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;
