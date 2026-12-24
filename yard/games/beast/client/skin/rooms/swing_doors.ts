@@ -3,9 +3,9 @@ import { door, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, dusk } from "./strokes.ts";
 
-// Loose Wheels (2026-12-23): the end of the block, where the Site Security have their office: tall doors under a half-round
-// window, and behind them it is as bright as day. The desk in there has two places and nobody at either, no chairs, and two
-// pairs of wheels have gone from it to here. The doors have not stopped swinging.
+// White Coats (2026-12-24, asked for so): the end of the block, where the office is: tall doors under a half-round window, and
+// behind them it is as bright as day. Both chairs are pushed back from the desk in there, and files lie in a trail from it
+// out through the doors, which have not stopped swinging.
 
 const { deep, light, signal } = ROOM_INKS.swing_doors;
 
@@ -13,8 +13,10 @@ const { deep, light, signal } = ROOM_INKS.swing_doors;
 const WAY = { x: -780, w: 500, y: 286 } as const, MID = WAY.x + WAY.w / 2, FAN = { y: 262, rx: 276, ry: 226 } as const;
 /** Where the office's floor meets its wall, and its desk's top. */
 const BACK = 520, DESK = 446;
-/** The two pairs of wheels, from the desk to the door's sill. */
-const TRACKS = [[-660, -716], [-436, -392]] as const;
+/** The desk's two places, by their middles. */
+const PLACES = [-640, -410] as const;
+/** What lies on the way from the desk to the sill, the farthest first: where, how large, how it is turned, and what it is. */
+const TRAIL = [[-548, 536, 0.42, 0.3, "sheet"], [-506, 552, 0.5, -0.5, "file"], [-540, 578, 0.58, 0.9, "sheet"], [-488, 598, 0.66, 0.2, "sheet"], [-524, 630, 0.8, -0.35, "file"], [-462, 656, 0.86, 0.7, "sheet"], [-506, 688, 1, 0.15, "sheet"]] as const;
 
 /** One leaf, flat, its hinges at its left. */
 const LEAF = { w: WAY.w / 2, h: FLOOR - WAY.y } as const, OPEN = [1.16, 0.92] as const;
@@ -42,25 +44,46 @@ function office(b: Brush, pen: Pen): void {
   for (let k = 0; k < 12; k++) { const at = x + 30 + k * 38; b.rect(at, y + 14, 31, 56, "#e8a79c"); b.rect(at + 4, y + 30 + ((k * 7) % 12), 23, 40 - ((k * 7) % 12), k % 3 === 0 ? "#fff8ee" : "#ffdccb"); }
   // The desk: a lamp, two mugs, two lots of work left as it was, and two dark places for knees with nothing in them.
   b.rect(x + 16, DESK + 14, w - 32, BACK - DESK + 6, "#b5615f");
-  for (const [at] of TRACKS) b.rect(at - 58, DESK + 14, 116, BACK - DESK + 6, "#6f2f48");
+  for (const at of PLACES) b.rect(at - 58, DESK + 14, 116, BACK - DESK + 6, "#6f2f48");
   b.rect(x + 8, DESK, w - 16, 18, b.shade(DESK, DESK + 18, "#c97a6a", "#7d3a46"));
-  const [[one], [two]] = TRACKS;
+  const [one, two] = PLACES;
   b.stroke("#7d3a56", 6, [one - 66, DESK], [one - 74, DESK - 46], [one - 34, DESK - 78]);
   b.form("#7d3a56", "M-34 12C-30 -14 -12 -26 0 -26C12 -26 30 -14 34 12Z", one - 24, DESK - 72, 1);
   b.round(one + 42, DESK - 27, 22, 27, 4, "#a34a5c");
   for (let k = 0; k < 7; k++) b.rect(two + 24 - (k % 3) * 5, DESK - 13 - k * 12, 74, 10, k % 2 === 0 ? "#c97a7a" : "#a34a5c");
   b.round(two - 66, DESK - 22, 22, 22, 4, "#7d3a56");
-  for (const [at] of TRACKS) b.shape("#fffdf8", [at - 34, DESK], [at + 30, DESK], [at + 38, DESK - 8], [at - 26, DESK - 8]);
-  // Four wheels to a chair, side by side, out over the shine.
-  pen.lineCap = "round";
-  for (const [from, to] of TRACKS) for (const off of [-24, 24]) {
-    pen.strokeStyle = "#a8576a";
-    pen.lineWidth = 6;
-    pen.beginPath();
-    pen.moveTo(from + off * 0.7, BACK + 4);
-    pen.bezierCurveTo(from + off * 0.8 + (from < MID ? 70 : -60), BACK + 60, to + off - (from < MID ? 30 : -30), BACK + 110, to + off * 1.6, FLOOR);
-    pen.stroke();
-  }
+  for (const at of PLACES) b.shape("#fffdf8", [at - 34, DESK], [at + 30, DESK], [at + 38, DESK - 8], [at - 26, DESK - 8]);
+  for (const [at, y, size, a, what] of TRAIL) paper(b, pen, at, y, size, a, what);
+  chair(b, pen, one + 14, 618, -0.05, 1);
+  chair(b, pen, two + 22, 640, 0.07, -1);
+}
+
+/** A sheet of paper or an open file on a floor, seen aslant. */
+function paper(b: Brush, pen: Pen, x: number, y: number, size: number, a: number, what: "sheet" | "file"): void {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(size, size * 0.42);
+  pen.rotate(a);
+  if (what === "file") { b.rect(-68, -36, 136, 84, "#8a3f4a70"); b.rect(-66, -44, 132, 84, "#e0a050"); b.rect(20, -52, 40, 12, "#e0a050"); b.rect(-56, -36, 54, 70, "#fffdf8"); b.rect(4, -36, 54, 70, "#fff4ea"); b.rect(-3, -44, 4, 84, "#a86a38"); }
+  else { b.rect(-28, -34, 62, 80, "#8a3f4a70"); b.rect(-32, -42, 62, 80, "#fffdf8"); }
+  for (const [x0, w] of what === "file" ? [[-50, 40], [10, 40]] as const : [[-24, 46]] as const) for (let k = 0; k < 5; k++) b.rect(x0, -28 + k * 13, w - (k % 2) * 12, 5, "#c98a8a");
+  pen.restore();
+}
+
+/** A chair on five castors, its back to the desk's side of the room and turned a little away, by its foot. */
+function chair(b: Brush, pen: Pen, x: number, y: number, lean: number, to: 1 | -1): void {
+  pen.save();
+  pen.translate(x, y);
+  b.oval(0, 4, 66, 10, "#8a3f4a80");
+  for (const [u, v] of [[-56, -2], [-30, 8], [6, 11], [40, 6], [58, -5]] as const) { b.stroke("#3d1c3e", 8, [0, -24], [u, v - 9]); b.oval(u, v - 3, 7, 7, "#2a1430"); }
+  b.rect(-6, -64, 12, 44, "#7a4a70");
+  pen.rotate(lean);
+  // The back first, then the seat: it stands with its side to us.
+  b.form(b.across(-46, 46, "#5a2b56", "#8a4a78", "#54284f"), `M${-to * 52} -176C${-to * 56} -192 ${to * 26} -196 ${to * 32} -180L${to * 26} -104C${to * 24} -94 ${-to * 42} -90 ${-to * 46} -100Z`, 0, 0, 1);
+  b.stroke("#3d1c3e", 10, [-to * 20, -100], [-to * 26, -74]);
+  b.form(b.shade(-88, -58, "#a35f8c", "#5a2b56"), "M-58 -80C-54 -92 54 -92 60 -78L54 -62C30 -54 -30 -54 -54 -62Z", 0, 0, 1);
+  b.stroke("#d996a8", 3, [-to * 46, -180], [-to * 6, -187], [to * 24, -181]);
+  pen.restore();
 }
 
 /** The half-round window: panes like a fan's ribs. */
@@ -114,11 +137,14 @@ function wall(pen: Pen): void {
   b.glow(MID, 230, 420, 330, `${light}30`);
 }
 
+/** The files before the doors, out of the office and away: across, toward us, how turned. */
+const FELL = [[-4.75, -5.45, 0.4], [-3.9, -5.0, -0.5], [-2.7, -5.2, 0.9], [-1.3, -4.8, 0.2], [0.4, -5.05, -0.8]] as const;
+
 export const swing_doors: Room = {
   wall,
-  tints: { tile: "#7a4f78", joint: "#1c0f24", lamp: "#ffd6c8", mark: "#1a0d20" },
-  // Long boards of lino. The door's light lies out over it as wide as the doors let it, and in it the wheels' two pairs of
-  // tracks come on toward us, and go apart.
+  tints: { tile: "#7a4f78", joint: "#1c0f24", lamp: "#ffd6c8", sheet: "#fff4ea" },
+  // Long boards of lino. The door's light lies out over it as wide as the doors let it, and the trail goes on in it and off
+  // to the right.
   floor: `vec3 ground(vec2 pos, float near, float grit){
     vec3 color = tile * (.06 + .13*near);
     color *= .9 + .12*sin(pos.x*2.1+sin(pos.y*1.7))*sin(pos.y*1.3);
@@ -127,13 +153,12 @@ export const swing_doors: Room = {
     float swing = .06*sin(clock*1.366);
     float way = (1. - smoothstep(.84 + swing, 1.02 + swing, abs(across))) * exp(-.24*down);
     float fold = 1. - .35*smoothstep(.02,.0,abs(abs(across)-.5));
-    float tracks = 0.;
-    for (int k = 0; k < 2; k++) {
-      float s = k == 0 ? -1. : 1., mid = ${(MID / 100).toFixed(2)} + s*(1.62 + .3*down + .16*down*down) + (k == 0 ? -.24 : .0);
-      for (int j = 0; j < 2; j++) tracks += 1. - smoothstep(.03, .06 + fwidth(pos.x), abs(pos.x - mid - (float(j)-.5)*(.76+.1*down)));
-    }
+    float paper = 0.;
+    vec3 fell[${FELL.length}];
+    ${FELL.map(([x, y, a], k) => `fell[${k}] = vec3(${x.toFixed(2)},${y.toFixed(2)},${a.toFixed(2)});`).join(" ")}
+    for (int k = 0; k < ${FELL.length}; k++) { vec2 off = pos - fell[k].xy, t = abs(vec2(off.x*cos(fell[k].z)+off.y*sin(fell[k].z), off.y*cos(fell[k].z)-off.x*sin(fell[k].z))); vec2 e = fwidth(off) + .004; paper = max(paper, (1.-smoothstep(.3-e.x,.3,t.x)) * (1.-smoothstep(.4-e.y,.4,t.y))); }
     color += lamp * way * .34 * fold;
-    color = mix(color, mark*.35, min(tracks,1.) * (.25 + .6*way) * step(0.,down));
+    color = mix(color, sheet*(.1 + .34*way), paper);
     color += shine(pos, vec2(.006,.035)) * (.12 + .16*near);
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
