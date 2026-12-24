@@ -53,7 +53,7 @@ describe("the train in the run", () => {
   // T5 r1 finding 13: the fight's header said "train: 3 flatcars" beside Long Siding's five.
   it("says the same carriages on a fight's screen and between fights, Long Siding's boxcars apart", () => {
     const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
-    const said = [`train: ${t.startFlatcars} of ${t.cap} carriages, Long Siding's two boxcars don't count`];
+    const said = [`train: ${t.startFlatcars} of ${t.cap} carriages, ${fixture.content.relics[fitting("long_siding")]!.name}'s two boxcars don't count`];
     expect(carriedOf(fixture, long.run, read(long))).toEqual(said);
     expect(carriedOf(fixture, long.run)).toEqual(said);
   });
@@ -155,7 +155,7 @@ describe("the First-Class Berth, its card and carriage chosen between fights", (
     expect(trainRunOf(set)).toMatchObject({ berths: { berth_2: crew } });
     expect(trainRunOf(set).berthing).toBeUndefined();
     expect(names(set)).toEqual([]);
-    expect(trainCarried(fixture, trainRunOf(set), null, set.run)).toBe(`train: ${t.startFlatcars} carriages; First-Class Berth: Salvage Crew on carriage 2`);
+    expect(trainCarried(fixture, trainRunOf(set), set.run)).toBe(`train: ${t.startFlatcars} of ${t.cap} carriages; First-Class Berth: Salvage Crew on carriage 2`);
   });
 
   it("goes back to the cards when another is wanted, and prices the card and each carriage for the sim's players", () => {

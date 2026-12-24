@@ -20,6 +20,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { stopNow } from "../../mechanics/road/index.ts";
+import { trainCount } from "../../mechanics/train/carriages.ts";
+import { runTrain } from "../../test/helpers/chart-walk.ts";
 import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -37,7 +39,7 @@ const GLYPH_SET: GlyphSet = glyphs;
 function modelOf(s: GameState, more: Partial<Model> = {}): Model {
   const inner = observe(game, s);
   const legal: Legal<Shape>[] = inner.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  const obs = { inner, lays: [], seam: [], fight: null, legal };
+  const obs = { inner, lays: [], seam: [], fight: null, legal, count: trainCount(game, s.run, runTrain(s)) };
   return { obs, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, shell: undefined as never, ...more };
 }
 

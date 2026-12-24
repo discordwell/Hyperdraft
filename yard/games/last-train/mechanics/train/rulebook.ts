@@ -45,7 +45,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING
     { id: "train.smoke", text: "You can't see what a foe in the smoke will do until something hits it this turn." },
     { id: "train.end", text: "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck." },
     { id: "train.pick-up", text: "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up." },
-    { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages your train is full, and a rider brings ${t.pickUpAtCap} money instead of one.` },
+    { id: "train.pick-up-cap", text: `At ${numberWord(t.cap)} carriages your train is full, and a rider brings ${t.pickUpAtCap} money instead.` },
     { id: "train.fitting-cars", text: `A fitting that adds a carriage or takes one moves that limit too. With ${FITTINGS.old_flatcar.name} it is ${limitWith("old_flatcar")}, with ${FITTINGS.flying_switch.name} or ${FITTINGS.gravity_yard.name} ${limitWith("flying_switch")}. What a rider brings stays the same. The boxcars of ${FITTINGS.long_siding.name} hold no card and don't count.` },
     ...(t.backCar === "short" ? [{ id: "train.back-car", text: "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express." }] : []),
     { id: "train.wreck", text: `A Wreck has a loose common fitting you can take. Or go under it for ${UNDER.health} health, and choose 1 of ${UNDER.of} better ones.` },
