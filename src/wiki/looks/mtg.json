@@ -21,7 +21,7 @@
   "{plate:3/3:grown}": ["More than is printed on the card.", "a green number on a creature", "why are the numbers green"],
   "{plate:2/1:hurt}": ["Less than is printed, or it has been damaged this turn.", "a red number on a creature", "why is the number red"],
   "{after:3/1}": ["What the creature's numbers will be.", "the yellow numbers above a creature", "the numbers above my creature"],
-  "{falls}": ["This creature will die.", "the skull on a creature", "the white skull"],
+  "{falls}": ["This creature will die.", "the skull on a creature", "the skull on top of the numbers", "the white skull"],
   "{gone}": ["", "the arrow out of a box", "the white arrow up on a creature"],
   "{coin:2}": ["", "the gold coin with a number on a creature", "the golden coin", "the yellow circle on a creature"],
   "{alike:3}": ["So many creatures of the same kind stand here.", "the x with a number", "the x3"],

@@ -53,7 +53,7 @@ function ahead(board: Clankers, who: Who): string | undefined {
   return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
 }
 
-/** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, and that a photograph on the wall is of a program that was run. */
+/** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */
 function nowOf(card: Card, id: string, board: Clankers): string | undefined {
   if (card.held_by) return `[locked] ${card.held_by} is on it: it can neither attack nor block.`;
   if (card.stays_exhausted_next_turn) return `[locked] It stays exhausted in ${card.side === 'you' ? 'your' : 'their'} next turn too.`;
@@ -61,6 +61,7 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
     const { body, power } = foresee(board, null);
     if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
   }
+  if (card.cost_by) return card.cost_by.map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${whose === 'you' ? 'your' : 'their'} ${name}.`).join('\n');
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];

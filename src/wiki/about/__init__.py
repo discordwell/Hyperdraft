@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import re
+from collections import Counter
 from collections.abc import Iterable
 
 from src.wiki.schema import About
@@ -38,6 +39,22 @@ def later(ask: str) -> list[str]:
 def when(said: dict[str, str], *ways: str) -> Iterable[Row]:
     """A row for each card of which a guide or a count says when it is best. `ways`: more ways to ask it, "{}" for the name."""
     return ((name, f"When should I play {name}?", answer, *(way.format(name) for way in ways)) for name, answer in said.items())
+
+
+_MANY = 5  # a question asked of so many cards in the same words was made out of their data
+
+
+def in_general(rows: list[Row]) -> list[Row]:
+    """The same rows, where the first one written for a card alone is found by "is X good" and "how do I use X" too: they mean
+    what is said of that card, and not one of the rows that are there for all cards alike."""
+    same = Counter(ask.replace(card, "") for card, ask, *_ in rows)
+    said, out = set(), []
+    for card, ask, *rest in rows:
+        if not card.startswith("#") and card not in said and same[ask.replace(card, "")] < _MANY:
+            said.add(card)
+            rest += [f"how do i use {card}", f"when should i play {card}", f"what is {card} good for", f"is {card} good"]
+        out.append((card, ask, *rest))
+    return out
 
 
 def listed(names: Iterable[str], last: str = "and") -> str:
