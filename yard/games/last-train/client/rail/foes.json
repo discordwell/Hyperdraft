@@ -26,7 +26,7 @@
   "gun_car": { "gait": "wheels", "burst": true, "throws": "shot", "rails": true },
   "hangman": { "gait": "wheels", "rails": true, "throws": "steam", "burst": true, "star": true, "drawn": { "attack": 0.955, "hit": 1 }, "level": { "hit": 0 }, "foot": 0.529 },
   "hangmans_widow": { "gait": "wheels", "burst": true, "star": true, "foot": 0.502, "throws": "steam", "rails": true, "wheels": { "idle": [[0.393, 0.931, 0.058, 0.83], [0.668, 0.935, 0.058, 0.9], [0.882, 0.923, 0.05, 0.81]], "attack": [[0.336, 0.847, 0.057, 0.85], [0.586, 0.929, 0.057, 0.85], [0.772, 0.951, 0.047, 0.8]], "hit": [[0.365, 0.859, 0.059, 0.8], [0.615, 0.925, 0.063, 0.85], [0.815, 0.933, 0.05, 0.8]] } },
-  "heeler": { "gait": "legs" },
+  "heeler": { "gait": "legs", "back": 0.34 },
   "her_hook": { "gait": "wheels", "burst": true, "throws": "hook", "rails": true },
   "hook_car": { "gait": "wheels", "rails": true, "throws": "hook", "burst": true, "drawn": { "attack": 1.008, "hit": 1.01 }, "level": { "hit": 0 }, "wheels": { "idle": [[0.141, 0.923, 0.08, 1], [0.257, 0.923, 0.08, 1], [0.744, 0.918, 0.08, 1], [0.864, 0.923, 0.08, 1]], "attack": [[0.232, 0.904, 0.094, 1], [0.338, 0.904, 0.094, 1], [0.767, 0.904, 0.094, 1], [0.878, 0.904, 0.094, 1]], "hit": [[0.123, 0.867, 0.052, 1], [0.237, 0.892, 0.052, 1], [0.73, 0.944, 0.052, 1], [0.857, 0.944, 0.052, 1]] }, "foot": 0.607, "cut": { "attack": [[[0, 651], [288, 651], [288, 887], [0, 887]]] } },
   "hound": { "gait": "paws", "stretch": -1.2 },

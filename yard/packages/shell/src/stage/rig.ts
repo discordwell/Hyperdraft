@@ -161,6 +161,8 @@ export type Sample = {
   readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
+  /** How high the scenery draws it, about its feet (scenery.ts `Carry.tall`): 1 where absent. */
+  readonly tall?: number;
   /** The scenery takes it past the stage's edge (scenery.ts `Carry.past`): nothing holds its drawing inside. */
   readonly past?: true;
   /** It is turned round for now, to go the way it does not face: its drawing is seen from its other side. */

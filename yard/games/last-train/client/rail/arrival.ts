@@ -2,8 +2,9 @@
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
 // one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat,
-// showing off; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
-// he rides about his place (`Carry`), so a press has him there without a jump.
+// showing off; and one that casts her train goes along under all of it, and slower the further on, and stands level as it
+// says its line, its arm still to fold in (copies.ts). It is all how he rides about his place (`Carry`), so a press has him
+// there without a jump.
 //
 // Every time here is the stage's, which his plates and his line wait by. Regression (a stranger's film, 2026-12-24): he
 // went by the ride's own clock, which loses time where a frame takes longer than 100 ms, so on a slow machine his signs,
@@ -13,6 +14,7 @@ import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf } from "../art.tsx";
 import type { Comer } from "../arrival.ts";
+import { CASTS_FROM, SETTLES_MS } from "../arrival.ts";
 import { DRAW } from "../skin.tsx";
 import type { Going } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
@@ -21,7 +23,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, casts: 0.5, rides: 0.62, boat: 0.5 } as const;
+const SEEN = { train: 0.5, casts: CASTS_FROM, rides: 0.62, boat: 0.5 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -67,6 +69,13 @@ function left(how: Comer, v: number): number {
 
 /** A bank of smoke rolling in from behind over the caboose: so many billows, each this long out and back. */
 const BANK = { billows: 11, every: 0.034, lasts: 0.4, from: 0.1 } as const;
+/**
+ * How far along a rider's dust is at `v` of his way, shares of the page's height and of his own way in: it comes on ahead
+ * of him, and in with him behind his horse. Regression (films, 2026-12-24): it stood in one place for two seconds.
+ */
+const dustAt = (v: number, height: number, far: number): number => (0.18 - 0.5 * clamp((v - BANK.from) / (SEEN.rides - BANK.from))) * height - 0.8 * (1 - left("rides", v)) * far;
+/** From this share of its time on a billow is left behind with the land. */
+const LEFT = 0.6;
 
 type On = { readonly how: Comer; readonly who: ReadonlySet<FigureId>; readonly at: number; readonly ms: number; readonly far: number; ended: { readonly at: number; readonly left: number } | null };
 
@@ -101,7 +110,7 @@ export class Arrival {
       return;
     }
     this.felt = 0;
-    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)), far, ended: null };
+    this.on = { how, who, at: clock, ms: Math.max(...due.map((f) => f.comes!)) + (how === "casts" ? 0 : SETTLES_MS), far, ended: null };
   }
 
   /** He is there now, from wherever he is. */
@@ -157,12 +166,13 @@ export class Arrival {
       // Dust is of the ground it comes from.
       smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
-        const u = ((clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
+        const v = (clock - on.at) / on.ms, born = BANK.from + i * BANK.every;
+        const u = (v - born) / BANK.lasts;
         if (u <= 0 || u >= 1) continue;
         // It rolls in with the wind of him behind it, stands, and is left behind with the land.
         const [a, b] = [seed(i + 71), seed(i + 311)];
         const reach = (0.12 + 0.14 * a) * height * (rides ? 1.5 : 1.7);
-        const x = g.view.right + 0.09 * height - reach * Math.sin(Math.PI * Math.min(1, 1.12 * u)) + 0.42 * height * Math.max(0, u - 0.6);
+        const x = g.view.right + 0.09 * height - reach * Math.sin(Math.PI * Math.min(1, 1.12 * u)) + (rides ? dustAt(Math.min(v, born + LEFT * BANK.lasts), height, on.far) : 0) + 0.42 * height * Math.max(0, u - LEFT);
         // A rider's is the dust of the ground, under the rail; a train's stands over the caboose.
         const y = rides ? g.rail + (0.2 + 0.12 * b) * height - 0.03 * height * u : g.rail - (0.05 + 0.17 * b) * height - 0.08 * height * u;
         const w = height * (0.14 + 0.13 * u + 0.05 * a) * (rides ? 0.85 : 1);

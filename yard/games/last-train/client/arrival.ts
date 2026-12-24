@@ -15,15 +15,24 @@ import { goesUnder } from "./layout.tsx";
 import { afloat, rigOf } from "./rail/ride.ts";
 import { BOSSES, HARD } from "./said.ts";
 
+/**
+ * So long before his wheels fall in with hers he is as good as in his place: what he says and his plates come then, and he
+ * settles into step under them. What casts a train as it comes stands level by then, and only folds its arm in. Regression
+ * (films, 2026-12-24): he had drawn level, called, said his line and stood there for 1.7 s before the hand was dealt.
+ */
+export const SETTLES_MS = 250;
+/** From this share of its way to its line on, what casts a train as it comes is on the page, and casts: once the board has gone by. */
+export const CASTS_FROM = 0.545;
+
 /** What comes: a train on its own rails, one that casts its own train under hers as it comes, a town on wheels, a rider, or a boat; and any foe of a hard fight. */
 export type Comer = "train" | "casts" | "town" | "rides" | "boat" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
   readonly how: Comer;
-  /** He stands beside her; 0 for one who does as any foe does. */
+  /** He stands beside her, in step; 0 for one who does as any foe does. */
   readonly beside: number;
-  /** The fight goes on this long after he stands there. */
+  /** The hand is dealt so long after his line and his plates come (`SETTLES_MS`). */
   readonly holds: number;
   /** The board: when it comes onto the page, for how long it is on it, and how long after it came its flaps turn to his name; null: they have. With the motion off it stands beside him. Null: none. */
   readonly board: { readonly from: number; readonly ms: number; readonly turns: number | null; readonly stands: boolean } | null;

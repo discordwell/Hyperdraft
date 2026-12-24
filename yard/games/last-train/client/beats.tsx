@@ -33,6 +33,7 @@
 
 import type { EnemyView, GameEvent, Observation, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, CueTable, FigureId, LogEntry, OwnMove, SoundAsk, Swing, Weight } from "../../../packages/shell/src/game.ts";
+import { KILL_GAP, blowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { game } from "../content/index.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { CINDER, standsOf } from "../content/keys.ts";
@@ -227,13 +228,15 @@ const wins = (b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): boo
  * nothing left to do, and neither has anything else of the turn: his fall is all that is shown, and then what he paid.
  * Regression (a film, 2026-12-23): they did their work over his wreck, and his crane stood whole behind it for as long.
  */
-function afterHisFall(told: LtEvent | Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): boolean {
+function afterHisFall(told: LtEvent | Block<LtEvent>, within: readonly Block<LtEvent>[], at: At, edge: "start" | "end" = "start"): boolean {
   const fall = lastFall(within[0], at);
   if (fall === undefined || !ofBoss(at)) return false;
   const all = flat(within[0]!);
-  const first = isBlock(told) ? flat(told)[0] : told;
-  return first !== undefined && all.indexOf(first) > all.indexOf(fall);
+  const it = isBlock(told) ? flat(told).at(edge === "start" ? 0 : -1) : told;
+  return it !== undefined && all.indexOf(it) >= all.indexOf(fall) + (edge === "start" ? 1 : 0);
 }
+/** The train's turn is over: the carriages run on as they ran before it. */
+const RAN: Beat = { beat: "scenery", cue: "ran" };
 
 /** The pace a car block goes by at. A press ends a pass that is not the turn's first. */
 function paceBeat(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): Beat {
@@ -592,6 +595,20 @@ function hurried(b: Beat, within: readonly Block<LtEvent>[], at: At): readonly B
   return times === 0 ? [] : [heard("hit.attack", { rate: 0.92 + 0.035 * (Number(car.label) % 7), gain: times === 1 ? -2 : -5 })];
 }
 
+/**
+ * How long after the blow that fells one with a train of its own under hers, all it cast goes, and its last line is said:
+ * as that blow's pause ends, when any other boss goes with what is his (stage/timeline.ts `withItsBlow`). Null for any
+ * other blow, and with the motion off.
+ */
+function recallsAfter(e: LtEvent, told: readonly Beat[], parent: Block<LtEvent>, at: At): number | null {
+  if (at.level === "off") return null;
+  const says = beside(e, parent).after.slice(0, 5).find((x) => x.e === "words");
+  if (says?.e !== "words" || !goesUnder(String(foeAt(says.enemy, at)?.enemy))) return null;
+  const who = FIG.foe(says.enemy);
+  const blow = told.findLast((b) => b.beat === "hit" && b.who === who);
+  return blow?.beat !== "hit" || !fells(e, who, parent) ? null : blowPause({ ...blow, by: blow.by ?? "medium" }) + KILL_GAP;
+}
+
 /** What each foe takes of one blow, as one number: a Powder Car's own blast and its burning up land together. */
 function allTaken(hits: readonly Extract<GameEvent, { e: "hit" }>[]): readonly Beat[] {
   const by = new Map<FigureId, Extract<GameEvent, { e: "hit" }>>();
@@ -912,37 +929,46 @@ const winsIt = (uid: number | null, at: At): boolean => paysHere(at) && (at.view
 const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter" && BOSSES.has(at.before.inner.screen.case.id as string);
 /**
  * How a boss and what is his go, each by a way of his own (rail/falls.ts), and how long the replay waits for it: until he
- * lies there, and the land takes him while the page goes on. His crane goes with him, from the same moment; and the Devil
- * is thrown as his horse rears.
+ * lies there and has been seen to, and the land takes him while the page goes on. He goes with the blow that fells him, as
+ * its pause ends, and what he pulled goes with him, from the same moment. The Devil is thrown as his horse rears; at the
+ * last he goes when he has said what he says.
  */
-const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, copy_works: 2600, riverboat_queen: 1500, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
-/** What is told after `e` in all of its step. */
-function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEvent[] {
+const LIES_MS = { hangman: 950, company_town: 1340, bessemer: 920, copy_works: 2450, riverboat_queen: 1250 } as const satisfies Partial<Record<FoeKey, number>>;
+/** The same for a boss with no way of his own yet. */
+const DOWN_MS = 1200;
+const GOES_BY: Readonly<Record<string, number>> = { ...LIES_MS, company_house: 450, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+/** All that is told in a step beside `e`, before it and after it. */
+function toldBeside(e: LtEvent, within: readonly Block<LtEvent>[]): { readonly before: readonly LtEvent[]; readonly after: readonly LtEvent[] } {
   const all = within[0] === undefined ? [] : flat(within[0]);
-  return all.slice(all.indexOf(e) + 1);
+  return { before: all.slice(0, Math.max(0, all.indexOf(e))), after: all.slice(all.indexOf(e) + 1) };
 }
-/** Whether he goes because the boss who brought him fell. The Company Town's house goes as her train is through it. */
-const leavesWith = (e: Defeated, at: At): boolean => ofBoss(at) && e.how === "fled" && !isHouse(String(foeAt(e.enemy as number, at)?.enemy));
+const isLeaving = (e: LtEvent): e is LtEvent & Defeated => isDefeated(e) && e.how === "fled";
+/** Whether he goes because the boss who brought him fell: that fall takes him along (`his`). */
+const leavesWith = (e: Defeated, within: readonly Block<LtEvent>[], at: At): boolean => ofBoss(at) && isLeaving(e) && toldBeside(e, within).before.some(isFelled);
+/** Those who go with the boss who falls in `e`. */
+function his(e: LtEvent & Defeated, within: readonly Block<LtEvent>[], at: At): readonly Defeated[] {
+  if (!ofBoss(at) || isLeaving(e)) return [];
+  const { after } = toldBeside(e, within);
+  const next = after.findIndex(isFelled);
+  return after.slice(0, next < 0 ? after.length : next).filter(isLeaving);
+}
+const kindOfFoe = (e: Defeated, at: At): string => String(foeAt(e.enemy as number, at)?.enemy ?? "");
+/** The move he goes by, or null for one who goes as any foe does. The Hangman's crane goes as long as he does. */
 function goesBy(e: Defeated, at: At): OwnMove | null {
   if (!ofBoss(at)) return null;
-  const kind = foeAt(e.enemy as number, at)?.enemy as string | undefined;
-  if (kind === "hook_car" && leavesWith(e, at)) return { pose: "hit", ms: LIES_MS };
-  const ms = GOES_BY[kind ?? ""] ?? (standsOf(kind ?? "") === undefined ? undefined : LIES_MS);
+  const kind = kindOfFoe(e, at);
+  if (kind === "hook_car" && e.how === "fled") return { pose: "hit", ms: LIES_MS.hangman };
+  const ms = GOES_BY[kind] ?? (standsOf(kind) === undefined ? undefined : DOWN_MS);
   return ms === undefined ? null : { pose: "hit", ms };
 }
-/**
- * How long the page waits for one who falls so, or leaves with him, beside his own move. What a boss brought goes in the
- * moment he does, and the page waits once for all of them. With the motion off they lie there at once, and are looked at
- * this long before the page goes on; a horse that ran off is not.
- */
+const falls = (e: Defeated, at: At): Beat => {
+  const by = goesBy(e, at);
+  return { beat: "defeat", who: FIG.foe(e.enemy as number), how: "fall", weight: foeWeight(e.enemy as number, at), ...(by === null ? {} : { by }) };
+};
+/** With the motion off they lie there at once, and are looked at this long before the page goes on, from when the last of them is told to go; a horse that ran off is not. */
 const LIES_STILL_MS = 600;
-function lies(e: Defeated, by: OwnMove | null, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
-  if (by === null && !leavesWith(e, at)) return [];
-  const more = toldAfter(e, within).some((x) => isDefeated(x) && leavesWith(x, at));
-  if (at.level === "off") return more || String(foeAt(e.enemy as number, at)?.enemy) === "devil" ? [] : [{ beat: "hold", ms: LIES_STILL_MS, press: "over" }];
-  return more ? [under(0)] : by !== null ? [] : [{ beat: "hold", ms: LIES_MS }];
-}
+const lies = (e: LtEvent & Defeated, within: readonly Block<LtEvent>[], at: At): readonly Beat[] =>
+  at.level !== "off" || (goesBy(e, at) === null && !isLeaving(e)) || kindOfFoe(e, at) === "devil" || toldBeside(e, within).after.some(isLeaving) ? [] : [{ beat: "hold", ms: LIES_STILL_MS, press: "over" }];
 /** How long she is watched when she is lost, 1200 ms of it her coming to a stand (rail/travel.ts); and with the motion off, where she stands at once. */
 const DIES_MS = { seen: 2000, still: 700 } as const;
 /** How long after the fall that wins a fight Daisy whistles, ms: he is off the line, and her hand is down. */
@@ -1020,10 +1046,11 @@ const arrives = (g: Arrived): Beat => ({ beat: "arrive", who: FIG.foe(g.enemy as
 function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []): readonly Beat[] {
   switch (e.e) {
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says. The Copy
-    // Works has all it cast run back into it meanwhile (rail/copies.ts), and casts itself with that as it goes (rail/falls.ts).
+    // Works has all it cast run back into it meanwhile, from the blow that fells it on (`recallsAfter`, rail/copies.ts), and
+    // casts itself with that as it goes (rail/falls.ts).
     case "words": {
       const who = FIG.foe(e.enemy), casts = goesUnder(String(foeAt(e.enemy, at)?.enemy)), ms = 1200 + 260 * e.text.split(" ").length;
-      const back: readonly Beat[] = !casts || at.level === "off" ? [] : [{ beat: "scenery", cue: "recalls", who, ms }, ...[0, 1, 2].map((i) => heard("fire.burst", { after: 120 + 330 * i, rate: 1.3 - 0.12 * i, gain: -8 + i })), heard("fire.catch", { after: 1250, rate: 0.7 })];
+      const back: readonly Beat[] = !casts || at.level === "off" ? [] : [{ beat: "scenery", cue: "recalls", who, ms }, ...[0, 1, 2].map((i) => heard("fire.burst", { after: 20 + 330 * i, rate: 1.3 - 0.12 * i, gain: -8 + i })), heard("fire.catch", { after: 1150, rate: 0.7 })];
       return [{ beat: "pose", who, pose: "hit" }, ...back, { beat: "hold", ms }];
     }
     case "soak":
@@ -1076,8 +1103,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     }
     case "defeated": {
       // Left behind: it falls away to the right, and the train never stops.
-      const by = goesBy(g, at);
-      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), { beat: "defeat", who: FIG.foe(g.enemy as number), how: "fall", weight: foeWeight(g.enemy as number, at), ...(by === null ? {} : { by }) }, ...lies(g, by, within, at)];
+      if (leavesWith(g, within, at)) return lies(g, within, at);
+      return [...(winsIt(g.enemy as number, at) && !ofBoss(at) ? paidBeats(at) : []), falls(g, at), ...his(g, within, at).map((x) => falls(x, at)), ...(ofBoss(at) && within.at(-1)?.block === BLOCK.car && lastFall(within[0], at) === e ? [RAN] : []), ...lies(g, within, at)];
     }
     case "cardMoved": {
       const burnt = burntOn(g);
@@ -1108,7 +1135,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "day":
       return [...(at.before?.inner.screen.view === "reward" && at.obs?.inner.screen.view === "board" ? [heard("chart.open")] : []), { beat: "cut" }];
     case "encounterStarted":
-      return [{ beat: "cut" }];
+      // An act's boss has been seen to come for seconds by then: the hand is dealt the moment he is waited for no more.
+      return [{ beat: "cut" }, ...(BOSSES.has(g.case as string) ? [under(0)] : [])];
     case "runEnded":
       // Lost in a fight, she has stood since it ended, and the last page opens over her where she stands.
       if (g.result !== "won" && at.before?.inner.screen.view === "encounter" && at.obs?.start === undefined) return [];
@@ -1132,13 +1160,15 @@ export const cues: CueTable<Shape> = {
       // What a boss says as it falls is heard to its end, whatever felled it. Regression (a film, 2026-12-24): felled by a
       // carriage it fell 80 ms into its last words, as the next hit of a pass does.
       if (event.e === "words") return told;
+      const recalls = recallsAfter(event, told, parent, at);
+      if (recalls !== null) return [...told, under(recalls)];
       if (parent.block === BLOCK.car) return [...told, ...laps(lapsCar(told))];
       const all = [...told, ...throwsNext(event, within, at), ...runNext(parent.children.slice(parent.children.indexOf(event) + 1), within, at)];
       return parent.block === "enemyAct" ? [...all, ...laps(lapsFoe(event, all, parent, within.slice(0, -1), at))] : all;
     }
     if (cue.t !== "block") return [];
     const b = cue.block;
-    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? [{ beat: "scenery", cue: "ran" }, STEADY] : b.block === "play" && at.level !== "off" && eventsIn(b).filter(isOut).length > HURRIES[0]![0] ? [STEADY] : [];
+    if (cue.edge === "end") return b.block === BLOCK.car && carsBeside(b, cue.within).at(-1) === b ? (afterHisFall(b, cue.within, at, "end") ? [] : [RAN, STEADY]) : b.block === "play" && at.level !== "off" && eventsIn(b).filter(isOut).length > HURRIES[0]![0] ? [STEADY] : [];
     switch (b.block) {
       case BLOCK.car:
         return afterHisFall(b, cue.within, at) ? [] : carBeats(b, cue.within, at);

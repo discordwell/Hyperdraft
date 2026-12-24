@@ -218,13 +218,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (own === null) return null;
     const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
-    return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;
+    return travel.leads(c, scaleNow());
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
     const at = (moving ? where(f.id) : null) ?? { x: f.feet.x, y: f.feet.y, height: f.height };
-    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, bare: f.bare === true };
+    return { id: f.id, art: f.art, x: at.x + (c?.dx ?? 0), y: at.y + (c?.dy ?? 0), w: at.height * aspectOf(f.art), h: at.height, turn: c?.turn ?? 0, bare: f.bare === true, ...(f.rides === undefined ? { row: at.y } : {}) };
   };
   const figure = (id: FigureId): Standing | null => going?.standing.find((s) => s.id === id) ?? null;
   /** A figure in its place, its ride left out. */
@@ -310,12 +310,16 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
       // One she ran into is in pieces already.
-      if (b.by !== undefined && !falls.has(b.who)) falls.start(b.who, arts.get(b.who) ?? "", "falls", t, railNow());
-      if (copies.of === b.who) copies.falling(t);
-      if (afloat(arts.get(b.who) ?? "")) {
-        river.grounds(t, travel.way);
-        // Her last bet goes to nobody.
-        tips(b.who, t, t + 420);
+      if (b.by !== undefined && !falls.has(b.who)) {
+        const goes = t + (b.after ?? 0), row = figure(b.who)?.y ?? ground();
+        falls.goes(b.who, arts.get(b.who) ?? "", goes, railNow());
+        lost.lets(b.who, goes, row, view.right, () => travel.way * goesBy(row, { rail: running.rail, height: view.height, scale: k }), k);
+        if (copies.of === b.who) copies.falling(goes);
+        if (afloat(arts.get(b.who) ?? "")) {
+          river.grounds(goes, travel.way);
+          // Her last bet goes to nobody.
+          tips(b.who, t, goes + 170);
+        }
       }
     } else if (b.beat === "arrive" && b.by !== undefined) {
       thrown.set(b.who, t);
@@ -468,10 +472,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       land.back.visible = land.front.visible = light.root.visible = seen === null;
       travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
-      // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss and of the house.
+      // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss and of the house before what was paid rolls in.
       if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) {
         const lies = { rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right };
-        travel.pulls(falls.behind(lies));
+        travel.pulls(falls.behind(lies), running.pays);
         falls.stands(lies, travel.toRest);
       }
       const down = s.figures.find((f) => f.kind === "down");
@@ -700,6 +704,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         low: running.low !== undefined,
         out: running.out !== undefined,
         falls: falls.on,
+        unlaid: moving ? (falls.rolls(stage, view.right)?.left ?? 0) : 0,
         shore: running.page === "fight" ? river.shore : 0,
         dark: falls.dark,
         scale,
@@ -781,7 +786,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (goes) {
         // The car he stands on goes with him, and comes after him where he was thrown.
-        if (man !== undefined && falls.has(who) && !falls.offHers(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, x: man.x + falls.rolls(who, stage) });
+        if (man !== undefined && falls.has(who) && !falls.offHers(who)) gear.dress(who, { ...at, pose: "hit" }, on.gear, going, false, { ...man, behind: falls.rolls(stage, view.right)?.px ?? 0 });
         on.gear.visible = false;
         return "away";
       }

@@ -11,7 +11,7 @@ import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { Coming } from "./arrival.ts";
-import { comesNow, comingIn, fightOf } from "./arrival.ts";
+import { CASTS_FROM, SETTLES_MS, comesNow, comingIn, fightOf } from "./arrival.ts";
 import { INK } from "./skin.tsx";
 import { sounds } from "./heard-now.ts";
 import { voiceOf } from "./heard.ts";
@@ -93,10 +93,10 @@ export const FlapsCss = () => <style>{CSS}</style>;
 export const rowWidth = (cells: number, u: number): number => cells * u * (1 + FLAP.gap) - u * FLAP.gap;
 const boardSize = (cells: number, u: number): { readonly w: number; readonly h: number } => ({ w: rowWidth(cells, u) + 2 * u * (BOARD.pad + BOARD.rim), h: u * (FLAP.h + 2 * (BOARD.pad + BOARD.rim)) });
 
-/** How long before he stands there he is heard: as long as it takes him to say who he is. */
-const VOICE_MS = 700;
-/** So many wagons are heard to stand as they are cast, in shares of his coming from the middle of it. */
-const CASTS = { n: 5, from: 0.05, each: 0.055 } as const;
+/** How long before he stands there he is heard: his voice is at its loudest as his line and his plates come. */
+const VOICE_MS = 550;
+/** So many wagons are heard to stand as they are cast, in shares of its way to its line, from when it is on the page (`CASTS_FROM`). */
+const CASTS = { n: 5, from: 0.045, each: 0.05 } as const;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
 
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */
@@ -169,10 +169,12 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
   // What casts a train as it comes is heard at it, wagon by wagon (rail/copies.ts), unless a press has it all there.
   useEffect(() => {
     if (by === null || by.how !== "casts" || pressed) return;
+    // It stands level as it says its line (rail/arrival.ts).
+    const comes = by.beside - SETTLES_MS;
     const at = setTimeout(() => {
       sounds({ sound: "fire.catch", rate: 0.75, gain: -3 });
-      for (let i = 0; i < CASTS.n; i++) sounds({ sound: "train.couple", after: Math.round((CASTS.from + CASTS.each * i) * by.beside), rate: 0.8 + 0.05 * i, gain: -6 });
-    }, 0.5 * by.beside);
+      for (let i = 0; i < CASTS.n; i++) sounds({ sound: "train.couple", after: Math.round((CASTS.from + CASTS.each * i) * comes), rate: 0.8 + 0.05 * i, gain: -6 });
+    }, CASTS_FROM * comes);
     return () => clearTimeout(at);
   }, [pressed]);
   useEffect(() => {

@@ -271,7 +271,8 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
   takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
   (`strikesAt` in `src/stage/fx/fx.ts`). Where your figures wind up long, `handMoves: { waits: "hand" }` has it wait raised in the
   hand instead and set off so that it lands with the blow. It lies where it acted for 150 ms, past the blow's own stop, and
-  then goes to its pile.
+  then goes to its pile. Where your figures are not much larger than a card, `handMoves: { strikes: "short" }` has one that
+  strikes stop beside whom it strikes and leave with the blow, so that it lies over neither his face nor the number.
   Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
   acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is

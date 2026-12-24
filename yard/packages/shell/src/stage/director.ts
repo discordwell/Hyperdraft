@@ -1311,7 +1311,7 @@ export class Director {
     // a dog struck at the long of its stride was drawn struck where the stride's drawing lies, a body's length to the left.
     const strides = sway.pose !== undefined && s.pose === r.rest && s.from === null && r.leaveAt === null && r.poses.includes(sway.pose);
     const lays = strides ? (sway.lays ?? 0) : 0;
-    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
+    return { ...s, pose: strides ? sway.pose! : s.pose, ...(lays === 0 ? {} : { under: -lays }), ...(sway.past === true ? { past: true as const } : {}), ...(sway.tall === undefined ? {} : { tall: sway.tall }), x: s.x + sway.dx + lays, y: s.y + sway.dy, rotation: s.rotation + sway.turn, value: s.value * sway.value };
   }
 
   /**
@@ -1669,8 +1669,10 @@ export class Director {
         this.arrive(b.who, b.from, t, b.out, b.by);
         return;
       case "defeat": {
-        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
-        const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
+        // One that goes with the blow in this cue falls by that blow's moment, a ripple's own; one whom it did not strike, or
+        // who has a move of its own to go by, as that blow's pause ends.
+        const blow = this.rigs.get(b.who)?.took?.t;
+        const at = b.after === undefined ? t : b.by === undefined && blow !== undefined && blow >= t ? blow : t + b.after;
         const goes = b.own === undefined ? null : this.ownGoing(b.who, b.own, at, dur);
         if (goes === null) this.defeat(b.who, b.how, at, b.by, b.back);
         this.jolt(b.who, at, b.force ?? 0);
