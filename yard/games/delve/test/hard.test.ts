@@ -62,6 +62,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
+  // Its gas is no move of its own: test/foes-toad.test.ts has the blast.
+  toad: {},
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
   // The lights in it add to its blow, two at most. Two of them together strike half as hard.

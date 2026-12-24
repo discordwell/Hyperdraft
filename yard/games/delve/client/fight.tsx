@@ -54,6 +54,7 @@ import { usePace } from "./lively.ts";
 import { moving, shieldRoom } from "./plate-moves.tsx";
 import { wholeSentence } from "./turn.tsx";
 import { MORE_CSS } from "./found.tsx";
+import { Blast, blastListed, blastWidth, gasOn } from "./gas.tsx";
 import { HandFeet, HandRow, feetOf } from "./hand.tsx";
 import { COMES, HEAVES_UP, handSinksAfter } from "./foe-looks.ts";
 import { STEP, heardAt, isLow } from "./skin/hurt.ts";
@@ -1521,6 +1522,9 @@ export function Fight(props: Props) {
   const rimHeld = waitingOf(m).length > 0;
   const rowsOver = (es: typeof foes, ps: typeof plates) => headRows(es.map((e, i) => ({ x: placed(foeFigure(e.uid as unknown as number)).intent.x, marks: headMarks(ps[i]!.over, names) })), rimHeld ? l.rim.x : box.size.w - SIDE, phone === null ? "desk" : "phone");
   const headRow = rowsOver(foes, plates);
+  // The Gas Toad's gas, and what the blast would do now (gas.tsx).
+  const gas = gasOn(m), toadHere = gas === null ? undefined : foes.find((e) => (e.uid as unknown as number) === gas.foe);
+  const toad = toadHere === undefined ? null : placed(foeFigure(gas!.foe)), toadName = toadHere === undefined ? "" : foeNameIn(m, toadHere);
   // Where Wren and the foes stand, and how far the marks over the foes' heads reach (phone/ground.ts).
   const bodyOf = (e: (typeof foes)[number]): Rect => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy)));
   const bodies = [figureBox(hero, figureAspect("hero")), ...foes.map(bodyOf)];
@@ -1539,7 +1543,7 @@ export function Fight(props: Props) {
   });
   const free = phone === null ? null : freePlaces({ room: openingRoom(l), top: l.stage.y, wren: bodies[0]!, foes: [...awaited.map(bodyOf), ...heads], row: phone.phone.courseView, last: l.den.w > 0 ? l.den : cellAt(l.course, (course?.blocks.length ?? 1) - 1) });
   // On a phone a card picked up stands over Wren, clear of the foes and of what they do next.
-  const foesFrom = Math.min(l.size.w, ...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x), ...[...awaited.map(bodyOf), ...heads].map((r) => r.x));
+  const foesFrom = Math.min(l.size.w, ...l.figures.filter((f) => f.id !== HERO).map((f) => f.plate.x - (f.id === toad?.id ? blastWidth(gas!, true) : 0)), ...[...awaited.map(bodyOf), ...heads].map((r) => r.x));
   const picked = phone === null || m.aim === null ? undefined : hand.find((h) => h.uid === m.aim);
   const read = phone === null ? undefined : hand.find((h) => h.uid === m.peek);
   const back = (): void => {
@@ -1549,7 +1553,7 @@ export function Fight(props: Props) {
   // Wren's health as her next turn starts, when it differs from what she has (her tag; her column lists it too).
   const wren = heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null);
   const heroNext = after !== null && (after.hero.next !== hp || after.hero.block !== v.block || after.hero.kept > 0 || dark > 0) ? after : null;
-  const heroRows = chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won));
+  const heroRows = [...(gas === null || gas.n === 0 ? [] : [blastListed(gas, "her", toadName)]), ...chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))];
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
     <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
@@ -1618,6 +1622,7 @@ export function Fight(props: Props) {
           </FoeParts>
         );
       })}
+      {gas !== null && toad !== null && <Blast gas={gas} toad={toadName} plates={{ her: hero.plate, toad: toad.plate }} wren={bodies[0]!} phone={phone !== null} />}
       <HeldCards at={foes.flatMap((e) => (HOLDS_CARDS.has(course?.foes.find((x) => x.uid === (e.uid as unknown as number))?.ask ?? "") ? [{ uid: e.uid as unknown as number, r: figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))) }] : []))} done={foesDid(m)} hand={new Set(v.hand.map((c) => c.uid as unknown as number))} />
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && (king === undefined || kingComes) && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} sky={sky} free={free === null ? [] : king === undefined ? [free.between, free.past] : [free.past, free.between]} names={(o.foes ?? []).flatMap((x) => (HEAVES_UP.has(x.enemy) ? [foeFigure(x.uid)] : []))[0]} his={king === undefined ? undefined : lineRoom(l, bodies)} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}

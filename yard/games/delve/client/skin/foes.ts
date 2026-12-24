@@ -168,7 +168,7 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],
   household: ["swing", "stand"], toll: ["swing", "stand"], hornblower: ["blare", "stand"], bearer: ["shove", "stand"],
   eel: ["lash", "stand"], serpent: ["lash", "stand"],
-  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
+  shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"], toad: ["gulp", "stand"],
 };
 
 /** How each takes a blow of hers, by how it strikes: what bites is a beast, what lashes has a neck to whip. */

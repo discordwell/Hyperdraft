@@ -6,7 +6,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { ACT_ONE_DECKS, KING_DECKS } from "../../content/boss-decks.ts";
+import { ACT_ONE_DECKS, ACT_TWO_DECKS, KING_DECKS } from "../../content/boss-decks.ts";
 import { game } from "../../content/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { BOSS_PAGES, BOSS_STARTS, bossAsked, cardOf, packName, startName, startOf } from "../boss-start.ts";
@@ -43,7 +43,7 @@ describe("a start at a boss", () => {
 
   it("opens by its address, one for each boss and each way The King comes", () => {
     try {
-      for (const [asked, fight] of [["king", "delve_fight_20"], ["king-house", "delve_fight_308"], ["king-gold", "delve_fight_309"], ["boss-badger", "delve_a1_boss_badger"], ["kings", undefined]] as const) {
+      for (const [asked, fight] of [["king", "delve_fight_20"], ["king-house", "delve_fight_308"], ["king-gold", "delve_fight_309"], ["boss-badger", "delve_a1_boss_badger"], ["boss-air", "delve_a2_air"], ["kings", undefined]] as const) {
         vi.stubGlobal("location", { search: `?variant=${asked}` });
         expect(bossAsked()?.fight).toBe(fight);
       }
@@ -53,7 +53,7 @@ describe("a start at a boss", () => {
   });
 
   it("shows each pack by three of its own cards, and names three kinds", () => {
-    for (const d of [...KING_DECKS, ...ACT_ONE_DECKS]) {
+    for (const d of [...KING_DECKS, ...ACT_ONE_DECKS, ...ACT_TWO_DECKS]) {
       for (const k of d.shows) expect(d.cards, d.id).toContain(k);
       for (const k of d.cards) expect(game.content.cards[cardOf(k).id as never], `${d.id}: ${k}`).toBeDefined();
       for (const k of d.keepsakes) expect(game.content.relics[`delve_${k}` as never], `${d.id}: ${k}`).toBeDefined();

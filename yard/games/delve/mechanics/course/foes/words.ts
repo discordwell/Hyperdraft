@@ -76,6 +76,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${s.by === undefined ? "A light" : thing(s.by)} burns the gas off ${at}.`;
     case "sparks":
       return `${at} sets off the gas: ${n} at you, ${2 * n} at ${foe}.`;
+    case "looms":
+      return `${foe}'s gas has every block. It goes off by itself next turn: ${n} at you, ${2 * n} at ${foe}.`;
     case "blows":
       return `The gas reaches you and goes off: ${n} at you, ${2 * n} at ${foe}.`;
     case "stretch":

@@ -29,23 +29,27 @@ function clear({ c, data, me }: FoeCtx): number[] {
   return Array.from({ length: c.len }, (_, i) => c.len - 1 - i).filter((b) => !gasOf(me).includes(b) && !lit.some((l) => l.at <= b && b < l.at + l.width));
 }
 
-/** Its gas lies over these blocks now, and all the page reads of it follows. */
+/** Its gas lies over these blocks now, and the blast is worth what they make it. */
 function lies(x: FoeCtx, blocks: readonly number[]): void {
   const { me } = x;
   me.gas = [...blocks].sort((a, b) => a - b);
   me.n = blastOf(x.hard, blocks.length);
-  const [next, ...then] = clear(x);
+  const [next] = clear(x);
   if (next === undefined) delete me.next;
   else me.next = next;
-  if (next !== undefined && then.length > 0) delete me.due;
-  else if (blocks.length > 0) me.due = next === undefined ? 1 : 2;
-  else delete me.due;
+}
+/** When it goes off by itself, as her turn starts: in the toad's next turn with nowhere left to spread, in the one after with one block left. */
+function dues(x: FoeCtx): void {
+  const left = clear(x).length;
+  if (gasOf(x.me).length === 0 || left > 1) delete x.me.due;
+  else x.me.due = left === 0 ? 1 : 2;
 }
 
 /** All of it goes off: it is gone before the blast strikes, so nothing that answers the blast sets it off again. */
 function goesOff(x: FoeCtx): void {
   const n = x.me.n ?? 0;
   lies(x, []);
+  dues(x);
   x.blast(TWICE * n, n);
 }
 
@@ -76,9 +80,9 @@ export const toad: Foe = {
   },
   // Where its gas lies and what it would do is on her own blocks, in the dark as well.
   seen: true,
-  enters: (x) => lies(x, [x.c.len - 1]),
+  enters: (x) => (lies(x, [x.c.len - 1]), dues(x)),
   // Her course may have grown, or a light may have gone.
-  readies: (x) => lies(x, gasOf(x.me)),
+  readies: (x) => (lies(x, gasOf(x.me)), dues(x)),
   swings: (x, { card, block, width }) => {
     if (!gasOf(x.me).some((b) => block <= b && b < block + width)) return;
     x.sign("sparks", { card }, x.me.n);
@@ -88,21 +92,20 @@ export const toad: Foe = {
     const burnt = gasOf(x.me).filter((b) => block <= b && b < block + width);
     if (burnt.length === 0) return;
     lies(x, gasOf(x.me).filter((b) => !burnt.includes(b)));
-    for (const b of burnt) x.sign("burns", { block: b }, undefined, card);
+    for (const b of burnt) x.sign("burns", { block: b }, x.me.n, card);
   },
   acts: (x) => {
-    // What her Work left of it: a light may have taken the block it was to spread over next.
-    lies(x, gasOf(x.me));
-    if (x.me.due !== 1) return;
-    x.sign("blows", { block: 0 }, x.me.n);
+    // Due since her turn started: a light she lays on its last clear block does not bring it forward, and one that clears a block for it puts it off.
+    if (x.me.due !== 1 || gasOf(x.me).length === 0 || clear(x).length > 0) return;
+    x.sign("blows", { foe: x.foe }, x.me.n);
     goesOff(x);
     return x.es.enc.outcome !== null || !x.es.enc.enemies.some((e) => e.uid === (x.foe as number));
   },
   after: (x) => {
     const [next] = clear(x);
-    if (next !== undefined) {
-      x.sign("spreads", { block: next });
-      lies(x, [...gasOf(x.me), next]);
-    }
+    lies(x, next === undefined ? gasOf(x.me) : [...gasOf(x.me), next]);
+    dues(x);
+    if (next !== undefined) x.sign("spreads", { block: next }, x.me.n);
+    if (x.me.due === 1) x.sign("looms", { foe: x.foe }, x.me.n);
   },
 };

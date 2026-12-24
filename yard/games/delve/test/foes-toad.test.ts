@@ -34,7 +34,8 @@ describe("The Gas Toad", () => {
     expect(stateOfFoe(f.s, f.foes[0]!)).toMatchObject({ gas: [4], n: 6, next: 3 });
     for (const [blocks, n, due] of [[[3, 4], 14, undefined], [[2, 3, 4], 24, undefined], [[1, 2, 3, 4], 36, 2], [[0, 1, 2, 3, 4], 50, 1]] as const) {
       const t = asShown(f);
-      expect(kinds(t)).toEqual(["spreads"]);
+      expect(kinds(t)).toEqual(due === 1 ? ["spreads", "looms"] : ["spreads"]);
+      expect(t.signs.map((x) => x.n)).toEqual(due === 1 ? [n, n] : [n]);
       expect(lies(f, t)).toMatchObject({ gas: blocks, n });
       expect(lies(f, t).due).toBe(due);
       f = nextTurn(f, edit(t.next, (es) => void (es.run.hp = 70), game), []);
@@ -105,7 +106,7 @@ describe("The Gas Toad", () => {
     const f = fight(3, [null, null, null, "lamp", "drive"]);
     const t = asShown(f);
     expect(t.signs).toEqual([
-      { foe: f.foes[0], kind: "burns", on: { block: 3 }, by: f.uids[3] },
+      { foe: f.foes[0], kind: "burns", on: { block: 3 }, n: 14, by: f.uids[3] },
       { foe: f.foes[0], kind: "sparks", on: { card: f.uids[4] }, n: 14 },
     ]);
     expect(t.lost).toBe(14);
@@ -115,6 +116,13 @@ describe("The Gas Toad", () => {
     const f = foeFight([{ key: "toad", full: FULL }], [null, null, null, { stands: "waymark" }], { ...HARD, before: gas(1) });
     expect(stateOfFoe(f.s, f.foes[0]!)).toMatchObject({ gas: [4], next: 2 });
     expect(lies(f, asShown(f))).toMatchObject({ gas: [2, 4], next: 1 });
+  });
+
+  it("goes off a turn after a light took the last block it could spread over, and not in that one", () => {
+    const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["lamp"], { ...HARD, before: gas(4) });
+    const t = asShown(f);
+    expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], 18, 1]);
+    expect(kinds(asShown(nextTurn(f, t.next, [])))).toEqual(["blows", "spreads"]);
   });
 
   it("stays as it is while the toad loses its move, with every block too, and a card still sets it off", () => {

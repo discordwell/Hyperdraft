@@ -687,10 +687,10 @@ export type FoeSign = {
     | "opens" | "crumbles"
     /**
      * The Gas Toad's gas (2026-12-24). It spreads over a block; a light burns its block clean (`by`: the light); a card or
-     * thing of hers sets all of it off, or it has reached her and goes off by itself. `n`: what the blast strikes her for,
-     * and the toad for twice that.
+     * thing of hers sets all of it off; it has every block and will go off by itself in the toad's next turn; or it does.
+     * `n`: what the blast strikes her for from then on, and the toad for twice that.
      */
-    | "spreads" | "burns" | "sparks" | "blows";
+    | "spreads" | "burns" | "sparks" | "looms" | "blows";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
   readonly on: { readonly block: number; readonly to?: number } | { readonly card: number } | { readonly light: number } | { readonly foe: number };
   /** The number that will happen. */

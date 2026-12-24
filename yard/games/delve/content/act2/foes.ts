@@ -126,7 +126,7 @@ export const FOES_TWO = {
   // waits, so its own blows are plain ones that never grow. It has no Guard: what the blast would take from it is what it
   // loses.
   toad: {
-    name: "Gas Toad", hp: [420, 740], night: false, role: "boss",
+    name: "The Gas Toad", hp: [420, 740], night: false, role: "boss",
     opener: move("Lick", "reach", hit([8, 12])),
     moves: [move("Tongue Lash", "reach", hit([12, 18])), move("Slap", "fist", hit([7, 10], 2)), move("Belly Flop", "earth", hit([16, 25]))],
   },
