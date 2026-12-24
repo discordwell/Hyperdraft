@@ -4,7 +4,7 @@
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
-import type { Arrives, CardInDeck, Choice, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
+import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Stop, StopKind, Thing } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
 export const lookOf = (book: Book, s: RunState): Look => ({
@@ -51,11 +51,19 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
   stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
 
-const arrivesIn = ({ arrives }: Group): { readonly arrives?: Arrives } => (arrives === undefined ? {} : { arrives });
+/** Who comes back to a group: the ships that have cost her the most blood in this run, the worst last. */
+export function comesBack(book: Book, s: RunState, { back = [] }: Group): readonly ComesBack[] {
+  const cost = new Map<string, number>();
+  for (const [kind, n] of Object.entries(s.cost ?? {})) { const as = book.foes[kind]?.back; if (as !== undefined && n > 0) cost.set(as, (cost.get(as) ?? 0) + n); }
+  const most = [...cost].sort(([a, m], [b, n]) => n - m || (a < b ? -1 : 1)).slice(0, back.length).map(([kind, blood]): ComesBack => ({ kind, blood }));
+  return [...back.filter((kind) => !cost.has(kind)).slice(0, back.length - most.length).map((kind) => ({ kind, blood: 0 })), ...most.reverse()];
+}
+export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonly back?: readonly ComesBack[] } => (g?.back === undefined ? {} : { back: comesBack(book, s, g) });
+const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
   return {
-    act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group),
+    act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group), ...backIn(book, s, book.groups[group] as Group),
     deck: s.deck, people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
     rules: rulesOf(book, s), begins: s.begins.filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };

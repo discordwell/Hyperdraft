@@ -6,7 +6,7 @@ import type { Sound } from "./sounds.ts";
 /** What has notes of the song in it, which would be out of tune with the bed. */
 const TUNED: ReadonlySet<Sound> = new Set<Sound>(["letGo", "wound", "drifts", "shut", "seal", "eat", "grow", "aboard", "home", "day", "word", "choice", "absolute"]);
 /** Those, and the Court's: its one tone is the same in every sound and every bed. A fruit of the Orchard is known by its note. And the doors of her back, whose ten strikes are seen: faster or slower, the last of them would be 70 ms beside its leaf (2026-12-23). */
-export const steady = (id: Sound): boolean => TUNED.has(id) || id.endsWith(".court") || id.startsWith("doors.") || id.startsWith("fruit.") || id.startsWith("appeal.");
+export const steady = (id: Sound): boolean => TUNED.has(id) || id.endsWith(".court") || id.startsWith("doors.") || id.startsWith("fruit.") || id.startsWith("appeal.") || id.startsWith("sentence.");
 
 /** The slowest and the fastest, and how far a sound is from the last time at the least: half a semitone. */
 const LOW = 0.95, HIGH = 1.05, APART = 0.025;

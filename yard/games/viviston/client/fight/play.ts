@@ -324,7 +324,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "land": { /* a missile is seen as it comes down: its blow needs no mark (asked for so, 2026-12-23) */ const hit = later.find((q) => HITS.has(q.e.t)); if (s.her.rests === true && hit !== undefined) seen.add(hit.e); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f));
         // Whoever was known to come later comes from where its outline stood.
-        const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === f.slot); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.comesIn(id, late.slot); break; }
+        const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === (e.behind ?? f.slot)); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.comesIn(id, late.slot); break; }
         // Whoever is called comes from the ship that called; others from beyond the top.
         const by = later.find((q) => q.e.t === "call" && q.e.id === id)?.e.by;
         stands(by != null && s.pos.has(by) ? at(by) : { x: s.middle.x, y: -160 * z }, id);

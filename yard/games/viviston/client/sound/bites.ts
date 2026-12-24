@@ -309,6 +309,6 @@ export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "l
 /** With which sound each strikes there, or takes something: by their ids in the rules. Whoever has no picture of its own stands as a Raider, and bites as one. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
-  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", clerk: "runner.look",
+  seenAndNotHeard: "ambush.look", usualChannels: "harrow.look", handsToYourself: "flayer.look", ifEveryoneDidThat: "precedent.look", clerk: "runner.look", muster: "runner.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";

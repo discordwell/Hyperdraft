@@ -5,10 +5,10 @@ import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
-import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Deal, Difficulty, Fate, Goods, Held, Passed, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
+import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, ComesBack, Deal, Difficulty, Fate, Goods, Held, Passed, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
@@ -76,6 +76,8 @@ export type SeenStop = Stop & {
   /** What would be left on arriving, and how much harder every shot would hit by then. `relit`: so many of those lights came on again for the containers aboard, at the last stop of the run; 0 everywhere else. */
   readonly after: { readonly lights: number; readonly blood: number; readonly harder: number; readonly relit: number };
   readonly foes: readonly SeenFoe[];
+  /** Who would come back there if she went now, the first of them first. */
+  readonly back?: readonly ComesBack[];
   readonly pays: Pay | null;
   /** What she would come to the fight there with, if it can be gone to now: the page reckons from it what that would about cost. Nothing in it is hidden from her. */
   readonly meets: Meeting | null;
@@ -235,7 +237,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       been: s.been.includes(x.id), here: s.at === x.id,
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
-      foes: foesOf(book, x.group),
+      foes: foesOf(book, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
       pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, then) : null,
       told: toldOf(s, rules, x),
@@ -246,7 +248,7 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
 /** Who waits at a stop, and which of them is there only from a later turn on. */
 function foesOf(book: Book, group: string | null): SeenFoe[] {
   const g = group === null ? undefined : book.groups[group];
-  return (g?.foes ?? []).map((id, i) => ({ id, parts: book.foes[id]?.parts ?? [], ...(g?.arrives?.foe === i ? { comes: g.arrives.turn } : {}) }));
+  return (g?.foes ?? []).map((id, i) => { const later = g?.arrives?.find((x) => x.foe === i); return { id, parts: book.foes[id]?.parts ?? [], ...(later === undefined ? {} : { comes: later.turn }) }; });
 }
 
 const CAME_TO_NOTHING: Came = { blood: 0, containers: 0, lights: 0, free: 0, over: 0, people: 0, begins: 0 };
