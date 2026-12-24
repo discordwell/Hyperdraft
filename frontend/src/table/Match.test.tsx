@@ -109,6 +109,29 @@ describe('a match in the page', () => {
     await waitFor(() => expect(screen.queryByLabelText('Imp')).toBeNull());
   });
 
+  // A creature held over the draft's table emptied the page: its strength hung on hidden cards, and the drawing did not know that (the critic, 2026-12-24).
+  it('what a move would do may trip a drawing: the board stands again at once, and the move can be made without that picture', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Trips() { const { preview: then } = usePlay(); if (then) throw new Error('trips'); return <Small />; } });
+    await sit();
+    const drag = async () => {
+      under(screen.getByLabelText('Imp'));
+      point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+      point('pointermove', window, 40, 100);
+      point('pointermove', window, 50, 20);
+      await waitFor(() => expect(sent.some((s) => s.path.endsWith('/preview'))).toBe(true));
+      await act(async () => { await new Promise((done) => { setTimeout(done, 300); }); });
+    };
+    await drag();
+    expect(said).toHaveBeenCalled();
+    expect(screen.queryByText('The table tripped. Your match is kept.')).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+    await drag();
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    said.mockRestore();
+  });
+
   // The foe's life read 27 while one aimed, 30 again once one let go, and 27 when the blow landed (2026-12-23, Magic, Pokemon, Nine Fires).
   describe('what is foreseen stays foreseen until the blow makes it true', () => {
     /** What the foe's life says from now on, picture by picture: "9", with "(6)" while that is foreseen. */

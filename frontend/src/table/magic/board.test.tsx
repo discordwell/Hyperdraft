@@ -79,8 +79,9 @@ describe.each(['draft', 'mtg'])('%s, a creature held over the table', (game) => 
 // The critic, 2026-12-24: Jadelight Ranger explores, so what it will be hangs on two hidden cards. Held over the table it emptied the whole page.
 describe.each(['draft', 'mtg'])('%s, a creature whose strength a hidden card decides, held over the table', (game) => {
   it('stands there with a question mark for each number, and the page stays', async () => {
-    const ranger = card('Jadelight Ranger', { power: 2, toughness: 1, base: [2, 1] }), cards = { ...board().cards, ranger }, unsure = { unsure: true };
-    ahead = board({ stack: [], you: side('p1', { creatures: ['seer', 'ranger'] }), cards: { ...cards, ranger: { ...ranger, power: unsure, toughness: unsure, counters: { '+1/+1': unsure }, keywords: unsure } } } as unknown as Partial<MagicBoard>);
+    const ranger = card('Jadelight Ranger', { power: 2, toughness: 1, base: [2, 1] }), cards = { ...board().cards, ranger }, unsure = { unsure: true }, tripped = vi.spyOn(console, 'error');
+    // Of the 387 cards of the cube and the decks, 40 leave something open: a card drawn, laid in the graveyard, looked at on top, or asked about.
+    ahead = board({ stack: [], ask: { ...board().ask!, options: [{ id: unsure, label: unsure, card: unsure }] }, you: side('p1', { creatures: ['seer', 'ranger'], hand: [unsure], graveyard: [unsure], top: [unsure] } as unknown as Partial<Side>), cards: { ...cards, ranger: { ...ranger, power: unsure, toughness: unsure, counters: { '+1/+1': unsure }, keywords: unsure } } } as unknown as Partial<MagicBoard>);
     await sit(game, board({ stack: [], active: 'you', you: side('p1', { creatures: ['seer'], hand: ['ranger'], hand_size: 1 }), cards }), [{ ...PASS, id: 'cast', label: 'Cast Jadelight Ranger', kind: 'cast', source: 'ranger' }]);
     const held = document.querySelector<HTMLElement>('.t-hand-card[data-thing=ranger]')!;
     held.focus();
@@ -88,6 +89,7 @@ describe.each(['draft', 'mtg'])('%s, a creature whose strength a hidden card dec
     const numbers = (id: string) => document.querySelector(game === 'mtg' ? `.ty-plate[data-of=${id}] .ty-pt` : `.mx-unit[data-thing=${id}] .mx-pt`)?.textContent;
     await waitFor(() => expect(numbers('ranger')).toBe('?/?'), { timeout: 8000 });
     expect(numbers('seer')).toMatch(/^\d+\/\d+$/);
+    expect(tripped).not.toHaveBeenCalled();
   });
 });
 
