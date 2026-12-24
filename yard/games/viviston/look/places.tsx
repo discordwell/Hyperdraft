@@ -1,6 +1,6 @@
 // The places on her where something can be put (asked for so, 2026-12-23): each is pressed itself, and what it gives stands there. No button does.
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Spot } from "../client/fight/arms-types.ts";
@@ -30,7 +30,7 @@ export function onHer(): On | null {
 export const meets = (g: Sized, p: Spot): boolean => { const least = innerHeight * 0.1; return Math.abs(p.x - g.x) < Math.max(least, g.w * 0.56) && Math.abs(p.y - g.y) < Math.max(least, g.h * 0.72); };
 
 /** `children`: what is pressed there, `.hf-put`, as large as the place. */
-export function Places<G extends string>({ all, where, box, lifted, goal, shows, none, says, children }: {
+export function Places<G extends string>({ all, where, box, lifted, goal, shows, none, says, presses, children }: {
   readonly all: readonly G[];
   /** Where they are now, on the screen. */
   readonly where: () => Readonly<Record<G, Sized>> | null;
@@ -42,6 +42,8 @@ export function Places<G extends string>({ all, where, box, lifted, goal, shows,
   /** It takes nothing, and says why. */
   readonly none?: (g: G) => boolean;
   readonly says: Readonly<Record<G, ReactNode>>;
+  /** What stands there looks like something to press, and a press on it does what it says (reported 2026-12-24: "4 → 5" only closed the choice). Left out: nothing stands there. */
+  readonly presses?: (g: G) => void;
   readonly children: (g: G) => ReactNode;
 }): ReactNode {
   const els = useRef<Partial<Record<G, HTMLElement | null>>>({}), now = useRef(where);
@@ -62,5 +64,5 @@ export function Places<G extends string>({ all, where, box, lifted, goal, shows,
     draw();
     return () => cancelAnimationFrame(frame);
   }, [box]);
-  return <>{all.map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} {...(shows(g) || none?.(g) === true ? { "data-shows": "" } : {})} {...(none?.(g) === true ? { "data-none": "" } : {})} {...(lifted ? { "data-lifted": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{children(g)}{says[g] !== null && <b aria-hidden="true">{says[g]}</b>}</div>)}</>;
+  return <>{all.map((g) => <div key={g} ref={(el) => { els.current[g] = el; }} className="hf-goes" data-of={g} {...(shows(g) || none?.(g) === true ? { "data-shows": "" } : {})} {...(none?.(g) === true ? { "data-none": "" } : {})} {...(lifted ? { "data-lifted": "" } : {})} {...(goal === g ? { "data-hot": "" } : {})}>{children(g)}{says[g] !== null && <b aria-hidden="true" {...(presses === undefined || none?.(g) === true ? {} : { "data-press": "", onClick: (e: MouseEvent) => { e.stopPropagation(); presses(g); } })}>{says[g]}</b>}</div>)}</>;
 }

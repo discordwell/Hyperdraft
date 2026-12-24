@@ -3551,3 +3551,28 @@ test("what a Long Lance throws flies through the ships and back over them into i
   expect([near(way.at(-1)!, from), waits.slice(last).every((p) => near(p, hand))]).toEqual([true, true]);
   stage.dispose();
 });
+
+// Reported 2026-12-24: wounds bled after the last ship had broken, 32 to 1. The number was true, and that it was the wounds' was only to be seen once the ship was gone.
+/** A ship that one throw breaks, and two open wounds, `n` in all. */
+const bleeding = (n: number, blunt = false): State => board({ hand: ["palm:6", "palm:6"], foes: [{ kind: "picket", hull: 5, acts: [{ t: "shot", rib: 2, n: 8, blunt }] }], things: [{ kind: "wreck", n: 9, in: "a0" }], wounds: { 1: 9, 3: n - 9 }, blood: 32, turn: 3 });
+test("what her wounds bleed as the turn ends stands at her blood before the last ship breaks, and is what a turn that wins costs her", async () => {
+  for (const [phone, n, blunt] of [[false, 31, false], [false, 31, true], [false, 55, false], [true, 31, true], [true, 55, false]] as const) {
+    rests = painted = whole = true; const s = bleeding(n, blunt), won = step(K, s, `throw:${s.arms[0]!.on}:f1`).state, at = `${phone ? "phone" : "desk"}, ${n}${blunt ? ", and a blunt blow" : ""}`; expect(won.foes, at).toEqual([]);
+    for (const [now, when] of [[s, "the ship is there"], [won, "it is broken"]] as const) {
+      const stage = phone ? up(844, 390, true, false) : up(1728, 934, false, false); await lies(stage, now);
+      const said = (stage as unknown as { icons: readonly { readonly id: string; readonly icon?: string; readonly says: string }[] }).icons.filter((q) => q.id === "blood" && q.icon === "bleeds").map((q) => q.says);
+      expect(said, `${at}, ${when}`).toEqual([`Your wounds bleed ${n} as this turn ends, even if the last ship breaks first.`]); expect(written.some((q) => q.s === `${n}`), `${at}, ${when}: its number`).toBe(true); stage.dispose();
+    }
+    const over = step(K, won, "end").state; expect([over.over, over.blood], at).toEqual(["won", Math.max(1, 32 - n)]);
+  }
+});
+test("as it is won one sees each wound bleed, one after the other, before the win is shown, and never that she is dead of it", async () => {
+  for (const n of [31, 55]) {
+    rests = painted = whole = true; const s = bleeding(n), won = step(K, s, `throw:${s.arms[0]!.on}:f1`).state, end_ = step(K, won, "end"), events = end_.events as readonly Ev[], at = (e: Ev | undefined): number => beats(events, "last").list.find((b) => b.e === e)!.at;
+    const bled = events.filter((e) => e.t === "bleed"), first = at(bled[0]), second = at(bled[1]), shown = at(events.find((e) => e.t === "won")); expect(bled).toHaveLength(2); expect(second - first).toBeGreaterThanOrEqual(400); expect(shown - second).toBeGreaterThanOrEqual(400);
+    const stage = up(1728, 934, false, false), has: number[] = []; let t = 0; await lies(stage, won);
+    stage.show({ see: won as unknown as Fight, next: null, played: { n: 1, key: "end", events }, clock: () => t, legal: new Set() });
+    for (; t < shown + 100; t += 16) { frame?.(1000 + t); const now = stage.view!.blood; if (now !== 32 && now !== has.at(-1)) has.push(now); }
+    expect(has, `${n}`).toEqual([23, 1]); stage.dispose();
+  }
+});
