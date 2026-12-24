@@ -441,7 +441,7 @@ export function BarOver(props: { readonly model: Model; readonly send: Send<Shap
 function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
-  const { hp, deck } = barNumbers(props.model, o);
+  const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
@@ -462,8 +462,6 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       }
       right={
         <>
-          {/* The shell's corner is on every page of a run but this. */}
-          {o.screen.view === "over" && <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: CONTROL.deck })} tip={deckTip(deck)} />}
           <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
           {(pageObs(props.model)?.aboard ?? []).map((r) => (
             <RiderHeld key={r.key} rider={r} />

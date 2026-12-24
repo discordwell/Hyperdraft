@@ -69,11 +69,15 @@ describe("the corner of a run's page", () => {
       }
   });
 
-  it("is not on the ending, whose own bar has the deck, the rules and the menu", () => {
-    const ended = scripted.find((f) => f.save !== null && client.views.route(modelOf(drawnAt(f.id, DESK[1], DESK[0]).store) as never, {} as never).view === "ending")!;
-    const markup = redrawOver(drawnAt(ended.id, DESK[1], DESK[0]).store, DESK[1], DESK[0]);
-    expect(markup).not.toContain('data-region="corner"');
-    for (const control of ["deck", "rules", "settings"]) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
+  // Regression (2026-12-24): the shell laid its corner on a run's last page too, and the bar there had a deck's sign of its own beside it.
+  it("is on the ending too, each of its signs once", () => {
+    const ended = scripted.filter((f) => f.save !== null && client.views.route(modelOf(drawnAt(f.id, DESK[1], DESK[0]).store) as never, {} as never).view === "ending");
+    expect(ended.map((f) => f.id)).toContain("ending-lost");
+    for (const [form, size] of FORMS) {
+      const markup = redrawOver(drawnAt("ending-lost", size, form).store, size, form);
+      expect(signsIn(markup).filter((c) => c !== "undo")).toEqual(FOUR);
+      for (const control of FOUR) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
+    }
   });
 
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {
