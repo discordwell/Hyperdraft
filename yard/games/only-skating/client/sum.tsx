@@ -20,9 +20,9 @@ import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { CardPicture } from "./card-plus.tsx";
 import { Splash } from "./cost.tsx";
-import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
+import { type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
 import { wouldCome } from "./num.tsx";
-import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
+import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 import { unit } from "./unit.ts";
@@ -235,6 +235,7 @@ export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null
 };
 /** On a phone a number is half as large as the man it is on: so much of his height further to the side she does not come from, so that it lies on neither his face nor her. */
 const ASIDE = 0.18;
+const blowOn = (f: FightLayout["foes"][number], u: number): Point => { const at = chestOf(f, 1); return u < 1 ? { ...at, x: at.x + ASIDE * f.height } : at; };
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
@@ -248,7 +249,7 @@ const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
 export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
   const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
   // From the top of each as far again under the middle of its number.
-  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => { const at = chestOf(f, 1); return { figure: FIG.foe(f.uid), of: f, at: u < 1 ? { ...at, x: at.x + ASIDE * f.height } : at }; })].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
+  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: blowOn(f, u) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
@@ -262,6 +263,23 @@ ${blows} [data-fx-sign] { display: none; }
       {l.foes.map((f) => <span key={f.uid} data-zone={handsOf(f.uid)} aria-hidden="true" style={{ position: "absolute", left: f.feet.x - (HANDS.ahead + HANDS.w / 2) * f.height, top: f.feet.y - (HANDS.up + HANDS.h / 2) * f.height, width: HANDS.w * f.height, height: HANDS.h * f.height, pointerEvents: "none" }} />)}
     </>
   );
+}
+
+/** What a landing's blow says on the foe it falls on, who has so much Block: what comes through that, or all of it where nothing does (beats.tsx `hitBeat`). */
+export function blowSays(e: Pick<End, "foe" | "deals" | "took">, block: number): number | null {
+  if (e.foe === null || e.deals === null) return null;
+  const through = Math.max(e.took.find((t) => t.uid === e.foe)?.hp ?? 0, e.deals - block);
+  return through > 0 ? through : e.deals;
+}
+/**
+ * While she points at a landing its number lies faintly on the foe it falls on, where the blow's own stands a moment later and
+ * as large: what new players asked most was whether the number on LAND, which is what it costs her, is what they do to him.
+ */
+export function WillHit(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number; readonly end: End | undefined; readonly block: number }) {
+  const { end, unit: u = 1 } = props, f = props.layout.foes.find((x) => x.uid === end?.foe), n = end === undefined ? null : blowSays(end, props.block);
+  if (f === undefined || n === null || n <= 0) return null;
+  const at = blowOn(f, u), says = figure(n);
+  return <span className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.5, pointerEvents: "none" }}>{says}</span>;
 }
 
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */

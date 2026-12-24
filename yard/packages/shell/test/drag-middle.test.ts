@@ -38,10 +38,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const pointer = (type: string, x: number, y: number, pointerType: string, at = 0) => Object.defineProperty(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1, clientX: x, clientY: y }), "timeStamp", { value: at });
 /** The card, taken `by` a point of it and brought to where its middle is at `to`: what it was over there, and what it was let go on. */
-function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, takes?: (target: string) => boolean) {
+function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, takes?: (target: string) => boolean, away = false) {
   const store = new DragStore(), drops: (string | null)[] = [];
   const at = [to.x - CARD.w / 2 + by[0], to.y - CARD.h / 2 + by[1]] as const;
-  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), ...(takes === undefined ? {} : { takes }), store });
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), ...(takes === undefined ? {} : { takes }), away, store });
   win.dispatchEvent(pointer("pointermove", at[0], at[1], pointerType));
   const over = store.get()?.over ?? null;
   win.dispatchEvent(pointer("pointerup", at[0], at[1], pointerType, 1000));
@@ -57,6 +57,15 @@ for (const kind of ["mouse", "touch"])
     }
   });
 
+// Regression (2026-12-24): a card carried out of the window by its corner was played on what stood near the edge.
+it("goes home from outside the window, however near a place is, and though it may be let go anywhere", () => {
+  Object.assign(win, { innerWidth: 1000, innerHeight: 760 });
+  for (const kind of ["mouse", "touch"]) {
+    expect(brought([4, 4], { x: 57, y: 200 }, kind), `${kind}, a pixel inside`).toEqual({ over: "left", drops: ["left"] });
+    for (const away of [false, true]) expect(brought([4, 4], { x: 54, y: 200 }, kind, undefined, away), `${kind}, and two outside`).toEqual({ over: null, drops: [] });
+  }
+});
+
 it("is still in the hand while its middle is, though the pointer that has it by its head is well out of it", () => {
   for (const by of TAKEN) expect(brought(by, { x: 240, y: 570 }, "mouse").over, `taken at ${by.join()}`).toBeNull();
 });
@@ -66,15 +75,6 @@ it("a near miss counts, by half the card, for the nearest place; a clear one goe
   expect(brought([4, 4], { x: 400 + 65, y: 200 }, "mouse").over).toBeNull();
   expect(brought([116, 166], { x: 240, y: 300 + 55 }, "touch").over).toBe("left");
   expect(brought([116, 166], { x: 260, y: 300 + 65 }, "touch").over).toBeNull();
-});
-
-// Regression (played by mouse, 2026-12-24): one for nobody, let go 60 px past the window's side, was played: the place it takes reaches further than the window does.
-it("goes home from outside the window, however near a place stands to its edge", () => {
-  vi.stubGlobal("innerWidth", 1000);
-  vi.stubGlobal("innerHeight", 760);
-  // Taken by its left edge, its middle is 46 px from the window's side, 54 from the place; and by its right one.
-  for (const [by, x, over] of [[4, 60, "left"], [4, 46, null], [116, 46, "left"]] as const)
-    for (const kind of ["mouse", "touch"]) expect(brought([by, 85], { x, y: 200 }, kind), `${kind}, its middle at ${x}, held ${by} in`).toEqual({ over, drops: over === null ? [] : [over] });
 });
 
 it("beside a place already as it is taken up, it is over none till it has been taken somewhere", () => {

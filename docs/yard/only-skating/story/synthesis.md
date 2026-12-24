@@ -161,7 +161,7 @@ keyed by kind, so a name changes in one string.
 
 | God | What it is | Its kind of trick | Its shape in the dark | What its blessing does to her | Who bought from it |
 |---|---|---|---|---|---|
-| **The Carver** | the god of slaughter, who likes things cut | spin, the kind that does damage | a long, thin shape with too many edges, like knives hung on a rack | a thin cut along her forearm that never closes and never bleeds, with dark light in it | Colonel Grimshaw: the Pay Wagon's cannon |
+| **The Carver** | the god of slaughter, who likes things cut | spin, the kind that does damage | a long, thin shape with too many edges, like knives hung on a rack | fine forking cracks over one hand and up the arm to the shoulder, as in old glaze, with dark light in them | Colonel Grimshaw: the Pay Wagon's cannon |
 | **The Scab** | the god of rot, who outlasts everything | grind, the kind that blocks | a heavy, slow shape crusted like old plaster, that never moves | a grey crust over one elbow and one knee, as hard as plate | Lord Alabaster, in the pool: the heave in its floor |
 | **The Kick** | the god of excess, who never has enough | flip, the kind that keeps the line | a shape that never keeps still, all bright eyes | her eyes catch the dark light, and she cannot keep her feet still | Suet the Cook: the cleaver; and Wheels, who asked to be fast |
 | **The Catch** | the god of schemes, who deals | Hands, the kind that keeps her on the board | many long hands reaching out of the dark, each holding something out | her fingers grow a joint too long, and her grip will not let go | Velvet, who asked never to fall |
@@ -794,14 +794,14 @@ was a trap: they'd promised to let her down if she brought me. She went down in 
 when I hit her again this horned thing came out of her shadow. I beat it, and she hit the floor an old woman. She
 said she'd forgotten how loud it is."
 
-**A run that took deals, on Hard.** "I took the Carver's at the stash and the Kick's at the first rest. I got a cut
-down my arm that never closed, my eyes went strange, and my board cracked twice. I could land four spins at will, so
+**A run that took deals, on Hard.** "I took the Carver's at the stash and the Kick's at the first rest. I got cracks
+all up my arm like an old plate, my eyes went strange, and my board cracked twice. I could land four spins at will, so
 the gods let the first two go: 'yeah, consequences are for other people.' In Act 2 four of a kind didn't do it any
 more, and I had to get one of every other kind in the line too. By the dome I owed three. The Bailiffs came in one
 after another in the pool. The last picture was an Attendant polishing out my wheel mark."
 
 **The secret ending, on Hard.** "I took every blessing, all eight, and built to clear them: grinds for Block, a few
-Hands tricks for Grip, flips to hold the line, spins at the top. By the end I had the cut, the crust, the eyes and the
+Hands tricks for Grip, flips to hold the line, spins at the top. By the end I had the cracks, the crust, the eyes and the
 fingers. At the pump room Wheels told me to say no, and I took the last two anyway. Velvet went down in one turn and
 just hung there on one health, with the Bailiffs coming off the rails. I didn't touch her. I rode one line until I had
 eight of everything, landed it on a Bailiff, and the four signs in the corners went out one by one. Then there was a
@@ -877,7 +877,7 @@ She gets the ground, and her years come back with it. It is the plain ending's p
 
 1. **The talk.** The four signs in the park's corners go out, one after another, and Velvet's shadow on the white
    concrete shrinks to her own size. Scuff rolls up under Velvet and holds
-   out her arms: the cut, the crust and the long fingers, on a board with no crack in it. Scuff: "Look what eight
+   out her arms: the cracks, the crust and the long fingers, on a board with no crack in it. Scuff: "Look what eight
    blessings did to me." Velvet: "They only gave me one." Scuff: "You got off easy, Velvet. You can't fall." Velvet: "I
    can't land." Scuff: "So don't land." The dark gods: "fine. keep her."
 2. **Velvet's go.** Velvet skates the air over the park, a flip, a spin, a grab and a grind along nothing at all, and
@@ -1218,8 +1218,8 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   thin, a young face and old eyes, a long black velvet coat, wheels a finger's width off the ground; in *Down at Last*,
   white-haired and old.
 - **The four gods** (3.2): a shape each in the dark, and a sign each that is its kind's symbol (LN617). No colour
-  stands for a god. **What a blessing does to her** (3.2, 3.3): a cut on the forearm that never closes (the Carver), a
-  grey crust on an elbow and a knee (the Scab), eyes that catch the dark light (the Kick), fingers a joint too long
+  stands for a god. **What a blessing does to her** (3.2, 3.3): fine cracks over one hand and arm, as in old glaze, and
+  never a cut (the Carver; the owner's side, 2026-12-24, ADDENDUM-424), a grey crust on an elbow and a knee (the Scab), eyes that catch the dark light (the Kick), fingers a joint too long
   (the Catch). Small, clear, never gory, and no sign of a god drawn on her.
 - **Debts** stay as cracks of dark light in her board, each in the shape of its god's sign.
 - **The offer:** the act's god as a shape past the candle's reach, and long hands holding each blessing wrapped in a
