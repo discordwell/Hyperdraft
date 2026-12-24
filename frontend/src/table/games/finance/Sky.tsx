@@ -5,8 +5,9 @@ import { imageOf } from './art';
 import type { Who } from '../../types';
 import { SWELLS } from './blow';
 
-/** Where a balloon hung last, as it was drawn. */
-export interface Stood { who?: Who; x: number; y: number; w: number; h: number; draw: string; debt: number; turned?: boolean; gone?: boolean }
+interface Rect { x: number; y: number; w: number; h: number }
+/** Where a balloon hung last, as it was drawn; `el` with its numbers in its `box`, and where its gear was. */
+export interface Stood { who?: Who; x: number; y: number; w: number; h: number; draw: string; debt: number; turned?: boolean; gone?: boolean; el?: HTMLElement; box?: Rect; gear?: (Rect & { draw: string })[] }
 interface Scrap { img: HTMLImageElement; at: Stood; from: number; to: number; dx: number; dy: number; spin: number; t0: number; since: number; first: boolean }
 
 const COLOURS = ['#ff7a5c', '#ffd23e', '#7fc4ff', '#ff9ad0', '#fff6e2'];

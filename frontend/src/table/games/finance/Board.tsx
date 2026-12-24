@@ -7,9 +7,10 @@ import { Here, NEAR, type Play } from '../../here';
 import { Choice, Controls, Place, usePlay } from '../../kit';
 import { fetchAll, picture, sprite } from './art';
 import { Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
-import { bangsOf, letGo } from './blow';
+import { bangsOf, letGo, takenAt } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
+import { Homeward } from './Homeward';
 import { Breath } from './Breath';
 import { Crash } from './Crash';
 import { halfWay, halves, layoutOf, street, type Box, type Spot } from './layout';
@@ -120,7 +121,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const burst = useMemo((): Burst | null => {
     if (!beat || !Array.isArray(beat.burst)) return null;
     const middle = (id: string) => { const at = stood.current.get(id); return at ? at.x + at.w / 2 : 0; };
-    return { ids: list(beat.burst).sort((a, b) => middle(a) - middle(b)), at: bangsOf(beat, table.beatMs), n: table.beats.length };
+    const taken = takenAt(beat, table.beatMs, middle), ids = list(beat.burst).sort((a, b) => middle(a) - middle(b)); // a token that is sent home bursts as it is taken
+    return { ids, at: beat.kind === 'home' ? ids.map((id) => taken.get(id) ?? 0) : bangsOf(beat, table.beatMs), n: table.beats.length };
   }, [beat, table.beatMs, table.beats.length]);
   const [rung, ring] = useState(0);
   const [charged, charge] = useState(-1); // on the board with this number Attack was pressed
@@ -129,7 +131,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const blocks = blocksIn(board.attack, coming), fights = Object.keys(blocks).length > 0;
   const floors = ([foe, you]: typeof rows) => ({ foe: foe.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })), you: you.zone.map(({ id, ghost }) => ({ id, ghost, card: drawn(play.card(id)) })) });
   /** While the blows fall, while a string of them goes off, and while two become one, everybody keeps the place he had as it began: nobody closes up behind one who has burst in the middle of it, or been taken in. */
-  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
+  const stand = useRef<{ lay: typeof lay; places: Map<string, Spot> } | null>(null), kept = beat && (fights || beat.kind === 'join' || beat.kind === 'home' || beat.joined || (burst && burst.ids.length > 1)) && stand.current?.lay === lay ? stand.current.places : null;
   const places = new Map([...street(lay, floors(rows), blocks, board.active), ...kept ?? []]);
   useLayoutEffect(() => { if (!kept) stand.current = { lay, places }; });
   useEffect(() => {
@@ -139,7 +141,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
         const it = ghost ? null : play.el(`thing:${id}`), away = stood.current.has(id) && it?.getAnimations?.().some((a) => a.id === 'blow'); // it bursts where it hangs, not where it struck
         const r = away ? null : it?.querySelector('.fi-drawn')?.getBoundingClientRect();
         const card = board.cards[id];
-        if (r?.width && base && card) stood.current.set(id, { who, x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0, turned: it?.dataset.turned !== undefined });
+        const rect = (e: Element) => { const { left, top, width, height } = e.getBoundingClientRect(); return { x: left - base!.left, y: top - base!.top, w: width, h: height }; };
+        if (it && r?.width && base && card) stood.current.set(id, { el: it, box: rect(it), gear: [...it.querySelectorAll('.fi-gear')].map((g, i) => ({ ...rect(g), draw: card.gear?.[i]?.draw ?? '' })), who, x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height, draw: card.draw, debt: card.debt ?? 0, turned: it?.dataset.turned !== undefined });
       }
     }
     for (const [id, was] of stood.current) {
@@ -243,6 +246,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <Throws />
       <Joins />
       <Numbers />
+      <Homeward stood={stood} burst={burst} />
       <Dues stood={stood} burst={burst} />
       <Crash burst={burst} u={lay.u} />
     </div>
