@@ -12,6 +12,7 @@ import type { Pointing } from '../client/point.ts';
 import { point, usePoint } from '../client/point.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { shut } from '../client/steps/open.ts';
+import { does as did } from '../client/move/did.ts';
 import { clamp } from './art.ts';
 
 /** `far`: how far it is on its way, 0 to 1. `by`: while it is pulled, how far the pointer has gone with it on the screen. */
@@ -46,7 +47,7 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
   const gives = (id: string, far: number | null): void => { if (all[id]?.skin === true) sound.pulls('skin', far); }, taken = (): void => sound.arm({ gain: -11 });
   const does = (id: string): void => {
     const key = its(id)?.querySelector<HTMLElement>('[data-action-key]')?.dataset['actionKey']; if (key === undefined) return;
-    gives(id, 1); gives(id, null); done?.(id); hold({ id, far: 1, is: 'done' });
+    if (model.obs !== null) did(key, model.obs); gives(id, 1); gives(id, null); done?.(id); hold({ id, far: 1, is: 'done' });
     const ms = calm() ? 0 : takes(id), goes = (): void => { if (sent) return; sent = true; removeEventListener('pointerdown', goes, true); removeEventListener('keydown', goes, true); clearTimeout(t); point.leave(); send({ kind: 'act', key: key as ActionKey }); }; let sent = false;
     const t = setTimeout(goes, ms); addEventListener('pointerdown', goes, true); addEventListener('keydown', goes, true);
     later.current.push(() => clearTimeout(t), rests(calm() ? 0 : ms + STAYS, () => hold((was) => (was?.is === 'done' ? null : was))));

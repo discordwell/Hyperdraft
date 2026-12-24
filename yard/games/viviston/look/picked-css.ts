@@ -16,5 +16,7 @@ export const LOOK_PICKED_CSS = `
 /* What a part can grow further into lies over her where she stands low: on a soft dark of its own, or her strip and her containers are read with it. */
 .hf .hf-further::before { content: ""; position: absolute; z-index: -1; inset: 2px 4px -2px 34px; border-radius: 40px; background: rgb(13 3 16 / .84); filter: blur(12px); }
 /* Where there are two of them each is a button of its own. */ .hf .hf-outs .hf-press { ${PLUM}; border-radius: 20px 17px 21px 16px / 19px 21px 16px 20px; }
+/* What a press has done, over the very place that was pressed, on whatever page has come under it meanwhile (client/move/did.ts): it is there with the press, and does not fade in; as wide as what was pressed, or the next name looks out beside it. */
+.hf-did { position: fixed; z-index: 60; translate: -50% -50%; padding: .16em .9em .2em; text-align: center; white-space: nowrap; animation: none; }
 @media (prefers-reduced-motion: reduce) { .hf-press { animation: none; } }
 `;

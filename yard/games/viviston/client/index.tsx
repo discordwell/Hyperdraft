@@ -19,6 +19,7 @@ import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
+import { done, watches } from "./move/did.ts";
 import { softly, useFinished } from "./move/leave.ts";
 import { cameBy, sails, turns } from "./move/pace.ts";
 import { FIRST_CHART } from "../look/needs.ts";
@@ -58,6 +59,7 @@ let upTo: ReturnType<typeof goesOnWith> = null;
 function dress(): void {
   if (!putOn()) return;
   softly();
+  watches();
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
@@ -121,7 +123,8 @@ export default defineGame<Shape>({
     onStep(step, local) {
       const fought = step.shown.find((e): e is Fought => "e" in e && e.e === "fought");
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
-      const events = step.shown.filter((e): e is PageEvent => "e" in e);
+      const events = step.shown.filter((e): e is PageEvent => "e" in e), fights = step.key.startsWith(FIGHT), { page } = step.after;
+      if (!fights || !("at" in page && page.at === "fight")) done(step.key, step.before, fights || sailed !== undefined);
       return { ...local, behind: behindOf(events), pair: null, stop: null, meeting: false, soon: meetsLast(events, step.after), sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
     onSettle: (_obs, local) => (local.sails === null && !local.soon ? local : { ...local, sails: null, meeting: local.soon, soon: false }),
