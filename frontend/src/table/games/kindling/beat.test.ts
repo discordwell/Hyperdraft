@@ -1,7 +1,7 @@
 /** How long what happens in a match has to be seen, late in a long turn of theirs, when all goes faster. */
 import { expect, it } from 'vitest';
 import { played } from '../../beats';
-import { tellingOf } from '../../pace';
+import { PACE_MS, tellingOf } from '../../pace';
 import type { Beat, Step } from '../../types';
 import { beat, flight } from './beat';
 import type { Card, KinBoard } from './types';
@@ -80,4 +80,18 @@ it('leaves the stand of who is swallowed empty until the jaws are gone, and then
   const step = { n: 1, by: 'you', kind: 'power', label: '', source: 'a1', targets: ['a2'], placement: null, beats, undoes: null, board: { ...now, you: { ...now.you, bench: ['a3'] } } } as unknown as Step<KinBoard>;
   expect(played(step, now, beat).map(({ beat: { kind }, board: b }) => [kind, b.you.bench, !!b.cards.a2.swallowed])).toEqual([
     ['power', ['a2', 'a3'], false], ['swallow', ['a2', 'a3'], true], ['heal', ['a3'], true]]);
+});
+
+// Call the Pack with one creature among the six: it went into the hand like any card that is drawn (2026-12-24).
+it('holds up the one card that was found and came by itself; one that you chose is not', () => {
+  const before = { ...board('a1', 3), looking: ['n'], deciding: 'take' } as unknown as KinBoard, found = { ...card, name: 'Rattle' };
+  const after = { ...board('a1', 3), you: { ...side('a1', 3), hand: ['n'], hand_size: 4 }, cards: { ...before.cards, n: found } } as unknown as KinBoard;
+  const steps = (kind: string) => [{ beats: [], board: before }, { beats: [], board: before }, { kind, source: 'n', beats: [{ kind: 'take', who: 'you', id: 'n' }], board: after }]
+    .map((s, n) => ({ n, by: n ? 'you' : null, kind: '', label: '', source: null, targets: [], placement: null, undoes: null, ...s }) as unknown as Step<KinBoard>);
+  const told = (kind: string) => tellingOf(steps(kind), 2, { beat }, { others: (s) => s?.kind === 'alone', read: () => true, waited: 0 });
+  const fetched = told('alone');
+  expect([fetched.turned.map((c) => c?.id), fetched.beats[0] * PACE_MS > 700]).toEqual([['n'], true]);
+  expect((fetched.inside[0].board.you.hand ?? [])).toEqual([]); // out of the card held up it goes into the hand
+  expect(told('take').turned).toEqual([null]);
+  expect(told('take').inside[0].board.you.hand).toEqual(['n']);
 });
