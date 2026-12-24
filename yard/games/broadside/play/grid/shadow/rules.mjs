@@ -376,10 +376,17 @@ function himOf(s, a) {
   const t = turned(s), { captain: c } = s, at = lies(s, a), ways = over(s) ? [] : cone(s, at), hidden = sealed(s), spent = s.him.crew - s.him.orders - (hidden ? 1 : 0)
   return { ...greatOf(t, a, s), cone: ways, also: over(s) ? [] : also(s, at), sealed: ways.length > 1, name: c.name, easy: !!c.easy, who: c.who /* which captain he is: captains.mjs */, great: c.great /* which ship he has: ../her/captains.js */, ...(s.him.bound?.half && { half: s.him.bound.half }) /* what is left of it: ends/halves.mjs */, form: c.form ?? 1 /* 2: met an act later than his own */, heir: !!c.heir /* he has the ship she lost last */, end: c.end ? { id: c.end, ...(!s.chair && rule(s).tells?.(s, a)) /* he knows his own */ } : null /* the rule nobody else has: ends/index.mjs */, later: c.later ? { parts: c.later.parts.slice(), from: c.later.from, in: c.later.from - s.turn, told: c.later.from - s.turn <= RULES.told } : null /* what he has from that turn on. told: so near that it stands at his ship */, temper: c.temper, cards: t.hand.length || (s.him.held ?? 0), deck: c.deck.slice(), piles: { draw: t.deck.length, spent: t.pile.length }, spent, crew: s.him.crew, gone: t.gone.slice(), out: [out(t), mayOut(t)] }
 }
-/** What the next turn can take of her hull: { sure, most, by }. sure: what comes as things stand. most: all that he could bring with what is out and loaded; by: who brings it, [{ id, n }], his guns as `guns`. null while he orders, and with no captain there. (The lead, 2026-12-23: "Nobody may know what he will do, but everybody can see what he can do.") */
-function laterOf(s, a) {
-  if (!s.him || s.waits || over(s) || a.after.over) return null
-  const sure = losses(s, 2)[1]?.n ?? 0, each = cone(s, lies(s, a)).map(({ by }) => ahead(given(s, by)).after).filter((q) => !q.over).flatMap((q) => (q.him.grip && q.him.ships.some((p) => CARDS[p.card].hits) ? [q, { ...q, ships: q.ships.filter((p) => p.card !== 'claw'), him: { ...q.him, grip: 0 } }] : [q])) /* held, and it may break loose */; return { sure, ...most(each, ahead, sure) }
+/** What the next turn can take of her hull, at every place where he can lie then: { sure, most, by, left, laid, ways }, told in full at the head of later.mjs. null while he orders, and with no captain there. (The lead, 2026-12-23: "Nobody may know what he will do, but everybody can see what he can do.") Thought out bit by bit, for whoever has a picture to keep going meanwhile, and kept: loomed(s) is what has been thought out, or undefined. */
+const looms = new WeakMap()
+export const loomed = (s) => looms.get(s)
+export function* looming(s) {
+  if (!looms.has(s)) { const v = yield* looks(s); looms.set(s, v) } return looms.get(s)
+}
+function* looks(s) {
+  const a = !s.him || s.waits || over(s) ? null : ahead(s); if (!a || a.after.over) return null
+  const at = lies(s, a), then = (by) => ahead(given(s, by)).after, sure = losses(s, 2)[1]?.n ?? 0, all = [...cone(s, at), ...also(s, at).map((w) => ({ ...w, under: 0 }))].map(({ sweeps, under, ...w }) => ({ ...w, state: then(under ?? w.by) }))
+  const ways = told(s, yield* most(all)), open = ways.filter((w) => !w.needs?.some((id) => CARDS[id])), worst = (l, n) => l.reduce((q, w) => (n(w) > (q ? n(q) : -1) ? w : q), null), top = worst(open, (w) => w.most ?? 0), n = Math.max(sure, top?.most ?? 0), card = worst(ways, (w) => w.laid?.n ?? -1)
+  return { sure, most: n, by: top?.who ?? [], left: a.after.lights, laid: card?.laid.n > n ? { ...card.laid, by: card.by, ...(card.go !== undefined && { go: card.go }), ...(card.needs && { needs: card.needs }) } : null, ways }
 }
 /** The ram this turn as things stand. to: what it takes in all, with every space the other one is pushed on under Full Burn; spaces: how many blows that is. */
 const ramOf = (a) => { const all = a.events.filter((q) => q.t === 'ram'), [e] = all; return e ? { by: e.by, side: e.side, to: all.reduce((n, q) => n + q.dmg, 0), cost: all.reduce((n, q) => n + q.cost, 0), spaces: all.length } : null }
@@ -409,7 +416,7 @@ export function see(s) {
     falls: fallsOf(s).map((c) => ({ id: `c${c.by}.${s.turn + c.in}` /* the same from turn to turn */, by: `f${c.by}`, kind: c.kind, in: c.in, n: c.n, cells: c.cells, at: c.mid })),
     comes: s.late.filter((q) => !q.from).map((q) => ({ id: `late.${q.kind}.${q.x}.${q.y}`, kind: q.kind, in: Math.max(1, q.t - s.turn + 1), cells: cellsOf(q), size: FOES[q.kind].size })),
   })
-  if (s.him) { let n; Object.defineProperty(v, 'later', { enumerable: true, get: () => (n === undefined ? (n = laterOf(s, a)) : n) }) } // reckoned when it is asked for: it plays a dozen turns
+  if (s.him) { let n; Object.defineProperty(v, 'later', { enumerable: true, get: () => (n === undefined ? (n = atOnce(looming(s))) : n) }) } // reckoned when it is asked for: it plays a dozen turns
   return v
 }
 /** The short list for the players: every way to send a ship that has a reason, one key for each: [{ key, why }]. */
