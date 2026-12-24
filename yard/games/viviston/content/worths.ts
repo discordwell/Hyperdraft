@@ -42,6 +42,8 @@ import { PEOPLE } from "./people.ts";
  * breastbone in 524: one copy in the first hand in the place of a Palm, each act weighing the same, a point 1.65 blood, drawn in the same
  * way (chance has 0.4 to 0.8 in each). TWO was by then a player who takes a ship, catches it and sets it down before a bay as one
  * move, which these parts ask for; the forms above were measured before it could (asked for so, 2026-12-24).
+ * Every form of keelhaul was measured in the same way in 387 hard fights and bosses (chance has 0.7 in each): it shortens hard fights and does
+ * little to a boss. The plain one saved 0.8 there and 1 in 114 fights of whole runs, where it stands in place of a Palm (asked for so, 2026-12-24).
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */
@@ -54,7 +56,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   boa: [0.3, 1.3, 1.2],
   bootScraper: [1.7, 2, 2],
   breastbone: [2, 2.6, 3.3],
-  keelhaul: [2, 3, 3],
+  keelhaul: [0.9, 1.2, 1.3],
   burningGlass: [1.6, 2, 2.1],
   captainsChair: [2.2, 2.7, 2.8],
   cargoVise: [0.7, 1.3, 1.3],
