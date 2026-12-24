@@ -1732,6 +1732,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   tug: { glyph: "bars", per: "push", as: "share" },
   swap: { glyph: "runs", bare: true },
   swapNear: { glyph: "runs", bare: true },
+  // The three door cards (2026-12-24): what is in the cage waits, one push alone counts, a burst frightens by the push.
+  ajar: { glyph: "waits", bare: true },
+  barsNextByHeads: { glyph: "bars", per: "cage" },
+  jam: { glyph: "push", bare: true },
+  jamLeast: { glyph: "push", bare: true },
+  stampede: { glyph: "scare", per: "push", as: "share" },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };
