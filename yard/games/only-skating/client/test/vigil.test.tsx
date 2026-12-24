@@ -507,7 +507,7 @@ describe("the composed screens as the lookers of T6 r4 read them", () => {
     for (const place of places.slice(0, 3)) {
       expect(named(makeWorld(place).root).filter((n) => n.startsWith("future:")), place).not.toEqual([]);
     }
-    for (const key of ["grimshaw", "knight"]) {
+    for (const key of ["levy", "knight"]) {
       expect(named(makeCast(key).root).filter((n) => n.startsWith("future:")), key).not.toEqual([]);
     }
   });

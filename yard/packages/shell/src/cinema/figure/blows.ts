@@ -87,7 +87,7 @@ const hand = (at: number, out: number, aside = 0): Hand => ({ at, out, aside, up
 const HIP = hand(-67, 0.7);
 
 /** On something as high as her knees, leant back a little. */
-const SEATED: Pose = { hips: { ahead: -0.1, down: 0.2, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
+const SEATED: Pose = { hips: { ahead: -0.1, down: 0.14, faces: 52 }, trunk: { bent: 4, turned: 0 }, head: { faces: 34, down: 4 }, front: foot(0.13, 0), back: foot(0.04, 0), hand: hand(-52, 0.62, 0.05), holds: 0, other: hand(-90, 0.9), grips: { hand: 0.4, other: 0.4 } };
 
 /** He waits for his cue with his boards wide open before him. */
 const AGAPE = { pose: { hips: { ahead: -0.03, down: 0.045, faces: 46 }, trunk: { bent: -9, turned: -4 }, head: { faces: 26, down: 0 }, front: foot(0.16), back: foot(-0.15), hand: hand(26, 0.82), holds: 44, other: hand(-30, 0.8) }, open: 70 } as const satisfies Blow["waits"];
@@ -398,13 +398,13 @@ export const BLOWS = {
     face: "sour",
     waits: { pose: { hips: { ahead: -0.03, down: 0.02, faces: 58 }, trunk: { bent: -3, turned: -10 }, head: { faces: 32, down: 4 }, front: foot(0.14), back: foot(-0.14), hand: hand(-20, 0.62), holds: 0, other: HIP }, open: 0, face: "sour" },
   },
-  /** The same from where he stands, as one strikes out a word: its nib low behind him till then, and up through whatever she has said to the end of his arm, so that what is on it flies off at her. */
+  /** The same from where he stands, as one strikes out a word: its nib low before him till then, clear of his own feet, back past those, and up through whatever she has said to the end of his arm, so that what is on it flies off at her. */
   cut: {
     drawn: { hips: { ahead: -0.05, down: 0.01, faces: 58 }, trunk: { bent: -8, turned: -20 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.14), hand: hand(-4, 0.72), holds: -142, other: HIP },
     lands: { hips: { ahead: 0.05, down: 0.04, faces: 50 }, trunk: { bent: 20, turned: 18 }, head: { faces: 26, down: -4 }, front: foot(0.2), back: foot(0, 20), hand: hand(8, 1), holds: 4, other: HIP },
     hangs: { trunk: { bent: 3 }, hand: { at: 8 }, holds: 22 },
     looses: true, face: "sour",
-    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.12), hand: hand(0, 0.78), holds: -122, other: HIP }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 0 }, front: foot(0.11), back: foot(-0.12), hand: hand(-6, 0.9), holds: -66, other: HIP }, open: 0 },
   },
   /** Its nib up before his eyes, and his thumb to that: he has it up till then, and looks for what is wrong with it. */
   sharpen: {
@@ -412,7 +412,7 @@ export const BLOWS = {
     lands: { hips: { ahead: 0, down: 0.02, faces: 62 }, trunk: { bent: 5, turned: -24 }, head: { faces: 36, down: -4 }, front: foot(0.1), back: foot(-0.1), hand: hand(-42, 0.62), holds: 80, other: hand(46, 1) },
     hangs: { head: { down: 6 }, other: { at: 8 } },
     ends: "nothing", frees: true, face: "blink",
-    waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -5, turned: 0 }, head: { faces: 44, down: -10 }, front: foot(0.08), back: foot(-0.09), hand: hand(-16, 0.72), holds: 74, other: HIP }, open: 0 },
+    waits: { pose: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -5, turned: 0 }, head: { faces: 44, down: -10 }, front: foot(0.08), back: foot(-0.09), hand: hand(-14, 0.84), holds: 88, other: HIP }, open: 0 },
   },
   /** Something thrown: the arm far behind, and the whole of him over his front foot after it. */
   throw: {

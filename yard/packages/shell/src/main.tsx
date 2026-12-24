@@ -6,17 +6,17 @@ import type { ClientInfo } from "@yard/protocol";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
-import { App } from "./app/App.tsx";
+import { App, storyAhead } from "./app/App.tsx";
 import { installAudio, pageShown, pageTouched, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuild } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
-import { beginsRun, doLeft, leftPictures, leftStills, takeEarly } from "./app/early.ts";
+import { beginsRun, doLeft, leftBuild, leftPictures, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { behind, behindTitle } from "./app/later.ts";
+import { behindTitle } from "./app/later.ts";
 import { ahead } from "./art/ahead.ts";
-import { drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
+import { awaited, drawnEarly, hasLanded, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
@@ -35,6 +35,7 @@ import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
+import { showText } from "./theme/text.ts";
 import { installTouchPage } from "./theme/touch.ts";
 import { designPoint, drags } from "./ui/drag.ts";
 import { movesOf, watchHand } from "./ui/hand/moves.ts";
@@ -80,7 +81,7 @@ const storage = browserStore(game.ns);
 // beside the page's start, never before it: awaited here, the store and the test hooks waited on the file, so a loop
 // that opened the page and asked `__yard.ready()` at once found no hooks while it was slow (HI check, 2026-12-09: a
 // gate's resize sweep on a loaded machine), and a player's page drew nothing. `ready()` waits for it.
-const buildRead = readBuild(document.baseURI);
+const buildRead = readBuild(document.baseURI, leftBuild());
 // A run is begun on the newest build, whatever build the tab was opened on (app/newest.ts). A page under test hooks is
 // the build it was opened on.
 const tab = browserStore(game.ns, true);
@@ -174,6 +175,11 @@ const named = buildRead.then((there) => {
   store.nameCommit(mine.commit);
 });
 installSkin(store.skin);
+// Before the app reads the store, so what is measured as it is drawn anew is measured at the size it has.
+const sizeWords = () => showText(store.getSnapshot().shell.settings.text);
+sizeWords();
+// What was pressed stays in sight, where the rows over it have grown.
+store.subscribe(() => void (sizeWords() && requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }))));
 keepStills(leftStills());
 leftPictures().here.forEach(hasLanded);
 if (game.art.small !== undefined) keepSmall(game.art.small);
@@ -225,14 +231,11 @@ if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirs
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
 const TITLE_STOOD = 2000;
-/**
- * He has gone on from the title, and from the story a run opens with where it covers the page (game.ts `Intro.draw`):
- * their pictures are waited for no more, and the stage is what he waits for now.
- */
+/** He has gone on to the run itself, from the title and from the story it opens with: their pictures are waited for no more, and the stage is what he waits for now. */
 const goneOn = new Promise<void>((on) => {
   const look = () => {
     const { screen, intro } = store.getSnapshot().shell;
-    if (screen === "title" || store.passing || (intro && game.words.intro?.draw !== undefined)) return;
+    if (screen !== "game" || intro) return;
     stop();
     on();
   };
@@ -324,10 +327,16 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   if (!inRun) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
   if (game.wiki?.frame !== undefined) followAddress((place) => wiki.open(place));
-  void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
+  // While the title is only gone through the run it begins has yet to ask for its own.
+  const still = () => quiet(() => (store.passing ? ["the run he asked for"] : awaited()));
+  // Before the stage the pictures of the story he is about to see: he comes to them first. Regression (the owner's line,
+  // 2026-12-24): 250 KB of stage were asked for as the script stood, beside the story's first picture, and it came three
+  // seconds later than it could.
+  const clear = Promise.race([still().then(() => ahead.first(() => storyAhead(store))), goneOn]);
+  void behindTitle(stageFirst, thenOthers, clear, still).then(wantPages);
   // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
   // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
-  const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
+  const stageHere = clear.then(() => stageFirst?.want());
   const near = (): void => {
     for (const p of wikis) void p.want();
     wantPages();

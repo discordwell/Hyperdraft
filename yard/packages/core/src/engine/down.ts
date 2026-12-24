@@ -81,14 +81,15 @@ export function beatenHere(es: EncSim, target: DefeatTarget): boolean {
   return es.enc.defeated.some(is) || (everybodyRises(es) && lying(es).some((d) => is(d.enemy)));
 }
 
-/** Lays down a person already off the row, until your next `after` turns are over, or, falling while they act, with your next turn if who is here then has him up. Returns the turn he stands on. */
-export function layDown(es: EncSim, e: EnemyState): number {
+/** Lays down a person already off the row, until your next `after` turns are over, or, falling while they act, with your next turn if who is here then has him up. Returns the turn he stands on as things are, and his own where that is another. */
+export function layDown(es: EncSim, e: EnemyState): { readonly up: number; readonly own?: number } {
   const next = es.enc.turn + 1;
   const up = es.enc.phase !== "player" && upSoon(es, e.enemy) ? next : next + (getsUpOf(es, e.enemy)?.after ?? 0);
   const { nextStopped: _, ...he } = e;
   const d: DownState = { enemy: { ...he, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up };
   (es.enc.down ??= []).push(d);
-  return upOf(es, d);
+  const told = upOf(es, d);
+  return told === up ? { up } : { up: told, own: up };
 }
 
 /** Whether who is here has him up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soon`). */
@@ -153,6 +154,7 @@ export function stand(es: EncSim, d: DownState, hp: number): void {
   const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
   es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
   es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
+  es.game.rules.goals.renew(es);
   // What a relic gives everyone who comes in, it gives him again.
   runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
 }

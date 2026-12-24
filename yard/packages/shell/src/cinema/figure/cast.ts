@@ -17,7 +17,7 @@ import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
 import type { Fall, Fallen, Falls } from "./falls.ts";
 import { FALLS, fallBack } from "./falls.ts";
-import { hanging } from "./hangs.ts";
+import { cornersOf, hanging } from "./hangs.ts";
 import { jawsOf } from "./hinge.ts";
 import type { Made } from "./features.ts";
 import { blinkAt, faceOf, fingersOf, worn } from "./features.ts";
@@ -425,15 +425,15 @@ export function stand(figure: Figure, as: Stands): Cast {
   // What goes its own way as he falls, and where each of it stands as he does; and what of that is off him now.
   const pieces = Object.entries(figure.apart).flatMap(([name, way]) => {
     const bone = model.getObjectByName(name);
-    return bone === undefined || way.goes.length === 0 ? [] : (bones.hold(bone), [{ bone, way, lets: bone.parent?.name === figure.bears ? PARTS : LETS_GO, stood: standsOf(bone, root) }]);
+    return bone === undefined || way.goes.length === 0 ? [] : (bones.hold(bone), [{ bone, way, lets: bone.parent?.name === figure.bears ? PARTS : LETS_GO, stood: standsOf(bone, root), cloth: name in figure.hangs ? cornersOf(model, bone) : [] }]);
   }).toSorted((a, b) => Number(isWeapon(a.bone)) - Number(isWeapon(b.bone))), gone = new Set<THREE.Object3D>();
   /** One whose hand goes its own way with an arm after it has all of it told in his file's exact lengths, from where he stands to the moment. */
   const armed = pieces.some(({ way }) => way.elbow !== undefined), heights = armed ? (as.height * figure.heights) / figure.tall : as.height;
-  /** Each on its own way to the floor, `by` of it, 0 to 1. What he has let go of is where it was, wherever the hand has gone by then that had it. */
+  /** Each on its own way to the floor, `by` of it, 0 to 1. What he has let go of is where it was, wherever the hand has gone by then that had it. Cloth lies on the floor and not in it, for all of him is laid on the lowest of it. */
   function comesApart(by: number, left: number): void {
     if (armed) settle(root);
     const before = armed ? new Map(pieces.map(({ bone }) => [bone, standsOf(bone, root)])) : null;
-    for (const { bone, way, lets, stood } of pieces) {
+    for (const { bone, way, lets, stood, cloth } of pieces) {
       if (falls.keeps?.test(bone.name)) continue;
       const k = soft(clamp((by - way.goes[0]![0]) / lets)) * left, now = before?.get(bone) ?? standsOf(bone, root);
       if (k === 0) continue;
@@ -443,6 +443,9 @@ export function stand(figure: Figure, as: Stands): Cast {
       if (body?.lays(bone, { at: to, turn }, k, way.elbow ?? null)) continue;
       put(bone, now.turn.slerp(turn, k), root);
       move(bone, now.at.lerp(to, k), root);
+      if (cloth.length === 0) continue;
+      const { at: lies } = standsOf(bone, root), low = Math.min(...cloth.map((c) => root.worldToLocal(bone.localToWorld(at.copy(c))).y)) - as.ground;
+      if (low < 0) move(bone, lies.setY(lies.y - low * k), root);
     }
   }
 

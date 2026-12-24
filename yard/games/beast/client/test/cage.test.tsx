@@ -276,6 +276,24 @@ describe("the cage's parts on a fight", () => {
     expect(holdRow).not.toContain('data-door-does="burst"');
   });
 
+  // 2026-12-24: only the door's own price is looked at for whether HOLD DOOR is offered, so it must say what the whole of it takes.
+  it("a held door whose price and the blows after it end the run says so under HOLD DOOR, as END TURN does", () => {
+    const at = (hp: number): { readonly hold: CageTurn["ends"][number]; readonly row: string; readonly over: boolean } => {
+      const s = structuredClone(shortCage());
+      s.run.hp = hp;
+      const { t, markup } = parts(s);
+      const hold = t.ends.find((o) => o.payload === "hold")!;
+      const r = step(game, s, { t: "endTurn", payload: "hold" });
+      return { hold, row: markup.split('data-end-under="hold"')[1]!, over: r.ok && r.state.screen.screen === "over" };
+    };
+    const { takes, costs } = at(shortCage().run.hp).hold;
+    expect(costs, "the blows come on top of the price").toBeGreaterThan(takes);
+    const dies = at(costs), lives = at(costs + 1);
+    expect([dies.hold.endsRun, dies.row.includes('data-ends-run="hold"'), dies.over]).toEqual([true, true, true]);
+    expect([lives.hold.endsRun, lives.row.includes('data-ends-run="hold"'), lives.over]).toEqual([false, false, false]);
+    expect(dies.row).toContain(`>${costs}<`);
+  });
+
   it("draw the pick mark on the thing the held card takes, and on no other thing or card", () => {
     const s = all.find((x) => x.name === "Last One In held")!;
     const t = turn(s.state);

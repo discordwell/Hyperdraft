@@ -295,7 +295,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, marks, would?.missing[e.uid]);
-        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate, e.enemy, l.stage.y + SIGN.h + 6);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
             <Body at={f} plate={plate} name={e.name} />

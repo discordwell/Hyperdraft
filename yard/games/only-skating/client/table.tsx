@@ -54,7 +54,7 @@ import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt,
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
-import { hangsInAir, topOf, whoseBody } from "./bodies.ts";
+import { aboardOf, hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import type { MarkOn } from "./marks.tsx";
 import { notThingGlyph, thingGlyph } from "./place-marks.ts";
@@ -181,7 +181,8 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 };
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
-  pay_wagon: inScuffs(1.92),
+  // With its colonel on it (bodies.ts `ABOARD`), under whom its signs hang no more, it is as high as a fight has room for.
+  pay_wagon: inScuffs(1.22),
   town_clock: inScuffs(2.1),
   giant: inScuffs(1.68),
   lord: inScuffs(1.38),
@@ -240,10 +241,17 @@ const WIDEST: Reach = { left: 0.5, right: 0.5 };
  * together, one of them stands on a mark (test/vigil.test.tsx).
  */
 const SOLDIER: Reach = { left: 0.543, right: 0.3 };
-const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 } };
+const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 },
+  // By its own height: its picture has him on it as well (`drawnOver`).
+  pay_wagon: { left: 0.734, right: 0.546 } };
 export function spanOf(art: string): Reach {
   const id = figureId(art) ?? "";
   return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
+}
+/** How much higher than itself the picture is of one with somebody on it (bodies.ts `ABOARD`), or null: it reaches as far as it does without him, in fewer of its heights. */
+export function drawnOver(art: string): number | null {
+  const own = KEEPS[figureId(art) ?? ""], painted = SPANS[figureId(art) ?? ""];
+  return aboardOf(art) === null || own === undefined || painted === undefined ? null : own.left / painted.left;
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
@@ -766,6 +774,7 @@ export const sceneOf: SceneOf = (m, box) => {
   // What lies on her bar would end the fight, and LAND says so (land.tsx).
   const ending = o.turn?.ends.some((e) => e.wins) === true;
   const lifts = (art: string) => (LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] });
+  const drawn = (art: string) => { const over = drawnOver(art); return over === null ? {} : { drawn: over }; };
   // As her plate has her health by now; and she stands as one who has that little left (skin/theatre.tsx), and goes up in a trick as far as there is `room` for her.
   const mood = { low: (m.view?.hp ?? o.run.hp) * 4 < o.run.maxHp ? 1 : 0 };
   const hero: StageFigure = { id: FIG.hero, mood: { ...mood, room: (l.hero.feet.y - l.stage.y) / l.hero.height }, art: heroArt(godsHeld(o.gods)), faces: "right", feet: local(l.hero.feet), height: l.hero.height, weight: "small", kind: "fighter", dark: false, ...lifts(ART.hero) };
@@ -782,7 +791,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const figure = look.figureArt(drawnAs(e));
         const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
-        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure), ...drawn(figure) };
       }),
     ],
     acting: null,

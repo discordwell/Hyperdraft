@@ -163,8 +163,8 @@ export type SpotRow = {
   readonly swings?: (at: SpotAt, landing: Landing | null) => SpotBlow | null;
   /** What each of them does besides, once the others have had their turn: to her hand, her line, her Block or her coin (`arrives.ts`). Asked like `swings`; null for one who only hits. */
   readonly arrives?: (at: SpotAt, landing: Landing | null) => SpotArrival | null;
-  /** A landing here stops at the one it is on, whatever is left of it. */
-  readonly stopsAtOne?: true;
+  /** Whom what is left of a landing never goes on into here: it passes him by, and goes on into whoever is next. */
+  readonly restSkips?: (at: SpotAt, uid: number) => boolean;
   /** The kind of trick whose next one scores nothing here, or null. */
   readonly stops?: (at: SpotAt) => Kind | null;
   /** Here riding on out of somebody's hands costs nothing: he comes along. */

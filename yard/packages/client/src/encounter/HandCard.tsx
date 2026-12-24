@@ -214,7 +214,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         {...tip}
         className="enc-lift"
         role="button"
-        aria-label={`${slotKey(index) || index + 1}: ${cardName(raw)}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
+        aria-label={`${slotKey(index) || index + 1}: ${cardName(raw)}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses." : m.live && face?.miss === "sweeps" ? " Drunk: played now, it hits every enemy." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "absolute", left: middle - laid / 2, width: laid, height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
