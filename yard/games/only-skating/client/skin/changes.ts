@@ -108,7 +108,7 @@ export function eyeLight(p:T.Group, radius:number) {
 
 // The broken perimeter is drawn flat, then wrapped around the limb. The
 // steep return at each chipped step gives the plaster a solid thickness.
-export function plaster(g:T.Group, knee:boolean) {
+function plaster(g:T.Group, knee:boolean) {
   const close=fineCloth();
   const shell=group(g);
   if(knee) shell.scale.set(-1.13,-1.02,1);

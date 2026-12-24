@@ -89,6 +89,25 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
   });
 });
 
+// Regression (filmed in one game, 2026-12-24): one who goes over slowly, all in one piece, hung upright in the air for most of
+// a second, thrown up by the blow that felled him, with what he had let go of standing in the air beside him.
+describe("one who goes over from where his feet are", () => {
+  it("is not thrown off the ground or along it by the heaviest blow, as another is", () => {
+    const thrown = [true, false].map((stays) => {
+      const m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 860, hard: 1 }]), stays: () => stays } });
+      m.play(blow({ e: "fell", who: "e1", amount: 12, force: 1 }));
+      m.settle();
+      const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, from = hit + HELD(1), { lift, knock } = m.driver.director.rigs.get("e1")!;
+      const falling = [100, 200, 300, 450, 600, 800].map((ms) => from + ms);
+      return { up: Math.max(...falling.map((t) => -lift.at(t))), along: Math.abs(knock.at(from + 860) - knock.at(from)) };
+    });
+    expect(thrown[0]!.up).toBeLessThan(1);
+    expect(thrown[0]!.along).toBeLessThan(1);
+    expect(thrown[1]!.up).toBeGreaterThan(10);
+    expect(thrown[1]!.along).toBeGreaterThan(10);
+  });
+});
+
 // Regression (a boss who sits down as he falls, filmed 2026-12-24): a big blow had him in the air for the whole of his fall, so he sat down
 // a head's height over the floor and slid along it sitting.
 it("has one who takes longer to go down than a blow throws him do the rest of it on the ground, where he came down", () => {
