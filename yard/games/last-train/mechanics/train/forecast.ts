@@ -36,9 +36,11 @@ import { holding, holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import type { NextTurn } from "./marks.ts";
+import { AS_EVER, keepsHand } from "./marks.ts";
 import { ctxOf } from "./port.ts";
 import { dataOfCard, tierOf } from "./side.ts";
 import { trainTuning } from "./tuning.ts";
+import { noHandNext, passesNext } from "./turn.ts";
 import type { Work, WorkKind, Works } from "./works-now.ts";
 import { WORK_KINDS, addWork, firstWorks, watchWorks } from "./works-now.ts";
 
@@ -200,7 +202,7 @@ export type TurnAhead = {
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
   /** The foes that fall by then and join the train (language.ts `hire`), in order. */
   readonly hires: readonly Hires[];
-  /** Her next turn as it starts: with no hand drawn, or with more passes than one. */
+  /** Her next turn as it starts: with no hand drawn, or with more passes than one; and the one after it. */
   readonly starts: NextTurn;
   /** A carriage a foe stands on activates all the same then (language.ts `worksBoarded`). */
   readonly worksBoarded: boolean;
@@ -400,7 +402,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const arrives: { readonly foe: number; readonly key: string; readonly came: number }[] = [];
   const hires: Hires[] = [];
   /** How the next turn starts, as it does: a carriage that burns up may be back by then, and the foes may have taken one. */
-  const starts: Write<NextTurn> = { hand: true, passes: 0 };
+  const starts: Write<Pick<NextTurn, "hand" | "passes">> = { hand: true, passes: 0 };
+  /** The passes it is to start with: a fight won in one of them makes no more. */
+  let toMake = 0;
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
@@ -758,6 +762,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         left = null;
         beforeDraw = moment();
         heldThen = heldNow();
+        toMake = passesNext(ctxOf(es, s));
         opens = mechDraw(es, game.content.tuning.draw);
         own = opens - s.next.draw;
         break;
@@ -835,7 +840,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     cows,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     hires,
-    starts,
+    // Regression (a stranger's look, 2026-12-24): of four passes promised it said the two it took to win.
+    starts: { hand: starts.hand, passes: es.enc.outcome === null ? starts.passes : Math.max(starts.passes, toMake), after: { hand: !noHandNext(ctxOf(es, s)), passes: passesNext(ctxOf(es, s)) }, keeps: keepsHand(ctxOf(es, s)) },
     worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
     bets: betsOn(ctxOf(es, s)),
     beforeActs: beforeActs ?? moment(),
@@ -1281,7 +1287,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     cows: [],
     arrives: [],
     hires: [],
-    starts: { hand: true, passes: 1 },
+    starts: AS_EVER,
     worksBoarded: false,
     bets: [],
     fire: null,

@@ -28,9 +28,18 @@ import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
 import type { Face, Place } from "./rows.ts";
-import { numberWord, times } from "./say.ts";
+import type { NextTurn } from "./marks.ts";
+import { andList, numberWord, times } from "./say.ts";
 import { tierOf } from "./side.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
+
+/** How the next turn starts, where it starts as no other does: that no hand is drawn, that turn or in every one, and by which carriages. */
+export function noHandSaid({ after, keeps }: NextTurn): string {
+  if (after.hand || keeps.length === 0) return "You draw no hand next turn.";
+  return `You draw no hand next turn, nor in any turn after it: ${keeps.length === 1 ? `carriage ${keeps[0]!} does` : `carriages ${andList(keeps.map(String))} do`} that each turn.`;
+}
+/** And how often the train activates then. */
+export const passesSaid = ({ passes, after }: NextTurn): string => (passes === 0 ? "Your train doesn't activate as your next turn starts." : `Your train activates ${times(passes)} as ${after.passes === passes ? "each" : "your next"} turn starts.`);
 
 /** What an alight carriage says after its own words, or nothing. `ends`: how many of your turns' ends it has left. `activates`: how often it will in the next pass; 0 where it won't. `goesOut`: its fire goes out then, and it stays. */
 export function aflame(ends: number | undefined, activates: number, goesOut = false): string {

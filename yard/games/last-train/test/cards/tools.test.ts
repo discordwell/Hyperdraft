@@ -40,8 +40,8 @@ describe("the tools", () => {
       plus: "Play: Deal # damage and Flag the foe for # turns. Couple: Deal # damage; # to a Flagged foe.",
     },
     deja_moo: {
-      says: "Play: Gain # Block. What a foe does this turn, it does again next turn. Couple: Each turn it does the Play line of the last card you played.",
-      plus: "Play: Gain # Block. What a foe does this turn, it does again for the next two turns. Couple: Each turn it does the Play lines of the last two cards you played.",
+      says: "Play: Gain # Block. What a foe does this turn, it does again next turn. Couple: Each turn it does the Play line of the last card you played other than Déjà Moo.",
+      plus: "Play: Gain # Block. What a foe does this turn, it does again for the next two turns. Couple: Each turn it does the Play lines of the last two cards you played other than Déjà Moo.",
     },
     rattle_the_rails: {
       says: "Play: Gain # Block and Rattle a foe for # turn. Couple: Rattle the foe your train aims at for # turn.",

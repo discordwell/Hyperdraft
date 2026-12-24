@@ -34,6 +34,7 @@ import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { WorkKind } from "../mechanics/train/works-now.ts";
 import { WORK_KINDS } from "../mechanics/train/works-now.ts";
+import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
@@ -794,20 +795,20 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
 
 /** A small plate of what comes next turn, `h` px tall with letters of `px`. */
 const STARTS = { desk: { h: 30, px: 19 }, phone: { h: 20, px: 13 } } as const;
-const PASSES_LINE = (n: number): string => `As your next turn starts, your train makes ${n} passes.`;
-const NO_HAND_LINE = "You draw no hand next turn. Cards your train draws still come.";
 /**
  * How your next turn starts where it does not start as others do: over the train how many passes it makes, over the hand
- * that no hand is drawn. Each by the hourglass, in the open nearest there.
+ * that no hand is drawn. Each by the hourglass where that is for the next turn alone, and by the sign for every turn where
+ * each after it starts so too, in the open nearest there. Regression (a stranger's look, 2026-12-24): with Look, No Hooves
+ * played and a Déjà Moo coupled the hourglass stood by the hand that was gone for good.
  */
 export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLayout }) {
   const { starts, l } = props;
   const look = STARTS[useForm()];
   const taken = [...groundTaken(l), ...l.foes.map((f) => ({ ...f.plate, h: f.plate.h + SIGHT }))];
   const [first, last] = [l.cars[0], l.cars.at(-1)];
-  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly x: number; readonly y: number }[] = [
-    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, line: PASSES_LINE(starts.passes), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
-    ...(starts.hand ? [] : [{ glyph: "no-hand", line: NO_HAND_LINE, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
+  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly x: number; readonly y: number }[] = [
+    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, ever: starts.after.passes === starts.passes, line: passesSaid(starts), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
+    ...(starts.hand ? [] : [{ glyph: "no-hand", ever: !starts.after.hand, line: `${noHandSaid(starts)} Cards your train draws still come.`, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
   ];
   return signs.map((s) => {
     const w = look.h * (s.n === undefined ? 2.1 : 2.6);
@@ -815,12 +816,12 @@ export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLa
     return <StartSign key={s.glyph} {...s} look={look} rect={clearPlace(l, taken, { w, h: look.h }, near, 4) ?? { ...near, w, h: look.h }} />;
   });
 }
-function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly look: (typeof STARTS)[keyof typeof STARTS]; readonly rect: Rect }) {
-  const { look } = props;
-  const tip = useTip({ title: "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
+function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly look: (typeof STARTS)[keyof typeof STARTS]; readonly rect: Rect }) {
+  const { look, ever } = props;
+  const tip = useTip({ title: ever ? "Every turn" : "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
   return (
-    <span {...tip} data-starts={props.glyph} data-n={props.n} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="later" size={look.px - 3} />
+    <span {...tip} data-starts={props.glyph} data-n={props.n} data-ever={ever ? "" : undefined} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name={ever ? "ever" : "later"} size={ever ? look.px + 1 : look.px - 3} />
       <Glyph name={props.glyph} size={look.px + 3} />
       {props.n}
     </span>

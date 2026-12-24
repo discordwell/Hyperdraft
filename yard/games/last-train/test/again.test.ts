@@ -8,10 +8,11 @@ import { observe } from "../../../packages/core/src/index.ts";
 import type { Scene } from "./helpers/scene.ts";
 import { foe, hits, idle, scene } from "./helpers/scene.ts";
 import { drag, hit, move, onCar } from "../content/foes/rows.ts";
-import { movesAgain } from "../mechanics/train/forecast.ts";
+import { movesAgain, turnAhead } from "../mechanics/train/forecast.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { marksAt } from "../mechanics/train/marks.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
+import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import { read, trainIn } from "./helpers/train-fixture.ts";
 
 /** Health, from which the foes' hits are read: she has no Block but what a card gives. */
@@ -195,7 +196,7 @@ describe("Look, No Hooves", () => {
   it("played, the next turn has no hand and so many passes, and the one after is as ever", () => {
     for (const [k, passes] of [["look_no_hooves", 4], ["look_no_hooves+", 6]] as const) {
       const s = scene({ hand: [k], cars: ["headbutt"] }).play(k);
-      expect(viewOf(s).starts).toEqual({ hand: false, passes });
+      expect(viewOf(s).starts).toEqual({ hand: false, passes, after: { hand: true, passes: 1 }, keeps: [] });
       const next = s.end();
       expect([dealt(next), next.hand]).toEqual([2 * passes, []]);
       const then = next.end();
@@ -213,17 +214,49 @@ describe("Look, No Hooves", () => {
 
   it("held over a place, says how the next turn starts, and holds from the turn after it is coupled", () => {
     const s = scene({ hand: ["look_no_hooves", "look_no_hooves"], cars: ["headbutt"] });
-    expect(marksAt(s.game, s.s, uidIn(s, "look_no_hooves"), 2).next).toEqual({ hand: false, passes: 3 });
-    expect(viewOf(s.lay("look_no_hooves", 2)).starts).toEqual({ hand: false, passes: 3 });
+    const ever = { hand: false, passes: 3, after: { hand: false, passes: 3 }, keeps: [2] };
+    expect(marksAt(s.game, s.s, uidIn(s, "look_no_hooves"), 2).next).toEqual(ever);
+    expect(viewOf(s.lay("look_no_hooves", 2)).starts).toEqual(ever);
     // The most counts, and they do not add.
-    expect(viewOf(s.lay("look_no_hooves", 2).play("look_no_hooves")).starts).toEqual({ hand: false, passes: 4 });
+    expect(viewOf(s.lay("look_no_hooves", 2).play("look_no_hooves")).starts).toEqual({ ...ever, passes: 4 });
     const lost = scene({ cars: ["headbutt", "look_no_hooves"], foes: [foe([[onCar(9, "car:rear")]])] }).end();
     expect([dealt(lost), lost.hand.length]).toEqual([2, 5]);
   });
 
   it("a turn promised no pass has none", () => {
     const s = scene({ cars: ["look_no_hooves", "headbutt"], hand: ["emergency_brake"] }).play("emergency_brake");
-    expect(viewOf(s).starts).toEqual({ hand: false, passes: 0 });
+    expect(viewOf(s).starts).toMatchObject({ hand: false, passes: 0, after: { hand: false, passes: 3 } });
     expect(dealt(s.end())).toBe(0);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): played with a Déjà Moo coupled it takes every hand from then on, and the page
+  // spoke of the next turn alone, as it does without one.
+  it("says whether it is the next turn's hand that is gone or every one, held and played, and by which carriages", () => {
+    const starts = (s: Scene) => { const own = turnAhead(s.game, s.s, "")!.starts; expect(own).toEqual(viewOf(s).starts); return own; };
+    const once = scene({ hand: ["look_no_hooves"], cars: ["headbutt"] }).play("look_no_hooves");
+    expect([starts(once).after.hand, noHandSaid(starts(once))]).toEqual([true, "You draw no hand next turn."]);
+    const s = scene({ hand: ["look_no_hooves", "deja_moo"], cars: ["deja_moo", "headbutt"] });
+    const always = { hand: false, passes: 4, after: { hand: false, passes: 4 }, keeps: [1] };
+    expect(marksAt(s.game, s.s, uidIn(s, "look_no_hooves"), null).next).toEqual(always);
+    expect(starts(s.play("look_no_hooves"))).toEqual(always);
+    expect(starts(s.play("look_no_hooves").end())).toEqual(always);
+    const two = s.play("look_no_hooves").lay("deja_moo", 3);
+    expect(noHandSaid(starts(two))).toBe("You draw no hand next turn, nor in any turn after it: carriages 1 and 3 do that each turn.");
+    expect(passesSaid(starts(two))).toBe("Your train activates four times as each turn starts.");
+  });
+
+  it("a Déjà Moo coupled in the turn without a hand takes the next one too, and says so held over its place", () => {
+    const s = scene({ hand: ["look_no_hooves"], draw: ["deja_moo"], cars: ["mail_car"] }).play("look_no_hooves").end();
+    const said = marksAt(s.game, s.s, uidIn(s, "deja_moo"), 2).next;
+    expect(said).toEqual({ hand: false, passes: 4, after: { hand: false, passes: 4 }, keeps: [2] });
+    const next = s.lay("deja_moo", 2);
+    expect(turnAhead(next.game, next.s, "")!.starts).toEqual(said);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): it said two passes, beside a card that says four.
+  it("the turn ahead says every pass the next turn starts with, one it wins in too", () => {
+    const s = scene({ hand: ["look_no_hooves"], cars: ["headbutt"], foes: [idle(5)] }).play("look_no_hooves");
+    const ahead = turnAhead(s.game, s.s, "")!;
+    expect([ahead.won, ahead.starts.passes]).toEqual([true, 4]);
   });
 });
