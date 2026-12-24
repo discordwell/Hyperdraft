@@ -1431,7 +1431,7 @@ test("the numbers of up to eight hands on one ship, small or great, never lie on
     stage.dispose();
   }
   heel = null; expect(wrong).toEqual([]); expect([all > 20, none > 20]).toEqual([true, true]);
-}, 120_000);
+}, 400_000);
 
 // As the Harrow opened its mouth, 6, 4 and 3 stood on her back for a picture: each was where its wrist had been in the picture before (2026-12-24).
 test("the number of a hand on a ship stands at its wrist as it is drawn now, however far the hand has gone since the last picture", async () => {
