@@ -487,6 +487,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return "the hunter sleeps on, and puts on fat";
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
+    case FALL_EV.hushes:
+      return n > es.enc.turn ? "the hunter's own rule does not count, this round and the next" : "the hunter's own rule does not count this round";
     case FALL_EV.jets:
       return "the hunter jets away, out of reach until your next turn";
     case FALL_EV.wakes:

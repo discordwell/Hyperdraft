@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { DOWN_THERE, GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
+import { DOWN_THERE, GOES_UP, IN_DARK, STILL, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -504,9 +504,11 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const down = several.map((id) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
+  // One that swallows: each turn it does that on, without it, for when her card hushes it.
+  const still = own?.word !== "holds" ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "swallow") ? [actionOf(`${id}_${STILL}`, t.filter((m) => m.does !== "swallow") as unknown as Turn, h.how)] : []));
   const { answers } = h.turned ?? {};
   const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...still, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");

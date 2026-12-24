@@ -30,7 +30,7 @@ function still(id: string, rule: OwnRule, hunt: readonly HuntPart[], hard: boole
   const n = counted(rule, hunt);
   return {
     uid: 0, foe: { enemy: id }, tail: null, eats: null, leaves: false, grown: { now: 0, then: 0 },
-    own: { word: rule.word, says: rule.says, count: { n, of: n }, then: null, now: null, until: rule.word === "sleeps" ? rule.until : null, wakes: null, grown: 0, inside: { now: 0, then: 0 }, owes: owedBy(id, hard), ahead: null, wears: rule.word === "arms" ? 1 : 0, will: 0 },
+    own: { word: rule.word, says: rule.says, count: { n, of: n }, then: null, now: null, until: rule.word === "sleeps" ? rule.until : null, wakes: null, grown: 0, inside: { now: 0, then: 0 }, hushed: 0, owes: owedBy(id, hard), ahead: null, wears: rule.word === "arms" ? 1 : 0, will: 0 },
   } as unknown as Hunter;
 }
 

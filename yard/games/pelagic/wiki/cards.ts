@@ -135,6 +135,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   cuttlefish: "Vampire Squid, for then the third ink does six things and takes this one card. A practised Black Water counts it as three.",
   "carry-stones": "Sources that do something as you lay them. Reef Edge, Drop-off and Hot Seep do it again, and Trench Amphipod doubles for each.",
   "turncoat-octopus": "Tricks that cost little. After Change Colour, Nip and Scraps it strikes for 8.",
+  "says-who": "Cannonball. The Oarfish takes 4 of a hit at most, and in this round a thrown Coelacanth deals it all 7. Bosun and Snapping Shrimp count it too: it is a trick that gives you its card back.",
   "no-vacancy": "Strawberry Squid, who strikes once for each card you draw, and Nine Brains, which hits for each. Pilotfish still finds room, for a guest takes no place.",
   "same-again": "Black Water, which then hits twice for every ink, and Scraps, which drops 4 food.",
   "black-water": "An ink every turn. After three of them it is 9 damage for 2 mana, and with Same Again before it 18.",

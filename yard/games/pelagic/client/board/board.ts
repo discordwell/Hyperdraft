@@ -109,8 +109,8 @@ export type Fish = {
 export const strikesPart = (b: Pick<Board, "kin">, f: Pick<Fish, "strike">): Kin | null => (f.strike === null || f.strike.at === "h" ? null : (b.kin.find((k) => k.part && k.uid === f.strike!.at) ?? null));
 
 /** What a foe has said it will do. A kin that is Dazzled does nothing. */
-/** How much harder the brood makes every strike of the others this turn: 1, and 1 for each that is down by then (own.ts `broods`). */
-export const broodsBy = (b: Pick<Board, "outcome" | "hunter">): number => 1 + (b.outcome?.own?.figure ?? b.hunter?.own?.wears ?? 0);
+/** How much harder the brood makes every strike of the others this turn: 1, and 1 for each that is down by then (own.ts `broods`), while that rule counts. */
+export const broodsBy = (b: Pick<Board, "outcome" | "hunter">): number => 1 + ((b.hunter?.own?.hushed ?? 0) > 0 ? 0 : (b.outcome?.own?.figure ?? b.hunter?.own?.wears ?? 0));
 export type Does = "strike" | "eat" | "grow" | "brood" | "call" | "wait" | "hidden" | "nothing";
 
 export type Kin = {

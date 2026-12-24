@@ -323,6 +323,11 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["trench-amphipod"], hand: ["carry-stones"], sources: ["hot-seep", "source-glow"], food: 2 }, (w) => w.cast("carry-stones", { name: ["hot-seep", "source-glow"] }).cast("hot-seep").cast("source-glow"), { dealt: 6, floor: ["trench-amphipod 4/1"] }],
   ],
   "turncoat-octopus": [[{ floor: ["turncoat-octopus"], hand: ["change-colour", "nip", "scraps"] }, (w) => w.cast("change-colour").cast("nip", { at: "hunter" }).cast("scraps").end([["turncoat-octopus", "s"]]), { dealt: 2 + 8 }]],
+  "says-who": [
+    [{ hunt: "a2-oarfish", floor: ["coelacanth"], hand: ["says-who", "cannonball"], deck: DEEP }, (w) => w.cast("says-who").cast("cannonball", { name: ["coelacanth"] }), { dealt: 7 }],
+    [{ hunt: "a2-oarfish", floor: ["coelacanth"], hand: ["cannonball"], deck: DEEP }, (w) => w.cast("cannonball", { name: ["coelacanth"] }), { dealt: 4 }],
+    [{ floor: ["snapping-shrimp", "grouper"], hand: ["says-who"], deck: DEEP }, (w) => w.cast("says-who"), { dealt: 1, floor: ["snapping-shrimp 1/2", "grouper 3/3"], also: (w) => expect(w.hand).toHaveLength(1) }],
+  ],
   "no-vacancy": [
     // The turn itself has drawn two.
     [{ floor: ["strawberry-squid"], hand: ["no-vacancy"], deck: DEEP }, (w) => w.cast("no-vacancy", { name: ["place 3", "place 4", "place 5", "place 6"] }).end([["strawberry-squid", "s"]]), { dealt: 2 + 4 }],

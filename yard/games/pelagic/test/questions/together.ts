@@ -196,6 +196,28 @@ export const PROOFS: Proofs = {
       refused((x) => x.cast("swimming-cucumber"))(w);
     },
   },
+  "hush-ring": {
+    says: "fact",
+    shows: "in the ring's third turn it leaves three places; crossed out there are six, two more join, and as the next turn starts three are left",
+    run: () => {
+      const w = new Water({ hunt: "a1-humpback", hand: ["says-who", "krill", "krill"], floor: ["moray^9", "rockfish^9", "goatfish^9"], deck: PLAIN }).end().end();
+      expect([floorNow(w.es, w.s), w.s.followers.length]).toEqual([3, 3]);
+      w.cast("says-who").cast("krill").cast("krill");
+      expect([floorNow(w.es, w.s), w.s.followers.length]).toEqual([6, 6]);
+      w.end();
+      expect([floorNow(w.es, w.s), w.s.followers.length]).toEqual([3, 3]);
+    },
+  },
+  "hush-put-off": {
+    says: "no",
+    shows: "the Fire Body is brought under half in the round its rule is crossed out and stays whole; a turn later it breaks in two",
+    run: () => {
+      const w = new Water({ hunt: "boss-2d", health: 20, hand: ["says-who"] }).cast("says-who").end();
+      expect(w.kin).toEqual([]);
+      w.end();
+      expect(w.kin).toEqual(["kin-half-2 14/20"]);
+    },
+  },
   "vacancy-opens": {
     says: "fact",
     shows: "two places are closed and the fight is won; the next opens with four, and the one after it with six",

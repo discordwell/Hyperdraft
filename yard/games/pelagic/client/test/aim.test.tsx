@@ -43,11 +43,12 @@ function storeOf(s: PgState): Store<Shape> {
 
 afterEach(() => handNow.set(null));
 
-/** The page with the card picked up by a press. */
-function drawnHeld(s: PgState, uid: number): string {
+/** The page as it stands, or with the card picked up by a press. */
+const drawn = (s: PgState): string => drawnHeld(s, null);
+function drawnHeld(s: PgState, uid: number | null): string {
   const store = storeOf(s);
-  store.send({ kind: "local", msg: { t: "hand", card: uid } });
-  handNow.set({ uid, by: "up", over: null, key: null, marked: [] });
+  if (uid !== null) store.send({ kind: "local", msg: { t: "hand", card: uid } });
+  handNow.set(uid === null ? null : { uid, by: "up", over: null, key: null, marked: [] });
   const m = store.getSnapshot().model;
   const b = boxFor({ w: 1440, h: 900 });
   if (!b.ok) throw new Error("no box");
@@ -346,5 +347,38 @@ describe("a card that names any number of things", () => {
     expect(shown(one, [one])).not.toBeNull();
     expect(shown(two, [one, two])).toBe(shown(null, [one, two]));
     expect(shown(two, [one, two])).not.toBe(shown(null, [one]));
+  });
+});
+
+describe("the card that crosses out the hunter's own rule", () => {
+  const cardIn = (w: Water, name: string) => fallView(engine, stateIn(w)).hand.find((x) => x.name === name)!;
+  const stateIn = (w: Water): PgState => ({ inner: w.state, draft: NO_DRAFT, spending: false });
+  /** What the rule on the plate says of itself, with the card held or with none. */
+  const rule = (w: Water, held: boolean): string | null => {
+    const html = held ? drawnHeld(stateIn(w), cardIn(w, "Says Who?").card) : drawn(stateIn(w));
+    const tag = /<span[^>]*data-region="own-rule"[^>]*>/.exec(html)?.[0];
+    return tag === undefined ? null : ["takes", "crossed"].filter((x) => tag.includes(`data-${x}=""`)).join(" ");
+  };
+  const says = (w: Water): string => given(stateIn(w), cardIn(w, "Says Who?").card, null).card.rule ?? "";
+  // The ring's sign; a boss's sentence in words.
+  for (const hunt of ["a1-humpback", "boss-2d"]) {
+    it(`lights it while it is held, and it is crossed out for the round: ${hunt}`, () => {
+      const w = new Water({ hunt, hand: ["says-who", "says-who"] }).end();
+      expect([rule(w, false), rule(w, true)]).toEqual(["", "takes"]);
+      w.cast("says-who");
+      expect(cardIn(w, "Says Who?").hushes).toBe("already");
+      expect([rule(w, false), rule(w, true)]).toEqual(["crossed", "crossed"]);
+      expect(rule(w.end(), false)).toBe("");
+    });
+  }
+  it("lights nothing where there is nothing to cross out, and says why in the hand", () => {
+    const told = new Water({ hunt: "a1-gannets", hand: ["says-who"] });
+    expect(rule(told, true)).toBe("");
+    expect(says(told)).toContain("only tells of its turns");
+    const awake = new Water({ hunt: "a2-seal", hand: ["says-who", "hot-plume"], food: 2 });
+    expect([rule(awake, true), says(awake)]).toEqual(["takes", expect.not.stringContaining("cross out")]);
+    awake.cast("hot-plume");
+    expect(rule(awake, true)).toBeNull();
+    expect(says(awake)).toContain("has come already");
   });
 });

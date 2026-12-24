@@ -49,6 +49,19 @@ export const NONE: Cards = {
     },
   }),
 
+  "says-who": trick({
+    name: "Says Who?", rarity: "common", step: 6, builds: ["ink"],
+    cost: cost(1),
+    plain: {
+      text: "This round the hunter's own rule does not count. Draw a card.",
+      rule: ["cast: hush(1); draw(1)"],
+    },
+    practised: {
+      text: "This round and the next, the hunter's own rule does not count. Draw a card.",
+      rule: ["cast: hush(2); draw(1)"],
+    },
+  }),
+
   "no-vacancy": trick({
     name: "No Vacancy", rarity: "common", step: 6, builds: ["ink", "shoal"],
     cost: cost(1),

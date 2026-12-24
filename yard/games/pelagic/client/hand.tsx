@@ -15,6 +15,7 @@ import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts"
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
+import { NO_HUSH } from "../mechanics/fall/observe.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
 import type { Board, Fish } from "./board/board.ts";
@@ -105,7 +106,8 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     const then = held !== null && held.now.uid !== h.uid ? (o.after?.fall.hand.find((x) => x.card === h.uid) ?? null) : null;
     const shut = then === null ? !h.playable : !o.after!.plays.includes(h.uid);
     const face = faceInHand(h, h.uid, then ?? view);
-    const rule = meant(o.terms, face.text);
+    // One that finds nothing to cross out says so before it is played.
+    const rule = [meant(o.terms, face.text), view === null || view.hushes === null || view.hushes === "stops" ? "" : NO_HUSH[view.hushes]].filter((x) => x !== "").join("\n");
     const card = { uid: h.uid, face, ways: [], picked: t?.spend?.marked.includes(h.uid) === true, ...(rule === "" ? {} : { rule }) };
     if (o.answer !== null) {
       const answer = o.answer(h.uid);

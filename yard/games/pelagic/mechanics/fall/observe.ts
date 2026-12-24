@@ -19,8 +19,8 @@ import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
-import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownParts, ownShown, swordOf, underInk } from "./own.ts";
+import type { Hush, OwnView } from "./own.ts";
+import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownHush, ownParts, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, blindNext, change, costFree, costNow, dryness, eachRise, foodFor, foodPays, laysEach, laysNow, manaNow, nextFree, payProblem, spentOn, uncast } from "./mana.ts";
@@ -121,6 +121,11 @@ export type ActView = { readonly does: string | null; readonly can: boolean; rea
 function roomsOf(es: EncSim, key: string, tier: number): number {
   const at = (wordsOf(es.game, key, tier).face?.rule ?? []).flatMap((line) => /^static (?:all_)?size: (\d+)\*max\(0,room\)$/.exec(line) ?? []);
   return Number(at[1] ?? 0);
+}
+/** What it comes to that a card with this rule hushes the hunter's own: read out of its own line (`cast: hush(2)`). */
+function hushOf(es: EncSim, s: FallState, rule: readonly string[]): Hush | null {
+  const n = rule.flatMap((line) => /\bhush\((\d+)\)/.exec(line)?.[1] ?? [])[0];
+  return n === undefined ? null : ownHush(es, s, Number(n));
 }
 /** So much food falls as her next turn starts for each health she lost in this one, and all that comes to (Chum). */
 export type BaitView = { readonly each: number; readonly comes: number };
@@ -292,6 +297,8 @@ export type HandView = {
   readonly body: { readonly now: Body; readonly printed: Body } | null;
   /** So much power and toughness each empty place on her floor gives where this stands (The Loneliest Whale); 0 for any other. */
   readonly rooms: number;
+  /** Of a card that crosses out the hunter's own rule (Says Who?), what that comes to now: it stops it, or why there is nothing to stop; null for any other. */
+  readonly hushes: Hush | null;
   /** Cast young: for this much mana, and then it needs this much food. Null too where the whole one costs no more. */
   readonly young: { readonly cost: number; readonly food: number } | null;
   /** A guest: the followers it could go aboard now, and those that carry all the guests they can. */
@@ -658,7 +665,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, takes: 0, body: null, rooms: 0, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), fills: 0, places: [], room: [], counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, takes: 0, body: null, rooms: 0, hushes: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), fills: 0, places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -674,6 +681,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     takes: fc.kind === "source" || foodPays(es, s) === 0 ? 0 : foodFor(es, s, costNow(es, s, uid, need !== undefined && payProblem(es, s, costNow(es, s, uid)) !== null)),
     body: printed === null ? null : { now: bodyToJoin(es, s, inst.card, inst.tier, { power: printed.power + grown, toughness: printed.toughness + grown }), printed },
     rooms: roomsOf(es, inst.card, inst.tier),
+    hushes: hushOf(es, s, face.rule),
     young: need === undefined || !("n" in need) || !youngAsked(es, s, uid, fc, face) ? null : { cost: fallTuning(game).young, food: foodToGrow(es, s, inst.card, inst.tier) },
     aboard: guest ? s.followers.map((f) => f.id).filter((host) => legal({ way: "guest", host })(null, [])) : [],
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
@@ -994,6 +1002,16 @@ export function eatSaid(e: EatView, hunter: number | null): string {
   return `${who} will eat ${e.n} food and ${e.body === null ? (e.gives === 0 ? "be no stronger for it" : `each of its strikes will be ${e.gives} stronger`) : `be ${bodyWord(e.body)}`}.`;
 }
 
+/** Why a card that crosses out the hunter's rule finds nothing to cross out. */
+export const NO_HUSH: Readonly<Record<Exclude<Hush, "stops">, string>> = {
+  bare: "This hunter has no rule of its own to cross out.",
+  tells: "Its rule only tells of its turns, so there is nothing to cross out.",
+  done: "What its rule says has come already, so there is nothing to cross out.",
+  already: "Its rule is crossed out already.",
+};
+/** For how many rounds the hunter's rule is crossed out. */
+export const hushedSaid = (rounds: number): string => (rounds > 1 ? "It does not count this round and the next." : "It does not count this round.");
+
 /** What turns the fight of a boss, as its own rule says: no more kin come after it. */
 export const TURNS_AS: Partial<Readonly<Record<OwnView["word"], string>>> = { sword: "his sword breaks off", mouth: "her light goes out", smallest: "he falls", blood: "he cannot stop bleeding", whale: "nothing is left of the whale", inks: "your draw pile runs out", steals: "he drops them all" };
 
@@ -1002,7 +1020,7 @@ function hunterLines(v: FallView): string[] {
   if (h === null) return [];
   const stages = h.stages.map((x) => `${STAGE_WORD[x.stage]} from turn ${x.from}${x.stage === h.stage ? " (now)" : x.stage === 3 && h.sooner ? " at the latest" : ""}`).join(", ");
   const marks = [h.stung > 0 ? `It is Stung ${h.stung}.` : "", h.dazzled > 0 ? `It is Dazzled: this round ${h.dazzled === 1 ? "one of its strikes is" : `${h.dazzled} of its strikes are`} halved.` : "", h.growth > 0 ? `It has grown ${h.growth}.` : ""].filter((x) => x !== "");
-  const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.later === null ? "" : ` ${h.own.later}`}${h.own.count === null ? "" : ` Now ${h.own.count.n}${h.own.count.of === null ? "" : ` of ${h.own.count.of}`} ${countWhat(h.own.count)}${v.counted === null || v.counted === h.own.count.n ? "" : `, and ${v.counted} as it strikes`}.`}${h.own.now === null ? "" : ` ${h.own.now}`}`];
+  const own = h.own === null ? [] : [`In this hunt: ${h.own.says}${h.own.later === null ? "" : ` ${h.own.later}`}${h.own.count === null ? "" : ` Now ${h.own.count.n}${h.own.count.of === null ? "" : ` of ${h.own.count.of}`} ${countWhat(h.own.count)}${v.counted === null || v.counted === h.own.count.n ? "" : `, and ${v.counted} as it strikes`}.`}${h.own.now === null ? "" : ` ${h.own.now}`}${h.own.hushed === 0 ? "" : ` ${hushedSaid(h.own.hushed)}`}`];
   const out = [`${h.name}: ${stages}${h.frenzyGrows > 0 ? `: every strike Through, ${h.frenzyGrows} stronger each turn` : ""}.${marks.map((x) => ` ${x}`).join("")}`, ...own];
   const held = v.mouth.filter((m) => !m.stays);
   if (held.length > 0) out.push(`${h.own?.word === "mouth" ? "In her mouth" : h.own?.word === "clasp" ? "In one of her arms" : "Inside it"}: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);

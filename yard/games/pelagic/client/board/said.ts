@@ -5,7 +5,7 @@
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { bodyWord } from "../../mechanics/fall/observe.ts";
+import { bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -127,7 +127,7 @@ function partSaid(k: Kin, b: Board, name: Names): string {
   const x = afterOf(b)?.foes[k.uid];
   const sinks = x?.dies === "end";
   const touch = k.view.threads > 0 ? `, and whoever strikes it is Stung ${k.view.threads}` : "";
-  const first = sinks ? b.hunter?.own?.word === "parts" ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
+  const first = sinks ? b.hunter?.own?.word === "parts" && b.hunter.own.hushed === 0 ? "Your strikes sink it, and the others strike harder." : "Your strikes sink it." : (x?.loses ?? 0) > 0 ? `Your strikes take ${x!.loses} of its ${k.plate.toughness}${touch}.` : `Let a follower go over it to strike it${touch}.`;
   return said(first, sinks ? null : k.does === "brood" ? `Then it makes every strike of the others ${broodsBy(b)} harder, for good.` : k.does === "strike" ? `Then it ${strikesHer(k, b, name)}.` : null);
 }
 
@@ -254,5 +254,5 @@ export function ruleSaid(own: Own, b: Board): string {
   const bites = own.word === "blood" ? b.kin.filter((k) => goesFor(b, k.uid) !== null).map((k) => k.view.now.power) : [];
   const [least, most] = [Math.min(...bites), Math.max(...bites)];
   const each = bites.length === 0 ? own.says : own.says.replace(/\.$/, `, for ${least === most ? least : `${least} to ${most}`}${bites.length > 1 ? " each" : ""}.`);
-  return [each, own.now, own.later].filter((x) => x !== null).join(" ");
+  return [each, own.hushed > 0 ? hushedSaid(own.hushed) : own.now, own.later].filter((x) => x !== null).join(" ");
 }
