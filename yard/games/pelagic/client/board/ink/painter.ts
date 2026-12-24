@@ -165,8 +165,10 @@ export class InkPainter {
       a.low = comes ? 1 : ease(a.low, going ? 1 : i === more ? 0 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
       a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? (going ? 17 : 5.5) : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
-      a.lit = ease(a.lit, i === more ? (shown ? 0.8 : 0) : i === wants ? 0.45 + 0.55 * asks : a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
-      a.told = ease(a.told, i === meant && !a.full ? 1 : 0, 12, dt);
+      const free = i === meant && told.arms[i] === undefined;
+      a.lit = ease(a.lit, i === more ? (shown ? 0.8 : 0) : i === wants ? 0.45 + 0.55 * asks : free ? 1 : a.full || held === null || told.asleep ? 0 : 0.3, 12, dt);
+      // Also with the card right over it: it went dashed there, as if it would not take it (the lead, 2026-12-24).
+      a.told = ease(a.told, free ? 1 : 0, 12, dt);
       if (i === meant && held !== null) a.deeds = held.clouds.length === 0 ? COLOURS : held.clouds;
       const slot = slots[n - 1 - i]!;
       const to = { x: 0, y: 0 };
