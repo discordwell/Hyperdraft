@@ -178,18 +178,25 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
 /** The push of everything in the cage, of what leans on it from outside (cage/foes `outside`) and of those woken in it (`CageState.stored`), summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
-  const each = pushesIn(s, port, ctx);
-  const jam = jamNow(s);
-  // Traffic Jam: one of them counts alone.
-  if (jam !== null) return each.length === 0 ? 0 : jam === "most" ? Math.max(...each) : Math.min(...each);
-  return each.reduce((sum, n) => sum + n, 0);
+  if (jamNow(s) !== null) return countsAlone(s, port, ctx)?.push ?? 0;
+  return pushesIn(s, port, ctx).reduce((sum, x) => sum + x.push, 0);
 }
 
+/** One push on the bars, and whose it is: null for a sleeper woken in the cage. */
+type Pushing = { readonly of: number | null; readonly push: number };
+
 /** Every push that is on the bars, one for each thing: those in the cage, those that lean on it from outside, and each sleeper woken in it. */
-function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[] {
+function pushesIn(s: CageState, port: CagePort, ctx: RuleCtx): readonly Pushing[] {
   const pushing = s.foes === undefined ? caged(s, port) : [...inThere(s, port), ...foesOutside(s, loose(s, port))];
   const woken = s.stored?.awake === true ? asleepIn(s) : 0;
-  return [...pushing.map((th) => pushOf(s, port, ctx, th)), ...Array.from({ length: woken }, () => STORAGE.push)];
+  return [...pushing.map((th) => ({ of: th.uid, push: pushOf(s, port, ctx, th) })), ...Array.from({ length: woken }, () => ({ of: null, push: STORAGE.push }))];
+}
+
+/** The one push that counts under Traffic Jam (`jamNow`), the first of equals; null while every push counts, and with none on the bars. */
+export function countsAlone(s: CageState, port: CagePort, ctx: RuleCtx): Pushing | null {
+  const jam = jamNow(s);
+  if (jam === null || s.inCage.length === 0) return null;
+  return pushesIn(s, port, ctx).reduce<Pushing | null>((one, x) => (one === null || (jam === "most" ? x.push > one.push : x.push < one.push) ? x : one), null);
 }
 
 /** What one loose thing pulls for at your door under Tug of War (`tug`, in percent): its push as it would push in the cage, under A Cell for Two without its pair. */

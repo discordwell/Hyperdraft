@@ -13,7 +13,7 @@ import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { countedWhy } from "../table.tsx";
 import type { SignChip } from "../cage.tsx";
-import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredTip, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
+import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredTip, familyWords, idleNow, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, PlayPreview, SignMark } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
@@ -41,7 +41,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
-  out.push({ key: "push", glyph: "push", n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
+  out.push({ key: "push", glyph: "push", n: x.push, ...(idleNow(x, preview) ? { struck: true } : {}), tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: `status-${CORNERED}`, glyph: "cornered", n: x.out, tip: corneredTip(x.out), attrs: { "data-status-of": fig, "data-status": CORNERED, ...signThing(CORNERED) }, field: VALUE.out(fig) });
   const changed = (id: string, n: number): boolean => preview?.marks !== undefined && (preview.marks[id] ?? 0) !== n;
   for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, changed: m.id === "spooked" && changed(m.id, m.n ?? 1), glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });

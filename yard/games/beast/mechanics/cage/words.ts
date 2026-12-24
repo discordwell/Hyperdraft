@@ -44,7 +44,7 @@ import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { PRIZE_DOES } from "./ops/aims.ts";
 import { FOOT_IN, ajarNow, boutNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
-import { guestTitle } from "./ops/crowd.ts";
+import { guestTitle, stampedeNow } from "./ops/crowd.ts";
 import { creepedNow } from "./ops/dread.ts";
 import { jitteryTitle } from "./ops/marks.ts";
 import { GIVES_HYPE, onCameraNow } from "./ops/show.ts";
@@ -62,7 +62,7 @@ import type { StepView } from "./steps.ts";
 import type { GateView } from "./gate.ts";
 import type { AtDoor, OneHandView, OneMore, RungView } from "./one-hand.ts";
 import type { HoldRefused } from "./rules.ts";
-import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
+import { NOBODY_TO_SHUT, barsLeftBy, barsLeftStanding, brokenOpen, cagePush, countsAlone, frightOf, halvedBy, holdPrice, holdRefused, inCage, keepsSpare, loose, panicIn, pickCalm, pickLock, pickRunners, pullAs, pullOf, pushOf, pairOf, pairsIn, short, shutsOn, slipping, spareShare, spookedOn, wornOut, kitOf } from "./rules.ts";
 import type { CagePays } from "./pays.ts";
 import { fullestCell, paysOf } from "./pays.ts";
 import { CAGE_POOL, CAGE_TUNING, CRISP, STORAGE, burstFright, cageTuning, popperRule } from "./tuning.ts";
@@ -1410,6 +1410,8 @@ export type CageThing = {
   readonly leans?: true;
   /** What it pulls for at your door while it is loose (Tug of War, rules.ts `pullAs`; 2026-12-24). Absent: nothing. */
   readonly pulls?: number;
+  /** Its push is on the bars and does not count this turn (Traffic Jam, rules.ts `countsAlone`; 2026-12-24). */
+  readonly idle?: true;
 };
 
 /** The cage as a player sees it (13.1 `observe`; asks T3-cage-screen, T3-noise-count, T4-cage-marks). */
@@ -1419,8 +1421,10 @@ export type CageView = {
   readonly counted?: { readonly bars: number; readonly by: string; readonly inside: boolean };
   /** What the loose things' push counts for as bars at your door this turn (Tug of War; 2026-12-24), beside the bars that stand. Absent with none. */
   readonly pull?: number;
-  /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". */
+  /** What everything in the cage pushes with, summed: the plate's "bars 6 / push 7". Under Traffic Jam the one push that counts (`CageThing.idle`). */
   readonly push: number;
+  /** Stampede is down, so a cage that bursts this turn frightens everything (2026-12-24). */
+  readonly stampede?: true;
   /** Under Same Again Porridge: the cards of his hand that playing now makes better, by uid (deals.ts). Absent: none. */
   readonly better?: readonly number[];
   readonly door: DoorForecast;
@@ -1564,6 +1568,7 @@ export function cageView(
 ): CageView {
   const [runNow, runNext] = hand.has("runNow") ? pickRunners(s, port, runs) : [];
   const hugged = halvedBy(s, port, ctx);
+  const alone = countsAlone(s, port, ctx);
   const leaning = new Set(s.inCage.length === 0 ? [] : foesOutside(s, loose(s, port)).map((th) => th.uid));
   const waitsOf = (by: number | null, uid: number): Pick<CageThing, "waits" | "keptBy"> => (by === null ? {} : { waits: true, ...(by === uid ? {} : { keptBy: names.get(by) ?? "another thing" }) });
   const lines = things.map((th): CageThing => {
@@ -1610,6 +1615,7 @@ export function cageView(
       ...waitsOf(foeKeeps(s, port, th), th.uid),
       ...(leaning.has(th.uid) ? { leans: true as const } : {}),
       ...((n) => (n === 0 ? {} : { pulls: n }))(inCage(s, th.uid) ? 0 : pullAs(s, port, ctx, th)),
+      ...(alone !== null && alone.of !== th.uid && (inCage(s, th.uid) || leaning.has(th.uid)) ? { idle: true as const } : {}),
     };
   });
   const pairs = pairsIn(s, port, ctx);
@@ -1640,6 +1646,7 @@ export function cageView(
     ...(pull === 0 ? {} : { pull }),
     ...(counted === undefined ? {} : { counted: { bars: counted.bars, by: names.get(counted.uid) ?? "A thing here", inside: inCage(s, counted.uid) } }),
     push: cagePush(s, port, ctx),
+    ...(stampedeNow(s) > 0 ? { stampede: true as const } : {}),
     door: doorForecast(s, port, ctx),
     ...(gap === undefined || wornOut(s, gap) ? {} : { gap }),
     hype: hypeShown(deck, ctx.r) ? s.hype : null,

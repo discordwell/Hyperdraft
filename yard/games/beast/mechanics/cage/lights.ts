@@ -47,12 +47,15 @@ const LIT_OF: Readonly<Record<string, Lit>> & Readonly<Record<Unsaid, never>> = 
 /**
  * `cage`, `caged`, `loose`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
  * one: those it would run in, or for Got Your Nose! only those it would come back for. `swaps`: it changes one thing for
- * another, so both have a ring (Switcheroo). As asked, 2026-12-24.
+ * another, so both have a ring (Switcheroo). `door`: what it lights by what the door then does: everything that waits in the
+ * cage (Foot in the Door), the one whose push counts (Traffic Jam), or, once the cage is short, everything the burst frightens
+ * (Stampede). As asked, 2026-12-24.
  */
-export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean };
+export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean; readonly door: "waits" | "counts" | "burst" | null };
 
 export function lightsOf(face: Pick<CardFace, "effect">): Lights {
   const evs = cageOps(face.effect).map((o) => o.ev);
   const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
-  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: evs.includes("swap") || evs.includes("swapNear") };
+  const has = (...words: readonly CageCardEv[]): boolean => words.some((ev) => evs.includes(ev));
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: has("swap", "swapNear"), door: has("ajar") ? "waits" : has("jam", "jamLeast") ? "counts" : has("stampede") ? "burst" : null };
 }

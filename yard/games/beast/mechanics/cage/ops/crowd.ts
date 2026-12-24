@@ -78,6 +78,9 @@ const GUEST = "counting as 2 in the cage";
 /** Special Guest on a thing (0: none), read without writing: the view's chip and One More Thing read it here. */
 export const guestsOf = (s: CageState, uid: number): number => s.fam?.crowd?.guests[key(uid)] ?? 0;
 
+/** Stampede: the percent of the cage's push that a burst this turn frightens everything with; 0 with none down. */
+export const stampedeNow = (s: CageState): number => s.fam?.crowd?.stampede ?? 0;
+
 /**
  * The Crowd's trophies' numbers (synthesis 6; the fixer's F1), draft numbers read by each trophy's rule and its words
  * alike, so the words cannot part from the rule (TT-0.3). The relics are content/relics.ts's (P-trophies).
@@ -618,7 +621,7 @@ export const crowd: Family = {
   // Help Me Out down, in its card's words, as the screen says the probe's powers.
   shown: (s, _ctx, say) => {
     const on = s.fam?.crowd?.onRun ?? 0;
-    const wild = s.fam?.crowd?.stampede ?? 0;
+    const wild = stampedeNow(s);
     return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: wild > 0 ? [say("stampede", wild)] : [] };
   },
   refuse: (ev, { s }) => ((ev === "swap" || ev === "swapNear") && lastIn(s) === null ? NOBODY_TO_SWAP : null),
@@ -632,7 +635,7 @@ export const crowd: Family = {
     },
     // Stampede: the push the cage burst with, on everything loose now, who got out among them, and those make no move.
     burstOver: ({ s, port, ctx, kit, push, out }) => {
-      const on = s.fam?.crowd?.stampede ?? 0;
+      const on = stampedeNow(s);
       if (on <= 0) return;
       const n = Math.floor((push * on) / 100);
       if (n > 0) {
