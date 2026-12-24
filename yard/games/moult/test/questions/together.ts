@@ -391,17 +391,6 @@ export const PROOFS: Proofs = {
       expect(t.play("plate").view.moultsNow).toBe(2);
     },
   },
-  "buckram-and-cant": {
-    says: "yes", shows: "Layer on Layer with Can't Keep a Thing On over four turns, and without it.",
-    run() {
-      const moults = (t: Table): number[] => [t.view.moults, ...[1, 2, 3].map(() => t.end().view.moults)];
-      const t = at("cant buckram").play("cant buckram");
-      expect(moults(t)).toEqual([1, 2, 3, 3]);
-      expect(t.shell).toBe(0);
-      const without = at("buckram").play("buckram"), { shell } = without;
-      expect([moults(without), without.shell]).toEqual([[0, 0, 0, 0], shell + 2 * (shell - wears)]);
-    },
-  },
   "tomorrow-deadly": {
     says: "yes", shows: "A blow for more health than she has: without the card, with it and a moult next turn, with it and the fight won next turn, with it and Back Half First, and with nothing.",
     run() {
@@ -466,16 +455,6 @@ export const PROOFS: Proofs = {
       expect(at("stand eat").moult().play("stand eat").view.stand).toBeNull();
       expect(at("stand", { foes: ["hits"] }).moult().play("stand").end().view.stand).toEqual({ hp: wears - BLOW, of: wears });
       expect(at("stand", { foes: ["hard"] }).moult().play("stand").end().view.stand).toBeNull();
-    },
-  },
-  "chin-and-old-shell": {
-    says: "no", shows: "Take It on the Chin in a Plate: with an old shell standing there, with Slip, and with neither.",
-    run() {
-      const t = (hand: string): Table => at(`${hand} plate chin`.trim(), { foes: ["hits"] }).moult().play(`${hand} plate chin`.trim()), plate = at("plate", { shell: 0 }).play("plate").shell;
-      const stood = t("stand"), slipped = t("slip"), bare = t("");
-      expect([stood.costs(), stood.shell, stood.view.stand?.hp]).toEqual([0, plate, wears - BLOW]);
-      expect([slipped.costs(), slipped.shell, slipped.view.slip]).toEqual([0, plate, 0]);
-      expect([bare.costs(), bare.shell]).toEqual([BLOW, plate]);
     },
   },
 

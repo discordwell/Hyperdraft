@@ -6,7 +6,8 @@
 import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
 import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { symbolGoalOf } from "./place.ts";
-import { endTurnSpend } from "./spend.ts";
+import { endTurnSpend, pickToSpend, pitchNow, stepsFor } from "./spend.ts";
+import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
@@ -259,6 +260,16 @@ export const caseModule: Mechanic = {
   cardOp: {
     apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : hear(es, s, ev, n, at.target)),
     text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
+  // The cards it asks for of the hand are spent now (spend.ts SPEND_NOW); its other word takes symbols off the case (tear.ts TEAR).
+  handChoice: {
+    take: (es, _s, _ev, card, on) => pitchNow(es, card, { on: on ?? null }),
+    steps: (es, _s, _ev, card) => stepsFor(es, card),
+    takeOff: (es, _s, _ev, step) => tearOff(es, step),
+    words: (ev) => (ev === TEAR ? { pick: "take", done: "take no more" } : { pick: "spend", done: "spend no more" }),
+    pick: (es) => pickToSpend(es),
+    pickStep: (es) => pickToTear(es),
+    sum: (es) => blowSum(es),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
   enemyOp: {
