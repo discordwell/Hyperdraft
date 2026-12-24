@@ -45,11 +45,7 @@ export function hand(g: T.Group, c: number, open: boolean, size: number) {
   rod(g, c, [2, 1.67, 1], [open ? 4.6 : 1.72, open ? -2.62 : -1.78, 3.44], 1.25, 1.03);
 }
 
-export function boot(p: T.Group, sport: boolean, heavy: boolean, hoof: boolean, canvas=false) {
-  if (hoof) {
-    for (const s of both) box(p, P.horn, s*2.37, -.07, 2, 4.28, 8.84, 14, 1.25, .11*s);
-    return;
-  }
+export function boot(p: T.Group, sport: boolean, heavy: boolean, canvas=false) {
   if (!sport) {
     loft(p, heavy ? P.nickel : P.boot, [[1, 4.86, 6, 0, 1], [4, 4.74, 4.98], [7, 4.6, 4.89], [10, 5.3, 5.51]], .78);
     ring(p, heavy ? P.iron : P.hide, 0, 8, 0, 5.23, .75, true);

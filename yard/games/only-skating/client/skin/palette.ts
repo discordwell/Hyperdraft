@@ -38,3 +38,10 @@ export function random(seed: number) {
 
 export type Step = 'asked' | 'beyond';
 export const step: Step = 'asked';
+/** The inks of what a turn costs her and of paper (the owner's sheet, 2026-12-24): what hurts her, her plaster, letters on paper and on dark. */
+export const COSTS = {
+  theirs: "#d01f35", theirsDeep: "#6f0d1f", rim: "#f0607c", under: "#46081a",
+  hers: "#7cdcbc", hersDeep: "#0f5949", pad: "#dff6ee", outline: "#0d1118",
+  bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8",
+  times: "#f2da85", gods: "#ceacff", shade: "9,11,16",
+} as const;

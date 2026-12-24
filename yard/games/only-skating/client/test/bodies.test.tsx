@@ -31,7 +31,7 @@ import type { Told } from "../../../../packages/shell/src/stage/director.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
-import { INTENT_CHIP, phoneLayoutOf } from "../phone/table.ts";
+import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
 import { layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
@@ -127,7 +127,7 @@ describe("the bodies out of files", () => {
 
   // Regression (2026-12-23): the badge stood where the figure drawn in code ended, and lay across the head of every body out of a file, the tip of the Mummer's tuft and half of the troopers' helmets.
   // Regression (2026-12-24): under the signs at a phone's corner it lay on his face.
-  it("stands what hangs over a foe's head over all of his body, or beside his head under a phone's corner, as he stands, breathes and guards himself", async () => {
+  it("stands what hangs over a foe's head over all of his body, or beside his head where a phone has no room there, as he stands, breathes and guards himself", async () => {
     const figures = new Map<BodyId, Figure>(), cases = game.content.cases as unknown as Readonly<Record<string, { readonly act: number; readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [["desk", { size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], ["phone", { size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [string, DesignBox, LayoutOf])[];
     /** How wide the badge is to either side of him, and how much one of a kind may stand under it by, in his heights. */
@@ -165,7 +165,7 @@ describe("the bodies out of files", () => {
           if (f.intent.ends !== true || f.intent.y <= soles - Math.max(...tops) * drawn + 2) expect(f.intent.y, `${foe} on a ${name}`).toBeLessThanOrEqual(soles - Math.max(...tops) * drawn + 2);
           else {
             const head = Math.max(...[...left].filter(([high]) => (high / 100) * drawn > soles - f.intent.y).map(([, x]) => x));
-            expect(f.intent.x + INTENT_CHIP.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
+            expect(f.intent.x + OVER_HEAD.half, `${foe}'s head on a ${name}`).toBeLessThanOrEqual(f.feet.x - head * drawn + 2);
           }
         }
       }

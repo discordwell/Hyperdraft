@@ -58,6 +58,16 @@ describe("the Town Clock", () => {
         for (const end of ["ride", `land:${land.foe}`]) expect(s.run.hp - endTurn(game, s, end).state.run.hp).toBe(costs);
       }
   });
+  // Regression (2026-12-24, played by hand): a Bailiff who had come for a debt bore the clock's sign over his head too.
+  it("says what it will strike over itself, and over nobody who stands beside it", () => {
+    for (const [turn, id] of [[1, "strikes_next"], [2, "strikes_hour"]] as const) {
+      const beside = read(game, fightOf(game, fight("a1-first-boots"), ["brace"], { difficulty: "hard" })).enc.enemies[0]!;
+      const s = edit(game, at(4, turn), (es) => void es.enc.enemies.push({ ...structuredClone(beside), uid: 90 as typeof beside.uid }));
+      const o = observe(game, s).screen;
+      if (o.view !== "encounter") throw new Error("no fight");
+      expect(o.enemies.map((e) => (e.traits ?? []).filter((t) => (t.id as string).startsWith("strikes_")).map((t) => [t.id, t.n]))).toEqual([[[id, 4]], []]);
+    }
+  });
   it("does not strike once a landing has felled it", () => {
     const s = having(at(12, 2), 0, 2000);
     expect([viewOf(s).lands[0]!.landing.endsFight, viewOf(s).lands[0]!.landing.trick]).toEqual([true, undefined]);
