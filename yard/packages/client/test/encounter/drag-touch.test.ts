@@ -5,6 +5,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { dragOf, pressCard, startPress } from "../../src/encounter/drag.ts";
+import { mayShow } from "../../src/encounter/Lessons.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { tips } from "../../src/shared/ui/Tip.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
@@ -237,5 +238,30 @@ describe("a press on a card's symbols", () => {
     expect(cards.length).toBe(enc(store).hand.length);
     for (const card of cards.slice(0, -1)) expect(card).not.toContain("<button");
     expect(markup).not.toContain("data-spend=");
+  });
+});
+
+// Regression (a stranger with a phone, 2026-12-24): he drew a card sideways along his hand, and the showing of what the
+// window is came up under his finger, over his health, his piles and his first cards.
+describe("a showing", () => {
+  it("waits while a card is pressed, carried or raised", async () => {
+    await assets();
+    const { store } = s1();
+    const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
+    const may = () => mayShow(store, store.getSnapshot(), model()!);
+    const uid = uidOf(store, "Duck");
+    const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
+    const from = { x: card.x + card.w / 2, y: card.y + card.h / 2 };
+    expect(may()).toBe(true);
+    startPress(store, model, uid, "hand", pointer("pointerdown", from) as PointerEvent, card);
+    expect(may(), "pressed").toBe(false);
+    // Sideways along the hand: it is being sorted.
+    win.dispatchEvent(pointer("pointermove", { x: from.x + 160, y: from.y }));
+    expect(may(), "carried").toBe(false);
+    win.dispatchEvent(pointer("pointerup", { x: from.x + 160, y: from.y }));
+    store.select(uid);
+    expect(may(), "raised").toBe(false);
+    store.select(null);
+    expect(may()).toBe(true);
   });
 });
