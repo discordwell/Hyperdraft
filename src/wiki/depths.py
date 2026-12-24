@@ -130,7 +130,7 @@ MANUAL = (
     ("winning", "Winning", (
         "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",
     ), (
-        ("What if both Flagships sink in one exchange of fire?", "The side that fired first wins."),
+        ("What if both Flagships would sink in one exchange of fire?", "The side that fired first wins. Its shot lands first, and nothing is fired back."),
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
     ), "test_winning_as_the_wiki_tells_it"),
     ("start", "The start", (

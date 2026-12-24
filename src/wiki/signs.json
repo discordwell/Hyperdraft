@@ -55,7 +55,7 @@
     "under": {"At a creature": "On a creature"},
     "signs": {
       "{seal ember}": [null, "Lights"], "{seal rain}": [null, "Lights"], "{seal leaf}": [null, "Lights"], "{seal sun}": [null, "Lights"], "{seal moon}": [null, "Lights"],
-      "{cup ember}": ["In a glass: a creature holds it", "Lights"], "{cup rain empty}": ["An empty glass: it is still missing", "Lights"], "{cup any empty}": [null, "Lights"], "{heart 3 ×}": ["It would fall"], "{paw ?}": ["Its attack counts something not known yet"],
+      "{cup ember}": ["In a cup: a creature holds it", "Lights"], "{cup rain empty}": ["An empty cup: it is still missing", "Lights"], "{cup any empty}": [null, "Lights"], "{heart 3 ×}": ["It would fall"], "{paw ?}": ["Its attack counts something not known yet"],
       "{hand}": [null, "On a creature"], "{zz}": [null, "On a creature"], "{web}": [null, "On a creature"], "{fire 1}": [null, "On a creature"], "{shield 5}": [null, "On a creature"], "{arrow 3}": [null, "On a creature"],
       "{claw}": [null, "Haunts"], "{drift}": [null, "Haunts"], "{sap}": [null, "Haunts"], "{hide}": [null, "Haunts"], "{moss}": [null, "Haunts"], "{sting}": [null, "Haunts"], "{fang}": [null, "Haunts"], "{knack}": [null, "Haunts"],
       "{spite}": [null, "Haunts"], "{grudge}": [null, "Haunts"], "{swoop}": [null, "Haunts"], "{glow}": [null, "Haunts"], "{candle out}": ["A candle that is out"], "{candle goes −1}": ["Nobody stands in front: an attack puts out a candle"]

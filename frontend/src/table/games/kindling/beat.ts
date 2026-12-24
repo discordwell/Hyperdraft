@@ -1,4 +1,5 @@
 /** What each thing that happens inside a move changes on the board there and then (`Kindling.beats` on the server tells them). */
+import { still } from '../../kit/motion';
 import type { Beat, Step, Who } from '../../types';
 import type { Card, KinBoard, Light, Told } from './types';
 import { inside } from './words';
@@ -62,6 +63,16 @@ export function flight(ms: number, part: number, least: number, most: number): {
   return { sets: ms - takes, takes };
 }
 
+/** The last flame of a side is the end of the match, and has a moment of its own. So long it lasts, against a blow. And whose deck is empty loses a
+ * candle by nobody's hand: it is seen to come from there, which takes its time too. */
+const LAST_FLAME = { blown: 1.65, empty: 1.9 }, OUT_OF_CARDS = 1.25;
+/** What happens in it, in ms, where it lasts `ms`: the others of that side have gone out, and it flares up; it stands still, and all else with it;
+ * and it is out, just before the match is told to be over. Late in a long turn all goes faster, and still nobody misses the stillness. */
+export function lastFlame(ms: number): { flares: number; stands: number; out: number } {
+  const out = Math.max(0, ms - 40), stands = out - Math.min(out, Math.max(320, ms * 0.5));
+  return { flares: stands * 0.55, stands, out };
+}
+
 /** 1, or less where the match is told faster. */
 export const quickness = (beat: Beat, ms: number) => Math.max(0.5, Math.min(1, ms / (390 * (beat.lasts ?? 1))));
 /** A card that is fed: so long on its way, and then so long in flames, in ms. */
@@ -82,7 +93,7 @@ function closed(board: KinBoard): { board: KinBoard; set: Record<string, unknown
 export function beat(raw: Record<string, unknown>, shown: KinBoard, step: Step<KinBoard>): Beat | null {
   const { board, set: closes } = closed(shown);
   const b = changed(raw, board, step);
-  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : LASTS[b?.kind ?? ''] ?? 1;
+  const lasts = b?.kind === 'grow' ? (b.benched ? RISES : GROWS)[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : b?.kind === 'hurt' && b.last ? LAST_BLOW : b?.kind === 'candles' && b.ends ? LAST_FLAME[b.empty ? 'empty' : 'blown'] : b?.kind === 'candles' && b.empty ? OUT_OF_CARDS : LASTS[b?.kind ?? ''] ?? 1;
   const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...inside(b as unknown as Told & { came?: number }, step, board), ...b, set: { ...closes, ...(b.set as Record<string, unknown>) }, lasts: (sends && SENDS[b.kind]) || lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
@@ -219,9 +230,15 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));
       return { ...raw, kind: 'heal', good: true, set };
     case 'candles':
+      set[`${who}.candles`] = b.left;
+      if (!b.left) for (const i in board.cards) { // what it leaves the others with is reckoned before the light goes, and not after
+        const { attacks } = step.board.cards[i] ?? {};
+        if (attacks && board.cards[i].attacks) set[`${i}.attacks`] = attacks;
+      }
+      return { ...raw, kind: 'candles', set, ...(!still() && { ends: !b.left, empty: before?.kind === 'turn' && !me.deck }) };
     case 'relight':
       set[`${who}.candles`] = b.left;
-      return { ...raw, kind: b.kind, set };
+      return { ...raw, kind: 'relight', set };
     case 'charm': {
       drop(who);
       const on = burnsOn();

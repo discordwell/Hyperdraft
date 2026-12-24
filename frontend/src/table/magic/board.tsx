@@ -31,8 +31,9 @@ import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
 import { awayIn, countersSay, lifeSays, throughSays } from './says';
 import { Signs } from './signs';
+import { Under } from './under';
 import type { Hit } from './strikes';
-import { OUT, athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
+import { athome, buriedIn, cardAt, COLOURS, drawn, fightOf, has, outOfIt, waits, weighed, type Card, type Colour, type Combat, type Item, type MagicBoard, type Lane, type Side } from './shape';
 
 const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 const Worn = createContext<Dress>(plain);
@@ -103,13 +104,14 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       data-sick={fresh ? '' : undefined} data-same={same ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-crosses={crosses ?? undefined} data-down={down ? '' : undefined} data-chosen={chosen ? '' : undefined} data-gift={useGift(id) ? '' : undefined} style={{ '--worn': worn.length } as CSSProperties}
     >
       {worn.length > 0 && <span className="mx-worn">{worn.map((o) => <Attached key={o} id={o} />)}</span>}
+      <Under of={id} />
       <span ref={body} className="mx-unit-in">
         <Painting art={art} width={250} focus="50% 28%" />
         <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
         <Signs card={card} waits={fresh} />
-        {card?.power !== undefined && (
+        {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
-            <span data-way={more(card.power, p)}>{ghost ? card.power : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card.toughness, t)}>{ghost ? card.toughness : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
+            <span data-way={more(card?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
           </span>
         )}
         {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}
@@ -136,6 +138,7 @@ function Standing({ id, ghost }: { id: string; ghost: boolean }) {
   const { board, card: find, preview } = usePlay<MagicBoard>(), card = find(id), chosen = useChosen(id), fate = ghost ? null : preview?.fate(id), away = awayIn(preview?.board as MagicBoard | undefined, id, fate), falls = fate?.kind === 'dies' && !away, crosses = crossesTo(fate), art = card ? drawn(card.art) : null, body = useCovered(art);
   return (
     <Thing id={id} ghost={ghost} className="mx-other" data-crosses={crosses ?? undefined} data-gift={useGift(id) ? '' : undefined} data-doom={falls ? '' : undefined} data-away={away ? '' : undefined} data-frame={frameOf(card)} data-tapped={card?.tapped ? '' : undefined} data-chosen={chosen ? '' : undefined}>
+      <Under of={id} />
       <span ref={body} className="mx-unit-in"><Painting art={art} width={250} /><b className="mx-name">{card?.name}</b><Signs waits={waits(ghost && preview ? (preview.board as MagicBoard) : board, id)} /></span>
       {falls && <Rip />}
       {away && <Gone says={away} />}
@@ -740,7 +743,7 @@ function Heaps({ who, side }: { who: Who; side: Side }) {
     <div className="mx-heaps" data-who={who}>
       <Pile of={`${who}.library`} label={`${knownBy(board, who, `${whose} library`)}${side.library <= 5 ? '. Whoever has to draw and cannot loses the game' : ''}`} className={side.library <= 5 ? 'mx-low' : ''}>{back}<Known who={who} /></Pile>
       <Pile of={`${who}.graveyard`} label={`${whose} graveyard`} says={buriedIn(who)} className="mx-grave" />
-      {side.exile.length > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={OUT} className="mx-exile" />}
+      {side.exile.length + (side.exile_face_down ?? 0) > 0 && <Pile of={`${who}.exile`} label={`${whose} exiled cards`} says={outOfIt(side.exile_face_down)} down={side.exile_face_down} className="mx-exile">{side.exile.length ? undefined : back}</Pile>}
     </div>
   );
 }

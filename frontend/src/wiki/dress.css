@@ -37,9 +37,8 @@
 .wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
 .wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
 
-/* "How to play" is as wide as a phone's rail, and in half the games' letters wider. */
-.wk-root[data-form=phone] .wk-tab b { font-size: 12px; letter-spacing: -.025em; }
-[data-game=finance] .wk-root[data-form=phone] .wk-tab b { letter-spacing: -.06em; }
+/* On a phone a word's sign hung out of its answer, and what was found stood in half the page beside it (told to yardkit, 2026-12-24). */
+.wk-root .wk-shown { display: flow-root; }
 
 /* The frame's form for a phone is one that lies on its side. Held upright, what stands beside each other there stands below each other, until the frame has a form for it. */
 @media (max-width: 560px) {

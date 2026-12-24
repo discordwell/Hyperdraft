@@ -33,6 +33,13 @@ export const awayIn = (then: MagicBoard | undefined, id: string, fate: Fate | nu
 export const heldSays = ({ held_by, returns }: Card): string | undefined =>
   held_by ? `Held by ${held_by}. It comes back when ${held_by} leaves the table.` : returns === 'end' ? 'It comes back when this turn ends.' : undefined;
 
+/** Of a card on the table, what it keeps in exile. */
+export function keepsSays({ name, held = [] }: Card, board: MagicBoard): string | undefined {
+  const there = held.flatMap((id) => board.cards[id] ?? []), names = there.map((c) => c.name), all = [names.slice(0, -1).join(', '), names[names.length - 1]].filter(Boolean).join(' and ');
+  if (!names.length) return undefined;
+  return there.some((c) => c.held_by) ? `It holds ${all}. ${names.length > 1 ? 'They come' : 'It comes'} back when ${name} leaves the table.` : `Exiled with it: ${all}.`;
+}
+
 /** Counters that lie on a creature are in its numbers already. */
 export function countersSay({ power, toughness, counters }: Card): string {
   const n = counters?.['+1/+1'] ?? 0, one = n === 1;
