@@ -543,6 +543,8 @@ export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "w
 export const SEL = {
   handCard: (uid: number): string => `[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"]`,
   drop: (name: string): string => `[data-drop="${name}"]`,
+  /** A coupled carriage an act may move, by its card: what a player takes hold of (fight.tsx `CoupledChip`). */
+  moves: (card: number): string => `[data-moves="${card}"]`,
   /** The stage's aim: where a drag plays a card with no target (table.tsx `stageAim`). */
   stageAim: '[data-aim="stage"]',
   action: (key: string): string => `[data-action-key="${key}"]`,

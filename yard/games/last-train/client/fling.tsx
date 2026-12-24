@@ -9,7 +9,7 @@ import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
-import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import type { Place, Spot, Then } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { aimedSpot, dropCard, outcome, spotUnder, spotsOf } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { Burning } from "./coal.tsx";
@@ -32,7 +32,7 @@ type LumpHeld = ReturnType<typeof lumpOf>;
 export function dropLump(lump: LumpHeld, over: string | null, up: boolean): Then {
   return dropCard(lump.card, lump.spots, over, { up, marked: [] });
 }
-export const lumpUnder = (lump: LumpHeld, pan: Rect, hand: Rect, ground: Rect, x: number, y: number): string | null => (holds(pan, x, y) ? null : spotUnder(lump.spots, hand, ground, x, y));
+export const lumpUnder = (lump: LumpHeld, pan: Rect, hand: Rect, ground: Rect, x: number, y: number, low: number | null = null, reach?: number): string | null => (holds(pan, x, y) ? null : spotUnder(lump.spots, hand, ground, x, y, low, reach));
 
 const overNow = (): string | null | undefined => {
   const d = drags.get();
@@ -46,16 +46,20 @@ export const lumpKey = (lump: LumpHeld, over: string | null, dragged: boolean): 
 /** The place it would go to. */
 export const lumpAim = (lump: LumpHeld, over: string | null, dragged: boolean): Spot | null => aimedSpot(lump.card, lump.spots, over, dragged);
 
+/** How large the lump in the air counts as, and how far over a finger its middle is held, so the finger does not lie on it. */
+const LUMP = 34, OVER_FINGER = 34;
+
 /** Watches a press on the pan for a drag; one that never moves is a press, which picks the lump up. */
 export function liftLump(e: PointerEvent, o: { readonly lump: LumpHeld; readonly up: boolean; readonly hand: Rect; readonly ground: Rect; readonly pan: Rect; readonly blocked: () => boolean; readonly act: (key: ActionKey) => void; readonly aims: (up: boolean) => void }): void {
+  const { x, y } = designPoint(e.nativeEvent.clientX, e.nativeEvent.clientY), over = e.nativeEvent.pointerType === "touch" ? OVER_FINGER : 0;
   startDrag({
     uid: PAN_LUMP,
     from: ZONE.pan,
     event: e.nativeEvent,
-    card: o.pan,
+    card: { x: x - LUMP / 2, y: y - over - LUMP / 2, w: LUMP, h: LUMP },
     away: true,
     blocked: o.blocked,
-    over: (x, y) => lumpUnder(o.lump, o.pan, o.hand, o.ground, x, y),
+    over: (x, y, low, reach) => lumpUnder(o.lump, o.pan, o.hand, o.ground, x, y, low, reach),
     onDrop: (_, over, held) => {
       const then = dropLump(o.lump, over, o.up);
       if (then.t !== "play") {
@@ -69,16 +73,12 @@ export function liftLump(e: PointerEvent, o: { readonly lump: LumpHeld; readonly
   });
 }
 
-/** How far over a finger it is held, so the finger does not lie on it. */
-const OVER_FINGER = 34;
-
-/** The lump under the pointer, alight. */
+/** The lump in the air, alight, about its middle. */
 export function LumpGhost(props: { readonly size: number }) {
   const d = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
-  const touch = useInputKind() === "touch";
   if (d === null || d.from !== ZONE.pan) return null;
   return (
-    <svg data-drag-ghost={d.uid} aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: d.x, top: d.y - (touch ? OVER_FINGER : 0), zIndex: "var(--z-flight)", overflow: "visible", pointerEvents: "none", color: DRAW.line }}>
+    <svg data-drag-ghost={d.uid} aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: d.x, top: d.y, zIndex: "var(--z-flight)", overflow: "visible", pointerEvents: "none", color: DRAW.line }}>
       <Burning x={0} y={0} size={props.size} turn={-14} deg={0} />
     </svg>
   );

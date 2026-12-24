@@ -11,7 +11,7 @@ import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { besideHer } from "./going.ts";
-import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, taughtAll, turnHeld, withLesson } from "./lesson.ts";
+import { inTutorial, lessonAfter, lessonAt, missNow, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
 import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";

@@ -37,6 +37,7 @@ import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
 import { drawnIn } from "../at-work.ts";
 import { RunCorner } from "../chart.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
+import { cardWords } from "../../mechanics/train/words.ts";
 import { hardLine } from "../hard.ts";
 import client2 from "../index.tsx";
 import { gestures } from "../gestures.tsx";
@@ -813,10 +814,11 @@ describe("the stage's foes face the train (T7 r1 p1, looker-screen 2)", () => {
 });
 
 describe("HARD's words (T7 r1 p1, looker-rules 7)", () => {
-  it("say the card Hard puts in the deck, by the pack's own hardJunk, as the deck's count shows it", () => {
-    const junk = game.content.cards[game.content.hardJunk]!.name;
-    const line = hardLine(game.content.economy, junk);
-    expect(line).toBe(`Harder fights, less healing, an ${junk} card.`);
+  // Regression (a stranger's look, 2026-12-24): "an Ear Tag card" did not tell him whether it helps him or not.
+  it("say what the card Hard puts in the deck does, as its face and the deck's count show it", () => {
+    const line = hardLine(game.content.economy, true);
+    expect(line).toBe("Harder fights, less healing, and a card in your deck that does nothing.");
+    expect(cardWords(game, game.content.cards[game.content.hardJunk]!, 0)).toContain("it does nothing");
     const deckOf = (d: "regular" | "hard") => observe(game, newRun(game, { seed: seed(7), difficulty: d })).run.deck;
     expect(deckOf("hard").length - deckOf("regular").length).toBe(1);
     expect(deckOf("hard").some((c) => (c.card as string) === game.content.hardJunk)).toBe(true);
