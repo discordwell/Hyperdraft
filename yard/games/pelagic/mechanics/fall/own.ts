@@ -756,9 +756,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     // What each of her lamps burns in: the colour she takes as things stand, 1 to 3 in their order and 0 for none, the second lamp's times 4.
     figure: ({ es, s }) => blindNext(es, s).reduce((n, c, i) => n + (COLOURS.indexOf(c) + 1) * 4 ** i, 0),
     begins: ({ es, s, e }) => {
-      const blind = blindNext(es, s);
-      if (blind.length > 0 && blotted(es, s)) return goesWithout(es, s, e);
-      for (const c of blind) {
+      for (const c of blindNext(es, s)) {
         s.flags[`${BLIND}${c}`] = es.enc.turn + 1;
         tell(es, s, FALL_EV.blinds, lostTo(s, [c]), { who: { e: e.uid }, colour: c, cause: ruleCause("own") });
       }
