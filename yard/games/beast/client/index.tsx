@@ -136,6 +136,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
   coached,
+  // Its first fight comes in as every later one does (2026-12-24: that was the lesson's end, which no longer lies before it).
+  comesIn: true,
   engine,
   skin: skins,
   art,
