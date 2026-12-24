@@ -23,13 +23,13 @@ const ORDER = ['kindling', 'pokemon', 'cats', 'hearthstone', 'clankers', 'scp', 
 
 const GAMES: readonly CardGame[] = [
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Ask the wiki in your own words', at: '2026-12-24T10:39:00Z' } },
+    news: { said: 'Ask the wiki how to win a fight', at: '2026-12-24T11:32:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Ask the wiki how to switch your Pokémon', at: '2026-12-24T11:12:46Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Ask the wiki in your own words', at: '2026-12-24T10:35:00Z' } },
+    news: { said: 'Ask the wiki how to block', at: '2026-12-24T11:32:48Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Ask the wiki why a creature cannot attack', at: '2026-12-24T10:57:30Z' } },

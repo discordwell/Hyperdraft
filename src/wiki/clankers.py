@@ -190,6 +190,7 @@ MANUAL = (
          "what is overtime", "losing life at the start of every turn late in the game", "why do i lose life at the start of my turn"),
         ("What is my life?", "Your workshop: the blue number under the large machine at your side. It starts at {WORKSHOP}, and at nothing you have lost.",
          "what is the workshop", "how much life do i have", "where is my life", "the big blue number"),
+        ("How do I win?", "Bring their workshop from {WORKSHOP} to nothing. Send your robots to attack: what nobody stops comes off it."),
     ), "test_the_clock_ends_a_match_nobody_wins"),
 )
 _PROOF = {id: proof if "::" in proof else _RULES + proof for id, _, _, _, proof in MANUAL}
