@@ -53,14 +53,14 @@ export type Standing = {
   aloft: number;
 };
 
-/** The footing of `root` as it stands now, in the units of `group`: the stretches its lowest twentieth of a height covers. */
-export function footingOf(root: THREE.Object3D, group: THREE.Object3D): Footing {
+/** The footing of `root` as it stands now, in the units of `group`: the stretches its lowest twentieth of a height covers. `skips`: what of it has no shadow of its own there. */
+export function footingOf(root: THREE.Object3D, group: THREE.Object3D, skips: (node: THREE.Object3D) => boolean = () => false): Footing {
   group.updateWorldMatrix(true, false);
   // A mesh with bones learns its own place from this alone.
   group.updateMatrixWorld(true);
   const inverse = group.matrixWorld.clone().invert(), at = new THREE.Vector3(), points: [x: number, y: number][] = [];
   root.traverseVisible((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
+    if (!(node instanceof THREE.Mesh) || skips(node)) return;
     const shape = (node.geometry as THREE.BufferGeometry).getAttribute("position");
     const place = inverse.clone().multiply(node.matrixWorld);
     for (let i = 0; i < shape.count; i++) {

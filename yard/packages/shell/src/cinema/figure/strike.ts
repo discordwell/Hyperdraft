@@ -4,7 +4,7 @@
 // one piece is set out from the hip and drawn as long as it takes.
 
 import * as THREE from "three";
-import type { Told } from "../../stage/director.ts";
+import type { Aimed, Told } from "../../stage/director.ts";
 import type { Blow, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
@@ -55,8 +55,18 @@ const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0
 const ONE = { out: 0.13, step: 1.3, tips: { flat: 0.3, heel: 0.7 }, long: [0.72, 1.3], sinks: 0.07 } as const;
 /** What a Block does to one who has struck at it: his trunk and what he struck with are thrown up and back off it. */
 const THROWN: Sinks = { hips: { ahead: -0.07 }, trunk: { bent: -34, turned: -14 }, head: { down: 12 }, hand: { at: 34, out: -0.1 }, holds: 40, other: { at: 24, out: -0.1 } };
-/** How much of the way up to one who stands higher than he his hands go with a blow, and how far at the most, in his heights: his arms and not what he carries, which stays level. */
-const AIMS = 0.6, MOST_UP = 0.18;
+/**
+ * How he brings what a blow ends in up or down to where it is to land: his hands so far at the most, a foot so far, in his
+ * heights; what he carries laid so much steeper at the most, degrees; and for each of his heights that is wanting his trunk
+ * so many degrees nearer to upright, so much of them at the most, and his hips so much higher.
+ */
+const RAISES = { hands: 0.16, foot: 0.18, lays: 38, trunk: 75, bends: [-20, 26], hips: 0.22, sinks: [-0.05, 0.09] } as const;
+/** How far up whoever he strikes a blow goes that does not say (blows.ts `Blow.at`), by what ends there, as a share of that one's height. */
+const AT = { weapon: 0.56, hands: 0.62, head: 0.42, foot: 0.42, nothing: 0 } as const;
+/** How far behind the very first of it what a blow ends in still meets her with, in his heights. */
+const FACE = 0.03;
+/** How much of the way up to where it lands is how he lays what he carries, where a blow does not say (blows.ts `Blow.tips`). */
+const TIPS = 0.6;
 /** How long the arm is of one whose file has it all in one with what it carries, and where its shoulder is over the chest, in his heights. */
 const ARM = 0.36, SHOULDER = [0.1, 0.17] as const;
 /** From his ankle to the ball of his foot, and to the end of his heel, in his heights: what he stands on with the other end up. */
@@ -114,9 +124,14 @@ export type Struck = {
   holdsOn(): void;
   /** His feet as a stride has them, where he has knees. */
   readonly steps: ((stride: Stride) => void) | null;
-  /** How far ahead of his own place a blow ends as it lands, in the figure's units, or null for one that ends nowhere. */
-  ends(blow: Blow): number | null;
+  /** Where a blow ends as he stands in it now: which corner of him that is, how far ahead of his own place, in the figure's units, and how high over his ground, in his heights; null for one that ends nowhere. */
+  ends(blow: Blow): End | null;
+  /** Has him bring a blow so much higher from now on, in his heights, than its row has it. */
+  lifts(blow: Blow, by: number): void;
+  /** How high over his ground a blow is to land on one who stands so, in his heights. */
+  wants(blow: Blow, to: Aimed): number;
 };
+export type End = { readonly mesh: THREE.Mesh; readonly corner: number; readonly ahead: number; readonly up: number };
 
 /** What a body is turned and moved by, from the outside in (cast.ts), and which way it strikes, 1 to the right. */
 export type Frames = { readonly root: THREE.Object3D; readonly over: THREE.Object3D; readonly round: THREE.Object3D; readonly model: THREE.Object3D; readonly toward: 1 | -1 };
@@ -435,8 +450,19 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     if (walks < 1 && legs.some((leg) => leg.as === "hangs")) over.position.y -= down() * (1 - walks);
   }
 
+  const lifts = new Map<Blow, number>();
+  /** A pose as a blow lands with what ends there brought `by` of his heights higher. */
+  function lifted(blow: Blow, p: Pose, by: number): Pose {
+    if (by === 0) return p;
+    const { ends = "weapon" } = blow, clamp = THREE.MathUtils.clamp, hips = { ...p.hips, down: p.hips.down - clamp(by * RAISES.hips, ...RAISES.sinks) };
+    if (ends === "foot") return { ...p, front: { ...p.front, up: p.front.up + clamp(by, -RAISES.foot, RAISES.foot) } };
+    const trunk = { ...p.trunk, bent: p.trunk.bent - clamp(by * RAISES.trunk, ...RAISES.bends) }, lays = ends === "weapon" && weapon !== null ? by * (blow.tips ?? TIPS) : 0, up = clamp(by - lays, -RAISES.hands, RAISES.hands);
+    const steeper = weapon === null ? 0 : clamp(deg(Math.asin(clamp((lays * tall) / weapon.end.length(), -1, 1))), -RAISES.lays, RAISES.lays);
+    return { ...p, hips, trunk, hand: { ...p.hand, up: p.hand.up + up }, other: { ...p.other, up: p.other.up + up }, holds: p.holds + steeper };
+  }
+
   /** His pose at a moment of a blow, and how much of it is not how he stands. */
-  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, rises = 0 }: Swing, { far, copies }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
+  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0 }: Swing, { far, copies }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
     const rest = restsBy(blow.drawn);
     if (at <= 0.5) {
       const k = 1 - (1 - at * 2) ** 2;
@@ -448,9 +474,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
     const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
-    const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, up = THREE.MathUtils.clamp(rises * AIMS, -MOST_UP, MOST_UP);
-    const lays = weapon === null ? 0 : up * (blow.tips ?? 0), raised = blow.ends === "foot" ? 0 : up - lays, holds = lands.holds + deg(Math.asin(THREE.MathUtils.clamp((lays * tall) / (weapon?.end.length() ?? tall), -0.7, 0.7)));
-    const to = stays({ ...lands, hand: { ...lands.hand, up: raised }, other: { ...lands.other, up: raised }, holds, front: { ...lands.front, up: lands.front.up + (blow.ends === "foot" ? up / 2 : 0) } });
+    const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, to = stays(lifted(blow, lands, lifts.get(blow) ?? 0));
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
     // He takes the foot up to set it back under him.
@@ -535,15 +559,22 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
         treads(leg, { ahead: ahead / tall, up: stride.lifts[i]! * 0.09, heel: Math.max(0, -deg(swings)) * 0.9 }, round.rotation.y, hip.z * 1.1);
       });
     } : null,
+    lifts(blow, by) {
+      lifts.set(blow, by);
+    },
+    wants: (blow, { rises, tall: high }) => rises + (blow.at ?? AT[blow.ends ?? "weapon"]) * high,
     ends(blow) {
       if (blow.ends === "nothing") return null;
       const what = blow.ends ?? "weapon", points = what === "weapon" ? carried : meshesOf(model).filter((m) => !isWeapon(m) || what === "hands");
-      let most = Number.NEGATIVE_INFINITY;
+      const all: { readonly mesh: THREE.Mesh; readonly corner: number; readonly ahead: number; readonly up: number }[] = [];
       settle(root);
       for (const mesh of points) every(mesh, 2, (at, i) => {
-        if (at.x * toward > most && (what === "weapon" || ENDS[what].test(holderOf(mesh, i)))) most = at.x * toward;
+        if (what === "weapon" || ENDS[what].test(holderOf(mesh, i))) all.push({ mesh, corner: i, ahead: at.x * toward, up: (at.y - ground) / tall });
       });
-      return Number.isFinite(most) ? most : null;
+      const ahead = all.reduce((most, c) => Math.max(most, c.ahead), Number.NEGATIVE_INFINITY), first = all.filter((c) => c.ahead > ahead - FACE * tall), middle = first.reduce((sum, c) => sum + c.up, 0) / first.length;
+      // A sole, or the side of a crate, meets her with all of it: the middle of that is where it lands.
+      const end = first.reduce<End | null>((near, c) => (near === null || Math.abs(c.up - middle) < Math.abs(near.up - middle) ? c : near), null);
+      return end && { ...end, ahead };
     },
   };
 }

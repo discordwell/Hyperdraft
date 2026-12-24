@@ -286,7 +286,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
-    says === null ? { title: props.place, line: `${spotLine(spot)}${over === null ? "" : over === "done" ? " You did it." : " It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
+    says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );

@@ -40,6 +40,9 @@ export function standsAt(s: Named, glyph: string): Stands | null {
   return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };
 }
 
+/** Whoever is known, off the dark behind him by a thin edge of light; and one who is not: his shape alone, in the blue of the smoke. */
+const LIT = "drop-shadow(0 0 1px rgb(185 197 211 / .75)) drop-shadow(0 2px 3px rgb(0 0 0 / .7))", SHADE = "brightness(0) invert(.17) sepia(1) saturate(2) hue-rotate(178deg) drop-shadow(0 0 1px rgb(214 224 236)) drop-shadow(0 0 1px rgb(214 224 236 / .8))";
+
 /**
  * The picture of `who`, no taller and no broader than `most`, its feet at the middle of its place's foot. `edge`: the room
  * to the right of that middle, for one who may be broader than it: he stands as near the middle as it lets him.
@@ -55,7 +58,7 @@ export function StopFigure(props: { readonly who: Stands; readonly most: { reado
       draggable={false}
       data-stands={art}
       {...(dark === true ? { "data-dark": "" } : {})}
-      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? "brightness(0) drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper))" : "drop-shadow(0 2px 3px rgb(0 0 0 / .7))" }}
+      style={{ position: "absolute", top: -tall, height: tall, ...(edge === undefined ? { left: -broad / 2, width: broad, maxWidth: "none" } : { left: 0, width: "auto", maxWidth: broad, transform: `translateX(min(-50%, calc(${edge}px - 100%)))` }), objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? SHADE : LIT }}
     />
   );
 }

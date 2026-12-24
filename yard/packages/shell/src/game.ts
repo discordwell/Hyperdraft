@@ -742,8 +742,10 @@ export type Beat =
    * still to come; that one is `there`, and strikes from where it stands. `home`: it is in its place again this long after
    * its last blow, however far it has to go, and what comes next waits for that where it does not `overlaps`, ms at Normal.
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
+   * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
+   * and let go (`Told.struck` `pulled`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -1031,9 +1033,11 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides"
  * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
  * coupled on, a vehicle drawing up; ask last-train T6-train-stage), or `stands`, in its place from the first frame (a
  * train the fight finds already running). One that does not walk in rolls to a new place too, with no step. `brakes`: it
- * walks in and stops hard: its head goes down and comes back, and the picture jolts.
+ * walks in and stops hard: its head goes down and comes back, and the picture jolts. `glides`: on a board of its own, in
+ * the time a walk in takes: one long way that slows to its place, with no step and no hop, of which its body is told
+ * (`Told.walked`).
  */
-export type EnterLook = "walks" | "slides" | "stands" | "brakes";
+export type EnterLook = "walks" | "slides" | "stands" | "brakes" | "glides";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
