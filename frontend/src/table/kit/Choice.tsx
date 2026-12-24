@@ -9,6 +9,7 @@ import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
 import { Tick } from './icons';
 import { useOpens } from './opens';
+import { atRest } from './Over';
 import { MoveButton } from './things';
 
 export interface ChoiceProps {
@@ -40,7 +41,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     const box = own.current;
     const by = at === undefined ? null : el(at);
     if (!box || !by || window.innerWidth < 700) return;
-    const r = by.getBoundingClientRect();
+    const r = atRest(by, () => by.getBoundingClientRect(), true); // a card that was let go of over the table is still on its way back into the hand (Magic, 2026-12-24: its X stood 450 px over it)
     const { offsetWidth: w, offsetHeight: h } = box;
     // Over a card of the hand, which stands up out of it; under anything else, where it hides nothing that can be aimed at.
     const under = r.bottom + 10;

@@ -165,7 +165,9 @@ def meaning(look: str) -> str:
 
 
 def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
-    """A sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs.
+    """What a sign looks like is said of the sign, and is asked for as a question too, because the search reads it there more surely:
+    a sign that stands for a word is one more way to ask for the word; any other is a small question in the chapter of signs,
+    in full also of a look of one word, which else is taken for a card's name ("what does the sun mean").
     The numbers in a sign are examples out of the cards, so they do not count: `{heart 3}` is every heart with one number."""
     any_number = lambda sign: re.sub(r"\d+", "3", sign)
     by, out = {f"t:{w['id']}": w for w in words}, []
@@ -174,13 +176,14 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
         sign = to.get(any_number(key))
         if not sign:  # `tests/wiki/test_asked.py` says so
             continue
+        sign["looks"] = ", ".join([*filter(None, [sign.get("looks")]), *looks])
         if not says:
             word = by[sign["to"]]
             word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks), f"{looks[0]} icon symbol sign picture"]
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], f"{looks[0]} icon symbol sign picture"]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], *(meaning(look) for look in looks[1:] if look.count(" ") == 1), f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
@@ -253,6 +256,9 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
     for a, q in zip(out, [*(q for s in wiki.manual for q in s.questions), *wiki.about]):
         if q.also:
             a["also"] = [*q.also]
+    for a, q in zip(out[-len(wiki.about):], wiki.about):  # "what does the chest do" led to when to play it (2026-12-24)
+        if f"what does {q.card} do" in q.also:
+            a["also"].append(f"what does the {q.card} do")
     said = {p["id"]: p["text"] for p in pages}
     at: dict[str, str] = {}  # in which chapter each stands
     for id, ask in QUESTIONS["asks"].items():
@@ -263,6 +269,8 @@ def _asks(wiki: WikiPayload, pages: list[dict], cards: dict[str, str], mark: Mar
         if isinstance(by, str):  # its manual asks that already, in its own words
             same = next(a for a in out if a["q"] == by)
             same["also"] = [ask["q"], *ask["also"], *same.get("also", [])]
+            if same["id"] not in QUESTIONS["asks"]:
+                same["id"] = id  # by its name the table finds it in every game: it says there why not now (frontend/src/wiki/Over.tsx)
             at[id] = same["on"]
             continue
         page, *lines = by
@@ -307,11 +315,21 @@ def _shelf(e: dict) -> dict:
     return out
 
 
+def _plain(said: str) -> str:
+    return " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
+
+
 def _own_first(asks: list[dict]) -> list[dict]:
     """A question typed as it stands finds its own answer: no other one is also asked in just these words."""
-    plain = lambda said: " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
-    own = {plain(a["q"]) for a in asks}
-    return [{**a, "also": [w for w in a["also"] if plain(w) == plain(a["q"]) or plain(w) not in own]} if "also" in a else a for a in asks]
+    own = {_plain(a["q"]) for a in asks}
+    return [{**a, "also": [w for w in a["also"] if _plain(w) == _plain(a["q"]) or _plain(w) not in own]} if "also" in a else a for a in asks]
+
+
+def _with_line(asks: list[dict], decks: list[dict]) -> list[dict]:
+    """How a deck wins stands once, on the page of the deck: in the words of whoever wrote it at length, and else in its own line."""
+    long = {re.sub(r"\bthe ", "", _plain(a["q"])): a for a in asks}
+    told = {id(at): d for d in decks if (at := long.get(re.sub(r"\bthe ", "", _plain(d["q"]))))}
+    return [{**a, "on": told[id(a)]["on"], "also": [*a.get("also", []), *told[id(a)]["also"]]} if id(a) in told else a for a in asks] + [d for d in decks if d not in told.values()]
 
 
 def entries(wiki: WikiPayload) -> dict:
@@ -333,7 +351,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = _own_first([*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
+    asks = _own_first([*_with_line(_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), _with(wiki, mark)), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

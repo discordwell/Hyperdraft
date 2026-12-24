@@ -206,9 +206,9 @@ class Drafter:
         if part > 0.35:
             early = sum(1 for n in self.pool if CARDS[n].mv <= 2 and n in CREATURE and set(COLOURS[n]) <= set(best))
             late = sum(1 for n in self.pool if CARDS[n].mv >= 5 and set(COLOURS[n]) <= set(best))
-            c = CARDS[name]
-            v += 0.3 if name in CREATURE and c.mv <= 2 and early < 5 else 0.0
-            v -= 0.3 * max(0, late - 3) if c.mv >= 5 else 0.0
+            mv = CARDS[name].mv
+            v += 0.3 if name in CREATURE and mv <= 2 and early < 5 else 0.0
+            v -= 0.3 * max(0, late - 3) if mv >= 5 else 0.0
         return v
 
     def leaning(self, depth: dict[str, float]) -> tuple[str, str]:

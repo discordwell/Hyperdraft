@@ -93,6 +93,12 @@ async function sit(ready = 'Bolt') {
 const under = (el: Element) => { document.elementFromPoint = () => el; };
 const point = (type: string, on: Element | Window, x: number, y: number, pointerType = 'mouse', pointerId = 1) =>
   fireEvent(on, new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, pointerType, pointerId }));
+/** A button pressed as a mouse does it: down, up and the click. */
+const pushButton = (on: Element, x = 600, y = 500) => {
+  point('pointerdown', on, x, y);
+  point('pointerup', on, x, y);
+  fireEvent.click(on, { detail: 1, clientX: x, clientY: y });
+};
 const moves = () => sent.filter((s) => s.path.endsWith('/move')).map((s) => s.body.move);
 
 describe('a match in the page', () => {
@@ -503,7 +509,7 @@ describe('a match in the page', () => {
       await sit('Ant');
       for (const name of ['Ant', 'Imp']) click(name);
       await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the click that brought it up
-      fireEvent.click(screen.getByText('End turn'), { detail: 1 });
+      pushButton(screen.getByText('End turn'));
       expect(moves()).toEqual(['a-imp']);
       moved = hand(1, []);
       await back();
@@ -1208,6 +1214,42 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
     point('pointercancel', window, 40, 120, 'touch');
     expect(moves()).toEqual([]);
+  });
+
+  // Depths on a phone, 24 December 2026: a boat of the hand had been read, then their Flagship; pulled from its plate, the boat came along and stayed
+  // held, and the finger that went down on "Put back" came up on "End turn".
+  it('what was read before does not come along with a later finger', async () => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt');
+    under(bolt);
+    point('pointerdown', bolt, 10, 200, 'touch');
+    await waitFor(() => expect(document.querySelector('.t-read')).not.toBeNull());
+    point('pointerup', window, 10, 200, 'touch');
+    const plate = document.querySelector('.t-read')!;
+    under(plate);
+    point('pointerdown', plate, 30, 150, 'touch');
+    point('pointermove', window, 60, 60, 'touch');
+    expect(bolt.dataset.held).toBeUndefined();
+    point('pointerup', window, 60, 60, 'touch');
+  });
+
+  it('a button that comes up under a finger already down is not pressed by it, however long that stays', async () => {
+    const { useState } = await import('react');
+    vi.mocked(loadGame).mockResolvedValue({ ...small, Board: function Turns() {
+      const [back, setBack] = useState(true);
+      return <><Small />{back ? <button type="button" onPointerDown={() => setBack(false)}>Back</button> : <MoveButton move={move('roar', { kind: 'power' })}>Roar</MoveButton>}</>;
+    } });
+    await sit();
+    point('pointerdown', screen.getByText('Back'), 5, 5, 'touch');
+    await act(() => new Promise((done) => { setTimeout(done, 400); }));
+    const roar = screen.getByText('Roar');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    expect(moves()).toEqual([]);
+    point('pointerdown', roar, 5, 5, 'touch');
+    point('pointerup', roar, 5, 5, 'touch');
+    fireEvent.click(roar, { detail: 1, clientX: 5, clientY: 5 });
+    await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
   // The draft on a phone, 24 December 2026: under the hand there is a free strip, and Mulldrifter, let go there to be put back, was cast.
@@ -1979,6 +2021,34 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // Its Ember's target wanted two touches where a minion is drawn onto its own in one pull (a critic, 2026-12-24).
+  it('what asks for its target from the place where it was put is drawn on from there in one pull, and goes on asking when it hits nothing', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], { moves: ['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })) });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), kiln = document.querySelector('[data-place=kiln]')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, 'touch');
+    for (const y of [360, 300]) point('pointermove', window, 5, y, 'touch');
+    point('pointerup', window, 5, 300, 'touch');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    const pull = (to: Element, type = 'touch') => {
+      under(kiln);
+      point('pointerdown', kiln, 300, 300, type);
+      point('pointermove', window, 300, 260, type);
+      under(to);
+      point('pointermove', window, 300, 100, type);
+    };
+    pull(document.querySelector('.t-board')!);
+    point('pointerup', window, 300, 100, 'touch');
+    expect(imp.dataset.can).toBe('spot');
+    pull(imp);
+    await waitFor(() => expect(imp.dataset.aimed).toBeDefined());
+    expect(moves()).toEqual([]);
+    point('pointerup', window, 300, 100, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
     await sit();
@@ -2088,7 +2158,7 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
     await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
     expect(screen.queryByText('Next')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(screen.getByRole('button', { name: 'End turn' }));
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
@@ -2115,7 +2185,7 @@ describe('a match in the page', () => {
     expect(screen.getByLabelText('Rock').dataset.can).toBe('use');
     expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(false);
     expect([screen.queryByText('Thinking'), screen.queryByText('Beta is thinking')]).toEqual([null, null]);
-    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(screen.getByRole('button', { name: 'End turn' }));
     await pause(60);
     expect(moves()).toEqual(['bolt-imp']);
     answer();
@@ -2174,7 +2244,7 @@ describe('a match in the page', () => {
     const end = document.querySelector('.t-end')!;
     point('pointerdown', end, 600, 500);
     point('pointerup', end, 600, 500);
-    fireEvent.click(end, { detail: 1, clientX: 600, clientY: 500 });
+    pushButton(end);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
