@@ -80,7 +80,7 @@ def sit(game: str, level: str, seed: Optional[int] = None) -> Match:
     """The match a lesson is given in, dealt as the server deals it, with what is done before it begins."""
     rules, lesson = table_game(game), lesson_of(game)
     seed = lesson["seed"] if seed is None else seed
-    you, foe = lesson.get("decks") or rules.first_match()
+    you, foe = (lesson["decks"]["you"], lesson["decks"]["foe"]) if "decks" in lesson else rules.first_match()
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
     at = mine if mine is not None else 1 - theirs if theirs is not None else seed % 2
     match = Match(f"lesson-{game}-{level}", Setup(game, (you, foe) if at == 0 else (foe, you), at, level, seed))

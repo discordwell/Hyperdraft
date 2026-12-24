@@ -187,7 +187,7 @@ describe('the door', () => {
   });
 
   it('deals the tutorial with decks of its own, if it names two', async () => {
-    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, decks: ['c', 'a'] } } as typeof small);
+    vi.mocked(loadGame).mockResolvedValue({ ...small, lesson: { ...LESSON, decks: { you: 'c', foe: 'a' } } } as typeof small);
     at('/draft/small');
     await press('Tutorial');
     await waitFor(() => expect(opened()).toEqual([{ game: 'small', level: 'regular', seed: 31, deck: 'c', foe_deck: 'a' }]));

@@ -1,6 +1,6 @@
 {
   "seed": 96,
-  "decks": ["mono_red_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck"],
+  "decks": { "you": "mono_red_netdeck", "foe": "sc32_2026_02_03_1st_mono_green_landfall_netdeck" },
   "before": [{ "kind": "keep" }],
   "later": "Do anything else you like, then end your turn.",
   "steps": [

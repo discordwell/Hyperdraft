@@ -13,7 +13,7 @@ import { can, endMoveOf } from './kit/acting';
 import { standing } from './Log';
 import { beginLesson } from './memory';
 import type { Dealt } from './opening';
-import type { Board, Move, Page, Step } from './types';
+import type { Board, Move, Page, Step, Who } from './types';
 
 /**
  * What is to be done, or was: a pattern over moves and over the steps they become. What it leaves out may be anything.
@@ -48,7 +48,7 @@ export interface Lesson {
   /** Of the match. */
   seed: number;
   /** Yours and theirs, if other decks than those of the game's first match make it shorter and clearer. */
-  decks?: readonly [you: string, foe: string];
+  decks?: Readonly<Record<Who, string>>;
   /** Made for the person before the board is shown: an opening hand that is kept. */
   before?: readonly Act[];
   steps: readonly LessonStep[];
@@ -130,8 +130,7 @@ const TRIES = 3;
 
 /** Deals the match a lesson is given in and makes the moves that come before it. */
 export async function dealLesson(game: string, lesson: Lesson): Promise<Dealt> {
-  const [deck, foe_deck] = lesson.decks ?? [];
-  let page = await server.open({ game, level: 'regular', seed: lesson.seed, deck, foe_deck });
+  let page = await server.open({ game, level: 'regular', seed: lesson.seed, deck: lesson.decks?.you, foe_deck: lesson.decks?.foe });
   let { board } = page.steps[page.steps.length - 1];
   const take = (next: Page) => {
     page = next;
