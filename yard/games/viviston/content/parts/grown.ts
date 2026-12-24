@@ -149,7 +149,7 @@ export const secondBreakfast = part({
   },
   // As the foe breaks and not every turn: that was 5 to 6 blood a fight for one copy, twice what any other way gave (2026-12-22).
   own: {
-    name: "Shared Meal", grip: 2, text: "When the ship it holds breaks, she gets {each} blood for every other hand on it.",
+    name: "Shared Feed", grip: 2, text: "When the ship it holds breaks, she gets {each} blood for every other hand on it.",
     on: { broke: (c, a, n, what) => { if (what.kind === "foe") eats(c, a, n.each * (what.hands - 1)); } },
   },
   metal: { name: "Overflow", grip: 3, text: "Blood that is too much for her hurts the ship with the least hull." },

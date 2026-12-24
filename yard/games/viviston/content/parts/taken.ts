@@ -300,7 +300,7 @@ export const sorryGun = part({
 /** What it hits with where so many hands are on the ship: more by half of a container, wreck or missile it holds, once it has grown that way. */
 const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; readonly half: number }, on: number): number => n.x + n.more * on + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Second Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 2, more: 2, half: 2 },
+  id: "looseOne", name: "Guide Lance", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: { x: 2, more: 2, half: 2 },
   // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
   text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
   job: "moves when the others do, and hardest where they gather",
@@ -346,7 +346,7 @@ const again = (c: C, a: Hand): void => c.grip(a, Math.max(0, BITES + a.plus - a.
 /** The place in their row of the foe it is on, for when that foe is gone. */
 const noted = (c: C, a: Hand, id: string): void => { const f = c.foe(id); c.memo(a, "slot", f ? f.slot : -1); };
 export const coldHands = part({
-  id: "coldHands", name: "Iron Jaw", family: "taken", rarity: "common", looks: "clamp", grip: 3, places: 1, n: { each: 1 },
+  id: "coldHands", name: "Chain Stopper", family: "taken", rarity: "common", looks: "clamp", grip: 3, places: 1, n: { each: 1 },
   // It grows by the hands that open beside it, where it only held on (asked for so, 2026-12-24).
   text: "Never tires. Can't throw. Never lets go. +{each} grip each time another hand lets go, throws or slips.",
   job: "what the others let go of it takes for itself",
@@ -378,7 +378,7 @@ export const coldHands = part({
 /** Whether the throw that is being done is one of hers into a wound. */
 const intoWound = (c: C): boolean => { const did = c.s.did.at(-1); return did?.verb === "throw" && isWound(did.at); };
 export const wrongWayUp = part({
-  id: "wrongWayUp", name: "Scar Riveter", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: {},
+  id: "wrongWayUp", name: "Breach Press", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: {},
   text: "Can close a wound of hers with a thrown container, wreck or missile: both lose the smaller of their numbers.",
   job: "cargo as a bandage",
   on: {
