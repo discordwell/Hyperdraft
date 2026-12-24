@@ -53,6 +53,13 @@ test('the first shot does not stop a Slow Torpedo, a gun\'s no more than a Gunsh
   const s = Object.assign(match(), { aim: 1, still: 2 }), p = slow(s, s, 3, 0); load(s, 'gun', 4); const one = end(s), two = end({ ...one.state, waits: 0 }); assert.equal(left(one.state, p), hull - 1); assert.ok(!one.events.some((e) => e.t === 'hit' && e.to === 'me')); assert.equal(two.events.find((e) => e.t === 'hit' && e.to === 'me')?.n, hits)
 })
 
+test('flights keep clear of guns, a Flight of theirs too: a Gun goes off at the Gunship behind it, and with nothing behind it stays loaded; a Close Gun still takes it', () => {
+  const flight = ['flight', 7, 8, 2, { held: 9 }], gunship = ['gunboat', 7, 10, 2, { held: 9 }]
+  const run = (card, ...foes) => { const s = { ...board(foes, { bays: { 4: card } }), fire: card === 'close' ? 0 : 1 }, { state, events, tells } = end(s), took = s.foes.map((f) => events.filter((e) => e.t === 'hit' && e.to === `f${f.id}`).reduce((n, e) => n + e.n, 0))
+    assert.deepEqual(tells.foes.map((f) => f.reached), took, 'as the page says before'); return [!!state.bays[4], ...took] }
+  assert.deepEqual(run('gun', flight, gunship), [false, 0, CARDS.gun.brings + CARDS.gun.alone]); assert.deepEqual(run('gun', flight), [true, 0]); assert.deepEqual(run('close', flight), [true, CARDS.close.brings])
+})
+
 test('a Lead Flight hits 1 harder for every other ship of its side that is on the same foe, wherever on him that one lies, hers and his; what he could do next turn counts them too, and a Grapple that hangs there is no ship', () => {
   const PLACES = [[4, 0], [0, 2], [-4, 0], [1, -2]], fleet = (his, others) => { const s = match([0, 16]), [own, at] = his ? [s.him, s] : [s, s.him], lead = out(s, own, 'lead', at, [0, -2], { on: 'him', keep: [0, -2] }); for (const [card, where] of others) out(s, own, card, at, where, { on: 'him', keep: where, load: 0 }); return { s, lead } }
   const hits = (his, ...others) => { const { s, lead } = fleet(his, others), { events, tells } = end(s), [e] = events.filter((q) => q.t === 'work' && q.how === 'hit' && q.id === lead); if (!his) assert.equal(tells.ships.find((p) => p.id === lead).work.reduce((n, w) => n + w.n, 0), e.n, 'as it is shown'); return e.n }

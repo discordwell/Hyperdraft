@@ -436,6 +436,7 @@ function look(s, b, n, full, far1, stays) {
   for (let far = 2; far <= far1; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
     const v = inRubble(s, x, y) ? 2 : g[y * W + x]; if (!v) continue; if (v === 5) { ends.set(t, far); continue } if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v === 4) return null; if (v >= 40 && v < 70) { if (CARDS[(v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]).card].fly && (v < 55 || !K.itself)) continue; if (v < 55) return null } // a ship of hers is in the way: the bay waits. Flights keep clear, his not of a Close Gun of guns
+    if (v >= 10 && v < 40 && FOES[s.foes[v - 10].kind].flight && !K.itself) continue // a Flight of theirs too, as the wiki says: a gun went off at it and not at the Gunship behind it (a player's question, 24 December 2026)
     if (v >= 70 && s.torps[v - 70].mine) continue
     const q = v === 3 ? { him: 1, at: [x, y] } : v >= 70 ? { p: s.torps[v - 70], at: [x, y] } : v >= 55 ? { q: s.him.ships[v - 55], at: [x, y] } : { f: s.foes[v - 10], at: [x, y] }, same = (a) => (q.f && a.f === q.f) || (q.q && a.q === q.q) || (q.him && a.him)
     if (!met) met = q; else if (!q.p && K.through && !same(met) && !more.some(same)) more.push(q)
