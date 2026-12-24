@@ -23,7 +23,8 @@ import { PlainRoom } from '../Plain';
 import { panOf } from '../scene';
 import type { Who } from '../types';
 import type { Act, Actor, Cast } from './cast';
-import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './home';
+import { covers, leaves as leavesCover, uncovers } from './cover';
+import { HOMES, basketAt, chinAt, isLow, isShort, livesIn, placesOf, zOf, type Lies, type Spot } from './places';
 import { follows, isAwake, lives } from './life';
 import { bows, type Way } from './runs';
 import './door.css';
@@ -77,6 +78,7 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
           clearTimeout(timer);
           window.removeEventListener('pointerdown', now, true);
           window.removeEventListener('keydown', now, true);
+          if (box.current) covers(box.current);
           away();
         };
         const timer = setTimeout(now, STARTS_MS);
@@ -88,13 +90,17 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
     if (going || !leaves) return;
     const door = box.current?.closest('.t-door'), forgotten = setTimeout(() => {
       turnsBehind(null);
+      uncovers();
       door?.removeAttribute('data-leaves');
       set(false);
       comes((n) => n + 1);
     }, FORGOTTEN_MS);
     return () => clearTimeout(forgotten);
   }, [going, leaves, box]);
-  useEffect(() => () => turnsBehind(null), []);
+  useEffect(() => () => {
+    turnsBehind(null);
+    leavesCover();
+  }, []);
   return { leaves, again };
 }
 
@@ -104,6 +110,12 @@ function useAhead(at: Layout, you: string, foe: string, decks: readonly Deck[]):
     makeAhead();
     introAhead();
   }, []);
+  useEffect(() => { // as they run when a match is asked for, and as their heads stand on the shelves when it begins
+    for (const [who, deck] of [['you', you], ['foe', foe]] as const) {
+      if (HOMES[deck]) void bake(catJob(HOMES[deck].head, 'sit', at[who].head.u * at.s));
+      for (const l of livesIn(at, who, deck)) if (who === 'you' || l.head) void bake(catJob(l.k, 'leap', l.u * at.s));
+    }
+  }, [at, you, foe]);
   useEffect(() => {
     let live = true;
     void decksOf().then((of) => live && catsAhead(of.get(you) ?? [], of.get(foe) ?? []));
@@ -170,7 +182,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
       cast.add(one);
       shows(null);
       if (!run) return;
-      lands(el.current?.querySelector('.cats-whole'), l.head ? 0.5 : 0.25);
+      lands(el.current?.querySelector('.cats-cat'), l.head ? 0.5 : 0.25);
       if (nth % 2 === 0) say(l.at === 'couch' ? 'pad' : l.head ? 'thump' : 'pad', { pan, theirs, gain: theirs ? -7 : -3 });
       if (l.head) say('mew', { pan, theirs, gain: theirs ? -9 : -5, pitch: theirs ? 3 : -1, after: 0.05 });
     };
@@ -194,7 +206,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     const run = bows(own, to, { ms: up ? 420 : basket ? 330 : 230, delay: up ? 190 : nth * (basket ? 26 : 14), high: up ? 40 * at.k * s : basket ? 90 * at.k * s : 0, z: up ? zOf(at, who, l.y) : basket ? 31 : undefined, hides: up ? undefined : 'after' });
     if (up) run?.finished.then(() => {
       shows({ pose: 'sit', flip: false });
-      lands(own.querySelector('.cats-whole'), 0.4);
+      lands(own.querySelector('.cats-cat'), 0.4);
       say('thump', { pan: panOf(shelf.x, at), theirs, gain: theirs ? -5 : -1 });
     }, () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -203,7 +215,7 @@ const Lives = memo(function Lives({ l, nth, who, at, basket, comes, gone, leaves
     if (!actor.current || !cast.has(actor.current)) return;
     speaks((n) => n + 1);
     const high = 20 * u;
-    moves(el.current?.querySelector('.cats-whole'), [{ transform: 'scale(1.06, .9)' }, { transform: `translateY(${-high}px) scale(.96, 1.06)`, offset: 0.4, easing: 'ease-in' }, { transform: 'scale(1.06, .92)', offset: 0.78 }, { transform: 'none' }], 360, { easing: 'ease-out' });
+    moves(el.current?.querySelector('.cats-cat'), [{ transform: 'scale(1.06, .9)' }, { transform: `translateY(${-high}px) scale(.96, 1.06)`, offset: 0.4, easing: 'ease-in' }, { transform: 'scale(1.06, .92)', offset: 0.78 }, { transform: 'none' }], 360, { easing: 'ease-out' });
     say('mew', { pan, theirs, pitch: Math.round((1 - (coatOf(l.k).size ?? 1)) * 14) + (theirs ? 3 : 0), gain: theirs ? -5 : 0 });
   }, [cast, l.k, pan, theirs, u]);
   useEffect(() => {

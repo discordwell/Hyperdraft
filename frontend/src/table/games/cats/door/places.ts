@@ -34,7 +34,7 @@ function places(layout: Layout, who: Who, deck: string): Lies[] {
   const { couch: c, beam } = at, q = c.w / 506, out: Lies[] = [], u = at.u;
   const [hx, hy] = inBeam(beam, 0.47, who === 'you' ? 0.93 : 0.95);
   const couch = isShort(layout) && who === 'you' ? home.couch.slice(0, 2) : home.couch;
-  couch.forEach((k, i) => out.push({ k, head: false, at: 'couch', x: c.x + c.w / 2 + (i - (couch.length - 1) / 2) * (couch.length > 2 ? 130 : 170) * q, y: c.y - 92 * q, u: u * 1.1, flip: i % 2 === 1, pose: poseAt(k, 'couch', i) }));
+  couch.forEach((k, i) => out.push({ k, head: false, at: 'couch', x: c.x + c.w / 2 + (i - (couch.length - 1) / 2) * (couch.length > 2 ? 130 : 170) * q, y: c.y - 92 * q, u: u * 1.1, flip: i > 0 && i === couch.length - 1, pose: poseAt(k, 'couch', i) }));
   if (!crowded) home.back.forEach((k) => out.push({ k, head: false, at: 'back', x: c.x + c.w * 0.4, y: c.y - 222 * q, u: u * 0.94, flip: false, pose: 'loaf' }));
   home.shelf.forEach((k) => out.push({ k, head: false, at: 'shelf', x: at.head.x, y: at.head.y, u: at.head.u * 0.9, flip: false, pose: 'sit' }));
   home.sun.forEach((k, i) => {

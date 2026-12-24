@@ -36,6 +36,11 @@
   "{red:no} In your hand": ["The card being played is undone.", "the red cross on a card being played"]
  },
  "called": {
+  "d:goat": ["the sheep deck"],
+  "d:warrior": ["the soldier deck"],
+  "d:monarch": ["the king deck", "the tribute deck"],
+  "d:burn": ["the damage deck"],
+  "d:dragon": ["the blue eyes deck"],
   "t:continuous": ["a continuous card"],
   "t:normal-summon": ["put a monster on the table", "play a monster"]
  },

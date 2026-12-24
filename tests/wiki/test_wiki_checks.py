@@ -422,6 +422,17 @@ def test_the_server_answers_every_game_from_src_wiki():
     )
 
 
+def test_a_wiki_is_sent_once_to_a_browser_that_keeps_it():
+    client = _client(wiki_routes.get_loader())
+    first = client.get("/api/wiki/cats/entries.json")
+    assert first.json()["game"]["id"] == "cats"
+    tag = first.headers["etag"]
+    for kept in (tag, f"{tag[:-1]}-zstd\"", f'"other", {tag}'):  # the site's proxy writes how it was compressed into the tag
+        again = client.get("/api/wiki/cats/entries.json", headers={"If-None-Match": kept})
+        assert (again.status_code, again.content) == (304, b"")
+    assert client.get("/api/wiki/cats/entries.json", headers={"If-None-Match": '"another"'}).content == first.content
+
+
 def test_a_verb_and_its_object_sit_in_one_clause():
     assert [v.name for v, _ in checks.verbs_in("At the beginning of your draw step, exile target card.")] == ["exile"]
     assert [v.name for v, _ in checks.verbs_in("It deals combat damage to a player, then you draw a card.")] == [

@@ -8,6 +8,7 @@ import { Mouth, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
 import { Burst, COLOURS, Cup, HauntSign, Heart, Paw, StateSign } from './signs';
+import { tintOf } from './Wall';
 import { MARKS, known, list, type Card, type KinBoard, type Light, type Size } from './types';
 
 /** Its lights, and what a previewed move adds or takes. */
@@ -74,7 +75,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const attacks = (then && play.preview?.move.kind !== 'attack' ? then : c).attacks ?? c.attacks ?? [];
   const now = c.attacks ?? [];
   const best = attacks.filter((a) => !a.lights_short).pop() ?? attacks[attacks.length - 1]; // on the bench: what it would do to whoever is in front of it now
-  const grows = (c.can_become ?? []).find((b) => b.ready);
+  const forms = list(c.can_become) ?? [], grows = forms.find((b) => b.ready);
   const last = lights[lights.length - 1];
   const haunts = c.haunts ?? [];
   const states = MARKS.filter((s) => c[s] || then?.[s]);
@@ -115,8 +116,9 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
           And whoever can grow has before him, on the wall, what he is to step into: what one sees of it past his head is the wall and not him (2026-12-24). */}
       {(vast || (front && grows)) && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share)) }} />}
       <i className="kin-foot" />
+      {/* What it can become now looms behind it in the colour it has on the wall, which may be telling of another one. */}
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
-        style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
+        style={{ '--tint': tintOf(play.card(grows.form), forms.filter((b) => b !== grows).map((b) => play.card(b.form))), width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` } as CSSProperties} />}
       {vast ? <span className="kin-behind" style={{ height: u(h - cut) }}>{figure}</span> : figure}
       {struck && <span className="kin-blow" style={{ '--s': u(num * 1.5) } as CSSProperties}><Burst /><b>{health - left}</b></span>}
       {/* They hang below where one feeds it (`Mouth`), and the light of them below that: with a card over them they are no part of the creature, or there it would be played and not fed (2026-12-24). */}

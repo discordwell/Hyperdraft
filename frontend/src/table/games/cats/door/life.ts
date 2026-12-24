@@ -11,14 +11,14 @@ import type { Layout } from '../layout';
 import { coatOf } from '../paint/coats';
 import { POSE } from '../paint/poses';
 import type { Actor, Cast } from './cast';
-import { eatsAt, zOf, HOMES } from './home';
+import { eatsAt, zOf, HOMES } from './places';
 import { bows, goes, type Way } from './runs';
 
 const AT_ONCE = 3, WALKS_MS = 9000, STIRS_MS = 2400;
 const sleep = (ms: number) => new Promise<void>((then) => setTimeout(then, ms));
 const any = <T,>(of: readonly T[]): T | undefined => of[Math.floor(Math.random() * of.length)];
 const done = (run: Animation | null) => run?.finished.then(() => true, () => false) ?? Promise.resolve(false);
-const whole = (a: Actor) => a.el.querySelector('.cats-whole');
+const whole = (a: Actor) => a.el.querySelector('.cats-cat');
 type Mine = () => boolean;
 
 async function stirs({ el }: Pick<Actor, 'el'>): Promise<void> {
@@ -113,31 +113,37 @@ export function lives(cast: Cast, room: HTMLElement, at: Layout, deckOf: (a: Act
 }
 
 const LOOK = 4; // so many look
+const LOOKS_MS = 90; // no oftener than this: the head follows by itself (`door.css`), and a pointer on its way costs next to nothing
 const LOST_MS = 2600; // where nothing moves any more, they look away again
 /** Those near the pointer turn their eyes and a little of their head to it. */
 export function follows(cast: Cast, room: HTMLElement, at: Layout): () => void {
   if (still()) return () => {};
-  let px = 0, py = 0, frame = 0, lost: ReturnType<typeof setTimeout> | undefined, had = new Set<Actor>();
+  let px = 0, py = 0, due: ReturnType<typeof setTimeout> | undefined, lost: ReturnType<typeof setTimeout> | undefined, had = new Set<Actor>();
+  const turned = new Map<Actor, string>();
   const away = (a: Actor) => {
+    turned.delete(a);
     a.looks(null);
     a.el.style.removeProperty('--looks');
   };
+  const steps = (n: number) => Math.max(-3, Math.min(3, Math.round(n * 3))) / 3;
   const look = () => {
-    frame = 0;
+    due = undefined;
     const box = room.getBoundingClientRect(), x = px - box.left, y = py - box.top, k = at.k * at.s, far = 460 * k;
     const near = [...cast].filter((a) => a.awake).map((a) => ({ a, dx: x - a.x, dy: y - a.y })).map((n) => ({ ...n, d: Math.hypot(n.dx, n.dy) })).filter((n) => n.d < far).sort((m, n) => m.d - n.d).slice(0, LOOK);
     const now = new Set(near.map(({ a }) => a));
     for (const a of had) if (!now.has(a)) away(a);
     for (const { a, dx, dy } of near) {
-      const side = (Math.abs(dx) < 26 * k ? 0 : Math.sign(dx)) * (a.flip ? -1 : 1), much = Math.min(1, Math.abs(dx) / (220 * k));
-      a.looks(side < 0 ? 'left' : side > 0 ? 'right' : null);
-      a.el.style.setProperty('--looks', `translate(${(side * much * 2.4 * k).toFixed(1)}px, ${(Math.max(-1, Math.min(1, dy / (240 * k))) * 2.2 * k).toFixed(1)}px) rotate(${(side * much * 5).toFixed(1)}deg)`);
+      const across = steps(dx / (200 * k)) * (a.flip ? -1 : 1), down = steps(dy / (240 * k)), to = `translate(${(across * 2.4 * k).toFixed(1)}px, ${(down * 2.2 * k).toFixed(1)}px) rotate(${(across * 5).toFixed(1)}deg)`;
+      if (turned.get(a) === to) continue;
+      turned.set(a, to);
+      a.looks(across < 0 ? 'left' : across > 0 ? 'right' : null);
+      a.el.style.setProperty('--looks', to);
     }
     had = now;
   };
   const moved = (e: PointerEvent) => {
     [px, py] = [e.clientX, e.clientY];
-    frame ||= requestAnimationFrame(look);
+    due ??= setTimeout(look, LOOKS_MS);
     clearTimeout(lost);
     lost = setTimeout(() => {
       had.forEach(away);
@@ -147,7 +153,7 @@ export function follows(cast: Cast, room: HTMLElement, at: Layout): () => void {
   window.addEventListener('pointermove', moved, { passive: true });
   window.addEventListener('pointerdown', moved, { passive: true });
   return () => {
-    cancelAnimationFrame(frame);
+    clearTimeout(due);
     clearTimeout(lost);
     window.removeEventListener('pointermove', moved);
     window.removeEventListener('pointerdown', moved);

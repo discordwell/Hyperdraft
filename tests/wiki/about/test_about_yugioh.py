@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 from played import plays, unplayed
 
+from src.ai.yugioh import bot
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
 from src.wiki import about
@@ -356,6 +357,8 @@ def test_the_army():
 def test_smashing_ground():
     s = Scene(hand=["Smashing Ground"], theirs=["Blue-Eyes White Dragon", "Command Knight/def", "Des Koala", "Gravekeeper's Spy/set"])
     assert [m[2] for m in s.moves("play")] == [("their Blue-Eyes White Dragon",)]
+    s = Scene(mine=["Exiled Force"], theirs=["Blue-Eyes White Dragon", "Command Knight/def", "Gravekeeper's Spy/set"])
+    assert all(s.can("use", "Exiled Force", f"their {name}") for name in ("Blue-Eyes White Dragon", "Command Knight", "Gravekeeper's Spy"))
 
 
 @plays("yugioh", "Why are all my copies gone from the deck?", "When should I play Nobleman of Crossout?")
@@ -804,6 +807,20 @@ def test_stamping_destruction():
     assert not Scene(hand=[name], mine=["Luster Dragon/set"], their_backs=["Waboku"]).can("play", name)
     s = Scene(hand=[name], mine=["Luster Dragon"], backs=["Mirror Force"], their_backs=["Waboku"])
     assert s.can("play", name, "Mirror Force") and s.do("play", name, "their Waboku").life == (8000, 7500)
+
+
+@plays("yugioh", "Does the computer guess at my face-down cards too?")
+def test_the_computer_guesses_too(monkeypatch):
+    """At a card that has let something pass, when it is at least half sure; with little life left, all but certain."""
+    def tries(sure: float, life: int, passed: bool = True) -> set[str]:
+        s = Scene(theirs=["Luster Dragon"], backs=["Mirror Force"], first=1, life=(Y.START_LP, life))
+        s.d.spell("Mirror Force").born = 0
+        s.d.spell("Mirror Force").seen = (("attack", 1900),) * passed
+        monkeypatch.setattr(bot.sense, "odds", lambda *_: {"attack": 0.0, "summon": 1 - sure, "neither": sure})
+        return {m[2][0] for m in bot.worth_trying(s.d, 1, s.moves()) if m[0] == "guess"}
+
+    assert tries(0.6, Y.START_LP) == {"neither"} and not tries(0.6, Y.START_LP, passed=False)
+    assert not tries(0.6, 2 * Y.GUESS_COST) and tries(0.97, 2 * Y.GUESS_COST) == {"neither"}
 
 
 def test_every_card_with_an_effect_has_its_question_and_all_are_played():

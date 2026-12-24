@@ -179,7 +179,7 @@
 .kin-foot { position: absolute; left: 7%; right: 7%; bottom: 0; height: calc(26 * var(--u)); transform: translateY(50%); border-radius: 50%; background: radial-gradient(closest-side, #2a2742b0, #2a274255 55%, #2a274200); }
 .kin-being[data-size=vast][data-front] .kin-foot { left: 3%; right: 3%; bottom: auto; top: calc(var(--h) * .9); height: calc(34 * var(--u)); transform: none; border-radius: 0; background: radial-gradient(50% 100% at 50% 0, #2a2742a6, #2a274247 50%, #2a274200); }
 .kin-behind .kin-paper.kin-paper i { background: linear-gradient(to top, #0d0a26 10%, #0d0a2600 40%), linear-gradient(to right, #ffe7a8c0, #ffe7a800 46%, #1c2c5a66); }
-.kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: #2c2450; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .34; animation: kin-sway 2.4s infinite; }
+.kin-looms { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); background: color-mix(in srgb, var(--tint) 78%, #2c2450); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: .62; animation: kin-sway 2.4s infinite; }
 .kin-looms[data-turned] { transform: translateX(-50%) scaleX(-1); }
 .kin-being[data-can=use] .kin-cut { filter: drop-shadow(0 0 calc(7 * var(--u)) #fff3c4d9); }
 .kin-being:is([data-can=spot], [data-held]) .kin-cut, .kin-spot[data-glows] .kin-cut { filter: drop-shadow(0 0 2px #fff7dc) drop-shadow(0 0 calc(9 * var(--u)) #fff0b0); }

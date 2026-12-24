@@ -8,12 +8,13 @@
 .t-table[data-game=cats] .t-door-head > * { position: absolute; z-index: 2; margin: 0; }
 .t-table[data-game=cats] .t-door-head > .t-door-record { top: 0; right: 48px; z-index: 3; display: flex; align-items: center; gap: 24px; height: var(--strip); margin: 0; color: #fff6e2; font-size: 14.5px; }
 .t-table[data-game=cats] .t-door :is(h1, .t-seat-words strong) { color: #fff; font-weight: 800; -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
-.t-table[data-game=cats] .t-door :is(.t-door-head, .t-seat-words) p { max-width: none; color: #fff6e2; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); line-height: 1.25; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink), 0 0 12px rgb(42 34 54 / .8); }
+.t-table[data-game=cats] .t-door :is(.t-door-head p, .t-seat-words :is(p, small)) { max-width: none; opacity: 1; color: #fff6e2; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink), 0 0 12px rgb(42 34 54 / .8); }
 .t-table[data-game=cats] .t-door-head h1 { left: calc(var(--title-x) + 8px * var(--s)); top: calc(var(--strip) + 16px * var(--s)); font-size: calc(116px * var(--s)); line-height: .95; }
 .t-table[data-game=cats] .t-door-head p { left: calc(var(--title-x) + 10px * var(--s)); right: calc(24px * var(--s)); top: calc(var(--strip) + 132px * var(--s)); }
-.t-table[data-game=cats] :is(.t-door-v, .t-seat-face, .t-seat-words small) { display: none; }
+.t-table[data-game=cats] :is(.t-door-v, .t-seat-face) { display: none; }
 .t-table[data-game=cats] .t-seat-words { position: absolute; z-index: 2; left: var(--wall-x); top: calc(var(--strip) + var(--under-y)); width: calc(464px * var(--s)); }
-.t-table[data-game=cats] .t-seat-words strong { font-size: calc(48px * var(--s)); }
+.t-table[data-game=cats] .t-seat-words small { display: inline; margin-right: .5em; font-size: max(13px, calc(19px * var(--s))); }
+.t-table[data-game=cats] .t-seat-words strong { display: inline; font-size: calc(48px * var(--s)); }
 .t-table[data-game=cats] .t-seat-words p { margin-top: calc(6px * var(--s)); }
 .t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-words { left: calc(var(--house-x)); top: calc(var(--strip) + var(--house-y)); width: auto; }
 .t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-words strong { font-size: calc(38px * var(--s)); }
@@ -25,6 +26,7 @@
 .t-table[data-game=cats] .t-seat-deck { aspect-ratio: auto; border-radius: 16px; background: none; box-shadow: none; overflow: visible; }
 .t-table[data-game=cats] .t-seat-deck > span:last-child { position: absolute; inset: auto auto 26px 50%; inset-block-end: calc(26px * var(--s)); width: max-content; height: auto; padding: .1em .55em .22em; translate: -50% 0; border-radius: 5px; background: var(--paper); color: #3a2d45; box-shadow: 0 2px 5px rgb(15 10 50 / .4); font: italic 700 max(12.5px, calc(17px * var(--s)))/1.05 var(--t-display); letter-spacing: -.01em; }
 .t-table[data-game=cats] .t-seat ~ .t-seat .t-seat-deck > span:last-child { inset-block-end: calc(18px * var(--s)); }
+.t-table[data-game=cats] .t-seat-deck > .t-record-deck { inset: auto auto calc(26px * var(--s) + 27px) 50%; width: auto; height: auto; translate: -50% 0; }
 .t-table[data-game=cats] .t-seat-deck[aria-checked=true] { translate: none; box-shadow: none; }
 .t-table[data-game=cats] .t-seat-deck[aria-checked=true] > span:last-child { background: var(--t-accent); color: #fff8ea; box-shadow: 0 0 0 2.5px #fff6e2, 0 3px 9px rgb(15 10 50 / .55); }
 .t-table[data-game=cats] .t-seat-deck:focus-visible { outline: 3px solid #ffe08a; outline-offset: -3px; }
@@ -43,13 +45,18 @@
   --strip: 44px;
   .t-door-nav { padding: 0 12px 0 16px; }
   .t-door-nav .t-button { padding-inline: 12px; }
-  .t-door-head > .t-door-record { right: 12px; }
-  .t-door-record .t-record-now, .t-door-record .t-record-guest, .t-record-last > i:nth-last-child(n + 7) { display: none; }
+  .t-door-head > .t-door-record { top: calc(var(--strip) + var(--sill-y) + 38px * var(--s)); left: 12px; right: auto; height: auto; }
+  .t-door-record .t-record { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink); }
+  .t-door-record :is(.t-record-now, .t-record-guest) { display: none; }
+  .t-record.t-record i, .t-record-deck.t-record-deck i[data-level] { --size: 13px; }
+  .t-record.t-record i[data-level=hard], .t-record-deck.t-record-deck i[data-level=hard] { --size: 15px; }
+  .t-seat-deck > .t-record-deck { inset: auto 1px 22px auto; translate: none; z-index: 1; }
+  .t-door-seats:has(~ .t-door-foot .t-continue) .t-seat-words { display: none; }
   .t-door-head h1 { left: 26px; top: calc(var(--strip) + var(--lawn-y) + 2px); font-size: 44px; }
   .t-door-head p { left: 122px; right: 24px; top: calc(var(--strip) + var(--lawn-y)); line-height: 1.14; }
   .t-door-head p, .t-seat-words p { font-size: 14px; }
   .t-seat-words { left: 14px; right: 12px; top: calc(var(--strip) + var(--lap-y) + 54px * var(--s)); width: auto; }
-  .t-seat-words strong, .t-seat ~ .t-seat .t-seat-words { display: none; }
+  .t-seat-words :is(strong, small), .t-seat ~ .t-seat .t-seat-words { display: none; }
   .t-seat-words p { margin: 0; line-height: 1.2; }
   .t-seat-decks { top: calc(var(--strip) + var(--lap-y) - 34px * var(--s)); height: calc(82px * var(--s)); }
   .t-seat ~ .t-seat .t-seat-decks { top: calc(var(--strip) + var(--sill-y) - 42px * var(--s)); height: calc(74px * var(--s)); }
@@ -67,12 +74,14 @@
 .t-table[data-game=cats] .t-door[data-plan=short] {
   .t-door-head h1 { left: auto; right: 14px; top: 6px; z-index: 3; font-size: 32px; }
   .t-door-head p { display: none; }
-  .t-door-head > .t-door-record { right: 92px; }
+  .t-door-head > .t-door-record { top: 0; left: auto; right: 90px; height: var(--strip); }
+  .t-door-record :is(.t-record > :first-child, .t-record-last > :nth-last-child(n + 7)) { display: none; }
 }
 /* A phone on its side: small room, large thumbs. */
 .t-table[data-game=cats] .t-door[data-plan=low] {
   .t-door-nav { padding: 0 16px; }
   .t-door-head > .t-door-record { right: 16px; }
+  .t-door-record :is(.t-record-now, .t-record-guest) { display: none; }
   .t-door-head p { line-height: 1.15; right: 10px; }
   .t-seat-words { width: var(--wall-w); }
   .t-seat-words strong { font-size: 22px; }
@@ -112,6 +121,11 @@
 .cats-peek:not([data-out]) > .cats-peek-up { transition-delay: .42s; }
 .cats-peek[data-out] > .cats-peek-up { translate: 0 var(--deep); }
 .cats-filled { animation: cats-came .2s .62s backwards; }
+
+/* The room lies over the page while that turns (cover.ts): over all of it, but for the strip. */
+.cats-cover { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; transition: opacity .24s ease-out; font-family: var(--t-font); }
+.cats-cover[data-thins] { opacity: 0; }
+.cats-cover * { animation: none !important; }
 
 /* They are off: what is written goes with them. */
 .t-table[data-game=cats] .t-door :is(.t-door-head, .t-door-seats, .t-door-foot) { transition: opacity .2s; }
