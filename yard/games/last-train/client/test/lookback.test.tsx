@@ -206,8 +206,8 @@ describe("a lost fight looked back at", () => {
     const none = { won: 0, of: 10 }, all = { won: 10, of: 10 };
     const said = (now: typeof hits, was: typeof hits = []) => say.found([3], { kind: "turn", part: 0, keys: [], was, now, about: was.length > 0 ? [] : uids(now) }, "you would have won the fight that turn", none, all).slice(0, 2);
     const foe = engine.name(engine.observe(on), hits[0]!.key).replace(/^Play Headbutt/, "");
-    const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Lay Brace/, "");
-    expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and laid Brace${place}, you would have won the fight that turn.`]);
+    const place = engine.name(engine.observe(on), brace[0]!.key).replace(/^Couple Brace/, "");
+    expect(said([...hits, ...brace])).toEqual(["Turn 3. You kept two Headbutts and Brace in your hand.", `Had you played both Headbutts${foe} and coupled Brace${place}, you would have won the fight that turn.`]);
     expect(said([...hits, shovels[0]!])[1]).toMatch(foe === "" ? /^Had you played both Headbutts and Coal Shovel/ : /^Had you played both Headbutts.*, and Coal Shovel/);
     // A name that takes no plain s.
     expect(said(shovels)[0]).toBe("Turn 3. You kept two copies of Coal Shovel in your hand.");
