@@ -60,7 +60,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import type { LaidThen } from "./laid.ts";
-import { aimOf, betteredNext, clearTags, clearsAll, hpCuts, playAfter, provoked, putOn, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
+import { aimOf, betteredNext, callsIn, clearTags, clearsAll, hpCuts, playAfter, provoked, putOn, sentOff, shownPlays, statusGhosts, stopAim } from "./targeting.ts";
 import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
@@ -160,7 +160,8 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
   const all = clearsAll(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
   const brings = [...clears.values(), ...(all === null ? [] : [all])];
-  const comesNow = brings.find((c) => c.wave !== undefined)?.wave?.i ?? null;
+  const called = callsIn(settled ? session : null, shownOptions);
+  const comesNow = (called === null ? brings : [called.comes]).find((c) => c.wave !== undefined)?.wave?.i ?? null;
   const playKey = shownOptions.length === 1 ? shownOptions[0]!.key : null;
   const after = settled ? playAfter(session, playKey) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
@@ -199,7 +200,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {settled && dragging === null && <RoomTake m={m} />}
       <Enemies m={m} aim={aim} held={shownOptions.some((o) => o.target !== null)} cut={cuts} either={either} off={off} ghostChips={ghosts} clears={clears} plan={moves} laidThen={laidThen} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
-      <WayChips m={m} plan={shown} falls={falls} held={brings} reduced={reducedMotion} />
+      <WayChips m={m} plan={shown} falls={falls} held={brings} called={called} reduced={reducedMotion} />
       </Leaves>
       <Along uids={m.pv.enemies.map((e) => e.uid)} lying={m.lying.map((d) => d.uid)} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(swung?.plan ?? ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />

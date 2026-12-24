@@ -188,7 +188,7 @@ export function effectWorth(effect: Effect): number {
       case "damage": {
         const hits = typeof op.times === "number" ? op.times : amountOf(op.times);
         const per = amountOf(op.amount);
-        v += op.target.sel === "player" ? -per * hits : per * hits * (op.target.sel === "allEnemies" ? 1.6 : 1);
+        v += op.target.sel === "player" ? -per * hits : per * hits * (op.target.sel === "allEnemies" ? 1.6 : op.target.sel === "cameIn" ? 1.3 : 1);
         break;
       }
       case "block":
@@ -283,6 +283,10 @@ export function effectWorth(effect: Effect): number {
         break;
       case "goad":
         v += 2;
+        break;
+      case "call":
+        // A man in the room sooner than he was due.
+        v -= 2;
         break;
       case "turnAround":
       case "twice":

@@ -225,6 +225,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.tagged?.length ?? 0;
     case "taken":
       return enc.taken?.length ?? 0;
+    case "cameIn":
+      return enc.turnState.cameIn?.length ?? 0;
     case "goaded":
       return enc.turnState.goaded ?? 0;
     case "torn":
@@ -343,6 +345,8 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
       const passed = subject?.subj === "enemy" && actorOf(ctx)?.unit === "player" && row.some((e) => e.uid === subject.uid && enemyDef(es.game.content, e.enemy).untouchable === true);
       return subject?.subj === "enemy" && !passed ? onBoard(es, subject.uid) : [];
     }
+    case "cameIn":
+      return row.filter((e) => es.enc.turnState.cameIn?.includes(e.uid) === true).map((e) => e.uid);
     case "named":
       return row.filter((e) => e.enemy === sel.enemy && (sel.cast === undefined || e.cast === sel.cast)).map((e) => e.uid);
   }

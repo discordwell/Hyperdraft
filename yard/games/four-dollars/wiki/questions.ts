@@ -191,6 +191,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "one-two-him", q: "Can the card beside The Old One-Two go on the man himself?", a: "Yes, once every other step is full, and past your spend limit too. If that is enough, the case closes there and then.", also: ["old one-two on Captain Royce", "can the old one-two close the case"] },
     { id: "one-two-hunch", q: "Does the card I spend with The Old One-Two count for Hunch?", a: "Yes. Its symbols are counted with those of the cards you spend at the end of the turn.", also: ["old one-two and hunch", "does the extra card count as spent", "do its symbols count for 4 different symbols"] },
   ],
+  "c:come_on_in": [
+    { id: "come-act", q: `Do the ones I let in with ${card("come_on_in")} hit me this turn?`, a: "No. Whoever comes in on your turn does nothing in the enemy turn after it. If they were due next turn anyway, calling them costs you nothing.", also: ["does come on in make them attack sooner", "when do the enemies I call in attack", "when is come on in free"] },
+    { id: "come-none", q: `Why can't I play ${card("come_on_in")}?`, a: "Nobody is left to come in this case. You can still put it on the case for its symbols.", also: ["come on in can't be played", "come on in when there are no more enemies"] },
+  ],
   "c:crack_wise": [
     { id: "crack-who", q: `Which enemies does ${card("crack_wise")} make attack me?`, a: "Everybody about to do anything else: block, drink, call for more people, spoil the case. What he meant to do is lost. One who has just come in, who Hesitates or who never attacks keeps his move.", also: ["what does crack wise do", "does crack wise work on an enemy that blocks", "crack wise on someone who just came in"] },
     { id: "crack-next", q: `What does an enemy do the turn after ${card("crack_wise")}?`, a: "The attack that came next for him anyway. So he can hit you with the same one twice running.", also: ["does crack wise use up his next attack", "what comes after crack wise"] },
