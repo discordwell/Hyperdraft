@@ -167,11 +167,14 @@ function kindOf(uid: number, at: At): string | null {
 }
 
 /**
- * The foe an `enemyAct` block is: the foes act left to right, those just in sitting it out (rule 54), and each block is
- * labelled with its foe's name, so the k-th block is the k-th foe of the row standing at its cue whose name it bears.
+ * The foe an `enemyAct` block is. One that moves in her turn is named by the event before its block. In their own the foes
+ * act left to right, those just in sitting it out (rule 54), and each block is labelled with its foe's name, so the k-th
+ * block is the k-th foe of the row standing at its cue whose name it bears.
  */
 function actorOf(block: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): EnemyView | null {
   const turn = within.at(-1);
+  const told = turn?.children[turn.children.indexOf(block) - 1];
+  if (told !== undefined && !isBlock(told) && isTrain(told) && (told.ev === "quick" || told.ev === "parting")) return foeAt(told.about!.foe as number, at);
   const acts = turn?.children.filter((c): c is Block<LtEvent> => isBlock(c) && c.block === "enemyAct") ?? [block];
   const k = Math.max(0, acts.indexOf(block));
   const first = seen(at)[0];
@@ -916,6 +919,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       if (foe === undefined || beside(e, parent).before.some((x) => isTrain(x) && x.ev === "quick")) return [];
       return [{ beat: "turn", who: FIG.foe(foe) }, heard("by.whip", { rate: 1.2, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
     }
+    // One that moves before it falls is seen to start as the hit that fells it is on its way.
+    case "parting":
+      return [{ beat: "turn", who: FIG.foe(e.about!.foe as number) }, heard("by.whip", { rate: 0.9, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

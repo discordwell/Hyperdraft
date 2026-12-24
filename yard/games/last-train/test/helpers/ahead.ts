@@ -66,8 +66,8 @@ export function done(game: Game, before: GameState, payload: string) {
   let stands: number | null = null;
   /** The foes still to act: a block each, in board order, none for one just in, one that has moved or one that has fallen. */
   const row = encOf(before)!.enemies.filter((e) => !e.justIn && e.moved !== true).map((e) => e.uid as number);
-  /** The one told to move before a Highball, whose block comes next. */
-  let quick: number | null = null;
+  /** The one told to move out of the foes' turn, before a Highball or before it falls, whose block comes next. */
+  let early: number | null = null;
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
@@ -76,7 +76,7 @@ export function done(game: Game, before: GameState, payload: string) {
   let damage = 0;
   /** As the foes begin to act, or the fight is over: that, and Daisy's Block; and how many carriages the lever set alight. */
   const by = { damage: 0, block: encOf(before)!.player.block };
-  /** Her Block that went on the hits of those who moved before a Highball. */
+  /** Her Block that went on the hits of those who moved in her turn. */
   let met = 0;
   let theirs = false;
   let lit = 0;
@@ -96,15 +96,17 @@ export function done(game: Game, before: GameState, payload: string) {
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
     if (e === "act") {
-      if (quick !== null) acted.add(row.splice(row.indexOf(quick), 1)[0]!);
-      else {
+      if (early !== null) {
+        acted.add(early);
+        if (row.includes(early)) row.splice(row.indexOf(early), 1);
+      } else {
         while (row.length > 0 && hp.get(row[0]!) === 0) row.shift();
         if (row.length > 0) acted.add(row.shift()!);
       }
-      quick = null;
+      early = null;
       continue;
     }
-    if (e.e === "mech" && e.by === TRAIN && e.ev === "quick") quick = e.about!.foe as number;
+    if (e.e === "mech" && e.by === TRAIN && (e.ev === "quick" || e.ev === "parting")) early = e.about!.foe as number;
     if (e.e === "turnStarted") drew = { n: 0, full: false };
     if (drew !== null && e.e === "handFull") drew = { ...drew, full: true };
     if (drew !== null && e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen")) drew = { ...drew, n: drew.n + 1 };
