@@ -340,8 +340,9 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
-    // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts). SCP-3199's egg is what its own figure makes of it (skin/scp_3199.ts).
-    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg"];
+    // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts). SCP-3199's egg is what its own figure makes of it (skin/scp_3199.ts),
+    // and SCP-2006's arms, lids and knees are its own (skin/scp_2006.ts).
+    const OWN_PARTS: readonly Stance[] = ["lays", "lays_by", "egg", "boos", "seen_it", "huddles"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
     for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !OWN_PARTS.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));

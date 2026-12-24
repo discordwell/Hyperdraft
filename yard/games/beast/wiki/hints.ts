@@ -65,7 +65,8 @@ export const hints: Hints = {
     beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
     beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",
     beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is, and after a turn without one it can't find you. Put up its 23 bars on quiet turns: the empty cage keeps them.",
-    beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so your first time through the deck does the most. Chills always count in full. It hits every turn, and harder the longer the fight goes on.",
+    // Read off twenty decks played against it on Hard (2026-12-24): the ten with the most different cards paid 17 health, the ten with the fewest 29, and two of those were lost.
+    beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so in a fight this long many different cards do more than a few played twice. Chills always count in full. Every second turn it hits hardest: have your Block for that one.",
     // ---- Act 2
     beast_a2_security: "While he is loose you hold four cards, and the rest wait in his net. Break him first, and they come to your hand.",
     beast_a2_clerk: "He cuts you for each card left in your hand as your turn ends. Play your hand empty, or break him first.",

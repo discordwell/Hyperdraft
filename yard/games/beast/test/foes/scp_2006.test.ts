@@ -83,7 +83,9 @@ describe("SCP-2006", () => {
       // neither gives Chills, which frighten by themselves.
       if (got === 0 || (said === null && loud === 0)) continue;
       held++;
-      if (said !== null ? got !== said : got % loud !== 0) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${text}`);
+      // A prize that its lost hits frighten it by gives half of what it was about to hit for beside the noise.
+      const lost = text.includes("lost hits frighten") ? Math.ceil(Number(/\d+$/.exec(moveOf(f, 0))![0]) / 2) : 0;
+      if (said !== null ? got !== said : (got - lost) % loud !== 0) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${text}`);
     }
     expect(off).toEqual([]);
     expect(held).toBeGreaterThan(40);
