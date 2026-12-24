@@ -126,7 +126,13 @@ export function Game(props: ViewProps<Shape>) {
       },
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
-      menu: () => void store.send({ kind: "drawer", open: MENU }),
+      menu() {
+        // The shell hears no press in this window, and a drawer takes a press where the last one was for its second: Tutorial
+        // did nothing in a drawer opened anew, minutes after it was pressed there before (2026-12-24). So it is told this one.
+        const { clientX = 0, clientY = 0 } = (win.event ?? {}) as Partial<MouseEvent>;
+        at.dispatchEvent(new MouseEvent("click", { clientX, clientY, detail: 1 }));
+        store.send({ kind: "drawer", open: MENU });
+      },
       wiki: () => openWiki(),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
