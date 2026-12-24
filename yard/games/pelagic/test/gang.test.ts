@@ -199,7 +199,7 @@ describe("an Unknown", () => {
 
   it("has its page in RULES and its entry in the wiki, with every way a run is offered there, at its price", () => {
     expect(events.map((e) => e.id)).toEqual(([1, 2, 3] as const).flatMap(unknownPool));
-    for (const { id, act, ways } of events) {
+    for (const { id, act, ways = [] } of events) {
       const v = observe(game, atUnknown(id, { act: act as 1 | 2 | 3, gold: 400 }, game)).screen;
       const offered = v.view === "board" ? (v.hub ?? []).map((h) => ({ name: h.name, price: h.price })) : [];
       expect(ways.map((w) => ({ name: w.name, price: w.asks?.toLowerCase() ?? "free" })), id).toEqual(offered);
