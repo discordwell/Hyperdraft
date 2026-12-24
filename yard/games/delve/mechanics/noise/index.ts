@@ -668,7 +668,7 @@ export const stirWords = (passed: number, left: number): string =>
 const TELLS: Readonly<Record<NoiseEvent, (n: number) => string>> = {
   marked: () => "The dark heard you.",
   arrived: (n) => (n > 1 ? "It comes out of the dark, heavier for all the noise." : "It comes out of the dark."),
-  bone: (n) => `What the noise brings here hits the front foe instead of you${n === 1 ? "" : `, ${n === 2 ? "twice" : `${n} times`} as hard`}, and leaves when the rest are down.`,
+  bone: (n) => `What the noise brings here hits the front foe instead of you${n === 1 ? "" : `, ${n === 2 ? "twice" : `${n} times`} as hard,`} until the rest are down.`,
   forward: () => "What waited here steps in front of the boss.",
   below: (n) => `What you dropped down the hole stands here, with ${n} health.`,
   neverCame: (n) => (n === 1 ? "What stirred in the dark never came." : `${n} things that stirred in the dark never came.`),

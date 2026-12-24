@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
-import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
+import { actionDef, cloneState, enemyMaxHp, initialRun, legalAction, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { fightsIn } from "../content/act2/fights.ts";
@@ -259,15 +259,20 @@ describe("the first turn of a fight on Hard", () => {
     return s;
   }
 
-  /** What the turn takes from her, less the snaps. */
-  function lost(s: GameState, row: readonly (number | null)[]): number {
+  /** A row of `CARDS`, as the turn is ended with it. */
+  function laidAs(row: readonly (number | null)[]): string {
     let at = 0;
     const laid: string[] = [];
     for (const i of row) {
       if (i !== null) laid.push(`${i + 1}@${at}`);
       at += i === null ? 1 : CARDS[i]!.width;
     }
-    const { state, events } = work(s, laid.join(","), game);
+    return laid.join(",");
+  }
+
+  /** What the turn takes from her, less the snaps. */
+  function lost(s: GameState, row: readonly (number | null)[]): number {
+    const { state, events } = work(s, laidAs(row), game);
     const snapped = flat(events).reduce((a, e) => a + (e.e === "mech" && e.by === COURSE && e.ev === "snapped" ? e.n : 0), 0);
     return PLENTY - state.run.hp - snapped;
   }
@@ -296,7 +301,9 @@ describe("the first turn of a fight on Hard", () => {
     };
     const any = (): number | null => (roll(8) === 0 ? null : roll(CARDS.length));
     let best = { lost: 0, row: [] as (number | null)[] };
+    // A row the game refuses is none: a Burn That Bridge too many for a short row, a See You Downstairs in a boss's room.
     const take = (row: (number | null)[]): void => {
+      if (legalAction(game, s, `endTurn:${laidAs(row)}`) === null) return;
       const now = lost(s, row);
       if (now >= best.lost) best = { lost: now, row };
     };

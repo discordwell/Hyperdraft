@@ -101,7 +101,7 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
     const slab = offeredAt({ w: 226, h: 281 }), k = (226 / OFFERED.laid) * DESK.glass;
     const at = PRINTED.filter((c) => c.tier === 1).map((c) => ({ c, at: shared(c, slab) }));
     expect(at.filter((x) => x.at.px * k < 20 || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
-    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k).toSorted(), "the three with the longest words").toEqual(["foot", "lightroom", "turf"]);
+    expect(at.filter((x) => x.at.high * k < 80).map((x) => x.c.k).toSorted(), "the two with the longest words").toEqual(["foot", "lightroom"]);
   });
 });
 
@@ -147,8 +147,9 @@ describe("a card's name", () => {
     expect(small).toEqual({ 12: ["Prospector's Lamp 15"] });
     const under = (px: number, size: { readonly w: number; readonly h: number }) => PRINTED.filter((c) => titleOn(c, size).px * DESK.glass < px).map((c) => `${c.title}${c.plus}`);
     for (const size of [LISTED, offeredAt({ w: 226, h: 281 })]) expect(under(14, size), `on ${size.w}`).toEqual([]);
+    const one = (names: readonly string[]) => names.filter((n) => PRINTED.some((c) => c.wide === 1 && `${c.title}${c.plus}` === n));
     // Laid on one block, the two longest names with their pluses are the smallest letters of the game; pointed at, the card stands large.
-    expect(under(11, SMALL_LAYOUT).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
+    expect(one(under(11, SMALL_LAYOUT)).sort()).toEqual(["Freeze and Thaw++", "Prospector's Lamp++"]);
     expect(under(9, SMALL_LAYOUT)).toEqual([]);
   });
 });

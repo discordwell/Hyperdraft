@@ -116,7 +116,7 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor" | "bone
     part: "P-noise",
     fields: { times: is.whole },
     fire: (op, x) => x.port.throwBone(stepsAt(op.times, x.s.tier)),
-    words: (op, s) => `Wake what sleeps here. It hits the front foe instead of you, ${s.n(op.times) === 1 ? "" : `${timesWord(s.n(op.times))} as hard, `}and leaves when the rest are down`,
+    words: (op, s) => `Wake what sleeps here. It hits the front foe instead of you${s.n(op.times) === 1 ? "" : `, ${timesWord(s.n(op.times))} as hard,`} until the rest are down`,
     // What it keeps off her and does to the others is priced where the noise prices who it woke (noise `value`).
     worth: () => 0,
     scales: () => [],

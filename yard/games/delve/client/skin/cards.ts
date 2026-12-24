@@ -1,6 +1,7 @@
 // The pictures of the events. A card's is a still of its own act (still.ts).
 
 import type { BuiltLook, FelledLook, HouseLook, Place } from "../shape.tsx";
+import type { StandLook } from "./stands.ts";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { construction, implement } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
@@ -9,7 +10,7 @@ import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
-type ObjectName = Tool | Exclude<BuiltLook, FelledLook | HouseLook> | "ore" | "forge" | "box" | "heavypack"
+type ObjectName = Tool | Exclude<BuiltLook, FelledLook | HouseLook | StandLook> | "ore" | "forge" | "box" | "heavypack"
   | "tinker" | "rubble" | "anvil" | "bench" | "well" | "pail" | "arrow" | "bedroll" | "pan" | "cups" | "table" | "painting" | "ladder";
 type Item = [Place, ObjectName | null, string?, ObjectName?];
 
