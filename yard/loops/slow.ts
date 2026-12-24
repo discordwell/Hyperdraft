@@ -1,13 +1,13 @@
-// A first visit on a slow line, from the address to the first map: when the title can be pressed, when the first hand
+// A first visit on a slow line, from the address to the first map or the second fight: when the title can be pressed, when the first hand
 // can be played, what stood on the page without its picture meanwhile, and every file that was asked for by then.
 //
-//   node loops/slow.ts <build folder, or the page's address> [--to title|fight|reward|map] [--runs 1] [--ms 350] [--kb 130]
+//   node loops/slow.ts <build folder, or the page's address> [--to title|fight|reward|map|second] [--runs 1] [--ms 350] [--kb 130]
 //                      [--way regular] [--reads 4] [--phone] [--drawn] [--keys <plan>] [--film <folder>] [--list] [--mark <name>]
 //
 // The browser brakes the line itself and has nothing kept. A folder is served as the site serves it: HTTP/2, brotli, a
 // file under assets/ kept for ever. `--reads`: how long somebody looks at the title and at each picture of the story, in
 // seconds. The 3D is asked for and not drawn (no-3d.ts), or on a machine with no graphics card its seconds are the
-// machine's and not the line's; `--drawn` draws it. To the reward and the map the page plays by its test hooks: a game the
+// machine's and not the line's; `--drawn` draws it. Past the first fight the page plays by its test hooks: a game the
 // shell draws by the keys of a run that wins (`--keys`: what loops/play-plan.ts prints), the other by its own simple player.
 // `--film` writes a sheet of pictures, one wherever the page changed.
 
@@ -154,7 +154,7 @@ async function visit(url: string, sum: string, film: string | null) {
     const mark = async (name: string) => { const s = await now(); at[name] = { s: +s.toFixed(1), kb: Math.round([...got.values()].reduce((n, g) => n + g.bytes, 0) / 1024), files: [...got.values()].filter((g) => g.at <= s).length, work: await work() }; };
     const kind = () => page.evaluate(() => (window as unknown as { __slow: Watch }).__slow.now);
     const until = async (what: string, is: (n: Watch["now"]) => boolean, ms = 240_000) => { for (const t = Date.now(); !is(await kind()); await page.waitForTimeout(60)) if (Date.now() - t > ms) throw new Error(`no ${what} after ${ms / 1000} s: ${JSON.stringify(await kind())}`); await mark(what); };
-    void page.goto(`${url}?sharp=0.25${/reward|map/.test(opt.to) ? `&hooks=1${plan === null ? "" : `&seed=${plan.seed}`}` : ""}`, { waitUntil: "commit" }).catch((e: Error) => errors.push(e.message.split("\n")[0]!));
+    void page.goto(`${url}?sharp=0.25${/reward|map|second/.test(opt.to) ? `&hooks=1${plan === null ? "" : `&seed=${plan.seed}`}` : ""}`, { waitUntil: "commit" }).catch((e: Error) => errors.push(e.message.split("\n")[0]!));
     const way = `[data-control="${opt.way}"], [data-control="new-${opt.way}"], [data-control="${opt.way === "tutorial" ? "lesson" : opt.way}"]`;
     await page.waitForSelector(way, { state: "visible", timeout: 120_000 });
     await mark("title drawn");
@@ -190,10 +190,17 @@ async function visit(url: string, sum: string, film: string | null) {
         await playTo("reward", /^reward/);
         await until("first reward", (n) => /^reward/.test(n.kind), 5000);
         await page.waitForTimeout(4000);
-        if (opt.to === "map") {
+        if (opt.to !== "reward") {
           await playTo("board", /^(run|board)/);
           await until("first map", (n) => /^(run|board)/.test(n.kind), 5000);
           await page.waitForTimeout(4000);
+          if (opt.to === "second") {
+            // By the shop, where it is open that day.
+            await playTo("fence", /^(fence|fight|encounter)/);
+            await playTo("encounter", /^(fight|encounter)/);
+            await until("second hand", (n) => /^(fight|encounter)/.test(n.kind) && n.hand, 30_000);
+            await page.waitForTimeout(3000);
+          }
         }
       } else await page.waitForTimeout(3000);
     } catch (e) { errors.push(`STOPPED: ${(e as Error).message.split("\n")[0]}`); }

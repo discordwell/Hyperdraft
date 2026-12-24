@@ -52,6 +52,7 @@ import { cardSeen, lessOff, goesRound, saidAsHeStands, choiceWords, endsOn, noth
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { chalkedRects, clearOfChalk } from "../chalked.ts";
 import { GOES_UP, ON_HEAD, STRIP_ON_HEAD, hopped, onItsHead } from "../on-head.ts";
+import { cannot } from "../stickers.ts";
 import { Stopped } from "../stopped.tsx";
 import { pointing, useAnswered } from "../pointed.ts";
 import { Companion } from "../quits.tsx";
@@ -607,12 +608,12 @@ export function PhoneFight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
-            const { stamp, full, drawn } = shows(h);
+            const { stamp, full, drawn } = shows(h), playable = choice === null ? h.playable : chosen !== null;
             return (
-              <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
+              <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} {...cannot(playable)} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
                   <HandControl card={h} note={handNote(h, mech, stamp)} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
-                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} />
+                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={playable} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} />
                     <Leap phone kinds={leaps.get(h.uid) ?? []} w={p.w} inSight={p.inSight} top={0} cut={pinnedOf(drawn.pinned ?? "").symbols} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
                   </HandControl>
@@ -627,7 +628,7 @@ export function PhoneFight(props: Props) {
       </Asked></span>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && peek !== null && (
-        <div data-peek="" data-goes="" data-peek-of={peeked.uid} aria-hidden="true" style={{ ...at(peek), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
+        <div data-peek="" data-goes="" data-peek-of={peeked.uid} {...cannot(peeked.playable)} aria-hidden="true" style={{ ...at(peek), zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
             <Card face={{ ...peekFace!, uid: -1 }} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>

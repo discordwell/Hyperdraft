@@ -313,8 +313,9 @@ const KEY_OF: Readonly<Record<string, string>> = { deck: "d", map: "m", rules: "
 
 /** Opens what a sign or a pile opens, by a press or by its key, and sees that something came. */
 async function open(at: At, on: Seen): Promise<boolean> {
-  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) ? KEY_OF[name] : undefined;
   const was = await openNow(at.page);
+  // A letter with the wiki open is typed into its search.
+  const name = on.name.replace(/^control=/, ""), key = at.by.kind === "desk" && at.chance.is(0.4) && !was.wiki ? KEY_OF[name] : undefined;
   at.did.push(`${name} opened by ${key === undefined ? "a press" : `the key ${key}`}`);
   await (key === undefined ? press(at, on) : at.page.keyboard.press(key));
   const other = async (): Promise<boolean> => ((n) => n.wiki !== was.wiki || n.over !== was.over)(await openNow(at.page));

@@ -129,6 +129,16 @@ function fixForGood(es: EncSim, s: LineState, uid: number): void {
   else es.enc.bonusRewards.push({ grant: "deck", does: "upgrade", n: 1, of: [card.uid] });
 }
 
+/** What it comes to that these are fixed for good, a trick twice where two cards ask for it: one that is Fixed by now has more points, each time. Read before it is done. */
+export function fixWords(es: EncSim, all: readonly number[]): { readonly of: readonly number[]; readonly says: string } | null {
+  const of = [...new Set(all)], not = of.filter((uid) => !fixedByNow(es, uid));
+  const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (not.includes(uid) ? 1 : 0));
+  const sizes = [...new Set(of.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: of.filter((uid) => more(uid) === n) }));
+  const names = (uids: readonly number[]): string => andList(uids.map((uid) => cardName(es, uid)));
+  const says = [...(not.length === 0 ? [] : [`${names(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...sizes.map(({ n, uids }) => `${names(uids)} ${uids.length === 1 ? "has" : "have"} ${n} more points for good`)];
+  return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
+}
+
 /** Whether a clause speaks of the trick before it. */
 export const readsBefore = (c: Clause): boolean => c.do.some((d) => d.act === "again" || d.act === "fixes" || d.per === "before" || d.keeps === "pair");
 
@@ -803,8 +813,11 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   fixes: {
     apply: (at, n) => {
       const tricks = at.mine === null ? [] : tricksBefore(at.es, at.s, at.landed, at.mine, n).filter((uid) => lastsRun(at.es, uid));
+      const words = fixWords(at.es, tricks);
+      if (words === null) return false;
       for (const uid of tricks) fixForGood(at.es, at.s, uid);
-      return tricks.length > 0;
+      emitMech(at.es, LINE, LINE_EV.fixed, tricks.length, () => words.says);
+      return true;
     },
     say: (n) => `it fixes the ${n === 1 ? "trick" : `${numberWord(n)} tricks`} before this for good`,
     worth: (n, p) => 50 * n * p.coin,

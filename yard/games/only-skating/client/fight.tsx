@@ -73,6 +73,7 @@ import { BossName, bossName } from "./boss-name.tsx";
 import { ParkDark, darkOf } from "./park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops, popsAt } from "./pops.tsx";
+import { cannot } from "./stickers.ts";
 import { Stopped } from "./stopped.tsx";
 import { pointing, pointsAt, tillUp, useAnswered } from "./pointed.ts";
 import { type SmallCard, smallCard } from "./card-plus.tsx";
@@ -1148,6 +1149,7 @@ export function Fight(props: Props) {
                 key={h.uid}
                 {...{ [HAND_PLACE]: h.uid }}
                 {...(stamp?.barred === true ? { "data-roped": "" } : {})}
+                {...cannot(card.playable)}
                 data-stands=""
                 // What one card says lies over the others only where nothing else is left (shell `placeSparing`).
                 data-tip-spare="cards"
