@@ -3475,7 +3475,7 @@ export class Stage {
     if (leads()) return;
     const z = this.z, won = end?.over === "won", at = v.over !== null || this.lies === null ? v : this.lies, y = this.bar + 24 * z;
     if (this.iconic) { this.held(t, v, at, won); return; }
-    write(t, this.going !== null ? "Yours" : "Yours now", 26 * z, y, 21 * z, won || this.going !== null ? C.lamp : C.lagoon, "left");
+    write(t, this.going !== null ? "Yours" : "Yours now", 26 * z, y, 19 * z, won || this.going !== null ? C.lamp : C.lagoon, "left");
     const keeps = this.o.rules.keeps(at).flatMap((id) => { const q = thingOf(at, id) ?? thingOf(v, id); return q === undefined ? [] : [q]; }), crates = keeps.filter((q) => q.kind === "crate"), rest = keeps.filter((q) => q.kind !== "crate");
     t.save(); t.translate(48 * z, y + 40 * z); box(t, crates[0] === undefined ? null : this.paint(crates[0].id), 44 * z); t.restore();
     write(t, this.crates(at, v), 78 * z, y + 41 * z, 28 * z, C.chalk, "left");
