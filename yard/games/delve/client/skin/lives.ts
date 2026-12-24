@@ -440,17 +440,15 @@ function glints(world: Raster, o: Of<"glints">, seed: number): Thing {
 
 /** A speck of an ink, so many cells square. */
 const speck = (ink: string, size: number): Raster => { const r = new Raster(size, size); r.pixels.fill(ink); return r; };
-/** So many steps are between two specks at least, so that no cell of a low picture has them one upon the other. */
-const DRIFTS = { apart: 18 } as const;
-/** Specks in a light, or out of a deep place: each goes the whole way, faint where it comes and where it is gone, and then another way. */
+/** Specks in a light, or out of a deep place: each goes the whole way, faint where it comes and where it is gone, and then another way. One comes a second after the last has gone by at the soonest, so a low picture has fewer, and none goes to a side but as it goes a cell on: no cell blinks. */
 function drifts(world: Raster, o: Of<"drifts">, seed: number): readonly Thing[] {
-  const seen = clear(world, o), lamps = world.living.filter((l) => l.what === "lamp"), lasts = o.h*o.each, many = Math.min(o.many, Math.floor(lasts/DRIFTS.apart)), sizes = Array.from({ length: o.size }, (_, n) => ({ n, full: speck(o.ink, n+1), faint: speck(tone(o.ink, -4), n+1) }));
+  const seen = clear(world, o), lamps = world.living.filter((l) => l.what === "lamp"), lasts = o.h*o.each, many = Math.min(o.many, Math.floor(lasts/(1000/STEP+o.size*o.each))), sizes = Array.from({ length: o.size }, (_, n) => ({ n, full: speck(o.ink, n+1), faint: speck(tone(o.ink, -4), n+1) }));
   const free = (x: number, y: number) => seen(x, y) !== "" && !lamps.some((l) => x >= l.x-3 && x < l.x+l.w+3 && y >= l.y-3);
   return Array.from({ length: many }, (_, i): Thing => {
     const { n: last, full, faint } = sizes[i%o.size]!;
     /** Where it is at a step, how much of its way is gone. */
     const where = (step: number) => {
-      const t = step+Math.floor((i+(noise(i, seed)%25)/100)*lasts/many), turn = Math.floor(t/lasts), u = (t%lasts)/lasts, gone = Math.floor(u*o.h), y = o.up ? o.h-1-gone : gone, f = y/o.h;
+      const t = step+Math.floor((i+(noise(i, seed)%25)/100)*lasts/many), turn = Math.floor(t/lasts), gone = Math.floor((t%lasts)/o.each), u = gone/o.h, y = o.up ? o.h-1-gone : gone, f = y/o.h;
       const across = (noise(i, turn, seed)%100)/100, from = o.top[0]+(o.foot[0]-o.top[0])*f, to = o.top[1]+(o.foot[1]-o.top[1])*f;
       return { x: Math.round(from+(to-from)*across+o.sways*Math.sin(u*9+i)), y, u };
     };

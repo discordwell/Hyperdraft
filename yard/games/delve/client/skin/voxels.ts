@@ -76,7 +76,7 @@ export type Stirs =
 /** One that says how it lives, all of it plain data, since a picture may be painted in a worker. `seen`: what the picture showed in its box when that was said, row by row; where it shows another ink in the end, something stands before it. `bare`: what is behind each of its own cells, and "" beside them. */
 export type Moves = Cells & { readonly seen: string[] } & (Stirs | ((Hangs | (Turns & { readonly lit: readonly Light[]; readonly view: View })) & { readonly bare: string[] }));
 /** One that its box says all of. A `light` is a lamp of another picture, laid over this one. */
-export type ByBox = Cells & { readonly what: Kind; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: Open };
+export type ByBox = { [K in Kind]: Cells & { readonly what: K; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: Open } }[Kind];
 /** A thing in a picture that lives (lives.ts), and the cells it takes there, from the left and the top. */
 export type Lives = ByBox | Moves;
 export const moving = (o: Lives): o is Moves => "seen" in o;
