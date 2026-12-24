@@ -831,7 +831,7 @@ function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, nam
 /** What somebody who owes you one is worth in this act. */
 function worthOf(game: Game, favor: FavorId, act: ActNo): NonNullable<LeadPay["favor"]> {
   const card = cardDef(game.content, favorCard(game.content, favor, act));
-  return { text: cardTextAt({ game, combat: null }, card, 0), symbols: card.symbols };
+  return { text: cardTextAt({ game, combat: null }, card, 0), symbols: card.type === "junk" ? [] : card.symbols };
 }
 
 const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;

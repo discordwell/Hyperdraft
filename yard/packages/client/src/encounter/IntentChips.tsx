@@ -205,7 +205,7 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
   const { m } = props;
   const justIn = props.justIn === true;
   const chips = justIn ? nextTurnChips(props.chips) : props.chips;
@@ -258,7 +258,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
         visibility: placed ? "visible" : "hidden",
-        zIndex: "var(--z-live)",
+        zIndex: props.door === true ? 1 : "var(--z-live)",
         cursor: props.cursor,
       }}
     >

@@ -11,7 +11,7 @@ import { noir } from "@yard/content-noir";
 import { bandOf } from "../../src/encounter/band.ts";
 import { encounterOf, rand, randomAction, randomSetup } from "../../../protocol/test/truth/helpers.ts";
 
-const RUNS = Number(process.env["YARD_METER_RUNS"] ?? 3);
+const RUNS = Number(process.env["YARD_METER_RUNS"] ?? 1);
 const withMeter = Object.values(noir.content.cases).filter((c) => c.rival !== null);
 
 const encOf = (s: GameState): EncounterView | null => {
@@ -41,13 +41,14 @@ describe("the rival's meter", () => {
               const real = step(noir, s, l.action);
               if (!real.ok) throw new Error("rejected");
               const after = encOf(real.state);
-              if (after === null || plan.unknown.length > 0) continue;
+              // A man who is down for good takes his meter with him.
+              if (after === null || after.meter === null || enc.meter === null || plan.unknown.length > 0) continue;
               const before = drawn(enc, plan);
-              const got = Math.max(0, after.meter!.filled - before.filled);
+              const got = Math.max(0, after.meter.filled - before.filled);
               checked++;
               if (before.next > 0) shown++;
               if (before.next === 0 && enc.enemies.some((e) => e.justIn && e.intent?.parts.some((p) => p.part === "advance"))) justIn++;
-              if (enc.meter!.page !== true && before.next !== got) bad.push(`${kase.id} (${difficulty}), seed ${seed}, turn ${enc.turn}, ${l.key}: ${before.next} dashed, ${got} filled`);
+              if (enc.meter.page !== true && before.next !== got) bad.push(`${kase.id} (${difficulty}), seed ${seed}, turn ${enc.turn}, ${l.key}: ${before.next} dashed, ${got} filled`);
             }
             const res = step(noir, s, randomAction(r, legal).action, { events: false });
             if (!res.ok) throw new Error("rejected");

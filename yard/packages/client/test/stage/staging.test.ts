@@ -378,8 +378,8 @@ describe("the stage's staging", () => {
     const kills = clearTags(session, plays("haymaker"), e.enemies);
     expect([...kills.keys()]).toEqual([e.enemies[0]!.uid]);
     const chip = aimChip(kills.get(e.enemies[0]!.uid)!);
-    // The door, the picker's face and the count that comes in: the play's own step, as the observation's ifCleared says.
-    expect([chip.sym, chip.n, chip.faces]).toEqual(["arrive", "1", ["ragpicker"]]);
+    // The door and the picker's face: the play's own step, as the observation's ifCleared says. One who comes in is his face without a number.
+    expect([chip.sym, chip.n, chip.faces]).toEqual(["arrive", null, ["ragpicker"]]);
     expect(chip.tip.title).toBe("Clears the room · 1 Ragpicker comes in");
     // A Jab leaves him standing: no tag.
     expect(clearTags(session, plays("jab"), e.enemies).size).toBe(0);

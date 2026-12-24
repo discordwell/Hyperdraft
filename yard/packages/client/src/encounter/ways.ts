@@ -8,11 +8,17 @@
 // the Yard Bull's arrival stood over the road kid). A row that stands off what
 // it is about runs a dashed tail down to it.
 
-import type { Mark } from "@yard/core";
+import type { Content, IntentView, Mark, PlanActor, TellView } from "@yard/core";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
+import { enemyShare } from "../shared/layout/figures.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
+import { stepsOf } from "./beats.ts";
+import { intentChips, tellChips } from "./chips.ts";
 import type { EncounterModel, Extra } from "./model.ts";
+import type { ScreenPlan } from "./plan.ts";
+import { plannedIntent } from "./plan.ts";
 
 /** The gap a row keeps over what stands under it, beside an enemy's column, and over another row. */
 const GAP = 6;
@@ -102,15 +108,51 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
   return { spot: { x: l.backdrop.w, y: l.floor - l.figureH }, foot: l.floor - l.figureH - gap, w, tail: "aside", coming: true, edge: true };
 }
 
+/** The row of a wave's tell: over the figures that wait for it, else at its way in; with what one of them comes in to do, wider. */
+export function tellSpec(m: EncounterModel, content: Content, tell: TellView): WaySpec {
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const door = doorW(tellChips(tell, ctx)[0]!.faces.length, tell.upTo !== null);
+  const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
+  const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
+  const w = first === undefined ? door : doorAheadW(door, m.layout.phone === true ? 0 : intentChips(first, ctx).length);
+  return standSpec(m, waiting, tell.at, Math.max(...tell.arrivals.map((a) => enemyShare(content, a.enemy))), w);
+}
+
+/** The row of one the end of the turn brings in: over his figure where he waits in the picture, else at the way he comes by. */
+export function arrivalSpec(m: EncounterModel, content: Content, a: PlanActor & { readonly arrival: NonNullable<PlanActor["arrival"]> }, chips: number): WaySpec {
+  const figure = a.arrival.waiting === null ? undefined : m.extras.filter((e) => e.kind === "waiting")[a.arrival.waiting];
+  return standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(content, a.arrival.enemy), arrivalW(chips, a.justIn));
+}
+
+/** How many chips the move of one who comes in takes: his face alone where it is not picked yet, none where he shows nothing. */
+export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor): number {
+  const move: IntentView | null = a.unknown ? null : plannedIntent(plan, a);
+  return a.unknown ? 1 : move === null ? 0 : intentChips(move, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
+}
+
+/**
+ * Where every row stands that is no fighter's own as his turn begins: the room's at its place, who the door tells, and who
+ * comes in as the turn ends; for whatever finds a place beside them (the rule's slip, Says.tsx).
+ */
+export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
+  const { at, intent, tell } = m.enc.scene;
+  const comes = plan === null ? [] : plan.plan.actors.flatMap((a) => (a.arrival === null ? [] : [{ a: { ...a, arrival: a.arrival }, chips: arrivalChips(m, plan, a) }])).filter((x) => x.chips > 0);
+  const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null ? [] : [tellSpec(m, content, tell)]), ...comes.map((x) => arrivalSpec(m, content, x.a, x.chips))];
+  const u = m.layout.u;
+  return placeWays(m, specs, file).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }));
+}
+
 /**
  * Places each row in order: clear of every enemy's chip column, above whatever stands under it, and above every row
- * before it that it overlaps; where there is no room above that row under the run bar, beside it instead.
+ * before it that it overlaps; where there is no room above that row under the run bar, beside it instead. `file`: the
+ * case's file as the page draws it, with the tabs that hang from it: no row lies on them, whose circles one plans by.
+ * Regression (a reader with a phone, 2026-12-24): at Down Number Nine the grey 18 of the man in the cage lay over "Talk the miner out".
  */
-export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot[] {
+export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : []): WaySlot[] {
   const placed: WaySlot[] = [];
   for (const s of specs) {
-    const over = placeOne(m, s, placed, []);
-    const slot = over.crowded ? placeOne(m, s, [], placed).slot : over.slot;
+    const over = placeOne(m, s, placed, [], file);
+    const slot = over.crowded ? placeOne(m, s, [], placed, file).slot : over.slot;
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);
@@ -124,7 +166,7 @@ type Span = { readonly from: number; readonly to: number; readonly foot: number 
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
  * enemy's column. `crowded`: standing above `before` would put it under the run bar, where it is pushed back down.
  */
-function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], beside: readonly WaySlot[]): { readonly slot: WaySlot; readonly crowded: boolean } {
+function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], beside: readonly WaySlot[], file: readonly Rect[]): { readonly slot: WaySlot; readonly crowded: boolean } {
   const l = m.layout;
   const u = l.u;
   const half = (s.w * u) / 2;
@@ -176,8 +218,9 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
-  // Under the run bar; the room's chips under the case band's strip too.
-  const top = (!s.coming && under(l.band.x, l.band.w) ? Math.max(l.band.y + l.band.h, l.runBar.y + l.runBar.h) : l.runBar.y + l.runBar.h) + CHIP_H * u + 4;
+  // Under the run bar and the case's file; the room's chips under the whole of the band's strip.
+  const lids = [l.runBar.y + l.runBar.h, ...[...file, ...(s.coming ? [] : [l.band])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
+  const top = Math.max(...lids) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
