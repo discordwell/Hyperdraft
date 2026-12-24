@@ -32,7 +32,7 @@ describe("what a run does to the count", () => {
 describe("what is read back", () => {
   it("reads what it wrote", () => {
     const store = memoryStore();
-    const p = withRun(after("WW"), run(false, "hard", { at: "2026-12-22T05:00:00.000Z", where: "on day 4", by: "The Digger", says: "It dug you in.", left: true, run: "r-1" })).past;
+    const p = withRun(after("WW"), run(false, "hard", { at: "2026-12-22T05:00:00.000Z", where: "on day 4", by: "The Digger", says: "It dug you in.", foe: "digger", best: 5040, left: true, run: "r-1" })).past;
     writePast(store, tiny.ns, p);
     expect(storedPast(store, tiny.ns)).toEqual(p);
   });

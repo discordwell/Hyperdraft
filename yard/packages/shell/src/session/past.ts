@@ -26,12 +26,12 @@ export type Beater = { readonly name: string; readonly foe: string | null; reado
 
 /**
  * What a game says of a run (game.ts `GameClient.runSaid`): `where` it stands, with its own preposition ("on day 4", "in act two"),
- * so a sentence takes it as it is; `by`, what beat it, on a lost run's last observation.
+ * so a sentence takes it as it is; `by`, what beat it, on a lost run's last observation; `best`, the greatest number in it, by the game's own count.
  */
-export type RunSaid = { readonly where: string | null; readonly by: Beater | null };
+export type RunSaid = { readonly where: string | null; readonly by: Beater | null; readonly best?: number };
 
-/** A run remembered. `at`: when it ended (ISO), or null; `by`: what beat it, `says` with it as `Beater` has it; `left`: given up for a new one, which counts as lost; `run`: its name where it is kept (kept/shelf.ts). */
-export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly says?: string; readonly left?: true; readonly run?: string };
+/** A run remembered. `at`: when it ended (ISO), or null; `by`: what beat it, `says` with it as `Beater` has it, `foe` its id, for its picture; `best`: as `RunSaid`; `left`: given up for a new one, which counts as lost; `run`: its name where it is kept (kept/shelf.ts). */
+export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly says?: string; readonly foe?: string; readonly best?: number; readonly left?: true; readonly run?: string };
 
 export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /** Newest first, at most `PAST_RUNS`. */ readonly last: readonly PastRun[] };
 
@@ -95,8 +95,8 @@ function runOf(x: unknown): readonly PastRun[] {
   if (!isObj(x) || typeof x["won"] !== "boolean") return [];
   const difficulty = difficultyOf(x["difficulty"]);
   if (difficulty === null) return [];
-  const run = textOf(x["run"]), says = textOf(x["says"]);
-  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(says === null ? {} : { says }), ...(x["left"] === true ? { left: true as const } : {}), ...(run === null ? {} : { run }) }];
+  const run = textOf(x["run"]), says = textOf(x["says"]), foe = textOf(x["foe"]), best = countOf(x["best"]);
+  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(says === null ? {} : { says }), ...(foe === null ? {} : { foe }), ...(best === 0 ? {} : { best }), ...(x["left"] === true ? { left: true as const } : {}), ...(run === null ? {} : { run }) }];
 }
 
 /** The past as stored; nonsense reads as none. */

@@ -52,14 +52,14 @@ export const tutorialTip = (store: Pick<Store<GameShape>, "givesUp">): { readonl
 export const SURE_MS = 500;
 
 /** The way the page asks about, and when it was last pressed (ms, by the page's own clock of events). */
-export type Asking = { readonly on: Difficulty; readonly at: number };
+export type Asking<W extends string = Difficulty> = { readonly on: W; readonly at: number };
 
 /**
- * What a press on a difficulty does: it begins the run, or the page asks. `gives`: a saved run would be given up. `held`: the
+ * What a press on a way to begin does: it begins the run, or the page asks. `gives`: a saved run would be given up. `held`: the
  * key whose holding down made the press, whose repeat changes nothing: it begins no run, asks nothing and answers nothing. A
  * Space held long is one press, and may ask.
  */
-export function pressOn(asking: Asking | null, on: Difficulty, at: number, gives: boolean, held: HeldKey = null): "begin" | Asking | null {
+export function pressOn<W extends string>(asking: Asking<W> | null, on: W, at: number, gives: boolean, held: HeldKey = null): "begin" | Asking<W> | null {
   if (held === "Enter" || (held !== null && asking?.on === on)) return asking;
   return !gives || (asking?.on === on && at - asking.at >= SURE_MS) ? "begin" : { on, at };
 }

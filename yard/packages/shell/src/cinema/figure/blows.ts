@@ -475,8 +475,8 @@ export const BLOWS = {
   },
   /** The same by one with short stiff legs and a hammer that stands before them: he has it up and out of the way, and his boot stays low. */
   tramps: {
-    drawn: { hips: { ahead: -0.03, down: 0.05, faces: 54 }, trunk: { bent: 4, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.05, 8, 0.05), back: foot(-0.08), hand: hand(40, 0.95), holds: 140, other: hand(-112, 0.9, 0.04) },
-    lands: { hips: { ahead: 0.07, down: 0.05, faces: 44 }, trunk: { bent: -8, turned: 0 }, head: { faces: 36, down: 0 }, front: foot(0.32, -26, 0.09), back: foot(0), hand: hand(62, 1), holds: 156, other: hand(-120, 0.9, 0.06) },
+    drawn: { hips: { ahead: -0.03, down: 0.05, faces: 54 }, trunk: { bent: 4, turned: 0 }, head: { faces: 40, down: 0 }, front: foot(0.05, 8, 0.05), back: foot(-0.08), hand: hand(40, 0.95), holds: 116, other: hand(-112, 0.9, 0.04) },
+    lands: { hips: { ahead: 0.07, down: 0.05, faces: 44 }, trunk: { bent: -8, turned: 0 }, head: { faces: 36, down: 0 }, front: foot(0.32, -26, 0.09), back: foot(0), hand: hand(62, 1), holds: 124, other: hand(-120, 0.9, 0.06) },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -2 } },
     ends: "foot", frees: true, drags: 0.6,
   },

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import type { Difficulty } from "../game.ts";
 import { useHeldKey } from "../ui/click.ts";
 import { useEscape } from "../ui/escape.ts";
-import type { TipWords } from "../ui/Tip.tsx";
+import type { TipExtra, TipWords } from "../ui/Tip.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useAsLeft } from "./as-left.ts";
 import { useSnap, useStore } from "./context.tsx";
@@ -38,9 +38,9 @@ export type Starts = { readonly onward: Way | null; readonly regular: Way; reado
 /**
  * What a title may have of its own in how it begins. `goes`: a way out of its picture: it is handed what begins the run and
  * calls it when it is through (the page of deals comes at once). `under`: false on a title with no line under Regular and
- * Hard: what stands there in other games is said with the rest as one points at them.
+ * Hard: what stands there in other games is said with the rest as one points at them. `hard`: what is drawn under what Hard is.
  */
-export type OwnStarts = { readonly goes?: (begin: () => void) => void; readonly under?: false };
+export type OwnStarts = { readonly goes?: (begin: () => void) => void; readonly under?: false; readonly hard?: TipExtra | undefined };
 
 export function useStarts(own: OwnStarts = {}): Starts {
   const store = useStore();
@@ -97,7 +97,7 @@ export function useStarts(own: OwnStarts = {}): Starts {
   const tips: Readonly<Record<StartId, ReturnType<typeof useTip>>> = {
     continue: useTip(going?.words ?? NO_WORDS),
     regular: useTip({ title: START_WORD.regular, line: line(words, "regular") }),
-    hard: useTip({ title: START_WORD.hard, line: line(words, "hard") }),
+    hard: useTip({ title: START_WORD.hard, line: line(words, "hard"), extra: own.hard }),
     tutorial: useTip(lesson),
   };
   const goes = going === null ? null : way("continue", tips.continue, "continue", going.at, () => void store.send({ kind: "continue" }));

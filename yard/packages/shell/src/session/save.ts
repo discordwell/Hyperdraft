@@ -195,6 +195,21 @@ export function writeLast(store: KeyValueStore | null, ns: Namespace, difficulty
   }
 }
 
+/** The seed of the run he has not begun yet (app/store.ts `nextRun`), or null where none is drawn. */
+export function readSeed(store: KeyValueStore | null, ns: Namespace): number | null {
+  const kept = store === null ? null : readJson(store, storageKey(ns, KEY.seed));
+  return typeof kept === "number" && Number.isInteger(kept) && kept >= 0 ? kept : null;
+}
+/** Null once that run has begun. */
+export function writeSeed(store: KeyValueStore | null, ns: Namespace, seed: number | null): void {
+  try {
+    if (seed === null) store?.removeItem(storageKey(ns, KEY.seed));
+    else store?.setItem(storageKey(ns, KEY.seed), JSON.stringify(seed));
+  } catch {
+    // As the settings: kept for this page only.
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The runs this browser remembers (session/past.ts), under their own key.
 
