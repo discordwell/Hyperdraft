@@ -76,7 +76,7 @@
 .t-lesson > p { grid-column: 2; align-self: start; padding: 11px 34px 13px; border-radius: 0 0 var(--t-radius) var(--t-radius); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 5px 16px rgb(0 0 0 / .28); font: 700 23px/1.15 var(--t-display); text-align: center; text-wrap: balance; transform-origin: 50% 0; animation: t-lesson-said .38s cubic-bezier(.2, .9, .3, 1.15); }
 .t-lesson > p:empty { visibility: hidden; }
 .t-lesson[data-ticked] > p { filter: brightness(.86); transition: filter .3s; }
-.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; } .t-lesson > .t-button:not(.t-main) { background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
+.t-lesson > .t-button { grid-column: 3; justify-self: end; min-height: 40px; white-space: nowrap; background: color-mix(in srgb, var(--t-ink) 14%, transparent); color: var(--t-ink); }
 .t-lesson-steps { display: flex; gap: 8px; }
 .t-lesson-steps i { width: 11px; height: 11px; border-radius: 50%; background: color-mix(in srgb, var(--t-ink) 28%, transparent); transition: background .3s, scale .3s; }
 .t-lesson-steps i[data-is=done] { background: var(--t-ink); }
@@ -271,6 +271,7 @@
   .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
   .t-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 64px; padding: 0 6px 6px; }
   .t-lesson > p { grid-column: 1; align-self: stretch; align-content: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
+  .t-table .t-lesson.t-lesson > p[data-long] { padding-block: 14px 0; font-size: 13.5px; line-height: 1.02; }
   .t-lesson-steps { position: absolute; z-index: 1; left: 19px; top: 6px; gap: 6px; }
   .t-lesson-steps i { width: 7px; height: 7px; background: color-mix(in srgb, var(--t-panel-ink) 25%, transparent); }
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }

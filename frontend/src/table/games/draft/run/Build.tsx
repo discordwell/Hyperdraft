@@ -53,7 +53,6 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
   /** How it lies, and before it how it lay before each thing the person did to it. `byHand`: the lands are theirs, and no longer shared out. */
   const [laid, setLaid] = useState<{ deck: Lists; byHand: boolean }[]>(() => [{ deck: run.deck, byHand: false }]);
   const { deck, byHand } = watch ? { deck: run.deck, byHand: false } : laid[0];
-  const [keeps, setKeeps] = useState(false); // the deck as it was laid out: the tutorial goes on
   const [shown, setShown] = useState<string | null>(null);
   const { busy, open } = useOpening();
   const root = useRef<HTMLDivElement>(null);
@@ -115,7 +114,7 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
   const word = playing ? `Back to ${foe}` : short > 0 ? <><DeckSign /> {size}/{run.least}</> : `Play ${foe}`;
   const many = deck.spells.length > SPELLS, laidOut = same(deck, run.suggested);
 
-  const seen = keeps || !laidOut, told = onSkip && !watch ? atDeck(run, { seen, deck, short }) : null, lit = told?.lit ?? [];
+  const told = onSkip && !watch ? atDeck(run, { deck, short }) : null, lit = told?.lit ?? [];
   const trade = swap && (
     <button type="button" className="t-button t-main dr-trade" aria-label="Swap them" data-say={`${swap.in}, which you won, goes into the deck and ${swap.out} comes out. It would do more there.`}
       onClick={() => lay(having([...deck.spells.filter((n) => n !== swap.out), swap.in]))}><SwapSign /></button>
@@ -135,7 +134,7 @@ export function Build({ run, does, show, onSkip }: PartProps<Settled>) {
     </header>
   );
   return (<>
-    {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} word={seen ? 'Skip' : 'Keep it'} main={!seen} onOver={seen ? onSkip! : () => setKeeps(true)} />}
+    {told && <Slip done={null} of={0} say={told.say} ticked={busy !== null} onOver={onSkip!} />}
     <Cards className="dr-build" cards={run.cards} does={turns} onTap={move} onShow={setShown} onDrop={(name, place) => {
       if (!still && (place === 'deck') !== deck.spells.includes(name)) move(name);
     }}>

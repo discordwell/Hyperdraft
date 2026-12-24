@@ -128,6 +128,62 @@ def test_going_to_combat_first_waits_for_the_attack():
     assert t.game.g.ask.kind == "attack" and not t.game.placed
 
 
+def test_no_question_has_an_answer_nobody_wants():
+    """critic-12b: "Viashino Pyromancer asks whether his 2 go to them or to me". What does harm goes to the other side by itself, and
+    a card is drawn; it is asked where somebody could want the other."""
+    def ask(s: Scene) -> Any:
+        a = s.ask
+        return None if a.kind in ("main", "respond") else a.options
+
+    s = Scene(hand=["Viashino Pyromancer"], colours="R").cast("Viashino Pyromancer")
+    assert ask(s) is None and s.life == (20, 18)
+    s = Scene(hand=["Doom Blade"], mine=["Blood Artist"], theirs=["Penumbra Spider"], colours="B").cast("Doom Blade", "Penumbra Spider")
+    assert ask(s) is None and s.life == (21, 19)
+    s = Scene(hand=["Lightning Bolt"], mine=["Looter il-Kor", "Curiosity"])
+    s.obj("Curiosity").att = s.id("Looter il-Kor")
+    assert set(ask(s.attack("Looter il-Kor"))) <= set(s.g.hand[0]), "two cards are drawn: only what to discard is asked"
+
+    # The library runs low: to draw or not is a question again.
+    s = Scene(mine=["Ninja of the Deep Hours"])
+    s.g.lib = (s.g.lib[0][:3], s.g.lib[1])
+    assert ask(s.attack("Ninja of the Deep Hours")) == (True, False)
+
+    # One kind of land to find: it is found. Two: which. A card on top that one knows and would lose: whether at all.
+    s = Scene(hand=["Solemn Simulacrum"]).cast("Solemn Simulacrum")
+    assert ask(s) is None and s.count("Plains") == 5
+    s = Scene(hand=["Solemn Simulacrum"], library=["Lightning Bolt", "Swamp"]).cast("Solemn Simulacrum")
+    assert len(ask(s)) == 2 and None not in ask(s)
+    s = Scene(hand=["Solemn Simulacrum"], library=["Lightning Bolt", "Swamp"])
+    s.g.known = (s.g.known[0] | {s.g.lib[0][0]}, s.g.known[1])
+    assert ask(s.cast("Solemn Simulacrum"))[-1] is None
+    top = s.g.lib[0][0]
+    assert s.pick(None).g.lib[0][0] == top, "what lies on top stays there"
+
+    # Gatekeeper of Malakir: a death on one's own side is something to want where somebody gains by it.
+    assert ask(Scene(hand=["Gatekeeper of Malakir"], theirs=["Soul Warden"], colours="B").cast("Gatekeeper of Malakir", kick=True)) is None
+    s = Scene(hand=["Gatekeeper of Malakir"], mine=["Kokusho, the Evening Star"], theirs=["Soul Warden"], colours="B")
+    assert ask(s.cast("Gatekeeper of Malakir", kick=True)) == ("p2", "p1")
+
+
+def test_the_three_things_the_prince_can_do_stand_side_by_side():
+    """critic-12b: first whom he sends away, and only behind "Scry or life instead" the other two."""
+    def prince() -> Table:
+        t = Table(Scene(hand=("Charming Prince",), mine=("Attended Knight",), library=("Island", "Swamp")))
+        t.do("Cast Charming Prince")
+        return t
+    t = prince()
+    assert [(a.label, a.targets) for a in t.moves().values() if a.kind == "choose"] == [
+        ("Charming Prince → your Attended Knight", (t.named("Attended Knight"),)), ("Charming Prince: Scry 2", ()), ("Charming Prince: Gain 3 life", ())]
+    t.do("Charming Prince: Gain 3 life")
+    assert t.game.g.life[0] == 23 and t.game.g.ask.kind == "main"
+    t = prince()
+    t.do("Charming Prince: Scry 2")
+    assert t.game.g.ask.prompt == "Scry"
+    t = prince()
+    t.do("Charming Prince → your Attended Knight")
+    assert t.game.g.obj[next(i for i, o in t.game.g.obj.items() if o.card.name == "Attended Knight")].zone == "exile"
+
+
 def test_a_card_they_lose_by_chance_is_shown_and_not_to_be_taken_back():
     """Hypnotic Specter's hit named a card of their hand, and the attack could be taken back."""
     t = Table(Scene(mine=("Hypnotic Specter",), their_hand=["Island", "Swamp"], colours="B"))
@@ -267,7 +323,7 @@ def test_a_creature_is_not_offered_as_the_target_of_its_own_damage():
     """A second click on Mogg Fanatic, after combat, gave it up to shoot itself."""
     t = Table(Scene(mine=("Mogg Fanatic", "Attended Knight"), theirs=("Vorstclaw",), colours="RW"))
     aims = [a.label for a in t.moves().values() if a.label.startswith("Mogg Fanatic: Sacrifice")]
-    assert len(aims) == 4 and not any(label.endswith("your Mogg Fanatic") for label in aims)
+    assert len(aims) == 3 and not any(label.endswith("your Mogg Fanatic") for label in aims)
 
 
 class Theirs(Table):
@@ -345,7 +401,7 @@ def test_an_attack_that_grew_after_you_let_it_through_is_asked_about_again():
 def test_a_spell_is_paid_for_with_the_land_that_a_kicker_can_do_without():
     """Two Islands and three Swamps: Looter il-Kor took a Swamp, and Gatekeeper of Malakir came in without its kicker."""
     s = Scene(hand=["Looter il-Kor", "Gatekeeper of Malakir", "Whirler Rogue"], theirs=["Vorstclaw"], colours="UBUBB", lands=5)
-    s.cast("Looter il-Kor").cast("Gatekeeper of Malakir", kick=True).pick("them")
+    s.cast("Looter il-Kor").cast("Gatekeeper of Malakir", kick=True)
     assert s.count("Vorstclaw", 1) == 0
 
 

@@ -30,7 +30,7 @@ import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf } from './rules';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Crosses, Gone, Rip, crossesTo } from './rip';
-import { awayIn, countersSay, lifeSays, throughSays } from './says';
+import { answerSays, awayIn, countersSay, layingSays, lifeSays, throughSays } from './says';
 import { Signs } from './signs';
 import { Under } from './under';
 import type { Hit } from './strikes';
@@ -493,13 +493,14 @@ function LookedAt({ moves }: { moves: Move[] }) {
     return (
       <div className="mx-asked mx-ends">
         {seen.map((id) => <span key={id} data-look={id}><Face id={id} card={card(id)} size="unit" /></span>)}
-        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m}>{TO[m.placement!]}</MoveButton>)}</div>
+        <div className="mx-answers">{moves.map((m) => <MoveButton key={m.id} move={m} says={layingSays[m.placement as 'top']}>{TO[m.placement!]}</MoveButton>)}</div>
       </div>
     );
   }
   const top = ((preview?.board as MagicBoard | undefined) ?? board).you.top ?? [];
   const alike = !moves.some((m) => m.targets[0] === seen[1]); // two Islands: which of them does not matter
-  const button = (m: Move) => <MoveButton key={m.id} move={m}>{!m.targets.length ? 'Both to the bottom' : alike ? (m.targets.length > 1 ? 'Keep both' : 'Keep one') : m.targets.length > 1 ? 'Draw it first' : 'Keep only this'}</MoveButton>;
+  const lays = (m: Move): [keyof typeof layingSays, string] => (!m.targets.length ? ['neither', 'Both to the bottom'] : m.targets.length > 1 ? (alike ? ['both', 'Keep both'] : ['first', 'Draw it first']) : ['one', alike ? 'Keep one' : 'Keep only this']);
+  const button = (m: Move) => <MoveButton key={m.id} move={m} says={layingSays[lays(m)[0]]}>{lays(m)[1]}</MoveButton>;
   return (
     <div className="mx-asked mx-ends">
       <div className="mx-seen">
@@ -540,7 +541,7 @@ function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
       {source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
         {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{(ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
-        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
+        {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''} says={m.kind === 'choose' ? answerSays(m, board, ask.picked.length > 0) : undefined}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
       </div>
     </div>
   );
