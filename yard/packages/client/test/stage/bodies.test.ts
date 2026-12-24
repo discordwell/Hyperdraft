@@ -8,6 +8,7 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { SHAPES } from "../../src/shared/assets/shapes.gen.ts";
 import { paintingFile } from "../../src/stage/actors.ts";
 import { bodyWith, canAct, JOINTS, planted, pose, reachIn, turnsOf, unpack } from "../../src/stage/body.ts";
+import { REELS } from "../../src/stage/rig.ts";
 
 const FOLDER = join(import.meta.dirname, "../../public/bodies");
 const CAST = join(import.meta.dirname, "../../src/stage/cast");
@@ -98,7 +99,7 @@ describe("the bodies made from the paintings", () => {
   // Regression (2026-12-23): one beaten man in four hung with his legs in the air, his trunk half upright, for the fall was
   // one set of turns added to however he stood at rest. Whoever he is, he falls with his lowest point on the floor and lies
   // on seat and shoulders. High with his head lies only who has a load or a chair under his back, and a rat, who is as long as high.
-  const PROPPED = /\.(deaf_lou|stitch|cap|penhallow|gus|ragpicker|diver|sewer_rat)\./;
+  const PROPPED = /\.(deaf_lou|stitch|cap|penhallow|gus|sewer_rat)\./;
   it.each(files.filter((f) => /^char\..*\.idle$/.test(f)))("%s, beaten, lies on the floor", async (file) => {
     const body = await bodyIn(file);
     if (body.acts["defeat"] !== undefined) return;
@@ -127,6 +128,34 @@ describe("the bodies made from the paintings", () => {
       if (PROPPED.test(file)) continue;
       expect(Math.min(low.hips ?? 0, low.root ?? 1), "his seat is off the floor").toBeLessThan(0.1);
       expect(head, "his head is up").toBeLessThan(0.44);
+    }
+  });
+
+  // Regression (a film of a whole run, 2026-12-24): Royce, struck down, stood upright and sat on the floor in the next frame.
+  // Who is painted beaten goes down into that painting. Not Strake, who stands beside his horse there, nor Hale of 1909, who
+  // is paint and runs off his picture.
+  const beaten = files.filter((f) => f.endsWith(".defeat"));
+  it("has everyone painted beaten go down into it", async () => {
+    const without: string[] = [];
+    for (const file of beaten) if ((await bodyIn(file)).falls === null) without.push(file);
+    expect(without).toEqual(["char.captain_strake.defeat", "char.hale_1909.defeat"]);
+  });
+  it.each(beaten)("%s: on his own legs he comes down to where he is painted, and no frame of it is a jump", async (file) => {
+    const [last, body] = [await bodyIn(file), await bodyIn(file.replace("defeat", "idle"))];
+    if (last.falls === null) return;
+    const at = JOINTS.map(() => new THREE.Matrix4());
+    const seat = (does: string, did: string, since: number): THREE.Vector3 => {
+      pose(body, turnsOf(body, { file: file.replace("defeat", "idle"), now: 0, since, lean: 0, side: -1, was: null, left: null, stride: null, does, did, last }), at);
+      return new THREE.Vector3().copy(body.joints[1]!).applyMatrix4(at[1]!);
+    };
+    for (const did of ["", "hit", "reels"]) {
+      let from = did === "reels" ? seat("reels", "", REELS.ms / 1000) : seat("goes", did, 0);
+      for (let s = 0; s <= 0.34; s += 1 / 60) {
+        const to = seat("goes", did, s);
+        expect(to.distanceTo(from) / body.tall, `${s} s into it, after ${did}`).toBeLessThan(0.06);
+        from = to;
+      }
+      expect(Math.abs(from.y - last.joints[1]!.y) / body.tall, "how high his seat is at the end").toBeLessThan(0.06);
     }
   });
 

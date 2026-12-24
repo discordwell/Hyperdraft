@@ -92,7 +92,7 @@ export const hints: Hints = {
     big_sal: "Hit him every turn, even with a small card. Left alone he takes 10 Block and 4 Grit.",
     peacoat: "Block both of his swings completely. Each one that gets through gives him 1 Grit.",
     professor: "Beat the Pickpockets first. While one of them stands he takes only half of every hit.",
-    ragman: "Fill “Read out their debts”. Every Debtor goes home, and he can no longer Collect.",
+    ragman: "Fill “Read out their debts”. Every Debtor goes home, he calls nobody any more, and he can no longer Collect.",
     debtor: "Beat him at the latest on the turn the Ragman shows Collect, which hits you once for each Debtor standing.",
     major_farrell: "End your turn with as few cards in hand as you can. He hits 3 harder for each one you hold.",
     mr_plumb: "Decide on turn 1 who is to be left, and hit only the other. Plumb left alone pays a card, and he owes you one.",

@@ -14,8 +14,9 @@ import { RIM_PX } from "./figure-shade.ts";
 import type { Relief } from "./relief.ts";
 import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
+import type { Pose } from "./body-file.ts";
 import type { Body as Solid } from "./body.ts";
-import { bodyOf, down, JOINTS, lyingOf, pose, reversed, turnsOf } from "./body.ts";
+import { bodyOf, down, JOINTS, lastOf, lyingOf, pose, reversed, sinking, turnsOf } from "./body.ts";
 import { outlineOf } from "./made.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie-hue.ts";
 import { Diver } from "./diver.ts";
@@ -540,9 +541,11 @@ export class Standing {
   /**
    * The painting shown, when it was cut to on the stage's clock, and the body he had before it; and in his standing body, what
    * he does by its joints (body.ts `Act`), what he did before that, at which of the blows he throws or takes, and whether he
-   * is seen the other way round.
+   * is seen the other way round; `wasIn`: how the body before it stood when it went down into this painting.
    */
-  private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; did: string; flipped: boolean } = { file: "", does: "", blow: 0, since: 0, was: null, did: "", flipped: false };
+  private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; wasIn: Pose | null; did: string; flipped: boolean } = { file: "", does: "", blow: 0, since: 0, was: null, wasIn: null, did: "", flipped: false };
+  /** How his body stood in the last frame. */
+  private stood: Pose = {};
   private readonly joints = JOINTS.map(() => new THREE.Matrix4());
   /** What he has in his hand, lit and coloured as he is and moved by his hand alone; made the first time he has something. */
   private held: { readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; readonly u: Uniforms } | null = null;
@@ -597,13 +600,15 @@ export class Standing {
     const holds = s.holds ?? null;
     if (now.file !== s.file || now.flipped !== flipped) {
       const was = bodyOf(now.file);
-      this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: was !== null && now.flipped !== flipped ? reversed(was) : was, did: "", flipped };
-    } else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, did: now.does, flipped };
+      this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: was !== null && now.flipped !== flipped ? reversed(was) : was, wasIn: now.does === "goes" ? this.stood : null, did: "", flipped };
+    } else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, wasIn: null, did: now.does, flipped };
+    const last = lastOf(s.file);
     if (body !== null) {
       // Seen the other way round, what leans to the right on the screen leans to the left in him.
       const as = flipped ? -1 : 1;
       const how = holds?.strikes !== "out" ? {} : { strike: USES[holds.thing].strike, ...(USES[holds.thing].aims === true ? { shot: this.shown.was === null } : {}) };
-      pose(body, turnsOf(body, { ...how, file: s.file, now: o.now, since: o.time - this.shown.since, lean: as * s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, bends: s.bends ?? null, wind: as * (o.wind ?? 0), asleep: o.asleep === true }), this.joints);
+      this.stood = turnsOf(body, { ...how, file: s.file, now: o.now, since: o.time - this.shown.since, lean: as * s.lean, side: o.side, was: this.shown.was, wasIn: this.shown.wasIn, last, left: s.from?.left ?? null, stride: s.stride ?? null, crouch: s.crouch ?? 0, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null, bends: s.bends ?? null, wind: as * (o.wind ?? 0), asleep: o.asleep === true });
+      pose(body, this.stood, this.joints);
       mixable(this.joints, this.u.uJoints.value);
       this.stir(body, s.file, does, o);
       this.wear(this.flesh, body.geometry, body.sheet);
@@ -649,6 +654,8 @@ export class Standing {
     // One who has gone down by his joints lies beside where he stood: no upright man's shadow, and the dark is under his length.
     const fallen = body !== null && does === "defeat" ? Math.min(1, down(o.time - this.shown.since)) : 0;
     const lies = fallen > 0 ? lyingOf(body!, o.side) : null;
+    // Going down into the painting of him beaten, his shadow is as low as he is, and what hangs from him lies on the floor.
+    const goes = body !== null && last !== null && does === "goes" ? sinking(o.time - this.shown.since) * Math.max(0, 1 - last.tall / body.tall) : 0;
     // One seen through an opening stands on no floor of the room.
     this.under.visible = o.clip === null;
     this.shadow.visible = o.clip === null && o.dark !== true;
@@ -656,7 +663,9 @@ export class Standing {
       m.color.setScalar(value ** 2.2);
       m.opacity = o.alpha;
     }
-    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain) * (1 - fallen) * (1 - (o.sunk ?? 0)) * this.lit;
+    // It thins as he is off the floor, and the dark under him with it.
+    const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
+    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * Math.max(0, 1 - 3 * lift) * (1 - 0.6 * o.drain) * (1 - fallen) * (1 - (o.sunk ?? 0)) * this.lit;
     this.dark.uniforms["uAlpha"]!.value = o.alpha;
     const x = (s.x - cx) * unit;
     const z = standsAt(rank);
@@ -668,7 +677,7 @@ export class Standing {
     const kx = (o.mirrored === true) !== flipped ? -wideK : wideK;
     const ky = s.sy * unit;
     this.u.uUnder.value = UNDER * ky;
-    this.u.uFloor.value = (o.sunk ?? 0) > 0 ? (cy - s.ground) * unit : -1e6;
+    this.u.uFloor.value = (o.sunk ?? 0) > 0 || goes > 0 ? (cy - s.ground) * unit : -1e6;
     const over = Math.sin(s.lean + s.turn) * ky;
     const up = Math.cos(s.lean + s.turn) * ky;
     const ct = Math.cos(s.turn) * kx;
@@ -677,13 +686,12 @@ export class Standing {
     this.figure.renderOrder = 10 + rank;
     this.hold(body, s, o);
     this.dive(body, s.file, o);
-    this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
+    this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky * (1 - goes), 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
     this.shadow.renderOrder = 1;
     if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, pole.topped, o);
-    // The dark under him is as wide as his stance, and thins as a hop lifts him.
+    // The dark under him is as wide as his stance.
     const floor = (cy - s.ground) * unit;
     const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * wideK, (lies === null ? 0.7 * tall : 0.8 * (lies.right - lies.left)) * fallen * wideK);
-    const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
     this.under.position.set(x + (lies === null ? -o.side * 0.2 * tall : (lies.left + lies.right) / 2) * fallen * kx, floor, -7.5);
     this.under.scale.set(wide * 1.15 * (1 - 0.5 * o.drain), wide * 0.2, 1);
     this.under.material.uniforms["uAlpha"]!.value = 0.8 * o.alpha * (1 - o.drain) * Math.max(0.3, 1 - 3 * lift);

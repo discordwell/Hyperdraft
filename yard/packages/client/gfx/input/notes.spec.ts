@@ -191,17 +191,22 @@ test("on a day with one way on, no note points at the map; the door is lit with 
 // the step itself, a line through the symbols of another step, a line that ended at the MAP and not at the door's sign.
 for (const size of [{ width: 1728, height: 934 }, { width: 844, height: 390 }]) {
   test(`every strip of a fight lies beside its thing, its line on it, at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(180_000);
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     const stood = new Set<string>();
-    for (const [fight, day] of [["somebodys_been_in_her_room", 1], ["taken_for_a_ride", 6]] as const) {
+    for (const [fight, day] of [["somebodys_been_in_her_room", 1], ["mrs_toths_furniture", 3], ["taken_for_a_ride", 6]] as const) {
       await page.goto("index.html?hooks=1");
       await hooks(page, (y) => y.ready());
       await hooks(page, (y) => y.setSpeed("instant"));
-      await loadState(page, firstTurnState(noir, fight, { day }), { save: true });
-      await hooks(page, (y) => y.settle());
-      await hooks(page, (y) => y.clock.freeze());
-      await hooks(page, (y) => y.clock.advance(6400));
+      // The clock stands from the load on: on a slow machine the first strip had stood its time before the test looked.
+      await page.evaluate(async (s) => {
+        const y = (window as unknown as { __yard: { loadSave(s: unknown, o: unknown): Promise<void>; clock: { freeze(): void } } }).__yard;
+        await y.loadSave(s, { save: true });
+        y.clock.freeze();
+      }, firstTurnState(noir, fight, { day }) as unknown);
+      // The first fight's showing goes before its notes, and what one fight taught the next no longer says.
+      for (let i = 0; i < 16 && (await page.locator(note).count()) === 0; i++) await hooks(page, (y) => y.clock.advance(500));
       for (const n of await eachNoteClear(page, fight, `strips-${fight}-${size.width}`, size.width < 1000)) stood.add(n);
     }
     expect([...stood].sort()).toEqual(["optional", "spend", "step", "wave"]);

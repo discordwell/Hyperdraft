@@ -37,7 +37,7 @@ export const theRoxy: Fight = {
     scene: { name: "The Late Show", pattern: null },
     beats: [
       together(
-        step("which_row", "Which row", [symbols(4, "lens", "lips")], { at: 0.3, pose: "look" }),
+        step("which_row", "Which row", [symbols(4, "lens", "lips")], { at: 0.3, pose: "look", subject: { thing: "the rows of seats", at: 0.45 } }),
         step("whats_under_his_coat", "What he's got under his coat", [symbols(3, "key", "boot")], { at: 0.36, pose: "key" }),
       ),
       together(step("the_fire_door", "The fire door", [symbols(2, "boot", "book")], { at: 0.14, pose: "boot", faces: "left", subject: { thing: "the fire door", at: 0.05 } })),
