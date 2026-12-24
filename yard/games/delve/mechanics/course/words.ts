@@ -7,7 +7,7 @@
 
 import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
-import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
+import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, JoinView, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
@@ -1018,6 +1018,8 @@ export type CourseView = {
   readonly example: string | null;
   /** 2026-12-23: the hole behind Wren, in a fight where blows come from it (behind.ts). */
   readonly behind?: BehindView;
+  /** 2026-12-23: who joins this fight on Hard and is still to come (joins.ts). Absent: nobody. */
+  readonly joins?: readonly JoinView[];
 };
 
 /**

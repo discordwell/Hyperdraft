@@ -32,7 +32,7 @@ export type SignKind = FoeSign["kind"] | Now;
 export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly away?: true };
 
 /** What each foe with a place on the course is doing there, by its key. */
-const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", hallminer: "trodden", stowe: "staffed" };
+const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers", pebble: "faces", delver: "cracked", delver2: "cracked", hallminer: "trodden", stowe: "staffed" };
 
 /** What the foes are doing to the course now, off their state and the blocks as the page has them. */
 export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: readonly Pick<CourseView["blocks"][number], "at" | "stone">[] }): readonly Sign[] => [
@@ -52,7 +52,7 @@ const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) =
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
 const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts", staffed: "heaves" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks, but not what a step of the Mason's would have struck for. */
-const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
+const saidBy = (s: Sign, x: Sign): boolean => (s.kind === "cracked" && x.kind === "erupts" && x.foe === s.foe) || (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && s.n === undefined && x.kind === "breaks" && "block" in s.on && "card" in x.on) || (s.kind === "staffed" && x.kind === "holds" && x.foe === s.foe);
 /** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
 const saidThere = (s: Sign, x: Sign): boolean => saidBy(s, x) && (s.kind === "faces" || sameThing(x.on, s.on));
 
@@ -159,6 +159,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // The pick's number stands on the block: this says why the wall there is no help.
   past: { as: "tag", glyph: "broken", title: "Dug under", rank: 41 },
   bursts: { as: "ground", glyph: "broken", title: "Breaks open", rank: 28 },
+  // 2026-12-23, as asked, on the King's Digger: "his 28 on it with the arc of a blow past walls".
+  erupts: { as: "ground", glyph: "reach", title: "Comes up here", rank: 62 },
   // The King's staff (2026-12-23): its number has a place of its own at the block's foot (`Slab`), so no other mark of the thing there hides it.
   heaves: { as: "ground", glyph: "broken", title: "His blow comes up here", rank: 89 },
   holds: { as: "ground", glyph: "broken", title: "Holds his blow", rank: 65, good: true },
@@ -203,8 +205,6 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   covers: { as: "range", glyph: "stopped", title: "Under the shield", rank: 60 },
   lies: { as: "ground", glyph: "boulder", title: "A stone", rank: 26 },
   stretch: { as: "range", glyph: "bolt", title: "Shock", rank: 55, blow: true },
-  runs: { as: "range", glyph: "bolt", title: "Last shock", rank: 56, blow: true },
-  drops: { as: "tag", glyph: "crawler", title: "Drops as it falls", rank: 57, blow: true },
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
   opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
@@ -301,7 +301,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 /** What she can do about it, after the log's line. */
-const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
+const ANSWER: { readonly [K in SignKind]?: string } = { bursts: " It does so after your Work, so a card you lay here activates first.", erupts: " It does so in your Work, right after this block activates, and only the Guard you have by then meets it.", heaves: ` What stands here holds off ${KING.held}, a wall as much as it has health if that is more.` };
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
 export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>
@@ -328,11 +328,9 @@ export function tagWidth(sign: Sign, phone: boolean, k: number): number {
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
 const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
-/** An Eel's shock along the row: its move's, or the last as it falls. */
-const isShock = (s: Sign): boolean => s.kind === "stretch" || s.kind === "runs";
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
-  const ns = lookOf(sign).blow === true ? on.flatMap((s) => ((s.kind === sign.kind || (isShock(s) && isShock(sign))) && s.n !== undefined ? [s.n] : [])) : [];
+  const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
@@ -491,14 +489,15 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
 function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
-  const quiet = sign.kind === "staffed", held = sign.kind === "holds";
+  // Nothing holds a digger's blow, and no light of the King's comes up with it (2026-12-23, as asked: "The block's own number says what would be lost there").
+  const quiet = sign.kind === "staffed", held = sign.kind === "holds", dug = sign.kind === "bursts" || sign.kind === "erupts";
   // What the card picked up would leave of it for her: 0 for one that would hold it all (2026-12-23).
-  const left = quiet || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
+  const left = quiet || dug || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
   // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
   const down = props.picked !== null ? -8 : props.slides ? 20 : 62;
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
-    <span data-slab={quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet ? `0 0 0 ${rim / 2}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
+    <span data-slab={dug ? "dug" : quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet || dug ? `0 0 0 ${quiet ? rim / 2 : rim}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
       {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
@@ -518,8 +517,8 @@ const Spared = (props: { readonly at: number; readonly sign: Sign; readonly cour
 
 /** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
 export type Picked = { readonly left: number } | "other" | null;
-/** What The King's staff does on a block. */
-const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
+/** What The King's staff does on a block, and a Great Digger as he comes up through one: a rim round it and the blow's number at its foot. */
+const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds", "bursts", "erupts"]);
 
 /** A thing the course holds that may wear a mark: its uid, its first block, its width, and whether it stands there already. `ore`: the seam's count stands at its foot's right. */
 export type Bearer = { readonly uid: number; readonly at: number; readonly width: number; readonly stands: boolean; readonly ore?: true; /** What a foe stops of it is struck through on it (course.tsx `stoppedOn`). */ readonly struck?: true };
@@ -574,7 +573,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   const k = phone ? 1 : Math.min(1, course.cell / 152);
   // Two Lake Eels run the same stretch: one line, with the number of each.
   const runs = new Map<string, readonly Sign[]>();
-  for (const s of on.range) if (isShock(s)) runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
+  for (const s of on.range) if (s.kind === "stretch") runs.set(String(spanOf(s)), [...(runs.get(String(spanOf(s))) ?? []), s]);
   const under = new Map<number, Bearer>();
   for (const b of props.bearers) for (let i = 0; i < b.width; i++) under.set(b.at + i, b);
   const tags: { readonly key: string; readonly sign: Sign; readonly n?: string | undefined; readonly r: Rect }[] = [];
@@ -584,7 +583,9 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
     const worn = props.inRow?.has(b.uid) === true ? null : wornBy(on, b);
     const whole = cellAt(course, b.at, b.width);
     // On a phone the 0 of a card spent on a step stands clear above what she is spared.
-    const cell = phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
+    // With a card picked up the number of what comes up through the block stands within it, so on the desk the mark of what stands there goes above that (2026-12-23: the Great Digger's blow lay under the mark of the wall he throws down).
+    const over = !phone && b.stands && props.picked != null && signsAt(on, b.at, b.uid, b.width).some((s) => ON_SLAB.has(s.kind) && s.kind !== "staffed" && s.n !== undefined);
+    const cell = over ? { ...whole, h: whole.h - TAG.desk.h * .8 * 1.08 + 6 } : phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
     if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : !phone && manAt(on, b) ? { ...cell, w: cell.w * BESIDE_MAN } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {

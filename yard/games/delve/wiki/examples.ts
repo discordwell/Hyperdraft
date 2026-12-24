@@ -103,7 +103,7 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
   }
 }
 
-/** An arrival as the noise's view shows it: "a Starving Wolf at level 2". */
+/** An arrival as the noise's view shows it: "a Starving Wolf of size 2, with 21 health". */
 function arrivalSaid(a: Json | null): string | null {
   if (!isObj(a)) return null;
   return `${oneOf(String(a["name"]))} of size ${String(a["level"])}, with ${String(a["hp"])} health`;
@@ -173,7 +173,7 @@ function carriedSaid(id: string, path: string, is: Json): string | null {
     if (path === "ore") return `The pack holds ${oreSaid(is)}.`;
     const metal = /^ore\.(\d+)$/.exec(path);
     if (metal !== null) return `The pack holds ${String(is)} ${tierName(Number(metal[1]))} ore.`;
-    if (path === "free") return is === 0 ? "The forge owes no raise for nothing." : `The forge owes ${String(is)} ${is === 1 ? "raise" : "raises"} for nothing.`;
+    if (path === "free") return is === 0 ? "The forge owes no free raise." : `The forge owes ${String(is)} free ${is === 1 ? "raise" : "raises"}.`;
     return null;
   }
   if (id === "noise") {

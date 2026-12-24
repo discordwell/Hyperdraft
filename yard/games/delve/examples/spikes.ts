@@ -401,7 +401,7 @@ const LODE_ORE: ModuleExample = {
 // unread intent, and its hits pass Guard and meet walls, until a lampstone lights every foe.
 const UNLIT_STRIKE: ModuleExample = {
   id: "unlit-strike",
-  title: "On the meadow the foe behind the front is unlit: its intent is unread and its hits pass Guard but meet walls, until a light stands",
+  title: "On the meadow the foe behind the front is unlit: its intent is hidden and its hits pass Guard but meet walls, until a light stands",
   teaches: [],
   setup: {
     ...base,
@@ -541,7 +541,7 @@ const HALL_DARK: ModuleExample = {
 // The King's Miner in front of him (2026-12-22) strikes each Work with his pick, for 12.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
-  title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
+  title: "The dark hides a foe's next move, never the order of its moves: a Mender in the dark opens on its first move and goes on in order",
   teaches: [],
   setup: {
     ...base,

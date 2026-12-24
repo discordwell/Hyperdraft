@@ -33,7 +33,7 @@ import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
 import { GOES, Morning, rises } from "../nightfall.tsx";
-import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { changes } from "../found.tsx";
 import { useCutFoot } from "../listed.tsx";
@@ -49,7 +49,7 @@ import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
-import { oreWon } from "../won.tsx";
+import { inParting, oreWon } from "../won.tsx";
 import { Leftover, choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
@@ -58,7 +58,7 @@ import { Given } from "../gave.tsx";
 import { EventPlace, keysOn } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, forgeShort, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
 import type { ForgeTile, OnPage, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
@@ -121,7 +121,7 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
   if (props.r === null) return null;
   return (
     <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
+      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} />
     </div>
   );
 }
@@ -163,7 +163,7 @@ function runLaid(m: Model, box: Pick<Props["box"], "size" | "form">) {
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
   // She stands at the left and the map past her plate.
   const { hers, past } = onMap(box);
-  const l = movedBy(phoneRunLayout(phoneRoom(box.size, past), { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
+  const l = movedBy(phoneRunLayout(phoneRoom(box.size, past), { tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, rows, widest }), past);
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
   return { map, stops, tiles, rest, l, head, hers, places: phonePlaces(map, l.map, acrossCentres(map, l.map), clear + HOUSE_W > l.map.x + l.map.w ? null : clear) };
 }
@@ -240,20 +240,16 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 /** The room between two rects that stand side by side, as tall as the first. */
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
-/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
+/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire (bunk.tsx `NightDone`). */
 function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
   const { spent, o } = props;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
-  const uid = spent.card.uid as unknown as number;
   return (
     <div data-night-done={spent.on} style={{ ...at(done), ...SLAB, border: "none", boxShadow: "inset 0 0 0 var(--stroke) var(--ink)", ...props.style }}>
       <div style={at(card)}>
         <SpentFace spent={spent} o={o} size={card} />
       </div>
-      <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {spentWords(spent.on, spent.card, spent.n)}
-      </p>
     </div>
   );
 }
@@ -266,12 +262,13 @@ export function PhoneRest(props: Props) {
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
   const narrow = phoneRoom(props.box.size, PAST);
   const spent = spentCard(m, o);
-  const l = movedBy(phoneRestLayout(narrow, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length }), PAST);
+  const listed = forgeLists(tiles, m.raised) ? tiles.length : 0;
+  const l = movedBy(phoneRestLayout(narrow, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: listed, leftover: rest.length }), PAST);
   const under = overBelt(props.box.size, "phone"), first = phoneBunk(props.box.size);
   const passes = m.passes ?? null;
   const place = placeOfAct(o.inner.run.act);
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
-  const done = rectOf(movedBy(phoneRestLayout(narrow, { spent: true, ways: 1, tiles: tiles.length, leftover: rest.length }), PAST), "done card")!;
+  const done = rectOf(movedBy(phoneRestLayout(narrow, { spent: true, ways: 1, tiles: listed, leftover: rest.length }), PAST), "done card")!;
   // Nobody stands there while the night passes.
   const her = passes === null ? {} : { plateOnly: true };
   const bunk = (
@@ -376,7 +373,7 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
@@ -398,8 +395,7 @@ export function PhoneReward(props: Props) {
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
   const pairs = cards.some((c) => c.partner !== null);
-  // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
-  const forged = kind === "fight" ? forge.length > 0 || m.raised !== null : pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
+  const forged = forgeLists(tiles, m.raised);
   // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
   const beside = kind === "opening" && !pairs && besideOffer(props.box.size, cards.length, relics.length), past = beside ? PAST : 0;
   const l = movedBy(phoneRewardLayout(phoneRoom(props.box.size, past), { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, corner: !beside, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);
@@ -420,7 +416,7 @@ export function PhoneReward(props: Props) {
           <WonPlace model={m} size={page} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(page, fellOn(m), { plate: rectOf(l, "health")!, offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(size), sill: WON_SILL })} />
         </div>
       )}
-      {won && <HerPlate r={rectOf(l, "health")!} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed} phone />}
+      {won && <HerPlate r={rectOf(l, "health")!} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed} gives={inParting(m)} phone />}
       {won && <RoomOpens stays />}
       <Taken model={props.model} />
       {heading !== null && (

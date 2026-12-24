@@ -50,7 +50,7 @@ import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
 import { Forge } from "./forge.tsx";
-import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -424,7 +424,7 @@ export function Rest(props: Props) {
           </div>
         )}
         <div style={{ position: "absolute", right: room.w - to, top: PAD, ...ON_SLAB, ...comes(1) }}>
-          <Forge tiles={tiles} raised={m.raised} o={o} lay={f.lay} pane="left" short={forgeShort(o)} />
+          <Forge tiles={tiles} raised={m.raised} o={o} lay={f.lay} pane="left" />
         </div>
         {rest.length > 0 && (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>
@@ -453,10 +453,21 @@ export function spentCard(m: Model, o: DelveObs): SpentNight | null {
   return card === undefined ? null : { on: s.on, card };
 }
 
+/** The card the forge raised in the night, as the deck holds it now. */
+function NightRaised(props: { readonly card: CardView; readonly o: DelveObs; readonly size: Size }) {
+  const { card, o, size } = props, uid = card.uid as unknown as number, said = { title: spentWords("sit", card), line: "It stays raised for the rest of the run." }, tip = useTip(said);
+  return (
+    <Peekable card={card} uid={uid} o={o.inner} w={size.w} h={size.h} note={said}>
+      <span {...tip} role="group" aria-label={said.title} style={{ display: "block" }}>
+        <Card face={faceOf(card, uid, o.inner).face} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
+      </span>
+    </Peekable>
+  );
+}
+
 /** The card a night was spent on, drawn: as the forge made it, or crossed out for the fire. The desk's page and the phone's both draw it. */
 export function SpentFace(props: { readonly spent: SpentNight; readonly o: DelveObs; readonly size: Size }) {
   const { spent, o, size } = props;
-  const uid = spent.card.uid as unknown as number;
   const n = spent.n ?? 1;
   if (spent.on === "burn")
     return (
@@ -465,17 +476,13 @@ export function SpentFace(props: { readonly spent: SpentNight; readonly o: Delve
         <Alike n={n} says={`${n} copies burned`} />
       </span>
     );
-  return (
-    <Peekable card={spent.card} uid={uid} o={o.inner} w={size.w} h={size.h}>
-      <Card face={faceOf(spent.card, uid, o.inner).face} w={size.w} h={size.h} zone="sit" tips kindWord={false} />
-    </Peekable>
-  );
+  return <NightRaised card={spent.card} o={o} size={size} />;
 }
 
 /** The room over the card a night was spent on, inside its slab. */
 const DONE = { pad: 16 } as const;
 
-/** What the night did: the health it gave back, or the card it was spent on with a line that says it. */
+/** What the night did: the health it gave back, or the card it was spent on, which says it where it is pointed at (2026-12-23, as asked: no sentence beside it). */
 function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   const { model: m, o } = props;
   const spent = spentCard(m, o);
@@ -489,9 +496,6 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
   return (
     <div className="col" data-night-done={spent.on} style={{ ...ON_SLAB, alignItems: "center", gap: 14, padding: `${DONE.pad}px 24px` }}>
       <SpentFace spent={spent} o={o} size={CARD} />
-      <p className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", textAlign: "center", maxWidth: 320 }}>
-        {spentWords(spent.on, spent.card, spent.n)}
-      </p>
     </div>
   );
 }

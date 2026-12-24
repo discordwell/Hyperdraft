@@ -770,6 +770,8 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {
+    if (b > 0) port.foesAsk?.passed(b - 1);
+    if (port.over()) return unfired(b);
     port.foesAsk?.before(atBlock(b, slots[b] ?? null));
     if (port.over()) return unfired(b);
     // A foe who covered a block has fallen in the Work, or one has stepped onto one.
@@ -818,6 +820,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
     if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
   }
+  if (!port.over()) port.foesAsk?.passed(len - 1);
   if (port.over()) return;
   // "After this Work" (2026-12-22): the whole row has fired, the card on the face last. A card fired from here may add its own.
   for (const l of later) {
@@ -829,7 +832,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   for (const more of w.again) {
     port.emit("again", c.built.length);
     // The foes that wait at a block have struck in the Work itself.
-    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, stilled: () => undefined } }, r, more);
+    work(c, [], port.foesAsk === undefined ? port : { ...port, foesAsk: { ...port.foesAsk, starts: () => undefined, before: () => undefined, fired: () => undefined, passed: () => undefined, stilled: () => undefined } }, r, more);
     if (port.over()) return;
   }
 

@@ -161,6 +161,17 @@ const FOE_SHARE = 0.68;
 const FOE_SPREAD = 1.15;
 const COMMON_PACK = 3;
 const TOLD_STEP = 0.5;
+/**
+ * How wide one of `told` figures waiting past the light may stand, and how far in from the one before it each later one
+ * does: half a figure in the rim's own room `inner`, or side by side where the line keeps empty places (`kept`) for those
+ * who will come in (2026-12-23: the Hound and the Lamp-eater that wait beside the Lamp-thief lay in the dark as one beast).
+ */
+export function waitingApart(told: number, inner: number, kept: number): { readonly w: number; readonly step: number } {
+  const packed = inner / (1 + TOLD_STEP * Math.max(0, told - 1)), each = (inner + kept) / Math.max(1, told);
+  if (told <= 1 || each <= packed) return { w: packed, step: packed * TOLD_STEP };
+  const w = Math.min(inner, each);
+  return { w, step: Math.min(w * 1.06, (inner + kept - w) / (told - 1)) };
+}
 const EXIT_SLIDE = 30;
 
 /**
@@ -306,10 +317,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
   const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
-  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
+  const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
-    const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
+    const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
+    const p = place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
     return p;
   });
   // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
@@ -317,6 +328,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const heads = waiting.map((p) => p.intent.y), high = TOLD_CHIP_H + (shapes.lined === true ? TOLD_LINE_H : 0);
   const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(high + 4, (Math.min(...heads) - high) / Math.max(1, told - 1))));
 
+  const rimLeft = Math.min(rim.x, rim.x + inner - apart.w - (told - 1) * apart.step);
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
   // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
   const columns: Column[] = [
@@ -325,7 +337,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
       const top = Math.max(0, f.id === HERO ? f.feet.y - f.height : f.intent.y - (names ? INTENT_NAMED_H : INTENT_H));
       return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
     }),
-    ...(told > 0 ? [{ id: "rim" as FigureId, r: { ...rim, w: Math.min(rim.w, W - STONE.phone.w - rim.x) } }] : []),
+    ...(told > 0 ? [{ id: "rim" as FigureId, r: { ...rim, x: rimLeft, w: Math.min(rim.x + rim.w, W - STONE.phone.w) - rimLeft } }] : []),
   ];
 
   // The raised card's room: over the course, from the page's top to the marks' row.

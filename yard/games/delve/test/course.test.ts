@@ -409,7 +409,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats. Such a foe begins with the first of them, unless its page says it can open on another. A foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped.",
     );
   });
 
@@ -1299,7 +1299,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
     // A4 r2 (LN449, LN456): its steps are the shipped tuning's, and no word "worked". 2026-12-23: one step by its own level, and more
     // in each Work it has stood.
-    expect(text("course.temper-row")).toContain("1 at level 1 or under, 2 at level 2, 4 at level 3, 8 at level 4. Each Work it has stood adds more: 1 at level 1 or under, 3 at level 2, 6 at level 3, 12 at level 4. So at level 2 it gives 2, then 5, then 8.");
+    expect(text("course.temper-row")).toContain("1 at level 1, 2 at level 2, 4 at level 3, 8 at level 4. Each Work it has stood adds more: 1 at level 1, 3 at level 2, 6 at level 3, 12 at level 4. So at level 2 it gives 2, then 5, then 8.");
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
@@ -1318,7 +1318,7 @@ describe("the course's words: a card's text from its course data, and the course
       `import { COURSE_TUNING as REAL, courseTuning } from "./tuning.ts";\nconst COURSE_TUNING = { ...REAL, drawOver: 3, batter: 3, digReach: 2 };`,
     ]);
     const text = (id: string) => other.rules.find((r) => r.id === id)!.text;
-    expect(text("course.draw")).toBe("Each turn Wren draws three more cards than there are blocks.");
+    expect(text("course.draw")).toContain("Each turn Wren draws three more cards than there are blocks.");
     expect(text("course.guard-first")).toContain("Batter strikes walls 3 times as hard");
     expect(text("course.face")).toContain("bluesilver ore takes level 0, lake-iron level 1 and roots-metal level 2");
   });

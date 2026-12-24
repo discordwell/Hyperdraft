@@ -46,7 +46,9 @@ import { slotOn } from "../turn-one.ts";
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
 /** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
-export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "stowe";
+export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe";
+/** A foe an act-three fight holds: one of the act's, or the Mason's hod-carrier, whom act two states (content/act2/foes.ts). */
+export type InActThree = Act3Key | "hod";
 
 type Flag = "batter" | "reach";
 type Part =
@@ -165,7 +167,7 @@ const FOES = {
   hungry: {
     name: "Lamp-eater", hp: [138, 155], role: "regular",
     moves: [move("Reach", "reach", reach([22, 28])), move("Grasp", "reach", reach([11, 14], 2))],
-    asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" })],
+    asides: [move("Feed", "reach", reach([11, 14]), { k: "own", ev: "eats" }), move("Creep In", null)],
   },
   // New. The King's kennels (story a3.hounds), and what the Old Country's noise wakes: a light kind, so a long fight's
   // arrivals grow from a small one. Its bay raises it and still bites.
@@ -208,6 +210,14 @@ const FOES = {
     name: "Hall Miner", hp: [80, 90], role: "regular",
     moves: [move("Strike", "fist", hit([14, 20])), move("Close Ranks", null, { k: "guardFor", n: 15, foe: "stowe" })],
   },
+  // The King's own digger (2026-12-23, as asked, for a second fight in the act's middle): Act 1's Great Digger at the Old
+  // Country's size, with his two moves and a rule of his own (mechanics/course/foes/delver.ts `kingsDelver`): he comes up
+  // in her Work, under her biggest pile. 600 health and 28 on Hard, as asked the same day: at 300 and 16, coming up after
+  // the Work through block 2, he cost the strongest decks 2 to 4 health a meeting.
+  delver2: {
+    name: "Great Digger", hp: [300, 600], role: "regular",
+    moves: [move("Heave", "fist", hit([16, 22])), move("Break Ground", "earth", reach([19, 28]))],
+  },
   // The King. 2026-12-18, A4 (asks T5-king-idles; LN45, LN54, LN74): every turn of his strikes; see the header. What he
   // takes, and who comes to carry it, is his rule's and no move's (mechanics/course/foes/stowe.ts).
   stowe: {
@@ -228,14 +238,14 @@ const FOES = {
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
-export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
+export const act3FoeId = (key: InActThree): EnemyId => enemyId(`delve_${key}`);
 
 /** The foes of one wave, front first, each on the move it opens on. */
-export function act3Slots(keys: readonly Act3Key[], turnOne: TurnOne = {}): readonly EnemySlot[] {
+export function act3Slots(keys: readonly InActThree[], turnOne: TurnOne = {}): readonly EnemySlot[] {
   return keys.map((key, i) => {
-    const f: Foe = FOES[key];
-    const nth = keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
-    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }), ...slotOn(turnOne[i]) };
+    const f: Foe | null = key === "hod" ? null : FOES[key];
+    const nth = f === null ? 0 : keys.slice(0, i).filter((k) => k === key).length % f.moves.length;
+    return { enemy: act3FoeId(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${nth + 1}`) }), ...slotOn(turnOne[i]) };
   });
 }
 
@@ -314,5 +324,6 @@ export const ACT3_CAST: readonly { readonly id: string; readonly name: string; r
   { id: "delve_thief", name: "Lamp-thief", looks: "A hunched thief with a sack on its back that glows through the cloth.", isNew: true },
   { id: "delve_bearer", name: "Shield-bearer", looks: "The King's shield-bearer behind a shield of stone as tall as a door.", isNew: true },
   { id: "delve_hallminer", name: "Hall Miner", looks: "A miner of the King's own hall, in his colours, a pick held across the chest.", isNew: true },
+  { id: "delve_delver2", name: "Great Digger", looks: "The Great Digger of the meadow, bigger, with the King's cloth on a pole at his back.", isNew: true },
   { id: "delve_stowe", name: "The King", looks: "The King under the stone sky: tall, crowned, slow, and much bigger than his folk.", isNew: false },
 ];

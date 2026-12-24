@@ -33,7 +33,7 @@ import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
+import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
@@ -596,6 +596,17 @@ describe("what waits past the light", () => {
       }
     });
 
+  // Regression (2026-12-23, seen beside the Lamp-thief on Hard): the Hound and the Lamp-eater that wait for turns 2 and 3
+  // lay half over each other in the dark, one beast, while the places kept for them stood empty.
+  for (const { name, box } of boxes)
+    it(`stands two side by side where the line keeps places for them, over no foe that stands, at ${name}`, () => {
+      const shapes = { foes: [wolf], told: [wolf, wolf] }, l = fightLayout(box, [1], 2, 5, 8, shapes, 3, 3), [a, b] = l.told.map((f) => figureBox(f, wolf));
+      expect(b!.x + b!.w).toBeLessThanOrEqual(a!.x);
+      expect(b!.x).toBeGreaterThan(l.figures[1]!.plate.x + l.figures[1]!.plate.w);
+      expect(a!.x + a!.w).toBeLessThanOrEqual(box.size.w);
+      if ("columns" in l) expect((l.columns as { id: string; r: { x: number } }[]).find((c) => c.id === "rim")!.r.x).toBeLessThanOrEqual(b!.x + 1);
+    });
+
   // Regression (a player's notes on a Hard run, 2026-12-22): a Mender of the second wave stood behind the wolf the noise
   // woke, and the wolf's chip, lifted by its place, lay on the Mender's.
   for (const { name, box } of boxes)
@@ -1051,6 +1062,19 @@ describe("a fight's opening", () => {
       expect(l.stage.y + l.stage.h * 0.16 + 60).toBeGreaterThan(Math.min(...l.figures.slice(1).map((f) => f.intent.y - 30)));
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
+
+  // 2026-12-23 (a run filmed at 1728 by 934): too wide in one line for the gap between Wren and the Watchman, the name of
+  // Act 2 lay across his face and body for the 2.7 s he came in.
+  it("names Act 2 in large letters clear of her and of the first who comes there", () => {
+    const o = { over: "Act two", title: "The King's Stair" }, who = "delve_watch", aspect = figureAspect(look.figureArt(who));
+    for (const size of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) for (const told of [0, 1, 3]) for (const pack of [1, 2, 3, 4]) for (let group = 1; group <= pack; group++) {
+      const l = fightLayout(boxAt(size).box, [1], told, 5, 8, { foes: [aspect], tall: [tallOf(who)], heavy: [weightOf(who) !== "medium"] }, pack, group);
+      const bodies = [figureBox(l.figures[0]!, figureAspect("hero")), figureBox(l.figures[1]!, aspect)], sky = openingSky(l, o, bodies), at = `${size}, ${told} told, ${group} of a pack of ${pack}`;
+      expect(sky, at).not.toBeNull();
+      expect(bodies.every((b) => sky!.y + sky!.h <= b.y || sky!.x + sky!.w <= b.x || sky!.x >= b.x + b.w), at).toBe(true);
+      expect(sky!.px, at).toBeGreaterThanOrEqual(36);
+    }
+  });
 });
 
 describe("an after tag's words", () => {

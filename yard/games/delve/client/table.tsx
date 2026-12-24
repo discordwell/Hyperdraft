@@ -55,7 +55,7 @@ import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
-import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
 import { BELT, LIP, WALL } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
@@ -210,8 +210,6 @@ const FOE_SPREAD = .94;
 const RIM_MIN = 110;
 /** How far a figure leaving the picture slides toward the nearer edge, at 1440 wide (the shell's director, `beat.exitSlide`). */
 const EXIT_SLIDE = 30;
-/** How far in from the one before it each later figure waiting past the light stands, as a share of a figure's width. */
-const TOLD_STEP = 0.5;
 /**
  * The height of a waiting figure's chip (fight.tsx `Told`, at 0.8) with its name under it when Names is on, or a line over
  * it when it is off: each later one stands this and a gap higher.
@@ -417,15 +415,15 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
   // of the window's edge by the slide a figure takes as it leaves the picture, so one that leaves never passes the edge;
-  // each later one stands half a figure in from the one before, so two read as two; and each one's chip stands clear of
+  // each later one stands in from the one before (`waitingApart`), so two read as two; and each one's chip stands clear of
   // the others' (`chipsApart`), so no chip lies over another (T7 r3 fixer, 2026-12-09, looker-screen 1: a told wolf
   // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
   // with eight legs, their 45 px chips one over the other).
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
-  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
+  const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting = Array.from({ length: told }, (_, i) => {
-    const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
-    return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
+    const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
+    return place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
   });
   const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
   // The hand has the band's whole width, for a card is as wide as its blocks: it is in front of the ground, so a full one lies
@@ -720,8 +718,8 @@ export type Waiting = {
   readonly low?: { readonly foe: number; readonly hp: number };
 };
 
-/** A foe of a wave still to come, when it comes, and whether it is the one more foe only Hard has here (content/second.ts). */
-export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly more: boolean };
+/** A foe of a wave still to come and when it comes; `on`: the turn of one more that only Hard has here (content/second.ts), null for a fight's own. */
+export type Coming = { readonly enemy: string; readonly name: string; readonly when: "wave" | "cleared"; readonly on: number | null };
 
 /**
  * The foes of the waves still to come that a page can name, and when they come: those the fight's tell says come in at this
@@ -729,14 +727,17 @@ export type Coming = { readonly enemy: string; readonly name: string; readonly w
  * come). A wave with no turn of its own waits for a cleared room, and no tell ever names it (T7 r5 fixer, 2026-12-09,
  * looker-rules 3, looker-first-timer F2: Salt-Eels' third eel walked in when the last eel fell, and nothing had shown it).
  * The two are one wave wherever the told one is the next in order. The one more foe Hard brings is told while the room's
- * own second wave still waits, and then both are named: a row that clears the room now meets that wave first.
+ * own second wave still waits, and then both are named: a row that clears the room now meets that wave first. One more who
+ * comes on a later turn than the next is named from the first turn too, by that turn (2026-12-23), and by nothing else.
  */
 export function wavesComing(o: Observation, enc: EncounterView): readonly Coming[] {
-  const tell = enc.scene.tell?.arrivals ?? [], kase = playedGame(o).content.cases[enc.case.id];
-  const more = tell.length > 0 && o.run.difficulty === "hard" && kase?.hardWaves?.some((w) => w.turn === enc.turn + 1) === true;
-  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (tell.length === 0 || (more && kase.waves.length > 0)) ? c.comes : [];
-  const each = (as: typeof tell, when: Coming["when"], own: boolean): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, more: own })));
-  return [...each(tell, "wave", more), ...each(clear, "cleared", false)];
+  const tell = enc.scene.tell?.arrivals ?? [];
+  const joins = (enc.mech?.[COURSE] as CourseView | undefined)?.joins ?? [], next = enc.turn + 1;
+  const more = joins.some((j) => j.turn === next), later = joins.filter((j) => j.turn > next);
+  // Where the next to come is one who joins, his turn says it.
+  const c = enc.ifCleared, clear = c !== null && (c.then === "next" || c.then === "again") && (joins.length === 0 ? tell.length === 0 : joins[0]!.afterOwn && (more || tell.length === 0)) ? c.comes : [];
+  const each = (as: typeof tell, when: Coming["when"], on: Coming["on"]): Coming[] => as.flatMap((a) => Array.from({ length: a.count }, () => ({ enemy: a.enemy, name: a.name, when, on })));
+  return [...each(tell, "wave", more ? next : null), ...later.map(({ enemy, name, turn }): Coming => ({ enemy, name, when: "wave", on: turn })), ...each(clear, "cleared", null)];
 }
 
 /** The health a kind of foe comes in with at the run's difficulty, as the engine deals it (core `enemyMaxHp`). */
@@ -806,7 +807,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
     return {
       id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
       ...(typeof by === "number" ? { within: by - enc.turn } : {}),
-      ...(a.more ? { second: { turn: enc.turn + 1, opens: joinerOpens(a.enemy) } } : {}),
+      ...(a.on === null ? {} : { second: { turn: a.on, opens: joinerOpens(a.enemy) } }),
     };
   });
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));

@@ -58,6 +58,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} goes under. Next turn ${at} breaks open, and it comes up there.`;
     case "bursts":
       return `${foe} comes up through ${at}.`;
+    case "erupts":
+      return `${foe} comes up through ${at}${for_}.`;
     case "gnaws":
       return `${foe} brings down ${at}.`;
     case "past":
@@ -74,12 +76,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} splits along the vein.`;
     case "crumbles":
       return `${foe} falls to dust, and the ore in it is gone.`;
-    case "drops":
-      return `${foe} drops on you${for_} as it falls.`;
     case "topples":
       return `${foe} goes over onto ${at}${for_}.`;
-    case "runs":
-      return `${foe}'s last shock runs ${at}${for_}.`;
     case "calls":
       return "foe" in on && on.foe === s.foe ? `${foe} calls another in.` : `${foe} calls ${at}.`;
     case "raises":

@@ -133,7 +133,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.mark. Two Works of a stone Pick on the face, 2 ore each.
     id: "noise-mark",
-    title: "At 3 noise the dark hears you: a mark, and the fight's noise level is one higher",
+    title: "At 3 noise the dark hears you, and in Act 1 that wakes what sleeps by the seam",
     teaches: [],
     setup: fight(4, [card("PickA", "pick"), ...cards("Brace", "brace", 5, 1, 4), card("PickB", "pick"), ...cards("Brace", "brace", 5, 6, 4)], { enemies: { Bear: 1 } }),
     script: [
@@ -148,7 +148,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
     // noise.bill; promise 8. A Mattock digs 4 ore on turn 1 and wakes the wolf that sleeps by the seam.
     id: "noise-bill",
-    title: "The Work that passes a mark brings in who sleeps by the seam, in front of the rest, and he first acts in the next turn's foes' turn",
+    title: "The Work that passes a mark brings in who sleeps by the seam, in front of the rest, and he does not act that turn",
     teaches: [],
     setup: fight(3, [card("Mattock", "mattock"), ...cards("Brace", "brace", 11)], {
       enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 },
@@ -191,7 +191,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     // noise.one-a-work; promise 9. On the meadow a stone Mattock digs the seam's 4 ore, and Swing Through fires Raise
     // the Fold twice, which rings twice: 6 noise in one Work. The spike rings once with each Work after.
     id: "one-a-work",
-    title: "One Work that passes two marks wakes one thing, at the level both marks reach, and after it a mark wakes nothing",
+    title: "One Work that passes two marks wakes one thing, one size bigger for the second, and after it a mark wakes nothing",
     teaches: [],
     setup: fight(3, [card("Swing", "swing"), card("Fold", "fold"), card("Mattock", "mattock"), ...cards("Brace", "brace", 27)], { enemies: { DiggerA: 1, DiggerB: 2, Wolf: 3 } }),
     script: [
@@ -237,7 +237,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     // is a level heavier. A bluesilver Mattock digs 6 ore and Swing Through rings the spike twice, two marks; its ring
     // with the next Work is the third.
     id: "noise-level",
-    title: "It comes at the fight's noise level: each level above the first gives it 30% more health and 2 more on each hit",
+    title: "Each size above the first gives what wakes 30% more health and 2 more on each hit",
     teaches: [],
     setup: fight(11, [card("Swing", "swing"), card("Room", "lightroom"), card("Mattock", "mattock", 2), ...cards("Brace", "brace", 18)], {
       act: 2,

@@ -806,20 +806,26 @@ const LINE_H = 120;
  */
 export const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">): boolean => openingRoom(l).h >= openingBox(l, o).h + OPENING_GAP + LINE_H;
 
-/**
- * The opening's box in its room, and the size its title is set at: the largest that fits, up to 40. Centred, or at the
- * room's top where a line stands at its foot (`line`, `openingShares`).
- */
-export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number } {
-  const room = openingRoom(l);
+/** The opening's box in so much room, its title in these lines, and the size they are set at: the largest that fits, up to 40. */
+function openingIn(room: { readonly w: number; readonly h: number }, o: Pick<Opening, "over" | "title">, lines: readonly string[] = [o.title]): { readonly w: number; readonly h: number; readonly px: number; readonly lines: readonly string[] } {
   const over = o.over === null ? 0 : OPENING_OVER.px + OPENING_OVER.gap;
-  const chars = Math.max(o.title.length, o.over === null ? 0 : (o.over.length * OPENING_OVER.px) / OPENING_PX.most);
+  const long = Math.max(...lines.map((s) => s.length)), chars = Math.max(long, o.over === null ? 0 : (o.over.length * OPENING_OVER.px) / OPENING_PX.most);
   const byW = (room.w - 2 * OPENING_PAD.x) / (chars * CAP_EM);
-  const byH = room.h - 2 * OPENING_PAD.y - over;
+  const byH = (room.h - 2 * OPENING_PAD.y - over) / lines.length;
   const px = Math.max(OPENING_PX.least, Math.floor(Math.min(OPENING_PX.most, byW, byH)));
-  const w = Math.ceil(Math.max(o.title.length * CAP_EM * px, o.over === null ? 0 : o.over.length * CAP_EM * OPENING_OVER.px) + 2 * OPENING_PAD.x);
-  const h = Math.ceil(px + over + 2 * OPENING_PAD.y);
-  return { x: Math.round(room.x + (room.w - w) / 2), y: Math.round(line ? room.y : room.y + (room.h - h) / 2), w, h, px };
+  const w = Math.ceil(Math.max(long * CAP_EM * px, o.over === null ? 0 : o.over.length * CAP_EM * OPENING_OVER.px) + 2 * OPENING_PAD.x);
+  return { w, h: Math.ceil(lines.length * px + over + 2 * OPENING_PAD.y), px, lines };
+}
+/** A title in two lines, the longer of them as short as it can be. */
+function inTwo(title: string): readonly string[] {
+  const words = title.split(" "), at = (n: number): readonly string[] => [words.slice(0, n).join(" "), words.slice(n).join(" ")], long = (s: readonly string[]): number => Math.max(...s.map((x) => x.length));
+  return words.slice(1).map((_, i) => at(i + 1)).sort((a, b) => long(a) - long(b))[0] ?? [title];
+}
+
+/** The opening's box in its room: centred, or at the room's top where a line stands at its foot (`line`, `openingShares`). */
+export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number; readonly lines: readonly string[] } {
+  const room = openingRoom(l), b = openingIn(room, o);
+  return { ...b, x: Math.round(room.x + (room.w - b.w) / 2), y: Math.round(line ? room.y : room.y + (room.h - b.h) / 2) };
 }
 
 /** How tall a row of marks over a foe's head stands at most, their names on. */
@@ -834,14 +840,16 @@ const SKY_PX = 28;
  * (`figures`: she, and each foe, as wide as they stand); null where neither holds it. 2026-12-23: every fight opens with its
  * name since that day, and in the room under the marks it lay across who comes, for the three seconds they come in.
  */
-export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, figures: readonly Rect[]): (Rect & { readonly px: number }) | null {
+export function openingSky(l: FightLayout, o: Pick<Opening, "over" | "title">, figures: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const y = l.stage.y + OPENING_GAP, foes = l.figures.slice(1), h = Math.min(...foes.map((f) => f.intent.y)) - HEAD_H - y;
   const b = openingBox(l, o);
   if (b.px < SKY_PX) return null;
   if (b.h <= h) return { ...b, y: Math.round(y + (h - b.h) / 2) };
   const room = openingRoom(l), tall = { x: room.x, y, w: room.w, h: room.y + room.h - y };
   const gap = widestGap(tall, [...figures, ...foes.map((f) => ({ x: f.intent.x - HEAD_W, y: f.intent.y - HEAD_H, w: 2 * HEAD_W, h: HEAD_H }))]);
-  return gap.w - 2 * OPENING_GAP < b.w ? null : { ...b, x: Math.round(gap.x + (gap.w - b.w) / 2), y: Math.round(y + OPENING_GAP + HEAD_H / 2) };
+  // In one line or two, as the gap holds it the larger (2026-12-23): too wide for it in one, "The King's Stair" lay across the face of the first who comes there.
+  const [whole, two] = [[o.title], inTwo(o.title)].map((lines) => openingIn({ w: gap.w - 2 * OPENING_GAP, h: tall.h }, o, lines)), beside = two!.px > whole!.px ? two! : whole!;
+  return beside.px < SKY_PX ? null : { ...beside, x: Math.round(gap.x + (gap.w - beside.w) / 2), y: Math.round(y + OPENING_GAP + HEAD_H / 2) };
 }
 
 /**
@@ -875,7 +883,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
     return () => clearTimeout(t);
   }, [stands]);
   // Where it was let down it stays, whatever comes to stand under it meanwhile.
-  const { on, b } = useMemo(() => {
+  const { on, b } = useMemo((): { readonly on: ReturnType<typeof openingOn>; readonly b: Rect & { readonly px: number; readonly lines?: readonly string[] } } => {
     const on = props.free.flatMap((r) => openingOn(r, props.opening) ?? [])[0] ?? null;
     const { his } = props;
     if (on === null && his !== undefined) {
@@ -890,7 +898,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
   return (
     <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: on === null ? `${OPENING_PAD.y}px 0` : `${ON_GROUND.pad.y}px ${ON_GROUND.pad.x}px`, textAlign: "center", ...BOARD, pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: on === null ? "nowrap" : "normal", ...(stands ? {} : { visibility: "hidden" }) }}>
       {props.opening.over !== null && <span style={{ fontSize: over, lineHeight: lead }}>{props.opening.over}</span>}
-      <span style={{ fontSize: b.px, lineHeight: lead }}>{props.opening.title}</span>
+      <span style={{ fontSize: b.px, lineHeight: lead, ...((b.lines?.length ?? 1) > 1 ? { whiteSpace: "pre" } : {}) }}>{b.lines?.join("\n") ?? props.opening.title}</span>
     </div>
   );
 }
@@ -1591,8 +1599,8 @@ export function Fight(props: Props) {
             )}
             <FoeHead figure={fig} intent={head} p={f.intent} place={place} row={headRow[i]} {...(phone === null ? {} : { says: { words: said, rows, page: foePage(e.enemy) } })} />
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}
-            {waits !== undefined && <AtNotch kind={waits.enemy} share={waits.low!.hp / plate.maxHp} h={phone === null ? 28 : 16} words={waitsHere(waits)} on={phone !== null} />}
-            {own?.ask === "stowe" && cut.part !== undefined && <NotchCalls kind={HIS_MAN} hp={plate.hp} max={plate.maxHp} part={cut.part} stepped={foesDid(m).filter((s) => s.kind === "steps").length} h={phone === null ? 28 : 16} words={{ title: playedGame(o.inner).content.enemies[HIS_MAN]?.name ?? "", line: "" }} on={phone !== null} />}
+            {waits !== undefined && <AtNotch of={fig} kind={waits.enemy} share={waits.low!.hp / plate.maxHp} h={phone === null ? 28 : 16} words={waitsHere(waits)} on={phone !== null} />}
+            {own?.ask === "stowe" && cut.part !== undefined && <NotchCalls of={fig} kind={HIS_MAN} hp={plate.hp} max={plate.maxHp} part={cut.part} stepped={foesDid(m).filter((s) => s.kind === "steps").length} h={phone === null ? 28 : 16} words={{ title: playedGame(o.inner).content.enemies[HIS_MAN]?.name ?? "", line: "" }} on={phone !== null} />}
             <FoeLine figure={fig} held={line} count={count} after={foeAfter} rows={more} named={namesHere} plate={f.plate} won={after?.won === true} justIn={e.justIn} />
           </FoeParts>
         );
