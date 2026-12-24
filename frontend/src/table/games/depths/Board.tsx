@@ -12,8 +12,9 @@ import type { BoardProps } from '../../module';
 import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
 import { swarms, type DepthsBeat } from './beats';
-import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
+import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Answer, type Card, type DepthsBoard, type Next, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
+import { dearer, forecast, risks, savedBy, type Risk } from './forecast';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';
 import { fetchHulls, hullOf, hullUrl } from './scene/hulls';
@@ -24,7 +25,6 @@ import { Again, Chart, Disc, Eye, Guard, Loss, Plate, Price, To, Wreck } from '.
 
 type P = Play<DepthsBoard>;
 type Move = P['table']['moves'][number];
-
 
 function useSize(root: React.RefObject<HTMLElement>): { W: number; H: number } {
   const [size, setSize] = useState(() => ({ W: window.innerWidth, H: window.innerHeight }));
@@ -64,57 +64,6 @@ function heldOf(play: P, m: Metrics): Held | null {
     can: { fire: spots.some((s) => s.startsWith('thing:')) || (sent && !!aim?.startsWith('thing:')), guard: spots.includes('place:shot') || (sent && aim === 'place:shot') },
     between: [Math.min(card.depth!, ...deep), Math.max(card.depth!, ...deep)], long: m.boat * hull.long,
   };
-}
-
-/** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. It holds
- * until the hit, and no longer: whom a guard has saved is well. A torpedo does only what the move that answers it leaves of it: the one
- * under the pointer, or the guard that has set out. */
-export function forecast(play: Pick<P, 'board' | 'aim' | 'preview'>, held: Held | null, beat: DepthsBeat | null): Map<string, number> {
-  const { board, aim, preview } = play, answered = (!!beat && !UNDER_WAY.has(beat.kind)) || (!!preview && preview.move.kind !== 'fire' && !(preview.board as DepthsBoard).shot);
-  const shot = answered ? null : board.shot, guard = shot && beat?.kind === 'guard' && beat.from !== shot.to ? shot.guards[beat.from!] ?? { hull_left: {} } : null;
-  const comes = guard ?? (shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined);
-  const then = new Map(Object.entries(comes?.hull_left ?? {}));
-  if (preview) {
-    for (const id of [...board.you.boats, ...board.foe.boats]) {
-      const change = preview.change(`${id}.left`);
-      if (typeof change?.to === 'number') then.set(id, Math.max(0, change.to));
-      else if (preview.fate(id)?.kind === 'dies') then.set(id, 0);
-    }
-  }
-  return then;
-}
-
-const UNDER_WAY: ReadonlySet<DepthsBeat['kind']> = new Set(['fire', 'run', 'guard']);
-
-/** What a boat may lose if somebody steps into the torpedo's way, and what the one that steps in fires back. */
-interface Risk {
-  /** Its hull then; null when only a dark shape could tell. */
-  left: number | null;
-  /** A dark shape lies in the way as well: it may be worse. */
-  open: boolean;
-  back?: number;
-}
-
-/** What is not sure yet: of a shot of mine, what each of their boats that may guard would take and give back, and the worst
- * that then comes to my boat and to those behind the guard; of one of theirs, the same of my own boats. */
-function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, shot: Shot | null, aim: string | null): Map<string, Risk> {
-  const may = new Map<string, Risk>();
-  const guards = Object.entries(shot?.guards ?? mark?.guards ?? {});
-  const steps = shot && held && aim === 'place:shot' && shot.guards[held.id]; // the one in the hand steps in: the others then do not
-  if (steps) return may.set(held.id, { left: held.card.left ?? 0, back: steps.back, open: false });
-  for (const [id, answer] of guards) {
-    if (answer) may.set(id, { left: answer.hull_left[id] ?? board.cards[id]?.left ?? 0, back: answer.back, open: false });
-  }
-  if (mark && held) {
-    for (const [, answer] of guards) {
-      for (const [id, left] of Object.entries(answer?.hull_left ?? {})) {
-        const was = may.get(id);
-        if (!(id in (mark.guards ?? {})) && id !== held.target) may.set(id, { left: Math.min(left, was?.left ?? left), open: false });
-      }
-    }
-    if (guards.some(([, answer]) => !answer)) may.set(held.id, { left: may.get(held.id)?.left ?? null, open: true });
-  }
-  return may;
 }
 
 /** The hand reaches up to the boats that lie there, and so their numbers ride on their backs. */
@@ -362,12 +311,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
   }, [last]);
 
-  const then = forecast(play, held, beat);
-  // Another boat has taken it: the one it was meant for is well from there on, whatever was foreseen of it.
-  const answer = table.coming?.kind === 'guard' ? table.coming : table.step?.kind === 'guard' ? table.step : null;
-  const meant = answer && table.steps[answer.n - 1]?.board.shot?.to;
-  const saved = meant && !answer.beats.some((b) => b.kind === 'guard' && b.source === meant) ? meant : null;
-  if (saved) then.delete(saved);
+  const then = forecast(play, held, beat), saved = savedBy(play, held);
   const may = risks(board, held, mark, shot, aim);
   /** What the shot under a finger may cost the boat that fires it. */
   const cost = mark && held?.finger ? dearer(may.get(held.id), held.card.left ?? 0) : undefined;
@@ -530,9 +474,6 @@ function Rider({ stage, of, at, className = '', children }: { stage: React.RefOb
   });
   return <div ref={own} className={`dp-rider ${className}`}>{children}</div>;
 }
-
-/** What may come of it, if that is worse than what is sure to. */
-const dearer = (may: Risk | undefined, sure: number): Risk | undefined => (may && sure > 0 && (may.open || (may.left !== null && may.left < sure)) ? may : undefined);
 
 /** What a shot under a finger comes to, over the finger: their hull and what is left of it, and what my boat may lose if somebody steps in. */
 function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mine: Card; cost?: Risk }) {
