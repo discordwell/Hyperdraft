@@ -224,7 +224,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "After the hit, this hand too. If the ship broke, the strongest of them holds its wreck. What hung at the end drifts.",
   },
   stillTicking: {
-    as: "Thrown in the turn it was taken, that is 1, the turn after it is 2. The turns belong to the container, wreck or missile: they stay when another hand takes it, and are gone when it drifts. It loses only its own number.",
+    as: "Thrown in the turn it was taken, it hits with its plain number, the turn after it with the double, and so on. The turns belong to the container, wreck or missile: they stay when another hand takes it, and are gone when it drifts. It loses only its own number.",
     own: "Every throw of a container, wreck or missile, not of a ship.",
     metal: "The turns this hand has held this ship or this wound, this one too.",
   },
@@ -274,8 +274,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "All she has in this fight, wherever they lie.",
   },
   churchOrgan: {
-    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull. All that fly are gone. When the last ship breaks, the rest stay in her bays.",
-    own: "Each with the number it had, also those that went on to another ship. What this hand itself threw does not come back.",
+    as: "Its own throw first, then the containers one after another. If that ship breaks, the others go at the one with the least hull, and all come back too, each with the number it had. If it does not break, all that fly are gone. When the last ship breaks, the rest stay in her bays.",
+    own: "What this hand itself threw does not come back.",
     metal: "After the containers, one after another. All that fly are gone and pay nothing. When the last ship breaks, the rest stay in her bays.",
   },
   neverLetGo: {

@@ -482,22 +482,22 @@ describe("taken uncommons", () => {
     expect(inHand(both, "a0")?.n).toBe(7 + 6 + 6 - 3 * TAKEN.longNose.n.less);
   });
 
-  it("The Nice Gun: a wreck in it shoots the weakest each turn and loses nothing", () => {
+  it("Wreck Lance: a wreck in it strikes the weakest for twice its number each turn and loses nothing", () => {
     const s = board({ hand: ["niceGun"], drift: [["wreck", 6]], foes: [{}, { hull: 50 }] });
     const t = press(s, `grab:a0:${s.things[0]?.id}`, "end", "end");
-    expect(hulls(t)).toEqual([100, 38]);
+    expect(hulls(t)).toEqual([100, 50 - 2 * 2 * 6]);
     expect(inHand(t, "a0")?.n).toBe(6);
   });
   it("The Nice Gun, The Full Set: so does a wreck in any other hand, once", () => {
     const s = board({ hand: ["niceGun+own", "palm", "palm", "niceGun+own"], drift: [["wreck", 6], ["wreck", 4]] });
     const [k, l] = s.things.map((x) => x.id);
-    expect(hulls(press(s, `grab:a0:${k}`, `grab:a1:${l}`, `grab:a2:${l}`, "end"))).toEqual([90]);
+    expect(hulls(press(s, `grab:a0:${k}`, `grab:a1:${l}`, `grab:a2:${l}`, "end"))).toEqual([100 - 2 * (6 + 4)]);
   });
   it("The Nice Gun, Any Old Iron: anything at all, and it is smaller after", () => {
     let s = press(board({ hand: ["niceGun+metal"], crates: 1 }), "grab:a0:c0", "end");
-    expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[93], 4]);
+    expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[100 - 2 * 7], 4]);
     s = press(s, "end", "end");
-    expect(hulls(s)).toEqual([93 - 4 - 1]);
+    expect(hulls(s)).toEqual([86 - 2 * (4 + 1)]);
     expect(s.things).toEqual([]);
   });
 

@@ -7,6 +7,7 @@ import { sound } from "../sound/mouth.ts";
 import { peopleOf } from "../peoples.ts";
 import { isOfNewLook, weaponOf } from "../weapons.ts";
 import { HANGS, left as until } from "./blocks.ts";
+import { RIPE } from "./fruit.ts";
 import type { Ev, Fight, Foe } from "./seam.ts";
 
 /** What happens to several within this of each other happens to them at once. ms */
@@ -15,9 +16,6 @@ const ATONCE = 700;
 const PARTS = 200;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
 const SPLITS = 250;
-/** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
-const FALLS = 1400, LIES = 420, EACH = 300;
-
 /** What Sentence breaks as it comes down is gone within so long. ms */
 const ONEBLOW = 300;
 
@@ -43,7 +41,9 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const orchard = (e: Ev & { readonly of?: string }): boolean => {
     const id = e.id ?? e.to ?? "", of = hung.get(id);
     if (e.t === "hangs") { hung.set(id, e.of as Fruit); return true; }
-    if (e.t === "stow" && fell.delete(id)) { sound.stows("box", { after: FALLS + LIES + EACH * nth("lies") }); return true; }
+    if (e.t === "stow" && fell.delete(id)) { sound.stows("box"); return true; }
+    // As it comes its fruit swells one after another, and only the last of them is ripe.
+    if (e.t === "swells") { const [first] = ripe; if (e.n === RIPE && first !== undefined) sound.ripens(hung.get(first)!); return true; }
     if (of === undefined) return false;
     switch (e.t) {
       // It grows in silence, and says so once it is ripe.
@@ -54,8 +54,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       }
       case "grab": case "pass": hung.delete(id); sound.picks(of); return true;
       case "gone": hung.delete(id); sound.eaten(of, nth("eaten")); return true;
-      // It still hung there as the ship broke.
-      case "change": hung.delete(id); fell.add(id); sound.falls(of, nth("falls"), { after: FALLS }); return true;
+      // It still hung there as the ship broke: its glass bursts, and it is a container.
+      case "change": hung.delete(id); fell.add(id); sound.falls(of, 0); return true;
       default: return false;
     }
   };
