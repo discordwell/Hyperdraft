@@ -12,7 +12,7 @@ import type { FoeFight, FoePut, Row, Thing } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "./helpers/foe-fight.ts";
 
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
-const FULL = 800, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DEEP = GEODE.deep[1];
+const FULL = 100 * GEODE.parts, ORE = ROOM.seam!.ore, EACH = GEODE.throws[1], DEEP = GEODE.deep[1];
 /** What its lid snaps for after it has shut so many times. */
 const snap = (shut: number): number => GEODE.snaps[1] + shut * GEODE.harder[1];
 const pick: Thing = { kind: "pick", tier: 2 }, mattock: Thing = { kind: "mattock", tier: 2 };
@@ -35,7 +35,7 @@ describe("The Geode", () => {
 
   it("grows one more ore for good at each notch its health comes past, from the next time it shuts", () => {
     // What three ore dug take brings it to its first notch, or leaves it one health over it.
-    const NOTCH = FULL - FULL / GEODE.parts;
+    const NOTCH = FULL - 100;
     const at = (over: number): FoeFight => fight([pick], {}, (es, c) => void ([es.enc.enemies[0]!.hp, c.seam.ore] = [NOTCH + 3 * DEEP + over, 4]));
     expect(oreIn(asShown(at(1)))).toBe(ORE);
     const f = at(0), past = asShown(f);

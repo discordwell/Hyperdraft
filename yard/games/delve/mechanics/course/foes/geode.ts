@@ -9,10 +9,8 @@
 // It holds little ore, and each is heavy: a pack that stands here digs all of a plain seam with one Mattock. Its health
 // bar has notches, and at each it comes past it grows one more ore for good, in it the next time it shuts (as asked,
 // 2026-12-24). So a pack that strikes hard finds more in it sooner, a weak one is not buried, and digging it empty is
-// always right. With the same growth each turn for all, 72 packs from the Mason's door on Hard paid 12 to 18 health where
-// he takes 27, and as many died: a strong one emptied it every turn and paid nothing. With more for one she had dug
-// empty, the wise thing was to leave an ore in it. Its lid snaps shut on her every turn too, a plain blow, harder each
-// time, so that nobody stands and waits.
+// always right. Its lid snaps shut on her every turn too, harder each time, so that nobody stands and waits, and it
+// batters: her walls alone took a plain Snap whole, however hard.
 
 import type { Foe, FoeCtx } from "./foe.ts";
 import { notchesBehind } from "./foe.ts";
@@ -24,11 +22,11 @@ export const GEODE_MOVES = { throws: "Throw", shuts: "Snap" } as const;
  * and the health each ore she digs takes, `deep`: Regular and Hard. Its bar is in
  * `parts`: one more ore at each notch.
  */
-export const GEODE = { throws: [8, 12], snaps: [13, 20], harder: [5, 8], deep: [18, 34], parts: 8, fuller: 0 } as const;
+export const GEODE = { throws: [8, 12], snaps: [20, 30], harder: [8, 12], deep: [14, 25], parts: 6 } as const;
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */
-const times = ({ me }: Pick<FoeCtx, "me">): number => Number(me.own?.[(GEODE as any).per === "notch" ? "past" : "shut"] ?? 0);
+const times = ({ me }: Pick<FoeCtx, "me">): number => Number(me.own?.["shut"] ?? 0);
 
 /** Whether what strikes it now finds it shut. As it throws it stands open, so what her walls strike back goes in. */
 const shut = (x: FoeCtx): boolean => x.c.seam.ore > 0 && x.es.enc.phase === "player";
@@ -51,7 +49,7 @@ export const geode: Foe = {
     `Each ore you dig takes ${GEODE.deep[0]} of its health, or ${GEODE.deep[1]} on Hard, and is yours when you win. Ore that a hit knocks out is lost, and makes no noise.`,
     "It opens in the middle of your Work, as the last ore goes. Every hit after that goes in, so lay what digs to the left and your biggest hit to the right.",
     `As its turn comes it throws what is left, one hit of ${GEODE.throws[0]} for each ore, or of ${GEODE.throws[1]} on Hard. They fly over your walls, and only your Guard meets them.`,
-    `Then its lid snaps shut on you, for ${GEODE.snaps[0]}, or ${GEODE.snaps[1]} on Hard, and ${GEODE.harder[0]} or ${GEODE.harder[1]} harder each time. Your walls meet that, and what a wall strikes back goes in.`,
+    `Then its lid snaps shut on you, for ${GEODE.snaps[0]}, or ${GEODE.snaps[1]} on Hard, and ${GEODE.harder[0]} or ${GEODE.harder[1]} harder each time. It batters your walls, and what a wall strikes back goes in.`,
     `Its health bar has ${GEODE.parts - 1} notches. For each one it has come past there is one more ore in it, from the next time it shuts.`,
     "Cracks bite it shut or open.",
     "When it loses its move, it stays as it is: what is left stays in it, and empty it stays open for your next turn.",
@@ -76,8 +74,8 @@ export const geode: Foe = {
   ends: turnsTo,
   blow: (x, as) => (as.flags?.includes("reach") === true ? { amount: as.amount, times: x.c.seam.ore } : { amount: as.amount + GEODE.harder[on(x.hard)] * times(x), times: as.times }),
   after: (x) => {
-    const shut = Number(x.me.own?.["shut"] ?? 0) + 1, { hp, maxHp } = x.es.enc.enemies.find((e) => e.uid === x.foe)!, past = notchesBehind(hp, maxHp, GEODE.parts), full = x.c.seam.start + past + GEODE.fuller * shut;
-    x.me.own = { shut, past };
+    const { hp, maxHp } = x.es.enc.enemies.find((e) => e.uid === x.foe)!, full = x.c.seam.start + notchesBehind(hp, maxHp, GEODE.parts);
+    x.me.own = { shut: times(x) + 1 };
     x.c.seam.ore = full;
     x.sign("fills", { foe: x.foe }, full);
   },

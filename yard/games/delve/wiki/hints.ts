@@ -125,7 +125,7 @@ export const hints: Hints = {
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
-    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too, one ore each, so spend those first and keep the big one for last. Guard meets what it throws, a wall only its Snap.",
+    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too, one ore each, so spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",

@@ -24,7 +24,7 @@ import { sceneOf } from "../table.tsx";
 
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 const ROOM = fightsIn("boss").find((f) => f.foes.includes("geode"))!.id, [, EACH] = GEODE.throws, [, SNAP] = GEODE.snaps;
-const FULL = 800;
+const FULL = 100 * GEODE.parts;
 const pick: Thing = { kind: "pick", tier: 2 };
 
 /** The Geode on Hard with `ore` in it, and the row of the hand's cards laid. */
@@ -70,7 +70,7 @@ describe.each(["desk", "phone"] as const)("The Geode on a %s", (form) => {
   });
 
   it("shows at its notch the ore it will grow by, for a row that takes its health past one, and nothing for one that does not", () => {
-    const at = (over: number) => seen(fight([pick], 3, FULL - FULL / GEODE.parts + 3 * GEODE.deep[1] + over).state, form).notch;
+    const at = (over: number) => seen(fight([pick], 3, FULL - 100 + 3 * GEODE.deep[1] + over).state, form).notch;
     expect([at(0), at(1)]).toEqual(["1", undefined]);
   });
 

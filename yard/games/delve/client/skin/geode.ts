@@ -51,11 +51,22 @@ const heldOf = (doing: string): { readonly points: number; readonly stay: number
   return doing === "open" ? { points: 0, stay: 0, open: true } : said === null ? { points: 5, stay: 5, open: false } : { points: Number(said[1]), stay: Number(said[2]), open: false };
 };
 
+/** The pick of whoever tried before, one point of it fast in its flank and its haft hanging out behind (as asked, 2026-12-24). */
+function pick(m: Model, about: Turn) {
+  about(m, 23,20, -38, () => {
+    m.add(I.wood, 23,3,-5, 3,17,3, "grain");
+    m.add(I.iron, 17,19.5,-5.5, 15,3.6,4, "steel");
+    m.add(I.iron, 13.5,18,-5, 4,3.4,3, "steel", -1);
+    m.add(I.iron, 32,18,-5, 3.6,3.4,3, "steel", -1);
+  });
+}
+
 export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
   const { points, stay, open } = heldOf(s.doing), up = Math.min(OPEN+10, (open ? OPEN : AJAR)+s.jaw*6), a = 23, b = 21, d = 14, y = 17-s.low*.5;
   for (const [x,z,w] of [[-17,-8,9],[7,-9,10],[-5,6,9]] as const) m.add(I.basalt, x,0,z, w,3,6, "rock");
   about(m, 0,0, s.tilt, () => {
     egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);
+    pick(m, about);
     if (open) egg(m, [0,y,0], [a-6,b*.86-6,d-6], -.98,-.35, BOWL);
     else egg(m, [0,y,0], [a-2,6,d-2], 0,.3, I.coal);
     about(m, a-5,y+1, up, () => {
