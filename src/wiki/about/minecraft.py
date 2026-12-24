@@ -43,7 +43,7 @@ def _use(card: Card) -> Row:
     """What it does, and the rule of its kind that its words do not say: where it may stand, and when it acts."""
     name = card.name
     advised = name in WHEN
-    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", f"is {name} good", *([] if advised else [f"when should i play {name}", f"should i keep {name}"])]
+    also = [f"what does {name} do", f"how does {name} work", f"how do i use {name}", f"what is {name} for", *([] if advised else [f"is {name} good", f"when should i play {name}", f"should i keep {name}"])]
     if card.mob:
         acts = "" if "quick" in card.keys else "It acts from your next turn on, and guards its lane at once."
         if name == "Hidden Creeper":
@@ -296,6 +296,39 @@ WHEN = {
     "Skinwalker": "When something stands that works all the time, theirs or yours: [Iron Golem], Sheoldred. Not for what a card does as it comes.",
     "Sleep-Stealer": "In the first night, onto a dark square of their base where nothing of theirs stands before the column. While she lives, one fall is enough.",
     "The Man from the Fog": "At night or into the cave. On the last night turn bring him back to the cave, or leave him awake behind a guard.",
+    "Steve's Helper": "In your first turns, in the forest: a worker is worth more there than any other card. He works without costing you your own trip, so take yours where he does not go.",
+    "Villager Mason": "In your first turns: a worker and a Wall in one card. The Wall is worth most on the front hills square, before your Bed.",
+    "Panda Forager": "In your first turns, in the forest: she brings wood, and you heal 1 each time you or a worker of yours mines the forest.",
+    "Wolf Pack": "In the lane where most mobs of yours stand, and strike at once: 1 more attack for each of them. [Village Reinforcements] in the same lane first make it larger still.",
+    "Farm Plot": "Early in a long match: you and all your mobs heal 2 every turn. Put it on a back square with a wall before it. When they are about to win it is too slow.",
+    "Furnace": "Early, once a worker or two stand: every trip, yours and your workers', then brings 1 iron more. It also lights the squares beside it at night.",
+    "Alex's Scout": "In your first turn if you have her: she may go into the dark cave too, lights that lane, and can mine at once.",
+    "Allay Courier": "Early: it fetches a piece of gear out of your deck as it comes, and then mines redstone.",
+    "Elder Guardian": "Early, in the lane they come down most, for it comes in any light. After that mine the lanes where their small mobs stand: each of those takes 1.",
+    "Explore Map": "Early, on the cave: it is one deeper without costing you your own trip, and you draw a card.",
+    "Iron Pickaxe": "When you mean to strike with your own hands every turn: then each strike also mines that lane.",
+    "Enchanting Table": "Before you strike with your own hands turn after turn, best with a sword: each strike then deals 2 more. Put it on a back square, for it has only 4 health.",
+    "Hollowed Villager": "In your first turn, in the cave: it works in the dark and brings stone every turn. It is worth more there than in their base.",
+    "Zombie": "In the cave by day, or at night on a dark square of their base. When day comes it burns wherever it is lit, so strike with it before that.",
+    "Skeleton Archer": "Against mobs with much attack: it strikes and takes nothing back, and it may choose any mob in its lane, past the guard.",
+    "Spider": "When walls stand in the way: its hit passes over them. It may take a step and strike in the same turn.",
+    "Pillager Patrol": "At night on a dark square of their base: at the end of every turn it steals 1 for each mob you have in there.",
+    "Blaze": "In a lane behind which their Bed or a good building stands first: it burns that for 2 at the end of every turn, without a strike.",
+    "Wither": "When several monsters of yours stand: as it comes they take 1 for each of the others. Then it flies past most guards.",
+    "Monster Spawner": "Early, on a square behind the cave: a Zombie Child comes out every turn, by day into the cave, and at night into their base if that column is dark.",
+    "Compleated Villager": "In your first turns, in the cave: it brings stone every turn, and when it dies it still leaves them 1 oil.",
+    "Compleated Steve": "On the first night on a dark square of their base, for what reaches the player there leaves oil. The more oil they have, the stronger he is.",
+    "Phyrexian Walker": "In the lane where their biggest mob strikes: nothing goes past it into your base. It comes in any light.",
+    "Carnophage": "In your first turns, in the cave, when you mean to strike every turn. In a long match the 1 health a turn costs you more than it is worth.",
+    "Phyrexian Crusader": "Against folk, for they cannot guard against it: every strike that reaches the player leaves oil. Best on the first night inside their base.",
+    "Glissa, the Traitor": "In the lane where they have their biggest mobs: she destroys whatever she hits and whatever hits her. Awake she holds a lane against everything that does not fly.",
+    "Sheoldred, the Whispering One": "As soon as you have the materials, best on the first night inside their base, for they lose 2 with every card they draw.",
+    "Sangromancer": "Before the fights: you heal 1 for every other mob that is destroyed, yours or theirs.",
+    "Shadow Crawler": "In the cave by day, or at night: in the dark nothing can guard against it, and it may take a step and strike in the same turn.",
+    "Ratman": "When they have saved up for something: it takes up to 2 of what they have most of, just before they can pay.",
+    "Cave Dweller": "When something small of theirs stands in a dark lane: it kills that at once and comes back to your hand for the next turn.",
+    "Whispering Wraith": "In a dark lane where nobody of theirs flies or reaches it: each hit on the player costs them the card they drew last.",
+    "Wither Skeleton": "On the first night inside their base, or against a mob with much attack: every hit takes 1 attack from it for good.",
 }
 
 

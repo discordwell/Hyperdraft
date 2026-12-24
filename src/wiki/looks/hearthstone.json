@@ -32,7 +32,7 @@
   "{gust}": ["", "the blue swirl", "the wind sign"],
   "{dash}": ["", "the orange arrow against a line", "the arrow pointing at a line"],
   "{gallop}": ["", "the double arrow on a minion", "the two orange arrows"],
-  "{bell}": ["This minion does something for as long as it stands there. Point at it to read what.", "the bell on a minion", "the bell", "bell on a minion"],
+  "{bell}": ["This minion does something for as long as it stands there. Point at it to read what.", "the bell on a minion", "the bell", "bell on a minion", "bell on my dog", "the little bell on the knight"],
   "{broken}": ["This minion does something when it dies.", "the broken stone on a minion", "the cracked grey sign"],
   "{aglow}": ["This minion can attack now.", "the orange glow round a minion", "why is my minion glowing"],
   "{iron}": ["", "the black metal frame round a minion", "the iron frame", "the dark border"],
