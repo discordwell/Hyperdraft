@@ -4,7 +4,7 @@
 // second, his first turn was over before he had seen the room, the question END TURN asks answered too.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Aim, SETTLE_MS, STAND_MS, STILL_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
+import { Aim, LIES_MS, SETTLE_MS, STAND_MS, STILL_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
 
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 const ALL: Box = { left: 0, top: 0, right: 1728, bottom: 934 };
@@ -39,6 +39,16 @@ class El {
   }
   querySelectorAll(): El[] {
     return [];
+  }
+  isConnected = true;
+  /** An offer that lies face down still, and how often it has been taken. */
+  down = false;
+  clicks = 0;
+  click(): void {
+    this.clicks++;
+  }
+  querySelector(selector: string): { getAnimations: () => object[] } | null {
+    return selector === ".turn-face" ? { getAnimations: () => (this.down ? [{ animationName: "turns-up", playState: "running" }] : []) } : null;
   }
   /** How often it has begun to come to its light: from the dark, each time. */
   dark = 0;
@@ -224,11 +234,87 @@ describe("a press on a page that has just followed another", () => {
   });
 
   it("nor shuts with it the sheet that the first one opened", () => {
-    const outside = new El({ "data-drawer-outside": "true" });
+    const outside = new El({ "data-beside": "" });
     aim = new Aim();
     aim.press(at(new El({ "data-control": "settings" })), 1000, HERE);
     aim.came(outside, 1040, 1010);
     expect(aim.press(at(outside), 1180, HERE)).toBe(false);
     expect(aim.press(at(outside), 1040 + SETTLE_MS, HERE)).toBe(true);
+  });
+});
+
+// Regression (a run on film, 2026-12-24): a card of the folder pressed in its first half second did nothing and said nothing.
+describe("a press on an offer that lies face down still", () => {
+  const THERE = { x: 700, y: 470 };
+  let aim: Aim;
+  let offer: El;
+  let frames: ((at: number) => void)[];
+  /** The page's frames up to `at`. */
+  const goesOn = (at: number) => { for (const f of frames.splice(0)) f(at); };
+  beforeAll(() => {
+    vi.stubGlobal("Element", El);
+    vi.stubGlobal("requestAnimationFrame", (f: (at: number) => void) => frames.push(f));
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  /** The killing card is let go where his hand is at 1000; the folder is drawn at 1040, and the offer stands in it from 1240 and has turned at 1600. */
+  beforeEach(() => {
+    frames = [];
+    aim = new Aim();
+    aim.moved(HERE);
+    aim.press(at(new El({ "data-select": "7" }, new El({ "data-region": "encounter" }))), 1000, HERE);
+    const reward = new El({ "data-region": "reward" });
+    offer = new El({ "data-action-key": "take:1" }, reward, { left: 600, top: 200, right: 1100, bottom: 700 });
+    offer.down = true;
+    aim.turned(at(reward) as unknown as Element);
+    frames = [];
+    aim.came(reward, 1040, 1010);
+    aim.drawn(offer as unknown as Element, 1240);
+  });
+  const pressed = (ms: number, p = THERE): boolean => aim.press(at(offer), ms, p) && aim.click(at(offer), ms + 60);
+
+  it("is kept, and takes it when it has turned over, once", () => {
+    aim.moved(THERE);
+    expect(aim.press(at(offer), 1240 + LIES_MS, THERE), "the page hears it").toBe(true);
+    expect(aim.click(at(offer), 1400), "and it is not taken unseen").toBe(false);
+    for (const ms of [1420, 1500, 1580]) goesOn(ms);
+    expect(offer.clicks).toBe(0);
+    offer.down = false;
+    for (const ms of [1600, 1620, 1640]) goesOn(ms);
+    expect(offer.clicks).toBe(1);
+  });
+
+  it("takes nothing where the folder was still coming, nor where it came up under his hand", () => {
+    expect(pressed(1420, HERE), "the second press on the killing card").toBe(false);
+    aim.moved(THERE);
+    expect(pressed(1240 + LIES_MS - 20)).toBe(false);
+    offer.down = false;
+    for (const ms of [1600, 1620, 2000]) goesOn(ms);
+    expect(offer.clicks).toBe(0);
+  });
+
+  it("nor where the mouse had gone from the card to the man before the page came, and lay there", () => {
+    aim = new Aim();
+    aim.press(at(new El({ "data-select": "7" }, new El({ "data-region": "encounter" }))), 1000, { x: 400, y: 860 });
+    aim.moved(THERE);
+    aim.turned(at(offer.parentElement!) as unknown as Element);
+    aim.came(offer.parentElement!, 1040, 1010);
+    aim.drawn(offer as unknown as Element, 1240);
+    expect(pressed(1420)).toBe(false);
+    offer.down = false;
+    for (const ms of [1600, 1620, 2000]) goesOn(ms);
+    expect(offer.clicks).toBe(0);
+  });
+
+  it("nor what has gone from the page by then, or what he let go of elsewhere, or pressed something else after", () => {
+    aim.moved(THERE);
+    pressed(1420);
+    offer.isConnected = false;
+    goesOn(1600);
+    offer.isConnected = true;
+    aim.press(at(offer), 1620, THERE);
+    aim.click(at(new El({})), 1700);
+    offer.down = false;
+    for (const ms of [1720, 1740]) goesOn(ms);
+    expect(offer.clicks).toBe(0);
   });
 });

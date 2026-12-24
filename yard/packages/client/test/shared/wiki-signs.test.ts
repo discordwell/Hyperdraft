@@ -1,30 +1,40 @@
 // The questions the wiki answers about a sign on the screen or about the save (games/four-dollars/wiki/questions.ts), each
-// proved by what the client draws or keeps, and by what the engine then does. The others are played by the game's own
-// test (games/four-dollars/test/wiki-questions.test.ts), which reads the names given to `proves` here: a question proved
-// in neither place fails there. A drawing's words ("the lemon") hold for the drawing as it is: `drawn` keeps a piece of
+// proved by what the client draws or keeps, and by what the engine then does; those about UNDO are wiki-undo.test.ts'. The
+// others are played by the game's own test (games/four-dollars/test/wiki-questions.test.ts), which reads the names given to
+// `proves` here: a question proved in neither place fails there. A drawing's words ("the lemon") hold for the drawing as it is: `drawn` keeps a piece of
 // its path, so one drawn anew fails here until its question has been read again.
 
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { BoardLead, GameState, LeadView, RunExample } from "@yard/core";
-import { buildRunExampleState, leadId, observe, runRunExample } from "@yard/core";
+import type { Action, BoardLead, DeckEntry, GameState, LeadView, RunExample, RunExampleSetup } from "@yard/core";
+import { actionKey, buildRunExampleState, caseId, endTurnPlan, leadId, observe, relicId, runRunExample, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { SOUR_DAYS } from "../../../../games/four-dollars/wiki/numbers.ts";
 import { QUESTIONS } from "../../../../games/four-dollars/wiki/questions.ts";
-import { inCase, card, endTurn, expect as check } from "../../../wiki/src/examples/dsl.ts";
+import { inCase, card, endTurn, expect as check, play } from "../../../wiki/src/examples/dsl.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
+import { heartOf } from "../../src/encounter/plan.ts";
 import { LeadCard } from "../../src/run/LeadCard.tsx";
-import { TitlePage } from "../../src/run/TitlePage.tsx";
+import { DaysOff } from "../../src/run/hub/dayoff.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { eventsOf } from "../../src/shared/preview/preview.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
+import type { Session } from "../../src/shared/session/session.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { SYMBOLS } from "../../src/shared/theme/symbols.ts";
 import type { SymbolName } from "../../src/shared/theme/symbols.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { Corner } from "../../src/shared/ui/Corner.tsx";
 import { Symbols } from "../../src/shared/ui/Glyph.tsx";
-import { assets } from "../encounter/helpers.ts";
+import { RarityCorner } from "../../src/shared/ui/card/rarity.tsx";
+import { cardName } from "../../src/shared/ui/card/words.ts";
+import { printedCard } from "../../src/shared/wiki/pages.ts";
+import { assets, enc, frameAt, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "./store-runs.ts";
 
 const answers = new Map(Object.values(QUESTIONS).flatMap((qs) => qs.map((q) => [q.id, q] as const)));
@@ -68,7 +78,40 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
 }
 const DIAMOND = "M12 3.2L20.8 12L12 20.8L3.2 12z";
 const LEMON = "M3 13.6C3 8.6 7 4.6 12.4 4.6";
-const TRIANGLE = "M12 2.2 22.6 20.6H1.4Z";
+const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
+
+// ---- a fight or a map on the page --------------------------------------------------------------------------------------------
+
+const jabs = (n: number) => Array.from({ length: n }, (_, i) => card(`J${i + 1}`, "jab"));
+const labels = (deck: readonly DeckEntry[]): string[] => deck.map((d) => d.label);
+/** A case as the game starts it, the first hand drawn as the deck is listed. */
+function fight(c: string, deck: readonly DeckEntry[], more: Partial<Parameters<typeof inCase>[1]> = {}): RunExampleSetup {
+  const s = inCase(c, { deck, shuffles: [labels(deck)], ...more });
+  return s.start.at === "case" ? { ...s, start: { at: "case", day: s.start.day, case: s.start.case, soured: false } } : s;
+}
+const stateOf = (s: RunExampleSetup): GameState => buildRunExampleState(noir, s).state;
+function shown(state: GameState): { readonly store: Store; readonly session: Session } {
+  const t = testStore();
+  const session = saveSession(noir, state);
+  t.store.load(session);
+  t.clock.advance(400);
+  return { store: t.store, session };
+}
+/** Does the first thing of the kind that can be done now. */
+function does(s: Session, is: (a: Action) => boolean): void {
+  const l = s.obs().legal.find((x) => is(x.action));
+  if (l === undefined) throw new Error("nothing of the kind can be done now");
+  expect(s.act(l.key).ok).toBe(true);
+}
+const fightOf = (s: Session) => {
+  const { screen } = s.obs();
+  if (screen.view !== "encounter") throw new Error(`no fight: ${screen.view}`);
+  return screen;
+};
+const ends = (s: Session, ...spent: readonly number[]): void => expect(s.act(actionKey(spendAction(fightOf(s).hand.map((h) => h.uid).filter((u) => spent.includes(u))))).ok).toBe(true);
+const NINTH = "ninth_street_shakedown";
+const page = (store: Store, what: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frameAt(1728, 934) }, what)));
+
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
@@ -124,7 +167,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
     drawn(await cardOf(SAL, 7), "sour", LEMON);
-    drawn(await cardOf(TAR, 7), "consequence", TRIANGLE);
+    drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
   });
 
   proves("just-gone", async () => {
@@ -137,12 +180,21 @@ describe("the questions the wiki answers about what is on the screen", () => {
   proves("lemon", async () => {
     drawn(await cardOf(SAL, 7), "sour", LEMON);
     const back = after(SAL).lead!;
-    expect([back.soured, back.lastDay - 6 + 1, back.pays.some((p) => p.card)]).toEqual([true, SOUR_DAYS, false]);
+    expect([back.soured, back.lastDay - 6 + 1]).toEqual([true, SOUR_DAYS]);
+    // His money and his relic as before, and three cards to choose from where there were five.
+    const fresh = leadsOf(run({ at: "board", day: 5 }, [open(SAL, 7), open(MIDPOINT, 11)])).find((l) => l.lead === SAL)!;
+    const [was, is] = [fresh, back].map((l) => l.pays.map((p) => ({ gold: p.goldRange, relic: p.relic, cards: p.takes.map((t) => t.slots.length) }))) as [unknown[], unknown[]];
+    expect(was).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [5] }]);
+    expect(is).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [3] }]);
+    // Whatever sours is an elite's, so this holds for every lemon there is.
+    const sours = Object.values(noir.content.leads).filter((l) => l.cold.cold === "sour");
+    expect(sours.length).toBeGreaterThan(5);
+    expect(sours.every((l) => l.target.kind === "case" && noir.content.cases[l.target.case]!.tier === "elite")).toBe(true);
   });
 
-  proves("triangle", async () => {
+  proves("snowflake", async () => {
     const markup = await cardOf(TAR, 7);
-    drawn(markup, "consequence", TRIANGLE);
+    drawn(markup, "consequence", SNOWFLAKE);
     expect(markup).toMatch(/data-cold="consequence"/);
     expect(after(TAR).lead).toBeUndefined();
     expect(after(TAR).flags).toContain("fire_unanswered");
@@ -163,5 +215,152 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const later = page();
     expect(later.continueRun()).toBe(true);
     expect(later.getSnapshot().obs).toEqual(was);
+  });
+
+  proves("fist-what", async () => {
+    await assets();
+    // Two on Ninth Street, and two more to come: barred, with no hat.
+    const ninth = render(shown(stateOf(fight(NINTH, jabs(5)))).store);
+    expect(tagsWith(ninth, { "data-fist-barred": "true" })).toHaveLength(1);
+    expect(ninth).not.toMatch(/data-fist="\d/);
+    // The wine cellar has nobody behind the ones there: a hat for each, and beaten they close it.
+    const cellar = fight("wine_cellar", [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), ...jabs(2)], { day: 5 });
+    const { store } = shown(stateOf(cellar));
+    const wine = render(store);
+    expect(tagsWith(wine, { "data-fist": String(enc(store).enemies.length) })).toHaveLength(1);
+    expect(wine).not.toContain("data-fist-barred");
+    expect(runRunExample(noir, { kind: "run", id: "fist", title: "", teaches: [], setup: cellar, script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" })] }).failures).toEqual([]);
+  });
+
+  proves("paired-chain", async () => {
+    await assets();
+    const chains = (deck: readonly DeckEntry[], relics: readonly string[]) => tagsWith(render(shown(stateOf(fight(NINTH, deck, { relics: relics.map((r) => relicId(r)) }))).store), { "data-pair-tie": "true" });
+    const others = [card("Duck", "duck"), card("Sweet", "sweet_talk"), card("Snoop", "snoop")] as const;
+    const together = [...jabs(2), ...others];
+    const apart = [card("J1", "jab"), others[0], card("J2", "jab"), others[1], others[2]];
+    // Matchbook asks for a card that becomes Paired; without it nobody does.
+    expect(chains(together, ["matchbook"])).toHaveLength(1);
+    expect(chains(together, ["matchbook"])[0]).toContain("They share a symbol. Matchbook wants that.");
+    expect(chains(together, [])).toEqual([]);
+    expect(chains(apart, ["matchbook"])).toEqual([]);
+  });
+
+  proves("justin-arrow", async () => {
+    await assets();
+    const { store, session } = shown(stateOf(fight(NINTH, jabs(5))));
+    const markup = () => render(store);
+    const marks = () => tagsWith(markup(), { "data-just-in-mark": "true" }).length;
+    const gray = () => tagsWith(markup(), { "data-chip-later": "true" });
+    const moves = () => enc(store).enemies.map((e) => e.intent?.text);
+    /** The HP one more end of the turn costs. */
+    const costs = (): number => {
+      const { hp } = session.obs().run;
+      ends(session);
+      store.load(session);
+      return hp - session.obs().run.hp;
+    };
+    // The case opens: an arrow before each one's moves, and every move gray.
+    const foes = enc(store).enemies.length;
+    const arrow = /d="([^"]+)"/.exec(SYMBOLS.chevron.svg)![1]!;
+    expect(marks()).toBe(foes);
+    expect(markup().split('data-just-in-mark="true"')[1]!.split("</span></span>")[0]).toContain(arrow);
+    expect(gray().length).toBeGreaterThanOrEqual(foes);
+    for (const chip of gray()) expect(chip).toContain("grayscale");
+    const shows = moves();
+    expect(costs()).toBe(0);
+    // The turn after, the same moves with no arrow and no gray, and they land.
+    expect([marks(), gray(), moves()]).toEqual([0, [], shows]);
+    expect(costs()).toBeGreaterThan(0);
+    // Mayor Hale has been in the room a while: he shows what he does now, and behind an arrow of its own the move after.
+    const special = shown(stateOf({ ...fight("the_mayors_special", jabs(5), { act: 2, day: 5 }), start: { at: "case", day: 5, case: caseId("the_mayors_special"), soured: false, acting: true } })).store;
+    const hale = enc(special).enemies.find((e) => e.next !== undefined)!;
+    expect([hale.justIn, hale.intent === null]).toEqual([false, false]);
+    const ahead = render(special).split(`data-ahead-of="${hale.uid}"`)[1]!;
+    expect(ahead).toContain(arrow);
+    expect(ahead).toContain('data-chip-later="true"');
+  });
+
+  proves("rarity-corner", async () => {
+    await assets();
+    const { store } = testStore();
+    const corner = (rarity: "common" | "uncommon" | "rare") => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(RarityCorner, { rarity, w: 200, radius: 0 })));
+    const [DIAMOND, STAR] = ["M5 0.7L9.3 5L5 9.3L0.7 5Z", "M5 0.2L6.08 3.52L9.57 3.52"];
+    expect(corner("common")).toBe("");
+    for (const piece of ["var(--rarity-uncommon)", DIAMOND]) expect(corner("uncommon")).toContain(piece);
+    for (const piece of ["var(--rarity-rare)", STAR]) expect(corner("rare")).toContain(piece);
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+    const { uncommon, rare } = skin.color.card.rarity;
+    for (const blue of [uncommon.fill, uncommon.frame]) expect(rgb(blue)[2], blue).toBeGreaterThan(rgb(blue)[0]);
+    expect(rgb(rare.fill)[0]).toBeGreaterThan(rgb(rare.fill)[2]);
+    // An upgrade is no corner: it is the + behind the name, on a card of any rarity.
+    const jab = printedCard("jab")!;
+    expect([cardName(jab), cardName({ ...jab, tierMark: { ...jab.tierMark, plus: 1 } })]).toEqual(["Jab", "Jab+"]);
+  });
+
+  proves("off-red", async () => {
+    await assets();
+    const deck = [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), ...jabs(3)];
+    let [red, plain] = [0, 0];
+    for (let day = 3; day <= 10; day++) {
+      const { store, session } = shown(stateOf({ difficulty: "regular", seed: 1, start: { at: "board", day }, deck, board: [open(TAR, 11), open(MIDPOINT, 11)], offDutyLeft: 3, encounters: [{ case: caseId("smoke_over_tar_street"), day: null, shuffles: [labels(deck)], picks: [], enemies: {} }] }));
+      const board = () => {
+        const { screen } = session.obs();
+        if (screen.view !== "board") throw new Error(`no map: ${screen.view}`);
+        return screen;
+      };
+      const usable = board().offDutyUsable;
+      const [sign] = tagsWith(page(store, createElement(DaysOff, { board: board(), size: 26, ground: "dark" })), { "data-off-duty-left": String(usable) });
+      const hot = sign!.includes('data-loses-one="true"');
+      // The lead followed, its case closed and its card left: how many can be taken is one fewer if it was red, and the same if not.
+      does(session, (a) => a.t === "follow" && a.lead === leadId(TAR));
+      for (let turns = 0; session.obs().screen.view === "encounter" && turns < 9; turns++) ends(session, 1, 2);
+      while (session.obs().screen.view === "reward") does(session, (a) => a.t === "skipCard" || a.t === "takeRelic");
+      expect(session.obs().run.day).toBe(day + 1);
+      expect(board().offDutyUsable, `day ${day}`).toBe(hot ? usable - 1 : usable);
+      if (hot) red++;
+      else plain++;
+    }
+    expect([red > 0, plain > 0]).toEqual([true, true]);
+  });
+
+  proves("casebook-number", async () => {
+    await assets();
+    const { store, session } = shown(stateOf(fight(NINTH, [card("Sucker", "sucker_punch"), ...jabs(4)])));
+    const onTab = (): string | undefined => /data-control="casebook"[^]*?<small>(\d+)<\/small>/.exec(page(store, createElement(Corner)))?.[1];
+    expect(onTab()).toBeUndefined();
+    // “What they took” filled writes a line.
+    ends(session, 1, 2);
+    store.load(session);
+    const lines = (): number => session.casebook().flatMap((d) => d.notes).length;
+    const written = lines();
+    expect(written).toBeGreaterThan(0);
+    expect(onTab()).toBe(String(written));
+    // The casebook opened (run/drawers/Casebook.tsx) reads them, and they stay in it.
+    store.readCasebook();
+    expect(onTab()).toBeUndefined();
+    expect(lines()).toBe(written);
+  });
+
+  proves("glasses-heart", () => {
+    /** Everybody in the room a turn already, and five Jabs. */
+    const inside = (c: string, relics: readonly string[]) => stateOf(inCase(c, { deck: jabs(5), shuffles: [labels(jabs(5))], relics: relics.map((r) => relicId(r)) }));
+    const heart = (state: GameState) => {
+      const s = saveSession(noir, state);
+      return heartOf(endTurnPlan(noir, state, "")!, fightOf(s), (u) => `Enemy ${u}`);
+    };
+    const loses = (state: GameState): number => {
+      const r = step(noir, state, spendAction([]));
+      if (!r.ok) throw new Error("the turn doesn't end");
+      return state.run.hp - r.state.run.hp;
+    };
+    const glasses = ["smoked_glasses"];
+    // A Mugger's 4 and a Pickpocket's 6.
+    const [bare, dark] = [inside(NINTH, []), inside(NINTH, glasses)];
+    expect([heart(bare)?.loss, loses(bare)]).toEqual([10, 10]);
+    expect([heart(dark)?.loss, loses(dark)]).toEqual([0, 10]);
+    expect(heart(dark)?.unknown.map((u) => u.why)).toEqual(["hiddenIntents"]);
+    // Tar Street's fire.
+    const fire = inside("smoke_over_tar_street", glasses);
+    expect([heart(fire)?.loss, loses(fire)]).toEqual([4, 4]);
   });
 });

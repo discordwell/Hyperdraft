@@ -11,7 +11,7 @@
 // glows; after that a name shows only under the pointer (or on focus). A pin ringed in red shows a relic among its pay; a
 // lead's last day is a lit leaf and a curled corner on its tag; a red string joins two pins that lead to one case, or of which you can follow one.
 
-import type { ActNo, AheadPerson, AheadView, BoardView, Content, LeadView, Observation } from "@yard/core";
+import type { ActNo, AheadPerson, AheadView, BoardView, Content, JobView, LeadView, Observation } from "@yard/core";
 import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, WALK_IN, centroid, inside, noirCity } from "@yard/content-noir";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -36,7 +36,7 @@ import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
 import type { City as Looked, Where } from "../../shared/session/city.ts";
 import { DayOffSign, DayOffThere, DaysOff } from "./dayoff.tsx";
-import { Backdrop, Face } from "./parts.tsx";
+import { Backdrop, Face, useEscape } from "./parts.tsx";
 import type { Pin, Tag } from "./places.ts";
 import { harrow } from "./city.ts";
 import { busyDistricts, buildingsOf, onPicture, pinSpots, pinsOf, placeRect } from "./places.ts";
@@ -71,16 +71,30 @@ export function TipMark(props: { readonly size: number }) {
   return <Fact sym="tip" tone="spot" size={props.size} focusable={false} tip={{ title: "Hot tip, today only", line: "Follow it today, or it is gone for the rest of the act." }} data={{ "hot-tip": "true" }} />;
 }
 
+/** The symbol a case asks for most (rule 113), on a lead's pin and on whoever the act holds in store: one looks here for the card he takes. */
+const CaseHint = (props: { readonly sym: LeadView["hints"][number]; readonly tone?: "paper" }) => <Fact sym={props.sym} size={14} tone={props.tone ?? "ink"} focusable={false} tip={{ title: `Hint: ${props.sym}`, line: "The symbol its case asks for most." }} />;
+
+/** The kind of lead under its pin's marks, and what that changes under the pointer. */
+function PinJob(props: { readonly job: JobView }) {
+  const { name, says } = props.job;
+  const tip = useTip({ page: null, title: name, line: says }, { focusable: false });
+  return (
+    <span {...(says === "" ? {} : tip)} className="pin-job" data-pin-job={props.job.id}>
+      {name}
+    </span>
+  );
+}
+
 /** The pin's small tag: the hint, its last day, the hot tip, the pay, what going cold does (§3.3), as symbols, each with its words under the pointer. */
 function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
   const pay = l.pays[0];
   // A walk-in is a case like any other and says nothing, here as on its card.
-  const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job.name;
+  const job = l.job === undefined || l.job.id === WALK_IN ? null : l.job;
   return (
     <span className="pin-tag" data-pin-tag={l.lead}>
       <span className="pin-marks">
-        {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
+        {l.routes.length === 0 && l.hints[0] !== undefined && <CaseHint sym={l.hints[0]} />}
         <OpenDays lead={l} day={props.day} focusable={false} />
         {l.tip === true && <TipMark size={14} />}
         {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
@@ -89,9 +103,9 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}
         {l.find !== undefined && <PieceMark piece={l.find} size={16} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
         {l.goesCold.cold === "sours" && <Fact sym="sour" tone="spot" size={14} focusable={false} tip={{ title: "Goes sour", line: daysOf(l, props.day).after }} />}
-        {l.goesCold.cold === "consequence" && <Fact sym="consequence" tone="hot" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
+        {l.goesCold.cold === "consequence" && <Fact sym="consequence" size={14} focusable={false} tip={{ title: "If it goes cold", line: l.goesCold.says }} />}
       </span>
-      {job !== null && <span className="pin-job">{job}</span>}
+      {job !== null && <PinJob job={job} />}
     </span>
   );
 }
@@ -227,8 +241,11 @@ function AheadFace(props: { readonly p: AheadPerson; /** Whose face stands at it
   const right = props.from + (boss ? 0 : rightOf(p.day, size));
   const room = props.beside === undefined ? undefined : rightOf(props.beside.day, sizeOf(false)) - size - 16;
   return (
-    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}`} style={{ right, bottom: phone ? 56 : 60 }}>
-      <span className="ahead-name" style={{ maxWidth: room }}>{name}</span>
+    <div {...tip} className="ahead-face" data-ahead={props.what} data-ahead-case={p.case} role="img" aria-label={`Day ${p.day}: ${p.title}, ${name}${p.hint === null ? "" : `. Hint: ${p.hint}`}`} style={{ right, bottom: phone ? 56 : 60 }}>
+      <span className="ahead-name" style={{ maxWidth: room }}>
+        <span>{name}</span>
+        {p.hint !== null && <CaseHint sym={p.hint} tone="paper" />}
+      </span>
       {p.who === null ? <Sym name="folder" size={size * 0.7} /> : <EnemyFace enemy={p.who.enemy} act={props.act} size={size} ring={boss ? "var(--mark)" : "var(--paper)"} />}
     </div>
   );
@@ -529,6 +546,8 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
+  // Esc puts the card back, and the map stays. Regression (2026-12-24, somebody who opened the map over every page): it shut the map.
+  useEscape(true, props.onClose, props.follow === false ? "map" : null);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}

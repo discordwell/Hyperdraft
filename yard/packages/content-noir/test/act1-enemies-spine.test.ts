@@ -265,13 +265,13 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   // Debtors, then he fights whatever the player does, and the loft charges interest after a five-turn countdown.
   it("the Ragman: 220 HP; one round behind his Debtors (Call a Debtor, Hooked Pole 13, Collect 5 for each Debtor, Call Another Debtor), then Hooked Pole, Hooked Pole, Two Hooks, repeating; the loft counts down 5 turns, then he gains 2 Grit every turn", () => {
     const { log } = watch(begin(THE_LEDGER_CAGE, { hp: 200 }), 7);
-    // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow; the
+    // With both Debtors standing Call in a Debt brings no one and says nothing of it (2026-12-24), but its Grit still lands, so the hits after it grow; the
     // debts are never read here, and from his fifth action he fights all the same.
     expect(log.map((l) => l.intents)).toEqual([
       ["Shove 4", "Call a Debtor: 1 Debtor arrives"],
       ["Shove 4", "Hooked Pole 13", "Shove 4"],
       ["Shove 4", "Collect 5x2", "Shove 4"],
-      ["Shove 4", "Call Another Debtor: no Debtors arrive and gains 2 Grit", "Shove 4"],
+      ["Shove 4", "Call Another Debtor: gains 2 Grit", "Shove 4"],
       ["Shove 4", "Hooked Pole 15", "Shove 4"],
       ["Shove 4", "Hooked Pole 15", "Shove 4"],
       ["Shove 4", "Two Hooks: 13 damage twice and gains 2 Grit", "Shove 4"],
@@ -326,8 +326,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     let o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    // A Call in a Debt that brings no one still gains him 2 Grit, so it is not an action that does nothing (rule 155).
-    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 4", null], ["Call Another Debtor: no Debtors arrive and gains 2 Grit", null], ["Shove 4", null]]);
+    // A Call in a Debt that brings no one tells only what it does (2026-12-24), and still gains him 2 Grit, so it is not an action that does nothing (rule 155).
+    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 4", null], ["Call Another Debtor: gains 2 Grit", null], ["Shove 4", null]]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
     // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 2 Grit.

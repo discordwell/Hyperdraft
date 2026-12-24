@@ -14,8 +14,8 @@
 // in among them (screen look 2, defect 2). The case band is a wall: rather than
 // lie over what the case asks, the line slides down beside the one who says it.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useSnap } from "../shared/app/context.tsx";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -25,6 +25,7 @@ import type { Said } from "./said.ts";
 import { SILENCE, talk, turnsIn } from "./said.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
+import { wiki } from "../shared/wiki/store.ts";
 
 type Line = Said;
 
@@ -248,18 +249,36 @@ export function profileLine(line: { readonly who: Line["who"]; readonly says: st
   return swap?.then ?? line.says;
 }
 
+/** The time the fight has lain open to him, in ms: none passes while something he opened lies over it (Store.covered). */
+function useOpenTime(): { readonly now: () => number; readonly passes: boolean } {
+  const store = useStore();
+  const is = (): boolean => store.covered();
+  const covered = useSyncExternalStore((heard) => {
+    const off = [store.subscribe(heard), wiki.subscribe(heard)];
+    return () => off.forEach((o) => o());
+  }, is, is);
+  const lost = useRef<{ since: number | null; ms: number }>({ since: null, ms: 0 }).current;
+  if (covered) lost.since ??= performance.now();
+  else if (lost.since !== null) {
+    lost.ms += performance.now() - lost.since;
+    lost.since = null;
+  }
+  return { now: () => (lost.since ?? performance.now()) - lost.ms, passes: !covered };
+}
+
 /** The line whose turn it is, of those said since your last action. */
 function useTurns(said: readonly Said[]): Said | null {
-  const [now, setNow] = useState(() => performance.now());
+  const time = useOpenTime();
+  const [now, setNow] = useState(time.now);
   const held = useRef(SILENCE);
   // Read as it is drawn, not in an effect: a line that goes with an action is gone in the same frame as what it did shows.
-  const t = (held.current = talk(held.current, said, Math.max(now, performance.now())));
-  const left = turnsIn(t, performance.now());
+  const t = (held.current = talk(held.current, said, Math.max(now, time.now())));
+  const left = time.passes ? turnsIn(t, time.now()) : null;
   useEffect(() => {
     if (left === null) return undefined;
-    const timer = setTimeout(() => setNow(performance.now()), left + 1);
+    const timer = setTimeout(() => setNow(time.now()), left + 1);
     return () => clearTimeout(timer);
-  }, [t]);
+  }, [t, time.passes]);
   return t.on;
 }
 

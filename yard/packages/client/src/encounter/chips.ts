@@ -29,6 +29,8 @@ export type Chip = {
   readonly times: number | null;
   /** The big number, as the engine gives it ("10", "+1", "0"), or null for a chip with none. */
   readonly n: string | null;
+  /** What it says comes by the card held out, before it is let go: it wears the aim's rim. */
+  readonly now?: true;
   /**
    * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
    * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
@@ -402,16 +404,28 @@ export function comingChip(i: IntentView): Chip {
 const howMany = (n: number): string | null => (n === 1 ? null : String(n));
 
 /**
+ * When a told wave comes in (rules 177 and 180): on its turn alone, on its turn or as soon as nobody is left standing, or at
+ * once, by the card held out. Regression (a player's first fight, 2026-12-24): the sign said the end of the enemy turn and no
+ * more, so he spent his first turn on felling the only man there, and the next walked in.
+ */
+export type TellComes = "turn" | "either" | "now";
+export function tellComes(tell: Pick<TellView, "wave">, ifCleared: IfClearedView | null, held: Iterable<IfClearedView | null>): TellComes {
+  const his = (c: IfClearedView | null): boolean => c?.wave?.i === tell.wave;
+  return [...held].some(his) ? "now" : his(ifCleared) ? "either" : "turn";
+}
+
+/**
  * A wave's tell (rule 179; ui-v2 D12): the paper door with the faces of who comes in and how many, at the end of the
  * enemy turn, as fixed when the tell first showed (ruling 24). Its title is the engine's sentence, rule 55's cap in it
  * when the cap can cut who comes ("3 Sewer Rats come in, up to 6 Sewer Rats on the board"), as a summon's is; the count
  * is then drawn as the most that come ("≤3").
  */
-export function tellChip(tell: TellView): Chip {
+export function tellChip(tell: TellView, comes: TellComes = "turn"): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => a.said));
   const n = tell.upTo !== null ? `≤${count}` : howMany(count);
-  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
+  if (comes === "now") return { family: "board", sym: "arrive", times: null, n: n === null ? "NOW" : `${n} NOW`, now: true, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: `${tell.text} now`, line: "Nobody is left standing, so nobody waits for the end of the turn. They act next turn.", page: "t:tell" }, hit: null };
+  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: comes === "either" ? "At the end of the enemy turn, or at once when nobody is left standing. They act next turn." : words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }
 
 /**
@@ -419,10 +433,10 @@ export function tellChip(tell: TellView): Chip {
  * 2026-12-04: the trolley's car barn, a Rewrite as the motorman's friend boards), each part as an intent's would be
  * drawn, so the Rewrite wears its pencil and its "+1".
  */
-export function tellChips(tell: TellView, ctx: IntentContext): Chip[] {
-  if (tell.onIn.length === 0) return [tellChip(tell)];
+export function tellChips(tell: TellView, ctx: IntentContext, comes: TellComes = "turn"): Chip[] {
+  if (tell.onIn.length === 0) return [tellChip(tell, comes)];
   const asTheyCome: IntentView = { action: "on_in" as IntentView["action"], name: "As they come in", text: tell.text, hesitate: false, nothing: null, parts: tell.onIn };
-  return [tellChip(tell), ...intentChips(asTheyCome, { ...ctx, actor: null })];
+  return [tellChip(tell, comes), ...intentChips(asTheyCome, { ...ctx, actor: null })];
 }
 
 /**

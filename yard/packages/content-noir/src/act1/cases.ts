@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`Each turn you draw 1 card fewer, and from turn 2 the smoke hits for ${SMOKE}. Open her door and that stops, but the fire hits for ${FLAMES}.`, "1 card fewer each turn", { pic: "smoke", n: "−1" }, { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
+  mech: says(`Each turn the smoke takes 1 more card from your draw, and from turn 2 it hits for ${SMOKE}. Open her door and that stops, but the fire hits for ${FLAMES}.`, "1 more card gone each turn", { pic: "smoke", n: "−1" }, { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: null,
   people: [],

@@ -5,7 +5,7 @@
 // cuts shows as words ("then draws"). Ending the turn is core's own plan
 // (session.ts `plan`, core's endTurnPlan), not a preview cut here.
 
-import type { Action, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
 import { clearedBy, observe, publicSample, seed, step } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
@@ -27,6 +27,8 @@ export type Preview = {
    * a fill after its kill included. It names only what a player may know: types, counts and the way the case closed.
    */
   readonly cleared: IfClearedView | null;
+  /** The card the case makes better for good as the step closes it (a kind of lead's: core run/off-duty.ts `betteredByClose`), or null. */
+  readonly betters: CardUid | null;
 };
 
 /** The reveal an event is, or null (SPEC §6.4's list). */
@@ -70,6 +72,12 @@ function cut(entries: readonly LogEntry[], out: CutState, within: readonly Event
   return kept;
 }
 
+/** The card made better by a close among these events, its last pay: what upgrades one in the fight itself is no case's doing. */
+export function betteredIn(events: readonly LogEntry[]): CardUid | null {
+  for (const { e, within } of eventsOf(events as readonly EventBlock[])) if (e.e === "cardUpgraded" && within.includes("encounterEnd")) return e.card;
+  return null;
+}
+
 /** Runs `action` on a public sample of `state` and keeps what the player may know of the result. Null when the action is not legal. */
 export function previewAction(game: Game, state: GameState, action: Action): Preview | null {
   const sample = publicSample(game, state, PREVIEW_SEED);
@@ -77,7 +85,7 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
   if (!r.ok) return null;
   const out: CutState = { cut: null, within: null };
   const events = cut(r.events, out, []) as EventBlock[];
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)) };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

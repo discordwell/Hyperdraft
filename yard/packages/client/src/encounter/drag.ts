@@ -1,8 +1,8 @@
 // Dragging a card (SPEC §6.1 item 3, §6.3): pick a card up from the hand or
-// the clip and two destinations light at once, the stage labelled PLAY and
-// the clip with the case band labelled SPEND. Dropping decides through the
-// same store calls as the buttons: a play presses the one legal key it names,
-// a spend stages the card. A press that never moves 6 px is a click, and a
+// the clip and every place that takes it is marked at once (places.ts), it
+// comes under the pointer with its middle, and it lies in whichever of them it
+// is over. Let go there it goes through the same store calls as the buttons;
+// let go anywhere else it goes home. A press that never moves 6 px is a click, and a
 // click only ever lifts a card, wherever on it it lands: it never plays or
 // spends it (the owner of every game, 2026-12-12). A card of the hand pressed
 // by a hand still moving is lifted as by a click (`clicked`), and neither
@@ -17,43 +17,36 @@
 // turned phone, a hidden page, a lost pointer) springs back and drops nothing.
 // The shell's ui/drag.ts does the same for its games.
 
-import type { CardUid, EnemyUid, StepKey } from "@yard/core";
+import type { CardUid, EnemyUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
 import { sound } from "../audio/door.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
-import type { EncounterModel, PlayOption } from "./model.ts";
+import type { EncounterModel } from "./model.ts";
+import { CARRIED } from "./carry.ts";
 import { tips } from "../shared/ui/Tip.tsx";
 import { cannotPlay } from "./why.ts";
-import { aimed, answerKey, answerTakes, answersHim } from "./answer.ts";
-import { openSteps } from "./beats.ts";
-import { optionalTakes, stepTakes } from "./optional.ts";
+import { answerKey } from "./answer.ts";
+import type { Goes, Held, Places, Zone } from "./places.ts";
+import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, manAt, placesOf, stepAt, stopsHim } from "./places.ts";
 import { paced } from "../shared/app/pace.ts";
 
-/** Where a dragged card would go: played, into the pitch tray, there with the optional step first (CaseBand.tsx), or to the enemy whose move it answers, on his slot (AnswerSlot.tsx) or on him: the move of this turn, or (`ahead`) the one he shows for the next. */
-export type Zone = "play" | "spend" | "optional" | "answer" | "ahead";
+export type Point = { readonly x: number; readonly y: number };
 
-/** Whether a card let go there stops somebody. */
-export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahead" => zone === "answer" || zone === "ahead";
-
-export type DragState = {
-  readonly uid: CardUid;
+/** The card in the air. Its middle is under the pointer, so where he points is where it lies, whatever part of it he took. */
+export type DragState = Held & {
   readonly from: "hand" | "clip";
-  /** The pointer, in design pixels. */
+  /** Its middle, in design pixels. */
   readonly x: number;
   readonly y: number;
-  /** Where on the card, at its own size, it was grabbed, so the card does not jump to the pointer. */
-  readonly grab: { readonly x: number; readonly y: number };
-  /** How large it was drawn as it was taken. */
-  readonly k: number;
+  /** Where it was drawn as it was taken, and where it goes back to. */
+  readonly took: Rect;
+  readonly home: Rect;
   readonly zone: Zone | null;
-  /** The enemy under the pointer that the card can be played on, or whose answer slot it is over. */
+  /** The enemy it is over that it can be played on, or whose move it would stop. */
   readonly target: number | null;
-  /** The open step under the pointer that takes the card: let go there, it goes to that one of two. */
-  readonly step?: StepKey | null;
 };
 
-export const SLOP = 24;
 const THRESHOLD = 6;
 /** A press that is over within so many milliseconds, no further than so many design pixels from where it began, is a click, though it moved. */
 const CLICK = { ms: 200, px: 24 };
@@ -79,103 +72,106 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
   return { x: (clientX - a.left) / scale, y: (clientY - a.top) / scale };
 }
 
+/** Where something on the page is drawn, in design pixels. */
+export function drawnRect(el: Element): Rect {
+  const r = el.getBoundingClientRect();
+  const [a, b] = [designPoint(r.left, r.top), designPoint(r.right, r.bottom)];
+  return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+}
+
+/** How far a point lies from a box, in or on it 0. */
+const beside = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+
+/** How far beside a place a card let go is still caught by it: half the card as it is carried. */
+export const reachOf = (m: EncounterModel): number => (m.layout.card.w * CARRIED.away) / 2;
+
+/** A place on the page that takes the card, and the box it is drawn in. */
+type Spotted = { readonly goes: Goes; readonly r: Rect };
+
 /**
- * What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with
- * slop), someone in the picture who is not in the fight, the stage, or the case. An aimed card dropped on a bystander
- * or a waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when it
- * has one target it would otherwise play on. A card with no target plays wherever it is dropped on the stage, whoever
- * stands under the pointer (screen look 1, defect 5: Case File dropped over waiting Big Sal sprang back), but on a man
- * who waits for its symbol: there it is his answer. Regression (a player, 2026-12-23): it was played as Block.
+ * Which of its places a card goes to with its middle at this point: the one it lies on, a man (his plate, his figure or
+ * the stretch his chips stand in), the slots or the room; and on none of them the nearest within `reach`. Everywhere
+ * else, over the hand, END TURN and whoever would refuse it, none: let go there it goes home. `page`: the boxes and
+ * steps that take it. Regression (2026-12-24): a blow let go beside the only man there hit him, however far away.
  */
-export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number, card: CardUid | null = null): { readonly zone: Zone | null; readonly target: number | null } {
+export function hitTest(m: EncounterModel, places: Places, x: number, y: number, reach = reachOf(m), page: readonly Spotted[] = []): Goes | typeof NOWHERE {
   const l = m.layout;
-  if (inside(l.hand, x, y) || l.handCards.some((card) => inside(card, x, y + AIM_LIFT))) return { zone: null, target: null };
-  const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
-  for (let i = 0; i < m.pv.enemies.length; i++) {
-    const uid = m.pv.enemies[i]!.uid;
-    // This turn's move before the next one's, where it would stop either.
-    const answers: Zone | null = card === null ? null : answersHim(m, uid, card) ? "answer" : answersHim(m, uid, card, true) ? "ahead" : null;
-    if (!targets.has(uid) && answers === null) continue;
+  if (inside(l.hand, x, y) || l.handCards.some((card) => inside(card, x, y + UP * l.u)) || inside(l.endTurn, x, y)) return NOWHERE;
+  const men: { readonly goes: Goes | undefined; readonly middle: number; readonly far: number }[] = [];
+  const man = (uid: number, middle: number, rects: readonly (Rect | undefined)[]) =>
+    men.push({ goes: places.get(manAt(uid))?.goes, middle: Math.abs(x - middle), far: Math.min(...rects.flatMap((r) => (r === undefined ? [] : [beside(r, x, y)]))) });
+  m.pv.enemies.forEach((e, i) => {
     const c = l.chips[i];
-    const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
-    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: answers ?? "play", target: uid };
-  }
-  for (const d of m.lying) if (targets.has(d.uid as EnemyUid) && (inside(d.plate, x, y, SLOP) || inside(d.slot, x, y, SLOP))) return { zone: "play", target: d.uid };
-  if (inside(l.endTurn, x, y)) return { zone: null, target: null };
-  if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
-  if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
-  if (inside(l.stage, x, y)) return { zone: "play", target: null };
-  return { zone: null, target: null };
+    man(e.uid, l.enemyFeet[i]?.x ?? 0, [l.enemyPlates[i], l.enemySlots[i], c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u }]);
+  });
+  for (const d of m.lying) man(d.uid, d.feet.x, [d.plate, d.slot]);
+  const on = men.filter((he) => he.far === 0).sort((a, b) => a.middle - b.middle);
+  const his = on.find((he) => he.goes !== undefined)?.goes;
+  if (his !== undefined) return his;
+  const [slot, room] = [places.get(SLOT)?.goes, places.get(ROOM)?.goes];
+  if (inside(l.clip, x, y)) return slot ?? NOWHERE;
+  if (room !== undefined && inside(l.stage, x, y)) return room;
+  if (on.length > 0) return NOWHERE;
+  const near = [
+    ...page.map(({ goes, r }) => ({ goes, far: beside(r, x, y), middle: 0 })),
+    ...men,
+    { goes: slot, far: beside(l.clip, x, y), middle: 0 },
+    { goes: room, far: beside(l.stage, x, y), middle: 0 },
+  ].filter((p) => p.goes !== undefined && p.far <= reach);
+  return near.sort((a, b) => a.far - b.far || a.middle - b.middle)[0]?.goes ?? NOWHERE;
 }
 
 /**
- * How near an answer slot or the optional step a card let go still lands in it, on the glass. A card that is aimed has a
- * wider way in where the slot takes it, for beside it the same card is a blow. Regression (a player, 2026-12-23): a Jab
- * meant for his boot slot hit him.
+ * How near a box or a step a card let go lands in it though it lies on somebody or in the room, on the glass. A blow has
+ * a wider way into the box that takes it, for beside it the same card hits him. Regression (a player, 2026-12-23): a Jab meant for his boot slot hit him.
  */
-const ANSWER_SLOP = 10;
-const AIMED_SLOP = 26;
+const NEAR = { box: 10, blow: 26, step: 12 } as const;
 
 /** The places on the page that take a card, each marked with whose or which it is. */
 const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]";
 
 /**
- * What a place takes of this card. One it does not fit takes nothing, and the card goes home from there: it is not thrown
- * at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a Jab let go
- * on a mourner's lips slot in the Wake hit him for 6.
+ * What a place on the page takes of this card. One it does not fit takes nothing, and the card goes home from there: it is
+ * not thrown at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a
+ * Jab let go on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, uid: CardUid, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): { readonly zone: Zone | null; readonly target: number | null; readonly step?: StepKey } {
-  const none = { zone: null, target: null };
-  if (place.answerOf !== undefined) {
-    const [target, ahead] = [Number(place.answerOf), place.answerLater !== undefined];
-    return answerTakes(m, target, uid, ahead) ? { zone: ahead ? "ahead" : "answer", target } : none;
-  }
-  if (place.stepKey !== undefined) {
-    const step = openSteps(m.enc.beats).find((s) => s.key === place.stepKey)?.key;
-    return stepTakes(m, place.stepKey, uid) ? { zone: "spend", target: null, ...(step === undefined ? {} : { step }) } : none;
-  }
-  return optionalTakes(m, uid) ? { zone: "optional", target: null } : none;
+export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE {
+  const at = place.answerOf !== undefined ? boxAt(Number(place.answerOf), place.answerLater !== undefined) : place.stepKey !== undefined && place.stepKey !== m.enc.optional?.key ? stepAt(place.stepKey) : OPTIONAL;
+  return places.get(at)?.goes ?? NOWHERE;
 }
 
-/** What lies under a pointer at `client`, a place first: an answer slot stands in an enemy's row, inside the stretch that plays on him, and a step in the band, which stages. */
-function under(m: EncounterModel, uid: CardUid, client: { readonly x: number; readonly y: number }): ReturnType<typeof placeTakes> {
-  let best: { readonly takes: ReturnType<typeof placeTakes>; readonly far: number } | null = null;
+/**
+ * Which of its places the card goes to with its middle at `client` (window pixels), a box or a step first: they stand
+ * before what is behind them. `near`: a card let go a little beside a place is caught by it; a raised one under the
+ * mouse goes only to what it points at.
+ */
+export function under(m: EncounterModel, places: Places, client: Point, near = true): Goes | typeof NOWHERE {
+  let best: { readonly takes: Goes | typeof NOWHERE; readonly far: number } | null = null;
+  const page: Spotted[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
     const { answerOf, answerLater, stepKey } = el.dataset;
     const r = el.getBoundingClientRect();
-    const box = { x: r.left, y: r.top, w: r.width, h: r.height };
-    if (!inside(box, client.x, client.y, stepKey === undefined ? AIMED_SLOP : 0)) continue;
-    const takes = placeTakes(m, uid, { answerOf, answerLater, stepKey });
-    if (stepKey === undefined && !(stopsHim(takes.zone) && aimed(m, uid)) && !inside(box, client.x, client.y, ANSWER_SLOP)) continue;
-    // Of two slots side by side, the nearer.
+    const takes = placeTakes(m, places, { answerOf, answerLater, stepKey });
+    if (takes.zone !== null) page.push({ goes: takes, r: drawnRect(el) });
+    const slop = !near ? 0 : stopsHim(takes.zone) && aimedIn(places) ? NEAR.blow : answerOf !== undefined ? NEAR.box : takes.zone === null ? 0 : NEAR.step;
+    if (!inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, slop)) continue;
+    // Of two side by side, the nearer.
     const far = Math.hypot(client.x - r.left - r.width / 2, client.y - r.top - r.height / 2);
     if (best === null || far < best.far) best = { takes, far };
   }
   if (best !== null) return best.takes;
   const p = designPoint(client.x, client.y);
-  return hitTest(m, m.playsOf(uid), p.x, p.y, uid);
+  return hitTest(m, places, p.x, p.y, near ? reachOf(m) : 0, page);
 }
 
-/** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
-export const AIM_LIFT = 16;
-
-/**
- * Where a dragged card stands while it is aimed over the stage (ui-v2-additions section 1; screen look 1, defect 6):
- * lifted out of its own place, the aim line running from it to the pointer or the target, so the card never stands
- * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
- * the case or the clip. `home` is the card's place in the hand, or its spend slot.
- */
-export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[], hand: ReadonlyMap<CardUid, Rect>): Rect | null {
-  if (s.zone === "spend" || s.zone === "optional" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
-  const home = s.from === "hand" ? hand.get(s.uid) : m.layout.clipSlots[spend.indexOf(s.uid)];
-  return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
-}
+/** How far a raised card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
+export const UP = 16;
 
 /** A card dropped where nothing takes it, or that cannot go there now, flying back from where it was let go (ui-v2 D15: "a card dropped on them springs back"). */
-export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number; /** As it was let go. */ readonly drawn: DrawnCard | null };
+export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly id: number; /** Its middle as it was let go. */ readonly x: number; readonly y: number; readonly drawn: DrawnCard | null; /** Where it was taken from. */ readonly home: Rect };
 
-/** A carried card as it is drawn: its box unturned, how it leans, and the spot it is held by. */
-export type DrawnCard = { readonly r: Rect; readonly rot: number; readonly k: number; readonly grab: { readonly x: number; readonly y: number } };
+/** A carried card as it is drawn: its box unturned, how it leans, and how large it is against its own size. */
+export type DrawnCard = { readonly r: Rect; readonly rot: number; readonly k: number };
 
 /** How long a card takes to spring back. */
 export const BACK_MS = 180;
@@ -190,6 +186,8 @@ export class DragStore {
   /** How far the card has gone since its edge was last heard. */
   private swept = 0;
   private readonly listeners = new Set<() => void>();
+  /** Where a raised card would go, pressed where the mouse points now. */
+  private over: Held | null = null;
   /** The carried card as the page draws it now (DragLayer.tsx). */
   drawn: DrawnCard | null = null;
   /** The card let go over what takes it: it goes from there into his hand (fx/fx.ts `play`) and is not seen in its slot again. */
@@ -204,18 +202,9 @@ export class DragStore {
   /** The card of the hand the pointer went down on; null where it went down on one still on its way to its place. */
   private pressed: CardUid | null | undefined;
 
-  /** The card the last press on the hand met on its symbols: lifted by them, it lights the slot they would go into (SpendClip.tsx). */
-  bySymbols: CardUid | null = null;
-
   /** The pointer goes down on the card `uid`: until it is let go, a click is this card's or nobody's. */
-  press(uid: CardUid, inPlace: boolean, onSymbols = false): void {
+  press(uid: CardUid, inPlace: boolean): void {
     this.pressed = inPlace ? uid : null;
-    this.bySymbols = onSymbols ? uid : null;
-  }
-
-  /** Another card is lifted, or none: only the one pressed on its symbols lights a slot, and only until it lies down. */
-  lifted(uid: number | null): void {
-    if (this.bySymbols !== uid) this.bySymbols = null;
   }
 
   /** It is let go, and the click that comes of it is over. */
@@ -241,6 +230,16 @@ export class DragStore {
 
   getBack = (): DragBack | null => this.back;
 
+  getOver = (): Held | null => this.over;
+
+  /** A card is raised, and the mouse points at this one of its places, or at none. */
+  points(o: Held | null): void {
+    if (o === null ? this.over === null : this.over !== null && same(this.over, o)) return;
+    if (o?.zone != null) sound("aim");
+    this.over = o;
+    for (const fn of this.listeners) fn();
+  }
+
   /** Whether a card of the hand is in the air: carried, springing back, or let go and not yet gone from the hand. */
   holds(uid: CardUid): boolean {
     return this.state?.uid === uid || this.back?.uid === uid || this.thrown?.uid === uid;
@@ -265,9 +264,12 @@ export class DragStore {
     return was.uid === uid ? was.drawn : null;
   }
 
+  /** The page is drawn again only as the card comes over another place; what follows the pointer reads it each frame (DragLayer.tsx). */
   set(s: DragState | null): void {
     this.heard(s);
+    const was = this.state;
     this.state = s;
+    if (s !== null && was !== null && same(s, was)) return;
     for (const fn of this.listeners) fn();
   }
 
@@ -278,7 +280,7 @@ export class DragStore {
       this.swept = 0;
       return;
     }
-    if (s.zone !== null && (s.zone !== was.zone || s.target !== was.target || s.step !== was.step)) sound("aim");
+    if (s.zone !== null && !same(s, was)) sound("aim");
     this.swept += Math.hypot(s.x - was.x, s.y - was.y);
     if (this.swept < SWEEP) return;
     this.swept = 0;
@@ -289,7 +291,7 @@ export class DragStore {
   springBack(s: DragState): void {
     const ms = paced(BACK_MS);
     sound("back", { inMs: ms * 0.7 });
-    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs, drawn: this.drawn };
+    const back = { uid: s.uid, from: s.from, x: s.x, y: s.y, id: ++this.backs, drawn: this.drawn, home: s.home };
     this.back = back;
     for (const fn of this.listeners) fn();
     setTimeout(() => {
@@ -299,6 +301,9 @@ export class DragStore {
     }, ms + 40);
   }
 }
+
+/** Whether two things in hand would go to the same place. */
+const same = (a: Held, b: Held): boolean => a.uid === b.uid && a.zone === b.zone && a.target === b.target && (a.step ?? null) === (b.step ?? null);
 
 const drags = new WeakMap<Store, DragStore>();
 
@@ -313,40 +318,37 @@ export function dragOf(store: Store): DragStore {
 
 /**
  * Carries out a drop. Returns what happened, for tests: "played", "staged",
- * "aim" (two or more targets and none under the card), "refused" with the
- * reason shown, "returned" when a card dragged out of its spend slot is in the
- * hand again, or "none" when the card went back.
+ * "refused" with the reason shown, "returned" when a card dragged out of its
+ * spend slot is in the hand again, or "none" when the card went back.
  */
-export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "returned" | "none" {
-  if (s.zone === null) return s.from === "clip" ? takenOut(store, s.uid) : "none";
+export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" | "from" | "x" | "y" | "zone" | "target" | "step">): "played" | "staged" | "refused" | "returned" | "none" {
+  if (s.zone === null) {
+    if (s.from === "clip") return takenOut(store, s.uid);
+    // Carried out to be played, and it cannot be: the page says why as it goes home.
+    if (m.playsOf(s.uid).length > 0 || !inside(m.layout.stage, s.x, s.y)) return "none";
+    const face = m.faceOf(s.uid);
+    store.refuse(cannotPlay(face !== null && "why" in face ? face : null));
+    return "refused";
+  }
   if (s.zone === "spend" || s.zone === "optional") {
     if (s.zone === "optional") store.stageOptional(s.uid);
     else if (s.from === "clip" && s.step == null) return "none";
     else store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
-  if (stopsHim(s.zone)) {
-    if (s.from === "clip") store.unstage(s.uid);
-    return store.press(answerKey(s.target!, s.uid, s.zone === "ahead")) === null ? "played" : "refused";
-  }
-  const options = m.playsOf(s.uid);
-  const face = m.faceOf(s.uid);
-  if (options.length === 0) {
-    if (s.from === "clip") return takenOut(store, s.uid);
-    store.refuse(cannotPlay(face !== null && "why" in face ? face : null));
-    return "refused";
-  }
-  let key: string | null = null;
-  if (s.target !== null) key = options.find((o) => o.target === s.target)?.key ?? null;
-  else if (options.length === 1) key = options[0]!.key;
-  if (key === null) {
-    if (s.from === "clip") store.unstage(s.uid);
-    store.aim(s.uid);
-    store.setStatus("Pick a target.");
-    return "aim";
-  }
+  const key = stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
+  if (key === undefined) return "none";
   if (s.from === "clip") store.unstage(s.uid);
   return store.press(key) === null ? "played" : "refused";
+}
+
+/**
+ * A press in the room with the card `uid` raised: it goes where the marks say at that point, as one let go there does.
+ * Regression (2026-12-24): a card that names nobody was played by a press on the man who waited for its symbol, though his
+ * ring was lit as for his answer.
+ */
+export function pressedAt(store: Store, m: EncounterModel, uid: CardUid, client: Point): ReturnType<typeof drop> {
+  return drop(store, m, { uid, from: "hand", ...designPoint(client.x, client.y), ...under(m, placesOf(store, m, uid), client, false) });
 }
 
 /** Regression (a player, 2026-12-23): a pitched card dragged out of its slot sprang back into it. */
@@ -355,17 +357,11 @@ function takenOut(store: Store, uid: CardUid): "returned" {
   return "returned";
 }
 
-/** Lifts a card to be spent, or lays it down again: a press on the slot that lights spends it. */
-export function liftToSpend(store: Store, uid: CardUid): void {
-  dragOf(store).bySymbols = uid;
-  store.select(uid);
-}
-
-/** The pointer goes down on a card of the hand, on the part `on` of it. One still sliding or flying to its place takes no press: false. */
-export function pressCard(store: Store, uid: CardUid, card: Element, arriving: boolean, on: EventTarget | null = null): boolean {
+/** The pointer goes down on a card of the hand. One still sliding or flying to its place takes no press: false. */
+export function pressCard(store: Store, uid: CardUid, card: Element, arriving: boolean): boolean {
   const slides = (card.closest(".enc-hand-card")?.getAnimations?.() ?? []).some((a) => "transitionProperty" in a && a.transitionProperty === "left");
   const drag = dragOf(store);
-  drag.press(uid, !arriving && !slides, typeof Element !== "undefined" && on instanceof Element && on.closest(".enc-band") !== null);
+  drag.press(uid, !arriving && !slides);
   const over = () => {
     window.removeEventListener("pointerup", over, { capture: true });
     window.removeEventListener("pointercancel", over, { capture: true });
@@ -377,13 +373,11 @@ export function pressCard(store: Store, uid: CardUid, card: Element, arriving: b
   return !arriving && !slides;
 }
 
-/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. `cardRect`: as large as it is carried; `shown`: as it is drawn, up in its place or narrower in a full hand. */
-export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect, shown: Rect = cardRect): void {
+/** Starts watching a press on a card, drawn at `took`; it becomes a drag once it moves past the threshold. `home`: where it lies when it is not raised. */
+export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, took: Rect, home: Rect = took): void {
   if (e.button !== 0 || e.isPrimary === false || store.interceptsInput()) return;
   const dragStore = dragOf(store);
   const start = designPoint(e.clientX, e.clientY);
-  const k = shown.h / cardRect.h;
-  const grab = { x: ((start.x - shown.x) * cardRect.w) / shown.w, y: (start.y - shown.y) / k };
   let dragging = false;
   /** Whether the card stood up already as it was pressed: a click puts it down again. */
   const wasUp = store.getSnapshot().selected === uid;
@@ -392,8 +386,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const follow = (p: { readonly x: number; readonly y: number }) => {
     const m = model();
     if (m === null) return;
-    const hit = under(m, uid, client);
-    dragStore.set({ uid, from, x: p.x, y: p.y, grab, k, zone: hit.zone, target: hit.target, step: hit.step ?? null });
+    dragStore.set({ uid, from, x: p.x, y: p.y, took, home, ...under(m, placesOf(store, m, uid), client) });
   };
   const move = (ev: PointerEvent) => {
     if (ev.pointerId !== e.pointerId) return;
@@ -457,7 +450,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     const m = model();
     if (m === null || store.interceptsInput()) return void dragStore.caught(null);
     const point = designPoint(ev.clientX, ev.clientY);
-    const released: DragState = { ...s, ...point, step: null, ...under(m, uid, { x: ev.clientX, y: ev.clientY }) };
+    const released: DragState = { ...s, ...point, step: null, ...under(m, placesOf(store, m, uid), { x: ev.clientX, y: ev.clientY }) };
     const went = drop(store, m, released);
     if (went !== "played") dragStore.caught(null);
     if (went === "none" || (went === "refused" && from === "hand")) dragStore.springBack(released);

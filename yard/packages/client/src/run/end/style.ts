@@ -1,6 +1,6 @@
 // The pages a run ends on (Room9.tsx, Over.tsx, Bench.tsx; EndPage.tsx), in the page's own pixels, 1728 by 934, from its foot
 // up. The page is set smaller whole; --small is the least its small words are, so that they stay readable, and --tap how
-// high a finger needs a thing. The rows of the way on are the title's (title-style.ts), at --k 1.
+// high a finger needs a thing. How wide the way on is after a loss stands in shared/layout/end.ts too, for UNDO. The rows of the way on are the title's (title-style.ts), at --k 1.
 
 export const END_CSS = `
 .end { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-family: var(--font-display); letter-spacing: 0.02em; color: var(--paper); }
@@ -56,7 +56,7 @@ export const END_CSS = `
 /* A win on Hard: a paper before each of those who tell it next. */
 .end-won .end-his { position: static; flex-direction: column; align-items: flex-start; width: 205px; }
 .end-won .end-relics { width: auto; flex-wrap: wrap; }
-.end-calls { margin: 0; top: 24px; max-width: 590px; }
+.end-calls { margin: 0; top: 24px; }
 .end-calls .end-kept, .end-calls .end-call { display: block; }
 .end-calls .end-kept { font-size: 24px; line-height: 32px; }
 .end-bench { position: absolute; bottom: 44px; display: flex; align-items: stretch; }
@@ -67,12 +67,13 @@ export const END_CSS = `
 .called-rule { font-family: var(--font-body); font-size: var(--small); line-height: 1.28; letter-spacing: 0; }
 .end-had { position: absolute; right: 26px; bottom: 26px; }
 .end-cards { display: flex; gap: 3px; margin: 0; padding: 0; width: 100%; justify-content: flex-end; }
-.end-cards > li { list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
+.end-cards > li { position: relative; list-style: none; flex: 1 1 0; min-width: 0; height: 84px; overflow: hidden; border: 2px solid var(--slip); background: var(--ink); }
 .end-cards > li:is(:hover, :focus-visible) { border-color: var(--spot); outline: none; }
 /* A phone: the way on in one row along the foot, the first of it under the thumb. */
 [data-form="phone"] .end-way .end-rows { flex-direction: row-reverse; align-items: stretch; width: auto; }
 [data-form="phone"] .end-way .end-rows .front-choice[data-first] { width: 560px; }
 [data-form="phone"] .end-way .end-less { align-items: stretch; }
 [data-form="phone"] .end-way .end-less .front-choice:not([data-small]) { width: 230px; flex: none; }
+[data-form="phone"] .end-way .end-less .front-choice[data-small] { width: 110px; padding: 0; text-align: center; justify-content: center; }
 [data-form="phone"] .end-way .end-other { height: auto; align-self: stretch; }
 `;

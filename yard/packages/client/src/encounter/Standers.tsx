@@ -23,6 +23,7 @@ import type { IntentContext } from "./chips.ts";
 import type { EncounterModel, Extra } from "./model.ts";
 import { patternTip } from "./Pattern.tsx";
 import { at } from "./place.ts";
+import { faceOf } from "../run/hub/note-place.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { overlaps } from "../shared/layout/screens.ts";
 
@@ -64,7 +65,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   const pattern = waiting ? (store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null) : null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const tip = useTip(waiting ? { ...words, page: `e:${e.id}`, press: "Press for its wiki page.", extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : { ...words, page: "t:bystander" }, { reduced: props.reduced, acts: waiting });
-  const named = useNamedOnce(!waiting && isProperName(e.name) ? e.id : null);
+  const named = useNamedOnce(!waiting && isProperName(e.name) && faceShows(m, e) ? e.id : null);
   // A thin figure is tapped as a tap's width on a phone (its box is placed absolutely, so the pad needs no style).
   const pad = useTapPad(true);
   return (
@@ -93,11 +94,27 @@ const CROWDED = 84;
 const nameSize = (m: EncounterModel): number => (m.layout.phone === true ? 13 : 15.5) * Math.max(1, m.layout.u);
 
 /**
- * A first meeting's name under its feet; on a phone set right of the left column where it would stand under the piles
+ * Whether their face is in view, with nothing of the table over it: a name with nobody to see beside it is read as the
+ * next man's. Regression (2026-12-24, a first player on a phone): Bridget's stood at the detective's feet, she herself
+ * was behind his health, and he was taken to be called Bridget.
+ */
+export function faceShows(m: Pick<EncounterModel, "layout">, e: Pick<Extra, "box">): boolean {
+  const { layout: l } = m;
+  const face = faceOf(e.box);
+  return ![l.runBar, l.leftColumn, l.playerPlate, ...(l.health === undefined ? [] : [l.health])].some((r) => overlaps(face, r));
+}
+
+/** How near the detective stands for a name at somebody's feet to be read as his, as a share of his height. */
+const HIS = 0.45;
+
+/**
+ * A first meeting's name under its feet, or over its head where the detective stands beside them; on a phone set right of the left column where it would stand under the piles
  * (verify r1: Bridget's name under the draw pile), and every second one of a crowd stands a line higher, over the shoes:
  * five along a wall are nearer each other there than their names are long.
  */
-function nameAt(m: EncounterModel, e: Extra): CSSProperties {
+export function nameAt(m: EncounterModel, e: Extra): CSSProperties {
+  const { feet, height } = m.layout.augie;
+  if (Math.abs(feet.x - e.feet.x) < height * HIS) return { position: "absolute", top: Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - nameSize(m) * 1.1 - 8), zIndex: 1, left: Math.max(4, e.feet.x), transform: "translateX(-50%)" };
   const col = m.layout.leftColumn;
   const phone = m.layout.phone === true;
   const size = nameSize(m);

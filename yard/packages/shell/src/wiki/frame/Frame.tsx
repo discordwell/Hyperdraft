@@ -3,8 +3,8 @@
 // under it stands the page itself, stepped back (wiki/StepBack.tsx).
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Entries, TurnSign } from "../../../../wiki/src/entries.ts";
-import type { Meant } from "../../../../wiki/src/registry.ts";
+import type { Entries } from "../../../../wiki/src/entries.ts";
+import { signOf } from "../../../../wiki/src/meant.ts";
 import { useDesignBox, useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { hasCorner } from "../../app/corner.ts";
@@ -30,6 +30,7 @@ import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "./draw.ts";
 import { madeOf, untold } from "./made.ts";
+import { Plan } from "../Planned.tsx";
 import type { Nav } from "./Root.tsx";
 import { WikiRoot } from "./Root.tsx";
 import type { LitPage } from "./state.ts";
@@ -109,31 +110,8 @@ type Seen = {
   readonly screen?: { readonly view?: string; readonly turn?: number; readonly case?: { readonly id: string } };
 };
 
-/** The signs over a foe as the wiki's table draws them. */
-const signOf = (m: Meant): TurnSign => ({
-  sign: m.glyph,
-  say: m.say,
-  ...(m.n === null ? {} : { n: String(m.n) }),
-  ...(m.times > 1 ? { times: m.times } : {}),
-  ...(m.at === undefined ? {} : { at: m.at }),
-  ...(m.tone === undefined ? {} : { tone: m.tone }),
-});
-
 /** The button that asks why the last fight was lost, on that fight's page: what it shows is on the stage, so the wiki shuts first. */
 const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
-
-/** The page a run is planned on, a page of its own beside this one (packages/wiki/src/plan/). */
-const Plan = () => (
-  <div className="wk-planned">
-    <iframe
-      data-wiki-page="plan"
-      title="Plan a run"
-      src="plan.html?in"
-      // It lies on the wiki's own ground.
-      onLoad={(e) => e.currentTarget.contentDocument?.body.style.setProperty("--pl-paper", getComputedStyle(e.currentTarget).getPropertyValue("--w-leaf"))}
-    />
-  </div>
-);
 
 const NAV: Nav = {
   open: (page) => wiki.open(page),

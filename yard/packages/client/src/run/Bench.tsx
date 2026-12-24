@@ -45,8 +45,10 @@ export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile
 
 /** Where the papers lie, across the page: from the way on's right to the edge, and how far apart. */
 const PAPERS = { from: 566, to: 26, apart: 18 } as const;
-/** How tall they stand beside him. */
-const TALL = { his: 744, theirs: 600, strand: 640 } as const;
+/** Strand's words, right of his mouth: how wide at most, and what the corner's buttons take of the page. */
+const SAYS = { from: 50, wide: 590, corner: 174 } as const;
+/** How tall they stand beside him: the tallest hat is under Strand's words. */
+const TALL = { his: 744, theirs: 564, strand: 640 } as const;
 
 export function WonOnHard(props: { readonly run: RunView }) {
   const store = useStore();
@@ -62,6 +64,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
   const unseen = useMemo(() => unseenCases(store.pageGame, snap.profile), [store, snap.profile]);
   const kept = strandLine(profile, witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning));
   const wide = (w - PAPERS.from - PAPERS.to + PAPERS.apart) / Math.max(1, bench.witnesses.length);
+  const says = PAPERS.from + wide + SAYS.from;
   const people = useMemo(() => {
     const strand = standsBy(content, "strand");
     const middle = (i: number): number => PAPERS.from + wide * (i + 0.5) - PAPERS.apart / 2;
@@ -93,7 +96,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
           </span>
         </div>
       </div>
-      <blockquote className="end-says end-calls" data-region="strand" data-words="story" style={{ left: PAPERS.from + wide + 50 }}>
+      <blockquote className="end-says end-calls" data-region="strand" data-words="story" style={{ left: says, maxWidth: Math.min(SAYS.wide, w - SAYS.corner - says) }}>
         <svg className="end-tail" width="1" height="1" aria-hidden="true">
           <path d={`M8 96 L-46 ${h - 190 - 0.9 * TALL.strand - 24} L8 132Z`} />
         </svg>

@@ -15,6 +15,7 @@ import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
+import type { Then } from "./places.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
@@ -53,6 +54,21 @@ export function hookAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
   });
   const says = { ...view.says, short: now.short, sign: { ...view.says.sign, ...now.sign } };
   return { ...enc, enemies, mech: { ...enc.mech, case: { ...view, says } as unknown as Json } };
+}
+
+/**
+ * The plan as it would be with the card he has in hand let go where it is (places.ts `thenOf`): whoever it fells stands
+ * there still, and his move comes to nothing. Where the fight would end with it nobody acts at all. A play whose
+ * end cannot be said beforehand leaves the plan as it is.
+ */
+export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
+  const gone = (a: PlanActor): PlanActor => ({ ...a, acts: false, hits: 0 });
+  if (then.over) return { plan: { ...now.plan, lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
+  if (then.plan === null) return now;
+  const { actors } = then.plan;
+  const stays = new Set(actors.flatMap((a) => (a.uid === null || a.arrival !== null ? [] : [a.uid])));
+  const felled = now.plan.actors.filter((a) => a.uid !== null && a.arrival === null && !stays.has(a.uid)).map(gone);
+  return { plan: felled.length === 0 ? then.plan : { ...then.plan, actors: [...actors.slice(0, -1), ...felled, ...actors.slice(-1)] }, staged: then.spend.length > 0 || felled.length > 0 };
 }
 
 /** The plan's actor for an enemy on the board now. */
@@ -145,19 +161,17 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
  */
 export const kills = (plan: EndTurnPlan): boolean => plan.falls;
 
-/** A step's name as the forecast prints it ("2 THE LOOSE FLOORBOARD"), the optional step by its name. */
-function stepName(enc: EncounterView, key: StepKey): string {
-  const steps = stepsOf(enc.beats);
-  const i = steps.findIndex((s) => s.key === key);
-  if (i !== -1) return `${i + 1} ${steps[i]!.name}`;
-  return enc.optional?.key === key ? enc.optional.name : key;
-}
+/** A step by its name, the optional one too. */
+const stepName = (enc: EncounterView, key: StepKey): string => stepsOf(enc.beats).find((s) => s.key === key)?.name ?? (enc.optional?.key === key ? enc.optional.name : key);
+
+/** Who does something as the turn ends: not a man who will not live to act, nor one whose move comes to nothing (his sign says so: chips.ts `nothingLine`). */
+const doing = (plan: EndTurnPlan): (PlanActor & { readonly intent: IntentView })[] => plan.actors.filter((a): a is PlanActor & { readonly intent: IntentView } => a.acts && a.intent !== null && a.intent.nothing === null);
 
 /** What the moves that land put on you and in your piles: statuses by name ("SHAKEN +2"), and how many cards. */
 function onYou(plan: EndTurnPlan): { readonly statuses: readonly string[]; readonly added: number } {
   const stacks = new Map<StatusId, number>();
   let added = 0;
-  const parts: PartView[] = plan.actors.flatMap((a) => (a.acts && a.intent !== null ? a.intent.parts : []));
+  const parts: PartView[] = doing(plan).flatMap((a) => a.intent.parts);
   for (const p of parts) {
     if (p.part === "status" && p.on === "you" && p.stacks > 0) stacks.set(p.status, (stacks.get(p.status) ?? 0) + p.stacks);
     if (p.part === "junk") added++;
@@ -212,11 +226,12 @@ export function badHandWhy(l: EndTurnPlan["landing"], cards: number): string {
 /**
  * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
  * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
- * turn labelled two rows CASE.
+ * turn labelled two rows CASE. A step goes by its name, and then its number: "1 on 1 Calm her" was read as a sum
+ * (a player with a phone, 2026-12-24).
  */
 export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[], spends: readonly { readonly name: string; readonly symbols: readonly string[] }[], enemyName: (uid: number) => string): (readonly [string, string])[] {
   const l = plan.landing;
-  const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${p.adds} on ${stepName(enc, p.step)}${l.filled.some((f) => f.step === p.step) ? ", which fills" : ""}`).join("; ");
+  const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
     ["CASE", !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
@@ -229,7 +244,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
   if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
-  const threats = plan.actors.filter((a) => a.acts && a.intent !== null).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent!.text}`);
+  const threats = doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent.text}`);
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
   const { total, afterBlock } = coming(plan);
