@@ -38,15 +38,22 @@ export function faceOf(model: THREE.Object3D, { faces, tall }: Looks, turned: nu
   };
 }
 
-/** Opens a hand that is painted shut on what it holds, by its file's own `most`: `far` of the way, 0 to 1. */
-export function fingersOf(model: THREE.Object3D, curls: Readonly<Record<string, Curl>>): ((far: number) => void) | null {
+/** Whose finger a joint is, by its name: a hand of his own, or the one that is the end of what he carries (`curl0aw`: carved, on a rod). */
+const handOf = (curl: string): string => (curl.endsWith("w") ? "end" : curl.endsWith("-1") ? "fist-1" : "fist1");
+/** How far a hand still is shut that has let go of what it held, of its `most`. */
+const LOOSE = 0.2;
+/**
+ * What moves his fingers: `lets`, how far he has let go of what he holds, 0 to 1 (every hand he is painted with shut on
+ * something opens, by its file's own `most`); `grips`, how much further shut than painted each hand is by itself, by whose it is (below 0: open).
+ */
+export function fingersOf(model: THREE.Object3D, curls: Readonly<Record<string, Curl>>, shut: Readonly<Record<string, number>> | null): ((lets: number, grips: Readonly<Record<string, number>>) => void) | null {
   model.updateWorldMatrix(true, true);
   const all = Object.entries(curls).flatMap(([name, { about, most }]) => {
-    const bone = model.getObjectByName(name);
-    return bone?.parent == null ? [] : [{ bone, most, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
+    const bone = model.getObjectByName(name), hand = handOf(name), painted = shut?.[hand];
+    return bone?.parent == null ? [] : [{ bone, most, hand, opens: shut === null ? 1 : painted === undefined ? 0 : LOOSE - painted, turn: bone.quaternion.clone(), about: new THREE.Vector3(...about).applyQuaternion(standsOf(bone.parent, model).turn.invert()).normalize() }];
   });
-  return all.length === 0 ? null : (far) => {
-    for (const { bone, most, turn, about } of all) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, most * far));
+  return all.length === 0 ? null : (lets, grips) => {
+    for (const { bone, most, hand, opens, turn, about } of all) bone.quaternion.copy(turn).premultiply(new THREE.Quaternion().setFromAxisAngle(about, most * (opens * lets + (grips[hand] ?? 0))));
   };
 }
 

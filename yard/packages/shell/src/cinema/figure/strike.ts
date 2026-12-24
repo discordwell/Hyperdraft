@@ -238,8 +238,8 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     for (const mesh of carried) if (mesh instanceof THREE.SkinnedMesh) return boneOf(holderOf(mesh, 0));
     return null;
   })();
-  /** What is on a hinge ends nowhere of its own: it is the other's length he lays. */
-  const first = jaws === null ? carried : carried.filter((mesh) => holderOf(mesh, 0) !== jaws.bone.name);
+  /** What is on a hinge and in his other hand ends nowhere of its own: it is the other's length he lays. The far half of a rod is part of that. */
+  const first = jaws === null || jaws.hand === null ? carried : carried.filter((mesh) => holderOf(mesh, 0) !== jaws.bone.name);
   function farOf(from: THREE.Vector3, of = carried): { readonly end: THREE.Vector3; readonly middle: THREE.Vector3; readonly near: number } | null {
     const end = from.clone(), sum = new THREE.Vector3();
     let n = 0, near = Number.POSITIVE_INFINITY;

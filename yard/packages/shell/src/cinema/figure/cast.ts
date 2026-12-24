@@ -10,7 +10,7 @@ import type { Footing } from "../keyed.ts";
 import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
-import type { Blow, BlowBy } from "./blows.ts";
+import type { Blow, BlowBy, Grips } from "./blows.ts";
 import { BLOWS } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
 import { copyOf, LYING_LIT } from "./copy.ts";
@@ -219,6 +219,8 @@ function rolledTo({ r, from = r, face, far, bend }: Rolls, by: number, held: Sto
 const OPENS = [0.06, 0.22] as const;
 /** From how great a blow on it is seen in his face, and from when it is all there (director.ts `Struck.big`). */
 const PAINS = [0.18, 0.5] as const;
+/** How late on its way to her a hand at the end of what he carries shuts on her: the greater, the later. */
+const GRIPS = 7;
 /** By when in his fall his last face is there, as shares of the time until all of him lies. */
 const LAST = [0.6, 0.85] as const;
 /** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURTS`); it is well up the numbers before it is much. The stage bends him less by a light one already (director.ts `bentAt`): this is not to take that off him twice. */
@@ -296,14 +298,14 @@ export function stand(figure: Figure, as: Stands): Cast {
   const blowOf = (by: Swing | null | undefined, using: string | null | undefined): Blow | null => (strikes === undefined ? null : BLOWS[(using != null ? strikes[using] : undefined) ?? (by != null ? strikes[by] : undefined) ?? strikes.blow]);
   settle(root);
   const jaws = jawsOf(model, root, faces, figure.hinge), loose = figure.loose.flatMap((hinge) => jawsOf(model, root, faces, hinge) ?? []);
-  const arms = [...new Set(meshesOf(model).filter(isWeapon).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))].filter((name) => name !== jaws?.bone.name);
+  const arms = [...new Set(meshesOf(model).filter((m) => isWeapon(m) && (jaws === null || !m.name.startsWith(jaws.bone.name))).flatMap((m) => (m instanceof THREE.SkinnedMesh ? [m.skeleton.bones[(m.geometry as THREE.BufferGeometry).getAttribute("skinIndex").getX(0)]!.name] : [])))];
   const pictures = showing(model, root, figure, faces);
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
-  const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), opens = fingersOf(model, figure.curls);
+  const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), opens = fingersOf(model, figure.curls, figure.shut), otherHand = figure.hinge?.hand === null && arms[0] !== undefined && model.getObjectByName(arms[0])?.parent?.name === "fist1" ? "fist-1" : "fist1";
   const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown" }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
@@ -525,6 +527,14 @@ export function stand(figure: Figure, as: Stands): Cast {
     return worn(made, "hurt", clamp(hit * 1.6) * soft(clamp((big - PAINS[0]) / (PAINS[1] - PAINS[0]))));
   }
 
+  /** How far further shut than painted each hand of his is now (blows.ts `Blow.grips`): out of how he stands ready, as drawn nearly all the way to her, and home again. */
+  function gripsNow(swing: Told["swing"] | null, blow: Blow | null): Readonly<Record<string, number>> {
+    const ready = soft(waits.far), mix = (a: Grips, b: Grips, k: number): Grips => ({ end: THREE.MathUtils.lerp(a.end ?? 0, b.end ?? 0, k), other: THREE.MathUtils.lerp(a.other ?? 0, b.other ?? 0, k) });
+    const stands = mix({}, waits.blow?.waits?.grips ?? {}, ready), { drawn = {}, lands = {} } = blow?.grips ?? {};
+    const { end = 0, other = 0 } = !swing ? stands : swing.at <= 0.5 ? mix(stands, drawn, 1 - (1 - swing.at * 2) ** 2) : swing.left >= 1 ? mix(drawn, lands, (swing.at * 2 - 1) ** GRIPS) : mix({}, lands, soft(swing.left));
+    return { end, [otherHand]: other };
+  }
+
   /** How far he holds out what he bears for the picture in it to be seen. */
   let heldOut = { at: 0, far: 0 };
   /** Has the picture up that he is told of, or none, and the pane over it. */
@@ -680,7 +690,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far, stood);
       } else if (body && (bent || (felled && waits.far > 0))) body.takes(far, stood);
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
-      opens?.(felled ? soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left : 0);
+      opens?.(felled ? soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left : 0, felled ? {} : gripsNow(swing, blow));
       makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && waits.far === 0 }));
       behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
