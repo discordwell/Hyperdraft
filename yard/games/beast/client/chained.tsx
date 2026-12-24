@@ -7,7 +7,7 @@
 // dark cut-out until its figure is painted; the shape and the measures are the sketch's, in a desk's pixels from the
 // middle of the rail.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -49,15 +49,15 @@ const APART = 30;
 const WIDE = 170;
 
 type Stood = { readonly k: number; readonly x: number; readonly y: number; readonly rise: number };
-/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as the stage's top lets it. */
-function stoodAt(cage: Rect, stage: Rect, off: number): Stood {
+/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as `top` lets it. */
+function stoodAt(cage: Rect, top: number, off: number): Stood {
   const k = (cage.w * CAGE_BODY) / BODY;
-  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - stage.y) / k - TOPS) };
+  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - top) / k - TOPS) };
 }
 
 /** The box of all that is seen of it, the cage's inside with it. */
-export function chainedBox(cage: Rect, stage: Rect, x: Chained): Rect {
-  const s = stoodAt(cage, stage, x.foe.chains.off), high = (s.rise + TOPS) * s.k;
+export function chainedBox(cage: Rect, top: number, x: Chained): Rect {
+  const s = stoodAt(cage, top, x.foe.chains.off), high = (s.rise + TOPS) * s.k;
   return { x: s.x - 153 * s.k, y: s.y - high, w: 306 * s.k, h: high + cage.h };
 }
 
@@ -80,31 +80,48 @@ const RISE_CSS = `@keyframes beast-rises-in { from { transform: translateY(30px)
 /** How long it takes to come up, and further up with each chain that comes off. */
 export const RISE_MS = 620;
 
-/** Its body, under the cage's bars. `strains`: it leans on bars too few for it. */
-export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; readonly stage: Rect; readonly strains: boolean }) {
-  const { cage, stage, x } = props, moves = useMoves();
-  const { k, x: mid, y, rise: stands } = stoodAt(cage, stage, x.foe.chains.off), rise = x.goes === true ? -BODY : stands;
+/**
+ * Its body, under the cage's bars. `strains`: it leans on bars too few for it. `beside`: somebody else is in the cage, whom
+ * the stage draws under this page, so in there it is dark round him and not over him.
+ */
+export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; readonly strains: boolean; readonly beside: boolean }) {
+  const { cage, top, x } = props, moves = useMoves();
+  const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off), rise = x.goes === true ? -BODY : stands;
   const up = RISES.at(-1)! + TOPS + 20, down = cage.h / k - 6;
+  const [over, round] = [useId(), useId()];
   const goes = moves ? { transition: `transform ${RISE_MS}ms cubic-bezier(.3, 1.5, .5, 1)` } : {};
   return (
     <div data-chained-body="" aria-hidden="true" style={{ position: "absolute", left: mid - WIDE * k, top: y - up * k, width: 2 * WIDE * k, height: (up + down) * k, overflow: "hidden", zIndex: 1, pointerEvents: "none" }}>
       <style>{RISE_CSS}</style>
       <svg width={2 * WIDE * k} height={(up + down) * k} viewBox={`${-WIDE} ${-up} ${2 * WIDE} ${up + down}`} style={{ display: "block", overflow: "visible" }}>
-        <g style={{ transform: `rotate(${props.strains ? -3.5 : 0}deg)`, ...goes }}>
-          <g style={{ transform: `translateY(${-rise}px)`, ...goes, ...(moves ? { animation: `beast-rises-in ${RISE_MS}ms` } : {}) }}>
-            <path d="M-104 185H104L114 260V640H-114V260Z" fill={DARK} />
-            <path d={HEAD} fill={DARK} />
-            <path d={`${POSTS}M100 0v-40h24v40`} fill={DARK} stroke={DARK} strokeWidth={5} strokeLinecap="round" />
-            <path d="M106 -3v-32h7v32Z" fill={PALE} />
-            {[-76, 76].map((ex) => (
-              <g key={ex}>
-                <ellipse cx={ex} cy={76} rx={10} ry={8} fill={PALE} />
-                <circle cx={ex - 4} cy={76} r={4.4} fill={DARK} />
-              </g>
+        <defs>
+          <clipPath id={over}>
+            <rect x={-WIDE} y={-up} width={2 * WIDE} height={up} />
+          </clipPath>
+          <linearGradient id={round}>
+            {[[0, 1], [0.12, 0.9], [0.38, 0], [0.62, 0], [0.88, 0.9], [1, 1]].map(([at, o]) => (
+              <stop key={at} offset={at} stopColor={DARK} stopOpacity={o} />
             ))}
-            <path d={[smooth([[-93, 64], [-76, 61], [-59, 66]], false), smooth([[59, 64], [76, 61], [93, 66]], false), "M-20 126l6 8M14 134l6 -8", smooth([[-92, 166], [-40, 173], [30, 170], [96, 160]], false), ...[0, 22, 44].map((d) => smooth([[-88, 244 + d], [0, 254 + d], [90, 242 + d]], false))].join("")} fill="none" stroke={FAINT} strokeWidth={2.6} strokeLinecap="round" />
+          </linearGradient>
+        </defs>
+        <g clipPath={props.beside ? `url(#${over})` : undefined}>
+          <g style={{ transform: `rotate(${props.strains ? -3.5 : 0}deg)`, ...goes }}>
+            <g style={{ transform: `translateY(${-rise}px)`, ...goes, ...(moves ? { animation: `beast-rises-in ${RISE_MS}ms` } : {}) }}>
+              <path d="M-104 185H104L114 260V640H-114V260Z" fill={DARK} />
+              <path d={HEAD} fill={DARK} />
+              <path d={`${POSTS}M100 0v-40h24v40`} fill={DARK} stroke={DARK} strokeWidth={5} strokeLinecap="round" />
+              <path d="M106 -3v-32h7v32Z" fill={PALE} />
+              {[-76, 76].map((ex) => (
+                <g key={ex}>
+                  <ellipse cx={ex} cy={76} rx={10} ry={8} fill={PALE} />
+                  <circle cx={ex - 4} cy={76} r={4.4} fill={DARK} />
+                </g>
+              ))}
+              <path d={[smooth([[-93, 64], [-76, 61], [-59, 66]], false), smooth([[59, 64], [76, 61], [93, 66]], false), "M-20 126l6 8M14 134l6 -8", smooth([[-92, 166], [-40, 173], [30, 170], [96, 160]], false), ...[0, 22, 44].map((d) => smooth([[-88, 244 + d], [0, 254 + d], [90, 242 + d]], false))].join("")} fill="none" stroke={FAINT} strokeWidth={2.6} strokeLinecap="round" />
+            </g>
           </g>
         </g>
+        {props.beside && <rect x={-112} width={224} height={down} fill={`url(#${round})`} />}
       </svg>
     </div>
   );
@@ -151,10 +168,10 @@ function useFallen(off: number): number {
 }
 
 /** Its chains, over the cage's bars, and on the next lock what its push grows by as that comes off. */
-export function Chains(props: { readonly x: Chained; readonly cage: Rect; readonly stage: Rect; /** The size of the number at a desk. */ readonly u: number }) {
-  const { cage, stage, x } = props, moves = useMoves();
+export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number }) {
+  const { cage, top, x } = props, moves = useMoves();
   const { off, of, each } = x.foe.chains;
-  const { k, x: mid, y, rise } = stoodAt(cage, stage, off);
+  const { k, x: mid, y, rise } = stoodAt(cage, top, off);
   const fell = useFallen(off);
   const spot = (i: number): number => (ORDER[i]! - 3) * APART;
   const up = RISES.at(-1)! + 20, down = 60;
@@ -179,8 +196,8 @@ export function Chains(props: { readonly x: Chained; readonly cage: Rect; readon
 }
 
 /** Where all of it is pointed at, but for the cage under it, which says the same (fight.tsx `OpenCage`). */
-export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly stage: Rect }) {
-  const box = chainedBox(props.cage, props.stage, props.x);
+export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly top: number }) {
+  const box = chainedBox(props.cage, props.top, props.x);
   const tip = useSaid(chainedSays(props.x), { focusable: false });
   return <div {...tip} data-chained={String(props.x.uid)} role="img" aria-label={props.x.name} style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: props.cage.y - box.y, zIndex: 1 }} />;
 }

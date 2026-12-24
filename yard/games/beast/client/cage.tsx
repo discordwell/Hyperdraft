@@ -1195,7 +1195,6 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
   if (o.does === "burst" && o.out.length === 0)
     return (
       <>
-        <Count glyph="burst" tone="warn" size={15} n={null} attrs={{ "data-door-does": "burst" }} tip={{ title: "The bars give", line: burstSaid(o).join(" ") }} />
         {breaks}
         {o.stays?.loosens === true && <Count glyph="chain" tone="warn" size={15} n={null} attrs={{ "data-tears-off": "" }} tip={{ title: "One more chain", line: `${o.stays.name} tears it off as the bars give, so it pushes harder next turn.` }} />}
       </>
