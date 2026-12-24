@@ -152,7 +152,8 @@ export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const isDead = (over: { won: boolean | null } | null, who: Who): boolean => over?.won === (who === 'foe');
 export const isPart = (card: Card | undefined): boolean => card !== undefined && /^(weapon|armour|gadget)$/.test(card.kind);
 /** Which of the four workshops a core stands for. */
-export type Shop = 'forge' | 'ethos' | 'mirth' | 'bulwark';
+export const SHOPS = ['forge', 'ethos', 'mirth', 'bulwark'] as const;
+export type Shop = typeof SHOPS[number];
 export const shopOf = (core: string | undefined): Shop =>
   (core?.startsWith('MIRTH') ? 'mirth' : core?.startsWith('ETHOS') ? 'ethos' : core?.startsWith('BULWARK') ? 'bulwark' : 'forge');
 /** The name of the files of a card: its painting's. */

@@ -5,9 +5,11 @@ import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { flips, heavy } from './Field';
-import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
+import { TOSSED } from './coin';
+import { AnswerScreen, DeckStone, PAGES, StrengthScreen } from './intro';
 import lesson from './lesson.json';
 import { Opening } from './Opening';
+import { Mural } from './Mural';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, guessSign, passedBy, wordsOf } from './signs';
 import { Ending, cutAhead } from './Ending';
@@ -163,8 +165,9 @@ export default defineGame<DuelBoard>({
   drifts: 'heavy', // slabs of stone
   Board: Table,
   dealsItself: true,
+  opening: TOSSED,
   Face,
-  Picture: Court,
+  Picture: Mural,
   DeckFace: DeckStone,
   signs: withSigns,
   uses: withAnswers,

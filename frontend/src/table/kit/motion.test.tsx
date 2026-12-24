@@ -95,6 +95,23 @@ describe('the first hand', () => {
     }
   });
 
+  it('waits for a board that is still being painted, but not for ever: what the game begins with has its whole time from then on', () => {
+    for (const paints of [600, 4000]) {
+      const { view, page, waits } = table({ opening: 1000 }), late = document.createElement('canvas');
+      late.setAttribute('data-arriving', '');
+      view.container.querySelector('.t-play')!.append(late);
+      view.rerender(page(false));
+      vi.advanceTimersByTime(paints);
+      if (paints < 4000) late.remove();
+      vi.advanceTimersByTime(950);
+      expect(waits()).toBe(true);
+      vi.advanceTimersByTime(130);
+      expect(waits()).toBe(false);
+      late.remove();
+      view.unmount();
+    }
+  });
+
   it('lies there in a match gone on with, and where its game deals it itself', () => {
     for (const { view, page, ways, deals, waits } of [table({ begins: false }), table({ itself: true })]) {
       expect(waits()).toBe(false);
@@ -103,6 +120,21 @@ describe('the first hand', () => {
       expect([ways, deals, said]).toEqual([[], [], []]);
       view.unmount();
     }
+  });
+
+  /** Yu-Gi-Oh!, 2026-12-24: their first card came down while one's own hand was still being dealt. */
+  it('is waited for where its game deals it itself and says how long that takes, unless somebody has seen enough', () => {
+    for (const enough of [false, true]) {
+      const { view, page, ways, deals, waits } = table({ itself: true, opening: 1300 });
+      view.rerender(page(false));
+      vi.advanceTimersByTime(enough ? 200 : 1290);
+      expect([waits(), ways, deals]).toEqual([false, [], [true]]);
+      if (enough) document.dispatchEvent(new Event('pointerdown'));
+      else vi.advanceTimersByTime(20);
+      expect(deals).toEqual([true, false]);
+      view.unmount();
+    }
+    expect(table({ itself: true, opening: 1300, begins: false }).deals).toEqual([]);
   });
 
   it('another one asked for before the first turn is dealt as the first was', () => {

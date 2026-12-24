@@ -330,6 +330,10 @@ def test_the_office():
     assert not at.can("run", 0), "once a turn"
     other = At(theirs="answerbox", crew="sato", hand=FIVE).run(0, ("break", "sato"), "open")
     assert other.cards() == 5 and other.where("answerbox") == "hand"
+    ocean = At(theirs="ocean", crew="sato", hand=FIVE, money=3).run(0, ("break", "sato"), "open")
+    assert ocean.s.money[THIEVES] == 2 and ocean.where("ocean") == "hand" and not ocean.points
+    alarm = At(theirs="zero", crew="sato", hand=FIVE, office="lowalarm+").run(0, "take", ("break", "sato"), "open")
+    assert alarm.cards() == 4
     kane = At(theirs="zero", crew="sato kane", hand="fire").run(0, ("break", "sato"), "back")
     assert kane.where("front") == "door 0" and not any(m[0] == "play" for m in kane.s.moves())
 
@@ -613,6 +617,8 @@ def test_jobs_that_break_in():
 def test_gear_against_lies():
     assert [At(f"zero {h}", hand=FIVE, crew=g).run(1).cards() for h, g in ((0, "safehouse"), (1, "safehouse"), (1, "safehouse safehouse"))] == [5, 4, 5]
     assert At("zero 0 desk+ zero+", hand=FIVE, crew="safehouse").run(1, "take").cards() == 4
+    assert [At("answerbox 0", hand=FIVE, crew=g).run(1).cards() for g in ("safehouse", "")] == [3, 2]
+    assert [c.name for c in SERVED if re.search(r"^A lie. It burns .* more", c.text)] == ["The Answer Box"]
     assert At(hand=FIVE, crew="safehouse", theirs="broadcast", guards=True).do(("play", "broadcast")).cards() == 4
     paid = At("zero 2", hand=FIVE, crew="benefactor", money=5).run(1)
     assert paid.s.money[THIEVES] == 1 and paid.cards() == 4 and not paid.s.asks
@@ -713,8 +719,8 @@ def test_who_brings_money():
     """The amounts are played card by card above; here, that no card with money in its words is left out."""
     for side, ask in ((THIEVES, ("#thieves", "Which cards bring the thieves money?")), (GUARDS, ("#guards", "Which cards bring the guards money?"))):
         named = {KEY[n] for n in re.findall(r"\[([^\]]+)\]", SAID[ask])}
-        gains = {c.key for c in SERVED if c.side == side and c.kind != C.BOSS and re.search(r"[Gg]ain|starts with", c.text) and "money" in c.text or c.key == "coldtrail" and side == THIEVES}
-        assert gains - named <= {"janitor", "van"}, gains - named
+        gains = {c.key for c in SERVED if c.side == side and re.search(r"[Gg]ain|starts with|pay you", c.text) and "money" in c.text or c.key == "coldtrail" and side == THIEVES}
+        assert gains - named <= {"van"}, gains - named
     assert At("vending 1", guards=True, their_money=0).do(("lock", 1)).s.money[GUARDS] == 5
     assert At("zero 0", posts="auditor", hand=FIVE, their_money=0).run(1).s.money[GUARDS] == 1
 
@@ -964,6 +970,7 @@ def test_the_three_kinds_of_doors():
     alarm.do("back").run(1, "take")
     assert alarm.s.cells[1].heat == 2 and alarm.s.money[GUARDS] == 20 and alarm.s.acts == 1
     assert [c.name for c in SERVED if "opens again" in c.text] == ["The Black Vault"]
+    assert [c.name for c in SERVED if "hold like walls" in c.text] == ["The Reality Anchors"] and [c.name for c in SERVED if "no turning back" in c.text] == ["The Blindfold Theater"]
     wrecked = At("zero 0 lattice+", hand=FIVE, crew="sato").run(1, ("break", "sato"))
     assert not wrecked.s.cells[1].doors and wrecked.s.money[GUARDS] == 20
 

@@ -64,3 +64,18 @@ it('rises only as far as there is room under what is written at the top', () => 
     for (const own of ['offsetTop', 'offsetHeight']) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[own];
   }
 });
+
+/** "+2" on the "+2" of the number beside it, for a tenth of a second (Cats on a phone, 2026-12-24). */
+it('does not lie on what flies off the number beside it', () => {
+  const size = { offsetWidth: { configurable: true, get: () => 40 }, offsetHeight: { configurable: true, get: () => 34 } };
+  Object.defineProperties(HTMLElement.prototype, size);
+  try {
+    const at = (of: string, x: number, y = 300) => flies(over, { of, by: 2 }, y, () => x)!;
+    const all = [at('one', 100), at('two', 130), at('three', 152), at('four', 240, 290)].map(({ style }) => [parseFloat(style.left), parseFloat(style.top)]);
+    for (const [i, [x, y]] of all.entries()) for (const [u, v] of all.slice(i + 1)) expect(Math.abs(x - u) >= 40 || Math.abs(y - v) >= 34).toBe(true);
+    expect(all[3]).toEqual([240, 290]);
+    for (const [i, x] of [100, 130, 152].entries()) expect(Math.abs(all[i][0] - x)).toBeLessThanOrEqual(25);
+  } finally {
+    for (const own of Object.keys(size)) delete (HTMLElement.prototype as unknown as Record<string, unknown>)[own];
+  }
+});

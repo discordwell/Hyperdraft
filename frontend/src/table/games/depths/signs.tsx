@@ -188,8 +188,9 @@ export const Disc = ({ children }: { children?: ReactNode }) => (
   </span>
 );
 
-/** The mark of a depth, as it hangs on the lead line (the stage paints it there). */
+/** The mark of a depth, as it hangs on the lead line (the stage paints it there); the Surface has none, and is a wave. */
 export const Pennant = ({ depth }: { depth: number }) => {
+  if (!PENNANTS[depth]) return <svg className="dp-pennant" viewBox="-3 -30 30 56" aria-hidden><path d="M-1 2q6.500 -11 13 0t13 0" fill="none" stroke="#08121699" strokeWidth="8" /><path d="M-1 2q6.500 -11 13 0t13 0" fill="none" stroke="#e8f4ea" strokeWidth="5" /></svg>;
   const [colour, at, h] = PENNANTS[depth];
   return <svg className="dp-pennant" viewBox="-3 -30 30 56" aria-hidden><path d="M0 -30V26" stroke="#e8dcb8" strokeWidth="3" />{at.map((y) => <path key={y} d={`M0 ${y}L24 ${y + 2}L20 ${y + h / 2 + 1}L24 ${y + h}L0 ${y + h - 1}Z`} fill={colour} stroke="#08121699" strokeWidth="1.2" />)}</svg>;
 };

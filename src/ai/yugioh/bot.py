@@ -22,6 +22,7 @@ from src.engine.yugioh_strike import strike
 
 CARD = 0.1  # what one card more is worth of a match
 MUCH = 500  # life that is not given away for nothing
+COMER = 1500  # what a monster they have yet to bring strikes with, at the least
 END: Move = ("end", "", ())
 DUD = "Mountain"  # what an unwary bot takes a face-down card for: it answers nothing
 
@@ -99,7 +100,8 @@ COMES: dict[str, tuple[str, ...]] = {"summon": ("normal", "tribute"), "flip": ("
 
 def stands_open(d: Duel, seat: int, move: Move) -> bool:
     """Whether a monster would come up into attack only to be struck there: nothing happens as it comes up or falls, it does
-    nothing for the others and can do nothing itself this turn, and their monsters could take a lot of life through it. It could not be laid down again before the turn ends."""
+    nothing for the others and can do nothing itself this turn, and their monsters could take a lot of life through it; where
+    none stands yet, the next one out of their hand. It could not be laid down again before the turn ends."""
     verb, cid, _ = move
     if verb not in COMES or verb == "turn" and d.mon(cid).pos == Y.ATK:
         return False
@@ -111,7 +113,14 @@ def stands_open(d: Duel, seat: int, move: Move) -> bool:
     m = then.mon(cid)
     if m is None or m.pos != Y.ATK:
         return False
-    return not sense.has_prey(then, seat, m) and through(then, seat, m) >= MUCH
+    if sense.has_prey(then, seat, m):
+        return False
+    foe = 1 - seat
+    if not then.mons(foe) and then.hand[foe]:
+        comer = Mon("comer", Y.CARDS["Luster Dragon"], foe, Y.ATK, then.turn)
+        comer.base = (COMER, 0)
+        then.name[comer.id], then.owner[comer.id], then.field[foe][0] = comer.card.name, foe, comer
+    return through(then, seat, m) >= MUCH
 
 
 def sheltered(d: Duel, seat: int, ranked: list[Move]) -> list[Move]:
