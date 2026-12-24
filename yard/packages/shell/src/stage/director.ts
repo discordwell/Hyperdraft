@@ -172,8 +172,8 @@ const LIES = { turn: 78 * DEG, light: 0.42 } as const;
 const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
 const THROWN = { far: 0.6, up: 0.2 } as const;
-/** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there. */
-const PAST = { far: 0.9, ms: 620 } as const;
+/** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there: down on the ground he stood on, `down` ms after it leaves him. */
+const PAST = { far: 0.9, ms: 620, down: 420 } as const;
 /**
  * The picture that travels with whoever ends a fight (game.ts `StageScene.travels`): it comes to its place as they do, but
  * is down at its foot sooner, for what lay there has gone. `inside`: how far within its edge they come to rest, and `beyond`
@@ -251,6 +251,8 @@ export type Told = {
   readonly felled?: { readonly ms: number; readonly left: number; readonly up?: number };
   /** What it will strike with next, as the scene has it (game.ts StageFigure `ready`). */
   readonly ready?: string;
+  /** How it stands in the fight, as the scene has it (game.ts StageFigure `mood`), for one that answers with its own body. */
+  readonly mood?: Readonly<Record<string, number>>;
   /** For one that watches (`Cast.watches`): the move of its own (game.ts Beat "pose") that the one it faces is in the middle of, when that began and how long ago. */
   readonly saw?: { readonly name: string; readonly began: number; readonly ms: number };
 };
@@ -380,6 +382,8 @@ export type Rig = {
   dark: boolean;
   /** What it will strike with next (StageFigure.ready), or null. */
   ready: string | null;
+  /** How it stands in the fight (StageFigure.mood), or null. */
+  mood: Readonly<Record<string, number>> | null;
   /** The pose it stands in at rest: the first of its poses. */
   rest: string;
   /** Every pose it has, its idle first (StageTable.poses). */
@@ -606,6 +610,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     art: "",
     dark: false,
     ready: null,
+    mood: null,
     rest: "idle",
     poses: ["idle"],
     pictured: new Set(),
@@ -684,7 +689,7 @@ type Way = { readonly at: number; readonly ms: number; readonly gait: Ease };
 
 /** Whether a figure goes to a new place on wheels rather than on its feet: one whose looks bring it in with no step. */
 function rolls(r: Pick<Rig, "looks">): boolean {
-  return r.looks.enters !== undefined && r.looks.enters !== "walks" && r.looks.enters !== "brakes";
+  return r.looks.enters === "slides" || r.looks.enters === "stands";
 }
 
 /** How long a figure takes up to a victim on higher ground, and down again. */
@@ -928,6 +933,7 @@ export class Director {
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
     r.ready = f.ready ?? null;
+    r.mood = f.mood ?? null;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -1286,14 +1292,16 @@ export class Director {
       r.pool.set(t, 0).to(t + ms - 60, beat.lightOn, this.light === r.who ? 1 : POOL_REST, ease.out);
       return;
     }
+    const glides = r.looks.enters === "glides";
     const steps = Math.max(1, Math.round(ms / this.strideMs(r)));
-    const gait = strides(steps);
+    const gait = glides ? ease.soft : strides(steps);
     r.slot.place(start);
     r.slot.to(t, ms, x, gait);
+    if (glides) r.walked = { t0: t, of: ms };
     // The walk's lean by class: a small figure scurries, a man leans into the walk, a heavy figure lands each step with
     // a squash, a boss with dust.
     const b = CLASS[r.weight].bob;
-    this.stride(r, t, ms, steps);
+    if (!glides) this.stride(r, t, ms, steps);
     const way = Math.sign(x - start) * r.side;
     if (b.lean > 0 && way !== 0 && ms > 240 && r.walk?.own !== true) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
     if (r.looks.enters === "brakes") {
@@ -2054,7 +2062,8 @@ export class Director {
 
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
-    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), body = r.ready === null && saw === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }) };
+    const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
+    const body = r.ready === null && saw === null && mood === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}), ...(s.on === undefined ? {} : { on: s.on }), ...(s.pulled ? { pulled: true as const } : {}) };
@@ -2437,6 +2446,9 @@ export class Director {
     const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t)) + (v !== undefined && !whole && this.answers(v) && this.steps(a) ? v.knock.at(t) : 0);
     if (a.past && !more) {
       a.lunge.set(t, reach).to(t + hs, PAST.ms, this.travel(a, v, t + Math.max(hs, this.travels?.after ?? 0), reach + PAST.far * (v?.height ?? a.height)), ease.out);
+      // Regression (filmed in one game, 2026-12-23): she came down and rolled out as high as she had set out from, over the
+      // lower ground he lay on, with nothing under her board.
+      if (v !== undefined) a.dy.to(t + hs, PAST.down, v.feetY - a.feetY, ease.in);
       const move = this.moveAt(a, t - 1);
       if (move !== undefined && !move.even) move.end = move.t1 = Math.max(move.t1, t + hs + PAST.ms);
       return;

@@ -10,8 +10,8 @@ import { cornerOf, holderOf } from "../../../../packages/shell/src/cinema/figure
 import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
 import { given } from "../skin/given.ts";
-import { trickFor } from "../skin/plays.ts";
-import { type Stance, stanceOf } from "../skin/tricks.ts";
+import { slam, trickFor } from "../skin/plays.ts";
+import { ROLL, type Stance, comesIn, stanceOf, under, worn } from "../skin/tricks.ts";
 import { KINDS } from "../shape.tsx";
 import { blankCanvas } from "./canvas.ts";
 import { readBare } from "./glb.ts";
@@ -112,6 +112,48 @@ describe("Scuff in the body out of her file", () => {
       for (const of of [theirs, bones]) expect(at(of, "shoe1").x - at(of, "shoe-1").x, `${slug} at ${u}`).toBeGreaterThan(0.25);
       for (const [shoe, was] of Object.entries(were)) expect(toes(shoe).angleTo(was), `${slug} at ${u}, ${shoe}`).toBeLessThan(0.3);
     }
+  });
+
+  // Regression (the owner's watcher, 2026-12-23): on a phone her head left the picture for 300 ms of an Ollie Flip.
+  it("goes up no further than there is room for her head over her, and as high as ever where there is", () => {
+    const { theirs, draw, at } = her(), room = 1.44, over: string[] = [];
+    draw(ROLL);
+    // Rolling, she is one of her heights from her wheels to the top of her head.
+    const rests = at(theirs, "crown").y;
+    for (const slug of Object.keys(POOL)) for (let u = 0; u <= 1; u += 0.05) {
+      const trick = trickFor(slug);
+      if (trick.act !== "trick" || trick.grind !== null) continue;
+      expect(under(trick, 2.08), slug).toEqual(trick);
+      draw(stanceOf(under(trick, room), u));
+      const up = 1 + at(theirs, "crown").y - rests;
+      if (up > room + 0.05) over.push(`${slug} at ${u.toFixed(2)}: ${up.toFixed(2)}`);
+    }
+    expect(over).toEqual([]);
+  });
+
+  // Regression (the owner's watcher, 2026-12-23): off whom she had struck she was down in the air beside him, sparks and all.
+  it("throws up what lies on the ground only once she is down on it", () => {
+    const early = [...Object.keys(POOL), "falls", slam(false, 0.2), slam(false, 1), slam(true, 1)].flatMap((slug) => Array.from({ length: 101 }, (_, i) => ({ slug, i, s: stanceOf(trickFor(slug), i / 100) })).filter(({ s }) => s.thud > 0 && s.at[1] > 4));
+    expect(early.map(({ slug, i, s }) => `${slug} at ${i}: ${s.at[1].toFixed(1)}`)).toEqual([]);
+  });
+
+  it("rides lower with her head down and a hand at her ribs while hardly anything is left of her", () => {
+    const { theirs, draw, at } = her();
+    draw(ROLL);
+    const crown = at(theirs, "crown").y, reaches = at(theirs, "fist-1").distanceTo(at(theirs, "body"));
+    draw(worn(0, 1));
+    expect(crown - at(theirs, "crown").y).toBeGreaterThan(0.05);
+    expect(at(theirs, "fist-1").distanceTo(at(theirs, "body"))).toBeLessThan(0.75 * reaches);
+    expect(worn(0, 1).look).toBeLessThan(0);
+  });
+
+  it("comes in with a push, leans into the way, and stands as ever a moment after she is there", () => {
+    const { theirs, draw, at } = her(), leans = (ms: number): number => { draw(comesIn(ms, 700) ?? ROLL); return at(theirs, "crown").x - at(theirs, "hips").x; };
+    const rolls = leans(5000);
+    expect(comesIn(100, 700)!.kicks).not.toBeNull();
+    expect(leans(300)).toBeGreaterThan(rolls);
+    expect(leans(760)).toBeLessThan(rolls);
+    expect(comesIn(1100, 700)).toBeNull();
   });
 
   it("goes from picture to picture as the drawn one does: no hand, foot or head of hers jumps", () => {
