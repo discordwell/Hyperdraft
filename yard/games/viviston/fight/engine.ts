@@ -1194,10 +1194,10 @@ export class Fight implements C {
   }
 
   /** What one hand gives to the squeeze of one thing it holds. */
-  private work(a: Arm, id: string, g: number): number {
+  private work(a: Arm, id: string, g: number, ends = false): number {
     let x = g;
     for (const d of this.defs(a)) {
-      const r = this.call(d, "work", a, null, id, x);
+      const r = this.call(d, "work", a, null, id, x, ends);
       if (typeof r === "number") x = r;
     }
     for (const m of this.crew) if (m.d.on.work !== undefined) for (let i = this.times(m); i > 0; i--) {
@@ -1764,8 +1764,19 @@ export class Fight implements C {
   private gains(id: string): readonly Gain[] {
     return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
       const n = d.seat?.n(this, a, d.n, id) ?? null;
-      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.text, n: { ...d.n, ...n } }];
+      if (d.seat === undefined || n === null) return NONE;
+      const then = d.seat.lasts === undefined ? null : this.after(id);
+      return [{ arm: a.id, text: then?.loose === true ? (d.seat.lasts as string) : d.seat.text, ends: then?.loose === true, n: { ...d.n, ...n, ...(then === null ? {} : { comes: then.comes }) } }];
     }));
+  }
+  /** Once the turn has ended: whether this ship is still there and caught no more, and how many new hands come. */
+  private after(id: string): { readonly loose: boolean; readonly comes: number } {
+    const f = new Fight(this.k, copy(this.s), true);
+    f.peek = true;
+    f.night();
+    const g = f.foe(id), loose = f.s.over === null && g !== undefined && !f.caught(g), stay = f.s.arms.length;
+    if (f.s.over === null) f.fill(f.room());
+    return { loose, comes: f.s.arms.length - stay };
   }
   /** The bays that the words of a hand speak of now. */
   baysOf(a: Hand): readonly number[] {
@@ -2059,7 +2070,7 @@ export class Fight implements C {
     for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, { n: number; hands: Given }>();
     const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
-    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g); add(id, x, gives(a.id, g, x)); }
+    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
     if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }
@@ -2639,7 +2650,7 @@ export function bruise(k: Known, s: State, rib: number, x: number, by: string): 
 /** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
 export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
 /** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
-export type Gain = { readonly arm: string; readonly text: string; readonly n: Numbers };
+export type Gain = { readonly arm: string; readonly text: string; /** It gives nothing there: the ship would be loose after the turn, and `text` says so. */ readonly ends: boolean; readonly n: Numbers };
 /** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
 export const seats = (k: Known, s: State, id: string): readonly Seated[] => new Fight(k, s).seats(id);
 export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);

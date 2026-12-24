@@ -1,7 +1,7 @@
 // What she sets out with, and the common parts she grows. The words and the exact rules: section A of the pool.
 
 import { part } from "../../fight/types.ts";
-import type { C, Hand } from "../../fight/types.ts";
+import { type C, type Hand, NEVER, type SeenFoe } from "../../fight/types.ts";
 
 // A part can grow both ways, and then a hook that both ways change is called for each. So where the ways bend the same
 // moment, the moment is the part's own and the ways change only its numbers.
@@ -333,6 +333,28 @@ export const hug = part({
   },
   own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "With no pull left, the ship stays caught for the rest of the fight, without a hand." },
   metal: { name: "Smothered Blows", n: { shots: 1 }, text: "Every blow of that ship gets smaller by as much, too." },
+});
+
+const MIDDLE = 2;
+/** The hand whose Breastbone halves the pull of this ship, the first where there are several, so that it is halved once; undefined: none does. A pull of `NEVER` is no number, and has no half. */
+const halver = (c: C, f: SeenFoe): Hand | undefined => (f.rib === null || f.pull >= NEVER ? undefined : c.s.arms.find((a) => a.on !== null && [a, ...a.learned].some((l) => l.card === "breastbone" && Math.abs(f.rib! - MIDDLE) <= (l.way === "own" || l.way === "both" ? 1 : 0))));
+/** By the ship's own pull and not as it is asked for, which would ask this again. */
+const halved = (pull: number): number => Math.ceil(pull / 2);
+export const breastbone = part({
+  id: "breastbone", name: "Breastbone", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { wide: 0 },
+  text: "While it holds, a ship in front of your middle bay has half its pull.",
+  job: "keeps a ship cheaply, in one bay",
+  seat: {
+    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (Math.abs(rib - MIDDLE) <= n.wide ? [rib] : [])), text: "Pull {was} to {is}",
+    n: (c, a, _n, id) => { const f = c.foe(id), is = f === undefined || halver(c, f)?.id !== a.id ? null : c.pullOf(f); return f === undefined || is === null || is >= f.pull ? null : { was: f.pull, is }; },
+  },
+  on: { pull: (c, a, _n, p, f) => (halver(c, f)?.id === a.id ? halved(p) : p) },
+  own: { name: "Rib Cage", grip: 4, n: { wide: 1 }, text: "So have ships in front of the bays on both sides." },
+  metal: {
+    name: "Deep Keel", grip: 4, text: "This hand gains as grip what that ship loses in pull.",
+    now: { text: "+{sum} now.", n: (c, a) => ({ sum: a.on === null ? 0 : c.s.foes.reduce((sum, f) => sum + (halver(c, f) === undefined ? 0 : f.pull - halved(f.pull)), 0) }) },
+    on: { power: (c, _a, _n, g, on) => (on === null ? g : c.s.foes.reduce((sum, f) => sum + (halver(c, f) === undefined ? 0 : f.pull - halved(f.pull)), g)) },
+  },
 });
 
 export const holdStill = part({

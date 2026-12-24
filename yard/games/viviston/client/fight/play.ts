@@ -294,7 +294,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.
-    case "grips": if (e.arm !== undefined && e.why !== "more") s.clenches(e.arm, takes / 1000); break;
+    case "grips": if (e.arm !== undefined && e.why !== "more") { s.clenches(e.arm, takes / 1000); s.jaws(e.arm, n); } break;
     case "gives": if (foe !== undefined) { foe.hull = Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = hull ?? e.left ?? foe.hull - n; s.counts(id, -n);
@@ -398,7 +398,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); if (e.why === "made") { const by = foeOf(v, e.from ?? ""); if (by !== undefined) { if (!v.arms.some((a) => a.on === by.id)) by.rib = null; s.throwsOff(by.id, e.arm ?? ""); } } if (e.why === "throw") s.opens(e.arm ?? ""); break;
     case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
-    case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; break;
+    case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; if (ribAt !== null) s.gains(id, ribAt); break;
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
     case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
     case "stowed": if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;

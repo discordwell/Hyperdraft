@@ -65,9 +65,9 @@ test("the card of the lights says what they do for us, and at every count how ha
 
 // "their blows +1" stood in red in the bar, and nothing said why (2026-12-23).
 test("what makes their blows larger is said where the number stands, with the next step", () => {
-  expect(harderCard(30)).toEqual({ title: "Their blows", line: "The darker the city, the harder they strike: each ship's first blow of a turn is 1 larger now. With 20 lights left it is 2." });
-  expect(harderCard(4).line).toBe("The darker the city, the harder they strike: each ship's first blow of a turn is 3 larger now. With no light left it is 4.");
-  expect(harderCard(0).line).toBe("The darker the city, the harder they strike: each ship's first blow of a turn is 4 larger now.");
+  expect(harderCard(30)).toEqual({ title: "Their blows", line: "The darker the city, the larger each ship's first blow of a turn: 1 more now. With 20 lights left it is 2." });
+  expect(harderCard(4).line).toBe("The darker the city, the larger each ship's first blow of a turn: 3 more now. With no light left it is 4.");
+  expect(harderCard(0).line).toBe("The darker the city, the larger each ship's first blow of a turn: 4 more now.");
 });
 
 test("in a phone's page as narrow as an iPhone's browser leaves it, the cubicles give the settings and the people their room", () => {

@@ -55,7 +55,7 @@ export const BAR = {
   // The lead, 2026-12-23: why, in one sentence, where the mark of a blow and its +1 are pointed at, and the first time it is so.
   blows: "Their blows",
   // Only the first blow of each ship in a turn is (asked for so, 2026-12-24): fight/engine.ts `planned`.
-  harder: (n: number): string => `The darker the city, the harder they strike: each ship's first blow of a turn is ${n} larger now.`,
+  harder: (n: number): string => `The darker the city, the larger each ship's first blow of a turn: ${n} more now.`,
   darker: (lights: number, harder: number): string => `With ${lights === 0 ? "no light" : `${lights} lights`} left it is ${harder}.`,
   // On the bar it is a mark and its number (asked for so, 2026-12-23).
   day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),

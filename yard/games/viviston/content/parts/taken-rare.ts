@@ -117,7 +117,7 @@ const ticks = (x: SeenThing, n: { readonly x: number; readonly most: number }): 
 export const stillTicking = part({
   id: "stillTicking", name: "Slow Fuse", family: "taken", rarity: "rare", looks: "heart", grip: 2, places: 1, n: { x: 2, most: 8 },
   // It doubles, and lets go sooner: what keeps a hand from tiring makes it (asked for so, 2026-12-24).
-  text: "Throws a container, wreck or missile {x:times} as hard for each turn it was held before, up to {most:times}. What other hands add comes after.",
+  text: "Throws a container, wreck or missile {x:times} as hard for each turn held before, up to {most:times}. Other hands add after.",
   job: "waiting multiplies",
   // Its first word was asked for so by the lead, 2026-12-22: "0 now." was read as its squeeze.
   now: { text: "Thrown: {sum} now.", n: (c, a) => { const x = c.thing(a.on); return { sum: x ? c.weighs(x.id) : 0 }; } },
@@ -145,6 +145,25 @@ const fires = (c: C, f: SeenFoe): void => {
   // It can break itself, and is done then.
   for (const _ of c.holders(f.id)) if (c.foe(f.id)) c.firesAt(f);
 };
+/** The bay nearest her tail. */
+const TAIL = 4;
+/** Whether this ship is in tow. One that is loose is not, wherever a line keeps it; what `caught` asks on its way here is answered without the tow. */
+const towed = (c: C, id: string | null, far: number): boolean => { const f = c.foe(id); return f !== undefined && f.rib !== null && f.rib >= TAIL - far && c.caught(f); };
+const tows = (c: C, a: Hand, far: number, b: Hand): boolean => a.on !== null && c.held(b).some((id) => towed(c, id, far));
+export const inTow = part({
+  id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: { far: 0, none: 0, more: 0 },
+  text: "While it holds, hands on a caught ship in front of the bay nearest your tail take no place.",
+  job: "a whole set of new hands while a ship stays caught",
+  seat: {
+    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place: {comes} new", lasts: "Loose after this turn",
+    n: (c, a, n, id) => (a.on !== null && towed(c, id, n.far) ? { x: c.holders(id).length } : null),
+  },
+  on: { places: (c, a, n, p) => (tows(c, a, n.far, a) ? n.none : p), placesOther: (c, a, n, p, b) => (tows(c, a, n.far, b) ? n.none : p) },
+  // Swung Round comes in its place: when that ship is thrown, no hand lets go of it. Until then a plain one (the lead, 2026-12-24).
+  own: { name: "Short Line", grip: 4, n: { more: 1 }, text: "While a ship is caught there, one more new hand comes each turn.", on: { room: (c, a, n, r) => (a !== null && a.on !== null && c.s.foes.some((f) => towed(c, f.id, n.far)) ? r + n.more : r) } },
+  metal: { name: "Long Tow", grip: 4, n: { far: 1 }, text: "It works in front of the bay beside that one, too." },
+});
+
 export const captainsChair = part({
   id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 2, n: {},
   text: "A caught ship it holds still strikes, once for each hand on it: the ship with the least hull, which can be itself.",

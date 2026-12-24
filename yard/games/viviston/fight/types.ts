@@ -373,8 +373,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   acts?(c: C, a: Hand, n: N, did: Did): void;
   /** Its own act on one of `uses`. */
   use?(c: C, a: W, n: N, to: string): void;
-  /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. */
-  work?(c: C, a: Hand, n: N, id: string, g: number): number | void;
+  /** It squeezes this with grip `g`. A number answered takes the place of `g` in the common squeeze. `ends`: it is that one, as the turn ends, and no squeeze besides. */
+  work?(c: C, a: Hand, n: N, id: string, g: number, ends?: boolean): number | void;
   /** The turn is ended, and no hand has squeezed yet. */
   ends?(c: C, a: W, n: N): void;
   /** Everything has been squeezed; nothing has bled yet. */
@@ -531,8 +531,10 @@ export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Number
 export type Seat<N> = {
   /** The bays its words speak of now, whether anything stands there or not. */
   bays(c: C, a: Hand, n: N): readonly number[];
-  /** What it gives there, in two or three words: "Pull {was} to {is}". */
+  /** What it gives there, in two or three words: "Pull {was} to {is}". With `lasts`, `{comes}` is how many new hands the next turn has. */
   readonly text: string;
+  /** For what works only while the ship stays caught: said in place of `text` where it would not be any more as the turn ends. */
+  readonly lasts?: string;
   /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
   n(c: C, a: Hand, n: N, id: string): Numbers | null;
 };

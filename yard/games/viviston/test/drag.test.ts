@@ -282,8 +282,8 @@ test("that a dark city makes their blows larger is said once, by a ship that str
   learnt("cover");
   const at = (lights: number, more: object = {}): State => board({ hand: ["palm"], foes: ["picket"], lights, turn: 2, ...more }), said = (s: State) => line(s as unknown as Fight, rules, null), blow = (s: State): number => (step(K, s, "end").state.foes[0]?.acts[0]?.n ?? 0);
   expect(said(at(31))).toBe(null);
-  expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: each ship's first blow of a turn is 1 larger now." });
-  expect(said(at(18))?.text).toContain("2 larger");
+  expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the larger each ship's first blow of a turn: 1 more now." });
+  expect(said(at(18))?.text).toContain("2 more");
   expect([blow(at(30)) - blow(at(31)), blow(at(18)) - blow(at(31))]).toEqual([1, 2]);
   // It had said "every blow": of a ship that strikes twice only the first is larger, and of one whose number is how many they are, none (asked for so, 2026-12-24).
   const twice = (lights: number): (number | undefined)[] => board({ hand: ["palm"], foes: ["greaser"], lights, turn: 2 }).foes[0]!.acts.map((a) => a.n), [first, second] = twice(40);
