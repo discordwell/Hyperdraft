@@ -247,14 +247,14 @@ export function rowFit(row: readonly RowFigure[]): number {
  * The enemies' centres as shares of the width; the first at `clear` or right of it, the row then drawn together toward
  * its right end (screen look 3, defect 8, 2026-12-05: with four in a row the first stood 0.14 of the width from Augie, and
  * his boot or jab landed in that enemy's face). `near`: how much of the way from there to `clear` the whole row has come.
- * `floor`: one or two who come into the emptied room leave free the one of the three places where the last man fell. He lies
- * there, and nobody rises out of him (2026-12-24).
+ * `floor`: one or two who come into the emptied room leave free the one of the three places where the last man fell, and
+ * one alone keeps his feet off the head he lies with that way. Nobody rises out of him (2026-12-24).
  */
 export function enemyCentres(n: number, clear = 0, near = 0, floor = 0): number[] {
   if (floor > 0 && near === 0 && (n === 1 || n === 2)) {
     const [first, second, third] = enemyCentres(3, clear) as [number, number, number];
     const odd = floor % 2 === 1;
-    return n === 1 ? [odd ? second : first] : odd ? [second, third] : [first, third];
+    return n === 1 ? [odd ? second + (third - second) / 5 : first] : odd ? [second, third] : [first, third];
   }
   const base = n <= STAGE.enemyX.length ? STAGE.enemyX.slice(0, n) : Array.from({ length: n }, (_, i) => CROWD.from + (i * (CROWD.to - CROWD.from)) / (n - 1));
   const from = base[0];
