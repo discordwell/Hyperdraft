@@ -297,7 +297,7 @@ export type SpotPay =
  * `takes`: what it takes off one of them then, after the landing has, before his Block; `costs`: the health it costs her. `goes`: whoever is gone with it, whatever health
  * the landing leaves them.
  */
-export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: readonly number[]; readonly later?: true | "falls"; readonly takes?: { readonly foe: number; readonly n: number }; readonly costs?: number; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly thing?: string; readonly foe?: number; readonly goes?: readonly number[]; readonly later?: true | "falls"; readonly takes?: { readonly foe: number; readonly n: number }; readonly costs?: number; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[]; /** Whose blow comes back after a landing and what it is, with no stop: a sentence of LAND's has it in it. */ readonly then?: string; /** What it does, beside the place's thing on the button that does it, where that has a number of its own. */ readonly mark?: SpotMark };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
@@ -343,7 +343,7 @@ export type SpotTrickView = {
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end; and its own number is another next turn.
  */
-export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate" | "grows";
+export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "heavier" | "lighter" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate" | "grows";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true; /** In a fight it stands on no sign and is said under the pointer alone: it shows on whoever it is done to, or it isn't so yet. */ readonly wordsOnly?: true };
 /**

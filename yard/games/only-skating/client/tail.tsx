@@ -12,10 +12,11 @@ import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
-import { Deed, partWide, useThing } from "./cost.tsx";
+import { Deed, PART_NAME, partWide, useThing } from "./cost.tsx";
 import type { Comes, Priced, SeenPart } from "./costs.ts";
 import { isAll } from "./costs.ts";
 import { rideLine } from "./bill-words.ts";
+import { NamedIn, useNamed } from "./named.tsx";
 import { Claim, LAND, RIDE_ON, claimsOf } from "./line.tsx";
 import type { End, GlyphName, Kind, LineTurn } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
@@ -60,10 +61,15 @@ function partsIn(parts: readonly SeenPart[], z: { readonly w: number; readonly h
 
 const centred = (at: { readonly x: number; readonly w: number; readonly y: number }): CSSProperties => ({ position: "absolute", left: u(at.x), width: u(at.w), top: u(at.y), display: "flex", alignItems: "center", justifyContent: "center" });
 
+/** A desk's tail with two rows of parts, each with its name under it: the price a little smaller and higher, and how large the names are. */
+const NAMED = { price: { x: 48, w: 156, y: 84, h: 64, f: 42 }, parts: 149, px: 13 } as const;
+
 /** The tail with a word on it and what that costs her. `cannot`: it takes no press now; `why`: the tape over it says so, and what for. */
 function TailFace(props: { readonly form: Form; readonly word: string; readonly cannot: boolean; readonly comes?: Comes | null; /** The end it is the price of. */ readonly of?: End | null; readonly block?: number; readonly would?: boolean; readonly parts?: readonly SeenPart[]; readonly thing?: string | null; readonly why?: ReactNode; readonly children?: ReactNode }) {
   const z = ON[props.form], { word, cannot, comes = null, parts = [] } = props, laid = partsIn(parts, z.parts, comes, useTextFactor());
-  const two = laid.rows.length > 1, price = two ? z.two.price : z.price, partsAt = { ...z.parts, y: two ? z.two.parts : z.parts.y };
+  // A phone's tail has no room for a name that can be read.
+  const named = useNamed() && props.form === "desk" && parts.length > 0;
+  const two = laid.rows.length > 1, price = two ? (named ? NAMED.price : z.two.price) : z.price, partsAt = { ...z.parts, y: two ? (named ? NAMED.parts : z.two.parts) : z.parts.y };
   return (
     <>
       <span style={{ ...centred(z.word), fontSize: u(Math.min(z.word.f, z.word.w / (word.length * 0.46))), lineHeight: 1, letterSpacing: "0.02em", textTransform: "uppercase", whiteSpace: "nowrap", textShadow: `0 0 ${u(7)} rgba(241,235,216,.35)`, opacity: cannot ? 0.35 : undefined }}>{word}</span>
@@ -79,7 +85,7 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
           {laid.rows.map((row, r) => (
             // The lower of two a little to the left: the tail's round end lay under its last splash.
             <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r === 0 ? undefined : u(z.parts.h * 0.4) }}>
-              {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} />)}
+              {row.map((p, i) => <NamedIn key={p.key} name={named ? PART_NAME[p.part.why] : null} px={NAMED.px}><PartTold part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} /></NamedIn>)}
             </span>
           ))}
         </span>
@@ -120,7 +126,7 @@ type RideOnProps = {
   readonly asked: boolean;
   /** The fight is over. */
   readonly over: boolean;
-  /** Their turn plays out. */
+  /** Their turn plays out, or a step of her lesson does not ask for it: it says nothing of its price. */
   readonly playing: boolean;
   readonly hp: number | null;
 };

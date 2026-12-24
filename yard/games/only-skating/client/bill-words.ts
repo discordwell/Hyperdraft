@@ -98,14 +98,18 @@ function asked(m: SpotMark | undefined): readonly string[] {
  *
  * Regression (2026-12-24, somebody new in the Deep Pool): Decay stood among the things a ride does besides, of which RIDE ON
  * says one, so it was left out wherever the ride did anything else.
+ * Regression (2026-12-24, somebody new, five fights with the Two Brothers): LAND said what she takes and not from whom, and
+ * who comes back after it is all that fight is about: 12 stood under the words of a landing after which 21 came.
  */
 export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick" | "rides">>, hp: number | null = null, ends = false): string {
   const a = end.after, decays = end.rides?.decays === undefined ? "." : `, and ${end.rides.decays}`;
   if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take${end.rides?.decays === undefined ? "." : `, only that ${end.rides.decays}`}`;
+  // Whose blow comes back, and it is hers to take: what kills her before that, or a turn of theirs that hasn't come, leaves it unsaid.
+  const back = end.trick?.then, comes = back !== undefined && ends && end.bill?.blows.some((b) => (b.n ?? 0) > 0) === true ? `You end your turn, ${back}, and ` : null;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
+  if (a.bail !== undefined) return `${comes === null ? "That" : `${comes}that`} takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
-  if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
+  if (hp !== null && a.takes >= hp && hp > 0) return `${comes === null ? `That takes ${a.takes} of your health,` : `${comes}that takes`} all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
   const costs = [
     ...(ends ? ["end your turn"] : []),
@@ -119,6 +123,8 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   ];
   const on = end.goesOn === true;
   if (ends && costs.length === 1) costs.push("take nothing");
+  if (comes !== null) return `${comes}you ${andList(costs.slice(1))}${decays}`;
+  if (back !== undefined && on && costs.length === 0) return `Your turn goes on, and at the end of it ${back}.`;
   return costs.length === 0 ? (on ? "Your turn goes on." : `You take nothing${decays}`) : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}${decays}`;
 }
 

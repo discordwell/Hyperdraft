@@ -117,7 +117,7 @@ export type End = {
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
   /** The spot's trick, where this end does it: its name, what comes of it, the place's thing, what it does where that has a number of its own, and what it pays where that differs from one doing of it to the next. */
-  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
+  readonly trick?: { readonly name: string; readonly says: string; readonly thing: string; readonly then?: string; readonly mark?: SpotMark; readonly pays?: readonly SpotPay[] };
   /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
@@ -193,6 +193,8 @@ export type LineTurn = {
   readonly noRide: string | null;
   /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
   readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
+  /** Those of whom one hits her a turn, whichever a landing makes it (`oneBlow` there). */
+  readonly oneBlow?: readonly number[];
 };
 
 /**
@@ -652,7 +654,7 @@ export const GLYPHS = [
   // a hit that takes coin too, and one for every trick she played
   "hit_coin", "penance",
   // what a place's rule does, on its sign (spot-sign.tsx): he doesn't hit her, it hits them, the fight is over, nobody else comes, no trick goes here
-  "spares", "strikes", "over", "nobody", "no-trick", "heavier",
+  "spares", "strikes", "over", "nobody", "no-trick", "heavier", "lighter",
   // the line that cannot land yet
   "no-land", "no-ride",
   // the map: each kind of stop, and each spot's shape
