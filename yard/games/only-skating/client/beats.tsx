@@ -487,6 +487,17 @@ function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
   return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "") - 20 }];
 }
 
+/** Whether health of hers that goes is a blow's own: one that got through her Block, with no loss of hers since. */
+function ofHerHit(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
+  return was !== undefined && !isBlock(was) && was.e === "hit";
+}
+/** Whether what came just before this event is the bell of a clock that strikes at her. */
+function struckBefore(cue: EventCue): boolean {
+  const { list, i } = placeOf(cue), last = list[i - 1];
+  return last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.spotMoved) && (last.about?.own as SpotMoved | undefined)?.thing === "bell";
+}
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
@@ -1118,7 +1129,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         return [blow, ...again(times), ...felled(e.target.uid, cue, at, blowPause({ ...blow, by: blow.by ?? HERO_WEIGHT }))];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
-      if (endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
+      if (e.amount > e.absorbed && endsHer(cue, at)) return [{ ...(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), force: ENDS_HER.force }, ...goesDownForGood(at)];
       return [{ ...hitBeat(e), ...(bootOnly(cue, at) ? { next: COMES.goesOn } : swingIn(placeOf(cue).list).hits.includes(e) ? { next: COMES.after } : {}) } as Beat, ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];
@@ -1147,8 +1158,13 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       }
       // What her own cards took together goes off her plate once the last has struck; with no beat it would go as they set out.
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
-      // Her last health spent, with no blow to it.
-      if (e.unit.unit === "player" && e.after <= 0 && at.obs?.run.hp === 0 && !placeOf(cue).list.some((x) => !isBlock(x) && x.e === "hit" && x.target.unit === "player")) return goesDownForGood(at);
+      if (e.unit.unit === "player" && e.delta < 0) {
+        const last = e.after <= 0 && at.obs?.run.hp === 0;
+        // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
+        if (struckBefore(cue)) return [{ ...hurts(-e.delta), ...(last ? { force: ENDS_HER.force } : {}), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null }, ...(last ? goesDownForGood(at) : [])];
+        // Her last health spent, with no blow to it.
+        if (last && !ofHerHit(cue)) return goesDownForGood(at);
+      }
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);

@@ -14,8 +14,8 @@ export const bossName = (o: SkateObs): { readonly name: string; readonly way: st
   const boss = o.screen.view === "encounter" ? o.screen.enemies.find((e) => weightOf(e.enemy) === "boss") : undefined;
   return { name: boss?.name ?? "", way: boss === undefined || o.screen.view !== "encounter" ? null : wayOf(String(o.screen.case.id)) };
 };
-/** The way's name, under his: of his letters' size, and how far under. */
-const WAY = { size: 0.42, under: 0.06 } as const;
+/** The way's name, under his: of his letters' size, and how far under, of its own. */
+const WAY = { size: 0.42, under: 0.15 } as const;
 
 /** `y`: where its middle is; `size`: its letters, on a page `wide`. */
 export function BossName(props: { readonly comes: Pick<Landed, "replay" | "at"> | null; readonly name: ReturnType<typeof bossName>; readonly wide: number; readonly y: number; readonly size: number }) {
@@ -29,7 +29,7 @@ export function BossName(props: { readonly comes: Pick<Landed, "replay" | "at"> 
   return (
     <div aria-hidden="true" data-boss-name="" className="display" style={{ position: "absolute", left: 0, right: 0, top: props.y, textAlign: "center", fontSize: size, lineHeight: 1, whiteSpace: "nowrap", textTransform: "uppercase", color: "var(--paper)", textShadow: INK_EDGE, pointerEvents: "none", zIndex: "var(--z-live)", transform: `translate(${Math.round(((1 - into) * 0.8 - out * out) * props.wide)}px, -50%)` }}>
       {props.name.name}
-      {props.name.way !== null && <span data-boss-way="" style={{ position: "absolute", left: 0, right: 0, top: `${1 + WAY.under}em`, fontSize: `${WAY.size}em` }}>{props.name.way}</span>}
+      {props.name.way !== null && <span data-boss-way="" style={{ position: "absolute", left: 0, right: 0, top: "100%", marginTop: `${WAY.under}em`, fontSize: `${WAY.size}em` }}>{props.name.way}</span>}
     </div>
   );
 }
