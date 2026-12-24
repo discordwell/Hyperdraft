@@ -80,15 +80,16 @@ export const facesBeside = (dist: string): string => {
 /**
  * Writes `<dist>/plan.html` for a game that has a plan, in the colours of its skin and the letters of its page. What is
  * wrong with a plan is said, a line each, and stops no build: a page that cannot be drawn is left out. The pictures it
- * shows are laid beside it. The page's path, or null.
+ * shows are laid beside it. `art`: a thing's picture on the page, where the client writes those itself. The page's path,
+ * or null.
  */
-export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | null, say: (line: string) => void = console.error): Promise<string | null> {
+export async function writePlanPage(m: Manifest, dist: string, skin: SkinOf | null, say: (line: string) => void = console.error, art: (t: Thing) => string = besideWiki): Promise<string | null> {
   try {
     const got = await loadPlan(m);
     if (got === null) return null;
     for (const f of planFaults(got.plan)) say(`${m.id}'s plan: ${f}`);
     const file = join(dist, PLAN_PATH);
-    writeFileSync(file, planPage(got.plan, { look: { ...(skin === null ? {} : lookOf(skin)), ...got.look }, css: `${facesBeside(dist)}\n${got.css ?? ""}`, art: besideWiki, back: { href: "index.html", name: m.title } }));
+    writeFileSync(file, planPage(got.plan, { look: { ...(skin === null ? {} : lookOf(skin)), ...got.look }, css: `${facesBeside(dist)}\n${got.css ?? ""}`, art, back: { href: "index.html", name: m.title } }));
     layPictures(m, got.plan, dist);
     return file;
   } catch (e) {

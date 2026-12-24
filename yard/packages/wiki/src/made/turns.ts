@@ -7,6 +7,7 @@ import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
 import type { Course, FightRow, Turn, TurnSign } from "../entries.ts";
+import { signOf } from "../meant.ts";
 import type { Meant } from "../registry.ts";
 
 /** How a state is read: the signs the game's page draws over a foe, by its uid, null for one that shows none; and the state with nothing that hides one. */
@@ -19,9 +20,6 @@ const TOUGH = 99_999;
 /** One foe of a played fight: who it is, the first turn it moves in, and its turns from there. */
 export type Played = { readonly foe: string; readonly from: number; readonly turns: readonly Turn[] };
 
-const signOf = ({ glyph, n, times, say, at, tone }: Meant): TurnSign => ({
-  sign: glyph, ...(n === null ? {} : { n: String(n) }), ...(times > 1 ? { times } : {}), ...(at === undefined ? {} : { at }), say, ...(tone === undefined ? {} : { tone }),
-});
 const sum = (xs: readonly Meant[], on: "you" | "other"): number => xs.reduce((n, x) => (x.hurts === on ? n + (x.n ?? 0) * x.times : n), 0);
 
 /** One foe's turn as its page shows it. */

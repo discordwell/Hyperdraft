@@ -9,7 +9,7 @@ import { useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { DrawerKind, Snapshot } from "../app/store.ts";
 import { useFrameNow } from "../layout/phone.ts";
-import { openWiki } from "../wiki/store.ts";
+import { openWiki, wiki } from "../wiki/store.ts";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -84,7 +84,12 @@ const MenuSign = () => (
   </svg>
 );
 
-export function Corner() {
+/**
+ * `over`: where it lies while the wiki is open, null while it is shut. It is live over the wiki too: the wiki's sign shuts
+ * it, and another sign shuts it and opens what it opens, for what stands under the wiki is the page as it was.
+ */
+export function Corner(props: { readonly over: string | null }) {
+  const { over } = props;
   const store = useStore();
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
@@ -114,7 +119,7 @@ export function Corner() {
       </Tab>
     ),
     rules: () => (
-      <Tab key="rules" sign="rules" tip={{ title: "Wiki", line: "" }} onClick={() => openWiki()}>
+      <Tab key="rules" sign="rules" tip={{ title: "Wiki", line: "", key: "W" }} open={over !== null} onClick={() => (over !== null ? wiki.close() : openWiki())}>
         ?
       </Tab>
     ),
@@ -125,7 +130,19 @@ export function Corner() {
     ),
   };
   return (
-    <div className="paper-tabs" data-region="corner" data-on-paper={drawer !== null && drawer !== "map" ? "true" : undefined} style={{ zIndex: overDrawer(drawer, phone) ? "calc(var(--z-dialog) + 1)" : "calc(var(--z-flight) + 2)" }}>
+    <div
+      className="paper-tabs"
+      data-region="corner"
+      data-on-paper={over !== null || (drawer !== null && drawer !== "map") ? "true" : undefined}
+      style={{ zIndex: over ?? (overDrawer(drawer, phone) ? "calc(var(--z-dialog) + 1)" : "calc(var(--z-flight) + 2)") }}
+      onClickCapture={(e) => {
+        const sign = e.target instanceof Element ? e.target.closest('[data-control]:not([data-control="rules"])') : null;
+        if (over === null || sign === null) return;
+        wiki.close();
+        // What it opens stands under the wiki already.
+        if (sign.getAttribute("data-open") === "true" || sign.getAttribute("data-control") === drawer) e.stopPropagation();
+      }}
+    >
       {signs.map((sign) => drawn[sign]())}
     </div>
   );

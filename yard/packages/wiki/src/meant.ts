@@ -3,7 +3,13 @@
 //
 // Browser-safe: it imports types only.
 
+import type { TurnSign } from "./entries.ts";
 import type { Meant } from "./registry.ts";
+
+/** A sign over a foe as the wiki's tables of turns hold it, and its table of the page one was on. */
+export const signOf = ({ glyph, n, times, say, at, tone }: Meant): TurnSign => ({
+  sign: glyph, ...(n === null ? {} : { n: String(n) }), ...(times > 1 ? { times } : {}), ...(at === undefined ? {} : { at }), say, ...(tone === undefined ? {} : { tone }),
+});
 
 /** A sign as a page draws it: what stands beside it, how often, and what is said where it is pointed at (the shell's `IntentChip`). */
 export type SignChip = { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string };
