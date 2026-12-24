@@ -420,6 +420,18 @@ scene before it, the reward and the story are the ones of every way; his first l
   that counts double throughout.
 - **A turn-1 kill** has to be 7,000 with no kind doubled.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
+- **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
+  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow.
+
+| Counted on Hard, the strongest test player, twelve decks at his door | Health | The middle fight | Turns | Runs it ended |
+|---|---|---|---|---|
+| 8,000 health, 24 a piece, 20 his own | 32.7 | 38 | 3.9 | 2 of 12 |
+| **as he is:** 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
+
+That player rides on under two and three pieces at once, on a turn that brings little Block. Of the same decks, played by
+hand with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
+nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
+Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
