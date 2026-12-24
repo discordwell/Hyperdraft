@@ -6,6 +6,8 @@
 // that must reach an ending cannot simply take any action that does not move the game on.
 
 import { defineGame, namespaceOf } from "../../../../packages/shell/src/game.ts";
+import { LISTS } from "../../src/ui/CardsBeside.tsx";
+import { tileOf } from "../../../../harness/scaffold/client/views.tsx";
 import { art, stage } from "../../../../harness/scaffold/client/art.tsx";
 import { cues } from "./beats.tsx";
 import type { Shape } from "./engine.tsx";
@@ -45,11 +47,16 @@ export default defineGame<Shape>({
   stage,
   // A card is dragged from the hand onto its slot; FIRE, a benched card and every other action are clicked. A card taken
   // out at the shop is clicked in the deck that REMOVE A CARD opens (fence.tsx; ledger row LN539).
-  gestures: (l) => {
+  // One made better is picked first, and stands once with its copies.
+  gestures: (l, obs) => {
     const a = l.action;
     if (a.t === "place") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="slot:${Math.min(a.slot, SLOTS - 1)}"]` };
     if (a.t === "fire") return { kind: "click", at: '[data-control="end-turn"]' };
     if (a.t === "inner" && a.action.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [REMOVE_OPENER] };
+    if (a.t === "inner" && a.action.t === "upgrade" && obs.inner.screen.view === "study") {
+      const first = tileOf(obs.inner.screen.upgrades, a.action.card);
+      return { kind: "click", at: `[data-action-key="upgrade:${first}"]`, via: [`[data-control="${LISTS.pick(first)}"]`] };
+    }
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

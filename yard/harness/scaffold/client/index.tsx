@@ -86,9 +86,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
     // The deck opens on its own button, and the card is picked before it is taken.
-    if (a.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(a.card)].map((c) => `[data-control="${c}"]`) };
-    // Like cards stand as one tile.
-    if (a.t === "upgrade" && obs.screen.view === "study") return { kind: "click", at: `[data-action-key="upgrade:${tileOf(obs.screen.upgrades, a.card as unknown as number)}"]` };
+    if (a.t === "removeCard") return ((of) => ({ kind: "click", at: `[data-action-key="removeCard:${of}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(of)].map((c) => `[data-control="${c}"]`) }))(tileOf(obs.run.deck, a.card as unknown as number));
+    // Like cards stand once, in the place of the first, which is picked before it is upgraded.
+    if (a.t === "upgrade" && obs.screen.view === "study") return ((of) => ({ kind: "click", at: `[data-action-key="upgrade:${of}"]`, via: [`[data-control="${TAKE_OUT.pick(of)}"]`] }))(tileOf(obs.screen.upgrades, a.card as unknown as number));
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,

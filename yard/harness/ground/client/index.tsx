@@ -33,11 +33,15 @@ function route({ obs, view }: Model): Route {
 }
 
 /** What a hand does on the page for an action: a card dragged to its place, a pick out of the deck, a press. */
-function gesture(at: string): Gesture {
+function gesture(at: string, { deck, page }: Pick<NonNullable<Model["obs"]>, "deck" | "page">): Gesture {
   const play = at.startsWith(FIGHT) ? playOf(at.slice(FIGHT.length)) : null;
   if (play !== null) return { kind: "drag", from: `[data-card-uid="${uidOf(play.uid)}"]`, to: `[data-drop="${play.at}"]` };
   const press = `[data-action-key="${at}"]`;
-  if (at.startsWith("pick:")) return { kind: "click", at: press, via: [`[data-control="${TAKE_OUT.pick(uidOf(at.slice(5)))}"]`] };
+  if (at.startsWith("pick:") && "ask" in page && page.ask === "pick") {
+    // Equal cards stand once, in the place of the first that can be picked.
+    const picked = deck.find((c) => c.uid === at.slice(5)), first = deck.find((c) => c.id === picked?.id && c.level === picked.level && page.cards.includes(c.uid));
+    if (first !== undefined) return { kind: "click", at: `[data-action-key="pick:${first.uid}"]`, via: [`[data-control="${TAKE_OUT.pick(uidOf(first.uid))}"]`] };
+  }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
 
@@ -75,7 +79,7 @@ export default defineGame<Shape>({
   },
   // The fight's moments stand as long as they say; everything else is there at once.
   cues: { panels: () => [], beats: (cue) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : []) },
-  gestures: (l) => gesture(l.key),
+  gestures: (l, o) => gesture(l.key, o),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
   views: {
@@ -88,6 +92,7 @@ export default defineGame<Shape>({
     ending: EndPage,
     corner: RunCorner,
     full: ["map"],
+    wide: ["deck", "draw", "gone"],
     drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
     route,
     layer: (m) => ((map) => ({ passed: [], open: [], ...(map === undefined ? {} : { map }) }))(mapOf(m)),
