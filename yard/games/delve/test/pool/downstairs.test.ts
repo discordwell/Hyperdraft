@@ -137,8 +137,8 @@ describe("See You Downstairs", () => {
   });
 
   it("leaves nobody behind for the elder Mender on Hard either, who gets up at once whoever falls to her Work", () => {
-    const f = fight([HOLE, null], [{ key: "bearer" }, { key: "tender2" }], { hard: true }), after = press(f).next;
-    expect([line(after).map((e) => e.uid), runOf(after).down!.map((d) => d.kind)]).toEqual([[f.foes[1]], ["delve_bearer"]]);
+    const f = fight([HOLE, null], [{ key: "bearer" }, { key: "tender2" }], { hard: true }), after = asShown(f).next;
+    expect([line(after).map((e) => e.uid), seen(after).down!.map((d) => d.kind)]).toEqual([[f.foes[1]], ["delve_bearer"]]);
   });
 
   it("joins no deck where what she breaks is hers to keep", () => {
