@@ -16,7 +16,7 @@ import type { CaseDef, EnemySlot } from "../content.ts";
 import type { Effect } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
-import type { EncounterState, WaveState } from "../state.ts";
+import type { EffectSource, EncounterState, WaveState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { enemyDef } from "./lookup.ts";
@@ -27,7 +27,7 @@ import { changeStacks } from "./statuses.ts";
 import { mulBps } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { addEnemy, castName, opensWithOf } from "./encounter.ts";
-import { openBeatIndex, opsIn, progressSteps, slotComes } from "../query.ts";
+import { openBeatIndex, opsIn, progressSteps, slotComes, stepAt } from "../query.ts";
 import { waveMark } from "../stage.ts";
 import { runEffect } from "./interpreter.ts";
 import { LAST_WAVE_AGAIN, definingTurnEnds, runCleared } from "../mechanic.ts";
@@ -229,6 +229,16 @@ export function onInAt(es: EncSim, i: number, slots: Iterable<number> = waveSlot
   const his = [...slots].map((s) => def.enemies[s]?.hardOnIn).find((x) => x !== undefined);
   const own = def.hardOnIn ?? def.onIn;
   return his === undefined ? own : [...(own ?? []), ...his];
+}
+
+/**
+ * What whoever is called in now does as he comes, as the page says it beforehand. A step that calls them as it fills has
+ * nothing taken off it any more. Regression (2026-12-24, the Civic Improvement Ball on Hard): it said they take 1 off the
+ * very step that had just filled, and nothing came off.
+ */
+export function calledDo(es: EncSim, waves: number | undefined, by: EffectSource): readonly Op[] {
+  const full = (o: Op): boolean => by.src === "step" && o.op === "rewriteStep" && o.step.step === "open" && stepAt(es.enc, o.step, null) === by.step;
+  return calledWaves(es, waves).flatMap((i) => onInAt(es, i) ?? []).filter((o) => !full(o));
 }
 
 /**

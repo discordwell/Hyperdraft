@@ -165,20 +165,32 @@ function nothingLine(i: IntentView): string {
 
 const junkGoes = (p: Extract<PartView, { part: "junk" }>): string => (p.to === "discard" ? "into your discard pile" : "on top of your draw pile");
 
+/**
+ * The pause: what stands over one who does nothing, whatever the reason: stopped, down before his turn, the case closed
+ * by then, nothing for his move to do (rule 155), nobody left to call, a move that only passes the time. Its words say
+ * which. Regression (a player, 2026-12-24): a man who loaded his gun had no sign at all, one with nothing to take off a
+ * step a barred pencil and a 0, and one who was stopped the pause.
+ */
+const pause = (tip: TipWords): Chip => ({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip, hit: null });
+
+/** What the pause says. */
+const IDLE = words("hesitate").line;
+
+/** One whose move only passes the time: the name of it, where it is known. */
+export const passes = (name: string | null): Chip => pause(name === null ? words("hesitate") : { ...words("hesitate"), title: name });
+
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hesitate"), hit: null }];
-  const none = i.nothing !== null;
+  if (i.hesitate) return [passes(null)];
+  if (i.nothing !== null) return [pause({ title: i.name, line: nothingLine(i), page: "t:intent" })];
   const out: Chip[] = [];
   /** Who would come, by name, where nobody more of them can. */
   let nobody: string[] | null = null;
   const parts = i.parts;
   for (let k = 0; k < parts.length; k++) {
     const p = parts[k]!;
-    const family = (f: ChipFamily): ChipFamily => (none ? "none" : f);
     const page = p.part === "junk" || p.part === "card" ? `c:${p.card}` : p.part === "harm" ? `e:${p.enemy}` : SYMBOL_PAGE[partSymbol(p)];
-    const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i), page: "t:intent" } : { ...t, page });
-    const plain = (f: ChipFamily, n: string | null, t: TipWords): Chip => ({ family: family(f), sym: partSymbol(p), times: null, n, byThen: null, nothing: none, riders: [], faces: [], tip: tip(t), hit: null });
+    const plain = (family: ChipFamily, n: string | null, t: TipWords): Chip => ({ family, sym: partSymbol(p), times: null, n, byThen: null, nothing: false, riders: [], faces: [], tip: { ...t, page }, hit: null });
     switch (p.part) {
       case "hit": {
         // The statuses this action puts on you right after the hit ride on its chip (ui-v2 D4).
@@ -190,15 +202,15 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const marked = p.byThen.find((b) => b.stacks > 0) ?? p.byThen[0];
         const title = `${hitTitle(i.name, p)}${riders.map((r) => ` · ${STATUS_NAME[r.status]} ${r.stacks}`).join("")}`;
         out.push({
-          family: family("harm"),
+          family: "harm",
           sym: partSymbol(p),
           times: p.hits > 1 ? p.hits : null,
           n: hitNumber(p),
           byThen: marked === undefined ? null : { status: marked.status, stacks: marked.stacks },
-          nothing: none,
+          nothing: false,
           riders,
           faces: [],
-          tip: tip({ title, line: hitLine(p, riders), math: hitMath(p, ctx) }),
+          tip: { title, line: hitLine(p, riders), math: hitMath(p, ctx), page },
           hit: { perHit: p.perHit, hits: p.hits },
         });
         break;
@@ -328,13 +340,14 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   }
   // He calls, and as many as may come are here. Regression (2026-12-24): one just in, or a move of the turn after, has no
   // `nothing`, so the Masked Guest's call was a clock that said "Ring for the Staff: no Lamplighters arrive."
-  if (out.length === 0 && nobody !== null && i.nothing === null) {
-    return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" }, hit: null }];
-  }
-  // Nothing lands this turn: a coming action by its clock, or one that does nothing now struck out (rule 155).
-  if (out.length === 0) out.push(i.nothing === null ? comingChip(i) : { family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: true, riders: [], faces: [], tip: { title: i.name, line: nothingLine(i), page: "t:intent" }, hit: null });
-  return out;
+  if (out.length === 0 && nobody !== null) return [pause({ title: i.name, line: `It does nothing now: no more ${orList(nobody)} can come.`, page: "t:intent" })];
+  if (out.length > 0) return out;
+  // A man's move that only passes the time, but one that counts the turns to something.
+  return [ctx.actor !== null && !COUNTS.test(i.action) ? passes(i.name) : comingChip(i)];
 }
+
+/** A move whose name ends in how many turns are left. */
+const COUNTS = /_(?:due|in)_\d+$/;
 
 /**
  * An action with no part that lands this turn (teeth, gameplay-client-asks.md, 2026-12-07; rule 49: a Scene shows an
@@ -344,8 +357,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
  * owner's rule, BRIEF 5.4; the frame checks found it on the Crowd's case), so it stays in the tooltip.
  */
 export function comingChip(i: IntentView): Chip {
-  // A move whose name ends in how many turns are left shows the number on its clock.
-  const due = /_(?:due|in)_\d+$/.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
+  const due = COUNTS.test(i.action) ? (i.text.split(" ").at(-1) ?? null) : null;
   const line = due !== null && !i.action.startsWith("interest_due_") ? `${i.text}.` : due !== null ? `In ${due} ${due === "1" ? "turn" : "turns"} the Ragman starts gaining 2 Grit every turn.` : i.text === i.name ? words("clock").line : i.text;
   return { family: "board", sym: "clock", times: null, n: due, byThen: null, nothing: false, riders: [], faces: [], tip: { title: due !== null ? i.text : i.name, line, page: "t:intent" }, hit: null };
 }
@@ -428,7 +440,7 @@ export const JUST_IN_TIP: TipWords = words("justIn");
 
 /** The chips of one just in (rule 54): his move in the turn after the coming one, each tooltip saying so. */
 export function nextTurnChips(chips: readonly Chip[]): Chip[] {
-  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}` } }));
+  return chips.map((c) => ({ ...c, tip: { ...c.tip, title: `Next turn · ${c.tip.title}`, ...(c.tip.line === IDLE ? { line: "Does nothing then." } : {}) } }));
 }
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */

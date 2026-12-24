@@ -33,7 +33,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips, passes } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -167,16 +167,20 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
-  const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
-  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
+  const extra = patternTip(pattern, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
+  // One whose move only passes the time has none in the plan (core forecast.ts `shown`): the pause, but over nobody who has
+  // no other move (a sleeper; a mannequin, whom his room walks), and over nobody whose move the page may not show. In a
+  // replay a row with none is a deed done.
+  const idles = props.plan !== null && intent === null && m.enc.enemies.find((x) => x.uid === uid)?.intentHidden !== true && pattern !== null && [...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0);
+  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const ahead = m.enc.intentsHidden || justIn ? null : next;
-  // One who only walks shows nothing for it, and yet the blow it brings him to.
   if (chips.length === 0 && ahead === null) return null;
   const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);
-  const said = m.enc.intentsHidden ? (justIn ? `${who} is just in and waits; intent hidden` : "Intent hidden") : justIn ? `${who} is just in and waits; next turn: ${intent?.text ?? ""}` : `${who} intends: ${intent?.text ?? ""}`;
+  const said = m.enc.intentsHidden ? (justIn ? `${who} is just in and waits; intent hidden` : "Intent hidden") : justIn ? `${who} is just in and waits; next turn: ${intent?.text ?? "nothing"}` : `${who} intends: ${intent?.text ?? "nothing"}`;
   return (
     <ChipRow
       m={m}

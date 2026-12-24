@@ -26,7 +26,7 @@ import { arriving } from "./engine/forecast.ts";
 import { foeDeals, mechEnemyOpHit, mechEnemyOpNow, mechEnemyOpText } from "./mechanic.ts";
 import { attackNow } from "./ops/attack.ts";
 import { walkMove } from "./engine/walk.ts";
-import { calledWaves, onInAt, waveSlots } from "./engine/waves.ts";
+import { calledDo, calledWaves, waveSlots } from "./engine/waves.ts";
 import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
@@ -175,7 +175,7 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
       const p = partOf(here, op);
       if (p !== null) out.push(p);
       // Whoever a call brings in does something as he comes.
-      if (op.op === "call" && op.upTo === undefined) for (const n of calledWaves(here.es, op.waves)) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, onInAt(here.es, n) ?? []));
+      if (op.op === "call" && op.upTo === undefined) out.push(...partsOf({ ...here, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } }, calledDo(here.es, op.waves, here.ctx.source)));
     }
   });
   return { lands: out, stopped };

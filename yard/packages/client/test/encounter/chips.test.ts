@@ -14,12 +14,14 @@ import { noir, wiki } from "@yard/content-noir";
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceState } from "../../src/shared/hooks/reference.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Chip } from "../../src/encounter/chips.ts";
 import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.ts";
 import { rowFit } from "../../src/encounter/IntentChips.tsx";
 import { heartOf } from "../../src/encounter/plan.ts";
+import { end } from "../../../protocol/test/truth/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { assets, frameAt, render, tagsWith, s1 } from "./helpers.ts";
@@ -54,7 +56,35 @@ it("shows a call nobody can answer as doing nothing, and says who cannot come", 
   const none = { exposed: 0, shaken: 0, bleeding: 0, grit: 0 };
   const call = { action: "ring" as IntentView["action"], name: "Ring for the Staff", text: "Ring for the Staff: no Lamplighters arrive", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: "lamplighter", name: "Lamplighter", count: 0, said: "0 Lamplighters" }] }] } as unknown as IntentView;
   const chips = intentChips(call, { actor: none, you: none, meter: null, steps: [] } as unknown as Parameters<typeof intentChips>[1]);
-  expect(chips.map((c) => [c.sym, c.nothing, c.tip.title, c.tip.line])).toEqual([["hesitate", true, "Ring for the Staff", "It does nothing now: no more Lamplighters can come."]]);
+  expect(chips.map((c) => [c.sym, c.tip.title, c.tip.line])).toEqual([["hesitate", "Ring for the Staff", "It does nothing now: no more Lamplighters can come."]]);
+});
+
+// Regression (a player, 2026-12-24): a man who loaded his gun had no sign, one who had nothing to take off a step a barred
+// pencil with a 0, one who was stopped the pause. Whoever does nothing wears the pause, and its words say why.
+it("draws one who does nothing as the pause, whatever the reason, and over one who never does a thing nothing at all", async () => {
+  await assets();
+  const none = { exposed: 0, shaken: 0, bleeding: 0, grit: 0 };
+  const ctx = { actor: none, you: none, meter: null, steps: [] } as unknown as Parameters<typeof intentChips>[1];
+  const move = (over: object): IntentView => ({ action: "swing", name: "Swing", text: "Swing 9", hesitate: false, nothing: null, parts: [{ part: "hit", how: "fist", hits: 1, perHit: 9, byThen: [] }], ...over }) as unknown as IntentView;
+  const look = (i: IntentView) => intentChips(i, ctx).map((c) => [c.sym, c.family, c.n, c.nothing]);
+  for (const why of ["falls", "closes", "noEffect"] as const) expect(look(move({ nothing: why })), why).toEqual([["hesitate", "none", null, false]]);
+  for (const still of [{ hesitate: true }, { parts: [] }]) expect(look(move(still))).toEqual([["hesitate", "none", null, false]]);
+  // One that counts the turns to something is a clock with its number.
+  expect(look(move({ action: "interest_due_3", text: "Interest due in 3", parts: [] }))).toEqual([["clock", "board", "3", false]]);
+
+  const rows = (id: string, turns: number): string[] => {
+    let s = firstTurnState(noir, id, { day: 14 });
+    for (let i = 1; i < turns; i++) s = end(noir, s);
+    const { store, clock } = testStore();
+    store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(400);
+    const markup = render(store);
+    const at = [...markup.matchAll(/data-intent-of="\d+"/g)].map((x) => x.index!);
+    return at.map((from, k) => markup.slice(from, at[k + 1]).match(/data-chip-sym="([^"]*)"/)?.[1] ?? "");
+  };
+  // The Flatfoot looks the other way on his second turn; Agnes Bloor stands at the counter all night.
+  expect(rows("last_call_at_the_gilded_bell", 2)).toEqual(["fist", "fist", "hesitate"]);
+  expect(rows("nobody_move", 2)).toEqual(["gun"]);
 });
 
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
@@ -149,9 +179,6 @@ describe("an intent's chips", () => {
     // Nobody comes, so nobody is announced: no face and no 0.
     expect(pick.map(look)).toEqual([{ family: "none", sym: "hesitate", times: null, n: null, riders: [], byThen: null, faces: [] }]);
     expect(pick[0]!.tip.line).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats. Nothing this turn.");
-    // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
-    expect(pick[0]!.nothing).toBe(true);
-    expect(chipsOf(cellar, "Sewer Rat").every((c) => !c.nothing)).toBe(true);
   });
 
   // Screen look 1, defect 10: the by-then mark was the status's bare glyph, about 7 px, and did not say which way the
@@ -170,7 +197,7 @@ describe("an intent's chips", () => {
     const t2 = testStore();
     t2.store.load(new Session(noir, referenceState("v2-cellar"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t2.clock.advance(400);
-    expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
+    expect(tagsWith(render(t2.store), { "data-chip-sym": "hesitate" })).toHaveLength(1);
   });
 
   // Screen look 2, defect 11: with one Goon left the heart tag's words said "Goon: 7", while the log said "Goon 2". The
