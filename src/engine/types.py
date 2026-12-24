@@ -119,7 +119,7 @@ class EventType(Enum):
     SEARCH_LIBRARY = auto()    # Search library for card
     LIBRARY_SEARCH = auto()    # Alias for SEARCH_LIBRARY
     LOOK_AT_TOP = auto()       # Look at top N cards
-    LOOK_AT_HAND = auto()      # Look at (or force-reveal) a player's hand — information event
+    LOOK_AT_HAND = auto()      # 'player' looks at (or is shown) the hand of 'target' — information event
     REVEAL_TOP = auto()        # Reveal top card(s)
     REVEAL_UNTIL_LAND = auto() # Reveal until land found
     EXILE_FROM_TOP = auto()    # Exile top card(s) of library
@@ -813,6 +813,9 @@ class Interceptor:
     # ``handler``.
     effect_fn: Optional[Callable[['Event', 'GameState'], list['Event']]] = None
     description: str = ""
+    # The effect does nothing but ask for targets and act on them: they are
+    # chosen as the ability goes on the stack (``stack.process_pending_triggers``).
+    aims: bool = False
 
 
 class Interceptors(dict):
@@ -1135,6 +1138,8 @@ class ObjectState:
     # Cleared when the card moves to the stack as the main spell so it can't
     # be cast a second time from exile.
     adventure_exile: bool = False
+    # On the stack as the spell on its other half (``CardDefinition.adventure``), and nothing else of it (CR 720.3).
+    cast_half: bool = False
 
     # DSK Survival / generic per-source exile tracking. When a card exiles
     # other cards as part of its effect (e.g. Veteran Survivor's "exile up
@@ -1210,6 +1215,8 @@ class GameObject:
 
     # Interceptors this object has registered
     interceptor_ids: list[str] = field(default_factory=list)
+    # Some of them have ended since: it left the battlefield, or never got there (``abilities.enter_battlefield``).
+    stripped: bool = False
 
     # Card definition reference (for tokens, this is None)
     card_def: Optional['CardDefinition'] = None
@@ -1509,7 +1516,7 @@ class CardDefinition:
     image_url: Optional[str] = None
 
     # Multi-face card support
-    adventure: Optional[CardFace] = None      # Adventure spell portion
+    adventure: Optional[CardFace] = None      # Adventure or Omen spell portion, cast by the card's ability in the hand
     split_left: Optional[CardFace] = None     # Left half of split card
     split_right: Optional[CardFace] = None    # Right half of split card
     back_face: Optional[CardFace] = None      # Back face of MDFC
@@ -1688,6 +1695,8 @@ class GameState:
     # Magic's triggered abilities between the moment they trigger and the next priority window, which puts them on the
     # stack (``stack.process_pending_triggers``, CR 603.3). The other games have no stack: there they happen at once.
     pending_triggers: list = field(default_factory=list)
+    # While a triggered ability is only asked what it may target (``stack._asks``): nobody answers the choice it opens.
+    aiming: bool = False
 
     # Turn tracking
     active_player: Optional[str] = None

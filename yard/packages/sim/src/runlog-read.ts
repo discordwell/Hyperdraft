@@ -6,9 +6,9 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
-import type { Action, CardDef, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import type { Action, CardDef, CardFaceView, EventBlock, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import * as core from "@yard/core";
-import { observe } from "@yard/core";
+import { cardsForSale, cardsTaken, facesTaken, observe, tradeWorth } from "@yard/core";
 import type { CaseLine, RecorderState, Refusal, RunLog, RunLogAction, RunSummary, TallyState } from "@yard/protocol";
 import { RunLogError, buildOf, readRunLog, replayRunLog, runLogFromSave, startTally, tallyStep, tallySummary } from "@yard/protocol";
 import { gameForLog } from "./runlog.ts";
@@ -207,16 +207,17 @@ function cardDef(game: Game, id: string): CardDef | undefined {
  * The kinds of decision. The maintainer's list was "a reward pick, a play, a spend, a discard, a target, a scry, a
  * lead, a day off, a purchase"; read against the game: a target is part of a play (the play's option names it), a lead
  * and a day off are one decision (the board's day: follow a lead, take a day off or walk the beat), a discard is a
- * card's hand choice (Exhaust or put on top), and a purchase is the Fence's (buy, remove, leave).
+ * card's hand choice (Exhaust or put on top), and a purchase is the Fence's (buy, remove, leave). An act is a module's
+ * own move in the turn (core mechanic.ts Acts).
  */
-export type DecisionKind = "play" | "spend" | "scry" | "hand" | "pick" | "relic" | "day" | "fence" | "study";
+export type DecisionKind = "play" | "act" | "spend" | "scry" | "hand" | "pick" | "relic" | "day" | "fence" | "study";
 
 export function decisionKind(s: GameState, a: Action): DecisionKind {
   const sc = s.screen;
   switch (sc.screen) {
     case "encounter":
       if (sc.enc.pending !== null) return sc.enc.pending.choice.choice === "scryPlace" ? "scry" : "hand";
-      return a.t === "play" ? "play" : "spend";
+      return a.t === "play" ? "play" : a.t === "mech" ? "act" : "spend";
     case "board":
       return "day";
     case "reward":
@@ -253,7 +254,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
         if (a.t === "play") {
           const h = v.hand.find((x) => x.uid === a.card);
           const e = a.target === null ? undefined : v.enemies.find((x) => x.uid === a.target);
-          return { key: l.key, play: card(a.card), cost: h?.cost ?? null, type: h?.type ?? null, ...(e === undefined ? {} : { target: e.enemy, targetHp: e.hp }) };
+          return { key: l.key, play: card(a.card), cost: h?.cost ?? null, type: h?.type ?? null, ...(e === undefined ? {} : { target: e.enemy, targetHp: e.hp }), ...(a.how === undefined ? {} : { how: obs.playNames?.[l.key] ?? a.how }) };
         }
         if (a.t === "endTurn") {
           // The first game's spend, as its cards; another game's payload as it is.
@@ -261,12 +262,14 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
           return sp === null ? { key: l.key, payload: a.payload } : { key: l.key, spend: sp.spend.map(card), optionalFirst: sp.optionalFirst };
         }
         if (a.t === "chooseCard") return { key: l.key, choose: card(a.card) };
+        if (a.t === "mech") return { key: l.key, act: obs.playNames?.[l.key] ?? a.payload };
         return { key: l.key };
       });
     }
     case "reward":
       if (v.choice.choice === "card")
-        return [...v.choice.options.map((c) => ({ key: `takeCard:${c.card}`, ...cardFeatures(game, c.card), upgraded: c.upgraded })), ...legal.filter((l) => l.action.t === "skipCard").map((l) => ({ key: l.key, skip: true }))];
+        return [...v.choice.options.map((c) => ({ key: `takeCard:${c.card}`, ...cardFeatures(game, c.card), upgraded: c.upgraded, ...(c.partner === undefined ? {} : { partner: c.partner.card }) })), ...legal.filter((l) => l.action.t === "skipCard").map((l) => ({ key: l.key, skip: true }))];
+      if (v.choice.choice === "thing") return legal.map((l) => ({ key: l.key }));
       return v.choice.options.map((r) => ({ key: `takeRelic:${r.relic}`, relic: r.relic, name: r.name }));
     case "board":
       return legal.map((l): Option => {
@@ -281,8 +284,9 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
     case "fence":
       return legal.map((l): Option => {
         const a = l.action;
-        if (a.t === "buyCard") return { key: l.key, buy: a.card, price: v.cards.find((c) => c.card.card === a.card)?.price ?? null, ...cardFeatures(game, a.card) };
+        if (a.t === "buyCard") return { key: l.key, buy: a.card, price: cardsForSale(v).find((c) => c.slot.card.card === a.card)?.slot.price ?? null, ...cardFeatures(game, a.card) };
         if (a.t === "buyRelic") return { key: l.key, buyRelic: a.relic, price: v.relics.find((r) => r.relic === a.relic)?.price ?? null };
+        if (a.t === "tradeCard") return { key: l.key, trade: a.card, give: card(a.give), price: tradeWorth(game, card(a.give) ?? "")?.gold ?? null, ...cardFeatures(game, a.card) };
         if (a.t === "removeCard") return { key: l.key, remove: card(a.card), price: v.removalPrice };
         return { key: l.key, leave: true };
       });
@@ -440,14 +444,15 @@ export function runAccount(run: ReadRun): RunAccount {
     // What was offered and taken.
     const v = st.obs.screen;
     if (v.view === "reward") {
-      if (v.choice.choice === "card") offers.push({ ...where, kind: "card", offered: v.choice.options.map((c) => c.card), taken: a.t === "takeCard" ? [a.card] : [] });
-      else offers.push({ ...where, kind: "relic", offered: v.choice.options.map((r) => r.relic), taken: a.t === "takeRelic" ? [a.relic] : [] });
+      if (v.choice.choice === "card") offers.push({ ...where, kind: "card", offered: v.choice.options.flatMap((c) => cardsTaken<CardFaceView>(c).map((x) => x.card)), taken: a.t === "takeCard" ? facesTaken(st.obs, a.card).map((c) => c.card) : [] });
+      else if (v.choice.choice !== "thing") offers.push({ ...where, kind: "relic", offered: v.choice.options.map((r) => r.relic), taken: a.t === "takeRelic" ? [a.relic] : [] });
     }
     if (v.view === "fence") {
-      if (fenceOffer === null) fenceOffer = { ...where, offered: [...v.cards.map((c) => c.card.card as string), ...v.relics.map((r) => r.relic as string)], taken: [] };
+      if (fenceOffer === null) fenceOffer = { ...where, offered: [...cardsForSale(v).map((c) => c.slot.card.card as string), ...v.relics.map((r) => r.relic as string)], taken: [] };
       if (a.t === "buyCard") fenceOffer.taken.push(a.card);
       if (a.t === "buyRelic") fenceOffer.taken.push(a.relic);
       if (a.t === "removeCard") fenceOffer.taken.push(`-${id(a.card)}`);
+      if (a.t === "tradeCard") fenceOffer.taken.push(`-${id(a.give)}`, a.card);
       if (a.t === "leaveFence") {
         offers.push({ ...fenceOffer, kind: "fence" });
         fenceOffer = null;
@@ -462,10 +467,11 @@ export function runAccount(run: ReadRun): RunAccount {
       if (a.t === "buyCard") off.did.push(a.card);
       if (a.t === "buyRelic") off.did.push(a.relic);
       if (a.t === "removeCard") off.did.push(`-${id(a.card)}`);
+      if (a.t === "tradeCard") off.did.push(`-${id(a.give)}`, a.card);
     } else if (s.screen.screen === "board") off = null;
     // A card's life: plays, and in the play's block what it dealt and the Block it gave.
     if (a.t === "play") life(cards, id(a.card)).played++;
-    const via = a.t === "takeCard" ? "reward" : a.t === "buyCard" || a.t === "removeCard" ? "fence" : a.t === "upgrade" ? "study" : s.screen.screen === "encounter" ? "fight" : "event";
+    const via = a.t === "takeCard" ? "reward" : a.t === "buyCard" || a.t === "tradeCard" || a.t === "removeCard" ? "fence" : a.t === "upgrade" ? "study" : s.screen.screen === "encounter" ? "fight" : "event";
     for (const b of st.events) {
       const evs = flatEvents([b]);
       if (a.t === "play" && b.block === "play") {
@@ -529,7 +535,7 @@ export function median(xs: readonly number[]): number | null {
 export function legalCard(s: GameState, l: LegalAction): string | null {
   const a = l.action;
   if (a.t === "play" || a.t === "chooseCard" || a.t === "removeCard" || a.t === "upgrade") return cardIdOf(s, a.card);
-  if (a.t === "takeCard" || a.t === "buyCard") return a.card;
+  if (a.t === "takeCard" || a.t === "buyCard" || a.t === "tradeCard") return a.card;
   return null;
 }
 

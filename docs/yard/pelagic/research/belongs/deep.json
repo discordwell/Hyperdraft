@@ -1,0 +1,889 @@
+{
+  "unit": "deep",
+  "written": "2026-12-19",
+  "rows": [
+    {
+      "id": "deep-1",
+      "name": "Subnautica",
+      "kind": "name",
+      "owner": "a video game (Subnautica)",
+      "match": [
+        "subnautica"
+      ],
+      "instead": "",
+      "why": "the game's title [read R54, R92]"
+    },
+    {
+      "id": "deep-2",
+      "name": "A crash survivor on an alien ocean planet builds bases, crafts tools and vehicles, and dives deeper as each vehicle's crush depth allows, among leviathans, without lethal guns",
+      "kind": "mechanic",
+      "owner": "a video game (Subnautica)",
+      "match": [],
+      "instead": "a descent of the game's own through the real sea's zones; pressure as a limit is nature's, while crush depths raised by modules and a crash-and-escape survival loop are Subnautica's",
+      "why": "Subnautica's loop and its makers' reasons [read R54, R55]"
+    },
+    {
+      "id": "deep-3",
+      "name": "The leviathan class of Planet 4546B: the Reaper, Ghost, Sea Dragon, Sea Emperor, Reefback and Shadow Leviathans and the Glow Whale",
+      "kind": "creature",
+      "owner": "a video game (Subnautica)",
+      "match": [
+        "reaper leviathan",
+        "ghost leviathan",
+        "sea dragon leviathan",
+        "sea emperor",
+        "reefback",
+        "shadow leviathan",
+        "glow whale"
+      ],
+      "instead": "the leviathan of the Psalms, Job and Isaiah is myth and free; a great creature of the game's own, never a 'leviathan class' of named kinds",
+      "why": "the wiki's list of the leviathan class [read R55]"
+    },
+    {
+      "id": "deep-4",
+      "name": "The Seamoth, the Cyclops and the Prawn Suit, Subnautica's vehicles, and the depth modules that raise their crush depth",
+      "kind": "name",
+      "owner": "a video game (Subnautica)",
+      "match": [
+        "seamoth",
+        "cyclops",
+        "prawn suit",
+        "depth module"
+      ],
+      "instead": "the game's own craft and upgrades; the Cyclops of myth is free in a story of its own, but a submarine named Cyclops is Subnautica's",
+      "why": "the wiki's vehicles and the Seamoth's crush depths of 200 m to 900 m [read R55]"
+    },
+    {
+      "id": "deep-5",
+      "name": "Subnautica's world: Ryley Robinson, Planet 4546B, the Alterra Corporation, the Degasi and the Kharaa bacterium",
+      "kind": "name",
+      "owner": "a video game (Subnautica)",
+      "match": [
+        "ryley robinson",
+        "4546b",
+        "alterra",
+        "degasi",
+        "kharaa"
+      ],
+      "instead": "the game's own people, places and perils",
+      "why": "the game's hero, planet, company, wreck and plague [read R54]"
+    },
+    {
+      "id": "deep-6",
+      "name": "Subnautica: Below Zero",
+      "kind": "name",
+      "owner": "a video game (Subnautica: Below Zero)",
+      "match": [],
+      "look": "the title, read by eye; deep-1's match string already finds it in text",
+      "instead": "",
+      "why": "the sequel's title [read R56, R92]"
+    },
+    {
+      "id": "deep-7",
+      "name": "Barotrauma",
+      "kind": "name",
+      "owner": "a video game (Barotrauma)",
+      "match": [
+        "barotrauma"
+      ],
+      "instead": "the medical word for injury from pressure may describe such an injury in prose; as a title, a card's name or a keyword it names FakeFish's game",
+      "why": "the game's title [read R61, R92]"
+    },
+    {
+      "id": "deep-8",
+      "name": "Barotrauma's Europa: the Europa Coalition, the Jovian Separatists, the Children of the Honkmother, the Church of the Husk and the Eye of Europa",
+      "kind": "name",
+      "owner": "a video game (Barotrauma)",
+      "match": [
+        "europa coalition",
+        "jovian separatists",
+        "honkmother",
+        "church of the husk",
+        "eye of europa"
+      ],
+      "instead": "Europa itself is a real moon and nature; the factions and the goal are the game's own",
+      "why": "the game's factions and goal [read R61]"
+    },
+    {
+      "id": "deep-9",
+      "name": "A crew runs a submarine from inside, with oxygen, power, weapons and hull integrity simulated; breaches flood rooms, and a diver in a deep flooded room is crushed",
+      "kind": "mechanic",
+      "owner": "a video game (Barotrauma)",
+      "match": [],
+      "instead": "damage to a craft as the player's health is any sub game's; Pelagic's fight is a card fight, not a crew simulation",
+      "why": "Barotrauma's simulation [read R61]"
+    },
+    {
+      "id": "deep-10",
+      "name": "DREDGE",
+      "kind": "name",
+      "owner": "a video game (DREDGE)",
+      "match": [
+        "dredge"
+      ],
+      "common": "a sea game titled with this one word is Black Salt Games' fishing horror, which dredges the depths for secrets [read R92]; a card or rules word 'dredge' in a sea game echoes it (Magic's own uses are owned's to rule on)",
+      "instead": "dredging as the act of the real trade may be told in prose; as a title, a card's name or a rules word it names the game",
+      "why": "the game's title [read R58, R92]"
+    },
+    {
+      "id": "deep-11",
+      "name": "DREDGE's archipelago: The Marrows, Greater Marrow, Little Marrow and Blackstone Isle",
+      "kind": "place",
+      "owner": "a video game (DREDGE)",
+      "match": [
+        "the marrows",
+        "greater marrow",
+        "little marrow",
+        "blackstone isle"
+      ],
+      "instead": "the game's own places",
+      "why": "the starting region and its places [read R59]"
+    },
+    {
+      "id": "deep-12",
+      "name": "Aberrations, DREDGE's mutated catch, fish with many eyes",
+      "kind": "creature",
+      "owner": "a video game (DREDGE)",
+      "match": [
+        "aberration",
+        "aberrations"
+      ],
+      "common": "in a game of the sea, 'aberrations' is DREDGE's name for the mutated fish its player catches and sells [read R58]",
+      "instead": "deep creatures of the game's own, named in its own words",
+      "why": "the game's name for its mutated fish [read R58]"
+    },
+    {
+      "id": "deep-13",
+      "name": "Panic: fear rises at night away from docks and light and, stage by stage, brings phantom hazards and monsters; it falls by day, near light and when docked",
+      "kind": "mechanic",
+      "owner": "a video game (DREDGE)",
+      "match": [],
+      "instead": "dread in the dark is the deep's; a staged fear meter that spawns hazards is DREDGE's (and kin to Sunless Sea's terror)",
+      "why": "the wiki's account of panic [read R59]"
+    },
+    {
+      "id": "deep-14",
+      "name": "SUNLESS SEA and its world: the Unterzee, Fallen London, zee monsters, and the Zubmariner expansion",
+      "kind": "name",
+      "owner": "a video game (SUNLESS SEA)",
+      "match": [
+        "sunless sea",
+        "unterzee",
+        "fallen london",
+        "zee monster",
+        "zee monsters",
+        "zubmariner"
+      ],
+      "instead": "Coleridge's 'sunless sea' in Kubla Khan is public domain, but as a title or a sea's name the phrase is Failbetter's",
+      "why": "the game's title, sea, city, foes and expansion [read R66]"
+    },
+    {
+      "id": "deep-15",
+      "name": "Terror rises in the dark and away from shore; the ship's light, which burns fuel, holds it down; at 100 the crew mutinies; a dead captain's successor inherits through a will",
+      "kind": "mechanic",
+      "owner": "a video game (SUNLESS SEA)",
+      "match": [],
+      "instead": "the dark as a threat is the deep's; terror bought down with fuel, mutiny at a threshold and heirs are Failbetter's",
+      "why": "Sunless Sea's terror, light and fuel, and its successors [read R66, R67]"
+    },
+    {
+      "id": "deep-16",
+      "name": "Iron Lung, the game and its submarine",
+      "kind": "name",
+      "owner": "a video game (Iron Lung)",
+      "match": [
+        "iron lung"
+      ],
+      "instead": "the medical device of the same name is real; as a craft's or a game's name it is Szymanski's",
+      "why": "the game's title and its sub's nickname [read R60]"
+    },
+    {
+      "id": "deep-17",
+      "name": "A windowless submarine steered blind by a map and a camera's still photographs through an ocean of blood on a desolate moon",
+      "kind": "mechanic",
+      "owner": "a video game (Iron Lung)",
+      "match": [],
+      "instead": "seeing by sonar or a camera is any deep game's; no windowless sub steered by photographs",
+      "why": "Iron Lung's premise [read R60]"
+    },
+    {
+      "id": "deep-18",
+      "name": "SOMA and its world: the station PATHOS-II, its hero Simon Jarrett and the WAU",
+      "kind": "name",
+      "owner": "a video game (SOMA)",
+      "match": [
+        "soma",
+        "pathos ii",
+        "simon jarrett",
+        "wau"
+      ],
+      "common": "a game set under the sea titled SOMA is Frictional Games' undersea horror [read R62]; a card, place or being called Soma in a deep-sea game echoes it",
+      "instead": "a station of the game's own, if any",
+      "why": "the game's title, station, hero and machine mind [read R62]"
+    },
+    {
+      "id": "deep-19",
+      "name": "ABZU",
+      "kind": "name",
+      "owner": "a video game (ABZU)",
+      "match": [
+        "abzu"
+      ],
+      "instead": "the Sumerian deep, Abzu, is myth and free in a story of its own; as a game's title it is Giant Squid's",
+      "why": "the game's title, taken from the Sumerian deep [read R63, R87]"
+    },
+    {
+      "id": "deep-20",
+      "name": "DAVE THE DIVER and its chef Bancho",
+      "kind": "name",
+      "owner": "a video game (DAVE THE DIVER)",
+      "match": [
+        "dave the diver",
+        "bancho"
+      ],
+      "instead": "real blue holes are landforms and nature",
+      "why": "the game's title and its chef [read R64]"
+    },
+    {
+      "id": "deep-21",
+      "name": "In Other Waters and its biologist Ellery Vas",
+      "kind": "name",
+      "owner": "a video game (In Other Waters)",
+      "match": [
+        "in other waters",
+        "ellery vas"
+      ],
+      "instead": "",
+      "why": "the game's title and heroine [read R65]"
+    },
+    {
+      "id": "deep-22",
+      "name": "Under The Waves",
+      "kind": "name",
+      "owner": "a video game (Under The Waves)",
+      "match": [],
+      "look": "the title 'Under the Waves' on the game, an act or a card, read by eye",
+      "instead": "the phrase in prose is everyone's",
+      "why": "the game's title [read R92]"
+    },
+    {
+      "id": "deep-23",
+      "name": "BioShock and its city Rapture, built under the Atlantic in 1946 by Andrew Ryan, and its Little Sisters",
+      "kind": "name",
+      "owner": "a video game (BioShock)",
+      "match": [
+        "bioshock",
+        "rapture",
+        "andrew ryan",
+        "little sisters"
+      ],
+      "common": "a city under the sea named Rapture is BioShock's, the best-known undersea city in games [read R71]",
+      "instead": "a city under the sea is the genre's and Atlantis is myth; a fallen city built for a free society is BioShock's",
+      "why": "the game, its city, founder and characters; the store page read is BioShock Remastered's [read R71, R93]"
+    },
+    {
+      "id": "deep-24",
+      "name": "SILT",
+      "kind": "name",
+      "owner": "a video game (SILT)",
+      "match": [],
+      "look": "the title 'Silt' on the game, an act or a card, read by eye",
+      "instead": "silt itself is nature",
+      "why": "the game's title [read R68, R92]"
+    },
+    {
+      "id": "deep-25",
+      "name": "Beyond Blue",
+      "kind": "name",
+      "owner": "a video game (Beyond Blue)",
+      "match": [
+        "beyond blue"
+      ],
+      "instead": "",
+      "why": "the game's title [read R69, R92]"
+    },
+    {
+      "id": "deep-26",
+      "name": "Narcosis",
+      "kind": "name",
+      "owner": "a video game (Narcosis)",
+      "match": [],
+      "look": "the title 'Narcosis' on the game, an act or a card, read by eye",
+      "instead": "",
+      "why": "the game's title [read R92]"
+    },
+    {
+      "id": "deep-27",
+      "name": "Diluvion",
+      "kind": "name",
+      "owner": "a video game (Diluvion: Resubmerged)",
+      "match": [
+        "diluvion"
+      ],
+      "common": "a submarine game of a flooded world under ice titled Diluvion is Arachnid Games' [read R70]; a deep-sea game's place or flood called so echoes it",
+      "instead": "",
+      "why": "the game's title [read R70, R92]"
+    },
+    {
+      "id": "deep-28",
+      "name": "Song of the Deep",
+      "kind": "name",
+      "owner": "a video game (Song of the Deep)",
+      "match": [
+        "song of the deep"
+      ],
+      "instead": "whales' songs and the deep's sounds are nature; the phrase as a title is Insomniac's",
+      "why": "the game's title [read R88, R92]"
+    },
+    {
+      "id": "deep-29",
+      "name": "We Need To Go Deeper",
+      "kind": "name",
+      "owner": "a video game (We Need To Go Deeper)",
+      "match": [
+        "we need to go deeper"
+      ],
+      "instead": "",
+      "why": "the game's title [read R92]"
+    },
+    {
+      "id": "deep-30",
+      "name": "The Abyss",
+      "kind": "name",
+      "owner": "a film (The Abyss, 1989)",
+      "match": [],
+      "look": "the title 'The Abyss' on the game, an act or a card, read by eye",
+      "instead": "the abyss as the zone's name is nature's",
+      "why": "the film's title [read R72]"
+    },
+    {
+      "id": "deep-31",
+      "name": "The Abyss's non-terrestrial intelligences, glowing beings in the deep",
+      "kind": "character",
+      "owner": "a film (The Abyss, 1989)",
+      "match": [
+        "non-terrestrial intelligence",
+        "non-terrestrial intelligences"
+      ],
+      "instead": "beings of the deep of the game's own, never an alien intelligence named so",
+      "why": "the film's name for its beings [read R72]"
+    },
+    {
+      "id": "deep-32",
+      "name": "Sphere",
+      "kind": "name",
+      "owner": "a film (Sphere, 1998)",
+      "match": [],
+      "look": "the title 'Sphere' on the game or an act, read by eye",
+      "instead": "",
+      "why": "the film's title, after Michael Crichton's novel [read R73]"
+    },
+    {
+      "id": "deep-33",
+      "name": "Underwater, and its station Kepler 822 of Tian Industries at the bottom of the Mariana Trench",
+      "kind": "name",
+      "owner": "a film (Underwater, 2020)",
+      "match": [
+        "kepler 822",
+        "tian industries"
+      ],
+      "look": "the title 'Underwater', read by eye",
+      "instead": "the trench is nature; a station of the game's own",
+      "why": "the film's station and company [read R74]"
+    },
+    {
+      "id": "deep-34",
+      "name": "A salvage sub fights chamber by chamber down into sea-floor bases to the core that seals each, a Pressure-Heart; every foe shows its next move; hull Integrity carries across chambers; a branching sonar chart; a chosen Pressure; a base other players raid",
+      "kind": "mechanic",
+      "owner": "a video game (Fathom Reach)",
+      "match": [],
+      "instead": "a descent through the sea's own zones in a fight that plays like Magic; no raid on bases to their core",
+      "why": "Fathom Reach's store description [read R95]"
+    },
+    {
+      "id": "deep-35",
+      "name": "Fathom Reach, and its Pressure-Heart",
+      "kind": "name",
+      "owner": "a video game (Fathom Reach)",
+      "match": [
+        "fathom reach",
+        "pressure-heart"
+      ],
+      "instead": "",
+      "why": "the game's title and its goal [read R95]"
+    },
+    {
+      "id": "deep-36",
+      "name": "A co-op crew loots a sinking wreck before the water rises, its deck built from cards found as it pushes in; runs from shared seeds",
+      "kind": "mechanic",
+      "owner": "a video game (Lagan Salvage Run)",
+      "match": [],
+      "instead": "a solo descent, not a raid on a wreck before the water rises",
+      "why": "Lagan Salvage Run's store description [read R95]"
+    },
+    {
+      "id": "deep-37",
+      "name": "Lagan Salvage Run",
+      "kind": "name",
+      "owner": "a video game (Lagan Salvage Run)",
+      "match": [
+        "lagan salvage run"
+      ],
+      "instead": "",
+      "why": "the game's title [read R95]"
+    },
+    {
+      "id": "deep-38",
+      "name": "A small submarine grown from cards as rooms, going down to the bottom under rising pressure",
+      "kind": "mechanic",
+      "owner": "a video game (Bathyscraft)",
+      "match": [],
+      "instead": "cards played as spells and creatures in a fight, not rooms of a craft",
+      "why": "Bathyscraft's store description [read R95]"
+    },
+    {
+      "id": "deep-39",
+      "name": "Bathyscraft",
+      "kind": "name",
+      "owner": "a video game (Bathyscraft)",
+      "match": [
+        "bathyscraft"
+      ],
+      "instead": "",
+      "why": "the game's title [read R95]"
+    },
+    {
+      "id": "deep-40",
+      "name": "A Lovecraftian roguelike deckbuilder of an occult society in the 1920s United States and a monolith called the Heart of the Sea",
+      "kind": "mechanic",
+      "owner": "a video game (Menace from the Deep)",
+      "match": [],
+      "instead": "nothing of the Mythos' frame, its decade, an occult society or a monolith",
+      "why": "Menace from the Deep's store description [read R95]"
+    },
+    {
+      "id": "deep-41",
+      "name": "Menace from the Deep, and its monolith the Heart of the Sea",
+      "kind": "name",
+      "owner": "a video game (Menace from the Deep)",
+      "match": [
+        "menace from the deep",
+        "heart of the sea"
+      ],
+      "instead": "",
+      "why": "the game's title and its monolith [read R95]"
+    },
+    {
+      "id": "deep-42",
+      "name": "Under Pressure",
+      "kind": "name",
+      "owner": "a video game (Under Pressure)",
+      "match": [],
+      "look": "the title 'Under Pressure' on the game, an act or a card, read by eye",
+      "instead": "",
+      "why": "the game's title [read R95]"
+    },
+    {
+      "id": "deep-43",
+      "name": "A two-player card duel in which a diver climbs from the abyss, card 0, to the surface, card 42, while the kraken guesses the cards he played; an adaptation of Tim Fowers's card game Fugitive",
+      "kind": "mechanic",
+      "owner": "a video game (Under Pressure)",
+      "match": [],
+      "instead": "the kraken is myth and free; no climb from 0 to 42 against a guessing hunter",
+      "why": "Under Pressure's store description [read R95]"
+    },
+    {
+      "id": "deep-44",
+      "name": "The Deep, a deck of hidden, overpowered traits a player discovers over many games",
+      "kind": "mechanic",
+      "owner": "a video game (Oceans)",
+      "match": [],
+      "instead": "the deep's unknown as the game's own; no deck of hidden traits named for it",
+      "why": "Oceans' store description [read R95]"
+    },
+    {
+      "id": "deep-45",
+      "name": "Deep Sea Adventure",
+      "kind": "name",
+      "owner": "a board game (Deep Sea Adventure)",
+      "match": [
+        "deep sea adventure"
+      ],
+      "instead": "",
+      "why": "the board game's title [read: docs/yard/delve/research/craft-build-dig.md R25]"
+    },
+    {
+      "id": "deep-46",
+      "name": "Divers share one supply of air, which each treasure carried drains faster, and turn back with what they hold",
+      "kind": "mechanic",
+      "owner": "a board game (Deep Sea Adventure)",
+      "match": [],
+      "instead": "air as a limit is the deep's; a shared air track drained by treasure is the board game's",
+      "why": "the shared air [read: docs/yard/delve/research/craft-build-dig.md R25]"
+    },
+    {
+      "id": "deep-47",
+      "name": "The Drowned Table, a dice roguelike that descends eight depths to The Abyss",
+      "kind": "name",
+      "owner": "a video game (The Drowned Table)",
+      "match": [
+        "the drowned table"
+      ],
+      "instead": "",
+      "why": "the game's title and its descent [read R95]"
+    },
+    {
+      "id": "deep-48",
+      "name": "The Meg",
+      "kind": "name",
+      "owner": "a film (The Meg, 2018)",
+      "match": [
+        "the meg"
+      ],
+      "instead": "the megalodon is a real extinct shark and nature",
+      "why": "the film's title, after Steve Alten's novel of 1997 [read R75]"
+    },
+    {
+      "id": "deep-49",
+      "name": "Finding Nemo",
+      "kind": "name",
+      "owner": "a film (Finding Nemo, 2003)",
+      "match": [
+        "finding nemo"
+      ],
+      "instead": "Nemo is Verne's captain's name and public domain; the film's title and its fish are Pixar's",
+      "why": "the film's title [read R89]"
+    },
+    {
+      "id": "deep-50",
+      "name": "The Nautilus as Disney's 1954 film pictured it",
+      "kind": "look",
+      "owner": "a film (20,000 Leagues Under the Sea, 1954)",
+      "match": [],
+      "look": "a submarine drawn after the 1954 film's Nautilus",
+      "instead": "Verne's text, Nemo and the Nautilus as Verne wrote them are public domain in the USA; a craft of the game's own design",
+      "why": "a modern adaptation of a public-domain novel [read R77, R82]"
+    },
+    {
+      "id": "deep-51",
+      "name": "Dagon: a castaway on a risen sea floor, a monolith, and a vast creature that comes to it",
+      "kind": "name",
+      "owner": "a short story (Dagon, H. P. Lovecraft)",
+      "match": [
+        "dagon"
+      ],
+      "instead": "free to use as public domain; a choice, since the Lovecraftian sea is the deep games' most spent frame",
+      "why": "the story, of 1917, first published in 1919 [read R79]; no evidence that anyone owns Lovecraft's copyrights [read R80]"
+    },
+    {
+      "id": "deep-52",
+      "name": "Cthulhu and R'lyeh, the sunken city where he sleeps",
+      "kind": "name",
+      "owner": "a short story (The Call of Cthulhu, H. P. Lovecraft)",
+      "match": [
+        "cthulhu",
+        "r'lyeh"
+      ],
+      "instead": "free to use as public domain; a choice, since the Lovecraftian sea is the deep games' most spent frame",
+      "why": "the story, first published in 1928, and its being and city [read R79]; public domain in the USA [read R82]"
+    },
+    {
+      "id": "deep-53",
+      "name": "Call of Cthulhu, Chaosium's role-playing game since 1981",
+      "kind": "name",
+      "owner": "a board game (Call of Cthulhu)",
+      "match": [
+        "call of cthulhu"
+      ],
+      "instead": "the story of that title is public domain, but a game called Call of Cthulhu is Chaosium's",
+      "why": "the game's title [read R81]"
+    },
+    {
+      "id": "deep-54",
+      "name": "The Deep Ones, Innsmouth, Devil Reef and the undersea city Y'ha-nthlei",
+      "kind": "name",
+      "owner": "a short story (The Shadow over Innsmouth, H. P. Lovecraft)",
+      "match": [
+        "deep ones",
+        "innsmouth",
+        "devil reef",
+        "y'ha-nthlei"
+      ],
+      "instead": "free to use as public domain; a choice, and 'the deep ones' in Pelagic's own text would read as Lovecraft's",
+      "why": "the story's beings, town, reef and city [read R79]; public domain in the USA [read R82]"
+    },
+    {
+      "id": "deep-55",
+      "name": "A U-boat commander of the First World War, his boat sunk to the floor, walks in a diving suit to the temple of a sunken city",
+      "kind": "mechanic",
+      "owner": "a short story (The Temple, H. P. Lovecraft)",
+      "match": [],
+      "instead": "free to use as public domain; a choice",
+      "why": "the story, first published in 1925 [read R79]; public domain in the USA [read R82]"
+    },
+    {
+      "id": "deep-56",
+      "name": "William Beebe",
+      "kind": "person",
+      "owner": "a person (William Beebe)",
+      "match": [
+        "beebe"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the naturalist of the Bathysphere's dives [read R39]"
+    },
+    {
+      "id": "deep-57",
+      "name": "Otis Barton",
+      "kind": "person",
+      "owner": "a person (Otis Barton)",
+      "match": [
+        "otis barton"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the Bathysphere's designer, who dived with Beebe [read R39]"
+    },
+    {
+      "id": "deep-58",
+      "name": "Jacques Piccard",
+      "kind": "person",
+      "owner": "a person (Jacques Piccard)",
+      "match": [
+        "jacques piccard"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "Trieste's crew in 1960 [read R40]"
+    },
+    {
+      "id": "deep-59",
+      "name": "Don Walsh",
+      "kind": "person",
+      "owner": "a person (Don Walsh)",
+      "match": [
+        "don walsh"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "Trieste's crew in 1960 [read R40]"
+    },
+    {
+      "id": "deep-60",
+      "name": "James Cameron",
+      "kind": "person",
+      "owner": "a person (James Cameron)",
+      "match": [
+        "james cameron"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "Deepsea Challenger's pilot in 2012 and The Abyss's director [read R46, R72]"
+    },
+    {
+      "id": "deep-61",
+      "name": "Victor Vescovo",
+      "kind": "person",
+      "owner": "a person (Victor Vescovo)",
+      "match": [
+        "vescovo"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the Five Deeps Expedition [read R49]"
+    },
+    {
+      "id": "deep-62",
+      "name": "Sylvia Earle",
+      "kind": "person",
+      "owner": "a person (Sylvia Earle)",
+      "match": [
+        "sylvia earle"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the JIM suit dive of 1979 [read R43]"
+    },
+    {
+      "id": "deep-63",
+      "name": "Edith Widder",
+      "kind": "person",
+      "owner": "a person (Edith Widder)",
+      "match": [
+        "edith widder"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the 2012 film of a living giant squid [read R47]"
+    },
+    {
+      "id": "deep-64",
+      "name": "Robert Ballard",
+      "kind": "person",
+      "owner": "a person (Robert Ballard)",
+      "match": [
+        "robert ballard"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "Titanic's finder [read R44]"
+    },
+    {
+      "id": "deep-65",
+      "name": "Carl Chun",
+      "kind": "person",
+      "owner": "a person (Carl Chun)",
+      "match": [
+        "carl chun"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the Valdivia expedition [read R38]"
+    },
+    {
+      "id": "deep-66",
+      "name": "George Nares",
+      "kind": "person",
+      "owner": "a person (George Nares)",
+      "match": [
+        "george nares"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "HMS Challenger's captain [read R37]"
+    },
+    {
+      "id": "deep-67",
+      "name": "Tsunemi Kubodera",
+      "kind": "person",
+      "owner": "a person (Tsunemi Kubodera)",
+      "match": [
+        "kubodera"
+      ],
+      "instead": "an explorer of the game's own; a real dive may be told as history, without the person's name, face or words",
+      "why": "the 2004 photographs and the 2012 film of a living giant squid [read R26, R47]"
+    },
+    {
+      "id": "deep-68",
+      "name": "Trieste, the bathyscaphe that reached the Challenger Deep in 1960",
+      "kind": "name",
+      "owner": "an organisation (United States Navy)",
+      "match": [
+        "trieste"
+      ],
+      "instead": "a craft of the game's own; the city of Trieste is a real place",
+      "why": "bought by the Navy's Office of Naval Research in 1958 [read R40]"
+    },
+    {
+      "id": "deep-69",
+      "name": "Alvin, the submersible",
+      "kind": "name",
+      "owner": "an organisation (Woods Hole Oceanographic Institution)",
+      "match": [
+        "alvin"
+      ],
+      "instead": "a craft of the game's own",
+      "why": "Woods Hole's submersible since 1964 [read R42]"
+    },
+    {
+      "id": "deep-70",
+      "name": "The Bathysphere, Beebe and Barton's steel ball of 1930 to 1934",
+      "kind": "name",
+      "owner": "an organisation (Wildlife Conservation Society)",
+      "match": [],
+      "look": "a steel ball with windows lowered on a cable, as the 1930s one was",
+      "instead": "the word for the kind of craft is everyone's; a craft of the game's own design",
+      "why": "donated by Barton to the New York Zoological Society, now the Wildlife Conservation Society [read R39]"
+    },
+    {
+      "id": "deep-71",
+      "name": "Shinkai 6500",
+      "kind": "name",
+      "owner": "an organisation (Japan Agency for Marine-Earth Science and Technology)",
+      "match": [
+        "shinkai"
+      ],
+      "instead": "a craft of the game's own",
+      "why": "JAMSTEC's submersible [read R45]"
+    },
+    {
+      "id": "deep-72",
+      "name": "Deepsea Challenger",
+      "kind": "name",
+      "owner": "an organisation (Woods Hole Oceanographic Institution)",
+      "match": [
+        "deepsea challenger"
+      ],
+      "instead": "a craft of the game's own",
+      "why": "Cameron's craft, given to Woods Hole [read R46]"
+    },
+    {
+      "id": "deep-73",
+      "name": "Limiting Factor, the craft of the Five Deeps, renamed Bakunawa",
+      "kind": "name",
+      "owner": "an organisation (Inkfish)",
+      "match": [],
+      "look": "the name 'Limiting Factor' or 'Bakunawa' on a craft, read by eye",
+      "instead": "a craft of the game's own",
+      "why": "sold to the research group Inkfish in 2022 and renamed [read R48]"
+    },
+    {
+      "id": "deep-74",
+      "name": "Fendouzhe, also called Striver",
+      "kind": "name",
+      "owner": "a company (China State Shipbuilding Corporation)",
+      "match": [
+        "fendouzhe"
+      ],
+      "instead": "a craft of the game's own",
+      "why": "the bathyscaphe its builder made, at the Challenger Deep in 2020 [read R50]"
+    },
+    {
+      "id": "deep-75",
+      "name": "Titan, OceanGate's submersible, lost with all five aboard on 18 June 2023",
+      "kind": "name",
+      "owner": "a company (OceanGate)",
+      "match": [
+        "oceangate",
+        "titan submersible"
+      ],
+      "instead": "",
+      "why": "the 2023 loss, recorded as fact [read R51]"
+    },
+    {
+      "id": "deep-76",
+      "name": "NOAA, the National Oceanic and Atmospheric Administration",
+      "kind": "name",
+      "owner": "an organisation (National Oceanic and Atmospheric Administration)",
+      "match": [
+        "noaa"
+      ],
+      "instead": "an institution of the game's own, if any",
+      "why": "the source of this file's zones and facts [read R2, R5]"
+    },
+    {
+      "id": "deep-77",
+      "name": "Woods Hole Oceanographic Institution",
+      "kind": "name",
+      "owner": "an organisation (Woods Hole Oceanographic Institution)",
+      "match": [
+        "woods hole",
+        "whoi"
+      ],
+      "instead": "an institution of the game's own, if any",
+      "why": "the source of this file's zones; Alvin's operator [read R1, R42]"
+    },
+    {
+      "id": "deep-78",
+      "name": "MBARI, the Monterey Bay Aquarium Research Institute",
+      "kind": "name",
+      "owner": "an organisation (Monterey Bay Aquarium Research Institute)",
+      "match": [
+        "mbari"
+      ],
+      "instead": "an institution of the game's own, if any",
+      "why": "the institute whose dives counted the glowing animals [read R11, R52]"
+    },
+    {
+      "id": "deep-79",
+      "name": "JAMSTEC, the Japan Agency for Marine-Earth Science and Technology",
+      "kind": "name",
+      "owner": "an organisation (Japan Agency for Marine-Earth Science and Technology)",
+      "match": [
+        "jamstec"
+      ],
+      "instead": "an institution of the game's own, if any",
+      "why": "Shinkai 6500's operator [read R45]"
+    }
+  ]
+}

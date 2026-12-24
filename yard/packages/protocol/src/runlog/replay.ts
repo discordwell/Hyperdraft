@@ -20,6 +20,7 @@ export function setupOf(s: RunLogSetup) {
     seed: seed(s.seed),
     difficulty: s.difficulty,
     coldOpen: s.coldOpen as CaseId,
+    ...(s.deal === undefined ? {} : { deal: s.deal }),
     ...(s.tuning === undefined ? {} : { tuning: s.tuning }),
     ...(s.deck === undefined ? {} : { deck: s.deck.map((c) => ({ card: c.card as CardId, upgraded: c.upgraded })) }),
     ...(s.hp === undefined ? {} : { hp: s.hp }),

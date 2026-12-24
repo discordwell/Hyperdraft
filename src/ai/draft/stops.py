@@ -11,8 +11,9 @@ They are asked
              again when nobody blocks and the attack is still what they let through (``scene``)
     end      always: their mana comes back next
 
-and, with "Ask me" (``Game.wary``), whenever they could answer. Magic's own sense for this (``src/ai/mtg/stops.py``) reads
-the words on the cards, because a copy of its engine is slow; a copy of this core is not, so here nothing is guessed."""
+and, with "Ask me" (``Game.wary``), whenever they could answer, before an attack of the other side too. Magic's own sense
+for this (``src/ai/mtg/stops.py``) reads the words on the cards, because a copy of its engine is slow; a copy of this core
+is not, so here nothing is guessed."""
 from __future__ import annotations
 
 import random

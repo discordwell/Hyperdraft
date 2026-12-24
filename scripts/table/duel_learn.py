@@ -236,6 +236,9 @@ def traits(d: Y.Duel, me: int, move: Y.Move, v: float) -> Traits:
         return [("pass:" + ("chain" if d.chain else d.moment[0] if d.moment else ""), 1.0)]
     if verb == "end":
         return [("end:" + d.phase, 1.0)]
+    closes = d.phase == "battle" and d.ask.kind == "main" and Y.ends_battle(d, move)
+    if verb == "turn" and d.mon(cid).pos == Y.ATK:
+        verb = "guard"
     out = [(f"look:{verb}", max(-2.0, min(2.0, v)))]
     if verb == "pick":
         return out
@@ -251,7 +254,7 @@ def traits(d: Y.Duel, me: int, move: Y.Move, v: float) -> Traits:
         live = sum(b is not None and not b.up and b.born < d.turn for b in d.back[1 - me])
         return out + [(f"attack:{how}", 1.0), (f"fear:{how}", float(min(live, 4)))]
     out.append((f"{verb}:{d.name[cid]}", 1.0))
-    if d.phase == "battle" and d.ask.kind == "main" and Y.ends_battle(d, move):
+    if closes:
         out.append((f"closes:{verb}", 1.0))
     return out
 

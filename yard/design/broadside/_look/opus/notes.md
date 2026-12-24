@@ -1,0 +1,28 @@
+# notes: one line a decision
+- Files: kit.js (geometry collector, the one shared paint material, sun, haze), ships.js, road.js, effects.js, page.js -> build.mjs (rolldown) -> index.html.
+- Ships point down +X; port (left) is -Z, starboard (right) is +Z; heading a: forward = (cos a, sin a) in (x, z).
+- One paint material for all metal: colour, roughness, metal, glow and shade are baked per vertex; plate seams, grime and scorch come from the shader in ship space, so size shows without triangles.
+- The guns ARE horns: thick barrels with a flared brass bell. A broadside is a honk, seen from the outline.
+- Paint of yours = solid bars, round ends, chevrons, mint. Theirs = shark's teeth (the give-way triangles) and hatching, red. A side's sweep is a zebra crossing: one bar for each gun.
+- The road is a thin film of light over a deep world far below (dawn: lamps in mist; noon: other motorways with tiny traffic; sunset: the sea), so space has depth and is never black.
+- Round 0 (first light on the student ship): plate seams read as a brick wall, so they are now long strakes with rare joints; windows, rails and people shrank by a third and a street of tiny houses stands on deck, and at once she is a town and not a toy.
+- The roof sign has two lines, so its letters are 19 px high at board size and can be read.
+- The garage door leans back over the bow, off centre, so the bumper and the starboard headlight still make a car's face.
+- Round 1, ugliest: the dawn was flat purple and the ships stood in their own shade. The sun moved to the left, a little in front: the sides are lit across their plates and long shadows run to the right.
+- Round 1 also: burns were black pepper, now they are broad stains; the deep world at dawn was a plaid, now it is strings of lamps in mist; numbers are painted opaque so their strokes do not add up.
+- A foe's ghost is dashed edge by edge and hatched; yours is one closed line with bay corners. Your hit is a yellow burst, theirs a give-way triangle. No meaning hangs on colour alone.
+- Every effect is a plain function of its own time, so pictures can be frozen, rewound and replayed.
+- Round 2, ugliest: the coast was facets and pink wash. Cliffs are now banded rock from noise with soft creases, the headland has a white town and a lighthouse, the sea is dark violet so the sun can lie on it.
+- Gloria was a bathtub: her bonnet is crowned, waist pinched, fins higher, portholes in two rows, chrome flutes, a pool behind the seats and a spare wheel between the fins.
+- Hit marks lie on a sheet that hulls cannot cover (new Paint({ over: true })): a number you must read may not hide behind a funnel.
+- Round 3, ugliest: the drawn course was an S too sharp for a ship this heavy, and Gloria's fins were stubs. Courses are now one bend with chevrons and a white grip at the end; her fins sweep back past the engines.
+- Round 4, ugliest: at 40 pixels the colour row was one pale smear, because the haze of the act lay over it. That frame has no haze, and the big row under it no longer overlaps.
+- Round 4 also: a ship that is hit goes a third of the way to white, never all the way, or its shape is lost at the moment you look at it.
+- Round 5, ugliest: light leaked under the hulls and small shadows were made of dots. Hulls cast from both faces, and the shadow looks close by first and only then far off.
+- Round 5 also: the exit of the Freeway was a step in the road's edge; it is one curve now, with short thick dashes where you may cross.
+- The dawn's sky light went down and its sun went up: the paint gets its colour back and the shadows are violet, not grey.
+- The roof sign stands clear of the funnels, with room round its letters.
+- Round 6, ugliest: the lane dashes were ragged. A length that divides evenly gave 49 dashes in one pixel and 50 in the next, so the number of dashes is settled in code, not on the card.
+- Round 7, ugliest: the broadside did not move the ship that fired it. It now heels away by 13 degrees over a second and rolls back, and the bands of sound are wider than both hulls.
+- The outlines frame stands still, so it is drawn once and not every frame (nine ships six times is 900,000 triangles; the fights are 82,000 to 218,000).
+- Not known: the frame rate on a real card. This machine draws in software; only triangles (under 250,000) and calls (under 75) were counted.

@@ -1,13 +1,11 @@
 /** Pictures outside a match, made of the court's own stones: the two of the introduction, the door, and a deck's face. */
 import type { CSSProperties, ReactNode } from 'react';
 import { Painting } from '../../kit';
-import { useMaybePlay } from '../../here';
 import type { Deck } from '../../types';
 import { courtOf, solid, type Block, type Court as Place } from './layout';
 import { Crack, Sign, Spiral, type SignName } from './signs';
 import { Chip, Stone, boxStyle, type Tone } from './Slab';
 import floor from './court.webp';
-import type { DuelBoard } from './types';
 
 const pic = (n: number) => `ygo/${n}.jpg`;
 
@@ -36,20 +34,21 @@ function Slab({ court, block, tone, art, className = '', number, sign, crack }: 
   );
 }
 
+/** How large the two pictures are drawn; where there is less room they are made smaller. */
+export const WIDE = 640, HIGH = 340;
+
 const EMPTY = [null, null, null, null, null];
 
 /** They attack; the card in the floor turns over, and it is the attacker that breaks. */
 export function AnswerScreen() {
-  const cost = (useMaybePlay()?.board as DuelBoard | undefined)?.guess.cost;
   return (
-    <Piece className="yg-answers-screen" w={640} h={340} W={860} x={745} y={402}>
+    <Piece className="yg-answers-screen" w={WIDE} h={HIGH} W={860} x={745} y={402}>
       {(court) => (
         <>
           <Slab court={court} block={court.monster('foe', 1, EMPTY, 'atk', 1900)} tone="foe" art={31553716} number={1900} className="yg-comes" crack="a" />
           <Slab court={court} block={court.monster('you', 1, EMPTY, 'atk', 1200)} tone="you" art={2460565} number={1200} className="yg-stays" />
           <Slab court={court} block={court.back('you', 0, EMPTY, true)} tone="you" className="yg-lies" />
           <span className="yg-turned"><span className="yg-face" data-size="large" data-tone="trap"><span className="yg-face-art"><span className="yg-paint"><Painting art={pic(56120475)} width={260} /></span></span></span></span>
-          {cost !== undefined && <span className="yg-price">Right <Sign name="broken" className="yg-price-falls" /> Wrong <i>-{cost}</i></span>}
         </>
       )}
     </Piece>
@@ -59,7 +58,7 @@ export function AnswerScreen() {
 /** Two numbers meet; the lower one breaks, and the difference comes off its side's life. */
 export function StrengthScreen() {
   return (
-    <Piece className="yg-strength-screen" w={640} h={340} W={860} x={864} y={402}>
+    <Piece className="yg-strength-screen" w={WIDE} h={HIGH} W={860} x={864} y={402}>
       {(court) => (
         <>
           <Slab court={court} block={court.monster('foe', 0, EMPTY, 'atk', 1500)} tone="foe" art={7572887} className="yg-target" crack="b" />
@@ -71,6 +70,12 @@ export function StrengthScreen() {
     </Piece>
   );
 }
+
+/** What somebody new has to know. The letters are the board's own, which have no colon and no semicolon. */
+export const PAGES = [
+  { title: 'Lay a trap face down', text: 'Lay a Trap in the small row, where they cannot read it. When they attack or summon a monster, the game asks you whether to use it now.', Shows: AnswerScreen },
+  { title: 'Attack a weaker monster', text: 'Drag your monster onto theirs. The one with the lower number is destroyed, and its owner loses the difference in life points. You may summon one monster a turn.', Shows: StrengthScreen },
+] as const;
 
 /** The door: the court at noon, empty but for two who wait. */
 export function Court() {

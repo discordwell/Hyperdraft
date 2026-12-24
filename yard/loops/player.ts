@@ -3,7 +3,7 @@
 // state and keys of its own (engine.ts `PackBridge`). So the player reads the pack's state inside the engine's, is asked
 // for the pack's actions there (one between fights or in a choice, a fight's turn up to its end), and the bridge gives
 // the engine's keys that make them. An engine with no bridge is the pack's own: its state is the pack's, and the player's
-// key must be one the engine offers.
+// key must be one the engine takes, listed or not (a look at the draw pile is answered in any order, and lists a few).
 //
 // The player is told the page's state through the headless copy, which the whole-game test holds equal to the page
 // after every action (the page's observation is the copy's). It reads that state as the sim's players do: the
@@ -71,7 +71,7 @@ export function enginePlayer<G extends GameShape>(engine: Engine<G>, pack: Game,
       const p = packState(s);
       if (bridge === undefined) {
         const key = decide(pack, bot, p).key;
-        if (!engine.legal(engine.observe(s)).some((l) => l.key === key)) throw new Error(`${bot.name} chose ${key}, which the engine does not offer: an engine whose keys are not its pack's names how to make them (engine.ts PackBridge)`);
+        if (!engine.step(s, key as ActionKey).ok) throw new Error(`${bot.name} chose ${key}, which the engine does not offer: an engine whose keys are not its pack's names how to make them (engine.ts PackBridge)`);
         return [key as ActionKey];
       }
       const turn = turnOf(pack, bot, p);

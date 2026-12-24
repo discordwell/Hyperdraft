@@ -1,0 +1,668 @@
+{
+  "unit": "house",
+  "written": "2026-12-19",
+  "rows": [
+    {
+      "id": "house-1",
+      "name": "Her Mark, the first game's title (id four-dollars)",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "her mark"
+      ],
+      "instead": "Pelagic's own title, which is the owner's (LN2001). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's title [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-2",
+      "name": "Augie Sloane, the ex-cop detective",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "augie sloane"
+      ],
+      "instead": "Pelagic's own hero. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's hero [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-3",
+      "name": "Dot Pruitt and Ida Pruitt, the girl sold on account and her mother",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "dot pruitt",
+        "ida pruitt"
+      ],
+      "instead": "Pelagic's own cast. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's hook and recurring cast [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-4",
+      "name": "Alderman Corwin Ashworth, the villain in gray gloves",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "corwin ashworth",
+        "alderman ashworth"
+      ],
+      "instead": "Pelagic's own villain, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's villain behind its three bosses [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-5",
+      "name": "Silas Fenn, the Ragman, and Mayor Ambrose Hale, the first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "silas fenn",
+        "ambrose hale",
+        "mayor hale"
+      ],
+      "instead": "Pelagic's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's bosses [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-6",
+      "name": "Harrow, the city, 1931",
+      "kind": "place",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "look": "the place name Harrow given to a place of the game",
+      "instead": "Pelagic's own places. 'Harrow' is a common word and a farm tool, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's city [read: docs/yard/pelagic/research/what-binds.md R7]."
+    },
+    {
+      "id": "house-7",
+      "name": "Double Shift, the first game's rare skill card",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "double shift"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-8",
+      "name": "Crowd Control, the first game's uncommon skill card",
+      "kind": "name",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "crowd control"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-9",
+      "name": "The first game's turn: a card played for energy, or kept in hand and spent at the turn's end for symbols that fill a case's steps",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "A turn whose worth comes from the board over turns, not from a spend at the turn's end. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's turn [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-10",
+      "name": "Drunk, the first game's risk: a drink now, its cost on later turns",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "A risk of Pelagic's own, if it has one, under L62. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's risk module [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-11",
+      "name": "The rival meter: a named foe's Advance fills it, a card drains it, and full it does its result once",
+      "kind": "mechanic",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "instead": "Pelagic's own measure of a foe on the move, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's rival meter [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-12",
+      "name": "The Diver, the first game's Act 2 foe who stands between the hero and Mayor Hale and gives Hale its Block",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [],
+      "look": "a foe named the Diver who shields a boss by standing between it and the hero",
+      "instead": "A diver of the sea is the sea's own word and free; what is Her Mark's is a foe named the Diver whose part is to shield a boss. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's Act 2 foe [read: docs/yard/pelagic/research/what-binds.md R7]."
+    },
+    {
+      "id": "house-13",
+      "name": "The King, the ruler under the ground who wants his sky back with nothing built on it ('You're building on my roof')",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "look": "an old ruler below who sends things up because the hero builds on ground he counts as his roof or sky",
+      "instead": "What waits in Pelagic's deep is its own, not an old ruler below who sends things up to clear his roof. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's villain and his lines [read: docs/yard/pelagic/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-14",
+      "name": "The King Below, the second game's title (id delve)",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "the king below"
+      ],
+      "instead": "Pelagic's own title (LN2001). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's title [read: docs/yard/pelagic/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-15",
+      "name": "Wren, Keld, Tansy and Marl, the second game's hero and recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "look": "a character of the game named Wren, Keld, Tansy or Marl",
+      "instead": "Pelagic's own cast. Each name is a common word or a short given name, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's cast [read: docs/yard/pelagic/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-16",
+      "name": "The Great Tor and the Mason, the second game's first two bosses",
+      "kind": "character",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "great tor"
+      ],
+      "instead": "Pelagic's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's bosses [read: docs/yard/pelagic/research/what-binds.md R8]."
+    },
+    {
+      "id": "house-17",
+      "name": "The Long Meadow and the King's Stair, the second game's first two acts",
+      "kind": "place",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "long meadow",
+        "king's stair"
+      ],
+      "instead": "Pelagic's own zones and acts. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's acts [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-18",
+      "name": "The course: a row of blocks fired left to right by one Work; built things keep their block and fire at every Work",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "Creatures that attack and block only when the player names them, not things that fire in a row by themselves. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's defining module [read: docs/yard/pelagic/research/what-binds.md R6]."
+    },
+    {
+      "id": "house-19",
+      "name": "Drive Home, the second game's starter card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "drive home"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's starter card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-20",
+      "name": "Raise the Fold, the second game's card",
+      "kind": "name",
+      "owner": "this yard's game (The King Below)",
+      "match": [
+        "raise the fold"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-21",
+      "name": "Swing Through: fire the next card on the row twice",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "Pelagic's own act-again rule, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's act-again card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-22",
+      "name": "The noise: an arrival told now, brought in a turn later",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "Pelagic's own way of telling what comes, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's risk module [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-23",
+      "name": "The forge: ore dug in a fight raises a card's tier between fights",
+      "kind": "mechanic",
+      "owner": "this yard's game (The King Below)",
+      "match": [],
+      "instead": "Pelagic's own act between fights: its basic sources and its button (LN2005, LN2006). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The second game's act between fights [read: docs/yard/pelagic/research/what-binds.md R6]."
+    },
+    {
+      "id": "house-24",
+      "name": "Everybody Back In, the third game's title (id beast) and one of its cards",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "everybody back in"
+      ],
+      "instead": "Pelagic's own title and card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's title and card [read: docs/yard/pelagic/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-25",
+      "name": "The Beast, the third game's hero, a monster who loves cages",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a huge shaggy monster hero who keeps a camera on himself",
+      "instead": "Pelagic's own hero. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's hero [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-26",
+      "name": "The Porter, the third game's villain, who holds every door open ('After you')",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a villain who holds every door open and says 'After you'",
+      "instead": "Pelagic's own villain, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's villain [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-27",
+      "name": "The Counting Man, the Director and SCP-3125, the third game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "counting man",
+        "scp-3125"
+      ],
+      "instead": "Pelagic's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's bosses [read: docs/yard/pelagic/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-28",
+      "name": "Nan, Gus, Ruth and the Thing from the Bottom, the third game's recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "thing from the bottom"
+      ],
+      "instead": "Pelagic's own creatures of the deep: a thing from the sea's floor is the sea's, but this name is the third game's. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's cast [read: docs/yard/pelagic/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-29",
+      "name": "Head Count, the third game's card, and the head count its cells pay by",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "head count"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's card and pay [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-30",
+      "name": "A Hundred Days, the third game's card that shuts a thing in a cell of its own",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "a hundred days"
+      ],
+      "instead": "Pelagic's own card names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's card [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-31",
+      "name": "The Deep Cells, the Offices and the Yard, the third game's acts",
+      "kind": "place",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "deep cells"
+      ],
+      "instead": "Pelagic's own zones of the sea. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's acts [read: docs/yard/pelagic/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-32",
+      "name": "The cage: Fright to a thing's nerve runs it into the cage; bars cover its push; the turn's end shuts the door on it",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "Foes fought through, not held on a board. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's defining module [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-33",
+      "name": "Prize money, the third game's word for its run's money",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "prize money"
+      ],
+      "instead": "Pelagic's own word for its money. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's money [read: docs/yard/pelagic/research/what-binds.md R9]."
+    },
+    {
+      "id": "house-34",
+      "name": "The Beast's video: the run told to his own camera, the screen his video as it is watched, with Hype and a crowd",
+      "kind": "interface",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "look": "a game screen framed as a video being watched, its host talking to the camera before a crowd",
+      "instead": "Pelagic's own frame. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's frame [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-35",
+      "name": "The dare: a bet named on the card, judged at the next door; met it pays prize money, missed its forfeit lands next turn or at the next fight's first turn",
+      "kind": "mechanic",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [],
+      "instead": "A risk of Pelagic's own, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's risk module [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-36",
+      "name": "The Crowd Goes Wild, Hype Man, Crowd Pleaser, Stunt Mat and Double Dare, the third game's cards and trophies",
+      "kind": "name",
+      "owner": "this yard's game (Everybody Back In)",
+      "match": [
+        "the crowd goes wild",
+        "hype man",
+        "crowd pleaser",
+        "stunt mat",
+        "double dare"
+      ],
+      "instead": "Pelagic's own card and relic names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The third game's cards and trophies [read: docs/yard/pelagic/research/what-binds.md R16]."
+    },
+    {
+      "id": "house-37",
+      "name": "Glass Harbour, the Drowned Choir and Midnight Sound, the Moth game's three coasts",
+      "kind": "place",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "glass harbour",
+        "drowned choir",
+        "midnight sound"
+      ],
+      "instead": "Pelagic's own zones of the deep; the sea's real zones are nature and free. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's acts [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-38",
+      "name": "Velvet Ray, Organ Ray, Choir Gull, Blue Chime, Moon Drop and Noon Eater, the Moth game's foes by name",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "velvet ray",
+        "organ ray",
+        "choir gull",
+        "blue chime",
+        "moon drop",
+        "noon eater"
+      ],
+      "instead": "Pelagic's own names for its creatures; a ray or a jelly of the deep is nature and free. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's foes [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-39",
+      "name": "Mothlight, the Moth game's title",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "mothlight"
+      ],
+      "instead": "Pelagic's own title (LN2001). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's title [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-40",
+      "name": "Pip, the Moth game's hero",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "look": "a small moth hero named Pip",
+      "instead": "Pelagic's own hero. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hero in its words [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-41",
+      "name": "The Buoy King, Mother of Bells and the Last Eclipse, the Moth game's bosses",
+      "kind": "character",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "buoy king",
+        "mother of bells",
+        "last eclipse"
+      ],
+      "instead": "Pelagic's own bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's bosses [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-42",
+      "name": "The night ferry guided home by three beacons",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "night ferry"
+      ],
+      "instead": "Pelagic's own craft and its want. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hook [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-43",
+      "name": "The Moth game's chain: 'chain your cards in the right order'; four cards that grow with the cards played this turn, a starter card among them",
+      "kind": "mechanic",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "A turn whose worth grows from the board over turns, not from the cards played this turn. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's hook and cards [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-44",
+      "name": "The wick: end the turn with exactly one energy to gain Grit",
+      "kind": "mechanic",
+      "owner": "this yard's game (Mothlight)",
+      "match": [],
+      "instead": "Pelagic's own rule for mana left at the turn's end. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's defining module [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-45",
+      "name": "Coral Crown, the Moth game's relic",
+      "kind": "name",
+      "owner": "this yard's game (Mothlight)",
+      "match": [
+        "coral crown"
+      ],
+      "instead": "Pelagic's own relic names; coral is nature and free. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The Moth game's relic [read: docs/yard/pelagic/research/what-binds.md R10]."
+    },
+    {
+      "id": "house-46",
+      "name": "Last Train, the fourth game's title (id last-train), and the name the owner called it by in passing, The Last Train Out of Hell",
+      "kind": "name",
+      "owner": "this yard's game (Last Train)",
+      "match": [
+        "last train",
+        "last train out of hell"
+      ],
+      "instead": "Pelagic's own title (LN2001). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's title [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-47",
+      "name": "Cow Hell, CowTrain and CowTrans, the fourth game's underworld, its railway and the authority over its roads and rails",
+      "kind": "place",
+      "owner": "this yard's game (Last Train)",
+      "match": [
+        "cow hell",
+        "cowtrain",
+        "cowtrans"
+      ],
+      "instead": "Pelagic's own places and bodies. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's setting [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-48",
+      "name": "Daisy, Clinker, Buck, Bright and the Cash Cow, the fourth game's hero and recurring cast",
+      "kind": "character",
+      "owner": "this yard's game (Last Train)",
+      "match": [],
+      "look": "a dead cow hero named Daisy, a stoker named Clinker, oxen named Buck and Bright, or a trader called the Cash Cow",
+      "instead": "Pelagic's own cast. Each name is a common word, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's cast [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-49",
+      "name": "The Devil Himself and the Hangman, the fourth game's villain and first boss",
+      "kind": "character",
+      "owner": "this yard's game (Last Train)",
+      "match": [
+        "the devil himself"
+      ],
+      "instead": "Pelagic's own villain and bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's villain and boss [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-50",
+      "name": "The fourth game's turn: a card played, or laid on a flatcar; coupled cars fire by themselves at each turn's start, front to back",
+      "kind": "mechanic",
+      "owner": "this yard's game (Last Train)",
+      "match": [],
+      "instead": "Creatures that attack and block only when the player names them each turn. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's turn [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-51",
+      "name": "Ash: a highball's Cinders on top of the next draw, burning for health",
+      "kind": "mechanic",
+      "owner": "this yard's game (Last Train)",
+      "match": [],
+      "instead": "A risk of Pelagic's own, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's risk module [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-52",
+      "name": "Berths: a card set between fights to open each fight, coupling free on its flatcar",
+      "kind": "mechanic",
+      "owner": "this yard's game (Last Train)",
+      "match": [],
+      "instead": "Pelagic's own act between fights sets the deck's mana (LN2005, LN2006), not its opening cards. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's act between fights [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-53",
+      "name": "The owner's card and boss names for the fourth game: Dead Man's Switch, Runaway Boiler, Coal Shovel, Steam Hammer, Salvage Crew, Dining Car, Coupling Rod, The Hangman Express, The Company Town",
+      "kind": "name",
+      "owner": "this yard's game (Last Train)",
+      "match": [
+        "dead man's switch",
+        "runaway boiler",
+        "coal shovel",
+        "steam hammer",
+        "salvage crew",
+        "dining car",
+        "coupling rod",
+        "hangman express",
+        "the company town"
+      ],
+      "instead": "Pelagic's own card and boss names. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The fourth game's owner's names [read: docs/yard/pelagic/research/what-binds.md R11]."
+    },
+    {
+      "id": "house-54",
+      "name": "Only Skating, the sixth game's title (id only-skating)",
+      "kind": "name",
+      "owner": "this yard's game (Only Skating)",
+      "match": [
+        "only skating"
+      ],
+      "instead": "Pelagic's own title (LN2001). A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's title [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-55",
+      "name": "The Deep End, the oldest pool, the sixth game's hero's want and its third act",
+      "kind": "place",
+      "owner": "this yard's game (Only Skating)",
+      "match": [
+        "the deep end"
+      ],
+      "instead": "Pelagic's own name for its deepest place; the deep sea is the owner's word (own.txt) and free. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's goal and act [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-56",
+      "name": "Scuff, Wheels and Nibs, the sixth game's hero and allies",
+      "kind": "character",
+      "owner": "this yard's game (Only Skating)",
+      "match": [],
+      "look": "a skater hero named Scuff, her mentor Wheels or a brute ally named Nibs",
+      "instead": "Pelagic's own cast. Each name is a common word, so the row is read by eye. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's cast [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-57",
+      "name": "Velvet, Sergeant Tolley, Colonel Grimshaw, Suet the Cook and Lord Alabaster, the sixth game's villain, chaser and bosses",
+      "kind": "character",
+      "owner": "this yard's game (Only Skating)",
+      "match": [
+        "sergeant tolley",
+        "colonel grimshaw",
+        "suet the cook",
+        "lord alabaster"
+      ],
+      "instead": "Pelagic's own villain and bosses. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's cast [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-58",
+      "name": "The line: tricks that deal nothing as played join a line, and the turn ends landing it on a foe or riding on",
+      "kind": "mechanic",
+      "owner": "this yard's game (Only Skating)",
+      "match": [],
+      "instead": "A fight decided over turns by attacks and blocks, not by one landing at the turn's end. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's defining module [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-59",
+      "name": "The debt: the dark gods' power now, a Bailiff later, waived by a landed 720",
+      "kind": "mechanic",
+      "owner": "this yard's game (Only Skating)",
+      "match": [],
+      "instead": "A risk of Pelagic's own, if it has one. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's risk module [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-60",
+      "name": "The zine: the run drawn as a skater's zine, its notes in an old skater's hand",
+      "kind": "interface",
+      "owner": "this yard's game (Only Skating)",
+      "match": [],
+      "look": "a run's map and notes drawn as a photocopied zine in an old hand",
+      "instead": "Pelagic's own frame for its run. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The sixth game's frame [read: docs/yard/pelagic/research/what-binds.md R12]."
+    },
+    {
+      "id": "house-61",
+      "name": "The Deep Shift, the first game's Act 2 miner foe, and Sluice Gate Nine where the Diver stands",
+      "kind": "character",
+      "owner": "this yard's game (Her Mark)",
+      "match": [
+        "deep shift",
+        "sluice gate nine"
+      ],
+      "instead": "Pelagic's own names for what it meets below; a shift of miners is not the sea's. A reuse is a choice, said in the stage that makes it, never by default.",
+      "why": "The first game's Act 2 foes [read: docs/yard/pelagic/research/what-binds.md R7]."
+    }
+  ]
+}

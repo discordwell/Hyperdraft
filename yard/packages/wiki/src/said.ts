@@ -1,11 +1,12 @@
 // Everything a player of a game reads, by the thing that says it, as the engine renders it: each card's words at every
 // tier (0 to the game's top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
 // module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
-// (ask.ts) and the wiki's checks of the registry (harness/checks/wiki/*) read the same sentences. Pure; core's text.
+// (ask.ts) and the word checks (words.ts) read the same sentences. Pure; core's text.
 
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
-import { actionText, cardLabel, cardTextAt, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
+import { actionText, cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
+import { hardMove, movesOf } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
 import type { GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, termIdOf } from "./registry.ts";
@@ -17,17 +18,43 @@ export type Said = { readonly where: string; readonly ref: Ref | null; readonly 
 /** The text context the wiki renders with: no fight, the card's voice "you". */
 export const wikiVoice = (game: Game): TextCtx => withVoice({ game, combat: null }, "you");
 
-/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier. */
-export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly text: string }[] {
-  const tc = wikiVoice(game);
-  if (def.type === "junk") return [{ tier: 0, name: def.name, text: cardTextAt(tc, def, 0) }];
-  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), text: cardTextAt(tc, def, tier) }));
+/**
+ * What a card costs and is at a tier, as a page says it beside the card's name: the head its module writes (core
+ * `Mechanic.cardHead`: "1 Glow, 1/1 follower"), else its energy ("costs 1"). Null for Junk, and in a game with no energy
+ * whose module writes none. Regression (2026-12-22, its lead's ask): Pelagic's cards were told without their cost or body,
+ * and where an upgrade changes only the cost ("Glide" and "Glide+") a page said the same words twice.
+ */
+export function cardHead(game: Game, def: CardDef, tier: number): string | null {
+  const own = mechCardHead(game, def, tier);
+  if (own !== null) return own;
+  return hasEnergyPool(game) && def.type !== "junk" ? `costs ${(tier > 0 ? def.upgraded : def.base).cost}` : null;
 }
 
-/** A foe's moves as its intents say them, a line each. */
-export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string }[] {
+/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier and its head (`cardHead`). */
+export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly head: string | null; readonly text: string }[] {
+  const tc = wikiVoice(game);
+  if (def.type === "junk") return [{ tier: 0, name: def.name, head: cardHead(game, def, 0), text: cardTextAt(tc, def, 0) }];
+  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), head: cardHead(game, def, tier), text: cardTextAt(tc, def, tier) }));
+}
+
+/** A tier of a card in one line: "Jab (costs 1): 5 damage." */
+export const cardLine = (t: ReturnType<typeof cardTiers>[number]): string => `${t.name}${t.head === null ? "" : ` (${t.head})`}: ${t.text}`;
+
+/** A foe's moves as its intents say them, a line each; `hard` where Hard's words are others (behaviour.ts `hardMove`). */
+export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string; readonly hard: string | null }[] {
   const tc = withVoice({ game, combat: null }, "it");
-  return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy") }));
+  return movesOf(def.pattern).map((a) => ({ name: a.name, text: actionText(tc, a, "enemy"), hard: hardMove(game, a)?.intent ?? null }));
+}
+
+/**
+ * What a move does, as a page says it beside the move's name. A plain hit's words are its name and its figure ("Bite 8",
+ * "Tear 4x2" on a foe's plate), and a move that does nothing is its name alone: on a page those are "8 damage", "4 damage
+ * twice" and "does nothing".
+ */
+export function moveDoes(name: string, text: string): string {
+  if (text === name) return "does nothing";
+  const does = text.startsWith(name) ? text.slice(name.length).replace(/^: /, "") : text;
+  return does.replace(/^ (\d+)(?:x(\d+))?/, (_, n: string, times?: string) => `${n} damage${times === undefined ? "" : times === "2" ? " twice" : ` ${times} times`}`);
 }
 
 /** The keys whose strings the content's lines say, wherever they stand in its acts, fights, leads and people. */
@@ -42,7 +69,11 @@ export function playerSaid(game: Game): Said[] {
     for (const t of cardTiers(game, def)) out.push({ where: `cards.${def.id}@${t.tier}`, ref, text: t.text });
   }
   for (const def of Object.values(game.content.relics)) out.push({ where: `relics.${def.id}`, ref: { kind: "trophy", id: def.id }, text: relicText(tc, def) });
-  for (const def of Object.values(game.content.enemies)) for (const m of foeMoves(game, def)) out.push({ where: `enemies.${def.id}.${m.name}`, ref: { kind: "foe", id: def.id }, text: m.text });
+  for (const def of Object.values(game.content.enemies)) for (const m of foeMoves(game, def)) {
+    const ref: Ref = { kind: "foe", id: def.id };
+    out.push({ where: `enemies.${def.id}.${m.name}`, ref, text: m.text });
+    if (m.hard !== null) out.push({ where: `enemies.${def.id}.${m.name}@hard`, ref, text: m.hard });
+  }
   const w = wordsOf(game);
   for (const d of statusTableOf(game)) out.push({ where: `statuses.${d.id}`, ref: { kind: "status", id: d.id }, text: statusNote(d, w) });
   for (const m of modulesOf(game)) for (const r of rulesOf(game, m)) out.push({ where: `rules.${r.id}`, ref: { kind: "rule", id: r.id }, text: r.text });

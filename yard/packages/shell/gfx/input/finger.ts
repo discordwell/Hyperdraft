@@ -112,11 +112,22 @@ function pointerFinger(page: Page): Finger {
   };
 }
 
-/** A tap: pressed and lifted where it was pressed. */
+/** How long a tap's finger is down, in ms. */
+const TAP_MS = 40;
+
+/**
+ * A tap: pressed and lifted where it was pressed. The finger lifts whether or not the page has heard it land, as a hand's
+ * does. Until 2026-12-22 it waited for that, so on a page busy drawing the tap was a hold as long as the page was busy
+ * (one in four of tip.touch.spec.ts's second skips on a loaded machine).
+ */
 export async function tap(f: Finger, p: Point): Promise<void> {
-  await f.down(p);
-  await f.up();
+  const landed = f.down(p);
+  await new Promise((r) => setTimeout(r, TAP_MS));
+  await Promise.all([landed, f.up()]);
 }
+
+/** Waits until the page's controls take a press: a game may have one that has just come up settle for a moment first (page.ts `pressable`). */
+export const pressable = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Win).__yard.pressable?.() !== false);
 
 /** A hold: pressed, held past the tooltip's press (TIP_PRESS_MS, 400 ms) and lifted. */
 export async function hold(page: Page, f: Finger, p: Point, ms = 600): Promise<void> {
@@ -149,17 +160,46 @@ export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
 
-/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted. */
-export async function fightWhere<T>(page: Page, found: () => T | null): Promise<T> {
+/** Loads the scripted frames' fights at rest, one after another, until `found` says one is the one wanted; its controls take a press by then. */
+export async function fightWhere<T>(page: Page, found: () => T | null, never?: () => boolean): Promise<T> {
   const saves = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names|rest|scene|staging)/.test(t))).map((f) => f.save));
   for (const save of saves) {
     await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), save);
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
     if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
     const r = await page.evaluate(found);
-    if (r !== null) return r;
+    if (r !== null) {
+      await pressable(page);
+      return r;
+    }
+    if (never !== undefined && (await page.evaluate(never))) break;
   }
   throw new Error("no scripted frame draws the fight at rest the spec needs");
+}
+
+/**
+ * Whether the page draws the hand as name tabs, as a game does on a phone: no card in it says a word of its text, on this
+ * frame or another (`fightWhere`'s `never`).
+ */
+export const handOfTabs = (): boolean => {
+  const cards = [...document.querySelectorAll('[data-card-zone="hand"]')];
+  return cards.length > 0 && cards.every((c) => c.querySelector('[data-words="rules"]') === null);
+};
+
+/**
+ * Plays one step of a run toward its first fight, on a live page (the hooks' `act`; their `press` is a held clock's and
+ * refuses here). False where the page has no step left; a step the page refuses throws, with its reason.
+ */
+export async function towardFight(page: Page): Promise<boolean> {
+  const step = await page.evaluate(async () => {
+    const yard = (window as unknown as Win).__yard;
+    const ahead = yard.ahead();
+    const go = ahead.find((a) => a.page === "fight") ?? ahead[0];
+    return go === undefined ? null : { key: go.key, took: await yard.act(go.key) };
+  });
+  if (step === null) return false;
+  if (!step.took.ok) throw new Error(`the page refused ${step.key}: ${step.took.reason}`);
+  return true;
 }
 
 export const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
@@ -177,6 +217,16 @@ export const moveOn = (page: Page): Promise<Point | null> =>
     if (b === null) return null;
     const r = b.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+
+/** Whether the page is playing a replay (page.ts `data-busy`). */
+export const busy = (page: Page): Promise<string | null> => page.evaluate(() => document.body.getAttribute("data-busy"));
+
+/** A point on the app's page away from the run bar: a press there during a replay is a skip. */
+export const skipPoint = (page: Page): Promise<Point> =>
+  page.evaluate(() => {
+    const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+    return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
   });
 
 /** The words open over the page, or null. */

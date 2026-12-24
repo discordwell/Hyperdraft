@@ -51,13 +51,13 @@ describe("the plan cache", () => {
     const t = tally(new SearchBot(noir, BOT_DEFAULTS), 6, 16);
     expect(t.afterQuietPlay).toBeGreaterThan(20);
     expect(t.searchedAgain).toBe(0);
-  }, 60_000);
+  });
 
   it("R25/R43: C3 plays on from its plan after a play that met no chance", () => {
     const t = tally(new EncounterSearchBot(noir, BOT_DEFAULTS, { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 2, rollouts: 1, horizon: 1 }), 3, 12);
     expect(t.afterQuietPlay).toBeGreaterThan(10);
     expect(t.searchedAgain).toBe(0);
-  }, 60_000);
+  });
 
   it("drops the plan when a play leaves a state the plan did not expect", () => {
     let checked = 0;
@@ -87,5 +87,5 @@ describe("the plan cache", () => {
       checked++;
     }
     expect(checked).toBe(5);
-  }, 60_000);
+  });
 });

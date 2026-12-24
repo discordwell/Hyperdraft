@@ -372,3 +372,23 @@ h1, h2, h3, h4, .title-font {
 .target-highlight {
   box-shadow: 0 0 10px rgba(34, 197, 94, 0.5), 0 0 20px rgba(34, 197, 94, 0.3);
 }
+
+/* From page to page (turning.ts): the old one lies over the new one until that stands whole, and then it is let go. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { z-index: 1; animation: page-stays 5s; mix-blend-mode: normal; }
+::view-transition-new(*) { animation: page-comes .16s .2s ease-out both; } /* the words of a door: not before its picture lies under them */
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@keyframes page-comes { from { opacity: 0; } }
+@keyframes page-stays { from, to { opacity: 1; } }
+::view-transition-group(*) { z-index: 3; }
+::view-transition-group(root) { z-index: 0; }
+::view-transition-group(page-picture) { z-index: 2; animation-duration: .34s; animation-timing-function: cubic-bezier(.3, 0, .15, 1); }
+::view-transition-image-pair(page-picture) { overflow: clip; border-radius: 6px; }
+::view-transition-old(page-picture), ::view-transition-new(page-picture) { width: 100%; height: 100%; object-fit: cover; animation-duration: .3s; }
+::view-transition-new(page-picture) { animation: page-comes .2s both; }
+[data-going] { cursor: progress; }
+.shelf-box:has([data-going]) .shelf-picture, .shelf-play[aria-busy=true] { filter: brightness(1.08); }
+.coming { display: grid; place-items: center; min-height: 100vh; }
+.coming > span { width: 34px; height: 34px; border: 4px solid rgb(128 128 128 / .35); border-top-color: rgb(200 200 200 / .9); border-radius: 50%; animation: page-waits 1s linear infinite, page-says .3s .7s backwards; }
+@keyframes page-waits { to { rotate: 360deg; } }
+@keyframes page-says { from { opacity: 0; } }

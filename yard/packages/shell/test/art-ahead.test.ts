@@ -1,0 +1,205 @@
+// What the player meets next is fetched behind the page (art/ahead.ts): nearest first, one at a time, only while the page
+// itself waits for no picture. Regression (the owner's line, 60 to 90 KB a second, 2026-12-22): the first scene and hand of a
+// game stood empty for 14 seconds, every picture asked for as the fight opened.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Fetching } from "../src/art/ahead.ts";
+import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
+import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
+import type { CardFace, GameClient, GameShape } from "../src/game.ts";
+
+/** A line to fetch over, by hand: what was asked for in order, what was let go, and each picture's landing. */
+function line() {
+  const asked: string[] = [];
+  const letGo: string[] = [];
+  const here = new Set<string>();
+  const land = new Map<string, (came: boolean) => void>();
+  let page: readonly string[] = [];
+  return {
+    asked,
+    letGo,
+    here,
+    deps: {
+      awaited: () => page,
+      has: (u: string) => here.has(u),
+      get: (u: string): Fetching => {
+        asked.push(u);
+        return { done: new Promise((r) => land.set(u, r)), cancel: () => letGo.push(u) };
+      },
+    },
+    /** What the page itself waits for from now on. */
+    page: (urls: readonly string[]) => {
+      page = urls;
+    },
+    /** The picture on its way lands, or fails. */
+    lands: async (u: string, came = true) => {
+      if (came) here.add(u);
+      land.get(u)!(came);
+      await vi.advanceTimersByTimeAsync(0);
+    },
+  };
+}
+
+const looks = (n: number) => vi.advanceTimersByTimeAsync(LOOK_MS * n);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  forgetComing();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("the pictures that come next", () => {
+  it("come one at a time, nearest first, passing over one that is here", async () => {
+    const l = line();
+    l.here.add("b");
+    new Ahead(l.deps).next(() => ["a", null, "b", "c", "a", "d"]);
+    await looks(QUIET_LOOKS);
+    expect(l.asked).toEqual(["a"]);
+    await looks(5);
+    expect(l.asked).toEqual(["a"]);
+    await l.lands("a");
+    expect(l.asked).toEqual(["a", "c"]);
+    await l.lands("c");
+    await l.lands("d");
+    expect(l.asked).toEqual(["a", "c", "d"]);
+  });
+
+  it("wait while the page waits for a picture of its own, and until it has been quiet a moment", async () => {
+    const l = line();
+    l.page(["hand"]);
+    new Ahead(l.deps).next(() => ["a"]);
+    await looks(20);
+    expect(l.asked).toEqual([]);
+    l.page([]);
+    await looks(QUIET_LOOKS - 1);
+    expect(l.asked).toEqual([]);
+    await looks(1);
+    expect(l.asked).toEqual(["a"]);
+  });
+
+  it("give the line back to the page at once, and are asked for again after", async () => {
+    const l = line();
+    new Ahead(l.deps).next(() => ["a", "b"]);
+    await looks(QUIET_LOOKS);
+    l.page(["hand"]);
+    await looks(1);
+    expect(l.letGo).toEqual(["a"]);
+    await looks(10);
+    expect(l.asked).toEqual(["a"]);
+    l.page([]);
+    await looks(QUIET_LOOKS);
+    expect(l.asked).toEqual(["a", "a"]);
+  });
+
+  it("do not let go of the very picture the page now waits for", async () => {
+    const l = line();
+    new Ahead(l.deps).next(() => ["a", "b"]);
+    await looks(QUIET_LOOKS);
+    l.page(["a"]);
+    await looks(10);
+    expect(l.letGo).toEqual([]);
+    expect(l.asked).toEqual(["a"]);
+    // It lands for both: the next is asked for once the page waits for nothing.
+    l.page([]);
+    await l.lands("a");
+    expect(l.asked).toEqual(["a", "b"]);
+  });
+
+  it("follow the run: a new order counts from the next picture", async () => {
+    const l = line();
+    const a = new Ahead(l.deps);
+    a.next(() => ["act1.a", "act1.b"]);
+    await looks(QUIET_LOOKS);
+    a.next(() => ["act2.a", "act1.b"]);
+    await l.lands("act1.a");
+    expect(l.asked).toEqual(["act1.a", "act2.a"]);
+  });
+
+  it("ask once for one that will not load, and stop looking when every one is here", async () => {
+    const l = line();
+    const a = new Ahead(l.deps);
+    a.next(() => ["gone", "b"]);
+    await looks(QUIET_LOOKS);
+    await l.lands("gone", false);
+    await l.lands("b");
+    await looks(5);
+    expect(l.asked).toEqual(["gone", "b"]);
+    expect(vi.getTimerCount()).toBe(0);
+    // The run moves on: it looks again.
+    a.next(() => ["gone", "b", "c"]);
+    await looks(QUIET_LOOKS);
+    expect(l.asked).toEqual(["gone", "b", "c"]);
+    a.stop();
+    expect(l.letGo).toEqual(["c"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("what the page waits for", () => {
+  it("counts a picture asked for until each who asked has it, and every image of the page still on its way", () => {
+    vi.stubGlobal("Image", class {});
+    vi.stubGlobal("document", { images: [{ complete: false, src: "https://here/hand.webp" }, { complete: true, src: "https://here/face.webp" }, { complete: false, src: "" }] });
+    const one = askFor("stage.webp");
+    const two = askFor("stage.webp");
+    expect(awaited()).toEqual(["stage.webp", "https://here/hand.webp"]);
+    one();
+    one();
+    expect(awaited()).toContain("stage.webp");
+    two();
+    expect(awaited()).toEqual(["https://here/hand.webp"]);
+  });
+
+  it("never waits for a drawing, a picture that landed before, or anything where no picture loads", () => {
+    expect(hasCome("a.webp")).toBe(true);
+    vi.stubGlobal("Image", class {});
+    expect(hasCome("a.webp")).toBe(false);
+    expect(hasCome("data:image/svg+xml,x")).toBe(true);
+    hasLanded("a.webp");
+    expect(hasCome("a.webp")).toBe(true);
+    askFor("a.webp");
+    expect(awaited()).toEqual([]);
+  });
+
+  it("is quiet once nothing was waited for a few looks in a row", async () => {
+    let waits = ["a"];
+    let calm = false;
+    void quiet(() => waits).then(() => {
+      calm = true;
+    });
+    await looks(10);
+    expect(calm).toBe(false);
+    waits = [];
+    await looks(QUIET_LOOKS - 1);
+    expect(calm).toBe(false);
+    await looks(1);
+    expect(calm).toBe(true);
+  });
+});
+
+describe("a game that gives no order of its own", () => {
+  const game = {
+    words: { intro: { who: "", doing: "", screens: [{ picture: "panel/road", lines: [] }] } },
+    art: { picture: (k: string) => (k === "relic/none" ? null : `${k}.webp`), figure: (a: string, p: string) => `${a}.${p}.webp`, standIn: () => () => "" },
+    stage: { poses: () => ["idle", "hit"] },
+    wiki: { cardFace: (id: string) => (id === "plain" ? null : ({ art: `card/${id}` } as CardFace)) },
+  } as unknown as GameClient<GameShape>;
+
+  it("has its introduction's before a run, then its cards', trophies' and foes' by its wiki's pages", () => {
+    const pages = ["t:burn", "c:ram", "c:plain", "r:bell", "r:none", "e:eel", "u:hand"];
+    const things = ["card/ram.webp", "relic/bell.webp", null, "enemy/eel.idle.webp", "enemy/eel.hit.webp"];
+    expect(plainOrder(game, false, pages)).toEqual(["panel/road.webp", ...things]);
+    expect(plainOrder(game, true, pages)).toEqual(things);
+  });
+
+  it("has the title's and the new-run page's before any of them, and none of those once a run is on, as a game with an order of its own", () => {
+    const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
+    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, card]);
+    expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
+    const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
+    expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);
+    expect(comesNext(own, {}, ["c:ram"], near)).toEqual(["offer.webp"]);
+  });
+});

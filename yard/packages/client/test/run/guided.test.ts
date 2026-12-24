@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import { guidedSession, scriptKeys } from "../../src/run/teach/guided.ts";
+import { GUIDE_BEATS, guidedSession, guideText, scriptKeys } from "../../src/run/teach/guided.ts";
 import { assets, enc, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { parseSpendPayload } from "@yard/core";
@@ -24,6 +24,42 @@ describe("the guided wine cellar", () => {
     expect(s.obs().screen.view).not.toBe("encounter");
   });
 
+  // Regression (2026-12-22): the panel's lines were numbered by hand for a script two moves longer, so "Play Duck." stood
+  // beside a line about Drink cards and the last step's line never came. Each line is held to the screen it stands on.
+  it("says each thing where the screen shows it", () => {
+    const s = guidedSession(noir, wineCellarExample);
+    const keys = scriptKeys(wineCellarExample);
+    expect(keys).toHaveLength(GUIDE_BEATS);
+    const said = new Set<string>();
+    keys.forEach((key, i) => {
+      const obs = s.obs();
+      const e = obs.screen;
+      if (e.view !== "encounter") throw new Error(`the case closed before move ${i + 1}`);
+      const a = obs.legal.find((l) => l.key === key)!.action;
+      const played = a.t === "play" ? e.hand.find((c) => c.uid === a.card)! : null;
+      const shows: Readonly<Record<string, () => boolean>> = {
+        "The heart shows": () => e.incoming.total > 0,
+        "Block takes": () => played !== null && /Block/.test(played.text),
+        Shaken: () => played !== null && /Shaken/.test(played.text),
+        "draw pile": () => e.unseenCount === 0,
+        Paired: () => e.hand.some((c) => c.paired),
+        "Drink card": () => played !== null && /Drunk/.test(played.text),
+        "into a slot": () => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length > 0,
+        "last step": () => a.t === "endTurn" && i === keys.length - 1,
+      };
+      for (const staged of a.t === "endTurn" ? [false, true] : [false]) {
+        const { beat, look } = guideText(i, staged);
+        expect(beat).toBe(i + 1);
+        for (const [words, holds] of Object.entries(shows)) {
+          if (!look.includes(words)) continue;
+          said.add(words);
+          expect(holds(), `move ${i + 1}: ${look}`).toBe(true);
+        }
+      }
+      s.act(key);
+    });
+    expect(said.size).toBeGreaterThan(5);
+  });
 });
 
 // Regression (2026-12-03, VERIFY-client defect 2): the guided cellar's only guidance was "Next: play Jab #1 -> Sewer
@@ -38,6 +74,7 @@ describe("the guided panel", () => {
     let markup = render(store);
     expect(markup).toContain("Play Jab on Sewer Rat 1.");
     expect(markup).toContain("Fill the steps to close the case.");
+    expect(markup).toContain(`TUTORIAL 1/${GUIDE_BEATS}`);
     expect(markup).not.toMatch(/#\d/);
     const jab = enc(store).hand.find((h) => h.name === "Jab")!.uid;
     expect(tagsWith(markup, { "data-hand-uid": String(jab), "data-guide": "play" })).toHaveLength(1);
@@ -52,6 +89,8 @@ describe("the guided panel", () => {
     // What happened is on the screen; the panel says the next move and the beat's one line.
     expect(markup).not.toContain("You have 2 energy.");
     expect(markup).toContain("Play Rough Up on Sewer Rat 2.");
+    // Regression (2026-12-22): it counted 1 and then 3.
+    expect(markup).toContain(`TUTORIAL 2/${GUIDE_BEATS}`);
     expect(markup).toContain("A card costs the energy shown in its corner.");
 
     store.press(keys[1]!);
@@ -80,7 +119,8 @@ describe("the guided panel", () => {
     clock.advance(400);
     const markup = render(store);
     // The rendered markup escapes the apostrophe.
-    expect(markup).toContain("You&#x27;re on your own now. The rats will keep coming.");
+    // Regression (2026-12-22): it stood on the panel and on the status line below it at once.
+    expect(markup.split("You&#x27;re on your own now. The rats will keep coming.")).toHaveLength(2);
     expect(tagsWith(markup, { "data-guide": "play" })).toHaveLength(0);
   });
 });

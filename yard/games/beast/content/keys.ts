@@ -12,11 +12,12 @@ export { PREFIX };
 /**
  * The simulation's eight kinds of thing (synthesis 16.1), at Act 1's size, as the pack unit writes them in
  * `content/things.ts`: nerve and push a hall moth 8 and 4, a chair 8 and 3 (Safe); a night guard 14 and 5, drain hands
- * 10 and 4, a rat swarm 19 and 7 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
- * Counting Man 68 and 23 (Keter). Their hits are `sim.py`'s `FOES` (v0.5's less a fifth); the Counting Man hits 6, 8, 4
- * twice and 14, and counts 1 each move (`mech.cage.counts`).
+ * 10 and 4, a rat swarm 19 and 2 (Euclid); the thing with a thousand eyes 29 and 11, the Hall Monitor 34 and 13, the
+ * boss 68 and 23 (Keter). Their hits are `sim.py`'s `FOES` (v0.5's less a fifth); the boss hits 6, 8, 4 twice and 14,
+ * and counts 1 each move (`mech.cage.counts`). The boss was the Counting Man; since A4 r3 he is the Grey Man (LN701,
+ * LN716: in his place, at his size), key `grey`.
  */
-export const THING_KEYS = ["moth", "chair", "guard", "hands", "rats", "eyes", "monitor", "counting"] as const;
+export const THING_KEYS = ["moth", "chair", "guard", "hands", "rats", "eyes", "monitor", "grey"] as const;
 export type ThingKey = (typeof THING_KEYS)[number];
 export const thingId = (k: ThingKey): EnemyId => enemyId(`${PREFIX}${k}`);
 
@@ -25,7 +26,9 @@ export const thingId = (k: ThingKey): EnemyId => enemyId(`${PREFIX}${k}`);
  * `content/fights.ts` among Act 1's other pieces: three hall moths (the cold open *Hall Moths*); two night guards (*Two
  * Guards*); two drain hands and a moth (*The Drain*); two chairs and a night guard (*Two Chairs*); a rat swarm and a
  * moth (*The Drains*); the eyes and a moth (*A Thousand Eyes*, hard); the Hall Monitor and a guard (*The Hall
- * Monitor*, hard); the Counting Man and two moths (the boss). The forks unit's populations read these eight.
+ * Monitor*, hard); the Grey Man (the boss), who stood with two moths until 2026-12-22. The forks unit's populations read
+ * these eight. Since A4 r3 the two Hard fights are the probe's own, kept for the forks unit and the tests that play them,
+ * and no map deals them: Act 1's Hard rooms are famous SCPs (LN703; content/act1/index.ts, kind `probe`).
  */
 export const FIGHT_KEYS = ["moths", "guards", "drain", "chairs", "drains", "eyes", "monitor", "boss"] as const;
 export type FightKey = (typeof FIGHT_KEYS)[number];
@@ -41,10 +44,12 @@ export const trophyId = (k: TrophyKey): RelicId => relicId(`${PREFIX}${k}`);
 /**
  * The statuses the cage writes (8.5; `content/statuses.ts`): Cornered (core `hitBonus`, never ticks: stacks sized from
  * the thing's shown hit for each time it got out, gone with it when it is caged), Starstruck (core `dealsLess` at the
- * content's `shakenBps`, its next hit a quarter softer: one move) and the Counting Man's count (core `hitBonus`, never
+ * content's `shakenBps`, its next hit a quarter softer: one move) and the boss's count (core `hitBonus`, never
  * ticks; under the classic Grit key, so the turn search's leaf reads it as the hit bonus it is, sim eval.ts
- * `statusValue`). Spooked, a prize and Hiding are the cage's marks, not statuses (types.ts `CageState`).
+ * `statusValue`) and what the Doorman makes of the bag (core `hitBonus`, never ticks; mechanics/cage/bag.ts). Spooked, a
+ * prize and Hiding are the cage's marks, not statuses (types.ts `CageState`).
  */
 export const CORNERED: StatusKey = "cornered";
 export const STARSTRUCK: StatusKey = "starstruck";
 export const COUNTED = "grit" as const satisfies StatusKey;
+export const BAG: StatusKey = "bag";

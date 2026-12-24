@@ -1,0 +1,85 @@
+/* The last page (Ending.tsx): lanterns on the loser's wall, and the paper theatre under them. Sizes in units of the board (`--u`). */
+.kin-end { position: absolute; inset: 0; pointer-events: none; color: #fff3d9; font-family: var(--t-font); --x: 50%; }
+.kin-end > * { position: absolute; left: var(--x); translate: -50% 0; }
+.kin-end[data-wide][data-mood=won] { --x: 63.6%; }
+.kin-end[data-wide][data-mood=lost] { --x: 36.4%; }
+.kin-end h2 { display: grid; justify-items: center; } /* on a desk Ending.tsx says where it hangs, and how large */
+.kin-garland { position: relative; display: block; width: calc(var(--all) * var(--cell)); height: calc(1.760 * var(--cell)); }
+.kin-garland + .kin-garland { margin-top: calc(-.35 * var(--cell)); }
+.kin-garland-thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kin-garland-thread > path { fill: none; stroke: #3a2f2c; stroke-width: 2.4; }
+.kin-garland-thread > g { fill: #c99a3f; filter: drop-shadow(0 2px 1px rgb(28 30 52 / .5)); }
+.kin-garland-thread > g > :last-child { fill: #fff0c0; }
+.kin-lantern { position: absolute; left: calc((var(--x) - .5) * var(--cell)); top: calc(var(--y) * var(--cell)); width: var(--cell); height: calc(1.500 * var(--cell)); overflow: visible; transform-origin: 50% 0; }
+.kin-lantern text { font: 400 84px 'Young Serif', Georgia, serif; }
+.kin-lantern-cord { fill: none; stroke: #5d2a26; stroke-width: 2.4; stroke-linecap: round; }
+.kin-lantern-cap { fill: #4a2024; }
+.kin-lantern-rib { fill: none; stroke: #3c0f18; stroke-width: 1.6; opacity: .34; }
+.kin-lantern-paper { fill: #a8363c; filter: drop-shadow(0 4px 4px rgb(28 30 52 / .5)); }
+.kin-lantern-light { fill: #ffab4e; -webkit-mask: radial-gradient(52% 50% at 50% 60%, #000, transparent); mask: radial-gradient(52% 50% at 50% 60%, #000 10%, transparent); }
+.kin-lantern-halo { fill: #ffd27a; opacity: .5; -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); }
+.kin-lantern-edge { fill: #7a1d1f; }
+.kin-lantern-hole { fill: #fff6d2; }
+.kin-end[data-mood=lost] .kin-lantern-paper { fill: #46587a; }
+.kin-end[data-mood=lost] .kin-lantern-cap { fill: #263149; }
+.kin-end[data-mood=lost] .kin-lantern-cord { stroke: #263149; }
+.kin-end[data-mood=lost] .kin-lantern-edge { fill: #1c2540; }
+.kin-end[data-mood=lost] .kin-lantern-hole { fill: #dbe6e6; }
+.kin-end[data-mood=lost] .kin-lantern-light { fill: #7f97b4; opacity: .5; }
+.kin-end[data-mood=lost] .kin-lantern-halo { display: none; }
+/* Nobody won: they hang there red, and nobody lights them. */
+.kin-end[data-mood=none] :is(.kin-lantern-light, .kin-lantern-halo) { display: none; }
+
+.kin-theatre { top: calc(100% * 338 / 894); width: calc(410 * var(--u)); pointer-events: auto; --red: #9c3038; --foot: #702029; --shade: 0 calc(9 * var(--u)) calc(18 * var(--u)) rgb(32 30 54 / .5); box-shadow: var(--shade); }
+.kin-theatre-arch { position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: calc(20 * var(--u)); background: radial-gradient(circle at 50% 100%, var(--red) 68%, transparent 70%) 50% 0 / calc(43 * var(--u)) 100% repeat-x; }
+.kin-theatre-stage { position: relative; padding: calc(9 * var(--u)) calc(11 * var(--u)) 0; background: var(--red); }
+.kin-theatre-stage .kin-story { font-size: calc(19 * var(--u)); line-height: 1.15; text-align: center; }
+.kin-theatre-stage .kin-story-wall { margin: 0; border-radius: 0; aspect-ratio: 600 / 300; }
+.kin-theatre-stage .kin-story-wall > * { margin-top: calc(100cqw * -10 / 600); }
+.kin-theatre-stage .kin-story > p { padding-top: calc(9 * var(--u)); }
+/* Lost: it stands in the dark, and only the way on is lit. */
+.kin-end[data-mood=lost] .kin-theatre { --red: #3c4a6b; --foot: #27324d; }
+.kin-end[data-mood=lost] .kin-theatre-drape { filter: hue-rotate(218deg) saturate(.5) brightness(.8); }
+/* A curtain of cut paper: scallops along the top, and a fold at each side. */
+.kin-theatre-drape { position: absolute; inset: calc(9 * var(--u)) calc(11 * var(--u)) auto; aspect-ratio: 600 / 300; pointer-events: none; filter: drop-shadow(0 2px 2px rgb(40 16 30 / .5));
+  background: radial-gradient(circle at 50% 0, #c14a4b 60%, #f3d9a4 61% 67%, transparent 68%) 50% 0 / calc(34 * var(--u)) calc(24 * var(--u)) repeat-x; }
+.kin-theatre-front { display: grid; justify-items: center; gap: calc(5 * var(--u)); padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(9 * var(--u)); font-size: calc(18 * var(--u)); line-height: 1.15; text-align: center;
+  background: repeating-linear-gradient(135deg, rgb(255 230 200 / .05) 0 calc(5 * var(--u)), transparent 0 calc(10 * var(--u))), var(--red); border-bottom: calc(5 * var(--u)) solid var(--foot); }
+.kin-theatre-front > p { order: -1; text-wrap: balance; }
+/* The way on is what the light falls on. */
+.kin-theatre-front > .t-end-again { width: 100%; min-height: max(44px, calc(56 * var(--u))); margin-top: calc(3 * var(--u)); border-radius: calc(5 * var(--u)); background: linear-gradient(#ffe9b0, #ffd078 60%, #f3b455); color: #43202a; font: 400 calc(27 * var(--u)) / 1.05 var(--t-display); box-shadow: 0 calc(3 * var(--u)) 0 var(--foot), 0 0 calc(22 * var(--u)) rgb(255 206 120 / .45); }
+.kin-theatre-front > .t-end-again:hover { filter: brightness(1.06); }
+.kin-theatre-front > .t-end-again:active { translate: 0 2px; box-shadow: none; }
+.kin-theatre-small { display: flex; justify-content: center; gap: calc(18 * var(--u)); margin: calc(-2 * var(--u)) 0 calc(-6 * var(--u)); font-weight: 700; }
+.kin-theatre-small > button:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.kin-theatre-front .t-record { font-size: calc(16 * var(--u)); opacity: .86; justify-content: center; }
+
+@media (max-width: 700px) {
+  .kin-end h2 { --cell: calc(min(56, 366 / var(--most), 84 / (1.6 * var(--lines) - .1)) * var(--u)); top: 12px; }
+  .kin-theatre { top: 108px; width: min(340px, 100% - 32px); }
+  .kin-theatre-stage .kin-story, .kin-theatre-front { font-size: 16px; }
+  .kin-theatre-front > .t-end-again { font-size: 23px; min-height: 50px; }
+  .kin-theatre-front .t-record { font-size: 14px; }
+  .kin-story-fall { min-width: 44px; min-height: 44px; }
+  /* Won, the winner stands under the stage and over the way on; lost, all of it lies on your own half. */
+  .kin-end:not([data-mood=lost]) .kin-theatre { bottom: max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: space-between; pointer-events: none; box-shadow: none; }
+  .kin-end:not([data-mood=lost]) .kin-theatre > * { pointer-events: auto; }
+  .kin-end:not([data-mood=lost]) .kin-theatre > div { box-shadow: var(--shade); }
+  .kin-end:not([data-mood=lost]) .kin-theatre-stage { width: 300px; box-sizing: border-box; padding-bottom: 9px; border-bottom: 5px solid var(--foot); }
+  .kin-end:not([data-mood=lost]) .kin-theatre-arch { inset: auto 0 calc(100% - 1px); margin: auto; width: 300px; }
+  .kin-end:not([data-mood=lost]) .kin-theatre-front { width: 100%; box-sizing: border-box; padding-top: 10px; }
+  .kin-end[data-mood=lost] h2 { top: calc(100% * 324 / 804); }
+  .kin-end[data-mood=lost] .kin-theatre { top: calc(100% * 324 / 804 + 100px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kin-end[data-mood=won] .kin-lantern { animation: kin-lantern-sways 4.6s calc(var(--i) * -.83s) ease-in-out infinite alternate; }
+  .t-ending:not([data-again]) .kin-end .kin-garland { animation: kin-lantern-hung .5s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+  .t-ending:not([data-again]) .kin-end[data-mood=won] :is(.kin-lantern-light, .kin-lantern-halo) { animation: t-in .45s calc(.22s + var(--i) * .09s) backwards; }
+  .t-ending:not([data-again]) .kin-end[data-mood=lost] .kin-lantern { animation: kin-lantern-still 1.8s calc(var(--i) * .03s) ease-out backwards; }
+  .t-ending:not([data-again]) .kin-theatre { transform-origin: 50% 100%; animation: kin-theatre-stands .5s .35s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+}
+@keyframes kin-lantern-hung { from { opacity: 0; transform: translateY(-90px); } 40% { opacity: 1; } }
+@keyframes kin-lantern-sways { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes kin-lantern-still { 0% { transform: rotate(7deg); } 30% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } }
+@keyframes kin-theatre-stands { from { opacity: 0; transform: perspective(900px) rotateX(-70deg); } 30% { opacity: 1; } }

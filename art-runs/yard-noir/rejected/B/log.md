@@ -171,3 +171,16 @@ Each line: the file, the attempt, and why it was rejected. The raw image and its
 - person.marked_man.a1.png (attempt 1): words-art 3 (words-art-check-2.md): a younger man with a clipped moustache, not the Last Car close's gaunt man, and a crisp stroke and cross for chalk; painted again from this figure for the stance
 - person.strand.a1.png (attempt 1): words-art 3 (words-art-check-2.md): a grey felt hat with a dark band in his hand, the gentleman in gray's mark on a man in grey; painted again from this figure, bare-headed and empty-handed
 - bust.stevedore.a1.png (attempt 1): words-art 3 (words-art-check-2.md): at 96 px the Miner's plate bust's twin (red plaid, a tool on the shoulder); painted again from this bust, a jersey and pea jacket, the hook at his belt
+- bust.dunne.a1.png (attempt 1): faces screen-left; every bust faces screen-right
+- card.caught_red_handed.a1.png (attempt 1): his hand is in his own coat's pocket
+- card.last_man_standing.a1.png (attempt 1): the card's 2:1 window cuts off his head
+- card.one_for_the_road.a1.png (attempt 1): the card's window cuts the glass
+- card.red_eye.a1.png (attempt 1): an open eye inside the glass at his mouth, his own shut
+- card.read_his_moves.a1.png (attempt 1): both hands are one man's
+- card.rope_a_dope.a1.png (attempt 1): a suited man kneels as over a body
+- card.see_through_him.a1.png (attempt 1): the crossed fingers fall below the card's window
+- card.tail_him.a1.png (attempt 1): painted as a framed inset panel; the watcher's eye does not show
+- card.the_big_picture.a1.png (attempt 1): the card's window cuts off his head
+- card.two_timer.a1.png (attempt 1): both arms cut short inside the picture, as an inset
+- close.ragman.roofs.a1.png (attempt 1): the old man holds a second ledger on its chain
+- relic.gossip_column.a1.png (attempt 1): a grey haze round the paper on the clear ground

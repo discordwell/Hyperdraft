@@ -8,7 +8,7 @@ citation names a reader by its short name ("genre R32"), names a file by its rep
 ("R32"). Only R<n> ids are resolved, against the first table under the cited file's "## References" heading. Section
 marks, finding numbers and the ledger's row codes are not ids.
 
-One rule set for every game, the harness's (yard/harness/stages/T1.unit.md and T1.verifier.md): every claim is tagged,
+One rule set for every game: every claim is tagged,
 a block that holds a tag ends with one (a sentence after its last tag is an untagged tail), every citation resolves,
 and no source is named by an address. Promoted from the second and third games' copies (ask T1-tools, 2026-12-10),
 whose block rules it keeps unchanged.

@@ -1,93 +1,110 @@
-// The hand as this client lays it (the shell's ui/hand.ts `handRow`, through table.tsx `layoutOf`): a hand of the
-// largest size the game can hold (its content's `economy.handCap`) stands inside the hand's row at every size of the
-// grid, each card whole and wide enough to read its name or a spine wide enough for its cost and glyph, and a spine with
-// a name's room in sight keeps its name (asks T7-fan-names, T7-names-width: the second and the third games each wrote
-// this rule for themselves). A slot a played card left draws nothing (ask T7-hand-wells: a dashed well the size of a
-// card read as a missing card). From yard/:
+// The hand as this client gives it to the shell's (packages/shell/src/ui/hand): which cards, where each can go, and room
+// for the most the game holds. The rule for playing a card is the shell's and is tested there
+// (packages/shell/test/hand-plays.test.ts). From yard/:
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/hand.test.tsx
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { SPINE_LEAST, WHOLE_LEAST } from "../../../../packages/shell/src/ui/hand.ts";
+import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import type { Shape } from "../engine.tsx";
+import { art } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
-import { framedOf } from "../fight.tsx";
-import client from "../index.tsx";
-import { layoutOf } from "../table.tsx";
+import type { Shape } from "../engine.tsx";
 import { withHand } from "../facts.tsx";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import { framedOf, waysOf } from "../fight.tsx";
+import client from "../index.tsx";
+import { HAND_LAY, enemyId, layoutOf } from "../table.tsx";
 
-const fight = client.frames.scripted().find((f) => f.save !== null && f.tags.includes("page:fight") && !f.tags.some((t) => /^(moment|drawer|intro|names)/.test(t)));
+const saveOf = (id: string): Shape["state"] => {
+  const f = client.frames.scripted().find((x) => x.id === id);
+  if (f === undefined || f.save === null) throw new Error(`no scripted frame ${id}`);
+  return f.save as Shape["state"];
+};
 
-describe("a hand of the most cards the game holds", () => {
-  it("stands inside its row at every size of the grid, each card read by its name or its spine", () => {
-    if (fight === undefined) throw new Error("no scripted fight frame");
-    const o = client.engine.observe(fight.save as Shape["state"]);
+/** The fight's page at 1440 by 900, with a card picked up or none. */
+const pageOf = (s: Shape["state"], up: number | null = null): string => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  store.settleNow();
+  if (up !== null) store.send({ kind: "local", msg: { t: "aim", card: up } });
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+};
+
+/** The keys the page's controls of one name carry. */
+const keysOf = (markup: string, control: string): string[] => [...markup.matchAll(/<button[^>]*>/g)].map((x) => x[0]).filter((t) => t.includes(` data-control="${control}"`)).map((t) => t.match(/ data-action-key="([^"]*)"/)?.[1] ?? "");
+
+describe("the hand", () => {
+  it("holds the most cards the game can, each inside its row and in sight, at every size of the grid", () => {
+    const o = client.engine.observe(saveOf("fight"));
     const most = game.content.economy.handCap;
     for (const [w, h] of SIZE_GRID) {
       const b = boxFor({ w, h });
       if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const l = layoutOf(b.box, [1], framedOf(DRESS, b.box, o as never));
-      const slots = l.slots(most);
-      const at = `${most} cards at ${w}x${h}`;
-      expect(slots.length, at).toBeGreaterThanOrEqual(most);
-      for (const s of slots) {
-        expect(s.x, at).toBeGreaterThanOrEqual(0);
-        expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
-        if (s.spine) expect(s.inSight, at).toBeGreaterThanOrEqual(SPINE_LEAST - 1);
-        else expect(s.w, at).toBeGreaterThanOrEqual(Math.min(WHOLE_LEAST, slots.length === 1 ? s.w : WHOLE_LEAST));
+      const row = layoutOf(b.box, [1], framedOf(DRESS, b.box, o as never)).hand;
+      const spots = layHand(most, row.w, HAND_LAY);
+      expect(spots).toHaveLength(most);
+      for (const s of spots) {
+        expect(s.x, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+        expect(s.x + s.w, `${w}x${h}`).toBeLessThanOrEqual(row.w + 0.5);
       }
-      // Whole cards never lie one over another.
-      const whole = slots.filter((s) => !s.spine);
-      for (let i = 1; i < whole.length; i++) if (!slots[i - 1]!.spine) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
     }
   });
 
-  it("keeps a spine's name where its step leaves a name's room in sight, and leaves it to the peek where it does not", () => {
-    if (fight === undefined) throw new Error("no scripted fight frame");
-    const named = (n: number): { readonly spines: number; readonly named: number } => {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      store.setSettings({ speed: "instant" });
-      store.loadFixture(withHand(fight.save as GameState, n) as Shape["state"]);
-      store.settleNow();
-      const b = boxFor({ w: 1024, h: 768 });
-      if (!b.ok) throw new Error("no box");
-      const m = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-      // A spine's face draws its glyph down its edge; its name's line is hidden unless the spine keeps it.
-      const spines = (m.match(/data-card-spine=""/g) ?? []).length;
-      const hidden = (m.match(/visibility:hidden"><span data-card-name="true"/g) ?? []).length;
-      return { spines, named: spines - hidden };
-    };
-    const eight = named(8);
-    expect(eight.spines).toBeGreaterThan(0);
-    expect(eight.named).toBe(eight.spines);
-    const fifteen = named(15);
-    expect(fifteen.spines).toBeGreaterThan(0);
-    expect(fifteen.named).toBe(0);
+  it("names every card of a hand too large for its rules", () => {
+    const m = pageOf(withHand(saveOf("fight") as GameState, 10) as Shape["state"]);
+    expect(m.match(/data-card-spine=""/g)).toHaveLength(10);
+    expect(m.match(/data-card-name="true"[^>]*>[^<]+</g)).toHaveLength(10);
   });
-});
 
-describe("a slot a played card left", () => {
-  it("draws nothing, the cards left keeping their places", () => {
-    const played = client.frames.scripted().find((f) => f.id === "fight-played") ?? fight;
-    if (played === undefined) throw new Error("no scripted fight frame");
+  // Regression (2026-12-22, one person's play of a game made from this template): the page's own number keys picked a card
+  // up without giving it the keys, and Enter then played the card pressed before it.
+  it("leaves the number keys to the shell's hand", () => {
+    const s = saveOf("fight");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant" });
-    store.loadFixture(played.save as Shape["state"]);
+    store.loadFixture(s);
     store.settleNow();
-    const b = boxFor({ w: 1440, h: 900 });
-    if (!b.ok) throw new Error("no box");
-    const m = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-    expect(m).not.toContain("data-slot=");
-    expect(m).toContain('data-card-zone="hand"');
+    for (const key of "1234567890") expect(client.views.keys({ key } as KeyboardEvent, store.getSnapshot().model, () => undefined), key).toBe(false);
+  });
+
+  // Regression (2026-12-19, an owner's play of a game copied from this template: "I can't seem to play" a card with a
+  // target): against one foe the card had one play, so a press did nothing and nothing marked the foe.
+  it("shows a card with a target every foe it can go to, however many stand, and one with none the open table", () => {
+    for (const id of ["fight", "fight-2", "fight-3"]) {
+      const s = saveOf(id);
+      const o = client.engine.observe(s);
+      const legal = client.engine.legal(o);
+      const foes = (o.screen as { readonly enemies: readonly { readonly uid: number }[] }).enemies.map((e) => enemyId(e.uid));
+      const uids = [...new Set(legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])))];
+      const aimed = uids.find((u) => waysOf(legal, u).every((w) => w.at !== TABLE))!;
+      const free = uids.find((u) => waysOf(legal, u).some((w) => w.at === TABLE))!;
+      expect(waysOf(legal, aimed).map((w) => w.at).sort(), id).toEqual(foes.sort());
+      expect(keysOf(pageOf(s, aimed), "aim-at").sort(), id).toEqual(waysOf(legal, aimed).map((w) => w.key as string).sort());
+      expect(keysOf(pageOf(s, free), "play-here"), id).toEqual([waysOf(legal, free)[0]!.key]);
+      expect([...keysOf(pageOf(s), "aim-at"), ...keysOf(pageOf(s), "play-here")], id).toEqual([]);
+    }
+  });
+
+  // Regression (2026-12-23): a new game's card whose picture stood in `FINALS` was still drawn with the sign for a hit.
+  it("draws a card with its own picture once the art table has it, and with its sign until then", () => {
+    const picture = vi.spyOn(art, "picture");
+    const cardId = client.engine.observe(saveOf("fight")).run.deck[0]!.card;
+    const drawn = () => pageOf(saveOf("fight")).includes('src="/its-own.png"');
+    expect(drawn()).toBe(false);
+    picture.mockImplementation((key) => (key === `card/${cardId}` ? "/its-own.png" : null));
+    expect(drawn()).toBe(true);
+    picture.mockRestore();
   });
 });

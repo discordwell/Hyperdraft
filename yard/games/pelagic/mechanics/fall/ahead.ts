@@ -1,0 +1,166 @@
+// What an action would do, before it is done (rules 12, "What the screen must show"): a card let go, an Act, an ink, a
+// source, END TURN with its orders. The engine's own play, act and turn's end run on a copy whose hidden parts are masked
+// (the deck's order, the rolls, a dark hunter's move), so a number shown is the number that happens, and nothing is
+// worked out twice.
+//
+// The copy is never closed: where the action wins the fight, `after` is the fight as it was won (`outcome`), not the
+// reward screen the engine's step would go on to. After END TURN it is the fight as the hunt's turn has ended, before
+// the next draw.
+//
+// The cards the copy drew or looked at are stand-ins for cards nobody has seen: `unknown.draws` of them. Then the action
+// is played again with other cards on top (`others`), and what comes the same each time is what she may be told. So
+// nothing here lists the cards a draw could matter to.
+
+import type { Action, CardUid, EncSim, EnemyUid, EventLog, Game, GameState, UnseenKind } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
+import { fallOf } from "../state.ts";
+import type { Ahead, FallEv, FallState, Playing, Told, ToldOf } from "../types.ts";
+import { FALL, FALL_EV } from "../types.ts";
+import { cardOf, faceAt, wholeCost } from "./data.ts";
+import { allMine } from "./floor.ts";
+import { floorNow, ownWaits } from "./own.ts";
+import { fallEndTurn } from "./payload.ts";
+import { fallActs, fallPlays } from "./play.ts";
+
+/** Why the action is not legal in her turn, or null; undefined for an action that is no fight's. */
+function problemOf(es: EncSim, s: FallState, a: Action): string | null | undefined {
+  const { enc } = es;
+  if (enc.outcome !== null) return "the fight is over";
+  if (a.t === "scryPlace") return scryAnswerProblem(enc, a.window);
+  if (enc.phase !== "player") return "it is the hunt's turn";
+  if (enc.pending !== null) return "a choice is open: answer it first";
+  if (a.t === "play") return cannotPlay(es, a.card) ?? fallPlays.problem(es, s, a.card, { target: a.target, how: a.how ?? "" });
+  if (a.t === "mech") return a.id === FALL ? fallActs.problem(es, s, a.payload) : undefined;
+  if (a.t === "endTurn") return fallEndTurn.problem(es, a.payload);
+  return undefined;
+}
+
+/** Runs the action on the copy, short of the fight's close and of the next turn's start. */
+function run(es: EncSim, a: Action, huntsTurn: () => void): void {
+  switch (a.t) {
+    case "play":
+      playCard(es, a.card, a.target, a.how);
+      return;
+    case "mech":
+      mechAct(es, a.id, a.payload);
+      settle(es);
+      drive(es);
+      return;
+    case "scryPlace":
+      placeScried(es, a.window);
+      return;
+    case "endTurn":
+      endTurnThroughEnemyTurn(es, a.payload, undefined, huntsTurn);
+      return;
+    default:
+      throw new Error(`${a.t} is no action of a fight`);
+  }
+}
+
+/** A log that hears the fall's own events. */
+const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog => ({
+  enabled: true,
+  emit(e) {
+    if (e.e === "cardMoved" && e.from === "unseen") unseen();
+    if (e.e !== "mech" || e.by !== FALL) return;
+    const own = e.about?.own as unknown as ToldOf | undefined;
+    on({ ...(own ?? { cause: { by: "rule", key: e.ev } }), ev: e.ev as FallEv, n: e.n });
+  },
+  open() {},
+  close() {},
+  take: () => [],
+});
+
+/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, and the place the hunter's ring does. */
+function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "stings" | "ring"> {
+  const then = cloneState(after);
+  const told: Told[] = [];
+  const es = encSim({ game, state: then, log: hearing((t) => told.push(t)) });
+  const s = fallOf(es);
+  if (s === null || es.enc.outcome !== null || (!allMine(s).some((f) => f.stung > 0) && !ownWaits(es, s, "starts"))) return { stings: [], ring: null };
+  // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
+  for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
+  startPlayerTurn(es);
+  const fish = (t: Told): number | null => (t.who !== undefined && "f" in t.who ? t.who.f : null);
+  const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
+  const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
+  const at = told.findIndex((t) => t.ev === FALL_EV.ring);
+  return {
+    stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
+    ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
+  };
+}
+
+/** How many other cards are tried on top at most: with the first, an answer in a few thousandths of a second on a full floor. */
+const OTHERS = 6;
+/** What of a card nobody has seen a rule reads as it comes: its kind, and how dear it is. */
+const kindIn = (game: Game): UnseenKind => (c) => {
+  const card = cardOf(game, c.card);
+  const cost = card === null ? null : faceAt(card, c.tier).cost;
+  return cost === null ? "" : `${card!.kind} ${wholeCost(cost)}`;
+};
+
+/**
+ * Null where the action is not legal. For END TURN, `after` is the state as the hunt's turn has ended and before the next
+ * draw. `unread`: foes whose move she has not seen though this state would show it, as it stands only in a forecast (a Glow
+ * follower she still holds).
+ */
+export function ahead(game: Game, state: GameState, action: Action, unread: readonly EnemyUid[] = []): Ahead<GameState> | null {
+  if (state.screen.screen !== "encounter") return null;
+  const now = encSim({ game, state, log: createLog(false) });
+  const s = fallOf(now);
+  if (s === null || problemOf(now, s, action) !== null) return null;
+
+  const ends = action.t === "endTurn";
+  const blind = now.enc.enemies.filter((e) => unread.includes(e.uid) || mechHidesIntent(now, e.uid)).map((e) => e.uid);
+  let draws = 0;
+  let from: number | null = null;
+  /** The action on a copy dealt so. `way`: its look at the deck, if it asks for one, is answered with that card of those shown, and it goes on. */
+  const playing = (deal: (copy: GameState) => void, way: number | null): Playing<GameState> => {
+    const copy = cloneState(state);
+    deal(copy);
+    const told: Told[] = [];
+    const log = hearing((x) => told.push(x), () => {
+      if (way !== null) return;
+      draws += 1;
+      from ??= told.length;
+    });
+    const es = encSim({ game, state: copy, log });
+    if (ends) for (const e of es.enc.enemies) if (blind.includes(e.uid as EnemyUid)) e.intent = null;
+    let hunt: number | null = null;
+    run(es, action, () => {
+      hunt = told.length;
+    });
+    for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
+    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy) : { stings: [], ring: null }) };
+  };
+
+  const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);
+  let others: readonly Playing<GameState>[] | null = null;
+  const played = (): readonly Playing<GameState>[] => {
+    const kind = kindIn(game);
+    const ways = draws === 0 ? 0 : waysUnseen(state, kind);
+    return Array.from({ length: Math.min(ways, OTHERS) }, (_, i) => Math.floor((i * ways) / Math.min(ways, OTHERS))).map((way) => playing((copy) => redrawOtherwise(copy, way, kind), way));
+  };
+  return { ...first, unknown: { draws, from }, others: () => (others ??= played()), blind: ends ? blind.map(Number) : [] };
+}
+
+/** Who would sink because the floor is full: a follower by its id, the card itself, or one that it brings. */
+export type Goes = number | "itself" | "brought";
+/** With this many places open no card is asked: few bring more bodies at once. */
+const OPEN = 4;
+/** Who would sink to make room if she played this card now, or could pay for it: read off the play run ahead, up to the first card nobody has seen. */
+export function roomFor(es: EncSim, s: FallState, uid: CardUid): readonly Goes[] {
+  if (floorNow(es, s) - s.followers.length >= OPEN || es.enc.phase !== "player" || es.enc.pending !== null) return [];
+  const state = cloneState(es.state);
+  const at = encSim({ game: es.game, state, log: createLog(false) });
+  const copy = fallOf(at)!;
+  let [way] = fallPlays.menu(at, copy, uid);
+  if (way === undefined) {
+    copy.mana.any += 99;
+    [way] = fallPlays.menu(at, copy, uid);
+  }
+  const a = way === undefined ? null : ahead(es.game, state, { t: "play", card: uid, target: way.target, how: way.how });
+  if (a === null) return [];
+  return a.told.slice(0, a.unknown.from ?? a.told.length).flatMap((t) => (t.ev !== FALL_EV.room || t.who === undefined || !("f" in t.who) ? [] : [t.who.f < s.nextId ? t.who.f : t.who.f === s.nextId ? "itself" : "brought"]));
+}

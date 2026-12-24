@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/only-skating (index.html 35c998bf14ea)",
- "at": "2026-12-21T11:36:00.443Z",
+ "build": "packages/shell/dist/only-skating (index.html 1ba3cfc81b32)",
+ "at": "2026-12-21T20:44:34.836Z",
  "screens": [
   {
    "file": "intro-1-1024x768.png",
@@ -1523,6 +1523,126 @@
    "problems": []
   },
   {
+   "file": "ending-secret-6-1024x768.png",
+   "frame": "ending-secret-6",
+   "size": "1024x768",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-6-1280x720.png",
+   "frame": "ending-secret-6",
+   "size": "1280x720",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-6-1440x900.png",
+   "frame": "ending-secret-6",
+   "size": "1440x900",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-6-1920x1080.png",
+   "frame": "ending-secret-6",
+   "size": "1920x1080",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-6-2560x1440.png",
+   "frame": "ending-secret-6",
+   "size": "2560x1440",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-7-1024x768.png",
+   "frame": "ending-secret-7",
+   "size": "1024x768",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-7-1280x720.png",
+   "frame": "ending-secret-7",
+   "size": "1280x720",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-7-1440x900.png",
+   "frame": "ending-secret-7",
+   "size": "1440x900",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-7-1920x1080.png",
+   "frame": "ending-secret-7",
+   "size": "1920x1080",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-7-2560x1440.png",
+   "frame": "ending-secret-7",
+   "size": "2560x1440",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-8-1024x768.png",
+   "frame": "ending-secret-8",
+   "size": "1024x768",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-8-1280x720.png",
+   "frame": "ending-secret-8",
+   "size": "1280x720",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-8-1440x900.png",
+   "frame": "ending-secret-8",
+   "size": "1440x900",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-8-1920x1080.png",
+   "frame": "ending-secret-8",
+   "size": "1920x1080",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-secret-8-2560x1440.png",
+   "frame": "ending-secret-8",
+   "size": "2560x1440",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
    "file": "ending-down-1024x768.png",
    "frame": "ending-down",
    "size": "1024x768",
@@ -1597,6 +1717,46 @@
   {
    "file": "ending-down-2-2560x1440.png",
    "frame": "ending-down-2",
+   "size": "2560x1440",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-down-3-1024x768.png",
+   "frame": "ending-down-3",
+   "size": "1024x768",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-down-3-1280x720.png",
+   "frame": "ending-down-3",
+   "size": "1280x720",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-down-3-1440x900.png",
+   "frame": "ending-down-3",
+   "size": "1440x900",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-down-3-1920x1080.png",
+   "frame": "ending-down-3",
+   "size": "1920x1080",
+   "picture": null,
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "ending-down-3-2560x1440.png",
+   "frame": "ending-down-3",
    "size": "2560x1440",
    "picture": null,
    "standIn": false,

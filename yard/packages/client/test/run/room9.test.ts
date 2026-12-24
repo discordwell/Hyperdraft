@@ -6,6 +6,7 @@
 // turn the run ended on ("went down in Big Sal's Back Office on turn 8"), where
 // the owner said "I don't want a timer"; no turn number anywhere a player looks.
 
+import "../../src/shared/assets/drawings.ts";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";

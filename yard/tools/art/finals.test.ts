@@ -11,8 +11,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -30,6 +29,7 @@ import { PEOPLE } from "../../games/four-dollars/art/people.ts";
 import { artRows } from "../../games/four-dollars/art/rows.ts";
 import type { Scene } from "../../games/four-dollars/art/scenes.ts";
 import { PLATE_SCENES } from "../../games/four-dollars/art/scenes.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const rows = buildCatalog(noir.content);
 
@@ -333,7 +333,7 @@ print(json.dumps(sum((x + 0.5) * c for x, c in enumerate(cols)) / sum(cols)))
 `;
 
 describe("pnpm art:finals on painted images", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-test-"));
+  const root = testDir("yard-finals-test-");
   const raw = join(root, "raw", "T");
   const out = join(root, "final", "T");
   mkdirSync(raw, { recursive: true });
@@ -432,7 +432,7 @@ describe("pnpm art:finals on painted images", () => {
 });
 
 describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-debtors-"));
+  const root = testDir("yard-finals-debtors-");
   const raw = join(root, "raw", "T");
   const out = join(root, "final", "T");
   mkdirSync(raw, { recursive: true });
@@ -456,7 +456,7 @@ describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () =
 describe("pnpm art:finals on an enemy painted under its person's id (skins.ts ENEMY_NAMES)", () => {
   // Top-up 4's independent look (2026-12-07): `char.benny.*` is Benny Lusk himself, but the art check reads an enemy's
   // own picture by the enemy's id, so `enemy/benny_lusk` counted as wearing another's painting.
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-names-"));
+  const root = testDir("yard-finals-names-");
   const raw = join(root, "raw", "T");
   const out = join(root, "final", "T");
   mkdirSync(raw, { recursive: true });
@@ -490,7 +490,7 @@ print(json.dumps("ok"))
 });
 
 describe("pnpm art:finals with stage cuts", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-cuts-"));
+  const root = testDir("yard-finals-cuts-");
   const raw = join(root, "raw", "T");
   mkdirSync(raw, { recursive: true });
   py(PAINT, raw);
@@ -572,7 +572,7 @@ print(json.dumps({"pieces": int(n), "bottom": int(ys.max()) + 1, "all": int(np.n
 
 // Words-art 2 (2026-12-09): the art check failed four falls whose dropped prop, lying lowest, was set on the baseline.
 describe("pnpm art:finals on a fall in two pieces", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-fall-"));
+  const root = testDir("yard-finals-fall-");
   const raw = join(root, "raw", "T");
   const out = join(root, "final", "T");
   mkdirSync(raw, { recursive: true });
@@ -592,7 +592,7 @@ describe("pnpm art:finals on a fall in two pieces", () => {
 });
 
 describe("pnpm art:finals on a pose the generator drew at another scale", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-drawn-"));
+  const root = testDir("yard-finals-drawn-");
   const raw = join(root, "raw", "T");
   mkdirSync(raw, { recursive: true });
   py(PAINT_HALF, raw);
@@ -642,7 +642,7 @@ describe("the hub's finals (art-hub, 2026-12-06)", () => {
   });
 
   it("writes a picture's hotspots only while its raw image is the one they were measured on, and says why it dropped them", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-hub-"));
+    const dir = testDir("yard-hub-");
     const spots = HUB_SPOTS["B"]!;
     const map = spots["map/harrow"]!;
     writeFileSync(join(dir, "map.harrow.png"), "not the painted map");

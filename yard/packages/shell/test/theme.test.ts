@@ -1,6 +1,7 @@
-// The skins' rules (SPEC §9; game.ts `Skin`): no literal colour anywhere in the shell's sources, the client template or
-// a game's client folder outside its skin files, so a palette is reset in a skin and no component; no custom property
-// read that the skin does not define; and every token of a skin written into its stylesheet.
+// The skins' rules (SPEC §9; game.ts `Skin`): no literal colour anywhere in the shell's sources or the client template
+// outside the template's skin files, so a palette is reset in a skin and no component; no custom property read that the
+// skin does not define; and every token of a skin written into its stylesheet. Where a game keeps its colours is its own
+// affair (the harness's lead, 2026-12-23: forty lines of three games held the shell's own suite red).
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -11,7 +12,6 @@ import { tinySkin } from "./fixture/game.tsx";
 const YARD = join(import.meta.dirname, "../../..");
 const SHELL_SRC = join(YARD, "packages/shell/src");
 const TEMPLATE = join(YARD, "harness/scaffold/client");
-const GAMES = join(YARD, "games");
 
 function files(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -22,17 +22,16 @@ function files(dir: string): string[] {
   });
 }
 
-/** A game's colours live in its skin files: a file named skin*, or any file in a folder named skin. */
+/** The template's colours live in its skin files: a file named skin*, or any file in a folder named skin. */
 const isSkinFile = (p: string): boolean => /(^|\/)skin[^/]*\.tsx?$/.test(p) || /(^|\/)skin\//.test(p);
-
-/** Every client folder the lint covers: the shell's sources, the template and each game's client. */
+/** The files the rule covers: the shell's sources and the template a new game's client starts from. */
 function clientFiles(): { readonly f: string; readonly rel: string; readonly text: string }[] {
-  const games = existsSync(GAMES) ? readdirSync(GAMES).map((g) => join(GAMES, g, "client")) : [];
-  return [SHELL_SRC, TEMPLATE, ...games].flatMap(files).map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
+  return [SHELL_SRC, TEMPLATE].flatMap(files).map((f) => ({ f, rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;
-const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*\b(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b/;
+/** A colour by its name in a string or a style sheet; `red` with a comma or a brace after it is a value the code holds (`${red}`). */
+const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b(?!\s*[,}])/;
 
 /** Every line of the client files outside skin files that matches `re`. */
 function linesMatching(re: RegExp, fs = clientFiles()): string[] {
@@ -53,6 +52,8 @@ describe("the skins' tokens", () => {
     expect(linesMatching(COLOUR, planted)).toHaveLength(1);
     expect(linesMatching(COLOUR, [{ ...planted[0]!, rel: "games/x/client/skin.ts" }])).toEqual([]);
     expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: 'style={{ background: "black" }}' }])).toHaveLength(1);
+    // A colour of the skin's own by its name there is no keyword (the Beast's `PALETTE.pink`, 2026-12-22).
+    expect(linesMatching(KEYWORD, [{ f: "x", rel: "a.tsx", text: "style={{ background: held ? PALETTE.pink : PALETTE.ink }}" }])).toEqual([]);
   });
 
   // A component reads its colours, sizes and faces through var(--...). A name the skin does not define would draw
@@ -72,6 +73,12 @@ describe("the skins' tokens", () => {
     expect(css).toContain(`--game-felt: ${tinySkin.game["felt"]}`);
     for (const owner of Object.keys(tinySkin.tokens.plate.health)) expect(css).toContain(`--hp-${owner}:`);
     expect(() => skinVars({ ...tinySkin, game: { "Not A Name": "x" } })).toThrow(/lower-case/);
+  });
+
+  it("prints a card's rules in one face wherever the card stands, for a skin that names it, and says nothing for one that does not", () => {
+    const fonts = { ...tinySkin.fonts, faces: { ...tinySkin.fonts.faces, card: '"A Face", serif' } };
+    expect(skinCss({ ...tinySkin, fonts })).toContain('.card-text { font-family: "A Face", serif; letter-spacing: normal; }');
+    expect(skinCss(tinySkin)).not.toContain(".card-text");
   });
 });
 

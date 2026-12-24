@@ -1,10 +1,10 @@
 {
-  "//": "The client's tests: the client's project with Node's types. The client's own project (../tsconfig.json) leaves this folder out.",
+  "//": "The client's tests, and the tool that plays the client to files (audio/listen-turns.tsx): the client's project with Node's types. The client's own project (../tsconfig.json) leaves this folder out.",
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "types": ["node"],
     "typeRoots": ["../../../../packages/shell/node_modules/@types", "../../../../node_modules/@types"]
   },
-  "include": ["**/*.tsx", "../**/*.tsx"],
+  "include": ["**/*.tsx", "../**/*.tsx", "../../audio/*.tsx"],
   "exclude": ["../node_modules"]
 }

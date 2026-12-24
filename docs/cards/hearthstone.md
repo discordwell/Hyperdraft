@@ -45,7 +45,7 @@ What can I do without? The card you burn is gone from your hand for good reason 
 - Every minion with its Attack and health now, its words, whether it can attack.
 - The enemy's hand as a number, and those of its cards you have seen.
 - Both decks as a number, and what the next draw from an empty one takes: stones, then life. Both graveyards.
-- At each hero, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first.
+- At each hero, the most that what stands on the other side can deal to it in that side's turn, with the Taunts before it killed first. At yours, beside it, what one card lying open in their hearth adds: taken back, paid for with that turn's mana, and with no chance in it.
 - In a preview: the move as it goes when no hidden trap springs, and beside it each trap that could, with what it would do to the one that moves.
 - A question a card asks, and among what.
 

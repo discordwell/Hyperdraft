@@ -6,7 +6,7 @@
 // (harness/targets.ts SIZE_GRID) and back, a frame a step, the client's clock held
 // and stepped 16 ms a frame. A recorder put in before the page's own scripts reads each frame after layout and before
 // paint: whether the stage is blank, and the box of every control and region. At each size the sweep stops and waits,
-// and a page opened fresh at that size is read the same way. The three tests are in harness/checks/screen/sweep.ts:
+// and a page opened fresh at that size is read the same way. The three tests are in loops/resize-record.ts:
 // no blank frame; the layout after a resize equals the fresh page's; between two frames in a row nothing moves
 // farther than the window's edge moved.
 //
@@ -24,15 +24,13 @@
 //   node loops/resize.ts --contract --out FILE     the shell's contract page (packages/shell/gfx/test/page)
 //
 // The client must be built (`pnpm gfx:input --game ID` builds it first). It serves the build on YARD_GFX_PORT (4831).
-// Output, not in git: loops/.cache/<id>/resize/record.json, which the check `screen.resize-sweep` reads. Budget: about
+// Output, not in git: loops/.cache/<id>/resize/record.json. Budget: about
 // 2 minutes on 2 pages for the first game's 14 screens and the plants.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { stampMade } from "./made.ts";
-import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
-import type { LivePlant, Rect, SweepRecord, SweepSample, SweepScreen, SweepStop, TestId } from "../harness/checks/screen/sweep.ts";
-import { SWEEP_VERSION, TESTS, caught, failedTests, sweepFindings } from "../harness/checks/screen/sweep.ts";
+import type { LivePlant, SweepRecord, SweepSample, SweepScreen, SweepStop, TestId } from "./resize-record.ts";
+import { SWEEP_VERSION, TESTS, caught, failedTests, sweepFindings } from "./resize-record.ts";
 import { SIZE_GRID } from "../harness/targets.ts";
 import { launch } from "../packages/client/gfx/browser.ts";
 import { clientFrames } from "../packages/client/gfx/client-frames.ts";
@@ -474,7 +472,6 @@ export async function run(argv: readonly string[]): Promise<boolean> {
   if (!a.plantsOnly) {
     mkdirSync(dirname(record), { recursive: true });
     writeFileSync(record, JSON.stringify(out));
-    if (g !== null && a.out === undefined) stampMade(fileURLToPath(new URL("..", import.meta.url)), g.id, "resize", out.build);
   }
 
   let ok = true;

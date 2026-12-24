@@ -10,6 +10,9 @@
     "mechanics/**/*.ts",
     "bible/**/*.ts",
     "test/**/*.ts",
-    "players/**/*.ts"
+    "players/**/*.ts",
+    "examples/**/*.ts",
+    "variants/**/*.ts",
+    "wiki/**/*.ts"
   ]
 }

@@ -7,11 +7,13 @@
 
 import { pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
-import { ManifestError, gameArg, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
+import { ManifestError, gameArg, onCore, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { WikiGame } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
 import { packWiki } from "../src/pack.ts";
+import type { Draw, FaceArt } from "../src/pictures.ts";
+import { faceGlyph, finalsIn, glyphPicture, pointersIn } from "../src/pictures.ts";
 
 /** Where a game's wiki came from: the module its manifest names (its whole wiki, or its data on its pack), or its pack alone. */
 export type WikiFrom = { readonly manifest: Manifest; readonly game: WikiGame; readonly from: "module" | "pack" };
@@ -30,10 +32,68 @@ export async function wikiFrom(manifest: Manifest, what: string): Promise<WikiFr
 
 /** The game's wiki on what its pack declares, under its manifest's title and hook, with its wiki module's data. */
 async function onPack(manifest: Manifest, what: string, data: PackWikiData): Promise<WikiGame> {
-  const pack = (await import(packUrl(manifest))) as Readonly<Record<string, Game | undefined>>;
+  const pack = (await import(packUrl(onCore(manifest, what)))) as Readonly<Record<string, Game | undefined>>;
   const game = pack[manifest.pack.export];
   if (game === undefined) throw new ManifestError(`${manifest.id}'s pack ${manifest.pack.module} exports no \`${manifest.pack.export}\`, so ${what} has no game to build`);
   // The game's registry (its wiki/terms.ts), where it has one, feeds the glossary (load-terms.ts).
   const terms = (await loadTerms(manifest)) ?? undefined;
-  return packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, data, terms);
+  // A game whose client draws every picture in code shows its client's drawings and glyphs, as its screens do, and no
+  // art run's final; one whose client draws its glyphs alone (`glyphs`) shows those, beside the finals.
+  const client = data.drawn === undefined ? null : await drawingClient(manifest, what);
+  const drawnData = client === null ? data : { ...data, glyphs: withClientGlyphs(data.glyphs ?? {}, client.glyphs ?? {}) };
+  const wiki = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, drawnData, terms);
+  if (client !== null && data.drawn === "client") return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
+  // The art run's finals of its kept style fill the pages' pictures (src/pictures.ts); a game with none leaves them. A
+  // final that is a Git LFS pointer fills nothing, and the report says how many there are.
+  const art = manifest.art;
+  if (art === undefined) return wiki;
+  const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
+  return { ...wiki, finals: finalsIn(dir), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
+}
+
+/** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */
+type ClientGlyph = { readonly svg: string; readonly title: string };
+
+/**
+ * What the wiki reads of a shell client's module: its art table (shell game.ts `ArtTable`), its glyph set, and its cards'
+ * faces where it gives them (`GameClient.wiki.cardFace`), for the cards it draws as a glyph.
+ */
+type DrawingClient = {
+  readonly art: { picture(key: string): string | null; standIn(key: string): (size: { readonly w: number; readonly h: number }) => string };
+  readonly glyphs?: Readonly<Record<string, ClientGlyph>>;
+  readonly wiki?: { readonly cardFace?: (id: string) => FaceArt | null };
+};
+
+/** The game's client module, loaded as its build loads it (packages/shell/node/load.ts), with the art table it draws by and all that table draws with. */
+async function drawingClient(manifest: Manifest, what: string): Promise<DrawingClient> {
+  const { loadDrawingClient } = await import("../../shell/node/load.ts");
+  const client = (await loadDrawingClient(manifest)) as Partial<DrawingClient>;
+  if (client.art === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its pictures with its client, whose module has no art table, so ${what} has none to draw`);
+  return { art: client.art, ...(client.glyphs === undefined ? {} : { glyphs: client.glyphs }), ...(client.wiki === undefined ? {} : { wiki: client.wiki }) };
+}
+
+/**
+ * The client's drawings made in code, by art key. A card its faces draw as a glyph (pictures.ts `faceGlyph`) is that
+ * glyph. A key the client shows a picture for, not a drawing, is refused: the wiki would show what the game does not.
+ */
+function drawOf(manifest: Manifest, what: string, client: DrawingClient, glyphs: NonNullable<PackWikiData["glyphs"]>): Draw {
+  const { art } = client;
+  return (key, size) => {
+    const g = faceGlyph(key, client.wiki?.cardFace);
+    const body = g === null ? undefined : glyphs[g]?.svg;
+    if (body !== undefined) return glyphPicture(body, size);
+    if (art.picture(key) !== null) throw new ManifestError(`${manifest.id}'s client shows a picture for ${key}, not a drawing, so ${what} cannot draw it: its wiki data's \`drawn\` says the client draws every picture`);
+    return art.standIn(key)(size);
+  };
+}
+
+/** The client's glyph set under the wiki data's glyphs: each glyph the client draws, with the data's title and line where it gives them. */
+function withClientGlyphs(own: NonNullable<PackWikiData["glyphs"]>, drawn: Readonly<Record<string, ClientGlyph>>): NonNullable<PackWikiData["glyphs"]> {
+  const out: Record<string, NonNullable<PackWikiData["glyphs"]>[string]> = {};
+  for (const [name, g] of Object.entries(drawn)) out[name] = { svg: g.svg, title: g.title };
+  for (const [name, g] of Object.entries(own)) {
+    const svg = g.svg ?? drawn[name]?.svg;
+    out[name] = svg === undefined ? g : { ...g, svg };
+  }
+  return out;
 }

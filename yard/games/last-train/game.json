@@ -1,7 +1,7 @@
 {
   "id": "last-train",
   "title": "Last Train",
-  "hook": "You're a cow who died in a slaughterhouse and went to Cow Hell, so you stole the Devil's own engine, the only train that ever leaves, and he's noticed.",
+  "hook": "You’re a cow who died, went to Cow Hell and stole the Devil’s train. Lay cards on its carriages and they activate every turn, front to back.",
   "pack": {
     "module": "yard/games/last-train/content/index.ts",
     "export": "game"
@@ -15,6 +15,7 @@
     "screens": "yard/games/last-train/art/screens.ts"
   },
   "client": "yard/games/last-train/client/index.tsx",
+  "wiki": "yard/games/last-train/wiki/index.ts",
   "lanes": {
     "gameplay": [
       "yard/games/last-train/test/**",

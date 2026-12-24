@@ -3,14 +3,17 @@ from __future__ import annotations
 
 import json
 import random
+import time
 from dataclasses import replace
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
 from src.ai.depths.bot import Bot
 from src.ai.depths.port import PORT, DepthsGame, heard, move_id
 from src.ai.depths.think import Effort, Thinker, answered, redeal, shapes_of
-from src.ai.depths.win import Win, doomed, most
+from src.ai.depths.win import EACH, OFTEN, Win, doomed, most
 from src.cards.depths.fleets import CARDS, FLEETS
 from src.engine import depths_core as C
 from src.engine.depths_core import CRUSH, DEEP, MID, PERISCOPE, SURFACE, Held, Move
@@ -18,6 +21,8 @@ from src.table.games.depths import GAME, board, changes, tell
 from src.table.game import Setup
 from src.table.guest import Guest, Seat
 from src.table.match import Match, agreed
+from src.table import thinking
+from src.table.thinking import best, think
 
 
 def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
@@ -103,12 +108,78 @@ def test_a_launched_boat_can_guard_at_once_but_acts_only_from_the_next_turn():
     assert Move("guard", "Hammerhead", ("Triton",)) in C.moves(s)
 
 
+def test_the_board_tells_a_boat_that_must_wait_from_a_quick_one_until_the_turn_ends():
+    s = sea({"Hammerhead": SURFACE}, hand=("Escort Frigate", "Drone Swarm"))
+    s.find(s.flagship(1))
+    C.do(s, Move("launch", "Escort Frigate", depth=SURFACE))
+    C.do(s, Move("play", "Drone Swarm"))
+    mine = [(b, board(DepthsGame(s), "p1")["cards"][b.id]) for b in s.of(0)]
+    assert {b.card.name for b, told in mine if told["waits"]} == {"Escort Frigate"}
+    assert all(told["waits"] != bool(fires(s, b.id)) for b, told in mine)
+    C.do(s, Move("end"))
+    assert not any(board(DepthsGame(s), "p1")["cards"][b.id]["waits"] for b in s.of(0))  # there it may guard
+
+
 def test_the_light_sinks_and_shows_what_lies_in_it():
     s = sea({}, {"Triton": PERISCOPE})
     assert not s.seen(s.boats["Triton"])
     while s.round <= C.LIGHT_EVERY:
         C.do(s, Move("end"))
     assert s.light == PERISCOPE and s.seen(s.boats["Triton"])
+
+
+# On 2026-12-23 the sun said three rounds after a Nightfall in the first of them, and the light stood still for six.
+@pytest.mark.parametrize("shift", range(-2, 3))
+def test_the_sun_says_in_how_many_rounds_the_light_sinks(shift):
+    s = sea()
+    s.shift = shift
+    s.relight()
+    for _ in range(40):
+        said, was, then = board(DepthsGame(s), "p1")["light_sinks_in"], s.light, s.copy()
+        for _ in range(2 * (said or 20) - 1 - (s.active == 1)):
+            C.do(then, Move("end"))
+            assert then.light == was
+        C.do(then, Move("end"))
+        assert then.light == (was if said is None else was + 1)
+        C.do(s, Move("end"))
+
+
+def _launched(s: C.Sea, id_: str, depth: int) -> tuple[Any, Any]:
+    """A boat of the hand as it is shown over a depth, and as it lies there when it has been launched."""
+    shown, after = board(DepthsGame(s), "p1")["cards"][id_]["there"][depth], s.copy()
+    C.do(after, next(m for m in C.moves(after) if m.kind == "launch" and m.source == id_ and m.depth == depth))
+    if id_ not in after.boats:
+        return shown["left"], 0
+    lies = board(DepthsGame(after), "p1")["cards"][id_]
+    told = "power", "left", "loaded", "seen"
+    return tuple(shown[k] for k in told), tuple(lies[k] for k in told)
+
+
+# On 2026-12-23 a Coastal Raider held over the Surface showed the 2 of its card, and lay there with 4.
+@pytest.mark.parametrize("name, powers", [
+    ("Coastal Raider", [2 + C.RAID, 2, None, None, None]), ("Deep Lurker", [1, 2, 3 + 1, 4, 5]), ("Snorkel Boat", [2, 2 + C.AMBUSH, 2 + C.AMBUSH + 1, 2 + C.AMBUSH, None]),
+    ("Hammerhead", [4, 4, 4 + 1, 4, None])])
+def test_a_boat_held_over_a_depth_shows_the_power_it_will_have_there(name, powers):
+    s = sea({"Pack Leader": MID}, hand=(name,))
+    assert [there and there["power"] for there in board(DepthsGame(s), "p1")["cards"][name]["there"]] == powers
+    for depth in (d for d in C.DEPTHS if powers[d] is not None):
+        shown, lies = _launched(s, name, depth)
+        assert shown == lies
+
+
+def test_every_boat_is_shown_over_each_depth_as_it_will_lie_there():
+    boats = [c for c in CARDS.values() if c.kind == C.BOAT and "token" not in c.keys and "flagship" not in c.keys]
+    for card in boats:
+        s = sea({"Pack Leader": MID, "Fleet Carrier": SURFACE}, {"Listening Post": PERISCOPE, "Hunter-Killer": SURFACE, "Jammer Boat": CRUSH, "Rubber Decoy": DEEP})
+        s.sides[0].hand = [Held("new", card)]
+        s.boats["Listening Post"].known, s.sides[0].shots = True, 1
+        s.sides[0].standing.append(Held("w", CARDS["Wolfpack Doctrine"]))
+        for depth in range(card.top, card.floor + 1):
+            shown, lies = _launched(s, "new", depth)
+            assert shown == lies, (card.name, depth)
+        s.boats["Listening Post"].known = False
+        told = board(DepthsGame(s), "p1")["cards"]["new"]["there"]
+        assert told[PERISCOPE] is None or told[PERISCOPE]["loaded"], "what nobody has found is not told"
 
 
 def test_a_sunk_flagship_ends_the_match():
@@ -444,6 +515,34 @@ def test_a_boat_held_over_what_it_cannot_fire_at_hears_why():
     assert "far" in why["Triton"] and "see" in why["Deep Lurker"]
 
 
+def test_a_dive_that_nobody_can_pay_for_says_what_it_costs():
+    """On 2026-12-24 a player whose Sonar was spent saw only the way up, and thought that there was no way down."""
+    def dives(s: C.Sea) -> dict[str, Any]:
+        return {a.source: a for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.kind == "dive"}
+
+    s = sea({"Wolf Cub": MID, "Hammerhead": DEEP}, sonar=0)
+    assert dives(s)["Wolf Cub"].placement == "depth_3" and "costs 1 Sonar" in dives(s)["Wolf Cub"].disabled_reason
+    assert "Hammerhead" not in dives(s)  # it can go no deeper, whatever is paid
+    s.boats["Wolf Cub"].moved = True
+    assert "Wolf Cub" not in dives(s)
+    s = sea({"Wolf Cub": MID}, sonar=1)
+    assert dives(s)["Wolf Cub"].disabled_reason is None
+    s = sea({"Coastal Raider": SURFACE}, sonar=0)
+    s.boats["Coastal Raider"].loaded = False  # nothing else is open to it: one reason, with both
+    why, = {a.disabled_reason for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.source == "Coastal Raider"}
+    assert "next turn" in why and "costs 1 Sonar" in why
+
+
+def test_a_quick_boat_is_not_told_that_it_has_to_wait():
+    """2026-12-24: launched and with no enemy in sight, Wolf Admiral said "It fires and moves from your next turn on"."""
+    s = sea({"Wolf Admiral": MID, "Wolf Cub": MID}, {"Triton": DEEP})
+    for name in ("Wolf Admiral", "Wolf Cub"):
+        s.boats[name].fresh = True
+    why = {a.source: a.disabled_reason for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.kind == "fire" and a.disabled_reason}
+    assert "see" in why["Wolf Admiral"] and "next turn" not in why["Wolf Admiral"]
+    assert "next turn" in why["Wolf Cub"]
+
+
 def test_no_guards_this_turn_ends_with_the_turn():
     s = sea(hand=("Saturation Strike",))
     C.do(s, Move("play", "Saturation Strike"))
@@ -483,9 +582,9 @@ def _stands(decks, turn, light, purses, hand, standing, boats) -> C.Sea:
     return s
 
 
-def _hards_turn(s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
-    """The position in which Hard's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
-    bot, turn, before = Bot("p1", "hard", random.Random(seed)), s.turn, s
+def _turn_of(level: str, s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
+    """The position in which the bot's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
+    bot, turn, before = Bot("p1", level, random.Random(seed)), s.turn, s
     while s.winner is None and s.turn == turn:
         before, s = s, s.copy()
         chosen = bot.decide(DepthsGame(s), PORT.decision(DepthsGame(s)), PORT)
@@ -503,7 +602,17 @@ def test_hard_takes_a_win_that_nothing_can_stop():
     s.cold = ((MID, 1),)
     s.relight()
     for seed in range(3):
-        assert _hards_turn(s, seed)[0].winner == 0
+        assert _turn_of("hard", s, seed)[0].winner == 0
+
+
+def test_regular_fires_the_volley_it_holds():
+    """Out of a match that Regular's Wolfpack lost: down to Leviathan's depth, no guards, and everybody fires twice."""
+    s = _stands(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter", "Wolf Admiral"),
+                ("Charge Pattern", "Emergency Blow", "Dive Order")), ((), ("Crush-Depth Doctrine", "Twin Screws")), (
+        (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"), (1, "f1", MID, 20, "seen spent"),
+        (1, "Deep Lurker", MID, 3, "shape")))
+    for seed in range(3):
+        assert _turn_of("regular", s, seed)[0].winner == 0
 
 
 def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
@@ -517,7 +626,7 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
     s.cold = ((MID, 1),)
     assert doomed(s, 5000), "to end the turn at once is to lose"
     for seed in range(3):
-        assert not doomed(_hards_turn(s, seed)[1], 5000)
+        assert not doomed(_turn_of("hard", s, seed)[1], 5000)
 
 
 def test_a_win_is_sure_only_if_no_dark_shape_can_stop_it():
@@ -528,6 +637,38 @@ def test_a_win_is_sure_only_if_no_dark_shape_can_stop_it():
         return Win(s).found(s, 500, lambda: False)
     assert not found("Stalker"), "it may take the shot"
     assert not found("Magnetic Mine"), "for all that is known it may be a Rubber Decoy"
+
+
+def _before_the_dark(damage=(0,) * 6) -> C.Sea:
+    """Eleven boats that side 0 does not know, six of one price at one depth, and its own boats above and below them: whatever comes
+    to that depth may meet a Listening Post there, so all six matter to it."""
+    dark = ("Stalker", "Snorkel Boat", "Diesel Whisper")
+    s = _stands(("deep", "silent"), 15, SURFACE, ((10, 10), (10, 10)), (
+        ("Charge Pattern", "Dive Order", "Dive Order", "Shadow Vector", "Triton", "Deep Lurker", "Pressure Probe"), ()), ((), ()), (
+        (0, "f0", MID, 20, "seen"), (0, "Triton", MID, 8, "dark"), (0, "Triton", MID, 5, "dark"), (0, "Black Demon", MID, 6, "dark"),
+        (0, "Pressure Hull Veteran", MID, 3, "dark"), (0, "Deep Lurker", MID, 2, "dark"), (0, "Shadow Vector", CRUSH, 4, "dark"),
+        (0, "Pressure Hull Veteran", CRUSH, 5, "dark"), (0, "Bathyscaphe", CRUSH, 5, "dark"), (0, "Black Demon", CRUSH, 4, "dark"),
+        (1, "f1", PERISCOPE, 22, "dark"), *((1, dark[i % 3], DEEP, 3 - n, "shape") for i, n in enumerate(damage)),
+        (1, "Stalker", MID, 3, "shape"), (1, "Diesel Whisper", MID, 3, "shape"), (1, "Phantom", MID, 4, "shape"),
+        (1, "Night Hunter", MID, 3, "shape"), (1, "Rubber Decoy", MID, 1, "shape")))
+    for boat in s.of(1)[1:]:  # what lies in the water is not in the library too
+        s.sides[1].library.remove(next(h for h in s.sides[1].library if h.card is boat.card))
+    return s
+
+
+def test_the_search_for_a_win_stops_however_many_boats_lie_in_the_dark():
+    """One move before six dark boats led to 350 positions, and a search of Regular's to 226734 of them in nine seconds instead of one:
+    it counted none of them and looked at the clock too seldom."""
+    def laid(late) -> int:
+        win = Win(_before_the_dark((0, 1, 2, 2, 0, 1)))
+        assert not win.found(_before_the_dark((0, 1, 2, 2, 0, 1)), 80, late)
+        return 80 * EACH - win.room
+    assert laid(lambda: False) < 81 * EACH
+    clock = iter([False] * 3 + [True] * 9)
+    assert laid(lambda: next(clock)) < 4 * OFTEN
+    s = _before_the_dark()
+    s.boats["f1"].damage = s.boats["f1"].card.hull - 3  # a dive of the Black Demon's
+    assert Win(s).found(s, 80, lambda: False) and not Win(s).found(s, 80, lambda: True)
 
 
 @pytest.mark.parametrize("deck", list(FLEETS))
@@ -574,6 +715,20 @@ def test_damage_is_seen_to_come_from_somewhere():
     beats = _seen_of(s, "fire:Triton:Bathyscaphe")
     assert [e["kind"] for e in beats] == ["fire", "strike", "hurt", "hurt", "run", "hurt"]
     assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
+
+
+def test_an_order_to_dive_is_told_as_one():
+    """On 2026-12-23 Dive Order took two and a half seconds: each boat waited for all that came of the one before it."""
+    s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))
+    s.sides[0].standing = [Held("d", CARDS["Crush-Depth Doctrine"])]
+    game = DepthsGame(s)
+    before, action = game.copied(), next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == "play:Dive Order")
+    assert PORT.apply(game, action).ok
+    told = GAME.beats(before, game, action, "p1")
+    kinds = [e["kind"] for e in told]
+    first = kinds.index("moves")
+    assert kinds.count("moves") == 4 and set(kinds[first:first + 4]) == {"moves"}
+    assert [e["sources"] for e in told if e["kind"] == "strike" and e["card"] == "Black Demon"] == [["Black Demon"]]
 
 
 def test_the_board_is_plain_data():
@@ -711,6 +866,37 @@ def test_a_line_that_stops_at_a_look_is_judged_after_their_answer_too():
     game = DepthsGame(s)
     look, end = (next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("look:Stalker", "end"))
     assert GAME.try_line(game, "p1", [end], 1) == GAME.try_line(game, "p1", [look], 1) == 0
+
+
+def test_a_guest_is_told_first_of_a_win_that_nothing_can_stop():
+    """Its lines were weighed with guesses at their guards, so a sure win stood among the others with some of a hundred."""
+    match = Match("0" * 16, Setup("depths", ("silent", "wolfpack"), None, "hard", 3, guest=0))
+    s = match.game.sea
+    s.sides[0].hand.append(Held("a90", CARDS["Heavy Torpedo"]))
+    s.sides[0].torpedoes = s.sides[0].sonar = 9
+    s.boats["f1"].damage, s.boats["f1"].depth = s.boats["f1"].card.hull - 5, s.boats["f0"].depth
+    for name, id_ in (("Hammerhead", "b90"), ("Long Hunter", "b91")):
+        s.put(1, CARDS[name], s.boats["f0"].depth, id_)
+    s.boats["f1"].found = s.boats["f1"].known = True
+    match.now = replace(match.now, moves=PORT.legal(match.game, PORT.decision(match.game)))
+    chair = Seat(match, Guest("BCDF-2345"))
+    first, *others = best(GAME, match.game, chair.seat, chair.deck, 1.0, 1)
+    assert first.sure and not others and first.line[0].id == "play:a90:f1"
+    assert "1. WINS THIS TURN whatever they hold or answer: Play Heavy Torpedo" in think(chair, 1.0)
+
+
+def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it(monkeypatch):
+    """The quick player that plays lines on fires the Wolf Admiral and does not see that Quick Reload fires it again."""
+    monkeypatch.setattr(thinking, "time", SimpleNamespace(monotonic=time.process_time))  # its second, however crowded the machine
+    s = sea({}, {"Wolf Admiral": DEEP}, torpedoes=0, sonar=0)
+    s.sides[0].hand, s.sides[1].hand, s.sides[1].library = [], [Held("b90", CARDS["Quick Reload"])], []
+    s.sides[1].torpedoes, s.boats["f0"].damage = 5, s.boats["f0"].card.hull - 10
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    game = DepthsGame(s)
+    end = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "end")
+    assert GAME.try_line(game, "p1", [end], 1) > 0
+    assert next(w for w in best(GAME, game, "p1", "silent", 1.0, 1, own=[(end,)]) if w.line == (end,)).mean == 0
 
 
 def test_news_of_boats_the_deals_do_not_agree_on_says_that_they_may_be_gone():

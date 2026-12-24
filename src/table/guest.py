@@ -111,6 +111,7 @@ class Seat:
         self.weighed: tuple[int, list[Any]] = (-1, [])  # after so many moves of the match, its lines as ``thinking`` weighed them
         self.warned = -1  # after so many moves it was asked whether it means its line
         self.rest: list[str] = []  # the moves of its line that wait for the other side's answer to the last one
+        self.left = (0, 0)  # after so many moves of the match, and so many steps it was shown, they began to wait
 
     # ---------------------------------------------------------------- who and what
     @property
@@ -137,9 +138,13 @@ class Seat:
         """Its list, if it was drafted."""
         return self.match.setup.options["lists"][self.match.setup.guest] if self.match.setup.options.get("run") else None
 
+    def _able(self) -> list[Any]:
+        """The moves it has. A setting of the table, or a land tapped by hand, is none."""
+        return [m for m in self.match.legal(self.seat) if not m.disabled_reason and m.kind not in self.match.rules.asides]
+
     def worth_thinking(self) -> bool:
         """Whether there is something to choose here."""
-        return sum(not m.disabled_reason for m in self.match.legal(self.seat)) > 1
+        return len(self._able()) > 1
 
     def welcome(self, name: str) -> str:
         """It sits down: who plays what and how the deck is played."""
@@ -241,7 +246,7 @@ class Seat:
                 here, world = self.match.next_moves(ids[-1], self.seat, world)
             move = telling.find(here, said)
             if move is None:
-                return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
+                return ids, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}. There one could: " + "; ".join(
                     telling.short(m.id) for m in here if not m.disabled_reason)[:600]
             ids.append(move.id)
         return ids, None
@@ -272,8 +277,8 @@ class Seat:
         line = self._line(moves)
         for n, said in enumerate(line):
             if not self.mine:
-                if match.rules.lets and match.ended is None and not over:
-                    self.rest = line[n:]
+                if (match.rules.lets or match.rules.waves) and match.ended is None and not over:
+                    self.rest, self.left = line[n:], (len(match.log), len(match.seen[self.seat]))
                     return played, None
                 return played, None if match.ended else f"your turn ended before \"{clean(said, 60)}\""
             here = match.legal(self.seat)
@@ -288,23 +293,32 @@ class Seat:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
             over = move.kind in telling.ENDS
-            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game):
+            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game) and self._last_left() is None:
                 return played, "that turned something up: look again before the rest"
-        left = [m for m in match.legal(self.seat) if not m.disabled_reason] if played and self.mine else []
-        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
-            played.append(f"{left[0].label}, for nothing else was left to do")
+        end = self._last_left() if played and self.mine else None
+        if end is not None and match.act(end.id, self.seat) is None:
+            played.append(f"{end.label}, for nothing else was left to do")
         return played, None
+
+    def _last_left(self) -> Optional[Any]:
+        """The end of the turn, when nothing else is left to do."""
+        left = self._able()
+        return left[0] if len(left) == 1 and left[0].kind in telling.ENDS else None
 
     def answered(self) -> tuple[list[str], Optional[str]]:
         """The other side has moved: go on with the line that waited for that, if its answer left things as they were foreseen."""
         if not self.mine and self.match.ended is None:  # somebody else has gone on with it
             return [], None
-        line, last = self.rest, self.match.seen[self.seat][-1]
+        line, (moves, steps), seen = self.rest, self.left, self.match.seen[self.seat]
         self.rest = []
         if not line or self.match.ended is not None:
             return [], None
-        if last.by != "foe" or last.kind not in self.match.rules.lets:
+        waves, lets, since = self.match.rules.waves, self.match.rules.lets, seen[steps:]
+        if any(m not in waves for m in self.match.log[moves:]) if waves else not since or any(s.by != "foe" or s.kind not in lets for s in since):
             return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
+        before, last = seen[steps - 1].board, seen[-1].board
+        if before and last and not self.match.rules.goes_on(before, last):
+            return [], "that turned something up: look again before the rest"
         return self.make(line)
 
     def note(self, text: str) -> None:

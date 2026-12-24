@@ -189,15 +189,8 @@ class TargetFilter:
 
         # Mana value checks (Phase 5b cross-target: "same mana value")
         if self.mana_value_min is not None or self.mana_value_max is not None:
-            chars = getattr(obj, 'characteristics', None)
-            # Compute mana value from the printed mana_cost via ManaCost.
-            # Done lazily here to avoid a top-of-file import cycle.
-            try:
-                from .mana import ManaCost
-                cost = ManaCost.parse(getattr(chars, 'mana_cost', '') or '')
-                mv = cost.mana_value
-            except Exception:
-                mv = 0
+            from .mana import mana_value
+            mv = mana_value(obj, state)
             if self.mana_value_min is not None and mv < self.mana_value_min:
                 return False
             if self.mana_value_max is not None and mv > self.mana_value_max:
@@ -1206,3 +1199,28 @@ def target_without_same_name_as_other_permanents(
             ),
         )
     return _build
+
+
+def target_id_groups(targets) -> list[list[str]]:
+    """The ids chosen for a spell's targets, one list per target requirement."""
+    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
+    """The ids of ``spell``'s chosen targets that its card's own
+    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
+
+    With none left the stack counters the spell (``StackManager.resolve_top``). A resolve that acts on several
+    targets, or reads what they are, takes them from here: one that has left the battlefield or the stack, or become
+    illegal, is not in the list."""
+    if spell is None or spell.card_def is None:
+        return []
+    system = TargetingSystem(state)
+    legal: list[str] = []
+    prior: list[list[str]] = []
+    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
+        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
+        legal.extend(oid for oid in group if system.is_target_legal(
+            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
+        prior.append(group)
+    return legal

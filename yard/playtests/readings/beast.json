@@ -1,0 +1,798 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "beast",
+ "title": "Everybody Back In",
+ "commit": "753e07f22350867edd0e2648c4cbeb7717cb788e",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 22,
+ "runs": 53,
+ "kit": "8d20afca",
+ "pilot": {
+  "quick": false,
+  "runs": 6,
+  "strongestAlone": 0,
+  "quickAlone": 0,
+  "times": 1.1
+ },
+ "players": [
+  {
+   "who": "strongest",
+   "won": 0,
+   "runs": 22,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 2
+    },
+    {
+     "act": 2,
+     "lost": 12
+    },
+    {
+     "act": 3,
+     "lost": 8
+    }
+   ],
+   "ends": [
+    {
+     "act": 2,
+     "case": "beast_a2_boss",
+     "name": "O-5",
+     "tier": "boss",
+     "lost": 8,
+     "met": 16,
+     "hpIn": 32,
+     "hpWon": 47,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_gate",
+     "name": "The Front Gate",
+     "tier": "boss",
+     "lost": 5,
+     "met": 5,
+     "hpIn": 42,
+     "hpWon": null,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_late",
+     "name": "The Control Room",
+     "tier": "normal",
+     "lost": 2,
+     "met": 18,
+     "hpIn": 22,
+     "hpWon": 42,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_boss",
+     "name": "The Grey Man",
+     "tier": "boss",
+     "lost": 1,
+     "met": 21,
+     "hpIn": 23,
+     "hpWon": 58,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_cell_nine",
+     "name": "Cell Nine",
+     "tier": "normal",
+     "lost": 1,
+     "met": 22,
+     "hpIn": 1,
+     "hpWon": 50,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_mid",
+     "name": "Held",
+     "tier": "normal",
+     "lost": 1,
+     "met": 19,
+     "hpIn": 10,
+     "hpWon": 36,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_typing",
+     "name": "The Typing Pool",
+     "tier": "normal",
+     "lost": 1,
+     "met": 4,
+     "hpIn": 30,
+     "hpWon": 59,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_fence",
+     "name": "Over the Fence",
+     "tier": "normal",
+     "lost": 1,
+     "met": 3,
+     "hpIn": 41,
+     "hpWon": 29,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_first_out",
+     "name": "First One Out",
+     "tier": "normal",
+     "lost": 1,
+     "met": 7,
+     "hpIn": 25,
+     "hpWon": 29,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_reptile",
+     "name": "Hard to Destroy",
+     "tier": "elite",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 8,
+     "hpWon": null,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 22,
+     "mean": 9.5,
+     "spread": 5.3
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 22,
+     "mean": 1.7,
+     "spread": 4.1
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 22,
+     "mean": 6.6,
+     "spread": 10.3
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 22,
+     "mean": 9.6,
+     "spread": 7.4
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 22,
+     "mean": 9.6,
+     "spread": 6.8
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 22,
+     "mean": 12,
+     "spread": 15.1
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 22,
+     "mean": 15,
+     "spread": 8.8
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 19,
+     "mean": 17.8,
+     "spread": 9.4
+    },
+    {
+     "act": 1,
+     "nth": 9,
+     "runs": 6,
+     "mean": 27.5,
+     "spread": 12.8
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 20,
+     "mean": 17,
+     "spread": 13.1
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 20,
+     "mean": 9.8,
+     "spread": 8.7
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 19,
+     "mean": 9.2,
+     "spread": 9.5
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 19,
+     "mean": 14.5,
+     "spread": 11.8
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 19,
+     "mean": 10.7,
+     "spread": 9
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 18,
+     "mean": 10.8,
+     "spread": 11
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 18,
+     "mean": 22,
+     "spread": 16.8
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 13,
+     "mean": 27.1,
+     "spread": 17.4
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 5,
+     "mean": 17.8,
+     "spread": 12.5
+    },
+    {
+     "act": 2,
+     "nth": 10,
+     "runs": 1,
+     "mean": 15,
+     "spread": 0
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 8,
+     "mean": 11.8,
+     "spread": 10.4
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 8,
+     "mean": 7.6,
+     "spread": 15.2
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 7,
+     "mean": 1.4,
+     "spread": 2.9
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 7,
+     "mean": 20.9,
+     "spread": 17.4
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 7,
+     "mean": 17.4,
+     "spread": 10.1
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 6,
+     "mean": 18,
+     "spread": 23
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 4,
+     "mean": 9.8,
+     "spread": 15.2
+    },
+    {
+     "act": 3,
+     "nth": 8,
+     "runs": 4,
+     "mean": 31,
+     "spread": 27.9
+    },
+    {
+     "act": 3,
+     "nth": 9,
+     "runs": 2,
+     "mean": 35.5,
+     "spread": 9.2
+    }
+   ],
+   "unfinished": 2,
+   "mostlyWon": false
+  },
+  {
+   "who": "habits",
+   "won": 0,
+   "runs": 22,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 5
+    },
+    {
+     "act": 2,
+     "lost": 13
+    },
+    {
+     "act": 3,
+     "lost": 4
+    }
+   ],
+   "ends": [
+    {
+     "act": 1,
+     "case": "beast_cell_nine",
+     "name": "Cell Nine",
+     "tier": "normal",
+     "lost": 4,
+     "met": 22,
+     "hpIn": 8,
+     "hpWon": 38,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_late",
+     "name": "The Control Room",
+     "tier": "normal",
+     "lost": 4,
+     "met": 10,
+     "hpIn": 5,
+     "hpWon": 33,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_rot",
+     "name": "Through the Walls",
+     "tier": "elite",
+     "lost": 4,
+     "met": 7,
+     "hpIn": 4,
+     "hpWon": 37,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_boss",
+     "name": "O-5",
+     "tier": "boss",
+     "lost": 2,
+     "met": 6,
+     "hpIn": 30,
+     "hpWon": 36,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_clockworks",
+     "name": "One to One",
+     "tier": "elite",
+     "lost": 2,
+     "met": 12,
+     "hpIn": 24,
+     "hpWon": 48,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_first_out",
+     "name": "First One Out",
+     "tier": "normal",
+     "lost": 2,
+     "met": 3,
+     "hpIn": 11,
+     "hpWon": 22,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "beast_boss",
+     "name": "The Grey Man",
+     "tier": "boss",
+     "lost": 1,
+     "met": 18,
+     "hpIn": 33,
+     "hpWon": 38,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "beast_a2_mid",
+     "name": "Held",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 10,
+     "hpWon": 32,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_reptile",
+     "name": "Hard to Destroy",
+     "tier": "elite",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 22,
+     "hpWon": null,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "beast_a3_storm_drains",
+     "name": "The Storm Drains",
+     "tier": "normal",
+     "lost": 1,
+     "met": 1,
+     "hpIn": 19,
+     "hpWon": null,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 22,
+     "mean": 8.9,
+     "spread": 5.4
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 22,
+     "mean": 1.7,
+     "spread": 4.1
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 22,
+     "mean": 6.7,
+     "spread": 10.6
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 22,
+     "mean": 9.4,
+     "spread": 7.9
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 22,
+     "mean": 7.7,
+     "spread": 7.2
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 22,
+     "mean": 8.7,
+     "spread": 10.9
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 22,
+     "mean": 10.4,
+     "spread": 8.3
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 21,
+     "mean": 13.9,
+     "spread": 9.4
+    },
+    {
+     "act": 1,
+     "nth": 9,
+     "runs": 14,
+     "mean": 13.7,
+     "spread": 7.9
+    },
+    {
+     "act": 1,
+     "nth": 10,
+     "runs": 3,
+     "mean": 24,
+     "spread": 4.6
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 17,
+     "mean": 11.4,
+     "spread": 9.8
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 17,
+     "mean": 6.9,
+     "spread": 9
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 17,
+     "mean": 7.7,
+     "spread": 9.7
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 17,
+     "mean": 19.8,
+     "spread": 14
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 16,
+     "mean": 9.1,
+     "spread": 12.3
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 14,
+     "mean": 15,
+     "spread": 13.2
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 11,
+     "mean": 8.9,
+     "spread": 10.3
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 7,
+     "mean": 6.4,
+     "spread": 7.4
+    },
+    {
+     "act": 2,
+     "nth": 9,
+     "runs": 4,
+     "mean": 13.8,
+     "spread": 15.1
+    },
+    {
+     "act": 2,
+     "nth": 10,
+     "runs": 2,
+     "mean": 29,
+     "spread": 12.7
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 4,
+     "mean": 4,
+     "spread": 8
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 4,
+     "mean": 5.8,
+     "spread": 11.5
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 4,
+     "mean": 5.3,
+     "spread": 10.5
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 4,
+     "mean": 41,
+     "spread": 21.1
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 3,
+     "mean": 17,
+     "spread": 5.3
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 1,
+     "mean": 0,
+     "spread": 0
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 1,
+     "mean": 22,
+     "spread": 0
+    }
+   ],
+   "unfinished": 1,
+   "mostlyWon": false
+  }
+ ],
+ "without": [],
+ "before": null,
+ "broken": [],
+ "picks": null,
+ "blind": null,
+ "kinds": [
+  {
+   "name": "the Show",
+   "cards": [
+    "beast_turn_it_up",
+    "beast_hype_man",
+    "beast_wait_for_it",
+    "beast_shout_out",
+    "beast_thumbnail",
+    "beast_unboxing",
+    "beast_crowd_barrier",
+    "beast_cool_down",
+    "beast_reaction_shot",
+    "beast_like_sub",
+    "beast_going_live",
+    "beast_live_stream",
+    "beast_go_viral",
+    "beast_crowd_wild",
+    "beast_big_reveal",
+    "beast_megaphone",
+    "beast_front_row",
+    "beast_superfan",
+    "beast_premiere"
+   ]
+  },
+  {
+   "name": "the Volume",
+   "cards": [
+    "beast_encore",
+    "beast_air_horn",
+    "beast_wall_of_sound",
+    "beast_louder",
+    "beast_mosh_pit",
+    "beast_stage_dive",
+    "beast_ringing_ears",
+    "beast_make_noise",
+    "beast_speaker_stack",
+    "beast_eleven",
+    "beast_mic_drop",
+    "beast_dinner_gong"
+   ]
+  },
+  {
+   "name": "Creeped Out",
+   "cards": [
+    "beast_under_bed",
+    "beast_cold_spot",
+    "beast_look_behind",
+    "beast_overnight",
+    "beast_night_terrors",
+    "beast_flicker",
+    "beast_boo",
+    "beast_ghost_story",
+    "beast_monster_vents",
+    "beast_under_covers",
+    "beast_across_hall",
+    "beast_contagious",
+    "beast_nightmare_fuel",
+    "beast_double_feature",
+    "beast_lights_low",
+    "beast_knitted"
+   ]
+  },
+  {
+   "name": "the Crowd",
+   "cards": [
+    "beast_bump",
+    "beast_plus_one",
+    "beast_lean_in_hard",
+    "beast_head_count",
+    "beast_squeeze_in",
+    "beast_mixed_company",
+    "beast_peer_pressure",
+    "beast_group_photo",
+    "beast_bring_friend",
+    "beast_domino",
+    "beast_pile_in",
+    "beast_conga_line",
+    "beast_packed_house",
+    "beast_help_me_out"
+   ]
+  },
+  {
+   "name": "Bars",
+   "cards": [
+    "beast_measure",
+    "beast_double_up",
+    "beast_rattle",
+    "beast_behind",
+    "beast_check_locks",
+    "beast_scaffolding",
+    "beast_brace",
+    "beast_not_you",
+    "beast_carry_set",
+    "beast_cage_match",
+    "beast_deluxe_cage"
+   ]
+  },
+  {
+   "name": "the Giveaway",
+   "cards": [
+    "beast_give_away",
+    "beast_bargain_bin",
+    "beast_gift_card",
+    "beast_clear_shelves",
+    "beast_bars_house",
+    "beast_warehouse",
+    "beast_giveaway",
+    "beast_bury_tape",
+    "beast_jumble_sale"
+   ]
+  }
+ ],
+ "stated": true,
+ "decks": null,
+ "held": null,
+ "cards": null
+}

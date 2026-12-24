@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { tmpTest } from "./packages/tmp/src/vitest.ts";
 
 // The test tiers (loops-game, 2026-12-05; L1, 2026-12-07; loops/README.md):
 //   fast  the gameplay packages' fast tests, each game's own (games/<id>/test, where `pnpm yard new` puts the scaffold
@@ -13,9 +14,9 @@ import { defineConfig } from "vitest/config";
 //         threads) and `sweeps` (the tagged tests); `lab-soak`, the strategy lab's acceptance, with `--lab`.
 //   client the client's tests (`pnpm client:test`), the graphics side's.
 // A test that plays runs carries its own timeout; the tiers' defaults are long so that a loaded machine slows a test
-// and never fails it. Which file goes where is read from the files themselves, so a new file needs no line here.
+// and never fails it (a worker shared by a dozen builders takes six times as long as an idle one). Which file goes where is read from the files themselves, so a new file needs no line here.
 const YARD = fileURLToPath(new URL(".", import.meta.url));
-const GAMEPLAY = ["core", "mechanics", "content-noir", "content-anchor", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lock"];
+const GAMEPLAY = ["core", "mechanics", "content-noir", "content-plant", "content-probe", "protocol", "sim", "discover", "players", "wiki", "lint", "lock", "tmp"];
 const FAST = [...GAMEPLAY.map((p) => `packages/${p}/test/**/*.test.ts`), "games/*/test/**/*.test.ts", "loops/*.test.ts"];
 const read = (f: string): string => readFileSync(join(YARD, f), "utf8");
 
@@ -49,6 +50,7 @@ const SOAK = soakFiles.filter((f) => !SOAK_TRACE.includes(f)).sort();
 
 export default defineConfig({
   test: {
+    globalSetup: tmpTest.globalSetup,
     tags: [{ name: "sweep", description: "a check over the whole content or many runs, whose file holds its fast sample: pnpm game:soak runs it, pnpm game skips it" }],
     projects: [
       {
@@ -57,16 +59,16 @@ export default defineConfig({
           include: FAST,
           exclude: ["**/*.soak.test.ts", "**/node_modules/**", ...SLOW_BY_NAME, ...MOCKS],
           isolate: false,
-          setupFiles: ["loops/shared-worker.ts"],
-          testTimeout: 60_000,
+          setupFiles: ["loops/shared-worker.ts", ...tmpTest.setupFiles],
+          testTimeout: 600_000,
         },
       },
-      { test: { name: "game-isolated", include: MOCKS, testTimeout: 60_000 } },
-      { test: { name: "soak", include: SOAK, testTimeout: 600_000 } },
-      { test: { name: "soak-trace", include: SOAK_TRACE, testTimeout: 1_200_000 } },
-      { test: { name: "sweeps", include: SWEEPS, testTimeout: 600_000 } },
-      { test: { name: "lab-soak", include: LAB_SOAK, testTimeout: 600_000 } },
-      { test: { name: "client", include: ["packages/client/test/**/*.test.ts"] } },
+      { test: { name: "game-isolated", setupFiles: tmpTest.setupFiles, include: MOCKS, testTimeout: 600_000 } },
+      { test: { name: "soak", setupFiles: tmpTest.setupFiles, include: SOAK, testTimeout: 600_000 } },
+      { test: { name: "soak-trace", setupFiles: tmpTest.setupFiles, include: SOAK_TRACE, testTimeout: 1_200_000 } },
+      { test: { name: "sweeps", setupFiles: tmpTest.setupFiles, include: SWEEPS, testTimeout: 600_000 } },
+      { test: { name: "lab-soak", setupFiles: tmpTest.setupFiles, include: LAB_SOAK, testTimeout: 600_000 } },
+      { test: { name: "client", setupFiles: tmpTest.setupFiles, include: ["packages/client/test/**/*.test.ts"], testTimeout: 600_000 } },
     ],
   },
 });

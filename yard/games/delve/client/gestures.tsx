@@ -4,28 +4,60 @@
 //
 //   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
 //   lift   a click on the laid card                          (its button carries the lift's key)
+//   move   a drag of the laid card, or of the hand card, onto the block it is put on, where laid cards make room for it
+//                                                            (rearrange.ts; a laid card dragged off the course is a lift)
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
-//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending)
+//   inner  a click on the control that carries its key      (the run layer, the reward, the forge, the ending; a card
+//                                                             taken out or burned, after a click on what opens the
+//                                                             deck and one on the card: ADDENDUM-12, LN539; a card
+//                                                             Keld raises at the bunk, after a click on her choice)
+//   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
+//                                                             tile too, the same as picking it in the deck)
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
+
+/** A laid card's selector: the card on its first block. */
+export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
-export const gestures: Gestures<Shape> = (l) => {
+/**
+ * The block a card held by its middle is let go over to lie from block `at` on (table.tsx `liesOn`): a card two blocks
+ * wide over its first, one three wide over its second.
+ */
+const over = (at: number, width: number): string => sel.drop(DROP.block(at + Math.floor((width - 1) / 2)));
+
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   switch (a.t) {
     case "lay":
-      return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+      return { kind: "drag", from: handCard(a.card), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
+    case "move": {
+      const from = o.row.find((x) => x.uid === a.card);
+      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: over(a.at, o.turn?.widths[a.card] ?? 1) };
+    }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
+    case "inner": {
+      // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for.
+      if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(a.action.give), to: sel.drop(DROP.trade(a.action.card)) };
+      // A card the trader takes out, one that burns, or one Keld raises in a night at the bunk is picked in what a press
+      // opens (takeout.tsx, bunk.tsx `NightList`), and the button beside it takes it.
+      const out = (open: string, uid: number) => ({ kind: "click", at: sel.action(l.key), via: [sel.control(open), sel.control(TAKE_OUT.pick(uid))] }) as const;
+      if (a.action.t === "removeCard") return out(TAKE_OUT.open, a.action.card as unknown as number);
+      const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
+      if (night === "burn" || night === "sit") return out(CONTROL[night], Number(uid));
+      return { kind: "click", at: sel.action(l.key) };
+    }
     case "lift":
-    case "inner":
       return { kind: "click", at: sel.action(l.key) };
   }
 };

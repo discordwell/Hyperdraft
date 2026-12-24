@@ -176,7 +176,18 @@ def test_with_death_a_turn_away_it_looks_for_the_card_that_saves_it():
     assert any("Consult the Star Charts" in move for move in did)
     engine = {"life": 4, "board": ["Mountain"] * 8 + ["Monument to Endurance", "Tersa Lightshatter"], "hand": ["Tersa Lightshatter", "Mountain"]}
     _, _, did = _plays(engine, {"board": ["Fecund Greenshell"] * 3})
-    assert did[0] == "Cast Tersa Lightshatter" and "Mountain" in did[1]
+    assert did[:3] == ["Cast Tersa Lightshatter", "Tersa Lightshatter", "Mountain"], "the second is which of the two stays"
+
+
+def test_it_shelters_a_spell_that_could_be_countered():
+    """In 154 matches Mistrise Village's second ability was there in 333 turns and never used (2026-12-22)."""
+    def first(lands, foe):
+        game, me, _ = lay({"board": ["Mistrise Village"] + ["Island"] * lands, "hand": ["Marang River Regent"]}, foe)
+        return Bot(me, "hard", random.Random(1)).decide(game, PORT.decision(game), PORT).label
+    blue = {"board": ["Island"] * 3, "hand": ["No More Lies"], "library": ["No More Lies"] * 20}
+    assert "can't be countered" in first(7, blue)
+    assert first(5, blue) == "Cast Marang River Regent", "no mana to spare"
+    assert first(7, {**blue, "board": []}) == first(7, {"board": ["Mountain"] * 3, "hand": ["Shock"]}) == "Cast Marang River Regent"
 
 
 def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():
@@ -272,3 +283,17 @@ def test_it_sees_what_their_mana_adds_to_the_next_attack():
     you = {"life": 3, "hand": ["Shoot the Sheriff", "Shoot the Sheriff", "Soulstone Sanctuary"], "board": ["Blooming Marsh", "Forest", "Overgrown Tomb", "Swamp", "Swamp"]}
     _, _, did = _whole_turn(you, {"board": ["Burnout Bashtronaut", "Nova Hellkite"] + ["Mountain"] * 5})
     assert sum("Shoot the Sheriff" in move for move in did) == 2
+
+
+def test_a_full_board_is_judged_without_working_out_every_fight(monkeypatch):
+    """Eight different creatures a side: to find the blockers it cannot do without, every attack of theirs was solved to its
+    best blocks. That was most of a move's time, and with a choice of many cards on a slow machine 204 seconds."""
+    from src.ai.mtg import combat
+    from src.ai.mtg.worth import SCORE
+
+    fights, compose = [], combat._compose
+    monkeypatch.setattr(combat, "_compose", lambda *a, **k: fights.append(1) or compose(*a, **k))
+    mine = [combat.Unit(f"a{i}", "A", 1 + i % 9, 1 + i * 5 % 9, 0, frozenset(), True, True, 1.0 + i) for i in range(8)]
+    theirs = [combat.Unit(f"b{i}", "B", 1 + i * 2 % 9, 1 + i * 7 % 9, 0, frozenset(), False, True, 1.0 + i * 3 % 7) for i in range(8)]
+    combat.plan_attack(combat.Snapshot("A", "B", tuple(mine + theirs), (("A", 25), ("B", 25)), ()), SCORE, 400)
+    assert len(fights) < 15_000     # 62,603 before

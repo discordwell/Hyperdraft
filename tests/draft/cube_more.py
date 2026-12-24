@@ -135,7 +135,7 @@ def _():
 
 @card("Cloudreader Sphinx")
 def _():
-    s = Scene(hand=["Cloudreader Sphinx"], library=["Island", "Swamp"]).cast("Cloudreader Sphinx").pick("bottom", "top")
+    s = Scene(hand=["Cloudreader Sphinx"], library=["Island", "Swamp"]).cast("Cloudreader Sphinx").scry("Swamp")
     assert s.names("lib")[0] == "Swamp" and s.names("lib")[-1] == "Island"
 
 

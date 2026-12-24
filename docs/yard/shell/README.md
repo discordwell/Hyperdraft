@@ -1,0 +1,37 @@
+# What the shell gives a game
+
+The shell (`yard/packages/shell`) draws a game's pages; the wiki package (`yard/packages/wiki`) makes its rule book. A game
+hands both an object, its client (`GameClient` in `packages/shell/src/game.ts`), where each field says what it is for.
+Most of what a player gets comes with nothing written. The rest is one field, one component or one file.
+
+| What the player gets | What the game writes | More |
+| --- | --- | --- |
+| Point at a thing for its words, press it for its page, right click or hold to keep the words open | `terms`, and `useTip` on what it draws itself | [pointing.md](pointing.md) |
+| A rule book inside the game, a box to ask it, a short guide in the first fight | the folder `games/<id>/wiki/`, `wiki` and `tutorial` | [wiki.md](wiki.md) |
+| A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
+| The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
+| A picture for a phone held upright | `cover` | `src/app/Upright.tsx` |
+| A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
+| A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
+| A hand of cards: a look at one, the places it can go, played by a drag, two clicks or a number key | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
+| A hand that is read from a chair, its pictures kept | `roomyRow` and `textLeast` | [pages.md](pages.md) |
+| Wins in a row, his best, his last runs and what beat him | `runSaid`, and three small components on pages the game draws itself | [pages.md](pages.md) |
+| The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
+| Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
+| Nine sounds and a track in a game with none of its own | `audio` | [sound.md](sound.md) |
+| A figure that makes a move of its own | `animate` and `plays` on the stage's cast | [moves.md](moves.md) |
+| A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
+| UNDO as a word, Command+Z, play again in one press, Escape shuts what is open | nothing | |
+
+Rules that hold for every game:
+
+- **A click or a tap never spends a card.** The first press picks it up and says where it goes. The next, on a foe or the
+  stage, plays it. A drag plays it in one move.
+- **A deck, a list or a page opens on a press**, and has a way back that costs nothing.
+- **A surprise lies behind a press that says so**: what an event does, a last boss, the story.
+- **The rule book gives no advice.** It says what a thing does and how often it comes, never what is good to take.
+- **The page is right before it is quick, and quick on a poor line**: 60 to 90 KB a second. A frame shows a drawing until its
+  picture is here, never nothing.
+
+The shell names no game (`test/no-game.test.ts`), and colours stand in skin files alone. What only one game wants is a field
+that game fills.

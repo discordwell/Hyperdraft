@@ -2,7 +2,7 @@
 // weight lengthens. Shared, because the replay times a heavy figure's wind-up and a boss's fall from the same table the
 // stage moves them by. A figure's weight comes from the game's stage scene (`StageFigure.weight`) and its beats.
 
-import type { Weight } from "../game.ts";
+import type { FallHow, Weight } from "../game.ts";
 
 export type { Weight };
 
@@ -67,15 +67,18 @@ export function hitPause(amount: number, attacker: Weight | null): number {
   return hitStop(amount) * PAUSE_K[attacker ?? "medium"];
 }
 
+/** How much longer a blow built up to its fullest holds at contact (game.ts Beat "hit" `force`). */
+export const FORCE_PAUSE = 110;
+
 /**
- * The pause a hit's window holds (timing.ts `hit`: 220 plus it): `hitStop`, or a heavy blow's longer one. Never
- * shorter.
+ * The pause a hit's window holds (timing.ts `hit`: 220 plus it): `hitStop`, or a heavy blow's longer one, and what its
+ * `force` adds. Never shorter.
  */
-export function windowPause(amount: number, attacker: Weight | null): number {
-  return Math.max(hitStop(amount), hitPause(amount, attacker));
+export function windowPause(amount: number, attacker: Weight | null, force = 0): number {
+  return Math.max(hitStop(amount), hitPause(amount, attacker)) + FORCE_PAUSE * force;
 }
 
 /** A fall (400 ms); a boss holds its defeat drawing before it goes, 800. A flight off the stage, 350. */
-export function defeatMs(how: "fall" | "flee", w: Weight | null): number {
+export function defeatMs(how: Exclude<FallHow, "down">, w: Weight | null): number {
   return how === "flee" ? 350 : w === "boss" ? 800 : 400;
 }

@@ -33,6 +33,12 @@ export const cutOf = (card: Pick<Card, 'art'>): Cut | null => cutNamed(fileOf(ca
 
 export const hallOf = (phone: boolean, shop: Shop, who: Who): string =>
   halls[`./hall/${phone ? 'phone' : 'desk'}-${shop}-${who === 'you' ? 'right' : 'left'}.webp`];
+const AIS: Record<Shop, string> = { forge: 'forge_delta', ethos: 'ethos_7', mirth: 'mirthbot_1', bulwark: 'bulwark_9' };
+/** All a match of these two stands in, and their AIs. */
+export const hallsOf = (phone: boolean, [you, foe]: readonly Shop[]): string[] => [
+  hallOf(phone, you, 'you'), hallOf(phone, foe, 'foe'), benchOf(phone), ...[you, foe].flatMap((shop) => cutNamed(AIS[shop])?.src ?? []),
+].filter(Boolean);
+export const cutFiles = (): string[] => Object.keys(sizes).flatMap((name) => cutNamed(name)?.src ?? []);
 export const benchOf = (phone: boolean): string => halls[`./hall/${phone ? 'phone' : 'desk'}-bench.webp`];
 
 /** A mount on a painting, in parts of its width and height: the middle of what is bolted on there, and how wide that is

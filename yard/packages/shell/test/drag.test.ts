@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
-import { DragLayer } from "../src/ui/DragLayer.tsx";
+import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const T: readonly DropTarget[] = [
@@ -60,6 +60,13 @@ describe("a drop", () => {
 // Regression (ask T7-drag-resize, the second game's slice, 2026-12-09): a card held while the window was resized kept
 // its old size and its old place in the design box, so at 1024 the ghost was a 1440 card over 96 px cards and at 1920
 // it stood about 220 px from the pointer. The browser's own resize is gfx/input/drag.spec.ts.
+// Regression (the Beast's fresh player on a phone, 2026-12-22): a card held by its foot over a thing near the top of the
+// window went out of the window by its name.
+it("draws a card dragged to the window's top with its name inside the window", () => {
+  expect(ghostTop({ y: 60, grab: { x: 40, y: 150 } })).toBeGreaterThan(0);
+  expect(ghostTop({ y: 260, grab: { x: 40, y: 150 } }), "where there is room").toBe(110);
+});
+
 describe("a drag through a resize", () => {
   it("draws the ghost at the card's new size, held at the same share of it, under the pointer's new place", () => {
     const s = { uid: 4, from: "hand", x: 500, y: 400, grab: { x: 36, y: 68 }, w: 120, h: 170, over: "slot:1" };

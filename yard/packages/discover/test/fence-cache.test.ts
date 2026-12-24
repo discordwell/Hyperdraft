@@ -1,12 +1,11 @@
 // The stuck fence is drawn over chunks this process played whole (harness unit HX-b; ask T5-fence-from-cache).
 // Regression: on 2026-12-13 the third game's T5 job drew the fence over 1,652 finished chunks of a hundredth to a tenth
-// of a second (Q3 0.08 s), named a healthy chunk one second old stuck, and set the stop at 5 s; `pnpm yard wait` woke the
+// of a second (Q3 0.08 s), named a healthy chunk one second old stuck, and set the stop at 5 s; the wait on it woke the
 // session on it every time. A chunk answered from the cache, or one that played only what the cache lacked, does less
 // work than a chunk played whole, so it is no fellow of one; and a fence over chunks that short measures the machine's
 // scheduling, so no chunk is named stuck before a minute nor stopped before ten.
 
-import { readFileSync, rmSync, writeFileSync, mkdtempSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,8 +14,9 @@ import type { Progress } from "@yard/sim";
 import { ProgressFile, STOP_LEAST_S, STUCK_LEAST_S, UNFENCED_S, parseFlags } from "@yard/sim";
 import type { CensusJob, Gauntlet, Pilot } from "../src/index.ts";
 import { DiskCache, Lab, Pool, startOf } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
-const dir = mkdtempSync(join(tmpdir(), "yard-fence-cache-"));
+const dir = testDir("yard-fence-cache-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** A progress file on a clock the test moves. */
@@ -99,7 +99,7 @@ const job = (seed: number, planted = false): CensusJob => ({
   game: stuckRef,
   bot: planted ? { ...spec, lookahead: { ...spec.lookahead, fightTurns: 1_000_000_000, actions: Number.MAX_SAFE_INTEGER } } : spec,
   difficulty: "hard",
-  arm: { id: planted ? "planted" : "plain", player: "strongest", added: [], draft: "none" as const, dealAny: [] },
+  arm: { id: planted ? "planted" : "plain", player: "strongest", added: [], draft: "none" as const },
   seeds: [seed],
   engine: [],
 });
@@ -107,7 +107,7 @@ const read = (file: string): Progress => JSON.parse(readFileSync(file, "utf8")) 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("a tool's pool on a warm cache", () => {
-  const cacheDir = join(dir, "census-cache");
+  const cacheDir = join(dir, "growth-cache");
 
   it("fences only the chunks it played, and leaves a cold chunk running when too few were played", async () => {
     // Warm the cache, then record every row as the beast's were seen: a hundredth of a second.
@@ -118,19 +118,20 @@ describe("a tool's pool on a warm cache", () => {
     expect(rows).toHaveLength(12);
     writeFileSync(join(cacheDir, "cache.jsonl"), `${rows.map((l) => JSON.stringify({ ...JSON.parse(l), ms: 10 })).join("\n")}\n`);
 
-    const file = join(dir, "census.progress.json");
-    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file, tool: "discover:census", game: "stuck" });
+    const file = join(dir, "growth.progress.json");
+    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file, tool: "discover:growth", game: "stuck" });
     const work = pool.all("census", [...Array.from({ length: 12 }, (_, i) => job(1_000_001 + i)), job(1_000_101, true)]);
     work.catch(() => {});
     let p: Progress | null = null;
     const t0 = Date.now();
-    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start.
-    while (Date.now() - t0 < 60_000) {
+    // The old fence (Q3 0.01 s over twelve cached chunks) stopped the plant within a second of its start. The plant starts
+    // once the machine has a worker slot free: with all four held elsewhere, 60 s ended before it did (2026-12-21).
+    while (Date.now() - t0 < 540_000) {
       await sleep(250);
       if (!existsSync(file)) continue;
       p = read(file);
       const running = p.running.find((r) => r.arm === "planted");
-      if (running !== undefined && running.seconds > 3) break;
+      if (p.state !== "running" || (running !== undefined && running.seconds > 3)) break;
     }
     await pool.close();
     expect(p).not.toBeNull();
@@ -140,7 +141,7 @@ describe("a tool's pool on a warm cache", () => {
   }, 600_000);
 
   it("draws its fence over the chunks it played, never the cached ones", async () => {
-    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file: null, tool: "discover:census", game: "stuck" });
+    const pool = new Pool(2, new DiskCache(cacheDir), "fence-cache", { file: null, tool: "discover:growth", game: "stuck" });
     await pool.all("census", Array.from({ length: 16 }, (_, i) => job(1_000_001 + i)));
     const p = pool.progress!.read();
     await pool.close();

@@ -1,4 +1,4 @@
-// Examples of the run around the cases: days, leads, rewards, the Fence,
+// Examples of the run around the cases: days, leads, rewards, the shop,
 // Study, Rest and difficulty (bible part 1 sections 2.10 to 2.15). Each
 // starts from a stated run; rolls it does not state come from its seed.
 
@@ -9,7 +9,6 @@ import { act, after, card, endTurn, expect, inCase, play } from "./dsl.ts";
 const L = {
   wine: leadId("a1_1_wine_cellar"),
   cook: leadId("a1_1b_the_cook_wont_go_down"),
-  coal: leadId("street_coal_cellar_act1"),
   letter: leadId("a1_2_employers_letter"),
   chalk: leadId("a1_3_chalk_on_the_water_tower"),
   homburg: leadId("a1_4_gray_homburg"),
@@ -19,7 +18,6 @@ const L = {
   brakeman: leadId("a1_3b_the_brakemans_tab"),
   sorkin: leadId("a1_8_sorkin_writes_everything_down"),
   sal: leadId("a1_9_big_sal"),
-  school: leadId("a1_11_the_school_on_cable_street"),
   midpoint: leadId("a1_midpoint_the_jungle_under_the_viaduct"),
 };
 const open = (lead: typeof L.wine, lastDay: number, soured = false): BoardLead => ({ lead, lastDay, soured });
@@ -86,16 +84,16 @@ export const study: RunExample = {
   ],
 };
 
-/** The Fence's stock and prices; a removal costs 25 more for each one already bought (one bought before this visit). */
+/** The shop's stock and prices; a removal costs 25 more for each one already bought (one bought before this visit). */
 export const fence: RunExample = {
   kind: "run",
   id: "the-fence",
-  title: "The Fence",
+  title: "The shop",
   teaches: [126, 127],
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2, removals: 1 },
   script: [
     act({ do: "fence" }),
-    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 4, removal: 100 }),
     act({ do: "removeCard", card: "Jab1" }),
     expect({ check: "gold", is: 200 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
     act({ do: "leaveFence" }),
@@ -111,7 +109,8 @@ export const morning: RunExample = {
   teaches: [104, 105, 112, 113, 115, 118, 149, 185],
   setup: {
     difficulty: "regular",
-    seed: 1,
+    // A seed that deals the Jungle as the act's midpoint, and not the Dance.
+    seed: 3,
     start: { at: "morning", day: 5 },
     board: [open(L.ninth, 4), open(L.sal, 4), open(L.tar, 4), open(L.midpoint, 11)],
     unoffered: [L.sorkin],
@@ -122,24 +121,22 @@ export const morning: RunExample = {
       // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
       { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
-      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "28 to 40 gold, a relic and a card of 3: a power and 2 rares", cold: "vanishes", redPencil: true, hints: ["boot"] },
+      // It comes as a Crook's Errand, which pays more gold and no card.
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "45 to 60 gold", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],
 };
 
-/**
- * Day 2 brings three leads, an elite among them when its rolled day is 2. The third draw is the wine cellar's other
- * text, whose case is already on the board, so a street lead comes in its place (rule 149; act1-rulings item 18).
- */
+/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
 export const dayTwo: RunExample = {
   kind: "run",
   id: "day-two",
   title: "The first board",
-  teaches: [114, 121, 149],
-  setup: { difficulty: "regular", seed: 2, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.cook, L.coal] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  teaches: [114, 121],
+  setup: { difficulty: "regular", seed: 6, start: { at: "morning", day: 2 } },
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.sorkin, leadId("a1_ring_the_bell")] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
@@ -207,7 +204,7 @@ export const midpoint: RunExample = {
   id: "the-midpoint",
   title: "The midpoint lead on day 11",
   teaches: [120],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
+  setup: { difficulty: "regular", seed: 3, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     expect(
       { check: "lead", lead: L.midpoint, cold: "never goes cold" },
@@ -224,9 +221,9 @@ export const hardLeads: RunExample = {
   id: "hard-leads",
   title: "Leads on Hard",
   teaches: [131, 132],
-  setup: { difficulty: "hard", seed: 2, start: { at: "morning", day: 3 }, board: [open(L.sal, 10), open(L.wine, 4)], unoffered: [L.sorkin] },
+  setup: { difficulty: "hard", seed: 19, start: { at: "morning", day: 3 }, board: [open(L.sal, 10), open(L.wine, 4)], unoffered: [L.sorkin] },
   script: [
-    expect({ check: "board", leads: [L.sal, L.wine, L.school] }, { check: "lead", lead: L.school, lastDay: 5 }, { check: "lead", lead: L.sal, cold: "never goes cold", lastDay: 10 }),
+    expect({ check: "board", leads: [L.sal, L.wine, L.sorkin] }, { check: "lead", lead: L.sorkin, lastDay: 5 }, { check: "lead", lead: L.sal, cold: "never goes cold", lastDay: 10 }),
     act({ do: "rest" }),
     expect({ check: "day", is: 4 }),
   ],
@@ -256,7 +253,7 @@ export const betweenCases: RunExample = {
     play("Bourbon"),
     play("Filing"),
     play("Deduce"),
-    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "exhausted", is: ["Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
+    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "habits", is: ["Filing"] }),
     endTurn("CrossRef", "IndexCards"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
     act({ do: "skipCard" }),
@@ -267,9 +264,9 @@ export const betweenCases: RunExample = {
 
 
 /**
- * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins with
- * its cold open (run-whole.md R8, 2026-12-06: the act card first, which is the screen's). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
- * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
+ * The boss case: closing it heals more and offers boss relics and rares; once they are taken the next act begins on its
+ * board (rule 107). The Ragman's Loft as encounter v2 6.5 stages it: Read out their debts first, then the cage, then the book on his wrist
+ * beside the Ragman, and the case ends with him.
  */
 export const boss: RunExample = {
   kind: "run",
@@ -281,48 +278,45 @@ export const boss: RunExample = {
     hp: 30,
     relics: [relicId("brass_knuckles")],
     deck: [
-      card("KnuckleUp", "knuckle_up", true), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
-      card("CrossRef2", "cross_reference"), card("DC3", "double_cross", true), card("DC4", "double_cross", true), card("DC5", "double_cross", true), card("IndexCards2", "index_cards"),
+      card("LeadWithYourChin", "lead_with_your_chin"), card("BJ1", "blackjack"), card("BJ2", "blackjack"), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
+      card("CrossRef2", "cross_reference"), card("BJ3", "blackjack"), card("BJ4", "blackjack"), card("BJ5", "blackjack"), card("IndexCards2", "index_cards"),
     ],
     shuffles: [
-      ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef", "CrossRef2", "DC3", "DC4", "DC5", "IndexCards2"],
-      // Knuckle Up+ is not Exhausted (extra loose, the one tuning since 2026-12-08), so it is shuffled in too, last.
-      ["DC1", "DC2", "IndexCards", "CrossRef", "DC3", "CrossRef2", "DC4", "DC5", "IndexCards2", "KnuckleUp"],
+      ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef", "CrossRef2", "BJ3", "BJ4", "BJ5", "IndexCards2"],
+      // Lead With Your Chin is not Exhausted, so it is shuffled in too, last.
+      ["BJ1", "BJ2", "IndexCards", "CrossRef", "BJ3", "CrossRef2", "BJ4", "BJ5", "IndexCards2", "LeadWithYourChin"],
     ],
     enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
     // Rule 146: a Debtor shows no name of its own (the words build took the Debtors' names off, BUILD-WORDS W7, 2026-12-09).
-    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
-    play("KnuckleUp"),
-    play("DC1", "Ragman"),
-    play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 152 }),
+    expect({ check: "cast", enemy: "Debtor", is: null }, { check: "enemyHp", enemy: "Ragman", is: 220 }, { check: "paired", are: ["LeadWithYourChin", "BJ1", "BJ2", "IndexCards", "CrossRef"] }),
+    play("LeadWithYourChin"),
+    play("BJ1", "Ragman"),
+    play("BJ2", "Ragman"),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 160 }),
     // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
-    after({ check: "case", steps: ["done", "done", [3, 5], "open", [0, 2]] }),
-    play("DC3", "Debtor2"),
-    play("DC4", "Ragman"),
-    play("DC5", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 84 }),
+    after({ check: "case", steps: ["done", "done", [3, 5], "open"] }),
+    // The first hits of the third Blackjack put the Debtor down, and what is left of it moves on to the Ragman (rule 70).
+    play("BJ3", "Debtor2"),
+    expect({ check: "enemies", are: ["Ragman"] }, { check: "enemyHp", enemy: "Ragman", is: 140 }),
+    play("BJ4", "Ragman"),
+    play("BJ5", "Ragman"),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 80 }),
+    // The book is off his wrist: he does nothing this turn, and he is Exposed.
     endTurn("CrossRef2"),
-    after({ check: "case", steps: ["done", "done", "done", "open", [0, 2]] }),
-    play("DC1", "Ragman"),
-    play("DC2", "Ragman"),
-    // He falls (220 HP on extra loose, the one tuning): his step fills, the chute's beat opens, and his room is cleared, so
-    // his pickers come up at once (rule 180). The key Cross-Reference left on turn 2 was lost: Dot's page still took
-    // symbols as that spend began (rule 28).
-    play("DC3", "Ragman"),
-    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 2]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
-    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96); then the boss relic and the rare card (rule 101);
-    // then, between the acts, all of the 45 missing (rule 186; 2026-12-06, BRIEF 5.14: a full heal between acts), and
-    // Act 2's cold open.
-    endTurn("IndexCards", "CrossRef"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 25 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    after({ check: "case", steps: ["done", "done", "done", "open"] }),
+    play("BJ1", "Ragman"),
+    // Exposed, he falls to the second Blackjack: his step fills, the last one, and the case closes. HP heals 5 (rule 96);
+    // then the boss relic and the rare card (rule 101); then, between the acts, all of what is missing (rule 186; 2026-12-06,
+    // BRIEF 5.14: a full heal between acts), and Act 2's day 1, on its board (rule 107: no fight forced after a boss).
+    play("BJ2", "Ragman"),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 35 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
-    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 25 }),
+    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }, { check: "hp", is: 35 }),
     act({ do: "takeCard", at: 0, label: "Rare" }),
-    expect({ check: "hp", is: 70 }, { check: "screen", is: "encounter" }, { check: "playing", case: caseId("section_four") }, { check: "card", card: "Rare", inDeck: true }),
+    expect({ check: "hp", is: 70 }, { check: "day", is: 1 }, { check: "screen", is: "board" }, { check: "card", card: "Rare", inDeck: true }),
   ],
 };
 
@@ -347,9 +341,9 @@ export const loftInterest: RunExample = {
     ...[2, 3, 4, 5].flatMap((t) => [play("D1"), play("D2"), play("D3"), endTurn(), expect({ check: "turn", is: t }, { check: "intent", actor: "scene", is: `Interest due in ${6 - t}` })]),
     // His first round is done: from his fifth action he fights, the debts unread, and the interest falls due.
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 12" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
+    expect({ check: "turn", is: 6 }, { check: "intent", actor: "Ragman", is: "Hooked Pole 15" }, { check: "intent", actor: "scene", is: "Interest: the Ragman gains 2 Grit" }, { check: "status", unit: "Ragman", status: "grit", is: 2 }),
     play("D1"), play("D2"), play("D3"), endTurn(),
-    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 11 damage twice and gains 2 Grit" }),
+    expect({ check: "turn", is: 7 }, { check: "status", unit: "Ragman", status: "grit", is: 4 }, { check: "intent", actor: "Ragman", is: "Two Hooks: 13 damage twice and gains 2 Grit" }),
   ],
 };
 
@@ -360,7 +354,7 @@ export const coldOpenRoll: RunExample = {
   title: "The cold open, rolled",
   teaches: [161],
   setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 } },
-  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("somebodys_been_in_her_room") })],
+  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("box_forty_one") })],
 };
 
 /** With a profile, the first cold open you have not seen. */
@@ -376,14 +370,15 @@ export const coldOpenProfile: RunExample = {
 /**
  * The last boss's day with a thin kit (Her Mark 4c, R4): only the book, so two pieces come in as the boss case starts,
  * the missing kinds whose symbols the starting deck holds most. It holds 3 boots, 3 lenses, 3 keys and 2 lips: the bell
- * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle.
+ * and the candle, by rule 1's order on the tie. The boss is then the house for the bell and the candle. The act has three
+ * last cases, and this seed deals the house, the one that tops a kit up.
  */
 export const kitTopUp: RunExample = {
   kind: "run",
   id: "kit-top-up",
   title: "The last boss tops up a thin kit",
   teaches: [192, 193],
-  setup: { difficulty: "regular", seed: 1, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
+  setup: { difficulty: "regular", seed: 5, act: 3, start: { at: "morning", day: 12 }, kit: [{ kind: "book", name: "The Trust's books", picture: "piece/page_one" }] },
   script: [
     expect({ check: "kit", pieces: ["The Trust's books", "The gate bell", "A hall candle"] }, { check: "playing", case: caseId("the_ashworth_house_bell_candle") }),
   ],

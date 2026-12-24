@@ -116,12 +116,12 @@ CARDS = (
     program("Containment Recall", 3, "A robot goes back to its owner's hand. Its parts fall into the yard.", _recall,
             in_reach),
     program("Burnout Protocol", 5, "Every part comes off every robot.", _strip),
-    machine("Containment Baffle", 3, "No robot gets more than 5 through to your workshop.", cap=5),
+    machine("Containment Baffle", 2, "No attacking robot gets more than 5 through to your workshop.", cap=5),
     machine("Workshop Sprinkler", 3, "Each robot that attacks you is hit for 1 first.", guards=1),
 )
 
 DECKS = (
-    C.DeckList("bulwark", "Bulwark", "BULWARK-9", "Walls that mend themselves and guns that fire from home.",
+    C.DeckList("bulwark", "Bulwark", "BULWARK-9", "Stay at home and block. As your turn ends, your ready robots repair themselves or fire at their workshop.",
                "Vault Chassis", (
         *["Embankment"] * 3, *["Bastion Frame"] * 2, *["Containment Sergeant"] * 2, *["Mortar Lieutenant"] * 3,
         *["Vault Chassis"] * 3, *["Sentinel Crane"] * 2, *["Counterweight Walker"] * 2, *["Riot Baton"] * 3,

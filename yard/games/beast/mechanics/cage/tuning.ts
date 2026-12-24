@@ -46,24 +46,39 @@ export const CAGE_TUNING: CageTuning = {
  * numbers (A3 r1): the integrator moves each under `CageTuning`, so the pack states it under `tuning.mech.cage`.
  * - `scaffoldBars`: each Scaffolding down past the first puts up this many bars at a door that keeps its surplus (B5).
  * - `bullhornAimed`: under The Bullhorn, a card aimed after a big card this turn is this much Louder (B14).
- * - `paddedBps`: under The Padded Cage, a burst lets things out at this share of their nerve (the fixer's F10).
  */
-export type CagePoolTuning = { readonly scaffoldBars: number; readonly bullhornAimed: number; readonly paddedBps: number };
-export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1, paddedBps: 7500 };
+export type CagePoolTuning = { readonly scaffoldBars: number; readonly bullhornAimed: number };
+export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1 };
+
+/** Shush Storage (deals.ts; its face says both): a card this loud wakes the ones asleep in the cage for the turn, and each of them then pushes this much. */
+export const STORAGE = { loud: 2, push: 3 } as const;
 
 /**
- * The Fright a thing gets out of a burst with (2.6): `burstBps` of its nerve, rounded down, or The Padded Cage's
- * `paddedBps` where he holds it (the fixer's F10). cage.short says the rounding from this (words.ts `burstRounding`), so
- * the sentence and the burst cannot part (A1 r2, the verifier's finding 3). It lives here, beside the numbers it reads,
- * so words.ts can read it as it loads whatever order the cage's files load in (rules.ts loads the families, and a
- * family may load value.ts and words.ts before rules.ts is done).
+ * The Fright a thing gets out of a burst with (2.6): `burstBps` of its nerve, rounded down. cage.short says the rounding
+ * from this (words.ts `burstRounding`), so the sentence and the burst cannot part (A1 r2, the verifier's finding 3). It
+ * lives here, beside the numbers it reads, so words.ts can read it as it loads whatever order the cage's files load in
+ * (rules.ts loads the families, and a family may load value.ts and words.ts before rules.ts is done). `before`: the bursts
+ * a thing that wanes has got out of already (types.ts `ThingData.wanes`), each of which halves the nerve it has left,
+ * never under 1.
  */
-export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, padded = false): number => Math.floor((nerve * (padded ? CAGE_POOL.paddedBps : t.burstBps)) / 10000);
+export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, before = 0): number =>
+  nerve - Math.max(1, Math.floor((nerve - Math.floor((nerve * t.burstBps) / 10000)) / 2 ** before));
+
+/** One More Crisp (deals.ts): Buffering is never one of the first so many cards of a turn. */
+export const CRISP = { safe: 5 } as const;
+
+/** Each game's numbers over the defaults, put together once. */
+const tunings = new WeakMap<Partial<CageTuning>, CageTuning>();
 
 /** The cage's tuning in this game: the content's `tuning.mech.cage` over the defaults. */
 export function cageTuning(game: Game): CageTuning {
   const own = (game.content.tuning as Partial<BeastTuning>).mech?.cage as Partial<CageTuning> | undefined;
-  return own === undefined ? CAGE_TUNING : { ...CAGE_TUNING, ...own };
+  if (own === undefined) return CAGE_TUNING;
+  const kept = tunings.get(own);
+  if (kept !== undefined) return kept;
+  const all = { ...CAGE_TUNING, ...own };
+  tunings.set(own, all);
+  return all;
 }
 
 /** Party Popper's rule as its words say it (A3 r1, B8: no first): "every card of Loud 3 or more draws a card as it lands". */

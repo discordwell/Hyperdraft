@@ -1,76 +1,82 @@
-// The debt's numbers and switches at the draft numbers of docs/yard/only-skating/mechanic/synthesis.md (sections 2.5,
-// 5, 13.3 and 15.1 to 15.3) and the T3 simulation it cites (`sim7.py` in the T3 r2 revise seat's scratch: `SAVE`,
-// `FIGHT_COST` and the `WEIGH*` numbers are its `weigh`'s, LN345). The pack states every key under
-// `content.tuning.mech.debt`; the module reads them through `debtTuning`. Owned by the T4 architect.
+// The debt's numbers and switches. The pack states every key under `content.tuning.mech.debt`; the module reads them through
+// `debtTuning`.
 
 import type { Game } from "../../../../packages/core/src/index.ts";
-import type { DebtTuning, GiftSizes, SkateGameTuning } from "../types.ts";
-
-/** 2.5's table: each gift about a strong board part (round 2). */
-const SMALL: GiftSizes = {
-  speed: { energy: 1, everyTurn: false },
-  air: { lands: 0.25 },
-  grip: { hold: 1, pass: 2 / 3 },
-  nerve: { block: 2 },
-  luck: { cards: 1 },
-};
-
-/** 15.2's round 1 rules: fork gift-size's other table (LN349: measured with the Bailiff at round 1's size). */
-const ROUND1: GiftSizes = {
-  speed: { energy: 1, everyTurn: true },
-  air: { lands: 0 },
-  grip: { hold: 1, pass: 1 },
-  nerve: { block: 5 },
-  luck: { cards: 1 },
-};
+import type { DebtTuning, SkateGameTuning } from "../types.ts";
 
 export const DEBT_TUNING: DebtTuning = {
-  // 2.5 (LN321, LN322): an offer she may leave, ordered by the weighing. "unasked" is LN318's example as given: the
-  // owner, 2026-12-13, "Alternately the Dark Gods will simply give you their gifts because that's a very chaos thing to
-  // do." It is built as an arm of this switch; the default stays "weighed" on T3's measure (15.1: 13 and 17 runs of 200
-  // against 26 and 31), and T5 reads both (forks.json `offer`).
+  // LN321, LN322, LN324: an offer she may leave; the measuring players weigh it (fork arms `always` and `never` are T5's).
   offer: "weighed",
-  // 2.5: one wrapped gift at Act 1's stash, two at a Rest.
-  shown: { stash: 1, rest: 2 },
-  // 13.3's forks, each at its built arm.
-  letoffWhen: "owes",
-  gifts: "small",
-  bar: "flat",
-  sizes: { small: SMALL, round1: ROUND1 },
-  breath: "winded",
-  // 2.5: 20, 30 or 40 health, hits of 6, 9 or 12, half again for each other debt owed; round 1's are half again bigger.
-  bailiff: { hp: [20, 30, 40], hit: [6, 9, 12], perOwed: 0.5, scale: 100 },
-  // Promise 28: one card fewer, never two.
-  winded: 1,
-  // 2.5 and LN345: the weighing as simulated (sim7.py `weigh`).
+  // 2026-12-19, LN612: two blessings an act and eight a run at most, built as given; two shown at each offer (2.7).
+  shown: 2,
+  perAct: 2,
+  perRun: 8,
+  // LN569: the gods have seen it, in Act 1 (2.6).
+  seen: "act1",
+  // Health by act; a first hit by act, as hard again for each blessing she held when she took his; doubling each turn he
+  // stands: the owner's "kind of weak, but they scale very quickly" (LN621). Act 1's is weak because two may come after
+  // her in the first fights (at 30 health and a hit of 4, a second gift lost 22 of 41 runs there). One gift she can pay
+  // for costs little; it is the fourth and the sixth, unpaid, that hurt.
+  // `door`, how many of them stand there as a fight opens: the act's number. A fight of the later acts is won in three
+  // turns, so with one at the door no health or hit of his was felt (every gift won 50 runs of 100 on Hard at any of
+  // them, none 35); two at the door, small, were felled with the room. Large and together they are the price (2026-12-23).
+  // `room`: those a fight has in its own room come for no debt, and three of them stand in *The Bailiffs*, so they are
+  // smaller. Regression (2026-12-23, a fresh player owing nothing): sized as a debt's own, they hit for 90 on turn 1 of a
+  // plain fight, all the health there was. At 360 and 14 six decks of nine out of whole runs still fell there at 60
+  // health; at 160 and 10, turn 1 waited out, the fight costs about 5.
+  // Act 4's hits less than Act 3's: the last two gifts, which the secret ending needs, are taken at the pump room, and
+  // their Bailiffs come at the park, where she needs the turns to build an 8x4.
+  bailiff: { hp: [20, 180, 600, 500], hit: [2, 10, 30, 12], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
+  // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
+  manners: { cut: 1.5, rot: 0.5, grip: 1 },
+  // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to
+  // nothing at her first landing, and more at every one after it, as fast as her own deck is.
+  yours: { per: [3, 6, 10, 12] },
+  // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
+  park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
+  // The twelve blessings, each one's numbers.
+  blessings: {
+    frenzy: { energy: 1 },
+    edge: { spins: 1 },
+    bloodIn: { share: 1 / 3, hp: 1 },
+    callus: { block: 5 },
+    overgrowth: { block: 8 },
+    regrowth: { maxHp: 15, heal: 6 },
+    more: { cards: 2 },
+    again: { times: 2 },
+    afterglow: { saves: 1, energy: 1 },
+    foresight: { grip: 1 },
+    loophole: { late: 2 },
+    upTheSleeve: { less: 1 },
+  },
+  // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
+  // that makes it. Read from the player of strong habits who walks past every gift, 22 runs on Hard, a lost fight at all
+  // the health it began with.
   weigh: {
-    // T5 r2 (looker-rules finding 6 with finding 3): once a Bailiff is priced by the turns he stands, the always-on
-    // gifts are priced by the leaf's own prices too: Nerve's 2 Block a turn over a fight's four turns, half of it
-    // meeting a hit, is 4 health, half an Act 1 to 3 plain fight's 6 to 10; Luck's card a turn at the leaf's 3, played
-    // when the energy allows, two fifths. The ride's gifts keep theirs.
-    share: { nerve: 0.5, grip: 0.2, luck: 0.4, speed: 0.2, air: 0.1 },
-    airSpinCards: 3,
     fightCost: {
-      "1": { plain: 6, hard: 8, boss: 30 },
-      "2": { plain: 7, hard: 12, boss: 40 },
-      "3": { plain: 10, hard: 25, boss: 50 },
+      "1": { plain: 4, hard: 9, boss: 6 },
+      "2": { plain: 5, hard: 5, boss: 16 },
+      "3": { plain: 3, hard: 5, boss: 10 },
+      "4": { plain: 0, hard: 0, boss: 21 },
     },
-    // T5 fixer (finding 5): the chance is a fight's, read over the fights a let-off can come in. At 0.14 a deck that can
-    // turn a 720 lets its debt go before the boss at 0.6 from the stash's six fights, as the simulation's flat p did.
-    perFight: 0.14,
-    pBlind: 0.05,
-    halvesFor: 5,
-    breath: 0.5,
-    bailiffHits: 1.2,
-    laterPlain: 4,
+    // Read from what 440 fights took with debts owed and with none: he waits a fight's first turn out, and her Block or
+    // the landing that pays or fells him stops most of what is left.
+    through: [0.3, 0.15, 0.08, 0.12],
+    // Her line holds this many times an average hand's symbols by the turn she lands it: she rides, draws and picks.
+    reach: 3.5,
+    // A Bailiff on her side ends a fight sooner: this share of what it would have cost her.
+    yours: 0.15,
     margin: 0,
   },
-  // Section 5: Bailiff's Receipt brings a Bailiff in at half health.
-  receipt: 0.5,
 };
 
-/** The debt's tuning in this game: the content's `tuning.mech.debt` over the defaults. */
+const whole = new WeakMap<object, DebtTuning>();
+
+/** The debt's tuning in this game: the content's `tuning.mech.debt` over the defaults, laid once for each content. */
 export function debtTuning(game: Game): DebtTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.debt as Partial<DebtTuning> | undefined;
-  return own === undefined ? DEBT_TUNING : { ...DEBT_TUNING, ...own };
+  if (own === undefined) return DEBT_TUNING;
+  let t = whole.get(own);
+  if (t === undefined) whole.set(own, (t = { ...DEBT_TUNING, ...own }));
+  return t;
 }

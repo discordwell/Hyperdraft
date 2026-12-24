@@ -1,0 +1,91 @@
+// A card laid this turn, moved by hand: dragged off its carriage onto a free one it is laid there, and let go anywhere
+// else off the carriages it goes back to the hand. A press on it takes it back too (fight.tsx `MarkedChip`). The turn the
+// page shows is the one a release would leave (ahead.tsx `Held`).
+//
+// The owner, 2026-12-22, of a card laid on a game's board: it is moved by hand, and held off the board it goes back to the
+// hand. Regression (a player's look, 2026-12-22): a laid card dragged to another carriage did nothing and said nothing.
+
+import type { ReactNode, PointerEvent } from "react";
+import { useSyncExternalStore } from "react";
+import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import type { Held } from "./ahead.tsx";
+import { ZONE, layKey, liftKey } from "./shape.tsx";
+
+/** Where a laid card let go would go: another carriage, the hand, or back where it was. */
+export type LaidTo = { readonly to: "carriage"; readonly flatcar: number } | { readonly to: "hand" } | { readonly to: "back" };
+
+/** A carriage's place on the page, and whether it is free to take a card. */
+export type LaidPlace = { readonly flatcar: number; readonly rect: Rect; readonly free: boolean };
+
+/** What every laid card's zone begins with, whatever carriage it is on. */
+const LAID = ZONE.lay(0).slice(0, -1);
+
+const holds = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+/** Where it goes from a point of the page: a full carriage and its own send it back. Pure. */
+export function laidTo(places: readonly LaidPlace[], x: number, y: number): LaidTo {
+  const on = places.find((p) => holds(p.rect, x, y));
+  return on === undefined ? { to: "hand" } : on.free ? { to: "carriage", flatcar: on.flatcar } : { to: "back" };
+}
+
+/** The act a release there makes, one press of UNDO each, or null. Pure. */
+export const laidAct = (card: number, to: LaidTo): ActionKey | null => (to.to === "back" ? null : to.to === "hand" ? liftKey(card) : layKey({ card, flatcar: to.flatcar }));
+
+/** What the turn is read with while it is held there (ahead.tsx `shownAhead`); null where a release changes nothing. Pure. */
+export const laidHeld = (card: number, to: LaidTo): Held | null => (to.to === "back" ? null : to.to === "hand" ? { lift: card } : { lay: { card, flatcar: to.flatcar } });
+
+/** What a drop is called while a laid card is over it, in the shell's drag. */
+const NAMES = { carriage: "carriage:", hand: "hand", back: "back" } as const;
+const nameOf = (to: LaidTo): string => (to.to === "carriage" ? `${NAMES.carriage}${to.flatcar}` : NAMES[to.to]);
+const readName = (name: string | null): LaidTo => (name?.startsWith(NAMES.carriage) === true ? { to: "carriage", flatcar: Number(name.slice(NAMES.carriage.length)) } : name === NAMES.hand ? { to: "hand" } : { to: "back" });
+
+/** The laid card in the air and where it would go, as one string, so the page draws again only when that changes. */
+const heldNow = (): string | null => {
+  const d = drags.get();
+  return d === null || !d.from.startsWith(LAID) ? null : `${d.uid}|${d.over ?? NAMES.back}`;
+};
+
+/** The laid card in the air, and where it would go; null for none. */
+export function useLaidHeld(): { readonly card: number; readonly to: LaidTo } | null {
+  const now = useSyncExternalStore(drags.subscribe, heldNow, heldNow);
+  if (now === null) return null;
+  const [card, over] = now.split("|") as [string, string];
+  return { card: Number(card), to: readName(over) };
+}
+
+/** Watches a press on a laid card for a drag; one that never moves is a press, which takes the card back. */
+export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly flatcar: number; readonly rect: Rect; readonly places: readonly LaidPlace[]; readonly blocked: () => boolean; readonly act: (key: ActionKey) => void }): void {
+  startDrag({
+    uid: o.card,
+    from: ZONE.lay(o.flatcar),
+    event: e.nativeEvent,
+    card: o.rect,
+    away: true,
+    blocked: o.blocked,
+    over: (x, y) => nameOf(laidTo(o.places, x, y)),
+    onDrop: (_, over) => {
+      const act = laidAct(o.card, readName(over));
+      if (act === null) return "none";
+      o.act(act);
+      return "taken";
+    },
+  });
+}
+
+/** A free carriage while a laid card is in the air: ringed as a held card's places are, and lit where it would go. */
+export const LaidRing = (props: { readonly rect: Rect; readonly lit: boolean }) => (
+  <span data-laid-ring={props.lit ? "lit" : ""} aria-hidden="true" style={{ ...at(props.rect), boxSizing: "border-box", border: `2px ${props.lit ? "solid" : "dashed"} var(--game-ring)`, borderRadius: 6, background: props.lit ? "color-mix(in srgb, var(--focus) 16%, transparent)" : undefined, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }} />
+);
+
+/** The laid card under the pointer, at the size it has on its carriage: `face` is what is drawn there. */
+export function LaidGhost(props: { readonly face: (card: number) => ReactNode }) {
+  const d = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
+  if (d === null || !d.from.startsWith(LAID)) return null;
+  return (
+    <div data-drag-ghost={d.uid} aria-hidden="true" style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, width: d.w, height: d.h, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
+      {props.face(d.uid)}
+    </div>
+  );
+}

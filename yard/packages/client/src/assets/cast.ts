@@ -3,6 +3,8 @@
 // show whose face it is. A test fails when content casts a name this file
 // does not know.
 
+import { looks } from "./acts/index.ts";
+
 /** Augie, the eight recurring characters of story §7, and the seven named lead characters. */
 export const PEOPLE = [
   "augie",
@@ -57,7 +59,7 @@ export const FIGURES = ["bridget", "landlady", "lottie", "june", "tuesday", "sor
 export const FIGURE_FILE: Readonly<Partial<Record<(typeof FIGURES)[number], string>>> = { old_sandhog: "old_miner" };
 // Ida speaks on the ending's doorstep panel (story v3 7.4), a painting, and stands in no fight; the county clerk asks the
 // plaintiff's name in Act 3's opening (story v3 7.3), his hand at the barred window, and stands in no fight.
-export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "shift_boss", "ida", "clerk"] as const;
+export const VOICES: readonly string[] = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super", "motorman", "shift_boss", "ida", "clerk", ...looks.flatMap((l) => l.voices)];
 
 /**
  * Acts 2 and 3's people who fall back on an enemy's idle at bystander scale where their own figure is not on disk
@@ -66,7 +68,18 @@ export const VOICES = ["doc", "desk_sergeant", "housekeeper", "brakeman", "super
  * sandhog stands as his own painting, and Benny, painted as no person, as Benny Lusk's. The art tools make no job for
  * these. The old miner stands as his own figure since Her Mark 4d (FIGURES, FIGURE_FILE).
  */
-export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = { benny: "benny_lusk", trapped_sandhog: "sandhog" };
+
+/** Who stands on top of a pole (`ActLook.onPole`). */
+export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPole ?? []));
+
+/** The fights whose bystanders sleep standing (`ActLook.asleep`), and those the detective is in on his back (`ActLook.onHisBack`). */
+export const ASLEEP_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.asleep ?? []));
+export const ON_HIS_BACK_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onHisBack ?? []));
+
+export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.standsAs));
+
+/** A person who stands in another person's painting until their own is made: person id to that person (acts/ `wears`). */
+export const WEARS: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.wears));
 
 /** Which way a person drawn as an enemy faces in their own painting (the finals' manifest `people[<id>].facing`). */
 export const DRAWN_FACING: Readonly<Record<string, "left" | "right">> = { trapped_sandhog: "left" };
@@ -104,7 +117,7 @@ export const POSE_OF: { readonly [F in (typeof ALT_FIGURES)[number]]: string } =
 export const WAITING_FIGURES: Readonly<Record<string, { readonly figure: string; readonly facing: "left" | "right" }>> = { "the Forty-First": { figure: "forty_first", facing: "left" } };
 
 /** A speaker whose bust is painted under another name (art-acts: the inspector's portrait is `bust.ostrow`). */
-export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" };
+export const BUST_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.facesAs));
 
 /**
  * The figures a cast enemy is drawn as (art top-up 3, 2026-12-05): each a character of its own in the finals' manifest,
@@ -113,51 +126,15 @@ export const BUST_OF: Readonly<Record<string, string>> = { inspector: "ostrow" }
 export const CAST_FIGURES = ["debtor_june", "debtor_leon", "debtor_haller", "debtor_stanley", "debtor_yard_man_1", "debtor_yard_man_2", "debtor_yard_man_3"] as const;
 
 /**
+ * Two of one kind who are two people, each with his own painting: the name on his plate, to the name his paintings go by.
+ * He is drawn as himself once he has a body (stage/casting.ts), and has his own face at once (`CAST`).
+ */
+export const CAST_AS: Readonly<Record<string, string>> = { Dominic: "dominic", Cap: "cap" };
+
+/**
  * Each cast name in content, to the person whose bust it shows, or null for a name with no portrait. The names are the
  * words table's (BUILD-WORDS W1, 2026-12-09); the names it cut are off their plates (W7): the Debtors' (June Lacey and
  * "a yard man", who wore strangers' faces and are Debtors now) and the Acts 2 and 3 men the plate names by their kind.
+ * Each act's names are in its own file (acts/).
  */
-export const CAST: Readonly<Record<string, PersonId | null>> = {
-  "Leon Hatch": "leon",
-  "Fritz Haller": "haller",
-  "Stanley Kowalczyk": "stanley",
-  // Somebody's Been in Her Room's last wave (encounter v2 6.2): a Mugger under the name, no portrait of his own.
-  "the Ragman's man": null,
-  // Encounter v2 batch B2 (2026-12-04): the people the ten cases it staged name over an enemy, none with a portrait.
-  "the lawyer's man": null,
-  "the road kid": null,
-  "the footman": null,
-  "the Ashworths' driver": null,
-  "the gate bull": null,
-  "the yard boss": null,
-  "the Packard's driver": null,
-  "the collector": null,
-  // Encounter v2 batches B3 and B4 (2026-12-04): the names the elites and the street cases give their enemies, none
-  // with a portrait (Stanley Kowalczyk, above, has his).
-  "the shell man": null,
-  "the muscle": null,
-  "the beat cop": null,
-  "the big one": null,
-  "the little one": null,
-  "the crowd's champion": null,
-  "the stoolie": null,
-  "the wagon cop": null,
-  "the wagon driver": null,
-  "the yard bull": null,
-  "the new man": null,
-  "the new man's partner": null,
-  "the jostler": null,
-  "the lifter": null,
-  "the motorman's friend": null,
-  // Acts 2 and 3 (yard-acts, 2026-12-06): the names the cases give their enemies, none with a portrait.
-  ...Object.fromEntries(
-    [
-      "the dry squad dick", "the dock boss", "the harbor dick", "the walking delegate", "the company cop", "the gang boss", "the sergeant",
-      "the night man", "the man with the kerosene", "the stoker", "his choir", "Gus's detective", "Benny's driver", "the numbers man", "his muscle", "the lookout",
-      "the night boss", "the brother", "Feeney", "the widow's brother", "the bag man", "the special policeman", "the one with the suitcase", "the dry agent",
-      "a footman", "the night porter", "the man in the rain", "the hearse man", "a masked gentleman",
-      "the Forty-First", "the back row", "the night clerk", "the undertaker's man", "the chalker",
-      "the cart driver", "the undertaker", "the hymn-singer",
-    ].map((n) => [n, null]),
-  ),
-};
+export const CAST: Readonly<Record<string, string | null>> = Object.assign({}, ...looks.map((l) => l.names));

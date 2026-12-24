@@ -1,0 +1,38 @@
+/* The card under the pointer (kit/Inspect.tsx): the machine itself, larger, on a steel pallet with a striped front that has its words
+ * stencilled on it. Beside a machine on the floor only a plate of that steel. */
+.t-table[data-game=clankers] { --t-read-w: clamp(230px, 31vh, 330px); --t-read-words: 330px; --t-read-small: 230px; }
+.t-table[data-game=clankers] .t-stuff {
+  --mine: #7fe3a8; --theirs: #ff8f7c; --rim: 13px 20px 15px; --key: linear-gradient(#ffdc72, #f3bb2f 62%, #d99c1a); --key-ink: #1d1a1c; --key-edge: inset 0 1px 0 #fff2bd, 0 0 0 2px #161c1f, 0 3px 0 2px #161c1f; --key-round: 3px; font: 500 17.5px/1.27 var(--t-font);
+  --r: 15px; --rivet: radial-gradient(circle at 40% 34%, #dfe6e2 0 7%, #8b9794 11% 20%, #14191b 23% 28%, transparent 31%) no-repeat; /* a rivet, and how large */
+  border-radius: 4px; color: #fbf3dc;
+  background: var(--rivet) 2px 3px / var(--r) var(--r), var(--rivet) calc(100% - 2px) 3px / var(--r) var(--r), var(--rivet) 2px calc(100% - 3px) / var(--r) var(--r), var(--rivet) calc(100% - 2px) calc(100% - 3px) / var(--r) var(--r),
+    repeating-linear-gradient(96deg, rgb(255 255 255 / .028) 0 2px, transparent 2px 5px, rgb(0 0 0 / .05) 5px 6px), linear-gradient(#46545a, #323e43 22%, #29343a);
+  box-shadow: 0 0 0 2px #161c1f, inset 0 2px 0 rgb(214 230 228 / .34), inset 0 0 0 1px rgb(214 230 228 / .14), 0 10px 16px rgb(40 26 20 / .45);
+}
+.t-table[data-game=clankers] .t-read-words { gap: 5px; padding: 12px 19px 14px; text-wrap: pretty; }
+/* A panel: a pallet of the same steel, its striped front up. */
+.t-table[data-game=clankers] .t-stuff.t-large { --r: 24px; --stripes: 20px; padding: 40px 32px 32px; border-radius: 6px; box-shadow: 0 0 0 3px #161c1f, inset 0 0 0 1px rgb(214 230 228 / .14), 0 24px 34px rgb(40 26 20 / .55); }
+.t-table[data-game=clankers] .t-stuff.t-large::before { border-radius: 6px 6px 0 0; }
+.t-table[data-game=clankers] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 800 24px/1.05 var(--t-display); color: #ffd35c; }
+.t-table[data-game=clankers] .t-read[data-up] .t-read-words { padding-top: 24px; border-radius: 0 0 4px 4px; }
+.t-table[data-game=clankers] :is(.t-read[data-up] .t-read-words, .t-stuff.t-large)::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--stripes, 13px); background: linear-gradient(rgb(255 255 255 / .35), transparent 30%, rgb(0 0 0 / .25)), repeating-linear-gradient(118deg, #1d1a1c 0 14px, #f3bb2f 14px 28px); box-shadow: 0 2px 0 #161c1f; }
+.t-table[data-game=clankers] .t-read-name { font: 800 23px/1.05 var(--t-display); color: #ffd35c; }
+.t-table[data-game=clankers] .t-read-line { margin-top: -3px; font-size: 16px; opacity: .85; }
+.t-table[data-game=clankers] .t-read-why { color: #ffb39b; }
+.t-table[data-game=clankers] .t-read-terms { font-size: 16px; opacity: .92; } .t-table[data-game=clankers] .t-read-terms dt { color: #ffd35c; }
+
+.t-table[data-game=clankers] .t-read .clk-sheet { aspect-ratio: auto; height: 90cqw; height: auto; }
+.t-table[data-game=clankers] .t-read .clk-sheet-in { height: 92cqw; overflow: visible; border: 0; background: none; filter: drop-shadow(0 7px 7px rgb(40 26 20 / .4)); }
+.t-table[data-game=clankers] .t-read .clk-stands { bottom: 1cqw; }
+.t-table[data-game=clankers] .t-read .clk-pic { height: 88cqw; top: 3cqw; }
+.t-table[data-game=clankers] .t-read .clk-name, .t-table[data-game=clankers] .t-read .clk-sheet .clk-layers { display: none; }
+.t-table[data-game=clankers] .t-read .clk-sheet .clk-price { left: 0; top: 2cqw; font-size: 11cqw; }
+.t-table[data-game=clankers] .t-read .clk-sheet-in > .clk-duo { right: 0; bottom: 3cqw; font-size: 11cqw; z-index: 2; }
+
+/* What a robot is made of: what is hit first stands on top. */
+.t-table[data-game=clankers] .t-read .clk-layers { position: static; display: grid; gap: 2px; margin: 3px 0; }
+.t-table[data-game=clankers] .t-read .clk-layers li { grid-template-columns: 1fr auto auto 38px; gap: 5px; padding: 2px 6px 2px 8px; border: 0; border-radius: 3px; background: rgb(0 0 0 / .2); font: 600 16.5px/1.05 var(--t-display); }
+.t-table[data-game=clankers] .t-read .clk-layers li:first-child { background: rgb(255 211 92 / .2); }
+.t-table[data-game=clankers] .t-read .clk-layers .clk-sign { font-size: 12.5px; }
+.t-table[data-game=clankers] .t-read .clk-layers .clk-does { position: static; display: inline-block; vertical-align: -.75em; margin: 0 6px 0 0; font-size: 9.5px; filter: none; }
+.t-table[data-game=clankers] .t-read .clk-layers small { font-size: 16px; }

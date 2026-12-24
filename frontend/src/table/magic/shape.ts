@@ -33,13 +33,15 @@ export interface Card {
   sick?: boolean;
   /** Of a Class, or how many doors of a room are open: 2 or more. */
   level?: number;
+  /** The card's own name, where it goes by the names of its open doors. */
+  room?: string;
   /** What it is attached to. */
   on?: string;
   /** Cards it keeps in exile. */
   held?: string[];
   modes?: string[];
   /** In your hand: what else it can be cast for than its cost. */
-  also?: { how: 'warp' | 'adventure' | 'spree'; cost: string; name?: string }[];
+  also?: { how: 'warp' | 'adventure' | 'door' | 'spree'; cost: string; name?: string }[];
   /** What it was cast for by its warp: it leaves at end of turn, and may be cast from exile later. */
   warped?: string;
   /** What can be done with it besides; a move finds its own by place in this list, or by `id` ("use:evoke"). */
@@ -111,7 +113,7 @@ export interface MagicBoard extends Board {
   foe: Side;
   stack: Item[];
   combat: Combat | null;
-  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[] } | null;
+  ask: { kind: string; prompt: string; source: string | null; options: { id: string; label: string; card?: string }[]; picked: string[]; least?: number; most?: number } | null;
   stops: { hold: boolean; you: string[]; foe: string[] } | null;
   cards: Record<string, Card>;
 }
@@ -143,3 +145,14 @@ export function athome<T extends { id: string; ghost: boolean }>(row: T[], now: 
   const out = those(now), will = those(then);
   return row.filter((c) => !(will.has(c.id) && (out.has(c.id) || c.ghost))).map((c) => ({ ...c, ghost: c.ghost || out.has(c.id) }));
 }
+
+/** A card as it stands now, and one that a move would bring as it will stand then: what its numbers count is counted for that. */
+export const cardAt = ({ card, preview }: { card: (id: string) => Card | undefined; preview: { board: Board } | null }, id: string, comes: boolean): Card | undefined => {
+  const then = comes ? (preview?.board as MagicBoard | undefined)?.cards[id] : undefined;
+  return typeof then?.name === 'string' ? then : card(id);
+};
+
+/** What lies in exile. */
+export const OUT = 'Out of the match, unless a card brings it back.';
+/** What a graveyard is. */
+export const buriedIn = (who: 'you' | 'foe'): string => (who === 'you' ? 'Your spells lie here once they are used, and your creatures once they die.' : 'Their spells lie here once they are used, and their creatures once they die.');

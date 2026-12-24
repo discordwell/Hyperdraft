@@ -8,14 +8,18 @@ import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/in
 import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey } from "../../types.ts";
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
+import { foes } from "../foes/index.ts";
 import { trophies } from "../trophies.ts";
+import { aims } from "./aims.ts";
 import { build } from "./build.ts";
+import { clean } from "./clean.ts";
 import { crowd } from "./crowd.ts";
 import { dread } from "./dread.ts";
 import type { Family, FoldCtx, PointCtx, Points, TrophyRule } from "./family.ts";
 import { giveaway } from "./giveaway.ts";
 import { marks } from "./marks.ts";
 import { show } from "./show.ts";
+import { turn } from "./turn.ts";
 import { volume } from "./volume.ts";
 
 // The registry is read when it is first used, never as it loads: a family imports it (famOf, at, acts), so where a reader
@@ -24,10 +28,11 @@ import { volume } from "./volume.ts";
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
-/** Every family, in the order the cage calls their points: the word families, then the trophies, then the dares' cage side. */
+/** Every family, in the order the cage calls their points: the word families (the turn's first, for the Block it keeps), then the trophies, the dares' cage side, and what the things do themselves. */
 export function families(): readonly Family[] {
   if (all !== undefined) return all;
-  const got = [marks, show, volume, dread, crowd, build, giveaway, trophies, dares];
+  // `clean` stands before `build`: a thing There, There settled pushes half, and Cage Match takes its bars' push off that.
+  const got = [turn, marks, show, volume, dread, crowd, clean, build, giveaway, aims, trophies, dares, foes];
   if (got.some((f) => f === undefined)) throw new Error("the pool's registry was read while a family was still loading: a family reads it only inside a function (ops/family.ts)");
   return (all = got);
 }
@@ -46,6 +51,12 @@ export function famOf<K extends keyof FamStates>(s: CageState, k: K): FamStates[
   const fresh = families().find((f) => f.id === k)!.fresh() as FamStates[K];
   fam[k] = fresh;
   return fresh;
+}
+
+/** The families' states of a fight an earlier build saved: what a family keeps now and did not then, as it starts a fight. */
+export function famsFilled(fam: Partial<FamStates>): Partial<FamStates> {
+  const kept = Object.entries(fam) as [keyof FamStates, FamStates[keyof FamStates]][];
+  return Object.fromEntries(kept.map(([k, had]) => [k, { ...(families().find((f) => f.id === k)?.fresh() as object | undefined), ...had }]));
 }
 
 // ---- the points, folded through every family -------------------------------------------------------------------------
@@ -79,24 +90,32 @@ export const at = {
   afterNoise: run("afterNoise"),
   played: run("played"),
   aim: run("aim"),
+  again: run("again"),
   frightened: run("frightened"),
   ran: run("ran"),
   door: run("door"),
+  out: run("out"),
   burst: run("burst"),
   held: run("held"),
   turnEnd: run("turnEnd"),
   calmed: run("calmed"),
   dared: run("dared"),
   prized: run("prized"),
+  hyped: run("hyped"),
   /** A card's Loud: every family's lift (`loud`), then every hush (`hush`), so a hush holds against every lift. */
   loud: (p: Omit<Parameters<NonNullable<Points["loud"]>>[0], "n">, start: number): number => hush(p, lift(p, start)),
+  room: fold("room", "room"),
+  hears: fold("hears", "n"),
+  noisePanic: fold("noisePanic", "rough"),
   push: fold("push", "push"),
   heads: fold("heads", "heads"),
+  headsRead: fold("headsRead", "n"),
   barsLeft: fold("barsLeft", "left"),
   holdPrice: fold("holdPrice", "price"),
   cut: fold("cut", "n"),
   hypeRead: fold("hypeRead", "hype"),
   barsPut: fold("barsPut", "n"),
+  hypeGiven: fold("hypeGiven", "n"),
   /** Prize money more to pay as the fight closes, every family's added. */
   close: (p: Parameters<NonNullable<Points["close"]>>[0]): number => each("close").reduce((n, h) => n + h(p), 0),
 };
@@ -109,8 +128,8 @@ export type { FoldCtx, PointCtx };
 // ---- what the families give the cage's readers -----------------------------------------------------------------------
 
 /** What every pool word that grows grows with, by word (scales.ts joins it to the probe's `GROWS_WITH`). */
-export function poolGrows(): Readonly<Record<string, ScalesCount>> {
-  return Object.fromEntries(families().flatMap((f) => Object.entries(f.grows))) as Record<string, ScalesCount>;
+export function poolGrows(): Readonly<Record<string, ScalesCount | readonly ScalesCount[]>> {
+  return Object.fromEntries(families().flatMap((f) => Object.entries(f.grows))) as Record<string, ScalesCount | readonly ScalesCount[]>;
 }
 
 /** Every family's counts on a fight's screen, in order (counts.ts joins them to the cage's). */
@@ -139,7 +158,7 @@ export function trophyRule(k: TrophyKey): (TrophyRule & { readonly by: Family })
 export const poolRelicText = (game: Game, k: TrophyKey): string | null => trophyRule(k)?.text(game) ?? null;
 
 /** Why a card carrying pool word `ev` cannot be played now (its family's `refuse`), or null where it can. */
-export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx }): string | null {
+export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }): string | null {
   const f = familyOf(ev);
   return f?.refuse === undefined ? null : f.refuse(ev as PoolCardEv, p);
 }

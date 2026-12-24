@@ -11,8 +11,10 @@ import type { CardFaceView } from "@yard/core";
 import { useFontsIn } from "./fonts.ts";
 import { skin } from "../theme/skin.ts";
 import { Symbols } from "./Glyph.tsx";
-import { BAR, RulesText } from "./card/Card.tsx";
-import { usePeek } from "./Peek.tsx";
+import { BAR } from "./card/Card.tsx";
+import { cardWords } from "./card/words.ts";
+import { useTip } from "./Tip.tsx";
+import { Words } from "./Words.tsx";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./card/rarity.tsx";
 
 /** The compact face's width: 0.8 of the hand's wide card (`--card-w`). */
@@ -27,7 +29,7 @@ const NAME_PX = [18, 16, 14, 13, 12] as const;
 export function CardFace(props: { readonly face: CardFaceView; readonly act: number }) {
   const f = props.face;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  const peek = usePeek(f);
+  const { tabIndex: _, ...tip } = useTip(cardWords(f));
   // The face says its rarity (CardFaceView.rarity, gameplay-client-asks.md): a variant may move it (extra loose: Bad Temper).
   const rarity = f.rarity;
   const junk = f.type === "junk";
@@ -48,11 +50,12 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
   }, [key, step]);
   return (
     <div
-      {...peek}
+      {...tip}
       className="face"
       data-card={f.card}
       data-card-type={f.type}
       data-rarity={rarity}
+      data-upgraded={f.upgraded ? "true" : undefined}
       style={{ position: "relative", width: "calc(var(--card-w) * 0.8)", display: "flex", flexDirection: "column", background: "var(--card)", color: "var(--on-card)", border: `var(--stroke) solid ${rarityFrame(rarity) ?? "var(--card-frame)"}`, borderRadius: "var(--radius-card)", clipPath: cut, overflow: "hidden" }}
     >
       {/* The owner, 2026-12-06 (BRIEF 5.14): "Also card rarity should have a visual indication." */}
@@ -75,7 +78,7 @@ export function CardFace(props: { readonly face: CardFaceView; readonly act: num
           {f.type}
         </div>
         <div className="text" style={{ fontSize: f.text.length > 90 ? "var(--fs-2xs)" : "var(--fs-sm)", lineHeight: "var(--lh-body)", overflow: "hidden" }}>
-          <RulesText text={f.text} />
+          <Words text={f.text} />
         </div>
       </div>
       {/* The band sits inside the paper, as on the hand's card, so on the ink table both halves read as one card. */}

@@ -1,0 +1,170 @@
+// What the page says of a turn (mechanics/train/forecast.ts), held to what the engine then does: every number of a reading
+// against core's own step of the same end on the real fight, whose draw pile and seed the reading never saw. ahead.test.ts
+// holds it so on many turns of every fight; a card's, a fitting's or a foe's own test holds one turn with `endsAsSaid`, one
+// card with `playsAsSaid`.
+
+import { expect } from "vitest";
+import type { Game, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
+import type { PlayNow, TurnAhead } from "../../mechanics/train/forecast.ts";
+import { playAhead, turnAhead } from "../../mechanics/train/forecast.ts";
+import type { AshState } from "../../mechanics/types.ts";
+import { ASH, TRAIN } from "../../mechanics/types.ts";
+import { trainOf } from "../../players/record.ts";
+
+export const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
+export const encOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
+const billed = (s: GameState): number => {
+  const a = encOf(s)?.mech?.[ASH] as unknown as AshState | undefined;
+  return a === undefined ? 0 : a.thrown + a.owed;
+};
+
+/**
+ * The carriages an end of the turn burned up, in order, with the foes that fell as each went, and each foe's health once the
+ * last had: before the Cinders in the hand burn. `clear`: false where the events do not say which Cinder was the first of
+ * those, for a carriage burned one of its own as it went.
+ */
+function burnsOf(before: GameState, events: readonly LogEntry[]) {
+  const told = events.filter((b) => "block" in b && b.block === "endTurn").flatMap((b) => flat([b]));
+  const mech = (x: GameEvent, ev: string): boolean => x.e === "mech" && x.by === TRAIN && x.ev === ev;
+  const last = told.findLastIndex((x) => mech(x, "burnUp"));
+  const cinders = told.flatMap((x, i) => (i > last && mech(x, "burned") ? [i] : []));
+  const held = told.flatMap((x) => (x.e === "mech" && mech(x, "held") ? [x.n] : []))[0] ?? 0;
+  const hp = new Map(encOf(before)!.enemies.filter((e) => e.hp > 0).map((e) => [e.uid as number, e.hp]));
+  const gone: { card: number; flatcar: number; fells: number[] }[] = [];
+  for (const x of told.slice(0, held > 0 ? cinders[0] : undefined)) {
+    if (x.e === "mech" && mech(x, "burnUp")) gone.push({ card: x.about!.card as number, flatcar: x.about!.block! + 1, fells: [] });
+    if (x.e === "hp" && x.unit.unit === "enemy") hp.set(x.unit.uid as number, Math.max(0, x.after));
+    if (x.e === "defeated") {
+      hp.set(x.enemy as number, 0);
+      gone.at(-1)?.fells.push(x.enemy as number);
+    }
+  }
+  return { gone, hp, clear: cinders.length === held };
+}
+
+/** What the engine did with the same end: the health of each foe that stood, Daisy's as the fight left it, and the counts. */
+export function done(game: Game, before: GameState, payload: string) {
+  const r = step(game, before, { t: "endTurn", payload });
+  if (!r.ok) throw new Error(`the engine refuses endTurn:${payload}`);
+  const all = flat(r.events);
+  const end = all.findIndex((e) => e.e === "encounterEnded");
+  const fightEvents = end < 0 ? all : all.slice(0, end);
+  const hp = new Map(encOf(before)!.enemies.map((e) => [e.uid as number, e.hp]));
+  let daisy = before.run.hp;
+  let acts = false;
+  const felled = new Map<number, "before" | "after">();
+  const came = new Map<number, number>();
+  const turn = r.events.findIndex((b) => b.block === "enemyTurn");
+  const early = new Set(flat(turn < 0 ? r.events : r.events.slice(0, turn)));
+  for (const e of fightEvents) {
+    if (!early.has(e)) acts = true;
+    if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
+    if (e.e === "hp" && e.unit.unit === "enemy" && hp.has(e.unit.uid as number)) hp.set(e.unit.uid as number, Math.max(0, e.after));
+    if (e.e === "arrived") came.set(e.enemy as number, e.hp);
+    if (e.e === "hp" && e.unit.unit === "enemy" && came.has(e.unit.uid as number)) came.set(e.unit.uid as number, Math.max(0, e.after));
+    if (e.e === "defeated" && came.has(e.enemy as number)) came.set(e.enemy as number, 0);
+    if (e.e === "defeated" && hp.has(e.enemy as number)) {
+      hp.set(e.enemy as number, 0);
+      felled.set(e.enemy as number, acts ? "after" : "before");
+    }
+  }
+  const after = encOf(r.state);
+  const ended = all[end];
+  const result = ended?.e === "encounterEnded" ? ended.result : null;
+  return { events: r.events, state: r.state, hp, felled, came, daisy, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : billed(r.state) - billed(before), won: result === "victory", falls: result === "loss" };
+}
+
+/** Holds a reading to what was done; returns whether every number of it was sure. */
+export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): boolean {
+  let sure = a.daisy.sure && a.heat.sure;
+  for (const [uid, f] of Object.entries(a.foes)) {
+    const hp = d.hp.get(Number(uid));
+    if (hp === undefined) {
+      // The card played first felled it, or one nobody knew that it coupled did.
+      if (f.sure) expect(f, `${where}: foe ${uid}`).toEqual({ n: 0, sure: true, falls: "before" });
+      continue;
+    }
+    if (f.sure) expect(`${where}: foe ${uid} ${hp} ${d.felled.get(Number(uid)) ?? "stands"}`).toBe(`${where}: foe ${uid} ${f.n} ${f.falls ?? "stands"}`);
+    else expect(hp, `${where}: foe ${uid} at most ${f.n}`).toBeLessThanOrEqual(f.n);
+    sure &&= f.sure;
+  }
+  if (sure) expect(`${where}: came ${JSON.stringify([...d.came])}`).toBe(`${where}: came ${JSON.stringify(a.arrives.map((x) => [x.foe, x.hp]))}`);
+  if (a.daisy.sure) expect(`${where}: Daisy ${d.daisy}`).toBe(`${where}: Daisy ${a.daisy.n}`);
+  else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
+  expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);
+  if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);
+  if (d.heat !== null && !d.won) {
+    if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
+    if (sure) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
+    if (sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders}`);
+  }
+  return sure;
+}
+
+/** Holds what a reading says of the fires to this end and, the fight still on, to the next one with nothing done in it. Returns how many carriages it saw burn up as the next turn ended. */
+export function holdFire(game: Game, where: string, a: TurnAhead, before: GameState, d: ReturnType<typeof done>): number {
+  const at = (when: "this" | "next") => (a.fire?.gone ?? []).filter((g) => g.at === when);
+  const now = burnsOf(before, d.events);
+  if (now.clear && at("this").every((g) => g.sure)) expect(now.gone, `${where}: burns up`).toEqual(at("this").map(({ card: c, flatcar, fells }) => ({ card: c, flatcar, fells })));
+  if (encOf(d.state) === null || encOf(d.state)!.pending !== null) return 0;
+  const r = step(game, d.state, { t: "endTurn", payload: "" });
+  if (!r.ok) throw new Error(`${where}: the engine refuses the plain end after it`);
+  // The Boiler can fell Daisy before the fires count.
+  if (r.state.screen.screen === "over" && !r.events.some((b) => b.block === "enemyTurn")) return 0;
+  const { gone, hp, clear } = burnsOf(d.state, r.events);
+  if (!clear) return gone.length;
+  // A card off the draw pile may set one alight, or put one out.
+  if (at("next").every((g) => g.sure) && a.heat.sure) expect(gone.map((g) => [g.card, g.flatcar]), `${where}: burns up a turn later`).toEqual(at("next").map((g) => [g.card, g.flatcar]));
+  if (at("next").every((g) => g.sure)) for (const g of at("next")) expect(gone.find((o) => o.card === g.card)?.fells.filter((uid) => a.fire!.foes![String(uid)]?.sure), `${where}: fells`).toEqual(g.fells);
+  for (const [uid, f] of Object.entries(a.fire?.foes ?? {})) {
+    const n = hp.get(Number(uid)) ?? 0;
+    if (f.sure) expect(`${where}: foe ${uid} once they burn ${n}`).toBe(`${where}: foe ${uid} once they burn ${f.n}`);
+    else expect(n, `${where}: foe ${uid} at most ${f.n} once they burn`).toBeLessThanOrEqual(f.n);
+  }
+  return gone.length;
+}
+
+/** Holds what a reading says a card does now to what playing it did. */
+export function holdNow(where: string, now: PlayNow, before: GameState, events: readonly LogEntry[]): void {
+  const hp = new Map(encOf(before)!.enemies.map((e) => [String(e.uid), e.hp]));
+  const left = new Map(hp);
+  let block = encOf(before)!.player.block;
+  for (const e of flat(events)) {
+    if (e.e === "hp" && e.unit.unit === "enemy") left.set(String(e.unit.uid), Math.max(0, e.after));
+    if (e.e === "block" && e.unit.unit === "player") block = e.after;
+  }
+  for (const [uid, n] of left) {
+    const f = now.foes[uid];
+    if (f === undefined) expect(n, `${where}: foe ${uid} is not hit`).toBe(hp.get(uid));
+    else if (f.sure) expect([n, f.took], `${where}: foe ${uid}`).toEqual([f.n, hp.get(uid)! - n]);
+    else expect([n <= f.n, hp.get(uid)! - n >= f.took], `${where}: foe ${uid} at most ${f.n}, for ${f.took} or more`).toEqual([true, true]);
+  }
+  if (now.block.sure) expect(block, `${where}: Block`).toBe(now.block.n);
+}
+
+/** Holds what was said of an end of the turn to what it did, and of the turn after to a plain end after it. Returns the fight as the next turn starts. */
+export function keeps(game: Game, said: TurnAhead, s: GameState, payload: string): GameState {
+  const d = done(game, s, payload);
+  hold(`endTurn:${payload}`, said, d);
+  holdFire(game, `endTurn:${payload}`, said, s, d);
+  return d.state;
+}
+
+/** Ends the turn, and holds everything the page said of it to what it did. Returns what was said, and the fight as the next turn starts. */
+export function endsAsSaid(game: Game, s: GameState, payload = ""): { readonly said: TurnAhead; readonly state: GameState } {
+  const said = turnAhead(game, s, payload);
+  if (said === null) throw new Error(`the page says nothing of endTurn:${payload}, which the train refuses`);
+  return { said, state: keeps(game, said, s, payload) };
+}
+
+/** Plays a card (`play:12`, `play:12:e3`), and holds what the page said of it, and of a plain end after it, to what each did. Returns the fight with the card played. */
+export function playsAsSaid(game: Game, s: GameState, key: string): GameState {
+  const said = playAhead(game, s, key, "");
+  const l = legalAction(game, s, key);
+  const r = l === null ? null : step(game, s, l.action);
+  if (said === null || r === null || !r.ok) throw new Error(`${key} is refused`);
+  holdNow(key, said.now, s, r.events);
+  if (encOf(r.state) !== null) keeps(game, said, r.state, "");
+  return r.state;
+}

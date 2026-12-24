@@ -40,14 +40,14 @@ import type { Bot } from "../../packages/sim/src/index.ts";
 import type { RunLog } from "../../packages/protocol/src/index.ts";
 import { gameIds, readManifest } from "../../packages/core/node/manifest.ts";
 import type { BuildReader, OnBuildOf, OnBuildOptions } from "../run/on-build.ts";
-import { commitOf, runOnBuild } from "../run/on-build.ts";
+import { commitOf, runOnBuild, standIns } from "../run/on-build.ts";
 import { topOf } from "../run/lanes.ts";
 import type { NotCounted, RunsRead, SiteDigest } from "../run/site-runs.ts";
 import { corporaOf, runsHtml, runsText, shellDigest, siteDigest } from "../run/site-runs.ts";
 import type { ShellClient } from "../../packages/shell/node/load.ts";
 import { loadShellClient, shellGameIds } from "../../packages/shell/node/load.ts";
 import { replayShellRun } from "../../packages/shell/node/replay.ts";
-import { loadGame } from "./check.ts";
+import { loadGame } from "../run/load-game.ts";
 import { playerOf, shown } from "./owner-runs.ts";
 
 export const about = "every run on disk read back as numbers, each on the build that wrote it (the site's runs)";
@@ -103,6 +103,12 @@ export function servedBuilds(files: readonly string[]): string[] | null {
       }
     }
   return [...out].sort();
+}
+
+/** Why a run is not read on the build its header names, when the site never served that build; null when it did, or when no builds.jsonl says. */
+export function notServed(served: readonly string[] | null, built: string | null): string | null {
+  if (served === null || (built !== null && served.includes(built.toLowerCase()))) return null;
+  return built === null ? "it names no build, and builds.jsonl names every build the site served" : `its build, ${built}, is not one the site served`;
 }
 
 /** Whether `a` is `b` or the start of it: the same start, and `b`'s actions begin with `a`'s. */
@@ -226,7 +232,7 @@ export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
   const thisCommit = commitOf(sim.gitCommit())?.commit ?? null;
   const notReplayed: NotCounted[] = [...raw.refused];
   const short: NotCounted[] = [];
-  const served = o.builds === null ? null : new Set(o.builds.map((b) => b.toLowerCase()));
+  const served = o.builds === null ? null : [...new Set(o.builds.map((b) => b.toLowerCase()))];
   const toRead: Raw[] = [];
   for (const x of raw.logs) {
     const file = shown(o.root, x.path);
@@ -235,20 +241,31 @@ export async function readRuns(o: ReadRunsOptions): Promise<RunsRead> {
       short.push({ file, game, reason: x.problems.join("; ") });
       continue;
     }
-    const built = x.log.header.build.commit;
-    if (served !== null && (built === null || !served.has(built.toLowerCase()))) {
-      notReplayed.push({ file, game, reason: built === null ? "it names no build, and builds.jsonl names every build the site served" : `its build, ${built}, is not one the site served (builds.jsonl names ${[...served].join(", ") || "none"})` });
+    const unserved = notServed(served, x.log.header.build.commit);
+    if (unserved !== null) {
+      notReplayed.push({ file, game, reason: x.log.header.build.commit === null ? unserved : `${unserved} (builds.jsonl names ${served!.join(", ") || "none"})` });
       continue;
     }
     toRead.push(x);
   }
   const here = await digestsHere(toRead, o.root, o.reference);
   const others = new Map<string, string[]>();
+  // A run whose build's commit is not in the repository goes to another served build with the same content.
+  const instead = standIns(
+    topOf(o.root),
+    toRead.flatMap((x) => {
+      const { game, build } = x.log.header;
+      const commit = commitOf(build.commit)?.commit;
+      return commit === undefined ? [] : [{ game, commit, contentHash: build.contentHash, schema: build.schema }];
+    }),
+  );
   const pathOf = new Map(toRead.map((x) => [shown(o.root, x.path), x.path]));
   const gameOfFile = new Map(raw.logs.map((x) => [shown(o.root, x.path), x.log.header.game]));
   for (const r of here.refused) {
-    if (r.commit !== null && r.commit !== thisCommit && served !== null) others.set(r.commit, [...(others.get(r.commit) ?? []), pathOf.get(r.file)!]);
-    else
+    if (r.commit !== null && r.commit !== thisCommit && served !== null) {
+      const commit = instead.get(r.commit) ?? r.commit;
+      others.set(commit, [...(others.get(commit) ?? []), pathOf.get(r.file)!]);
+    } else
       notReplayed.push({
         file: r.file,
         game: r.game,

@@ -32,6 +32,7 @@ from src.engine.combat import BlockDeclaration
 from src.engine.priority import ActionType
 
 PLACING = ("send", "home", "send_all", "guard", "unguard", "pick", "drop", "stop", "hold")
+LANDS = {"surveil": "grave", "scry": "bottom"}      # where the card looked at goes when it is chosen; else it stays on "top"
 _STEP_WORDS = {"upkeep": "upkeep", "draw": "draw step", "main1": "main phase", "begin": "beginning of combat",
                "attackers": "attack", "blockers": "blocks", "damage": "combat damage", "main2": "second main phase",
                "end": "end step"}
@@ -297,12 +298,16 @@ def _choosing(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     ok, why = (len(picked) >= least, f"Choose {least}") if choice is None else choice.validate_selection(picked)
     if len(picked) < least:
         ok, why = False, f"Choose {least if least == most else f'at least {least}'}"
-    out.append(Action("done", f"Done: {words.all(picked)}" if picked else "Choose nothing", "done", disabled_reason=None if ok else why))
+    out.append(Action("done", f"Done: {words.all(picked)}" if picked else words.nothing(), "done", disabled_reason=None if ok else why))
     return out
 
 
 def _with_target(game: Any, words: Words, a: Action) -> Action:
-    """A choice of one thing, with what it is on: the client lights it up on the board."""
+    """A choice of one thing, with what it is on: the client lights it up on the board. Of the one card looked at on top of a
+    library, with where it comes to lie."""
+    choice = game.state.pending_choice
+    if choice is not None and choice.choice_type in LANDS and len(choice.options) == 1:
+        return replace(a, label=words.choosing(a), targets=(P.option_id(choice.options[0]),), placement=LANDS[choice.choice_type] if P.selection(a.id) else "top")
     ids = tuple(i for i in P.selection(a.id) if isinstance(i, str) and (i in game.state.objects or i in game.state.players))
     return replace(a, label=words.choosing(a), targets=ids)
 
@@ -312,7 +317,7 @@ def _with_target(game: Any, words: Words, a: Action) -> Action:
 # ---------------------------------------------------------------------------
 
 def _settings(me: dict) -> list[Action]:
-    out = [Action("hold", "Let your own spells resolve by themselves" if me["hold"] else "Keep priority after your spells",
+    out = [Action("hold", "Let your own spells happen at once" if me["hold"] else "Stop after your own spells too",
                   "hold")]
     for who, steps in stops.MAY_STOP.items():
         whose = "your" if who == "you" else "their"

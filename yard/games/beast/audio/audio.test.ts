@@ -1,7 +1,7 @@
 // Beast's audio: the cue table against the engine and the cage's and the dare's own events, every sound reached, the
-// mechanic's sounds told apart by ear, the beds by floor and by boss, and the credits made from them. The gate's own rules
-// (peaks, loudness, licences, hashes) are the audio report's (tools/audio/report.ts), run by
-// `pnpm yard check --stage G5 --game beast`.
+// mechanic's sounds told apart by ear, the beds by floor and by boss, and the credits made from them. The report's own rules
+// (peaks, loudness, licences, hashes) are tools/audio/report.ts's, run by
+// `pnpm audio:report --game beast`.
 
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
@@ -16,7 +16,7 @@ import { CAGE, CAGE_EVENTS, DARE } from "../mechanics/types.ts";
 import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
-import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, soundOf } from "./cues.ts";
+import { CAGE_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, slam, soundOf } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -43,7 +43,7 @@ const EVENTS: readonly GameEvent[] = [
   ...CAGE_EVENTS.map((k) => ev({ e: "mech", by: CAGE, ev: k, n: 1 })),
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
-  ev({ e: "arrived", enemy: 2, def: thingId("counting"), hp: 68, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),
@@ -166,6 +166,7 @@ describe("the cue table", () => {
       const s = soundOf(e);
       if (s !== null) played.add(s);
     }
+    for (const { sound } of slam(1)) played.add(sound);
     for (const b of [attack(HERO), attack("e1")]) {
       const s = beat(b);
       if (s !== null) played.add(s);
@@ -205,9 +206,26 @@ describe("the mechanic's own sounds", () => {
     for (const k of DARE_EVENTS) expect(soundOf(ev({ e: "mech", by: DARE, ev: k, n: 1 })), k).toBe(DARE_SOUND[k]);
   });
 
+  // Asked for 2026-12-22: the slam climbs in sound as it does in size.
+  test("a door on more things is heard lower, longer and louder, and one on a single thing is the door alone", async () => {
+    expect(slam(0).map((s) => s.sound)).toEqual(["door.shut"]);
+    const heavy = async (force: number): Promise<number> => {
+      let sum = 0;
+      for (const s of slam(force)) for (const v of await audio.render(s.sound, 0)) sum += (v * 10 ** ((s.gain ?? 0) / 20)) ** 2 / (s.rate ?? 1);
+      return 10 * Math.log10(sum);
+    };
+    const climbs = await Promise.all([0, 0.25, 0.5, 0.75, 1].map(heavy));
+    for (const [i, x] of climbs.entries()) if (i > 0) expect(x - climbs[i - 1]!, `${climbs}`).toBeGreaterThan(0.8);
+    const rates = [0, 0.25, 0.5, 0.75, 1].map((f) => slam(f)[0]!.rate!);
+    expect([...rates].sort((a, b) => b - a)).toEqual(rates);
+  });
+
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
-    expect([...PACK_BOSSES]).toEqual([thingId("counting")]);
-    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("counting"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
+    // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), and
+    // Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
+    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_scp_3125"]);
+    for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe("thing.arrive.boss");
+    expect(soundOf(ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }))).toBe("thing.arrive.boss");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBe("thing.arrive");
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
   });
@@ -218,8 +236,8 @@ describe("the mechanic's own sounds", () => {
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "ui.full", "ui.dud"],
     "a scare": ["card.play", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
-    "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
-    "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle"],
+    "the cage and its door": ["bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut", "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head", "thing.calms", "status.cornered"],
+    "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.lunge", "hit.beast", "hit.blocked", "block.up", "status.cornered", "status.counted", "fright.land"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],

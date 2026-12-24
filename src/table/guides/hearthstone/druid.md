@@ -10,9 +10,9 @@ Late, a giant a turn, taken back and played in the same turn. Ember Mountain cos
 
 ## What to keep
 
-Sapling Rite above all: matches begun with it were won 10 more in 100 than the others.
+Sapling Rite above all: matches begun with it were won 9 more in 100 than the others. Put Shape Walker back (10 fewer).
 
-Burn a giant first, The Old River or Red Sky Dragon. Not The Green Star.
+Burn something dear first: Awaken, The Old River or The Green Star.
 
 ## Lines
 
@@ -24,6 +24,6 @@ Burn a giant first, The Old River or Red Sky Dragon. Not The Green Star.
 
 ## Traps
 
-- Each giant you take back is a mana less. After three of them you have one good turn left.
-- You do little in the first three turns, and of the matches that end within seven turns each you lose more than half: do not let life fall below 15 for a better hearth.
+- Each giant you take back is a mana less. After three of them you have one good turn left, and of the matches of ten turns each and more you win only four in ten.
+- You do little in the first three turns: do not let life fall below 15 for a better hearth.
 - What the giants do when played does not happen with Awaken: play The Green Star from the hand.

@@ -1,0 +1,17 @@
+// Every sound and every loop, by name.
+
+import type { AudioBed, AudioSound } from "../../../../packages/shell/src/game.ts";
+import { BLOWS } from "./blows.ts";
+import { LIGHT } from "./light.ts";
+import { MUSIC } from "./music.ts";
+import { SEA } from "./sea.ts";
+import { THINGS } from "./things.ts";
+import { VOICES } from "./voices.ts";
+
+const all = { ...THINGS, ...LIGHT, ...BLOWS, ...VOICES };
+export type SoundName = keyof typeof all;
+export const SOUNDS: Readonly<Record<SoundName, AudioSound>> = all;
+
+const loops = { ...SEA, ...MUSIC };
+export type BedName = keyof typeof loops;
+export const BEDS: Readonly<Record<string, Extract<AudioBed, { readonly seconds: number }>>> = loops;

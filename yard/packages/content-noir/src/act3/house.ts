@@ -5,9 +5,10 @@
 
 import type { ActDef, BeatDef, BossDef, CaseDef, CaseId, CaseStepDef, Condition, EnemySlot, PieceKind, Place, Sym } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { MARK_COPIED, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, action, apply, cycle, damage, defeat, fleeAll, player, step, summon, symbols, together, wave } from "../dsl.ts";
-import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, USHER } from "./enemies.ts";
+import { MARK_COPIED, TUESDAY_TAUGHT } from "../act1/flags.ts";
+import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeAll, later, player, says, step, summon, symbols, together, wave } from "../dsl.ts";
+import { ASHWORTH, ASHWORTHS_REFLECTION, GUEST_FROM_BELOW, LUND_MASKED, SAL_MASKED, USHER } from "./enemies.ts";
+import { LUND_WENT, SAL_TAKEN } from "./flags.ts";
 
 /** A piece of the kit other than the book, in rule 1's order: the four kinds a house case is told apart by. */
 export type HouseKind = Exclude<PieceKind, "book">;
@@ -31,7 +32,6 @@ export const HOUSE_KITS: readonly (readonly HouseKind[])[] = [
 export const houseId = (kinds: readonly HouseKind[]): CaseId => caseId(`the_ashworth_house_${HOUSE_KINDS.filter((k) => kinds.includes(k)).join("_")}`);
 
 const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const aimed = (enemy: EnemySlot["enemy"], step: string): EnemySlot => ({ enemy, cast: null, ownStep: stepKey(step) });
 
 const STAIR = wayId("stair");
 const CHAMBER_MIRROR = wayId("mirror");
@@ -73,20 +73,19 @@ function theRite(kinds: readonly HouseKind[]): BeatDef {
   return together(first!, ...rest);
 }
 
+/** What the house hits for, times the turn it is: the pressure that never stops, whoever is standing and whatever is left to do. */
+const A_TURN = 4;
+const theHouse = damage({ base: 0, per: A_TURN, of: { count: "turn" } }, { target: player });
 /**
- * The glass (the Scene): it reaches for Augie and lets a Guest out, by turns, until Ashworth comes through it. Her Mark 5,
- * Act 3 (2026-12-12): what reaches through the glass cuts, 4 Bleeding a reach, so the house threatens from its first
- * turn with a cost no Block stops and that only the rite worked fast ends (the owner, BRIEF 5.29: "maybe he's like a slow
- * burn, maybe he increases the danger"). Measured on the fixed reference: as built the house cost 3 HP (median 0) and
- * killed 1 deck in 42; Ashworth's own numbers doubled added under 10 (rule 54 keeps him out of his first enemy turn and a
- * built deck fells him in the next two).
+ * The glass (the Scene). It reaches for Augie every turn, harder each time, and every other turn it lets a Guest out as
+ * well, until Ashworth comes through it. Behind it the house goes on hitting, so a man who has beaten everybody still
+ * wants out.
  */
-const somethingReachesOut = action("something_reaches_out", "Something Reaches Out", [damage(7, { target: player }), apply("bleeding", 4, player)], "reach");
-const aGuestStepsOut = action("a_guest_steps_out", "A Guest Steps Out", [summon(GUEST_FROM_BELOW, 1, 1)]);
-/** The split's ruling 22: once Ashworth has come through, the glass stands open and does nothing (a name the table lacked). */
-const theGlassStandsOpen = action("the_glass_stands_open", "The Glass Stands Open", []);
+const somethingReachesOut = action("something_reaches_out", "Something Reaches Out", [theHouse], "reach");
+const aGuestStepsOut = action("a_guest_steps_out", "A Guest Steps Out", [theHouse, summon(GUEST_FROM_BELOW, 1, 1)], "reach");
+const theHouseWantsYou = action("the_house_wants_you", "The House Wants You", [theHouse], "reach");
 const glassPattern = cycle([], [somethingReachesOut, aGuestStepsOut]);
-const theMirror = { name: "The Mirror", pattern: { ...glassPattern, actions: [...glassPattern.actions, theGlassStandsOpen] }, at: THE_GLASS } as const;
+const theMirror = { name: "The Mirror", pattern: { ...glassPattern, actions: [...glassPattern.actions, theHouseWantsYou] }, at: THE_GLASS } as const;
 
 /** The Guests from Below out of the glass: the last wave, when the room is cleared and again each time (rules 180, 182). */
 const theGuests = wave([slot(GUEST_FROM_BELOW), slot(GUEST_FROM_BELOW)], LAST_WAVE_TURN.boss, undefined, { via: CHAMBER_MIRROR });
@@ -98,11 +97,12 @@ const hisReflection = { name: "His reflection steps out", meter: 3, advancedBy: 
 export function houseFor(kinds: readonly HouseKind[]): CaseDef {
   return {
     id: houseId(kinds), name: "The Ashworth House", act: 3, tier: "boss", street: false,
+    mech: says(`The house hits you every turn, ${A_TURN} harder each time.`, `The house: ${A_TURN} harder each turn`),
+    goesOn: "His fall doesn't end it: you're behind the glass, and you still have to get back.",
     place: chamber,
     opening: null,
     people: [],
-    // The Ushers' Hush grows the way back out (rule 142), though the glass sends them off before they reach it.
-    enemies: [aimed(USHER, "back_through_the_glass"), aimed(USHER, "back_through_the_glass")],
+    enemies: [slot(USHER), slot(USHER), later(LUND_WENT, LUND_MASKED), later(SAL_TAKEN, SAL_MASKED)],
     waves: [theGuests],
     scene: theMirror,
     beats: [
@@ -114,13 +114,13 @@ export function houseFor(kinds: readonly HouseKind[]): CaseDef {
         ],
         place: behindTheGlass,
         panel: "panel.mirror_open",
-        // Rule 183 (the split's ruling 22): as the glass opens, Ashworth comes through it, his Ushers go, and the glass
-        // stands open; then he says the beat's line, in the room to say it.
+        // Rule 183 (the split's ruling 22): as the glass opens, Ashworth comes through it and his Ushers go; then he says
+        // the beat's line, in the room to say it.
         onOpen: [
           summon(ASHWORTH, 1, 1),
           fleeAll(USHER),
-          { op: "swapAction", actor: { actor: "scene" }, from: somethingReachesOut.id, to: theGlassStandsOpen.id },
-          { op: "swapAction", actor: { actor: "scene" }, from: aGuestStepsOut.id, to: theGlassStandsOpen.id },
+          { op: "swapAction", actor: { actor: "scene" }, from: somethingReachesOut.id, to: theHouseWantsYou.id },
+          { op: "swapAction", actor: { actor: "scene" }, from: aGuestStepsOut.id, to: theHouseWantsYou.id },
         ],
         line: { who: { by: "enemy", enemy: ASHWORTH }, says: "Come in, Mr. Sloane. One of those windows is yours." },
       },

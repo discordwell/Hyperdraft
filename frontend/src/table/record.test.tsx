@@ -70,5 +70,12 @@ it('a browser that remembers a pace and a match left standing, but no record, sh
   localStorage.setItem('hyperdraft:table:pace', '"fast"');
   expect(render(<YourRecord game="cats" />).container).toBeEmptyDOMElement();
   play(true);
+  expect(render(<YourRecord game="cats" />).container).toHaveTextContent('last match: won');
   expect(render(<YourRecord game="cats" />).container).toHaveTextContent('streak 1');
+});
+
+it('says in words what its squares are, so that an empty one is known for a lost match', () => {
+  play(false);
+  const { container } = render(<YourRecord game="cats" />);
+  expect(container).toHaveTextContent('last match: lost');
 });

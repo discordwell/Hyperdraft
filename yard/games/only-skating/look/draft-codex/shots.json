@@ -1,0 +1,704 @@
+{
+  "shots": [
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act1-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=1&mask=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act1-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=2",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act2-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=2&mask=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act2-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=3",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act3-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=3&mask=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act3-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "home=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/home-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "home=1&mask=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/home-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "map=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/run-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "map=1&mask=1",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/run-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "scene=intro_city",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/scenes/panel.intro_city-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "scene=a3_still",
+      "width": 1024,
+      "height": 768,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/scenes/panel.a3_still-1024x768.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act1-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=1&mask=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act1-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=2",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act2-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=2&mask=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act2-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=3",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/fight-act3-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "act=3&mask=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/fight-act3-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "home=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/home-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "home=1&mask=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/home-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "map=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/run-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "map=1&mask=1",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/screens/masks/run-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "scene=intro_city",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/scenes/panel.intro_city-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "scene=a3_still",
+      "width": 2560,
+      "height": 1440,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/scenes/panel.a3_still-2560x1440.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=roll",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.roll.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=pop",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.pop.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=spin",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.spin.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=grab",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.grab.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=grind",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.grind.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=land",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.land.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=player&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.player.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=villain&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.villain.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=villain&pose=seated",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.villain.seated.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=tagalong&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.tagalong.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=trooper&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.trooper.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=trooper&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.trooper.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=trooper&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.trooper.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=knight&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.knight.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=knight&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.knight.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=knight&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.knight.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=knight&pose=watch",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.knight.watch.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=attendant&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.attendant.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=attendant&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.attendant.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=attendant&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.attendant.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=lord&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.lord.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=lord&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.lord.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=lord&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.lord.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=brute&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.brute.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=brute&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.brute.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=brute&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.brute.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=bailiff&pose=idle",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.bailiff.idle.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=bailiff&pose=attack",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.bailiff.attack.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "id=bailiff&pose=hit",
+      "width": 680,
+      "height": 640,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/figures/char.bailiff.hit.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=ollie",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.ollie.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=kickflip",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.kickflip.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=boardslide",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.boardslide.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=tail_grab",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.tail_grab.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=five_forty",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.five_forty.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=borrowed_air",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.borrowed_air.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=air",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.air.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "card=seven_twenty",
+      "width": 512,
+      "height": 512,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/cards/card.seven_twenty.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "relic=trench_wheels",
+      "width": 480,
+      "height": 480,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/relics/relic.trench_wheels.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "relic=bell_metal_bearings",
+      "width": 480,
+      "height": 480,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/relics/relic.bell_metal_bearings.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "relic=patchwork_deck",
+      "width": 480,
+      "height": 480,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/relics/relic.patchwork_deck.png",
+      "transparent": true,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "sheet=cast",
+      "width": 1920,
+      "height": 1880,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/sheet.cast.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "sheet=deck",
+      "width": 1800,
+      "height": 926,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/sheet.deck.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "sheet=screens",
+      "width": 1316,
+      "height": 1980,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/sheet.screens.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    },
+    {
+      "page": "yard/games/only-skating/look/draft-codex/index.html",
+      "query": "sheet=motion",
+      "width": 1920,
+      "height": 900,
+      "out": "art-runs/yard-only-skating/style/draft-codex/r3/sheet.motion.png",
+      "transparent": false,
+      "timeoutMs": 90000,
+      "text": false
+    }
+  ]
+}

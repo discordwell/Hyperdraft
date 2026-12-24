@@ -1,0 +1,185 @@
+/**
+ * From page to page without a blink. What the next page needs is fetched while this one still stands (`needs`, from App.tsx);
+ * then the next page is put up under a picture of this one, its pictures and letters are waited for there, and one fades
+ * into the other (a view transition; without that, or for who wants no movement, it is simply there).
+ */
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { newer } from './anew';
+import { restsUntilMoved } from './atRest';
+
+type Need = (...of: string[]) => Promise<unknown>;
+const NEEDS: [RegExp, Need][] = [];
+/** What has to be here before a page at such an address can stand. */
+export function needs(address: RegExp, need: Need): void {
+  NEEDS.push([address, need]);
+}
+
+const FETCH_MS = 6000; // a page that takes longer than this waits on its own, and says so
+const STAND_MS = 1500; // the page itself; its pictures get less
+const PICTURES_MS = 700;
+const NEWER_MS = 400;
+
+const sleep = (ms: number) => new Promise<void>((then) => setTimeout(then, ms));
+const calm = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const fetching = new Map<string, Promise<unknown>>();
+/** Fetches what the page at this address needs; asked again soon, it is the same errand. What fails, the page finds out for itself. */
+export function ahead(to: string): Promise<unknown> {
+  const { pathname } = new URL(to, location.href), had = fetching.get(pathname);
+  if (had) return had;
+  const found = NEEDS.flatMap(([address, need]) => {
+    const is = address.exec(pathname);
+    return is ? [need(...is.slice(1)).catch(() => undefined)] : [];
+  });
+  if (!found.length) return Promise.resolve();
+  const errand = Promise.race([Promise.all(found), sleep(FETCH_MS)]);
+  fetching.set(pathname, errand);
+  void errand.then(() => setTimeout(() => fetching.delete(pathname), 3000));
+  return errand;
+}
+
+const seen = (el: Element): boolean => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+};
+const drawn = new Set<string>(); // backgrounds that have been here once
+let ready = new WeakMap<HTMLImageElement, string>(); // pictures of this turn that need not be asked twice
+
+/** Until the page stands as it will be looked at: it is there, nothing of it says that it is still arriving (`data-arriving`), and
+ * its pictures and letters are in place. Or until it has taken too long: nobody waits for a picture. `frozen`: nothing is drawn in
+ * the meantime, so what a board draws by itself is not waited for yet. `most`: how long its pictures may take. */
+export async function stands(frozen = false, most = PICTURES_MS): Promise<void> {
+  const began = performance.now();
+  while (document.querySelector(frozen ? ':is(.coming, .t-plain)[data-arriving]' : '[data-arriving]') && performance.now() - began < STAND_MS) await sleep(16);
+  const pictures: Promise<unknown>[] = [];
+  for (const img of document.querySelectorAll('img')) {
+    const src = img.currentSrc || img.src;
+    if (!src || ready.get(img) === src || !seen(img)) continue;
+    pictures.push(Promise.resolve(img.decode?.()).then(() => void ready.set(img, src)));
+  }
+  for (const el of document.querySelectorAll('#root *')) {
+    for (const [, url] of getComputedStyle(el).backgroundImage.matchAll(/url\("([^"]+)"\)/g)) {
+      if (drawn.has(url) || url.startsWith('data:') || !seen(el)) continue;
+      drawn.add(url);
+      pictures.push(Object.assign(new Image(), { src: url }).decode?.() ?? Promise.resolve());
+    }
+  }
+  await Promise.race([Promise.allSettled([...pictures, document.fonts?.ready]), sleep(most)]);
+}
+
+const FADE_MS = 170;
+const OPENS_MS = 160; // a box of the shelf is most of a door by then, and the shelf may go
+const frames = (n: number): Promise<void> => new Promise((then) => {
+  const next = (k: number) => (k ? requestAnimationFrame(() => next(k - 1)) : then());
+  next(n);
+  setTimeout(then, 200); // a page in the background draws none
+});
+
+let turning = false;
+const lookers = new Set<() => void>();
+const turns = (on: boolean) => {
+  turning = on;
+  for (const look of [...lookers]) look();
+};
+/** A page that is put up under the picture of another needs no cover of its own. */
+export const isTurning = (): boolean => turning;
+/** Whether the page still lies under the picture of the one before. What is told, dealt or laid down as it opens waits until it can be seen. */
+export const useCovered = (): boolean => useSyncExternalStore((look) => {
+  lookers.add(look);
+  return () => void lookers.delete(look);
+}, isTurning);
+
+/** What of the old page becomes what of the new one: the box that was pressed on the shelf opens into the picture of its door. */
+const SAME = 'page-picture';
+const sameOn = (el: Element | null | undefined, name = SAME) => (el instanceof HTMLElement ? el : null)?.style.setProperty('view-transition-name', name);
+
+let last = 0;
+/** Goes to another page. Who goes elsewhere in the meantime goes there and not here. */
+export async function turnTo(to: string, go: () => void, from?: Element | null): Promise<void> {
+  last += 1;
+  const mine = last, address = location.pathname;
+  from?.setAttribute('data-going', '');
+  const old = await Promise.all([ahead(to), Promise.race([newer(), sleep(NEWER_MS)])]).then(([, is]) => is === true);
+  from?.removeAttribute('data-going');
+  if (mine !== last || location.pathname !== address) return;
+  if (old) return location.assign(to);
+  turnedTo = new URL(to, location.href).pathname;
+  restsUntilMoved();
+  if (calm() || document.visibilityState === 'hidden' || typeof document.startViewTransition !== 'function') return flushSync(go);
+  turns(true);
+  ready = new WeakMap();
+  const picture = from?.closest('.shelf-box')?.querySelector('.shelf-picture'), named: Element[] = [];
+  const opens = !!picture && seen(picture) && /^\/draft\/[^/]+$/.test(new URL(to, location.href).pathname);
+  if (opens) sameOn(picture);
+  const turn = document.startViewTransition(async () => {
+    flushSync(go);
+    await stands(true);
+    const door = opens && document.querySelector('.t-door');
+    if (!door) return;
+    // Its words lie over the picture while it opens.
+    [...door.children].forEach((el, i) => {
+      sameOn(el, el.matches('.t-door-picture') ? SAME : `page-words-${i}`);
+      named.push(el);
+    });
+  });
+  let fades: Animation | null = null;
+  try {
+    await turn.ready;
+    // The old page lies over the new one (index.css) until that has drawn itself, and is gone then.
+    await frames(2);
+    const opening = document.getAnimations?.().filter((a) => /page-(picture|words)/.test((a.effect as KeyframeEffect | null)?.pseudoElement ?? '')) ?? [];
+    await Promise.all([stands(false, PICTURES_MS / 2), opening.length ? sleep(OPENS_MS) : null]);
+    fades = document.documentElement.animate({ opacity: [1, 0] }, { duration: FADE_MS, easing: 'ease-out', fill: 'forwards', pseudoElement: '::view-transition-old(root)' });
+    await Promise.allSettled([fades, ...opening].map((a) => a.finished)); // the picture is let go when it has opened, not on the way
+  } catch { /* the browser gave the transition up, and the new page is there */ }
+  turn.skipTransition();
+  fades?.cancel(); // or it would lie on the next one's old page as well
+  turns(false);
+  for (const el of named) (el as HTMLElement).style.removeProperty('view-transition-name');
+}
+
+let turnedTo: string | null = null;
+/** Whether the newest build was looked for already on the way to this page. */
+export const isNewest = (path: string): boolean => turnedTo === path;
+
+/** `useNavigate`, a page turned at a time. */
+export function useTurning(): (to: string) => void {
+  const go = useNavigate();
+  return useCallback((to) => void turnTo(to, () => go(to)), [go]);
+}
+
+/** Every link inside the site turns the page, and what it leads to is on its way as soon as it is pointed at. */
+export function useTurningLinks(): void {
+  const go = useNavigate();
+  useEffect(() => {
+    const linkOf = (e: Event): { a: HTMLAnchorElement; to: string } | null => {
+      const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return null;
+      const url = new URL(a.href);
+      return url.origin === location.origin && url.pathname !== location.pathname && NEEDS.some(([address]) => address.test(url.pathname)) ? { a, to: url.pathname + url.search + url.hash } : null;
+    };
+    const near = (e: Event) => {
+      const link = linkOf(e);
+      if (link) void ahead(link.to);
+    };
+    const press = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = linkOf(e);
+      if (!link) return;
+      e.preventDefault(); // the router's own link then leaves it to us
+      void turnTo(link.to, () => go(link.to), link.a);
+    };
+    document.addEventListener('pointerover', near, { passive: true });
+    document.addEventListener('pointerdown', near, { passive: true });
+    document.addEventListener('focusin', near);
+    document.addEventListener('click', press, true);
+    return () => {
+      document.removeEventListener('pointerover', near);
+      document.removeEventListener('pointerdown', near);
+      document.removeEventListener('focusin', near);
+      document.removeEventListener('click', press, true);
+    };
+  }, [go]);
+}

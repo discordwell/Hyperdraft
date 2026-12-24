@@ -1,7 +1,7 @@
 // Beast's beds (DESIGN 7.6; L47: music is CC0; LN202: every page has an ambient soundtrack under it): one for his cell,
 // one for each floor, whose light the story changes act by act (story 5.2), one for the bosses, one for the last fight at
 // the front gate, and one for the ending at first light. Each is a track whose own page states CC0 and nothing else; its
-// file is pinned by sha256 on its first verified download, and build.ts refuses a page or a file that no longer agrees.
+// file is pinned by sha256 on its first verified download, and the build refuses a page or a file that no longer agrees.
 //
 // The beds are the place (LN12 (4): horror is the place, comedy is how he sees it), but for two: his cell, where he is
 // at home, and the Offices, whose own sound is the lift's. Nothing here is the real man's (LN12 (1); research belongs
@@ -9,7 +9,8 @@
 //
 // This file is data only: the client reads it for the credits and the beds by page (cues.ts), so it imports nothing,
 // not even a type, from the Node tools. A `BeastBed` is the report's `Bed` (tools/audio/report.ts) and its page and cut
-// are music.ts's `Source` and `Cut`; table.ts and build.ts hand them on, so the typecheck holds the shapes together.
+// are music.ts's `Source` and `Cut`; table.ts holds each to the build's `PinnedBed`, so the typecheck
+// holds the shapes together.
 
 /** Where each bed plays (cues.ts `bedFor`). */
 export type BedId = "cell" | "deep-cells" | "offices" | "yard" | "boss" | "gate" | "ending";

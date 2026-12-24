@@ -7,7 +7,7 @@
 
 import type { Action, Game, GameState, Observation } from "@yard/core";
 import { legalAction, lookOffDuty } from "@yard/core";
-import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
+import { SearchBot, defaultsFor, publicModel } from "@yard/sim";
 
 export type OffDuty = "rest" | "study" | "fence";
 
@@ -28,7 +28,7 @@ export class Player {
   constructor(game: Game, plan: Plan) {
     this.game = game;
     this.plan = plan;
-    this.bot = new SearchBot(game, BOT_DEFAULTS, true);
+    this.bot = new SearchBot(game, defaultsFor(game), true);
   }
 
   /** The next action for the state, and its key. Call once per step taken. */
