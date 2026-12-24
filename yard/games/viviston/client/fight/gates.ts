@@ -86,10 +86,14 @@ export type Shown = {
   /** It has come. */ readonly there: boolean; readonly alpha: number; readonly at: (id: string) => Spot; readonly caught: (f: Foe) => boolean; /** Its post is out between its slabs. */ readonly rams: (f: Foe) => boolean; /** One of its shutters has been taken out of it. */ readonly out: (f: Foe) => boolean; readonly beams: readonly Beam[];
   /** Shaken by a blow. */ readonly jolt: Spot; /** It blocks for her: one block of it hangs down as far as there. */ readonly hangs: Spot | null; /** The line of her back. */ readonly back: (x: number) => number | null; /** And of her belly: under her flukes the wall is seen again. */ readonly belly: (x: number) => number | null;
 };
+/** A sketch: which of the walls (`?wall=small|large|script`), and who stands behind each shutter: at which of its gaps, how tall, how his head is held. */
+const SKETCH = typeof location === "undefined" ? "small" : (new URLSearchParams(location.search).get("wall") ?? "small");
+const WHO = [{ x: 0.5, tall: 1, lean: -1.6 }, { x: -35.5, tall: 0.94, lean: 1.4 }, { x: 35.5, tall: 1.04, lean: -1 }, { x: -1, tall: 0.9, lean: 1.8 }, { x: 35, tall: 0.98, lean: 0.6 }] as const;
+const whoAt = (x: number): (typeof WHO)[number] => WHO[Math.max(0, Math.min(4, Math.round((x - BLOCK.first) / BLOCK.next)))]!;
 export class Gates {
   private readonly art = new Map<string, HTMLImageElement>(); private readonly at = new Map<string, Gate>(); /** Where a shutter was broken out of it, by its slot, and when. */ private readonly gaps = new Map<number, number>(); private readonly kept = new Map<string, HTMLCanvasElement>(); private readonly sheet = document.createElement("canvas"); private size = "";
   /** When it was half gone, and when it broke, with the shutters as they stood then. */ private half: number | null = null; private ended: { readonly t: number; readonly gates: readonly Gate[]; readonly last: Gate } | null = null;
-  constructor() { for (const name of ["absolute-wall", "absolute-gate", "absolute-gate-half", "absolute-gate-open", "absolute-gate-comes", "absolute-gate-gone", "absolute-wall-broken", "absolute-speck"]) void picture(name).then((im) => { this.art.set(name, im); this.kept.clear(); }).catch(() => undefined); }
+  constructor() { void picture(`absolute-sketch-${SKETCH}`).then((im) => { this.art.set("absolute-wall", im); this.kept.clear(); }); for (const name of [ "absolute-gate", "absolute-gate-half", "absolute-gate-open", "absolute-gate-comes", "absolute-gate-gone", "absolute-wall-broken", "absolute-speck"]) void picture(name).then((im) => { this.art.set(name, im); this.kept.clear(); }).catch(() => undefined); }
 
   /** How dark the stone is there, x from the middle of the page: one light over all of it, warm from the left, and its right end is in the shade, behind the city. */
   private shade(x: number): number { return 0.05 + 0.13 * share((x + 864) / 1728) + 0.36 * ease((x - 560) / 300); }
@@ -97,9 +101,15 @@ export class Gates {
   private stone(name: "absolute-wall" | "absolute-wall-broken", page: Page, d: number): HTMLCanvasElement | null {
     const im = this.art.get(name), had = this.kept.get(name); if (had !== undefined || im === undefined) return had ?? null;
     const c = document.createElement("canvas"), { w, k } = page; c.width = Math.ceil(w * d); c.height = Math.ceil(WALL.h * k * d); const s = c.getContext("2d")!; s.imageSmoothingQuality = "high"; s.setTransform(d * k, 0, 0, d * k, (w / 2) * d, 0);
-    /* the mirrored ones reach a little under the middle one, or a fine line is seen where they meet */ for (const i of [-1, 1, 0]) { s.save(); if (i !== 0) { s.translate(2 * (WALL.from + (i > 0 ? WALL.w : 0)) - 1.5 * i, 0); s.scale(-1, 1); } s.drawImage(im, WALL.from, 0, WALL.w, WALL.h); s.restore(); }
+    /* the mirrored ones reach a little under the middle one, or a fine line is seen where they meet */ if (name === "absolute-wall") s.drawImage(im, -960, 0, 1920, WALL.h); else for (const i of [-1, 1, 0]) { s.save(); if (i !== 0) { s.translate(2 * (WALL.from + (i > 0 ? WALL.w : 0)) - 1.5 * i, 0); s.scale(-1, 1); } s.drawImage(im, WALL.from, 0, WALL.w, WALL.h); s.restore(); }
     const half = w / 2 / k, light = s.createLinearGradient(-half, 0, half, 0); for (let i = 0; i <= 24; i++) { const x = -half + (2 * half * i) / 24; light.addColorStop(i / 24, `rgba(14,10,22,${this.shade(x)})`); }
     s.globalCompositeOperation = "source-atop"; s.fillStyle = light; s.fillRect(-half, 0, 2 * half, WALL.h); this.kept.set(name, c); return c;
+  }
+  /** Somebody stands behind it and looks down at her: the light comes round him. */
+  private somebody(s: CanvasRenderingContext2D, x: number, open: number): void {
+    const { x: at, tall, lean } = whoAt(x), foot = BLOCK.open.h / 2; s.save(); s.translate(at, foot + 2); s.scale(tall, tall); s.globalAlpha *= share(2 * open - 0.6); s.fillStyle = "#1b1a2b"; s.shadowColor = "rgba(27,26,43,.75)"; s.shadowBlur = 2.2;
+    s.beginPath(); s.ellipse(lean, -49.5, 4.7, 6, lean * 0.09, 0, 2 * Math.PI); s.fill();
+    s.beginPath(); s.moveTo(-2.4 + lean * 0.5, -46); s.lineTo(2.4 + lean * 0.5, -46); s.lineTo(3, -41.5); s.bezierCurveTo(8, -40.5, 11, -39, 11.4, -34); s.lineTo(12.2, 0); s.lineTo(-12.2, 0); s.lineTo(-11.4, -34); s.bezierCurveTo(-11, -39, -8, -40.5, -3, -41.5); s.closePath(); s.fill(); s.restore();
   }
   /** A shutter, its middle at x, 0. */
   private block(s: CanvasRenderingContext2D, { x, open, lit, seen, out, proud }: Gate): void {
@@ -109,7 +119,7 @@ export class Gates {
     s.drawImage(im, -BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h); if (proud > 0 && comes !== undefined) { s.save(); s.globalAlpha *= proud; s.drawImage(comes, -BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h + UNDER); s.restore(); } s.fillStyle = `rgba(14,10,22,${dark})`; s.fillRect(-BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h + (proud > 0 ? UNDER : 0));
     if (open > 0.005) {
       s.beginPath(); s.rect(-w / 2, -h / 2, w, h); s.clip(); s.fillStyle = DARK; s.fillRect(-w / 2, -h / 2, w, h);
-      if (lit) { const c = s.createLinearGradient(0, -h / 2, 0, h / 2); c.addColorStop(0, `rgba(196,208,232,${share(3 * open)})`); c.addColorStop(0.45, `rgba(${LIGHT},${share(3 * open)})`); c.addColorStop(1, `rgba(255,255,255,${share(3 * open)})`); s.fillStyle = c; s.fillRect(-w / 2, -h / 2, w, h); }
+      if (lit) { const c = s.createLinearGradient(0, -h / 2, 0, h / 2); c.addColorStop(0, `rgba(196,208,232,${share(3 * open)})`); c.addColorStop(0.45, `rgba(${LIGHT},${share(3 * open)})`); c.addColorStop(1, `rgba(255,255,255,${share(3 * open)})`); s.fillStyle = c; s.fillRect(-w / 2, -h / 2, w, h); this.somebody(s, x, open); }
       // Wide open they are painted so. On the way there each turns about its middle: its front is that of the shut one, and its side that of the one painted half open.
       const a = open * TURNED.open, face = one * Math.cos(a), side = BLOCK.thick * Math.sin(a), wide = open > 0.97 ? this.art.get("absolute-gate-open") : undefined, sides = this.art.get("absolute-gate-half"), top = (BLOCK.h / 2 - h / 2) * fine, from = one * Math.cos(TURNED.half), broad = BLOCK.thick * Math.sin(TURNED.half);
       if (wide !== undefined) s.drawImage(wide, -BLOCK.w / 2, -BLOCK.h / 2, BLOCK.w, BLOCK.h);
@@ -186,6 +196,7 @@ export class Gates {
     const c = g.createLinearGradient(0, top.y, 0, low(to.x)); c.addColorStop(0, `rgba(${LIGHT},${0.62 * u * dim})`); c.addColorStop(1, `rgba(${LIGHT},${0.2 * u * dim})`);
     // Brightest where it lands; under what is drawn already, so it comes first.
     g.strokeStyle = `rgba(${LIGHT},${0.85 * u * dim})`; g.lineWidth = 5 * k; g.beginPath(); for (let i = 0; i <= 8; i++) { const x = to.x + wide * (i / 4 - 1); g[i === 0 ? "moveTo" : "lineTo"](x, low(x) - 2 * k); } g.stroke();
+    /* his shadow falls down it, onto her */ { const who = whoAt(q.x), a = (who.x - 9) / w, b = (who.x + 9) / w, l = to.x + 2 * wide * a, r = to.x + 2 * wide * b; g.fillStyle = `rgba(12,8,24,${0.62 * u * dim})`; g.beginPath(); g.moveTo(top.x + a * w * k, top.y); g.lineTo(top.x + b * w * k, top.y); g.lineTo(r, low(r)); g.lineTo(l, low(l)); g.fill(); }
     g.fillStyle = c; const half = BLOCK.thick / 2 / w;
     for (let i = 0; i <= BLOCK.slabs; i++) { const a = i === 0 ? 0 : (i - 0.5) / BLOCK.slabs + half, b = i === BLOCK.slabs ? 1 : (i + 0.5) / BLOCK.slabs - half, [x, y] = [to.x + wide * (2 * a - 1), to.x + wide * (2 * b - 1)]; g.beginPath(); g.moveTo(top.x + (a - 0.5) * w * k, top.y); g.lineTo(top.x + (b - 0.5) * w * k, top.y); g.lineTo(y, low(y)); g.lineTo(x, low(x)); g.fill(); }
   }
@@ -202,7 +213,7 @@ export class Gates {
   /** Two warships before it, on their way along it: so large it is. */
   private specks(s: CanvasRenderingContext2D, now: number, calm: boolean): void {
     const im = this.art.get("absolute-speck"); if (im === undefined) return;
-    for (const [from, y, long, fast] of [[-690, 300, 34, 1.1], [-352, 88, 18, 0.7]] as const) { const x = from + (calm ? 0 : (now * fast) % 90), high = (long * im.naturalHeight) / im.naturalWidth; s.save(); s.globalAlpha = 0.35; s.fillStyle = "#1a1722"; s.fillRect(x + 5, y + 8, 0.86 * long, 0.5 * high); s.globalAlpha = 1; s.drawImage(im, x, y, long, high); s.restore(); }
+    for (const [from, y, long, fast] of [[-560, 353, 34, 1.1], [430, 357, 20, 0.7]] as const) { const x = from + (calm ? 0 : (now * fast) % 90), high = (long * im.naturalHeight) / im.naturalWidth; s.save(); s.globalAlpha = 0.35; s.fillStyle = "#1a1722"; s.fillRect(x + 5, y + 8, 0.86 * long, 0.5 * high); s.globalAlpha = 1; s.drawImage(im, x, y, long, high); s.restore(); }
   }
   /** A shutter is broken out of it; or it breaks itself, with its shutters as they stand. */
   breaks(f: Foe, now: number): void {
