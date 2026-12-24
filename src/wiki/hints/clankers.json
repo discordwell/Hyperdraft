@@ -214,6 +214,32 @@
     "make my robot bigger",
     "strongest robot"
    ]
+  },
+  {
+   "ask": "Subroutine Core or Containment Scribe first?",
+   "answer": "[Subroutine Core]: it is the stronger robot from the start, and each program you run gives it 2 power for the turn. [Containment Scribe] when you can run two or three programs in one turn, because each then takes 2 from their workshop without an attack.",
+   "also": [
+    "subroutine core or containment scribe first"
+   ]
+  },
+  {
+   "ask": "Which of two robots should I build first?",
+   "answer": "The one that helps those that come after it, such as [Quickforge Drudge] or [Hum-Swarm Alpha]. If neither does, the one with which you spend all your compute this turn: a cheap one and a part for it are often better than one dear robot.",
+   "also": [
+    "<chassis> or <chassis> first",
+    "which robot first",
+    "which one do i build first"
+   ]
+  },
+  {
+   "ask": "Does the computer keep robots home to block?",
+   "answer": "Yes. It attacks with a robot only when that brings more than the robot is worth to it as a blocker. On Hard it also looks at what you could do in your next turn. If its attack wins, it sends everybody it needs.",
+   "also": [
+    "will the computer leave a robot home to block",
+    "does the computer keep blockers",
+    "does the computer keep someone at home",
+    "will the computer leave someone home to block"
+   ]
   }
  ]
 }
