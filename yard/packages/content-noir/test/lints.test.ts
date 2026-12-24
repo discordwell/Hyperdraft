@@ -787,7 +787,7 @@ describe("lint 11: a scry happens only inside your own play of a card", () => {
   const SCRIES: Readonly<Record<StaticModKind, boolean>> = {
     symbolIsWild: false, scryBonus: false, hunchBonus: false, drawPerTurn: false, energyPerTurn: false, spendLimitAlways: false,
     firstDrinkFree: false, hunchThreshold: false, floorRule: false, endOfTurnKeep: false, endOfTurnExhaust: false, economy: false, spendFromWindow: false,
-    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, roomCarry: false, hideIntents: false, blockStays: false, statusesStay: false, mech: false, arrivals: false, staysDown: false, symbolTwice: false, drunkSweep: false, drinkScries: true,
+    enemyStatusesStay: false, deadSpendWild: false, missPaid: false, energyCarry: false, roomCarry: false, bribe: false, hideIntents: false, blockStays: false, statusesStay: false, mech: false, arrivals: false, staysDown: false, symbolTwice: false, drunkSweep: false, drinkScries: true,
   };
   const triggerEffects = (ts: readonly Trigger[]): Effect[] => ts.map((t) => t.effect);
   /** Where a scry would stop for a choice outside your own play of a card: by name, or the static's kind. */

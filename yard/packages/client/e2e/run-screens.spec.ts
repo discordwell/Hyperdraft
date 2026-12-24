@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 import type { GameState } from "@yard/core";
 import { legalAction, newRun, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir, noirStory } from "@yard/content-noir";
 import { perform, performDraft, waitIdle } from "./drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "./helpers.ts";
 import { ByKeys, playOn } from "./legs.ts";
@@ -47,6 +47,12 @@ test("a lost Hard run: Room 9, its last day, and AGAIN on Hard", async ({ page }
   await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
   await waitIdle(page);
   expect((await hooks(page, (y) => y.observation())).run.difficulty).toBe("hard");
+  // Augie tells the run's hook over that first case, and the first press, here of a card, folds it away (the owner,
+  // 2026-12-20: it is told every run; regression, 2026-12-24: a run begun from here never told it).
+  const hook = page.locator("[data-region=hook]");
+  await expect(hook).toHaveText(noirStory.opening.line);
+  await page.locator(".enc-hand-card").first().click();
+  await expect(hook).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

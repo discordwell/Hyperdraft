@@ -16,7 +16,7 @@
 // effects fly between elements React placed. In Node there is no page, and
 // every effect that needs one is skipped.
 
-import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, UnitRef, View } from "@yard/core";
+import type { CardFaceView, CardId, CardSymbol, CardUid, EncounterView, GameEvent, StepKey, StepView, UnitRef, View } from "@yard/core";
 import type { Store } from "../../shared/app/store.ts";
 import { leaves } from "../../shared/app/air.ts";
 import { sound } from "../../audio/door.ts";
@@ -656,6 +656,14 @@ export class EncounterFx {
     }
   }
 
+  /** The chest of the man a step puts its symbols on, each worth some of his health; null for every other step, and while no stage draws him. */
+  private takesIt(step: StepView | undefined): Point | null {
+    const falls = step?.goals.find((g) => g.goal === "defeat");
+    if (falls?.goal !== "defeat" || falls.symbolWorth === undefined) return null;
+    const him = this.enc?.enemies.find((e) => e.enemy === falls.enemy);
+    return him === undefined ? null : (stageReach(this.store).get()?.chest(him.uid) ?? null);
+  }
+
   /** A symbol nothing takes falls from where it waits, small and turning, and is gone after `dur`. */
   private drops(it: Extract<Item, { readonly kind: "token" }>, t: number, dur: number): Rect {
     const here = tokenAt(it, t).r;
@@ -825,6 +833,7 @@ export class EncounterFx {
         const trips = homecomings(req.n, dur);
         this.worked = { step: req.step, from: t0, to: t0 + trips.at(-1)!.home + BREATH };
         if (idx !== -1) this.placing = req.step;
+        const him = this.takesIt(steps[idx]);
         trips.forEach((trip, k) => {
           const lands = t0 + trip.home;
           // Each symbol is heard as it goes home, in its own voice and on the step's next note.
@@ -835,7 +844,7 @@ export class EncounterFx {
           const tile = this.locate(`[data-step-key="${req.step}"]`);
           const ring = this.locate(`[data-step-key="${req.step}"] [data-ring-index="${req.after - req.n + k}"]`) ?? tile ?? around(from, ON_CARD, ON_CARD);
           // It is over its ring as the tile has it while it stands out.
-          const to = tile === null || idx === -1 ? ring : { x: tile.x + (ring.x - tile.x) * STANDS, y: tile.y + (ring.y - tile.y) * STANDS, w: ring.w * STANDS, h: ring.h * STANDS };
+          const to = him !== null ? around(him, DISC, DISC) : tile === null || idx === -1 ? ring : { x: tile.x + (ring.x - tile.x) * STANDS, y: tile.y + (ring.y - tile.y) * STANDS, w: ring.w * STANDS, h: ring.h * STANDS };
           if (!this.still) it.flight = { from, by: { x: from.x + BENT, y: to.y + to.h / 2 }, to: around(center(to), Math.min(to.w, to.h, DISC), Math.min(to.w, to.h, DISC)), t0: t0 + trip.away, t1: lands };
           it.step = req.step;
           it.lands = lands;

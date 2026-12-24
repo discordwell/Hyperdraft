@@ -29,7 +29,7 @@ import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { cannotPlay } from "./why.ts";
 import { answerKey } from "./answer.ts";
 import type { Goes, Held, Places, Zone } from "./places.ts";
-import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, manAt, nowKey, placesOf, stepAt, stopsHim } from "./places.ts";
+import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, bribeAt, manAt, nowKey, placesOf, stepAt, stopsHim } from "./places.ts";
 import { paced } from "../shared/app/pace.ts";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -137,8 +137,8 @@ const PLACES = "[data-answer-of], [data-control=optional-first], [data-step-key]
  * not thrown at whoever the place stands beside, nor spent where it was not carried. Regression (a player, 2026-12-23): a
  * Jab let go on a mourner's lips slot in the Wake hit him for 6.
  */
-export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE {
-  const at = place.answerOf !== undefined ? boxAt(Number(place.answerOf), place.answerLater !== undefined) : place.stepKey !== undefined && place.stepKey !== m.enc.optional?.key ? stepAt(place.stepKey) : OPTIONAL;
+export function placeTakes(m: EncounterModel, places: Places, place: { readonly answerOf?: string | undefined; readonly answerLater?: string | undefined; readonly answerBribe?: string | undefined; readonly stepKey?: string | undefined }): Goes | typeof NOWHERE {
+  const at = place.answerOf !== undefined ? (place.answerBribe !== undefined ? bribeAt(Number(place.answerOf)) : boxAt(Number(place.answerOf), place.answerLater !== undefined)) : place.stepKey !== undefined && place.stepKey !== m.enc.optional?.key ? stepAt(place.stepKey) : OPTIONAL;
   return places.get(at)?.goes ?? NOWHERE;
 }
 
@@ -152,9 +152,9 @@ export function under(m: EncounterModel, places: Places, client: Point, near = t
   let best: { readonly takes: Goes | typeof NOWHERE; readonly far: number } | null = null;
   const page: Spotted[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
-    const { answerOf, answerLater, stepKey } = el.dataset;
+    const { answerOf, answerLater, answerBribe, stepKey } = el.dataset;
     const r = el.getBoundingClientRect();
-    const takes = placeTakes(m, places, { answerOf, answerLater, stepKey });
+    const takes = placeTakes(m, places, { answerOf, answerLater, answerBribe, stepKey });
     if (takes.zone !== null) page.push({ goes: takes, r: drawnRect(el) });
     const slop = !near ? 0 : stopsHim(takes.zone) && aimedIn(places) ? NEAR.blow : answerOf !== undefined ? NEAR.box : takes.zone === null ? 0 : NEAR.step;
     if (!inside({ x: r.left, y: r.top, w: r.width, h: r.height }, client.x, client.y, slop)) continue;
