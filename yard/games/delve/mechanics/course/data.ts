@@ -309,7 +309,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
     if (data === null || data.unlaid === true) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }) });
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }), ...(data.ops.some((op) => op.op === "burnBlock") ? { burns: true as const } : {}) });
   }
   return out;
 }
@@ -375,7 +375,8 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
 export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
 
-function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
+/** The first foe in the line that answers `of`. */
+export function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
   return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }

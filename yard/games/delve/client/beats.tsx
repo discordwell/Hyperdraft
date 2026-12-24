@@ -421,7 +421,8 @@ function overCourse(evs: readonly DelveEvent[]): number {
   let hits = 0, treads = false;
   for (const [i, e] of evs.entries()) {
     if (isMech(e, COURSE, "sign")) treads = signIn(e as Of<"mech">)?.kind === "treads";
-    else if (isHeroHit(e) && !treads && cameUp(evs[i - 1]) === null) hits++;
+    // One that falls into the gap of a burnt block (2026-12-24, Burn That Bridge) was struck at her all the same.
+    else if ((isHeroHit(e) || isMech(e, COURSE, "bridged")) && !treads && cameUp(evs[i - 1]) === null) hits++;
   }
   return hits;
 }
@@ -999,6 +1000,9 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       if (hit >= 0 && cameUp(said[hit + 1]) !== "holds" && said.slice(0, hit).every((x) => x.e !== "mech" || (x.by === COURSE && OF_WALLS.has(x.ev)))) return [];
       return list.slice(i + 1).flatMap(flat).some((x) => isMech(x, COURSE, "behind")) ? [] : [{ beat: "hold", ms: HOLD.wall }];
     }
+    // A foe's hit that falls into a burnt block's gap (2026-12-24, Burn That Bridge) is the end of his blow: he has run at her, and goes back.
+    case "bridged":
+      return [{ beat: "hit", who: HERO, amount: 0, blocked: false, by: null, light: true }];
     case "wallHits": {
       const { foe, block } = e.about ?? {};
       if (foe === undefined || block === undefined || ("level" in at && at.level === "off")) return [];

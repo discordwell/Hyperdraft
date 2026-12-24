@@ -29,7 +29,7 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   }
 }
 
-export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair"> = {
+export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock" | "roll"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // It fires again for each empty block.
@@ -62,4 +62,8 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   lastJob: (op) => `${g("stands")}${g("twice")}×${op.n} ${AFTER}${g("exhausted")}`,
   // The one card on both sides of it fires so many times more.
   pair: (op) => `←${g("card")}→ ${g("twice")}+${op.n}`,
+  // No hit reaches her, each foe that tries is hit, and the block is gone.
+  burnBlock: (op, tier, t) => `${g("front")}→${g("hit")}${sizeAt(t, op.size, tier)} ${AFTER}${g("idle")}-1`,
+  // It rolls a block on each turn, and off the end hits every foe for each.
+  roll: (op, tier, t) => `${g("idle")}→ ${g("hit")}${sizeAt(t, op.per, tier)}×${g("idle")}${WHO.every}`,
 };

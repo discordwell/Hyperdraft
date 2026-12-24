@@ -187,12 +187,15 @@ const tuning: DelveTuning = {
  */
 const LEFT = (["findgrain", "luckyfind", "breakguard"] as const).map(kindId);
 
+/** Cards that are built and offered nowhere yet (2026-12-24): each asks something the row does not ask, and waits to be played. */
+const WAITING = (["isthatall", "putback", "bridge", "runaway", "bone"] as const).map(kindId);
+
 const content: Content = {
   name: "delve-probe",
   economy,
   tuning,
   cards: indexById(CARDS),
-  notOffered: LEFT,
+  notOffered: [...LEFT, ...WAITING],
   // A3 r1: the pool's keepsakes (content/keepsakes/, P-keepsakes), wired by the contract seat.
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),

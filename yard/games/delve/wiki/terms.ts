@@ -211,6 +211,7 @@ const OP_SAYS: OpSays = {
   strikeOff: () => ({ makes: [T.joins], reads: [T.wall, T.front] }),
   rebuild: () => ({ makes: [T.thrown], reads: [T.wall, T.cairn] }),
   stagger: () => ({ reads: [T.wall] }),
+  packWalls: () => ({ reads: [T.wall] }),
   spread: () => NONE,
   reveal: () => ({ reads: [T.dark] }),
   lampWalls: () => ({ makes: [T.light], reads: [T.wall, T.light] }),
@@ -223,6 +224,7 @@ const OP_SAYS: OpSays = {
   oreExtra: () => ({ makes: [T.ore] }),
   oreAgain: () => ({ makes: [T.beyond, T.ore] }),
   digHits: () => ({ reads: [T.dig] }),
+  putBack: () => ({ makes: [T.guard], reads: [T.ore, T.seam] }),
   again: () => NONE,
   acrossGap: () => NONE,
   climb: () => NONE,
@@ -249,10 +251,13 @@ const OP_SAYS: OpSays = {
   exhaustJunk: () => NONE,
   lastJob: () => ({ makes: [T.thrown] }),
   pair: () => NONE,
+  burnBlock: () => NONE,
+  roll: () => NONE,
   repeat: (o) => ({ reads: countTerms(o.count) }),
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
+  bone: () => ({ reads: [T.arrival] }),
 };
 
 function opSays(o: CourseOp): Says {

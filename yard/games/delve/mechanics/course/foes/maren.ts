@@ -58,13 +58,7 @@ export const maren: Foe = {
       x.strike(TREADS_FOR[x.hard ? 1 : 0], ["reach"]);
     }
     // From the right, so a thing moves into the block the one before it has left.
-    for (const thing of x.c.built.filter((b) => b.at >= 0).sort((a, b) => b.at - a.at)) {
-      if (thing.at + thing.width >= x.c.len) x.throwDown(thing.uid);
-      else {
-        x.sign("pushes", { card: thing.uid });
-        thing.at++;
-      }
-    }
+    for (const thing of x.c.built.filter((b) => b.at >= 0).sort((a, b) => b.at - a.at)) x.pushes(thing.uid);
   },
   enters: ({ c, me }) => void (me.own = { from: oreDugOf(c) }),
   blow: (x, as) => (x.move !== BREAK ? null : { amount: Math.max(0, as.amount - ORE_OFF_BREAK * dugSince(x)), times: as.times }),

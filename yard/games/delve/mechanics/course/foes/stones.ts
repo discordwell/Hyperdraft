@@ -3,6 +3,7 @@
 // it and fires, any other breaks it and is spent without firing (work.ts). It is no thing of hers.
 
 import type { CourseState } from "../../types.ts";
+import { isGap } from "../ops/marks.ts";
 
 /** Takes the stones off the blocks a card laid from `at` lies on: each block that held one, with the foe that left it. */
 export function breakStones(c: CourseState, at: number, width: number): { readonly block: number; readonly foe: number }[] {
@@ -16,5 +17,5 @@ export function breakStones(c: CourseState, at: number, width: number): { readon
   return out;
 }
 
-/** Whether nothing stands on a block and no stone lies there, so a stone may. */
-export const bare = (c: CourseState, block: number): boolean => block >= 0 && block < c.len && c.stones?.[block] === undefined && !c.built.some((b) => b.at <= block && block < b.at + b.width);
+/** Whether nothing stands on a block and no stone lies there, so a stone may; one that has burnt is about to go. */
+export const bare = (c: CourseState, block: number): boolean => block >= 0 && block < c.len && !isGap(c, block) && c.stones?.[block] === undefined && !c.built.some((b) => b.at <= block && block < b.at + b.width);

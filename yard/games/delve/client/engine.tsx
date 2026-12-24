@@ -674,11 +674,11 @@ export function mapsNext(o: DelveObs): readonly WayOn[] {
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or puts back, or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
   if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
-  return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
+  return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" || e.ev === "putBack" ? -e.n : 0;
 }
 
 /** The wall of hers a foe's blow lands on, and whether it cracks or falls (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read"). */
@@ -751,7 +751,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, moves: _moves, loud: _loud, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, rolled: _rolled, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
@@ -767,6 +767,9 @@ export const engine: Engine<Shape> = {
     }
     if (e.e === "mech" && e.by === COURSE && e.ev === "downed" && e.about?.card !== undefined) {
       return { ...v, downed: { turn: turnIn(v), uids: [...(v.downed?.turn === turnIn(v) ? v.downed.uids : []), e.about.card as unknown as number] } };
+    }
+    if (e.e === "mech" && e.by === COURSE && (e.ev === "rolled" || e.ev === "rolledOff") && e.about?.card !== undefined) {
+      return { ...v, rolled: { turn: turnIn(v), to: { ...(v.rolled?.turn === turnIn(v) ? v.rolled.to : {}), [e.about.card]: e.ev === "rolled" ? (e.about.block ?? null) : null } } };
     }
     const mends = wallMendedBy(e as GameEvent);
     if (mends !== null) {

@@ -4,7 +4,7 @@
 // P-roads's too (work.ts `strike`).
 //
 // What this family keeps beyond the contract's fields, and who reads it:
-//   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Salt the Ice'
+//   - `RowMarks` on the course's fight state (marks.ts): Salt the Ice'
 //     `salted`, Get Behind the Wall's `reach`, the cards that `stay` in the hand (Set Aside, Deep Pocket) and Wren's `hp`
 //     as the foes' turn starts (Crust of Bread), each until the next turn starts. The course reads them where the foes act
 //     (index.ts `rime`, `beforeBlock`), core as the hand is discarded (`keepsHand`), and Wren's turn clears them as it
@@ -30,32 +30,14 @@ import { hitWords, levels } from "../who.ts";
 import type { Say } from "../words.ts";
 import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts";
 import { packOre } from "./dig.ts";
-import { is, reachedDo } from "./family.ts";
+import { is, reachedDo, stub } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
+import { gapsOf, mark, rowMarks, setMarks } from "./marks.ts";
+import { rollHits, rollOn, rollsLeft, rollsTo } from "./roll.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock" | "roll";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
-
-/**
- * The marks the row's ops leave on the course's fight state, each until Wren's next turn starts (`rowTurnStart`):
- * `salted`, no block freezes (Salt the Ice); `behind`, the cards by whose fires every foe's hit meets the walls before
- * Wren's Guard, one that reaches past walls too, by uid, one for each fire (Get Behind the Wall); `guard`, the Guard the
- * foes' turn has left her so far, which those cards hit with as her turn starts; `stay`, the cards that stay in the hand
- * as this turn ends (Set Aside, Deep Pocket), by uid; `hp`, Wren's health as this turn began, `healed`, what she has healed
- * since, and `walls`, each wall's health by its uid as the foes' turn starts; `mended`, what is mended of last turn's losses
- * (Crust of Bread). Plain JSON in the save.
- */
-export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly healed?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
-
-type Marked = CourseState & { row?: RowMarks };
-
-/** The course's fight state's row marks: none when none was set. */
-export const rowMarks = (c: CourseState): RowMarks => (c as Marked).row ?? {};
-
-const mark = (c: CourseState, m: RowMarks): void => {
-  (c as Marked).row = { ...rowMarks(c), ...m };
-};
 
 /** The Work is done and the foes' turn comes: what it takes of her walls' health is what Crust of Bread reads, and it starts on her `guard`. A turn begun in a save from before `hp` was marked then counts from here. */
 export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp: rowMarks(c).hp ?? hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
@@ -82,7 +64,7 @@ export function rowTurnStart(c: CourseState, hp: number): void {
   const walls = Object.entries(rowMarks(c).walls ?? {}).reduce((n, [uid, was]) => n + Math.max(0, was - (c.built.find((b) => String(b.uid) === uid)?.health ?? 0)), 0);
   if (walls > 0) c.wallsLost = walls;
   else delete c.wallsLost;
-  (c as Marked).row = { hp };
+  setMarks(c, { hp });
 }
 
 /** The cards that stay in the hand as this turn ends, by uid: the course's `keepsHand` (index.ts). */
@@ -534,6 +516,35 @@ export const ROW_OPS: Family<RowOp> = {
       x.port.pairs?.(x.s.uid, [x.slots[twins[0]]!.uid, x.slots[twins[1]]!.uid]);
     },
     (o, s) => `if the two cards beside it are the same, both activate ${s.n(o.n) === 1 ? "again" : `${timesWord(s.n(o.n))} more`}`,
+  ),
+  // Burn That Bridge (2026-12-24): the block burns as the card activates and stands as a gap till her next turn, when the
+  // course closes up over it (foes/holds.ts `closeGaps`). Each go of it hits each foe once more; one block goes.
+  burnBlock: op<"burnBlock">(
+    { size: is.size },
+    (o, x) => mark(x.c, { gaps: [...gapsOf(x.c), { card: x.s.uid, block: x.b, size: sizeAt(x.r.t, o.size, x.tier), hit: [] }] }),
+    // 2026-12-24, the words as asked.
+    (o, s) => `this block is gone for the fight. No hit reaches you this turn, and foes that try take ${s.n(o.size)}`,
+  ),
+  // Runaway Cart (2026-12-24): it rolls once the row has fired, when the cards laid are off their blocks, once for each go
+  // of it. Off the end is off the end: a One Last Job that would throw it down after that finds it gone.
+  roll: op<"roll">(
+    { per: is.size },
+    (o, x) =>
+      x.later(() => {
+        const thing = x.self;
+        if (thing === null || !x.c.built.includes(thing)) return;
+        const from = thing.at, to = rollsTo(x.c, from, x.w.picks());
+        rollOn(x.c, thing, to);
+        if (to !== null) return x.port.emit("rolled", thing.n, { card: thing.uid, block: to });
+        const hits = rollHits(thing, o, x.r.t);
+        x.port.emit("rolledOff", hits, { card: thing.uid, block: from });
+        x.port.toppled(thing.uid);
+        x.hit(x.foes("every"), () => hits);
+      }),
+    // 2026-12-24, the words as asked.
+    (o, s) => `each turn it rolls to the next free block. Off the end, it hits every foe for ${s.n(o.per)} per block it rolled`,
+    // What it hits for as it leaves, shared out over the Works until then (value.ts counts no more of them).
+    (o, n, thing, r) => (FOE_HP * rollHits({ ...thing, n: n + r.c.len - thing.at }, o, r.t) * targets("every", r)) / rollsLeft(r.c, thing.at),
   ),
 };
 

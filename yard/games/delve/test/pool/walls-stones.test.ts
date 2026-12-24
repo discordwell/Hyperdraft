@@ -146,6 +146,7 @@ describe("the faces at stone", () => {
     ["turf", "Wall 5, +5 each turn. Broken, it stands up again. Hits with cards beside it, losing half its health."],
     ["hurdle", "Wall 7, +5 each turn. Blinds attackers. Hits with cards beside it, losing half its health."],
     ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
+    ["isthatall", "This turn, your walls gain the health that hits would take from them."],
     ["buttress", "Each hit on a wall to its right hits back for 10."],
     ["gatepost", "Walls to its right gain 2 each turn. No hit passes them."],
     ["getbehind", "Guard 5 behind your walls. Spare Guard hits back."],
@@ -430,6 +431,53 @@ describe("Gatepost", () => {
   it("a wall to its left gets none of it", () => {
     const b = press([], { ...THREE, standing: [wall(1), ["gatepost", 2]] });
     expect([b.health(1), b.then(1), b.lost]).toEqual([100 + M(1), 100 + M(1) - FOE.noonman.hit - 2 * FOE.tender.hit, FOE.watch.hit]);
+  });
+});
+
+// 2026-12-24.
+describe("Is That All?", () => {
+  /** How many times over the walls gain what a hit would take, by tier. */
+  const N = (t: number): number => stepsAt([1, 1, 2, 3, 4], t);
+  const { noonman, tender, watch, wolf } = { noonman: FOE.noonman.hit, tender: FOE.tender.hit, watch: FOE.watch.hit, wolf: FOE.wolf.hit };
+  it("each wall struck gains what the hit would take, so many times over; a battering hit takes twice, and one that reaches past walls feeds none", () => {
+    const boards = TIERS.map((t) => press([["isthatall", 5, { tier: t }]], { ...THREE, standing: [wall(3)] }));
+    expect(boards.map((b) => [b.health(3), b.then(3), b.lost])).toEqual(TIERS.map((t) => [100 + M(1), 100 + M(1) + N(t) * (noonman + 2 * tender), watch]));
+    expect([2, 3, 4].map((t) => words("isthatall", t))).toEqual(["twice", "3 times", "4 times"].map((n) => `This turn, your walls gain ${n} the health that hits would take from them.`));
+  });
+  it("a wall stops no more of a hit than it has health: the rest goes on to the wall behind it, and to her", () => {
+    const thin = (at: number): Put => ["wall", at, { tier: 0, health: 1 }], has = 1 + M(0);
+    expect(wolf).toBeGreaterThan(has);
+    const one = press([["isthatall", 5]], { on: "fx_wolf", standing: [thin(3)] });
+    expect([one.health(3), one.then(3), one.lost, one.events("broke"), one.events("walled")]).toEqual([has, 2 * has, wolf - has, [], []]);
+    const two = press([["isthatall", 5]], { on: "fx_wolf", standing: [thin(2), thin(3)] });
+    expect([two.then(3), two.then(2), two.lost]).toEqual([2 * has, has + (wolf - has), 0]);
+  });
+  it("two add up, and it lasts one turn", () => {
+    const b = press([["isthatall", 5], ["isthatall", 6, { tier: 2 }]], { on: "fx_wolf", standing: [wall(3)] });
+    expect(b.then(3)).toBe(100 + M(1) + 3 * wolf);
+    expect(end(b.next, "", b.uids).then(3)).toBe(100 + 2 * M(1) + 3 * wolf - wolf);
+  });
+  it("Guard takes its share first, and with no wall it does nothing", () => {
+    expect(press([["brace", 5], ["isthatall", 6]], { on: "fx_wolf", standing: [wall(3)] }).then(3)).toBe(100 + M(1) + Math.max(0, wolf - BRACE));
+    expect(press([["isthatall", 5]], { on: "fx_wolf" }).lost).toBe(wolf);
+  });
+  it("the wall is hit all the same: a Bounce Back hits back, a Swinging Gate blinds, a Gatepost has the hit past walls feed it", () => {
+    expect(press([["isthatall", 5]], { ...THREE, standing: [["buttress", 0], wall(3)] }).back).toEqual([2 * M(1), 2 * M(1), 0]);
+    const gate = press([["isthatall", 5]], { on: "fx_wolf", standing: [["hurdle", 3, { health: 50 }]] });
+    expect([gate.then(3), read(gate.next).enc.enemies[0]!.statuses["blinded" as never]]).toEqual([50 + M(1) + wolf, read(press([], { on: "fx_wolf", standing: [["hurdle", 3, { health: 50 }]] }).next).enc.enemies[0]!.statuses["blinded" as never]]);
+    const post = press([["isthatall", 5]], { ...THREE, standing: [["gatepost", 0], wall(3)] });
+    expect([post.then(3), post.lost]).toEqual([100 + D(1) + M(1) + noonman + tender + watch, 0]);
+  });
+  it("what a Rampart gains beside another wall is Guard too, which the next hit meets", () => {
+    const b = press([["isthatall", 6]], { ...THREE, standing: [wall(2), ["rampart", 3, { health: 50 }]] });
+    // The first hit meets the Guard of the Work, the second what the first gave, the third what the second gave.
+    const first = noonman - b.guard, second = 2 * (tender - first);
+    expect([first, second].every((n) => n > 0)).toBe(true);
+    expect([b.then(3), b.lost]).toEqual([b.health(3)! + first + second, Math.max(0, watch - second)]);
+  });
+  it("a wall that gained has lost nothing for a Crust of Bread", () => {
+    expect(courseIn(press([["isthatall", 5]], { on: "fx_wolf", standing: [wall(3)] }).next).wallsLost).toBeUndefined();
+    expect(courseIn(press([], { on: "fx_wolf", standing: [wall(3)] }).next).wallsLost).toBe(wolf);
   });
 });
 

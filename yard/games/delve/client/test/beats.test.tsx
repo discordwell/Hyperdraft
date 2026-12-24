@@ -257,6 +257,18 @@ describe("delve's cue table", () => {
     expect(gives.at).toBe(hit.at);
   });
 
+  // Regression, 2026-12-24: over a burnt bridge each foe ran at her and stood beside her for the rest of the fight, since no blow of his ever landed to send him home.
+  it("ends each blow that falls into a burnt block's gap, with no number on her", () => {
+    const f = foeFight([{ key: "tender2" }, { key: "crawler" }], [null, null, null, "bridge"], { meadow: true });
+    const o = observe(game, f.s), r = step(game, f.s, { t: "endTurn", payload: f.payload });
+    if (!r.ok) throw new Error("the row was refused");
+    const after = observe(game, r.state);
+    const laid = layOut({ inner: playerView(f.s), row: [], fired: 0 }, playerEvents(r.events, o, after) as readonly EventBlock[] as Log<DelveEvent>, after);
+    const attacks = laid.flatMap((c) => beatsOf(c, "attack")).filter((b) => b.at.includes(HERO)), hits = laid.flatMap((c) => beatsOf(c, "hit")).filter((b) => b.who === HERO);
+    expect(attacks.map((b) => b.who)).toEqual(f.foes.map(foeFigure));
+    expect(hits.map((b) => [b.amount, b.blocked])).toEqual(Array.from({ length: attacks.reduce((n, b) => n + b.hits, 0) }, () => [0, false]));
+  });
+
   // The template's `blocked` (amount 0 and Guard absorbing some) could never hold, so a hit the walls or Guard took whole
   // popped its full number (the motion unit, 2026-12-09).
   it("pops what reached health, and marks a hit that Guard and walls took whole as blocked", () => {

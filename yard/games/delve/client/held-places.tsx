@@ -18,7 +18,7 @@ import { enamel } from "./enamel.ts";
 import { isReckoned, whatIf } from "./engine.tsx";
 import { hitsSay } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
-import type { DelveObs, Model } from "./shape.tsx";
+import type { DelveObs, Model, Rolls } from "./shape.tsx";
 import { OVER_HAND, SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
@@ -34,7 +34,7 @@ export type Gain = { readonly at: number; readonly width: number; readonly says:
 /** A place between two of the same card, and where each of the two lies. */
 export type Between = { readonly at: number; readonly width: number; readonly twins: readonly { readonly at: number; readonly width: number }[] };
 /**
- * `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there.
+ * `harm`: the blocks a blow comes down on. `leaves`: what is left of the ore with the card on the ore's block, where it digs there, or what lies in it again by a card that puts ore back.
  * `idle`: the blocks where it would change nothing, and why. `between`: where it would have the two cards beside it go again.
  */
 export type HeldPlaces = { readonly harm: ReadonlySet<number>; readonly gains: readonly Gain[]; readonly leaves: number | null; readonly idle: ReadonlyMap<number, TipWords>; readonly between: readonly Between[] };
@@ -68,6 +68,9 @@ function goesSay(then: DelveObs, at: number): Pick<Gain, "says" | "short"> | nul
   return stacks === undefined ? { says: `×${goes}` } : { says: `${goes * Number(stacks)} ${status}`, short: `${goes * Number(stacks)}` };
 }
 
+/** When a thing that rolls is off the end, and what it hits every foe for then. */
+export const rollsSay = (r: Rolls): Pick<Gain, "says" | "short"> => ({ says: `${r.turns} ${r.turns === 1 ? "turn" : "turns"}, ${r.hits}`, short: `${r.hits} in ${r.turns}` });
+
 /** Each place that takes the card, by its first block, with the page as it would be. */
 function placed(o: DelveObs, uid: number): readonly { readonly at: number; readonly then: DelveObs }[] {
   const { turn } = o;
@@ -93,21 +96,26 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
   const data = dataOf(o, uid), stands = data?.kind === "stands" || data?.kind === "spike";
   const idles = all.map(({ at, then }) => ({ at, idle: stands ? undefined : then.turn!.idle.find((x) => x.uid === uid) }));
   // Where it would change nothing on any block yet, that tells no block apart: what it is for may still be laid.
-  const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls");
+  const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls" || x.idle.why === "wants");
   const idle = new Map(turn.course.blocks.flatMap((b): readonly (readonly [number, TipWords])[] => {
     const over = idles.filter((x) => x.at <= b.at && b.at < x.at + width), first = over[0]?.idle;
     return !tells || first === undefined || over.some((x) => x.idle === undefined) ? [] : [[b.at, idleWords(first, data)]];
   }));
   const gains = all.flatMap(({ at, then, worth: w }): readonly Gain[] => {
+    // Where it is laid is how long it takes and what it hits for, so every place says both (Runaway Cart, 2026-12-24, as asked: "4 turns, 40").
+    const rolls = then.turn!.after.rolls?.find((x) => x.uid === uid);
+    if (rolls !== undefined) return [{ at, width, ...rollsSay(rolls), thing: true }];
     if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true }]))(goesSay(then, at));
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
     return levels === 0 ? [] : [{ at, width, says: `+${levels}` }];
   });
   const digs = turn.course.seam.all === true ? [] : all.filter(({ then }) => (then.turn!.dug[uid] ?? []).some((n) => n > 0));
+  // What it would put back there, where it is laid to put back the most.
+  const backs = all.flatMap(({ then }) => (data?.ops.some((op) => op.op === "putBack") === true && then.turn!.putBack > 0 ? [turn.course.seam.ore - oreOut(then.turn!)] : []));
   const liesNow = (then: DelveObs, x: number) => ((laid, on) => (laid !== undefined ? [{ at: laid.at, width: turn.widths[x] ?? 1 }] : on.length === 0 ? [] : [{ at: on[0]!.at, width: on.length }]))(then.row.find((l) => l.uid === x), turn.course.blocks.filter((b) => b.stands?.uid === x));
   const between = all.flatMap(({ at, then }): readonly Between[] => ((p) => (p === undefined ? [] : [{ at, width, twins: p.twins.flatMap((x) => liesNow(then, x)) }]))(then.turn!.pairs.find((x) => x.by === uid)));
-  return { harm, gains, idle, between, leaves: digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
+  return { harm, gains, idle, between, leaves: backs.length > 0 ? Math.max(...backs) : digs.length === 0 ? null : Math.max(0, turn.course.seam.ore - Math.max(...digs.map(({ then }) => oreOut(then.turn!)))) };
 }
 
 /** The blocks of the card's own a blow comes down on with it laid at `at`, and whether one comes down on the card with no block of it told apart. */
@@ -192,6 +200,51 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
         {(g.thing === true || lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
           <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h + (under ? 12 : 0) : y + 1, w: 0, h: 0 }), zIndex: under ? OVER_HAND : 4, pointerEvents: "none" }}>
             <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? (g.short ?? g.says) : g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
+          </span>
+        )}
+      </Fragment>
+    );
+  });
+}
+
+/**
+ * The blocks a laid card burns, dark at the card's edges, and by each thing that stands right of one the arrow of where it
+ * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked).
+ */
+export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { burns, course, phone } = props;
+  return (
+    <>
+      {burns.gaps.map((at) => <span key={`gap-${at}`} data-gap={at} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${phone ? 3 : 7}px ${INK.soot}`, pointerEvents: "none", zIndex: 1 }} />)}
+      {burns.moves.map((x) => <Moves key={`moves-${x.uid}`} {...x} course={course} phone={phone} />)}
+    </>
+  );
+}
+
+/** Where a thing goes: the arrow at its edge on that side, with the blocks where it is more than one, and its new place marked thinner; off the end (null) the arrow alone. */
+function Moves(props: { readonly at: number; readonly to: number | null; readonly width: number; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { at, to, width, course, phone } = props, r = cellAt(course, at, width), left = to !== null && to < at, n = Math.abs((to ?? at + 1) - at);
+  return (
+    <>
+      {to !== null && <span aria-hidden="true" style={{ ...place(cellAt(course, to, width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: phone ? 1 : 3, pointerEvents: "none", zIndex: 3 }} />}
+      <span data-moves={`${at}-${to ?? "off"}`} aria-hidden="true" className="display" style={{ position: "absolute", left: left ? r.x : r.x + r.w, top: r.y + r.h / 2, translate: "-50% -50%", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: phone ? 20 : 28, height: phone ? 18 : 24, padding: "0 4px", ...enamel("moss"), fontSize: phone ? 14 : 18, pointerEvents: "none", zIndex: 4 }}>
+        {left ? (n > 1 ? `←${n}` : "←") : n > 1 ? `${n}→` : "→"}
+      </span>
+    </>
+  );
+}
+
+/** By each thing of hers that rolls: its next block, and at its foot when it is off the end and what it hits every foe for then (Runaway Cart, 2026-12-24, as asked). The one she holds has those two on every block it may lie on (`Gains`). */
+export function Rolling(props: { readonly rolls: readonly Rolls[]; readonly held: number | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { course, phone } = props;
+  return props.rolls.map((x) => {
+    const r = cellAt(course, x.at), { says, short } = rollsSay(x);
+    return (
+      <Fragment key={`rolls-${x.uid}`}>
+        <Moves at={x.at} to={x.to} width={1} course={course} phone={phone} />
+        {x.uid !== props.held && (
+          <span style={{ ...place({ x: r.x + r.w / 2, y: r.y + r.h, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
+            <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? short! : says} phone={phone} attrs={{ "data-rolls": x.at }} /></span>
           </span>
         )}
       </Fragment>

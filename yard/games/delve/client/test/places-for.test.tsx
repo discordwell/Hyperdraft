@@ -23,7 +23,8 @@ import { heldPlaces } from "../held-places.tsx";
 import client from "../index.tsx";
 import { handChips, orderIn } from "../left.tsx";
 import { liftingOf } from "../lifts.tsx";
-import type { DelveState, Model, Shape } from "../shape.tsx";
+import { rolledBy } from "../table.tsx";
+import type { DelveEvent, DelveState, Model, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 
 afterEach(() => drags.set(null));
@@ -146,6 +147,106 @@ describe("what a run by mouse found (2026-12-24)", () => {
     const [pick, grease] = [Number(f.uids[5]), Number(f.uids[6])], o = engine.observe(go({ inner: f.s, row: [] }, KEY.lay(pick, 5)));
     expect(new Set(o.turn!.dealt[pick]!.map((d) => d.foe)).size).toBe(2);
     expect([rowFace(o, pick)!.face.text, handChips(o.turn!.left, grease)[0]!.mark]).toEqual(["Hit 5\u00d73.", "5\u00d73"]);
+  });
+});
+
+// 2026-12-24: every block takes them, and each is quiet where what they are for is not there.
+describe("Is That All? and Put It Back in the air", () => {
+  it("with no wall every block is quiet and says so; with one, none is, and the wall says what the foes' hits leave it at", () => {
+    const bare = turn([], ["isthatall"]), quiet = held(bare.s, bare.hand[0]!).idle;
+    expect([quiet.size, new Set([...quiet.values()].map((w) => w.line))]).toEqual([LEN, new Set(["You have no wall."])]);
+    for (const form of ["desk", "phone"] as const) expect([...page(bare.s, form, bare.hand[0]!).matchAll(/data-aimed-idle/g)], form).toHaveLength(LEN);
+    const { s, hand: [card] } = turn([{ stands: { kind: "wall", health: 40 } }], ["isthatall"]);
+    expect(held(s, card!).idle.size).toBe(0);
+    const left = (x: DelveState) => engine.observe(x).turn!.after.walls.map((w) => [w.health, w.left]);
+    const [[now, then]] = left(s) as [[number, number]], [[health, fed]] = left(go(s, KEY.lay(card!, 2))) as [[number, number]];
+    expect(then).toBeLessThan(now);
+    expect([health, fed - health]).toEqual([now, now - then]);
+    // Laid in the same row, a wall is one.
+    expect(held(turn(["wall"], ["isthatall"]).s, turn(["wall"], ["isthatall"]).hand[0]!).idle.size).toBe(0);
+  });
+
+  it("with no ore dug every block is quiet and says so; with ore dug the ore's own block says what will lie there again", () => {
+    const bare = turn([], ["putback"]), quiet = held(bare.s, bare.hand[0]!);
+    expect([quiet.idle.size, new Set([...quiet.idle.values()].map((w) => w.line)), quiet.leaves]).toEqual([LEN, new Set(["You have dug no ore yet."]), null]);
+    // Dug out, the seam has no number of its own on the page.
+    const { s, hand: [card] } = turn([], ["putback"], { before: (_, c) => void Object.assign(c, { dug: 4, seam: { ...c.seam, ore: 0 } }) });
+    expect([held(s, card!).idle.size, held(s, card!).leaves]).toEqual([0, 4]);
+    for (const form of ["desk", "phone"] as const) expect(all(page(s, form, card!), "data-ore-left"), form).toEqual([4]);
+  });
+});
+
+describe("Burn That Bridge in the air", () => {
+  const ROW: Row = ["pick", null, { stands: { kind: "wall", health: 9 } }, null, { stands: "cairn" }];
+
+  it("has every free block framed; over one, that one is a gap, and what stands right of it says where it goes", () => {
+    const { s, hand: [bridge] } = turn(ROW, ["bridge"]);
+    const spots = engine.observe(s).turn!.spots[bridge!]!;
+    expect([spots.flatMap((x, at) => ("key" in x ? [at] : [])), held(s, bridge!).idle.size]).toEqual([[0, 1, 3, 5], 0]);
+    const moves = (html: string) => [...html.matchAll(/data-moves="([0-9-]+)"/g)].map((m) => m[1]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, bridge!), first = page(s, form, bridge!, 1), last = page(s, form, bridge!, 5);
+      expect([all(none, "data-gap"), moves(none), takes(none) > 0], form).toEqual([[], [], true]);
+      expect([all(first, "data-gap"), moves(first)], form).toEqual([[1], ["2-1", "4-3"]]);
+      // Nothing stands right of the last block.
+      expect([all(last, "data-gap"), moves(last)], form).toEqual([[5], []]);
+    }
+  });
+
+  it("laid, two of them move a thing two blocks, and the foe says that it runs into the gap", () => {
+    const { s } = turn(["bridge", "bridge", null, { stands: "wall" }], []), after = engine.observe(s).turn!;
+    expect(after.burns).toEqual({ gaps: [0, 1], moves: [{ uid: expect.any(Number), at: 3, to: 1, width: 1 }] });
+    expect(after.after.foes.map((f) => [f.back, f.gap])).toEqual([[[10, 10], true]]);
+    expect(page(s, "desk", null)).toContain("It runs into the gap and is hit 2 times, for 20 in all.");
+  });
+
+  it("with three blocks it is pale in the hand and says why", () => {
+    const { s, hand: [bridge] } = turn(["pick", null, null], ["bridge"], { before: (_, c) => void (c.len = 3) }), o = engine.observe(s);
+    expect(pressCard(o.turn, null, bridge!)).toEqual({ why: "Your row needs these three." });
+    for (const form of ["desk", "phone"] as const) expect(page(s, form, null).split('data-hand-card="').slice(1).map((x) => x.includes("data-pale")), form).toEqual([true]);
+  });
+});
+
+describe("Runaway Cart in the air", () => {
+  const says = (s: DelveState, uid: number) => held(s, uid).gains.map((g) => [g.at, g.says, g.short]);
+
+  it("says on every free block when it is off the end and what it hits every foe for then", () => {
+    const { s, hand: [cart] } = turn([], ["runaway"]);
+    expect(says(s, cart!)).toEqual([6, 5, 4, 3, 2, 1].map((n, at) => [at, `${n} ${n === 1 ? "turn" : "turns"}, ${10 * n}`, `${10 * n} in ${n}`]));
+    // What stands is jumped, and counts; and once it is past the Cairn that lifts it, so it hits harder from every place.
+    const jumps = turn([null, { stands: "wall" }, { stands: "wall" }, null, { stands: "cairn" }], ["runaway"]);
+    expect(says(jumps.s, jumps.hand[0]!)).toEqual([[0, "3 turns, 96", "96 in 3"], [3, "2 turns, 48", "48 in 2"], [5, "1 turn, 16", "16 in 1"]]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, cart!), over = page(s, form, cart!, 2);
+      expect([all(none, "data-gains"), takes(none), all(none, "data-rolls")], form).toEqual([[0, 1, 2, 3, 4, 5], 6, []]);
+      expect(all(over, "data-gains"), form).toContain(2);
+      // Over a block it shows where it rolls from there; how long that takes stays where every block says it.
+      expect([/data-moves="([0-9a-z-]+)"/.exec(none), /data-moves="([0-9a-z-]+)"/.exec(over)?.[1], all(over, "data-rolls")], form).toEqual([null, "2-3", []]);
+    }
+  });
+
+  it("standing or laid, shows its next block and the same two numbers, by what the row laid puts in its way", () => {
+    const moves = (html: string) => [...html.matchAll(/data-moves="([0-9a-z-]+)"/g)].map((m) => m[1]);
+    const of = (row: Row) => ((t) => ({ rolls: engine.observe(t.s).turn!.after.rolls?.map(({ uid: _uid, ...x }) => x), html: (["desk", "phone"] as const).map((form) => page(t.s, form, null)) }))(turn(row, []));
+    const on = of([null, { stands: "runaway" }]);
+    expect([on.rolls, on.html.map(moves)]).toEqual([[{ at: 1, to: 2, turns: 5, hits: 50 }], [["1-2"], ["1-2"]]]);
+    expect(on.html[0]).toContain("5 turns, 50");
+    const over = of([null, { stands: "runaway" }, "cairn"]);
+    expect([over.rolls, over.html.map(moves)]).toEqual([[{ at: 1, to: 3, turns: 4, hits: 80 }], [["1-3"], ["1-3"]]]);
+    const off = of([null, null, null, null, null, "runaway"]);
+    expect([off.rolls, off.html.map(moves)]).toEqual([[{ at: 5, to: null, turns: 1, hits: 10 }], [["5-off"], ["5-off"]]]);
+    expect(of(["brace"]).rolls).toBeUndefined();
+  });
+
+  it("is where the replay has rolled it, and gone once it is off the end", () => {
+    const rows: readonly (readonly [Row, number, { readonly by: number; readonly off: boolean }])[] = [[[{ stands: "runaway" }, { stands: "wall" }], 0, { by: 2, off: false }], [[null, null, null, null, null, "runaway"], 5, { by: 1, off: true }]];
+    for (const [row, at, goes] of rows) {
+      const { s, on } = turn(row, []), r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      const flat = (x: (typeof r.log)[number]): readonly DelveEvent[] => ("block" in x ? x.children.flatMap(flat) : [x]);
+      const m = modelOf(s), rolls = r.log.flatMap(flat).find((e) => e.e === "mech" && (e.ev === "rolled" || e.ev === "rolledOff"))!;
+      expect([...rolledBy({ ...m, view: engine.fold(m.view!, rolls) })]).toEqual([[on[at], goes]]);
+    }
   });
 });
 

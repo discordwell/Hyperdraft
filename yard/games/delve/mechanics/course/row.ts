@@ -45,6 +45,15 @@ export type RowWords = {
   readonly holds: (block: number, uid: number, fits: readonly Span[]) => string;
 };
 
+/** The course never goes below this many blocks: the King takes the card and leaves the block, and nothing burns one (Burn That Bridge). */
+export const LEAST = 3;
+
+/** How many blocks the row can still burn: each card that burns its own (`HandCard.burns`) takes one of them. */
+const spare = (v: RowView, row: readonly Laid[], but?: number): number => v.len - LEAST - row.filter((l) => l.uid !== but && v.hand.find((h) => h.uid === l.uid)?.burns === true).length;
+
+/** Whether a card beside this row burns a block the course cannot spare. */
+const burnsLast = (v: RowView, row: readonly Laid[], card: HandCard): boolean => card.burns === true && spare(v, row, card.uid) <= 0;
+
 /** Blocks from `from` to `to`, from 0. */
 export type Span = { readonly from: number; readonly to: number };
 
@@ -93,6 +102,8 @@ export function rowProblem(v: RowView, row: readonly Laid[], w: RowWords = PLAIN
     if (card === undefined) return w.never(l.uid) ?? `${w.name(l.uid)} is not in your hand`;
     if (seen.has(l.uid)) return `${w.name(l.uid)} is in the row twice`;
     seen.add(l.uid);
+    // 2026-12-24 (Burn That Bridge), the words as asked: whatever lies there, no block takes it.
+    if (burnsLast(v, row.slice(0, row.indexOf(l)), card)) return "your row needs these three";
     if (l.at < 0) return `${w.name(l.uid)} is laid before block 1`;
     // A card that goes on what stands, on one laid in this row: that one stands from the next turn on.
     if (l.at < after && prev !== null && card.on === "standing") return `${w.name(prev.uid)} does not stand yet`;
@@ -140,6 +151,7 @@ export function fitsBeside(v: RowView, row: readonly Laid[], card: HandCard): Sp
     for (let b = o.at - apart; b <= last + apart; b++) taken.add(b);
   }
   const out: Span[] = [];
+  if (burnsLast(v, row, card)) return out;
   for (let at = 0; at < v.len; at++) {
     const on = takes(v, card, at);
     if (on === null) continue;
@@ -167,7 +179,7 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
   const out: Laid[][] = [];
   const seen = new Set<string>();
   for (const card of v.hand) {
-    if (laid.has(card.uid)) continue;
+    if (laid.has(card.uid) || burnsLast(v, row, card)) continue;
     for (let at = from; at < v.len; at++) {
       const key = `${card.card}:${card.tier}@${at}`;
       if (seen.has(key) || takes(v, card, at) === null) continue;
@@ -220,7 +232,7 @@ export function grownInto(v: RowView, row: readonly Laid[]): Laid[][] {
   const out: Laid[][] = [];
   const seen = new Set<string>();
   for (const card of v.hand) {
-    if (laid.has(card.uid)) continue;
+    if (laid.has(card.uid) || burnsLast(v, row, card)) continue;
     for (let at = 0; at < v.len; at++) {
       const on = takes(v, card, at);
       let open = on !== null;

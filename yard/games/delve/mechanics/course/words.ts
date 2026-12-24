@@ -684,6 +684,14 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A thing that stood is laid over and goes to the discard pile.";
     case "downed":
       return "A thing that stood is thrown down, and goes to the discard pile.";
+    case "gone":
+      return "A burnt block is gone for the fight.";
+    case "bridged":
+      return `A hit of ${n} falls into the gap.`;
+    case "rolled":
+      return "A thing that stands rolls on.";
+    case "rolledOff":
+      return `A thing that stood rolls off the end and hits every foe for ${n}.`;
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -734,6 +742,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return n === 1 ? "A Cairn is thrown down." : `${n} Cairns are thrown down.`;
     case "seamed":
       return `The seam gains ${n} ore.`;
+    case "putBack":
+      return `${n} ore goes back in the seam.`;
     case "thawed":
       return n === 1 ? "A frozen block thaws." : `${n} frozen blocks thaw.`;
     case "sanded":
@@ -806,6 +816,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
+    if (ev === "turnsOn") return `${foe} turns on the front foe.`;
+    if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
@@ -813,6 +825,10 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   switch (ev) {
     case "built":
       return `${card} stands${at}.`;
+    case "rolled":
+      return `${card} rolls on${a.block === undefined ? "" : ` to block ${a.block + 1}`}.`;
+    case "rolledOff":
+      return `${card} rolls off the end and hits every foe for ${n}.`;
     // The noise line says what the dark heard; the dig said it too (T5 r4 looker-first-timer F3).
     case "dug":
       return `${card} digs ${n} ore from the seam.`;
@@ -824,6 +840,10 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} finds ${n} more ore, yours when you win.`;
     case "burnt":
       return `${card}${at} blows up ${n} ore.`;
+    case "putBack":
+      return `${card}${at} puts ${n} ore back in the seam.`;
+    case "gone":
+      return `${a.block === undefined ? "A block" : `Block ${a.block + 1}`} has burnt, and is gone for the fight.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;
@@ -982,6 +1002,8 @@ export type CourseView = {
   readonly extra?: number;
   /** 2026-12-22: ore dug that went up in Burst the Vein's blast, paid no more. Absent: none. */
   readonly burnt?: number;
+  /** 2026-12-24: ore dug that lies in the seam again (Put It Back), paid no more. Absent: none. */
+  readonly putBack?: number;
   /** 2026-12-22 (Crust of Bread): the health Wren lost last turn, not yet mended. */
   readonly lost: number;
   /** The health it took from her walls. */
@@ -1173,8 +1195,8 @@ export function courseLines(view: Json): string[] {
   const seam = v.seam.ore > 0 ? `${v.seam.ore} ${tierName(v.seam.metal)} ore left` : "dug out";
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
-  const found = v.extra ?? 0, burnt = v.burnt ?? 0;
-  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const found = v.extra ?? 0, burnt = v.burnt ?? 0, back = v.putBack ?? 0;
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);
