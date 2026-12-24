@@ -24,6 +24,7 @@ function willDig({ es, c, me, foe, move }: FoeCtx): boolean {
 
 export const noonman: Foe = {
   says: () => `Each turn it digs one of your ore and hits ${HARDER} harder. Fell it, and the ore is yours.`,
+  brief: () => `Each turn it digs one of your ore and hits ${HARDER} harder; fell it, and the ore is yours.`,
   more: [
     "It digs as its turn starts, before its move, and from its own side: a thing on the last block does not stop it, and it makes no noise. With the seam empty it digs nothing and still makes its move. It digs nothing on a turn whose move it has lost.",
     `Each of its hits is ${HARDER} harder for every ore it carries, both hits of Two Blows too. Two Diggers each dig and carry their own.`,

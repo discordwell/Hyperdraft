@@ -60,6 +60,7 @@ function loseOne(x: FoeCtx): void {
 
 export const thief: Foe = {
   says: (hard) => `He takes your brightest light each turn. The first card each Work to do ${asksFirst(hard)} shakes one loose${hard ? `, each time ${THIEF.step[1]} more` : ""}.`,
+  brief: (hard) => `He takes your brightest light each turn; the first card each Work to do ${asksFirst(hard)} shakes one loose.`,
   more: [
     `His sack holds ${opens(true)} lights as he comes in, ${opens(false)} on Regular. His Snatch strikes past your walls once for each light in it, for ${THIEF.snatch[1]} each and ${THIEF.most[1]} times at most, and not at all with an empty sack. On Regular it is ${THIEF.snatch[0]} each, ${THIEF.most[0]} times at most. He slips in first. From turn two every other move of his on Hard is the Snatch.`,
     "He makes his move first. Then he takes the light that counts as most lights, on the blocks or beside them, and of two alike the one you set last. With no light of yours lit he only makes his move.",
