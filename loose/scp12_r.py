@@ -3,7 +3,7 @@ from src.table.match import Match; from src.table.game import Setup
 from src.ai.scp import bot as B, quick; from src.ai.scp.bot import *; from src.ai.scp.port import move_of
 f='~/lab/scp-12/critic/c54d66ea15d24796.json'; j=json.load(open(f)); S=j['setup']
 s=Match('p',Setup(S['game'],tuple(S['decks']),S['you'],S['level'],S['seed']))._game.site
-reg={1:[],4:[],8:[],16:[]}; k=0; T={**quick.THIEF,'store':1.0}
+reg={0:[],120:[],240:[],400:[]}; k=0; T={**quick.THIEF,'store':1.0}
 for x in j['log']:
     if s.over: break
     k+=1
