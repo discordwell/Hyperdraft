@@ -73,6 +73,8 @@ export type OwnEntries = {
   readonly aimOf?: (sign: { readonly sign: string; readonly at?: string }) => string | undefined;
   /** The lines of a foe's rules that tell what waits behind a press of its own: a second life. */
   readonly later?: (line: string, foe: string) => boolean;
+  /** Where a line of a foe's rules stands, if not among them: at the head of its page (`told`), or nowhere, for the table of its turns shows it (`tabled`). */
+  readonly lineIs?: (line: string, foe: string) => "told" | "tabled" | undefined;
   /** A fight's state as it stands with nothing that hides what a foe does next (smoke over it), which the tables of turns are read from. */
   readonly unhidden?: (state: GameState) => GameState;
   /** Foes whose name is not said before they have stood there, beside those that another comes back as (`PackWikiData.comesBack`). */

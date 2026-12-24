@@ -87,7 +87,8 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     const unsaid = all.filter((x) => x.it.waits?.unsaid === true);
     const open = all.filter((x) => x.it.waits === undefined);
     const told = JSON.stringify([open.map((x) => ({ ...x.it, later: undefined })), e.asks, e.how, e.plans, e.mistakes, e.groups, e.aims, e.sections, e.fights.filter((f) => f.waits === undefined)]);
-    const others = new Set(open.map((x) => x.it.name));
+    // Whoever speaks at an open event is known by name there; that one stands there as a foe later is what is kept.
+    const others = new Set([...open.map((x) => x.it.name), ...e.events.filter((v) => v.waits === undefined).flatMap((v) => v.says?.by ?? [])]);
     expect(unsaid.filter((x) => linksOf(told).includes(x.to) || (!others.has(x.it.name) && nameOf(x.it.name).test(told))).map((x) => x.to)).toEqual([]);
   });
 
