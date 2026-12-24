@@ -28,6 +28,7 @@ const OWN: Readonly<Record<string, Held>> = {
   'cargo-vise': { wrist: [4, 123.5, 52.0], whole: [34, 122.0, 51.5], heel: [99.3, 122], tip: [440, 110], lean: 0, long: 341, s: 0.01, how: 'over', into: 10 },
   'convoy-line': { wrist: [2, 42.0, 41.5], whole: [14, 47.0, 45.0], heel: [58, 65], tip: [460, 67], lean: 0, long: 402, s: 0.01, how: 'over', into: 0 },
   'in-tow': { wrist: [4, 155.5, 59.0], whole: [34, 155.5, 57.0], heel: [105.8, 155.5], tip: [470, 130], lean: 0, long: 365, s: 0.01, how: 'over', into: 60 },
+  'keelhaul': { wrist: [4, 128.0, 55.5], whole: [34, 128.0, 54.5], heel: [98.8, 128], tip: [480, 117], lean: 0, long: 381, s: 0.01, how: 'over', into: 20 },
   'pile-up': { wrist: [4, 124.0, 58.5], whole: [34, 124.0, 58.5], heel: [68.6, 123], tip: [390, 122.5], lean: 0, long: 322, s: 0.01, how: 'flat', into: 6 },
   'interdict': { wrist: [2.5, 167.0, 34.0], whole: [23.0, 168.5, 32.5], heel: [46.0, 170.5], tip: [367.6, 59.2], lean: -0.85, long: 340, s: 0.0118, how: 'flat', into: 6 },
 };
