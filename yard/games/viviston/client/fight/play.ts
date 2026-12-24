@@ -261,6 +261,8 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "gives": if (foe !== undefined) { foe.hull = Math.max(0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = e.left ?? foe.hull - n; s.counts(id, -n);
+        // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
+        if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
         s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) bits(at(id), "#8da0b3", 7);
       }
@@ -304,7 +306,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === FALLS_ON) { s.letsFall(); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
+    case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
     case "won": s.homeward(); break;
     case "goes": s.dies(); break;

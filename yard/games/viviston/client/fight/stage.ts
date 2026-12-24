@@ -621,7 +621,7 @@ export class Stage {
     const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.phone ? 18 : Math.max(18, 0.62 * 43 * k), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot"), /* in the turn it falls, what this turn leaves of the blow */ all = dots === 0 && end !== null ? falls : f.acts.reduce((n, a) => n + (a.t === "shot" ? (a.n ?? 0) : 0), 0);
     // What the act in the hand makes of it is said beside it, and moves nothing.
     write(t, f.hull, x, y, 43 * k); if (!this.busy && left !== f.hull) this.then(t, left > 0 ? `→${left}` : "✕", f.hull, left, false, x + this.after(f), y, (left > 0 ? 30 : 36) * k, C.good, "left", left > 0 ? "serif" : "sans");
-    this.puts(t, f, [{ icon: this.strikesWith(f), n: `${all}`, ...(dots > 0 ? { dots } : {}), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
+    /* once it has fallen nothing more of it is to come */ if (!this.slabs.lying) this.puts(t, f, [{ icon: this.strikesWith(f), n: `${all}`, ...(dots > 0 ? { dots } : {}), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
   }
   /** So much of it comes down on her as this turn ends, or on one bay of hers, whatever is held there. */
   private weighs(f: Foe, end: Tried, rib?: number | string | null): number { return end.events.reduce((n, e) => n + ((goesIn(e) || e.t === "block" || e.t === "blank") && e.by === f.id && (rib === undefined || e.rib === rib) ? (e.n ?? 0) : 0), 0); }
@@ -2477,8 +2477,8 @@ export class Stage {
   private later(f: Foe, a: Act): { readonly note: string } | { readonly dots: number; readonly sign: { readonly of: Foe; readonly says: string; readonly as: Struck } } { return this.iconic ? { dots: a.in ?? 1, sign: { of: f, says: this.o.rules.means(this.view as Fight, f, "blow", a), as: this.strikesWith(f, a) } } : { note: when(a.in ?? 1) }; }
   private warns(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D): void {
     const { z } = this;
-    const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
-    for (const by of new Set(there.flatMap((w) => (w.rains === true ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
+    const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), wall = slabIn(this.view as Fight)?.id, of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
+    for (const by of new Set(there.flatMap((w) => (w.rains === true && w.by !== wall ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
     for (const w of there) {
       const from = of(w); if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
       // Those of one kind at one bay are one number, and it grows less as they land.
@@ -2710,7 +2710,7 @@ export class Stage {
     this.pos.set(id, { x: q.x, y: q.y, vx: (q.x < this.w / 2 ? -40 : 60) * this.z, vy: 90 * this.z, shake: 0, seen: this.now }); this.pieces.set(id, { r: q.r, from: this.now }); if (!this.o.calm) this.add({ k: "bits", x: q.x, y: q.y, n: 9, color: "#c9c3b4", from: this.now, life: 0.8, seed: this.now * 7 + q.x });
   }
   /** Sentence lets go of the sky, and is down on her after `takes` seconds. */
-  letsFall(): void { this.fallen_ = true; if (!this.o.calm) this.slabs.falls(this.now); }
+  letsFall(id: string): void { this.fallen_ = true; /* what it lost is not carried down with it */ this.fx = this.fx.filter((e) => e.k !== "say" || e.lost?.id !== id); if (!this.o.calm) this.slabs.falls(this.now); }
   private fallen_ = false;
   /** It lifts off her, and what holds it is still on it. */
   lifts(): void { this.fallen_ = false; if (!this.o.calm) this.slabs.rises(this.now); }
