@@ -39,7 +39,7 @@ import { Heap } from "./coal.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
 import { CONTROL, FALLS_HOME_MS, WIDE_STOP_MS } from "./shape.tsx";
-import { LEVER_HEARD } from "./touch.ts";
+import { LEVER_HEARD, takesNone } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
@@ -256,7 +256,9 @@ const LIFTS: Move = [[0, 0], [110, 11, out], [330, 0, inn], [390, 1.5, out], [44
 const BREAKS_OUT = 640;
 /** Home by its own weight, as shares of where it stood. */
 const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, inn]];
-export const HOME_MS = 420;
+/** Pressed while it still falls home: it jolts under the hand, `JOLT` degrees back up, and falls on. */
+const JOLT = 7;
+const jolts = (from: number): Move => [[0, from], [50, from + JOLT, out], [230, 0, inn]];
 /** A press on a notch behind the strap: up against it, and back. */
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
 
@@ -628,7 +630,7 @@ export function Lever(props: LeverProps) {
     run.current = requestAnimationFrame(step);
   };
 
-  // Pulled, it goes over to its notch and stands there; the turn over, it falls home, and only then takes a press.
+  // Pulled, it goes over to its notch and stands there; the turn over, it falls home, and takes a press as it strikes there.
   const was = useRef(pulled);
   useLayoutEffect(() => {
     if (was.current === pulled) return;
@@ -640,7 +642,7 @@ export function Lever(props: LeverProps) {
       return;
     }
     fallsHome();
-    const lies = setTimeout(() => setHome(true), HOME_MS);
+    const lies = setTimeout(() => setHome(true), FALLS_HOME_MS);
     return () => clearTimeout(lies);
   }, [pulled]);
   useLayoutEffect(() => {
@@ -676,6 +678,15 @@ export function Lever(props: LeverProps) {
     if (angle.current > HEARD_FROM) sayTouch("back", { kind: "control", id: LEVER_HEARD.falls });
     fallsHome();
   };
+  /**
+   * A press on it while it falls home, the turn hers again: it is not kept, since it may have been meant to hurry the turn
+   * that is over. Regression (a film, 2026-12-23): END TURN pressed 70 ms after the new hand was free did nothing at all.
+   */
+  const tooSoon = (e: PointerEvent): void => {
+    if (pulled !== null || home || e.button !== 0) return;
+    takesNone();
+    play(jolts(angle.current), null);
+  };
   const take = (e: PointerEvent<HTMLElement>): void => {
     if (!live || e.button !== 0 || hand.current !== null) return;
     cancelAnimationFrame(run.current);
@@ -696,7 +707,7 @@ export function Lever(props: LeverProps) {
     } else if (!by.lost) fall();
     by.lost = at === null;
     const why = at === null || at.barred === null ? null : notches[at.barred].why;
-    if (why !== null && !by.barred) sayTouch("refused", { kind: "control", id: LEVER_HEARD.tooth });
+    if (why !== null && !by.barred) takesNone();
     by.barred = why !== null;
     setStopped((was) => (why === null ? null : was?.why === why && was.held ? was : { why, held: true }));
     const n = at?.notch ?? null;
@@ -783,7 +794,7 @@ export function Lever(props: LeverProps) {
       {/* The casting takes a press that no notch takes. While the turn plays it goes by the key the lever was pulled with, so
           the shell knows a tap for the same step pressed again (App.tsx `replayTap`): it ends the turn, and pulls nothing. Its
           own outline, no box round it: UNDO stands in the corner over its shoulder. */}
-      <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} style={over(HIT.casting, place)} />
+      <span aria-hidden="true" data-lever-takes="" data-action-key={pulled === null ? undefined : store.lastStep()?.key} onPointerDown={tooSoon} style={over(HIT.casting, place)} />
       <span aria-hidden="true" data-lever-takes="" data-lever-grip="" {...(held ? {} : says)} onPointerDown={(e) => (says?.onPointerDown(e), take(e))} onPointerMove={(e) => (held ? undefined : says?.onPointerMove(e), drag(e))} onPointerUp={(e) => (says?.onPointerUp(e), letGo(e, true))} onPointerCancel={(e) => (says?.onPointerCancel(e), letGo(e, false))} onLostPointerCapture={(e) => letGo(e, false)} onClick={GRIPS} style={{ ...over(HIT.arm, place), touchAction: "none", cursor: held ? "grabbing" : live ? "grab" : undefined, pointerEvents: live ? "auto" : "none" }} />
       {stops.map((n) => (
         <NotchButton key={n} notch={n} way={way} hurry={props.hurry === true} face={notches[n]} phone={phone} place={place} hit={h[n]} lit={lit === n} live={live} moved={moved} onRest={restsOn} onRead={props.onRead} onKnock={() => play(knock(angle.current, strapAt(strapped ?? "wide") - 9), null)} onLift={() => play(LIFTS, null)} onPulled={goesOver} />
