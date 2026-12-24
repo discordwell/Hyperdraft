@@ -298,7 +298,8 @@ function nameOf(o: PgObs, key: ActionKey): string {
   if (k !== null) return clientName(o, k);
   const setting = o.gang?.settings.find((x) => (x.key as string) === key);
   if (setting !== undefined) return setting.name;
-  return playSaid(o, key) ?? spokenName(o, key);
+  // An Unknown's step after the price is paid costs nothing more: its name was "Take Firefly Squid, for paid" (2026-12-24, UNDO says it now).
+  return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "");
 }
 
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */
@@ -387,12 +388,14 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
  * template's rule). The owner, 2026-12-21: "when you draw a card (something that you couldn't know beforehand) you can't
  * do that and then undo". A look's answer only moves cards she has seen (one to her hand, the others to the bottom); it
  * was kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
- * test/undo.test.tsx). One that draws after it still reveals, and is kept. A thing bought or a card taken shows nothing
- * new either, nor does one sent home (2026-12-23: a stranger bought a card while still comparing, with no way back).
+ * test/undo.test.tsx). One that draws after it still reveals, and is kept.
+ *
+ * The owner, 2026-12-24, for every roguelike: "It should also let you undo shopping decisions and choices when you haven't
+ * moved on yet". So between two hunts whatever she chose at a stop can be taken back until she sets out for the next one:
+ * a thing bought, a practice, a rest, a way of an Unknown, a card or keepsake taken or passed, and the page left. All of it
+ * was told before she chose. What stays is the way itself (`travel`), and the step that opens the next act, whose slope is seen then.
  */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace", "takeCard", "buyCard", "buyRelic", "setting"]);
-/** What she does by herself in a fight: a follower's Act or its Rise, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
-const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|rise|ink|stones):/.test(a.payload);
+const STAYS: ReadonlySet<Action["t"]> = new Set(["endTurn", "travel"]);
 /** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
 function revealed(e: GameEvent): Kept | null {
   switch (e.e) {
@@ -423,7 +426,7 @@ export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
   if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "actStarted" || e.e === "runEnded")) return "turn";
   let why: Kept | null = null;
   walk(blocks, (e) => (why = revealed(e)) !== null);
-  return why ?? (UNDOABLE.has(a.action.t) || inFight(a.action) ? null : a.action.t === "endTurn" ? "turn" : "step");
+  return why ?? (!STAYS.has(a.action.t) ? null : a.action.t === "endTurn" ? "turn" : "step");
 }
 
 /**
