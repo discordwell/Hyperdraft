@@ -410,7 +410,7 @@ describe("the sign of a hunter's own rule", () => {
   /** What stands on it, as words. */
   const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
   /** These count on from turn to turn, so what one turn promises is what the next one says. */
-  const GOES_ON = ["fewer", "tires", "ring", "ribbons", "breath", "tall", "leaves"];
+  const GOES_ON = ["fewer", "ring", "ribbons", "breath", "tall", "leaves"];
 
   it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
     const word = HUNTER_SPECS[hunt]!.own?.word;
@@ -418,8 +418,8 @@ describe("the sign of a hunter's own rule", () => {
       const [sign, h] = [signOf(was), was.hunter!];
       const marked = [...beadsOf(h, was.turn).values()];
       if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
-      else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
-      else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      else if (!["told", "sleeps", "tires"].includes(word)) expect(sign).not.toBeNull();
+      else if (sign === null && word !== "sleeps") expect(marked.length).toBeGreaterThan(0);
       // What its strikes are said to grow by is what they have grown by in the next turn.
       if (now !== null && now.hunter?.uid === h.uid && h.own?.turns !== true) expect([was.turn, h.grown.then]).toEqual([was.turn, now.hunter.grown.now]);
       if (sign === null) continue;

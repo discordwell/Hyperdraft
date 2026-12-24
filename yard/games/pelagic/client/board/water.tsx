@@ -1304,7 +1304,7 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
           const d = Math.max(4, Math.round(size * wide(n) * fits));
           const does = n < turn ? undefined : marks.get(n);
           return does === undefined
-            ? <span key={n} data-bead={n} data-hard={b.hard.get(n)} data-now={n === turn ? "" : undefined} style={look(n, d)} />
+            ? <span key={n} data-bead={n} data-now={n === turn ? "" : undefined} data-hard={b.hard.get(n)} style={look(n, d)} />
             : <span key={n} data-bead={n} data-does={does} data-now={n === turn ? "" : undefined} style={{ display: "inline-flex", borderRadius: 99, ...(n === turn ? { background: "var(--paper)", color: "var(--ink)", boxShadow: "0 0 0 2px var(--paper)" } : { color: "var(--game-hunt)" }) }}><Glyph name={does} size={d} /></span>;
         })}
         <span data-frenzy="" data-now={turn >= last ? "" : undefined} style={{ ...ROW, height: "1.28em", padding: "0 .3em", ...(turn >= last ? { background: "var(--game-hunt)", color: "var(--ink)" } : {}) }}>
