@@ -730,7 +730,7 @@ function notchesOf(fight: FightObs | null, then: LeverThen | null, foes: readonl
 
 /** The toggle of the turn's working (ahead.tsx): what each carriage does, and how each hit on Daisy comes down. */
 function Details(props: { readonly on: boolean; readonly onToggle: () => void; readonly style?: CSSProperties }) {
-  const tip = useTip({ title: props.on ? "Hide the details" : "Show the details", line: "What each carriage will do this turn, and what your Block and your carriages take of each hit." });
+  const tip = useTip({ title: props.on ? "Hide the details" : "Show the details", line: "What each carriage does the next time it activates, and in outline what it does the turn after. And what your Block and your carriages take of each hit." });
   return (
     <button type="button" {...tip} data-control={CONTROL.details} aria-pressed={props.on} onClick={props.onToggle} style={{ minHeight: 34, padding: "2px 12px", fontSize: "var(--fs-md)", ...(props.on ? { boxShadow: "0 0 0 3px var(--game-ring)" } : {}), ...props.style }}>
       DETAILS
@@ -1290,9 +1290,9 @@ export function Fight(props: Props) {
             {laidHeld !== null && takesHeld(f) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar, laidHeld.to.to !== "back")}</span>}
             {alight && <PlainFire car={spot.box} />}
             <StruckSigns signs={struckAt.filter((s) => s.flatcar === f.flatcar)} car={spot.box} card={phone !== null && spot.chip.y > l.rail ? spot.chip : null} u={phone === null ? 1 : PHONE.u} />
-            {turn !== null && top !== null && laidHeld?.card !== top.uid && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork chips={workOf(turn.cars, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={workGap} under={phone !== null} held={heldAt === f.flatcar} />}
-            {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork chips={workOf(turn.cars, heldUid!)} over={raised} gap={workGap} under={phone !== null} held />}
-            {turn !== null && laidHeld?.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar && <CarriageWork chips={workOf(turn.cars, laidHeld.card)} over={raised} gap={workGap} under={phone !== null} held />}
+            {turn !== null && top !== null && laidHeld?.card !== top.uid && (details || heldAt === f.flatcar || (rest?.on === "carriage" && rest.flatcar === f.flatcar)) && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, heldAt === f.flatcar ? heldUid! : top.uid)} over={raised} gap={workGap} under={phone !== null} held={heldAt === f.flatcar} />}
+            {turn !== null && top === null && heldAt === f.flatcar && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, heldUid!)} over={raised} gap={workGap} under={phone !== null} held />}
+            {turn !== null && laidHeld?.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar && <CarriageWork flatcar={f.flatcar} chips={workOf(turn, laidHeld.card)} over={raised} gap={workGap} under={phone !== null} held />}
           </div>
         );
       })}

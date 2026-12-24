@@ -811,8 +811,9 @@ export type TrainCtx = {
  * What a reading is told of a fight's copy as cards and carriages do what they do: each act as it comes to be done, and the
  * doing of it (`does`, which the reader calls), one inside another where an act sets another off; and each hit that lands
  * on a foe, by the act then under way. `line`: a carriage's card is about to do its Play line, once over.
+ * `burnUp`: a carriage burns up, and what every foe is hit for by it.
  */
-export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void; readonly line?: (card: number, flatcar: number) => void };
+export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void; readonly line?: (card: number, flatcar: number) => void; readonly burnUp?: (card: number, n: number) => void };
 
 /** Held to plain JSON at compile time: a state type that is not fails here. */
 export type IsJson<T extends Json> = T;

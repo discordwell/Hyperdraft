@@ -144,6 +144,7 @@ function burnCars(ctx: TrainCtx): void {
     }
     leave(ctx, f, "discard", undefined, "burnUp");
     isBackNextTurn(ctx, uid);
+    ctx.sees?.burnUp?.(uid, t.burnUp);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of foesThere(ctx).map((x) => x.uid)) {
       if (port.over()) break;

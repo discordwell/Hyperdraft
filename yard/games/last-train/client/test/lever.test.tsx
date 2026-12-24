@@ -468,20 +468,12 @@ describe("the hand as a fight ends in the draw", () => {
 });
 
 describe("what a carriage makes", () => {
-  // Regression (a player's look, 2026-12-22): "10+20+3" over the Powder Car, whose words say 15 to every foe.
-  it("is said as one sum where its hits go to several foes", () => {
-    const work = { when: "pass", flatcar: 1, card: 7, alight: false, deals: [{ foe: 1, n: 10 }, { foe: 2, n: 20 }], heat: 0, block: 0, draws: 0, energy: 0 } as const;
-    expect(workOf([work], 7)).toEqual([{ glyph: "hit", text: "30" }]);
-  });
-
-
-  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and "+4" (played, 2026-12-22) as Block
-  // against this turn's blow, which only the first 2 meet.
+  // Regression: "2 ×2" on a carriage that makes Block read as Block it already had; and four of them do not fit over a carriage.
   it("is said each time with its plus, and its hits as they land", () => {
-    const work = (block: number, deals: readonly number[]) => ({ when: "pass", flatcar: 1, card: 7, alight: false, deals: deals.map((n) => ({ foe: 1, n })), heat: 0, block, draws: 0, energy: 0 }) as const;
-    expect(workOf([work(2, []), work(2, [])], 7)).toEqual([{ glyph: "guard", text: "+2 +2" }]);
-    expect(workOf([1, 2, 3, 4].map(() => work(2, [])), 7)).toEqual([{ glyph: "guard", text: "+8" }]);
-    expect(workOf([work(0, [3]), work(0, [3])], 7)).toEqual([{ glyph: "hit", text: "3 ×2" }]);
+    const of = (now: TurnAhead["works"][string]["now"]) => workOf({ works: { "7": { now, then: null } } } as unknown as TurnAhead, 7);
+    expect(of({ block: [2, 2] })).toEqual([{ glyph: "guard", text: "+2 +2", then: null }]);
+    expect(of({ block: [2, 2, 2, 2] })).toEqual([{ glyph: "guard", text: "+8", then: null }]);
+    expect(of({ hit: [3, 3], heat: [1] })).toEqual([{ glyph: "hit", text: "3 ×2", then: null }, { glyph: "heat", text: "+1", then: null }]);
   });
 });
 

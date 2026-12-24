@@ -10,13 +10,14 @@
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, legalActions, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, legalAction, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
 import { CINDER, fitting } from "../../content/keys.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
+import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import type { Act, TrainRun } from "../../mechanics/types.ts";
 import { TRAIN, flatActs } from "../../mechanics/types.ts";
@@ -27,6 +28,7 @@ import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightO
 import type { Scene } from "../helpers/scene.ts";
 import { bites, scene } from "../helpers/scene.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
+import { edit } from "../helpers/train-fixture.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
@@ -666,6 +668,24 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
+  },
+  "activate-number": {
+    says: "fact",
+    shows: "A Cowhand behind which an Overtime rides hits for 2 as the turn ends and, with the cow it then has, for 3 as the next starts: 2 stands over it and 3 behind, in outline. A foe with 1 Block loses 1 less, and the numbers are the same.",
+    run: () => {
+      const COWHAND = actOf("cowhand", "coupled", "hit").n;
+      const s = scene({ cars: ["cowhand", "overtime"] });
+      const guarded = edit(s.s, (es) => void (es.enc.enemies[0]!.block = 1), s.game);
+      for (const [state, blocked] of [[s.s, 0], [guarded, 1]] as const) {
+        const said = turnAhead(s.game, state, "")!;
+        const uid = said.cars.find((x) => x.flatcar === 1)!.card;
+        expect(said.works[String(uid)]).toEqual({ now: { hit: [COWHAND] }, then: { hit: [COWHAND + 1] } });
+        const foe = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.hp : 0);
+        const r = step(s.game, state, legalAction(s.game, state, "endTurn:")!.action);
+        if (!r.ok) throw new Error("the turn does not end");
+        expect(foe(state) - foe(r.state)).toBe(COWHAND + COWHAND + 1 - blocked);
+      }
+    },
   },
   "activate-listens": {
     says: "fact",
