@@ -128,14 +128,17 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
   return out.length === 0 ? null : `These numbers count ${and(out)}.`;
 }
 
+/** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
+export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.more === undefined ? String(p.perHit) : p.more.least > 0 ? `${p.more.least}+` : "?");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
-  return `${name} ${p.hits > 1 ? `${p.hits}×${p.perHit}` : p.perHit}`;
+  return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;
 }
 
 function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
   const room = ROOM_HOWS.has(p.how);
-  const what = room ? "from the room" : "to you";
+  if (p.more !== undefined) return `${p.more.least > 0 ? `${p.more.least} damage to you, less your Block, and ${p.more.each}` : `Damage to you, less your Block: ${p.more.each}`} then.`;
   const base =
     p.hits > 1
       ? `Hits you ${p.hits} times, ${p.perHit} damage each, less your Block.`
@@ -190,7 +193,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           family: family("harm"),
           sym: partSymbol(p),
           times: p.hits > 1 ? p.hits : null,
-          n: String(p.perHit),
+          n: hitNumber(p),
           byThen: marked === undefined ? null : { status: marked.status, stacks: marked.stacks },
           nothing: none,
           riders,
