@@ -582,10 +582,10 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 
 *"When one of the four falls, the others strike 3 harder."*
 
-- **What it asks.** In what order? There are four healths in place of one, and each that falls makes the rest worse. So the first to go is the one she can least live with, and the last the one she can stop best. The brood does nothing to her today and is why every later turn is worse. The mouth is the hardest strike and the most health. The sting is thin, and stings who bites it.
+- **What it asks.** In what order? There are four healths in place of one, and each that falls makes the rest worse. So the first to go is the one she can least live with, and the last the one she can stop best. The brood does nothing to her today and is why every later turn is worse. The mouth is the hardest strike and the most health, and any guard stops it. The sting is thin, and stings who bites it.
 - **What she can do every turn.** Let each striker go over the one it is to hurt. What is over is lost, so one great striker wastes half its blow on the brood, and five small ones come out even.
 - **The great turn.** Two of them in one turn: the others get harder once in the hunt's turn and not twice.
-- **What it does besides.** Nothing. No turn that turns it, no more kin.
+- **What it does besides.** The sail strikes light and often, twice and from turn 4 three times. No turn that turns it, no more kin.
 
 ## What the numbers rest on
 

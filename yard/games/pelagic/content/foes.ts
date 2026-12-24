@@ -120,9 +120,9 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // It never strikes, so it can block every turn, and no light puts it off.
   "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"], blind: true },
   // Three of the four that are the Man o' War; the fourth, its sail, is the hunter. Each strikes every turn, but for the brood, which makes the others worse.
-  "kin-mouth": { name: "Mouth", family: "threads", bodies: [[8, 16], [8, 16], [8, 16]], moves: ["strike", "strike"], part: true },
-  "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[3, 13], [3, 13], [3, 13]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
-  "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 13], [0, 13], [0, 13]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
+  "kin-mouth": { name: "Mouth", family: "threads", bodies: [[10, 16], [10, 16], [10, 16]], moves: ["strike", "strike"], part: true },
+  "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[5, 14], [5, 14], [5, 14]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
+  "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 14], [0, 14], [0, 14]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
@@ -247,13 +247,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(6)], [light(8), light(6), light(4)], [heavy(14), light(7), light(4)], [light(9), light(7), light(6)], [heavy(16), light(8), light(5)]],
     frenzy: [[heavy(17), light(9), light(6)]],
     turned: { turns: [[light(9), light(8), light(7)], [heavy(14), light(8), light(7)]], frenzy: true } },
-  // In which order: the sail's strike goes through her guards, the mouth's is the hardest, the tentacle stings whatever touches it, and the brood
-  // makes all of them harder every turn. The health is all four together, 20 of it the sail's own. It has no turn that turns
+  // In which order: the sail's strikes are many and go through her guards, the mouth's is the hardest, the tentacle stings whatever touches it, and the brood
+  // makes all of them harder every turn. The health is all four together, 22 of it the sail's own. It has no turn that turns
   // the fight, for each that falls does.
-  "boss-1d": { name: "Man o' War", health: 62,
+  "boss-1d": { name: "Man o' War", health: 66,
     own: { word: "parts", each: 3, says: "When one of the four falls, the others strike 3 harder." },
-    turns: [rested("Drift"), [light(5)], [light(5)], [light(5)], [light(5)], [light(5)], [light(5)]],
-    frenzy: [[light(7)]] },
+    turns: [rested("Drift"), [light(6), light(4)], [light(6), light(5)], [light(7), light(6), light(4)], [light(7), light(6), light(4)], [light(7), light(6), light(4)], [light(7), light(6), light(4)]],
+    frenzy: [[light(9), light(8), light(6)]] },
   // ---- Act 2, the Sparks
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,

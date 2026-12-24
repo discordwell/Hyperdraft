@@ -222,7 +222,8 @@ const HELPED: Readonly<Record<string, Proof>> = {
     expect([all(sunk), all(until(lives, 5)) < all(until(lives, 6)), all(until(lives, 8)) > early]).toEqual([early, true, true]);
     // The last ones in one turn: nobody is left to strike.
     const last = on(at).end([["sperm-whale", `s@${BROOD}`]]);
-    expect(bled(last, [["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]])).toBe(shown(on(at))[0]! + 3 * 3);
+    const sail = shown(last);
+    expect(bled(last, [["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]])).toBe(sum(sail) + 2 * 3 * sail.length);
     // The tentacle stings, the mouth does not.
     const stung = on({ ...at, floor: ["sperm-whale", "wreckfish"] }).end([["sperm-whale", `s@${MOUTH}`], ["wreckfish", `s@${TENTACLE}`]]);
     expect([stung.follower("sperm-whale").stung + stung.follower("sperm-whale").damage, stung.follower("wreckfish").damage > 0]).toEqual([0, true]);
