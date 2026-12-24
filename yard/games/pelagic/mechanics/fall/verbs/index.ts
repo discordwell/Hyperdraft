@@ -12,7 +12,7 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, staticOf, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
@@ -458,7 +458,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     tell(c.es, c.s, FALL_EV.pump, Number(p), { cause: c.cause });
   }),
   wake: v("b", 1, (c, b) => {
-    if (!isFollower(b) || topOf(c.s, b).wake) return;
+    if (!isFollower(b) || topOf(c.s, b).wake || staticOf(c.es, c.s, b, "still_guards") > 0) return;
     topOf(c.s, b).wake = true;
     given(c, "guards", 1, b);
   }),

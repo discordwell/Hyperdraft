@@ -11,7 +11,8 @@
 //   order:<id>:s|e|w|g>…           drag the follower to its place in the water    board/water.tsx (or press it, then the
 //                                                                                  place; or its number, then a letter)
 //   order:<id>:s>…, e>…             the same twice: its strike or its meal, then    turn.tsx `putAt`
-//                                   the strike it guards against
+//                                   the strike it guards against (or its shield,    board/shield.ts
+//                                   which hangs by it, there)
 //   light:<strike>…                 press the number of the strike a Dazzle is to     board/light.tsx (or drag the Dazzle there
 //                                   lie on                                          from the number of the one it lies on)
 //   pack mech:fall:act:…            drag the follower to the seabed's second       board/water.tsx `Acting`
@@ -38,9 +39,9 @@ import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
 import { namesOf, placesTo as pressedFor } from "./play.ts";
 import { PRACTISE } from "./hub.ts";
-import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
+import type { OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
-import { ahead, orderOf } from "./turn.tsx";
+import { ahead, orderOf, putAt, sameOrder, withOrder } from "./turn.tsx";
 
 /** The pack's action a legal action carries, or null for one of the client's own keys. */
 export function packOf(l: Legal<Shape>): Action | null {
@@ -54,24 +55,21 @@ export const endKeyOf = (obs: PgObs | null): string | null => obs?.turn?.end.key
 const inTurn = (steps: readonly Gesture[]): Gesture => (steps.length === 1 ? steps[0]! : { kind: "steps", steps });
 
 /**
- * The places a follower is put at, one after another, to stand by `to`. One that strikes or eats and still guards keeps
- * what it had when it is given the other (turn.tsx `putAt`), so it is put at both; and where what it would keep is not in
- * `to`, it waits first.
+ * The places a follower is put at, one after another, to stand by `to`: the fewest that lead there from what it does now, for
+ * one that strikes or eats and still guards keeps the one when it is given the other, or goes home from it (turn.tsx `putAt`).
  */
 function placesTo(obs: PgObs | null, follower: number, to: OrderChoice): readonly OrderChoice[] {
   const t = obs?.turn ?? null;
-  const ways = t?.choices[follower] ?? [];
-  if (t === null || !ways.some((w) => (w.order.kind === "s" || w.order.kind === "e") && w.order.guards !== undefined)) return [to];
-  if (to.kind === "w") return [to];
-  const now = orderOf(t.draft, follower);
-  const acts: OrderChoice | null = to.kind === "g" ? null : { kind: to.kind };
-  const guard: OrderChoice | null = to.guards === undefined ? null : { kind: "g", guards: to.guards };
-  const nowActs = now.kind === "s" || now.kind === "e" ? now.kind : null;
-  const spare = (nowActs !== null && nowActs !== acts?.kind) || (now.guards !== undefined && now.guards !== guard?.guards);
-  const wants = [acts, guard].filter((x) => x !== null);
-  if (spare) return [{ kind: "w" }, ...wants];
-  const left = wants.filter((x) => (x.kind === "g" ? now.guards !== x.guards : nowActs !== x.kind));
-  return left.length === 0 ? wants.slice(0, 1) : left;
+  const ways = (t?.choices[follower] ?? []).filter((w) => w.key !== null).map((w) => w.order);
+  const places = ways.filter((o) => (o.kind === "g") === (o.guards !== undefined));
+  if (t === null) return [to];
+  let ends: { readonly draft: TurnView["draft"]; readonly by: readonly OrderChoice[] }[] = [{ draft: t.draft, by: [] }];
+  for (let n = 0; n < 3; n++) {
+    ends = ends.flatMap(({ draft, by }) => places.map((at) => ({ draft: withOrder(draft, follower, putAt({ ...t, draft }, follower, at)), by: [...by, at] })));
+    const there = ends.find(({ draft }) => sameOrder(orderOf(draft, follower), to));
+    if (there !== undefined) return there.by;
+  }
+  return [to];
 }
 
 const carried = (follower: number, drop: string): Gesture => ({ kind: "drag", from: sel.control(CONTROL.follower(follower)), to: sel.drop(drop) });

@@ -177,12 +177,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       ...(any === undefined ? {} : { any }),
       // Let go on an empty place, one that has more to be told waits there.
       gives: mine?.now.by === "drag" ? [...ink, ...mine.waits] : ink,
-      over: () => (
-        <>
-          <Shade on={shut} ink={inks} />
-          {shut ? null : often}
-        </>
-      ),
+      over: () => <><Shade on={shut} ink={inks} />{shut ? null : often}</>,
       ...(any?.most === 1 && !eitherWay({ at, any }) ? { tip: { title: called(h), line: `${rule}${mine === null ? "Drag it onto what it is for; on the water, a second press plays it with nothing." : "Now press what it is for, or the water to play it with nothing."}` } } : {}),
     };
   });

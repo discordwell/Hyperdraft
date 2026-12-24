@@ -13,8 +13,8 @@ import { placeOn, small } from "./saddle.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import type { G } from "./skin-paint.ts";
 import { ghost } from "./skin-cloud.ts";
-import { WATER, crossed, dots, fizzing, ready } from "./skin-paint.ts";
-import { atTheTop, bites, fishSize, ghostsAt, guardSpot, ruleFoot } from "./stand.ts";
+import { WATER, crossed, fizzing, ready } from "./skin-paint.ts";
+import { atTheTop, bites, fishSize, ghostsAt, ruleFoot } from "./stand.ts";
 
 /** An animal that is not there yet: its own drawing, the water showing through it. */
 export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
@@ -138,16 +138,6 @@ function skyOf(comes: Board["comes"], m: Measure): Edge {
   return { turns: comes.map((c) => ({ x: at.find((q) => q.turn === c.turn)!.x, y: 92 - 22 + size / 2, turn: c.turn, kin: c.kin })), kin: at };
 }
 
-/** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
-function alsoGuards(g: G, s: Scene): void {
-  for (const f of s.board.fish) {
-    const way = f.order.kind === "g" || f.order.guards === undefined ? undefined : s.lanes.get(f.order.guards)?.way;
-    const a = s.actor(f.fig);
-    if (way === undefined || a === undefined || s.hand?.id === f.id) continue;
-    dots(g, a, guardSpot(way, 0, 1, s.m), 40, s.clock, C.foam);
-  }
-}
-
 /** The small sharks that are only their lights yet, each turn's in a dark of its own. */
 function lights(g: G, s: Scene): void {
   const by = new Map<string, Far[]>();
@@ -227,7 +217,6 @@ function paintOne(g: G, s: Scene, act: Act, w: Pale, k: number): void {
 /** Every pale shape there is now, and those that are going: none is there, or gone, from one frame to the next. */
 export function paintPale(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock } = s;
-  alsoGuards(g, s);
   const at = ghostsAt(b as Board, s.spots, m);
   const were = pales.get(s) ?? new Map<string, Pale>();
   pales.set(s, were);
