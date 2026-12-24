@@ -142,7 +142,7 @@ test("the first click on a thing opens its page, with nothing held before it", a
 test("the Rules control opens the wiki from the keys: each term a button to its page, a way back, and the focus back on close", async ({ page }) => {
   await termFight(page);
   const before = await moment(page);
-  await page.focus('[data-region=run-bar] [data-control="rules"]');
+  await page.focus(':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]');
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page=index]") !== null)).toBe(true);
   // The page under the panel takes no key: Tab stays inside the panel.
@@ -272,7 +272,7 @@ test.describe("on the site's page", () => {
       } else await r.fulfill({ response: await r.fetch({ url: url.replace(HOSTED, SUBPATH) }) });
     });
     const t = await termFight(page);
-    await page.focus('[data-region=run-bar] [data-control="rules"]');
+    await page.focus(':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]');
     await page.keyboard.press("Enter");
     return { t, asked, box: page.locator("[data-region=wiki] [data-wiki-question]"), answer: page.locator("[data-region=wiki] [data-wiki-answer]") };
   }
@@ -327,7 +327,7 @@ test("opened during a drag, the card springs back and nothing is dropped", async
   await page.mouse.down();
   await page.mouse.move(card.x, card.y - 40, { steps: 4 });
   await page.mouse.move(card.x, card.y - 120, { steps: 6 });
-  await page.focus('[data-region=run-bar] [data-control="rules"]');
+  await page.focus(':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]');
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") !== null)).toBe(true);
   // The drop lands on nothing: the panel is over the page, and the drag was taken away.
@@ -352,7 +352,7 @@ test("opened during the foe's turn, the replay plays on under it and nothing is 
   await page.mouse.click(end!.x, end!.y);
   await expect.poll(() => revision(page), { timeout: ACT_MS }).toBeGreaterThan(was);
   const busy = await page.evaluate(() => document.body.getAttribute("data-busy"));
-  await page.focus('[data-region=run-bar] [data-control="rules"]');
+  await page.focus(':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]');
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") !== null)).toBe(true);
   const during = await moment(page);
@@ -378,7 +378,7 @@ test("the Rules control clicked during the foe's turn opens the wiki, and the re
   const end = await moveOn(page);
   test.skip(end === null, "no control moves the fight on here");
   const rules = await page.evaluate(() => {
-    const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
+    const r = document.querySelector(':is([data-region=run-bar], [data-region=corner]) [data-control="rules"]')!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
   const away = await skipPoint(page);

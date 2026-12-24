@@ -56,6 +56,7 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
   all(): Knot[] { return this.nodeType === 1 ? [this, ...this.childNodes.flatMap((k) => k.all())] : []; }
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
@@ -111,6 +112,8 @@ export async function mounted(node: ReactNode) {
     styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
+    /** All it says, as it stands now. */
+    says: () => body.textContent,
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */

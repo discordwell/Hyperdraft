@@ -9,7 +9,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { blessingState } from "./bar.tsx";
 import { mapGlyphs } from "./grid.tsx";
-import { GODS_SAY_INK, godName } from "./offer.tsx";
+import { GODS_SAY_INK, godName } from "./gods.ts";
 import { paceOf } from "./pace.ts";
 import type { SkateObs } from "./shape.tsx";
 import { ART, godGlyph } from "./shape.tsx";
@@ -62,10 +62,9 @@ export function Road(props: { readonly o: SkateObs; /** How large a stop stands,
       {marks.map((m, i) => (
         <span key={m.key} style={{ display: "flex", alignItems: "center", flex: "none" }}>
           {i > 0 && <span aria-hidden="true" style={{ ...link, opacity: 0.6 }} />}
-          <span role="img" aria-label={m.fell ? `${m.says}. Here she fell` : m.says} data-fell={m.fell || undefined} style={{ position: "relative", display: "flex", ...(m.fell ? { color: "var(--game-rose-shade)" } : {}) }}>
+          <Stood says={m.says} fell={m.fell}>
             {m.draws}
-            {m.fell && <span aria-hidden="true" style={{ position: "absolute", left: "-22%", right: "-22%", top: "50%", height: 3, marginTop: -1.5, background: "currentColor", transform: "rotate(-38deg)" }} />}
-          </span>
+          </Stood>
         </span>
       ))}
       {/* What was left of the act: each row of stops not come to, and the boss. */}
@@ -76,6 +75,17 @@ export function Road(props: { readonly o: SkateObs; /** How large a stop stands,
         </span>
       ))}
     </div>
+  );
+}
+
+/** One stop of that road, with its words; the one she fell at struck out. */
+function Stood(props: { readonly says: string; readonly fell: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.says, line: props.fell ? "Here she fell." : "" }, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={props.fell ? `${props.says}. Here she fell` : props.says} data-fell={props.fell || undefined} style={{ position: "relative", display: "flex", ...(props.fell ? { color: "var(--game-rose-shade)" } : {}) }}>
+      {props.children}
+      {props.fell && <span aria-hidden="true" style={{ position: "absolute", left: "-22%", right: "-22%", top: "50%", height: 3, marginTop: -1.5, background: "currentColor", transform: "rotate(-38deg)" }} />}
+    </span>
   );
 }
 

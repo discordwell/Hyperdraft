@@ -5,7 +5,7 @@
 // figure and a card's chip over its car.
 
 import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
@@ -488,6 +488,16 @@ export function becomes(turn: TurnAhead | null, uid: number, kind: string): Turn
 }
 
 /**
+ * Who falls by a turn's end, a sign each, in the order they stand: the skull for one that never acts, the skull behind an
+ * arrow for one that acts first (ahead.tsx `strikesFirst`), and its own for one that falls and fights on.
+ */
+export const fellsOf = (turn: TurnAhead | null, foes: readonly { readonly uid: number; readonly kind: string }[]): readonly string[] =>
+  foes.flatMap(({ uid, kind }) => {
+    const falls = turn?.foes[String(uid)]?.falls ?? null;
+    return falls === null ? [] : [becomes(turn, uid, kind) !== null ? "then" : falls === "before" ? "falls" : "then-falls"];
+  });
+
+/**
  * The Town's word as its chips: the crane with the health its model costs it, where it builds one, and the two shells as
  * the hits they are. Regression (played, 2026-12-22): the crane showed the shells' number.
  */
@@ -591,7 +601,9 @@ export function paintOf(kind: string | null): Paint | null {
 export type TrainCard = {
   readonly uid: number;
   readonly kind: string | null;
+  /** As the screen shows it, its "+" with it. */
   readonly name: string;
+  readonly upgraded: boolean;
   /** What its car does (the train's own line for it), or why it sits out; "" where the page has none yet. */
   readonly line: string;
   readonly paint: Paint | null;
@@ -612,7 +624,7 @@ export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCa
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
   for (const o of [m.obs, pageObs(m)]) {
     const c = o?.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
-    if (c !== undefined) return c.name;
+    if (c !== undefined) return cardLabel(c);
   }
   return "a card";
 }
@@ -633,13 +645,13 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
+  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
-    return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
+    return { uid, kind, name: nameOf(m, uid), upgraded: tierOf(uid) > 0, paint: paintOf(kind) };
   };
   // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
-  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   return Array.from({ length: n }, (_, i) => {
     const f = i + 1;
     const uid = m.view?.cars[String(f)];

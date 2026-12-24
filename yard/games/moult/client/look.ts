@@ -23,11 +23,8 @@ const CARD = `
 .card .card-window > svg, .card .card-window > [data-glyph] { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: auto; height: 76%; }
 .card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; }
 .card .card-kind { display: none; }
-/* Its picture has all the room the words leave, up to the whole of it. */
+/* The shell gives its picture what room the words leave. A window that grew here too was measured other than it stood, and the page of a phone went blank over thirteen cards held (2026-12-23). */
 ${ART} { overflow: visible !important; }
-${ART} > .card-window { flex: 1000 0 auto !important; }
-${ART} > .card-window:has(+ [data-fit-art="5"]) { flex: none !important; }
-${ART} > .card-text { flex: 1 1 auto !important; }
 ${ART} > .card-window > [data-art] { position: absolute; max-width: none; object-position: 50% 6%; }
 ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; }
 .card .card-text { padding: 0 5px !important; line-height: 1.12; text-wrap: balance; }

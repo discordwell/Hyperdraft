@@ -45,6 +45,14 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
   on.addEventListener("keydown", done, { capture: true });
 }
 
+/**
+ * The click a press was meant as, where the browser makes none (ui/kept-click.ts) or one that lands elsewhere (ui/drag.ts):
+ * a true one, which every guard on a press's click meets as it would the browser's.
+ */
+export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">): void {
+  on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY }));
+}
+
 const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
 
 /** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */

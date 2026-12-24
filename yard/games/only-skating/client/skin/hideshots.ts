@@ -68,8 +68,8 @@ const BURN: PartShot = { from: [-16, 12], edge: [1, .42, .1], build(k) {
   for (const [x, z, h, w, l] of [[-.42, -.1, 1.15, .3, -.12], [.1, -.2, 1.5, .36, .1], [.5, .02, .9, .26, .16], [-.16, .2, 1.25, .34, -.06], [.28, .3, .95, .28, .1], [-.5, .32, .7, .22, -.1], [.02, .46, .62, .22, .04]] as const) flame(k, [x, .3, z], h, w, l);
 } };
 
-/** A sheet of canvas hung by its two ends from the pipe, a blanket in it and somebody's coat for a pillow. */
-const HAMMOCK: PartShot = { from: [-9, 9], edge: LAMP, build(k) {
+/** A sheet of canvas hung by its two ends from the pipe, a blanket and a pillow in it. */
+const HAMMOCK: PartShot = { from: [-9, 13], edge: LAMP, build(k) {
   const long = 1.75, deep = .5, low = (u: number): number => 1.1*u*u-.75;
   /** A stretch of cloth in it, from `a` to `b` along it, hanging `over` its sides, `off` from the canvas. */
   const cloth = (c: number, a: number, b: number, half: number, over: number, off: number) => {
@@ -82,15 +82,16 @@ const HAMMOCK: PartShot = { from: [-9, 9], edge: LAMP, build(k) {
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = i*(m+1)+j; idx.push(p, p+m+1, p+1, p+1, p+m+1, p+m+2); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); k.put(geo, c);
   };
-  cloth(0x8b9a68, -1, 1, .8, 0, 0); cloth(C.red, -.24, .6, .8, .66, .05); for (const u of [-.1, .4]) cloth(C.cream, u, u+.06, .815, .665, .06);
+  // A blue blanket and a white sheet turned down over it: in red with cream stripes it was read as meat on two hooks.
+  cloth(0x8b9a68, -1, 1, .8, 0, 0); cloth(0x3a6fd0, -.3, .72, .8, .5, .05); cloth(C.white, -.4, -.16, .82, .52, .075);
   // A pillow: two skins of cloth sewn round their edge, its corners pulled out and its sides drawn in, dented where a head was.
   const pillow = (side: 1 | -1) => {
     const n = 34, pos: number[] = [], idx: number[] = [], w = (t: number, o: number): number => t*(1-.13*(1-o*o));
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i/n*2-1, v = j/n*2-1, fat = Math.sqrt(Math.max(0, (1-u**4)*(1-v**4))); pos.push(w(u, v)*.52, side*fat*(.2-.03*Math.exp(-((u*u+v*v)*3)))+.012*Math.sin(u*14+v*9)*fat, w(v, u)*.68); }
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i/n*2-1, v = j/n*2-1, fat = Math.sqrt(Math.max(0, (1-u**4)*(1-v**4))); pos.push(w(u, v)*.52, side*fat*(.2-.03*Math.exp(-((u*u+v*v)*3)))+.006*Math.sin(u*6+v*4)*fat, w(v, u)*.68); }
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const p = i*(n+1)+j; idx.push(...(side > 0 ? [p, p+1, p+n+1, p+1, p+n+2, p+n+1] : [p, p+n+1, p+1, p+1, p+n+1, p+n+2])); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
   };
-  for (const side of [1, -1] as const) k.put(pillow(side), C.cream, { at: [-1.0, .3, .16], turn: [14, 0, -36] });
+  for (const side of [1, -1] as const) k.put(pillow(side), C.white, { at: [-1.02, .3, .12], turn: [22, 0, -26], size: [1.15, 1.25, 1.1] });
   for (const s of [-1, 1]) { const eye: At = [s*2.02, .92, 0]; for (const z of [-.14, -.05, .05, .14]) rope(k, [[s*long*.99, low(1)+.06, z], [s*1.9, .66, z*.5], eye], .022); k.ring(C.bright, .1, .035, { at: eye }); rope(k, [eye, [s*2.06, 1.3, 0], [s*2.08, 1.9, 0]], .05); rope(k, [[s*2.08, 1.9, -.16], [s*2.08, 2.06, 0], [s*2.08, 1.9, .16], [s*2.08, 1.72, 0]], .05, true); }
 } };
 

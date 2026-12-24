@@ -5623,3 +5623,109 @@ What makes a small boss, from two games about raccoons who rob a store at night:
 - Do not invent one. Ask what really stands in such a place and is already strange, funny
   or frightening there.
 - What somebody in the story wants must be something one does in the game, or it goes out.
+
+### 5.136 Does the deck matter? And what a model's praise is worth (2026-12-24)
+
+On Put It Down, after a fresh test player had called it "very good, funny and unlike any
+deckbuilder I know":
+
+> Using Claude as a reviewer, I have mixed thoughts about it. Put it down. Maybe I just don't get it. I like the concept. I found playing it to be frustrating. What's the strategy? There are cards but they're just slightly better ways of moving your guys up and down and I don't know.
+
+- Every report of a test player said "good" or better and wanted another run. A verdict that
+  is always the same tells nothing: it is neither asked for nor quoted any more. What a
+  player DID counts: turns in which nothing could be done to a foe, moves taken back, turns
+  ended with cards that could have been played (`yard read-runs`).
+- One number for every game: the starting deck alone, picks at random, and the deck a strong
+  player builds, on the same starts. Where they lie close together the cards do not matter.
+- A card does what the player's hand cannot do by itself. When a turn begins there is
+  somebody to do it to.
+
+### 5.137 The held attack is an arrow (2026-12-24)
+
+> I actively don't like the last train, where the card is kind of jerking around and by the enemy. It could be like a targeting arrow pointing to the enemy but sort of moving the card around. I see why that decision was made but I just do not like it. It feels very jerky.
+
+- A card that needs a target stays raised in the hand, and one arrow, drawn in the hand of
+  the game, runs from it to the pointer and takes hold on the foe. A card without a target
+  may follow the pointer. Nothing leaps by itself under a player's hand.
+
+### 5.138 The same corner in every game: deck, map, wiki, menu (2026-12-24)
+
+> Every game should have a wiki button and help so figure out a good consistent interface for that: every game wiki. The wikis are kind of weak. I like search features. But it should be organized so you can I don't know what the best way to do that is. Probably next to the menu, just have a wiki button. The wiki does need sections, like a how-to-play, card lists, event lists, that sort of thing. If it provides gameplay hints I think that's actually good.
+>
+> Similar logic with a wiki button. You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map.
+
+- On every page of a run the same four signs at the same place in the same order. Each opens
+  over the page, changes nothing, and goes away with the same press.
+- One frame for the wikis of all games: search, the same sections, every term a link. Hints
+  are welcome (this takes back "no strategy", 5.103); they point at a door and do not walk
+  through it ("I don't want to destroy the magic").
+
+### 5.139 Last Train: engines, Heat, and a Highball for every train (2026-12-24)
+
+> having played through Last Train and seen just the raw power of getting your automation setup going I do think it's going to be a bit hard to balance. maybe it's just a game where the point is you set up some crazy engine and just surge your way to victory, which is fine. But I feel like the drawing cards for every Cinder becomes very, very powerful. [...] ideally what I want is: for every available engine sometimes you want to highball when you have a deck that isn't really set up for it (because it's worth it to get your carriages back). [...] I want to have sort of multiple paths to automation victory, maybe like cards again, cards, and artifacts that let you splash. [...] I felt I saw a lot of cards that consumed heat or used heat and I did not see very much that generated heat.
+
+- Counted: 10 cards made Heat and 20 used it, and a rule hid the makers from every deck that
+  had nothing to spend it on. In every game: what makes a thing is offered before and more
+  often than what uses it, and also where nobody uses it yet.
+- For each engine a few cards and one artifact that are good alone and better with it, so
+  that one can splash.
+
+### 5.140 The front page (2026-12-24)
+
+> I would like you to go ahead and put the new versions and battleship onto discordwell.com They should be smaller near the end because I haven't had as much chance to play them. [...] I think that you should sort of figure out which games are really good, which ones are the most polished, and those should sort of be at the top and then a bit of a long tail
+
+- The order stands in `frontend/src/shelf/order.ts`: large the best finished, small the
+  newest, one that is in no list last.
+
+### 5.141 The wiki's frame, and "Why did I lose?" (2026-12-24)
+
+Of the first of two designs for one wiki in every game: "yeah, solid". It is the frame.
+
+- One presses the book, the fight steps back, the light goes down, and everything that has
+  an entry stays lit with its name. One points at a thing and its answer stands beside it,
+  or simply types. Deeper in, the fight is a small framed picture, and pressing it puts one
+  back. The frame is the same everywhere; a game brings its letters, colours, cards and
+  pictures.
+- After a lost run one can ask the game what went wrong, and it says it exactly: it replays
+  the last fight, lets the quick strong player play on from each turn with the cards still
+  to come shuffled anew, finds the one turn that decided it and the smallest change that
+  would have won, and says that in four lines with the two numbers. It runs in the player's
+  own browser and sends nothing anywhere. Last Train first.
+- What follows for every preview: a dearer way out shows when a cheaper one already does the
+  same, and a change of place that silences something of the player's shows before it comes.
+
+### 5.142 A fight must last until the deck is seen (2026-12-24)
+
+- Counted on Put It Down's rebuilt fight: starting deck, picks at random and a strong
+  player's picks climb 81, 86 and 91 times of 96. A fight was over in two turns, so no deck
+  was ever seen. Where the three rows of 5.136 lie together, look first at how many turns a
+  fight takes, then at whether anything asks for a card that the player's hand alone cannot
+  answer. More health is not the answer to either.
+
+### 5.143 A little + beside the title; every name can be looked up (2026-12-24)
+
+> also cards should show if they have an upgrade or not. Little + next to the card title!
+
+- Wherever an upgraded card or its name stands: hand, table, deck, offers, shop, log,
+  tooltip, wiki. Other marks may stay beside it, never instead of it.
+
+> it would be nice, if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!
+
+- Whatever says a name on the page can be looked up from there, the map included. Events are
+  a section of every wiki, each with all its choices. This takes back that an Unknown is met
+  only by meeting it, for the wiki; the map goes on hiding it from whoever has nothing that
+  reveals it.
+
+### 5.144 The arrow is a plain arrow; nobody meets an older drawing (2026-12-24)
+
+On the rope that ran from a held attack to the foe, minutes after it was built:
+
+> the leash look is a bit too annoying :-/
+
+- What it does stays (5.137): the card is in the hand and the aim runs from it. How it looks
+  is quiet: a slim curve, nothing at the card's end, a clean head exactly at the pointer.
+  Nothing in the theme of the game (rope, ring, chain), nothing that swings or lags. What one
+  does a hundred times an hour is the last place for a joke.
+- On a slow line a fight was played to its end with the old figures, because the new ones came
+  late. A figure that comes takes its place at once; until then its own dark outline stands
+  there; a drawing that was replaced leaves the build.

@@ -7,7 +7,7 @@ import { relicWord, sumSaid } from "./words.ts";
 import type { Words } from "./words.ts";
 
 /** What an exhibit offered is good for (jobs' Evidence says the same), and who owes you one with it. */
-export const exhibitSaid = (t: { readonly owes?: string }): string => `It counts in the last act${t.owes === undefined ? "" : `, and ${t.owes} owes you one`}.`;
+export const exhibitSaid = (t: { readonly owes?: string }): string => `In the last act it fills 1 of a step${t.owes === undefined ? "" : `, and ${t.owes} owes you one`}.`;
 
 /** A thing a prize stop holds or a case pays, in a few words: "a rare card", "a card taken out", an exhibit by its name. */
 export const thingSaid = (t: PrizeThing, w: Pick<Words, "money" | "relic">, flags?: Content["flags"]): string => {

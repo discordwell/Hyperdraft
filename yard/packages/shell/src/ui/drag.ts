@@ -18,7 +18,7 @@
 
 import type { Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
-import { swallowReleaseClick } from "./click.ts";
+import { clickFor, swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -27,7 +27,7 @@ export type DragState = {
   readonly uid: number;
   /** The zone it was picked up from (page.ts `data-card-zone`). */
   readonly from: string;
-  /** The pointer, in design pixels; the head of the arrow over it, where a finger aims (`FINGER_UP`). */
+  /** The pointer, in design pixels; the point of the arrow over it, where a finger aims (`FINGER_UP`). */
   readonly x: number;
   readonly y: number;
   /** Where on the card it was grabbed, so the card does not jump to the pointer. */
@@ -58,7 +58,7 @@ const THRESHOLD = 6;
  * raised over its row stands over the table, where a click on its head that slipped 8 px played it.
  */
 export const CLICK = { ms: 200, near: 24 } as const;
-/** How far over a finger that aims a card its arrow's head stands, in design px: what it is aimed at is seen, not the finger on it. */
+/** How far over a finger that aims a card its arrow's point stands, in design px: what it is aimed at is seen, not the finger on it. */
 export const FINGER_UP = 56;
 /** The mouse's other button, among `buttons`. */
 const RIGHT = 2;
@@ -166,6 +166,16 @@ export function refit(s: DragState, card: { readonly w: number; readonly h: numb
   return { ...s, x: p.x, y: p.y, grab, w, h };
 }
 
+/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over the pointer. */
+export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number };
+
+/** A held card as the page draws it: at the size it has there, held at the same share of it, else as it was lifted. Pure. */
+export function drawnAt(s: DragState, size: HeldSize | null): DragState {
+  if (size === null) return s;
+  const fit = refit(s, size, s);
+  return size.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+}
+
 /** A card in the air, which lies in no place. */
 const IN_AIR = "[data-drag-ghost], [data-drag-back], [data-fx]";
 
@@ -201,7 +211,7 @@ function clickCard(uid: number, from: string, pressed: EventTarget | null, at: P
   // Once the page has the card back in its place.
   queueMicrotask(() => {
     const on = (pressed as Partial<Element> | null)?.isConnected === true ? pressed : cardInPlace(uid, from);
-    on?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY }));
+    if (on !== null) clickFor(on, at);
     swallowReleaseClick();
   });
 }
@@ -214,6 +224,8 @@ export class DragStore {
   private laid: DragState | null = null;
   private stands: Rect | null = null;
   private readonly listeners = new Set<() => void>();
+  /** How large the page draws the held card where it is held, handed in by the layer that draws it (DragLayer): a card that leaves from there leaves at that size. */
+  sizeAt: ((held: DragState) => HeldSize | null) | null = null;
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -222,18 +234,26 @@ export class DragStore {
 
   get = (): DragState | null => this.state;
 
+  /** Where a held card is drawn. */
+  private drawn(s: DragState): Rect {
+    const d = drawnAt(s, this.sizeAt?.(s) ?? null);
+    return { x: d.x - d.grab.x, y: d.y - d.grab.y, w: d.w, h: d.h };
+  }
+
   getBack = (): DragBack | null => this.back;
 
   /** Where the held card is seen while it is aimed from its place (AimLayer.tsx), and is let go from; null while it goes with the pointer. */
   standsAt = (at: Rect | null): void => void (this.stands = at);
 
-  /** Where a held card is seen. */
-  private seen = (s: DragState): Rect => this.stands ?? { x: s.x - s.grab.x, y: s.y - s.grab.y, w: s.w, h: s.h };
-
-  /** Where this card was let go, in the drop that is being answered, or is seen now where a press plays it (`carry`); null for any other card and at any other time. */
+  /**
+   * Where the pointer let this card go, as large as it was drawn there, in the drop that is being answered, or has it now
+   * where a press plays it (`carry`); one that was aimed, from where it stands; null for any other card and at any other
+   * time. Regression (a game's builder, 2026-12-24): a card drawn small over the board sprang up to a hand card's size as
+   * it was let go, before it went off.
+   */
   letGo = (uid: number): Rect | null => {
     const s = this.laid ?? (this.state?.carried === true ? this.state : null);
-    return s?.uid === uid ? this.seen(s) : null;
+    return s?.uid === uid ? (this.stands ?? this.drawn(s)) : null;
   };
 
   /** Asks what a drop does, with where it was known to what it sets off (`letGo`). */
@@ -252,10 +272,11 @@ export class DragStore {
     for (const fn of [...this.listeners]) fn();
   }
 
-  /** The card let go at `s` springs back to its place, and is gone when it lands. One that was aimed never left it. */
+  /** The card let go at `s` springs back to its place, from the size it was drawn at there, and is gone when it lands. One that was aimed never left it. */
   springBack(s: DragState, refused = false): void {
     if (s.aims === true) return;
-    this.fly({ uid: s.uid, from: s.from, ...this.seen(s), refused, ms: BACK_MS, begins: 1, home: placeOf(s) });
+    const at = this.drawn(s);
+    this.fly({ uid: s.uid, from: s.from, x: at.x + (at.w - s.w) / 2, y: at.y + (at.h - s.h) / 2, w: s.w, h: s.h, refused, ms: BACK_MS, begins: at.w / s.w, home: placeOf(s) });
   }
 
   /** A card that lay at `lay` and is in the hand now goes home from there, as large as it lay. False where the hand has it not. */

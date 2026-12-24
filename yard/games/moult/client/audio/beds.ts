@@ -41,7 +41,7 @@ const partsOf = (act: number | null): Parts => ACTS[act === 2 || act === 3 ? act
 const FIGURES = [["stag", "stag"], ["wallfish", "wallfish"], ["hornet", "hornet"], ["number_nine", "nine"], ["robber", "robber"], ["victualler", "victualler"], ["kings_tongue", "tongue"], ["dowager", "dowager"], ["king_at_nineteen", "nineteen"], ["loy", "loy"]] as const satisfies readonly (readonly [string, BedName])[];
 
 /** What Loy is in, by what is heard: the King's; a beast's (its own part, and he over it); hers; her cast; nothing, and running; nothing, and sitting there. */
-const LOY = [["loy_king", ["hauled"]], ["loy_number_nine", ["nine", "lodged"]], ["loy_robber", ["robber", "lodged"]], ["loy_victualler", ["victualler", "lodged"]], ["loy_stag", ["stag", "lodged"]], ["loy_wallfish", ["wallfish", "lodged"]], ["loy_hornet", ["hornet", "lodged"]], ["loy_her", ["dressed"]], ["loy_cast", ["lodged"]], ["loy_open", ["bolting"]], ["loy", []]] as const satisfies readonly (readonly [string, readonly BedName[]])[];
+const LOY = [["loy_king", ["hauled"]], ["loy_number_nine", ["nine", "lodged"]], ["loy_robber", ["robber", "lodged"]], ["loy_victualler", ["victualler", "lodged"]], ["loy_stag", ["stag", "lodged"]], ["loy_wallfish", ["wallfish", "lodged"]], ["loy_hornet", ["hornet", "lodged"]], ["loy_dor", ["lodged"]], ["loy_forty_legs", ["lodged"]], ["loy_upholsterer", ["lodged"]], ["loy_porter", ["lodged"]], ["loy_her", ["dressed"]], ["loy_you", ["dressed"]], ["loy_squire", ["lodged"]], ["loy_dressed", ["dressed"]], ["loy_cast", ["lodged"]], ["loy_open", ["bolting"]], ["loy", []]] as const satisfies readonly (readonly [string, readonly BedName[]])[];
 
 /** Where a fight stands, as the music reads it. */
 type Now = {
@@ -97,7 +97,8 @@ export function at(obs: ObsOf<Shape>): BedAt {
     act: obs.run.act, boss: boss !== undefined,
     part: pack({
       worn: s.block <= 0 ? 0 : s.block < 8 ? 1 : s.block < 20 ? 2 : 3, hurt, won: false, told: false, loy: LOY.findIndex(([id]) => id === boss?.enemy) + 1,
-      hard: s.enemies.some((e) => roleOf(e.enemy) === "elite"), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
+      // A boss with no part of his own yet is heard as a hard fight is.
+      hard: s.enemies.some((e) => roleOf(e.enemy) === "elite" || (roleOf(e.enemy) === "boss" && figureOf(e.enemy) === 0)), late: boss !== undefined && boss.hp * 2 <= boss.maxHp, boss: boss === undefined ? ahead(obs) : figureOf(boss.enemy),
     }),
   };
 }

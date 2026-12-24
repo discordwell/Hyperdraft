@@ -197,8 +197,8 @@ const INTRO_SCENES: Readonly<Record<string, IntroScene>> = {
     refs: ["bust.hale.png"],
     ref: "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face on the billboard is his face, painted large, smiling. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference.",
   },
-  // Story v3 (2026-12-08): painted again from the four dollars' picture, the bills now Ida's carbon; the client sets
-  // IDA PRUITT, HER X MARK · WITNESS A. SLOANE, FOURTH PCT. in the carbon's empty band.
+  // Story v3 (2026-12-08): painted again from the four dollars' picture, the bills now Ida's carbon; the client writes
+  // what the paper says on it, all but its witness (run/set-words.ts).
   desk: {
     scene:
       // Art-hub look (2026-12-06, try 1): "cracked red hands" came back with red stitch-like cuts across the knuckles, which

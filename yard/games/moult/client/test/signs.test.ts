@@ -9,6 +9,7 @@ import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
 import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
@@ -24,7 +25,8 @@ const painted = (id: string): boolean => id in glyphs && glyphs[id]!.svg.include
 describe("a sign", () => {
   it("is painted for every rule of every foe, every deed and all that comes", () => {
     const all = new Set([...DEED_SIGNS, signOfRule("drags"), ...fights(1).flatMap((f) => f.seen.flatMap((o) => encounterOf(o)!.enemies.flatMap((e) => [...traitChips(e), ...(intentOf(e.intent, false, e.traits)?.chips ?? [])].map((c) => c.glyph))))]);
-    expect([...all].filter((id) => !painted(id) || id === "act")).toEqual([]);
+    // One without a sign gets the plain mark or the moult's: the Dor rolled its ball back under the sign of a moult (2026-12-24).
+    expect([...all].filter((id) => !painted(id) || id === "act" || id === "moult")).toEqual([]);
   });
   // A candle was a foe's that waits for her and a thing of hers that can wait; a beetle on its back stood for one that charges (2026-12-23).
   it("is no other's, but where the two are one thing", () => {
@@ -45,8 +47,8 @@ describe("a sign", () => {
       state.run.hp = state.run.maxHp = 9000;
       startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
       for (let turn = 1; turn <= 12 && state.screen.screen === "encounter"; turn++) {
-        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself.
-        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c) => c.glyph === glyph && c.n !== null).map((c) => `${c.n} x${c.times}`)]));
+        // On whom the King's leg comes down is told at that one's feet, and its blow is no sign over itself. One more than a turn off has the turns before it.
+        const blows = (glyph: string): ReadonlyMap<number, readonly string[]> => new Map((encounterOf(observe(game, state))?.enemies ?? []).filter((e) => (e.enemy as string) !== "kings_leg").map((e) => [e.uid as unknown as number, (intentOf(e.intent, false, e.traits)?.chips ?? []).filter((c, i, all) => c.glyph === glyph && c.n !== null && all[i - 1]?.glyph !== "inTurns").map((c) => `${c.n} x${c.times}`)]));
         const next = blows("winds"), r = step(game, state, legalActions(game, state).find((l) => l.action.t === "endTurn")!.action);
         if (!r.ok) break;
         state = r.state;
@@ -134,7 +136,7 @@ describe("the note on whoever it is", () => {
 
 // The wiki has the rest of what a sign means, in the words of the page.
 describe("the key of the signs", () => {
-  const looks = fights(1).filter((f) => f.id !== "a3_loy").flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
+  const looks = fights(1).filter((f) => !(LOYS as readonly string[]).includes(f.id)).flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
   it("has every sign of a fight, with a name and a sentence", () => {
     const has = new Set(rows.map((r) => paintOf(r.glyph)));
     const seen = looks.flatMap((enc) => enc.enemies.flatMap((e) => [...traitChips(e), ...(landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [])])).map((c) => c.glyph).filter((g) => g !== "act");

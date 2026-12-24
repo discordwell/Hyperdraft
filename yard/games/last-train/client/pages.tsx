@@ -6,6 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, EndingPanel } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -69,8 +70,8 @@ const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
 export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {
-  const tip = useTip(props.tip ?? { title: props.face.name, line: "" });
-  const why = useTip(props.why ?? { title: props.face.name, line: "" });
+  const tip = useTip(props.tip ?? { title: cardLabel(props.face), line: "" });
+  const why = useTip(props.why ?? { title: cardLabel(props.face), line: "" });
   const grown = props.grown ?? 1;
   const face = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
   const card =
@@ -83,7 +84,7 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
     );
   if (props.actionKey === null)
     return (
-      <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
+      <span {...why} role="img" aria-label={props.why?.title ?? cardLabel(props.face)} style={{ display: "block", ...NOT_YET }}>
         {card}
       </span>
     );
@@ -196,7 +197,7 @@ export function DeckDrawer(props: Props) {
               <Card face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
             </HowMany.Provider>
             {o!.billed?.includes(copies[0]!) === true && <BillOn h={face.h} />}
-            {berth !== undefined && <BerthMark flatcar={berth} name={c.name} />}
+            {berth !== undefined && <BerthMark flatcar={berth} name={cardLabel(c)} />}
           </span>
         );
       })}

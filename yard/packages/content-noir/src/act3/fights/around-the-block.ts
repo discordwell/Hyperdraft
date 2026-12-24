@@ -22,7 +22,7 @@ const people: readonly EnemyDef[] = [
 export const aroundTheBlock: Fight = {
   kase: {
     id: CASE, name: "Around the Block", act: 3, tier: "normal", street: false,
-    mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { rule: { id: "laps", turns: 3, grit: 2 } }),
+    mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { pic: "again" }, { rule: { id: "laps", turns: 3, grit: 2 } }),
     place: { plate: "bg/case/around_the_block", mirror: false, ways: [] },
     opening: null,
     people: [],

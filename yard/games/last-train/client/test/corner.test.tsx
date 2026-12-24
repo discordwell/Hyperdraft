@@ -1,5 +1,5 @@
 // The four signs in the upper right corner of every page of a run, and the act's chart that opens over it (chart.tsx
-// `cornerOf`, `MapOver`): the page under it stands as it was, whichever way it is shut.
+// `RunCorner`, `MapOver`): the page under it stands as it was, whichever way it is shut.
 
 import { createElement, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,12 +13,13 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { standing } from "../../../../packages/shell/src/app/turn.ts";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { boxAt, drawnAt, frameOf, redraw, redrawOver, scripted, tagsWith } from "./page-at.tsx";
+import { boxAt, drawnAt, frameOf, redrawOver, scripted, tagsWith } from "./page-at.tsx";
 
 beforeEach(() => {
   // What the pages call of a browser as they stand, past what `mounted` has.
@@ -33,15 +34,12 @@ const FORMS: readonly (readonly [Form, Size])[] = [DESK, PHONE];
 const FOUR = ["deck", "map", "rules", "settings"];
 
 const modelOf = (store: Store<Shape>): Model => store.getSnapshot().model as unknown as Model;
-/** The last bar in the page's markup: the live one, where a panel stands its own over the page's. */
-const barIn = (markup: string): string => markup.slice(markup.lastIndexOf('data-region="run-bar"'));
-const signsIn = (markup: string): readonly string[] => {
-  const bar = barIn(markup);
-  return [...bar.slice(bar.indexOf('data-region="corner"')).matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!).slice(0, 4);
-};
+/** The corner in a page's markup, the last thing drawn on it. */
+const cornerIn = (markup: string): string => markup.slice(markup.lastIndexOf('data-region="corner"'));
+const signsIn = (markup: string): readonly string[] => [...cornerIn(markup).matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const letter = (key: string): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => undefined });
 
-/** A frame of each kind of page a run has, and of what stands over one with the bar on it; the story's whole pictures have none. */
+/** A frame of each kind of page a run has, its ending apart, and of what stands over one with the bar on it; the story's whole pictures have none. */
 const pages = (() => {
   const by = new Map<string, string>();
   for (const f of scripted) {
@@ -50,28 +48,37 @@ const pages = (() => {
     const { page, over } = standing(client.views, store.getSnapshot());
     const [m, kind] = [modelOf(store), over ?? page];
     if (over !== null && client.views.over?.(m as never)?.bar !== true) continue;
-    if (m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
+    if (kind !== "ending" && m.obs?.start === undefined && !by.has(kind)) by.set(kind, f.id);
   }
   return by;
 })();
 
 describe("the corner of a run's page", () => {
   it("is the deck, the map, the rules and the menu on every kind of page, on both forms, with what she holds to its left", () => {
-    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station", "ending"]));
+    expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
     expect([...pages.keys()].some((k) => k.startsWith("over:"))).toBe(true);
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
         const markup = redrawOver(drawnAt(id, size, form).store, size, form);
         expect(signsIn(markup), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
-        const bar = barIn(markup);
-        expect(Math.max(bar.lastIndexOf('data-region="relics"'), bar.lastIndexOf('data-held="rider/')), kind).toBeLessThan(bar.indexOf('data-region="corner"'));
+        expect(cornerIn(markup).slice(0, 80), kind).not.toContain("inert");
+        // The bar keeps the corner's place at its end, after the last thing she holds.
+        const bar = markup.slice(markup.lastIndexOf('data-region="run-bar"'), markup.lastIndexOf('data-region="corner"'));
+        expect(Math.max(bar.lastIndexOf('data-region="relics"'), bar.lastIndexOf('data-held="rider/')), kind).toBeLessThan(bar.indexOf("data-corner-room"));
       }
+  });
+
+  it("is not on the ending, whose own bar has the deck, the rules and the menu", () => {
+    const ended = scripted.find((f) => f.save !== null && client.views.route(modelOf(drawnAt(f.id, DESK[1], DESK[0]).store) as never, {} as never).view === "ending")!;
+    const markup = redrawOver(drawnAt(ended.id, DESK[1], DESK[0]).store, DESK[1], DESK[0]);
+    expect(markup).not.toContain('data-region="corner"');
+    for (const control of ["deck", "rules", "settings"]) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
   });
 
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {
     for (const [kind, id] of pages) {
       const { store } = drawnAt(id, DESK[1], DESK[0]);
-      const sign = tagsWith(barIn(redrawOver(store, DESK[1], DESK[0])), { "data-control": "map" })[0]!;
+      const sign = tagsWith(cornerIn(redrawOver(store, DESK[1], DESK[0])), { "data-control": "map" })[0]!;
       expect(sign.includes("aria-pressed"), `${kind} (${id})`).toBe(["run", "rest"].includes(kind));
     }
   });
@@ -97,11 +104,12 @@ describe("the act's chart over a page", () => {
     expect(drawn.map((d) => `${d["data-tip-line"]} ${d["aria-label"]}`).filter((x) => /\bpress\b|\bgo to\b/i.test(x))).toEqual([]);
   });
 
+  const pressMap = async (page: Awaited<ReturnType<typeof mounted>>): Promise<unknown> => (await page.point("data-control", "map"), page.click());
   /** The three ways it is shut. */
   const SHUT: readonly (readonly [string, (page: Awaited<ReturnType<typeof mounted>>, store: Store<Shape>) => Promise<unknown>])[] = [
-    ["the same sign", async (page) => (await page.point("data-control", "map"), page.click())],
+    ["the same sign", pressMap],
     ["Escape", (page, store) => page.after(() => routeKey(store, letter("Escape")))],
-    ["a press beside it", async (page) => (await page.point("data-region", "drawer-beside"), page.click())],
+    ["a press beside it", async (page) => (await page.point("data-drawer-beside"), page.click())],
   ];
 
   it.each(SHUT)("leaves the card picked in the shop picked, shut by %s", async (_, shut) => {
@@ -114,7 +122,7 @@ describe("the act's chart over a page", () => {
     await page.point("data-control", its);
     await page.click();
     expect(picked()).toEqual([its]);
-    await page.after(() => routeKey(store, letter("m")));
+    await pressMap(page);
     expect(store.getSnapshot().shell.drawer).toBe("map");
     await shut(page, store);
     expect(store.getSnapshot().shell.drawer).toBeNull();
@@ -129,7 +137,7 @@ describe("the act's chart over a page", () => {
     expect(aim).not.toBeNull();
     const at = store.getSnapshot().shell.revision;
     const page = await mounted(createElement(OverPage, { store, box: boxAt(size, form), alone: true }));
-    await page.after(() => routeKey(store, letter("m")));
+    await pressMap(page);
     expect(store.getSnapshot().shell.drawer).toBe("map");
     await shut(page, store);
     expect(store.getSnapshot().shell).toMatchObject({ drawer: null, revision: at });
@@ -140,16 +148,16 @@ describe("the act's chart over a page", () => {
 it("has no sign for the map in a start's one fight, which is no part of an act", () => {
   const { store } = drawnAt("fight-slag", DESK[1], DESK[0], "mouse", (at) => at.loadFixture({ ...frameOf("fight-slag").save!, start: { id: "slag", opened: true } }));
   expect(modelOf(store).obs?.start?.at).toBe("fight");
-  expect(signsIn(redraw(store, DESK[1], DESK[0]).markup).slice(0, 3)).toEqual(["deck", "rules", "settings"]);
+  expect(signsIn(redrawOver(store, DESK[1], DESK[0]))).toEqual(["deck", "rules", "settings"]);
 });
 
-/** The page and the drawer over it (`alone`: the drawer without the page). The drawer comes first, so what is live is what a press finds. */
+/** The page, the corner and the drawer over it (`alone`: without the page). */
 function OverPage(props: { readonly store: Store<Shape>; readonly box: ReturnType<typeof boxAt>; readonly alone?: boolean }) {
   const store = props.store as unknown as Store<GameShape>;
   const { drawer } = useSyncExternalStore(store.subscribe, store.getSnapshot).shell;
   return createElement(
     StoreContext.Provider,
     { value: store },
-    createElement(BoxContext.Provider, { value: props.box }, drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
+    createElement(BoxContext.Provider, { value: props.box }, createElement(CornerLayer, { box: props.box, panel: null, inert: false }), drawer === null ? null : createElement(DrawerLayer, { box: props.box, name: drawer }), props.alone === true ? null : createElement(Page, { box: props.box })),
   );
 }

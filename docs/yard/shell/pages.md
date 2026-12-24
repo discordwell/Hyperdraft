@@ -10,6 +10,44 @@ Paths are from `yard/packages/shell/`.
 a small one), so look at those two first, in WebKit. A desk window of 1728 by 934 is the owner's: `fillsWindow: true` lets
 pages reach its sides.
 
+## The corner of every page
+
+Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,
+in every game (the owner, 2026-12-24). Each opens over the page and changes nothing. It goes away with the same press, Escape or
+a press beside it, and the page under it stands as it was: a card picked stays picked. **D** opens the deck, **M** the map.
+
+`views.corner` is a view of the game's own, made of the shell's signs (`src/ui/Corner.tsx`) with its drawing in them:
+
+```tsx
+const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs.run.deck.length }} map={{ children: <MyChart /> }} />;
+```
+
+- The shell lays it over every page of a run, the ending left out. The game takes the four out of its own bar. `<RunBar>` keeps
+  the place free; a bar the game draws itself keeps `var(--corner-w, 0px)` free at its right, and the corner is
+  `var(--corner-h, 0px)` high.
+- `<Corner>` is the plain row. `deck` and `map` take what `<DeckButton>` and `<MapButton>` take, `wiki` and `menu` a drawing.
+  `null` leaves the deck or the map out, as in a run with no map. For tabs, or signs one under the other, place those two with
+  `<RulesButton>` and `<SettingsButton>` yourself, in the same order from the corner on.
+- `n` is the number on the deck, `field` the engine's field it shows where that is not `deck`, `opens` the drawer's name where
+  the game calls it otherwise (`opens="gang"`), `tip` what pointing at it says.
+- On the map's own page its sign stands pressed. That is `run` with no `part`; a game whose map is another page says `here`.
+- D and M press the sign that stands live on the page, so they do what it does, and nothing where there is none, while a card is
+  being dragged, or under a layer that covers it. A key the game has taken (`preventDefault`) is left alone. In a game with no
+  `views.corner` they do nothing.
+- It lies over the ground a held card is laid on and over a card held up to be read, and stays live over an open drawer. A panel
+  of `views.over` covers it, unless it says `bar: true`. A sheet of the game's own covers it at `--z-dialog`; at `--z-inspect`
+  the corner stays in reach.
+
+**The map takes the whole page** where `views.full` names its drawer:
+
+- `full: ["map"]`: it stands in the shell's frame, with a strip of the page in sight round it, and is drawn to
+  `fullDrawer(box, phone)` (`src/ui/Drawer.tsx`).
+- `full: { map: (box) => rect }`: the game's own drawing stands alone at that place, the page dimmed round it.
+- A map that is a strip needs neither: it is a drawer at the right, and what one chooses between stays in sight beside it.
+
+A drawer hangs under the corner on a desk; on a phone its title stands in the corner's row. So a `wide` one passes the corner's
+height: `wideDrawer(box, under)`. Whole ones: `RunCorner` and `MapDrawer` in `harness/scaffold/client/views.tsx`.
+
 ## A card taken out of the deck
 
 `<TakeOut>` (`src/ui/TakeOut.tsx`). The page keeps one `useState`; a button named `TAKE_OUT.open` opens it. The deck shows only
@@ -140,15 +178,21 @@ where the row, the open table and the places stand, and keeps which card is up i
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - A card that needs a foe is aimed and not carried (the owner, 2026-12-24): `aims: true` on its `HandCard`. It stays in the hand,
-  raised, where it was taken up, and one arrow goes from its upper edge to the pointer; over a place that takes it the arrow takes
-  hold there. Let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
-  arrow's head stands 56 px over it (`FINGER_UP`). `arrow.draw` on the hand is the game's own drawing of it, a pure function of
-  the bow as a path, its length, where its head stands, which way that points, and what it has hold of (`AimDraw` in
-  `src/ui/AimLayer.tsx`); with none it is a plain one in the skin's colours. `arrow.in` is the element of the page
-  it is drawn in, where it lies under something of the game's. `holds` on a place is what the arrow stops beside: the number
-  the play makes there. The arrow has `data-arrow`, and `data-holds` while it has hold; there is no `data-drag-ghost` then.
+  raised, where it was taken up, and one arrow goes from its upper edge to the pointer. Let go over a place that takes it, it is
+  played there; let go anywhere else, the open table too, nothing is played, though only one foe stands. Under a finger the
+  arrow's point stands 56 px over it (`FINGER_UP`).
+- The arrow looks alike in every game (the owner, 2026-12-24, of a rope with a hook: "the leash look is a bit too annoying"): one
+  slim curve that goes straight up out of the card and then over, out of nothing at the card's end, a little broader toward the
+  tip, with a solid head whose point is where the pointer is, in every frame. It is no thing: it does not swing, stretch, lag or
+  take hold. A game gives its two colours and no more (`arrow={{ ink, on }}`; `on` while it is over a place that takes the card;
+  absent, the skin's `--paper` and `--focus`; its edge is `--ink`). `arrow.in` is the element of the page it is drawn in, where it
+  lies under something of the game's. It has `data-arrow`, and `data-holds` while it is over a place that takes the card; there
+  is no `data-drag-ghost` then.
+- What a page says of the blow stands right over the arrow's point, never under it: `useBesideArrow(ref, on, { size, wide })` (`src/ui/AimLayer.tsx`)
+  keeps an element there in the arrow's own frame. For a place chosen with a key, `told` on it is where those words stand, and
+  the arrow points up at them.
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
-  it starts and what it stops beside on each place, and draws itself as the pointer moves.
+  it starts and which places take the card, and draws itself as the pointer moves.
 - `heldOver` is how a card that goes with the pointer is drawn over a place, smaller or not at all, so that it hides nothing of what the play makes
   there. It is asked for the open table too (`TABLE`), for a card that does something to whoever stands there.
 - A card that can't be played has its reason in `why`, and it is said when the card comes back.
@@ -191,7 +235,9 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 - A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
   aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
   takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
-  (`strikesAt` in `src/stage/fx/fx.ts`). It lies where it acted for 150 ms, past the blow's own stop, and then goes to its pile.
+  (`strikesAt` in `src/stage/fx/fx.ts`). Where your figures wind up long, `handMoves: { waits: "hand" }` has it wait raised in the
+  hand instead and set off so that it lands with the blow. It lies where it acted for 150 ms, past the blow's own stop, and
+  then goes to its pile.
   Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
   acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
@@ -216,6 +262,8 @@ from the last one. Nothing is asked for.
   an undo, with motion off and at Instant.
 - `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
   coin by coin starts with the first coin. The page is not idle until it is off.
+- `data-value-said` on an element is for numbers the page said before they came true, as what a held card would do: they stand at
+  once, for they are no news.
 - A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
 
 On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.
