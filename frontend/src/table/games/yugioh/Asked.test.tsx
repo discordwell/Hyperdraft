@@ -97,3 +97,16 @@ it('names an answer that no card stands for, and offers each', () => {
   expect(ask('steal', [pick('pick:z:hand', 'A random card of their hand', [2]), pick('pick:z:deck', 'The top 2 of their deck', [3])])).toEqual(['A random card of their hand', 'The top 2 of their deck']);
   expect(ask('destroy', [pick('pick:z:', 'Destroy none', [])])).toEqual(['None']);
 });
+
+/** 2026-12-24: "Take a HERO, or destroy which?", with nothing on the field to destroy. */
+it.each([[['deck'], 'Take a HERO'], [['deck', 'set'], 'Take a HERO, or destroy which?'], [['set'], 'Destroy which?']])('asks what Stratos does with only what there is: %s', (ids, question) => {
+  const pick = (id: string): Move => ({ id: `pick:s:${id}`, label: id, kind: 'pick', source: null, targets: [id], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
+  const none = { monsters: [null, null, null, null, null], backs: [null, null, null, null, null], hand: [], grave: [], banished: [], extra: [] }, moves = ids.map(pick);
+  const play = {
+    board: { you: none, foe: { ...none, backs: ['set', null, null, null, null] }, cards: { s: { name: 'Stratos' }, set: { hidden: true } }, asks: { asked: 'you', card: 's', what: 'hero' } }, table: { moves }, asked: { spots: new Map(moves.map((m) => [`thing:${m.targets[0]}`, [m]])), whole: [] },
+    hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+  } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><Place3.Provider value={courtOf(1728, 894)}><Tray /></Place3.Provider></Here.Provider>);
+  expect(container.querySelector(':is(.yg-tray-head, .yg-asks) > span')!.textContent).toContain(question);
+  expect(container.textContent!.includes('or destroy')).toBe(question.includes('or destroy'));
+});

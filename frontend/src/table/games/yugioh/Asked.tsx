@@ -77,8 +77,10 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
   discard: ['Discard a card', 'Discard it'], limit: ['Six cards are the most you may keep: discard one', 'Discard it'], take: ['Take a card', 'Take it'], summon: ['Summon one', 'Summon it'],
   destroy: ['Destroy which?', 'Destroy it'], banish: ['Banish which?', 'Banish it'], 'send back': ['Send back which?', 'Send it back'], 'turn down': ['Turn which face-down?', 'Turn it down'],
   tribute: ['Give up which?', 'Give it up'], 'banish both': ['Banish them both?', 'Banish both', 'Neither'], pay: ['Keep it?', 'Pay', 'Let it go'], 'take back': ['Take it back to your hand?', 'Take it back', 'Leave it'], grow: ['Which grows?', 'Grow it'], steal: ['What do they lose?', 'Take it'],
-  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
+  lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'], 'only hero': ['Take a HERO', 'Take it'],
 };
+/** Stratos takes a HERO or destroys a card: only what there is. */
+const heroOf = (inDeck: boolean, onField: boolean) => (!onField ? 'only hero' : inDeck ? 'hero' : 'destroy');
 
 /** One row of cards with the question over it, px; and one of the small ones, where there are more than six, and what each further row adds. */
 const TRAY_HIGH = 350, SMALL_HIGH = 290, SMALL_ROW = 154;
@@ -106,7 +108,8 @@ export function Tray() {
   useEffect(() => setAside(false), [key]);
   const asks = board.asks?.asked === 'you' ? board.asks : null;
   const plain = asks ? inWords(moves) : [];
-  const [question = '', does, none = 'None'] = (asks && ASKS[asks.what.replace(/ \d+$/, '')]) ?? [];
+  const what = asks?.what === 'hero' ? heroOf(away.length > 0, away.length < picks.length) : asks?.what.replace(/ \d+$/, '') ?? '';
+  const [question = '', does, none = 'None'] = ASKS[what] ?? [];
   const word = (m: Move) => (!m.modes.length ? none : asks!.what === 'steal' ? m.label : `${does}${/ \d+$/.exec(asks!.what)?.[0] ?? ''}`);
   const answers = plain.map((m) => <MoveButton key={m.id} move={m}>{word(m)}</MoveButton>);
   const where = (id: string) => (board.you.grave.includes(id) ? 'Your graveyard' : board.foe.grave.includes(id) ? 'Their graveyard' : (board.you.extra as string[]).includes?.(id) ? 'Your extra deck' : board.you.banished.includes(id) ? 'Your banished cards' : 'Your deck');

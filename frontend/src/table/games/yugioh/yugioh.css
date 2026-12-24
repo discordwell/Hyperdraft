@@ -678,7 +678,7 @@
 .yg-begin { flex: none; min-width: 250px; padding: .5em 1em .36em; border: 0; background: #1f3585; color: #fff8e8; font: 400 44px/1 Nib, var(--t-font); text-transform: uppercase; box-shadow: 0 13px 0 #131f52, 0 24px 18px rgb(20 20 50 / .4); cursor: pointer; animation: yg-in .2s .5s backwards; transition: transform .1s; }
 .yg-begin:hover { background: #2a45a6; }
 .yg-begin:active { transform: translateY(8px); }
-.t-table:has(.yg-opening) .yg-corner { visibility: hidden; } /* one button at a time */
+.t-table:has(.yg-opening) :is(.yg-corner, .t-ending) { visibility: hidden; } /* one button at a time, and no "You won" over the slabs */
 .yg-opening[data-waits] > * { visibility: hidden; animation: none; }
 .yg-opening[data-goes] > * { opacity: 0; transform: translateY(16px) scale(.97); transition: opacity .19s, transform .19s ease-in; }
 .yg-opening .yg-piece * { animation-iteration-count: 1 !important; }
