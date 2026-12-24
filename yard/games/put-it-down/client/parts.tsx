@@ -242,14 +242,14 @@ export function Bar(props: Props & { readonly clear?: boolean }) {
 }
 
 /** A page of the run: the front of the piano under the bar, what can be done on its keys, and UNDO at the end of its board. */
-export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | "corner"> & { readonly at: string; readonly bare?: boolean }) {
-  const { at, bare, box, model, send: _send, ...front } = props;
+export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | "corner"> & { readonly at: string } & ({ readonly bare?: false; readonly corner?: never } | { readonly bare: true; /** At the right end of the board, where another page has UNDO. */ readonly corner?: ReactNode })) {
+  const { at, bare, corner, box, model, send: _send, ...front } = props;
   const phone = useForm() === "phone", cut = cutOf(box.size.h, phone, front.keys);
   // It was lost on this floor once, and stands there yet.
   const stood = useLeft().find((x) => bare !== true && model.obs !== null && x.floor === floorNow(model.obs));
   return (
     <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
-      <Front {...front} size={box.size} {...(bare === true ? {} : { bar: phone ? PHONE_BAR : BAR_H, corner: <Undo style={phone ? { width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 } : { width: 64, height: 56, fontSize: 16 }} /> })} />
+      <Front {...front} size={box.size} {...(bare === true ? { corner } : { bar: phone ? PHONE_BAR : BAR_H, corner: <Undo style={phone ? { width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 } : { width: 64, height: 56, fontSize: 16 }} /> })} />
       {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: phone ? 10 : 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: phone ? 6 : 10 }}><Grand w={phone ? 70 : 150} /><span style={{ maxWidth: phone ? 130 : 190, marginBottom: phone ? 4 : 14, padding: phone ? "2px 7px" : "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: phone ? 12 : 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
       {bare !== true && <Bar {...props} {...(props.scene === undefined ? {} : { clear: phone })} />}
       {bare !== true && <Flights {...props} />}

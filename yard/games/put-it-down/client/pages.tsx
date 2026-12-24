@@ -1,8 +1,8 @@
 // The pages between the fights, on the front of the piano (front.tsx). Each draws `observe(s).page` and sends the run's own keys; a key of
 // the piano whose act can't be done now lies pressed down.
 
-import type { ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -15,6 +15,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { ListSizes } from "../../../packages/shell/src/ui/CardList.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { KeepRun } from "../../../packages/shell/src/kept/Keep.tsx";
+import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DIFFICULTY_NAME, type PastRun, pastRunWords } from "../../../packages/shell/src/session/past.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -55,9 +57,8 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // The map.
 
 /** The act's map as the shell draws it, and what a harness reads of it. */
-export function mapOf(m: Model): MapFacts | undefined {
-  const o = m.obs;
-  if (o === null) return undefined;
+export const mapOf = (m: Model): MapFacts | undefined => (m.obs === null ? undefined : mapIn(m.obs));
+export function mapIn(o: NonNullable<Model["obs"]>): MapFacts {
   const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A key" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
   return {
     at: o.chart.at,
@@ -472,27 +473,26 @@ function Beaten(props: { readonly phone: boolean; readonly at: string | null }) 
   );
 }
 
-/** A run before this one: on which floor its piano stands, or that it went all the way up; the rest under the pointer, or to a finger held on it. */
-function Ran({ run, phone }: { readonly run: PastRun; readonly phone: boolean }) {
+/** A run before this one: on which floor its piano stands, or that it went all the way up; the rest under the pointer, or to a finger held on it. `opens`: he kept it, and a press opens its page. */
+function Ran({ run, phone, opens }: { readonly run: PastRun; readonly phone: boolean; readonly opens?: (() => void) | undefined }) {
   const said = pastRunWords(run), tip = useTip(said), floor = /\d+/.exec(run.where ?? "")?.[0];
-  return (
-    <span {...tip} role="img" aria-label={`${said.title}. ${said.line}`.trim()} data-past-run={run.won ? "won" : "lost"} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, height: phone ? 44 : 34, fontSize: phone ? 17 : 21, lineHeight: 1, color: run.won ? INK.rust : INK.lacquer }}>
-      {run.won ? <Glyph name="home" size={phone ? 20 : 24} /> : <img src={whole("map.grand") ?? undefined} alt="" draggable={false} style={{ height: phone ? 17 : 21 }} />}{floor}
-    </span>
-  );
+  const names = { "aria-label": `${said.title}. ${said.line}`.trim(), "data-past-run": run.won ? "won" : "lost", className: "display" };
+  const look: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, minHeight: 0, height: phone ? 44 : 34, padding: 0, border: 0, background: "none", fontSize: phone ? 17 : 21, lineHeight: 1, color: run.won ? INK.rust : INK.lacquer };
+  const drawn = <>{run.won ? <Glyph name="home" size={phone ? 20 : 24} /> : <img src={whole("map.grand") ?? undefined} alt="" draggable={false} style={{ height: phone ? 17 : 21 }} />}<span style={opens === undefined ? undefined : { textDecoration: "underline" }}>{floor}</span></>;
+  return opens === undefined ? <span {...tip} {...names} role="img" style={look}>{drawn}</span> : <TipButton words={said} {...names} style={look} onClick={opens}>{drawn}</TipButton>;
 }
 /** The runs before this one, the newest first: how far up each came. They stood there as LAST RUNS and a cross, which said nothing until one pointed at the cross, and people pressed the words (12-24). */
-export function Before({ phone, runs }: { readonly phone: boolean; readonly runs: readonly PastRun[] }) {
+export function Before({ phone, runs, opens }: { readonly phone: boolean; readonly runs: readonly PastRun[]; /** What opens the page of one he kept. */ readonly opens?: (run: PastRun) => (() => void) | undefined }) {
   return runs.length === 0 ? null : (
     <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, padding: phone ? "0 10px" : "5px 16px", display: "flex", gap: phone ? 10 : 18, borderRadius: 6, background: INK.ivory }}>
-      {runs.slice(0, phone ? 5 : 8).map((run, i) => <Ran key={`${run.at ?? ""}:${i}`} run={run} phone={phone} />)}
+      {runs.slice(0, phone ? 5 : 8).map((run, i) => <Ran key={`${run.at ?? ""}:${i}`} run={run} phone={phone} opens={opens?.(run)} />)}
     </div>
   );
 }
 
 /** Where it stays, or how far up it is. The one gold key goes up again. */
 export function EndPage(props: Props) {
-  const store = useStore();
+  const store = useStore(), kept = useSyncExternalStore(store.shelf.subscribe, store.shelf.runs, store.shelf.runs);
   const page = placeOf(props.model, "end"), phone = useForm() === "phone";
   const { obs } = props.model;
   if (page === null || obs === null) return null;
@@ -501,7 +501,7 @@ export function EndPage(props: Props) {
   const floor = floorNow(obs);
   return (
     <Page
-      {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
+      {...props} bare corner={<KeepRun labels={{ keep: "Keep this run", open: phone ? "Look at it" : "Look at this run" }} style={{ height: 44, padding: phone ? "0 10px" : "0 16px", fontSize: phone ? 14 : 20 }} box={{ width: phone ? 220 : 380, textAlign: "center" }} />} at="ending" picture={page.won ? "bg/won" : "bg/lost"} keys="end" title={page.won ? ENDINGS.won : ENDINGS.lost}
       says={<span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: phone ? "0 8px" : "2px 12px", fontSize: phone ? 17 : 28 }}>{page.won ? cleared(floor) : onFloor(floor)}{!page.won && <Beaten phone={phone} at={obs.chart.at} />}{!(phone && !page.won) && <EndLine style={{ flexBasis: "100%", fontSize: phone ? 14 : 20 }} />}</span>}
       items={[
         { id: "again", span: 2, first: true, says: <><span style={{ fontSize: phone ? 19 : 26 }}>{KEYS.again}</span><span>{difficulty}</span></>, button: (on, held) => <AgainButton key="again" label={KEYS.again} difficulty={difficulty} send={send} {...on}>{held}</AgainButton> },
@@ -509,7 +509,9 @@ export function EndPage(props: Props) {
         press({ control: "to-title", tip: { title: "Title", line: "Back to the title." }, says: "Title", go: () => send({ kind: "title" }), moveOn: "title" }),
       ]}
     >
-      <Before phone={phone} runs={store.past.last.filter((r) => r.at === null || r.at !== store.ended()?.end?.at)} />
+      {/* On a phone the corner has no ground of its own, and on the bright city nobody could read it. */}
+      {phone && <div aria-hidden="true" style={{ position: "absolute", inset: "0 0 auto", height: 64, background: "linear-gradient(rgb(23 22 27 / 0.72), rgb(23 22 27 / 0.45) 60%, transparent)" }} />}
+      <Before phone={phone} runs={store.past.last.filter((r) => r.at === null || r.at !== store.ended()?.end?.at)} opens={(run) => (kept.some((k) => k.runId === run.run) ? () => store.openKept(run.run!) : undefined)} />
     </Page>
   );
 }

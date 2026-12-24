@@ -91,17 +91,17 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   }, [flying]);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
-  const steps = phone ? PHONE : zone === "hand" ? HAND : PAGE;
+  const steps = phone ? PHONE : zone === "hand" || w < 180 ? HAND : PAGE;
   const said = `${face.text}|${face.title}|${w}|${h}|${sight ?? ""}`, seen = Math.min(w, sight ?? w);
   const low = sight !== undefined && (phone || h < LOW);
-  const least = sight === undefined ? (phone ? 13 : NAME_LEAST) : low ? 11 : IN_SIGHT_LEAST;
+  const least = sight === undefined ? (phone || w < 130 ? 13 : NAME_LEAST) : low ? 11 : IN_SIGHT_LEAST;
   const name = low ? (h < 90 ? 12 : 13) : phone && w < 130 ? 13 : Math.min(phone ? 19 : 28, Math.max(NAME_LEAST, Math.round((sight ?? w) / 9.5)));
   // The name first, since what it takes the words have not: smaller until its longest word stands whole, and only then parted.
   useLayoutEffect(() => {
     const it = called.current;
     if (it === null) return;
     // And in a full hand until all its lines do: the third of LONG WAY DOWN was cut off.
-    const wide = (): boolean => it.scrollWidth > it.clientWidth, tall = (): boolean => sight !== undefined && it.offsetHeight > it.parentElement!.clientHeight;
+    const wide = (): boolean => it.scrollWidth > it.clientWidth, tall = (): boolean => it.offsetHeight > it.parentElement!.clientHeight;
     for (const parts of ["none", "manual"]) {
       it.style.hyphens = parts;
       for (let size = name; (it.style.fontSize = `${size}px`), (wide() || tall()) && size > least; size--);
@@ -122,7 +122,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   const hints = phone && zone === "peek" && playable && !dragged;
   const title = parted(face.title.replace(/\++$/, "")), /** Where the piece begins that keeps the + beside it: a long name can still be parted before it ("COUNTERWEIG", a stranger, 12-24). */ last = Math.max(title.lastIndexOf(" "), title.lastIndexOf("\u00ad")) + 1;
   const narrow = sight !== undefined, forked = face.upgraded && !narrow;
-  const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : 0.76 } : steps[step]!;
+  const { size, back: share } = low ? { size: 12, back: 0.5 } : narrow ? { size: 16, back: sight < 80 ? 0.62 : w < 130 ? 0.66 : 0.76 } : steps[step]!;
   const lip = front?.h ?? (playable ? (low ? 5 : LIP) : low ? 2 : 3);
   const sunk = front === undefined && !playable;
   /** A key held small over the piano on a phone is its picture and its price: its name would be cut off. */

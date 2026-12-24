@@ -21,7 +21,8 @@ import { glyphs } from "./glyphs.tsx";
 import { Costs, Key } from "./key.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
-import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
+import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapIn, mapOf, pileOf } from "./pages.tsx";
+import { keptOf } from "./kept.ts";
 import { RunCorner, faceOf, floorNow, landingNow, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
@@ -101,6 +102,7 @@ export default defineGame<Shape>({
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)), frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   runSaid: (obs, end) => ((o) => ({ where: `on floor ${floorNow(o)}`, by: "at" in o.page && o.page.at === "fight" ? { name: GROUP_NAMES[o.page.group] ?? o.page.group, foe: null } : null }))(end?.before ?? obs),
   stood,
+  sort: { observation: (o) => keptOf(o, mapIn(o)) },
   // A line of the way back in one row: the place, its floor and what was still to do there.
   wayBack: { desk: { wide: 440, tall: 30 }, phone: { wide: 380, tall: 44 } },
   slice: {
