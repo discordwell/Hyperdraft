@@ -183,7 +183,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 const FOE_SCALE: Readonly<Record<string, number>> = {
   pay_wagon: inScuffs(1.92),
   town_clock: inScuffs(2.1),
-  giant: inScuffs(1.75),
+  giant: inScuffs(1.68),
   lord: inScuffs(1.38),
   prizefighter: inScuffs(2.05),
   brother: inScuffs(1.5),
