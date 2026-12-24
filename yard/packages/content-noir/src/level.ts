@@ -159,7 +159,7 @@ function askingMore<T>(x: T, k: number): T {
 const from = (least: number, most: number): Growth => ({ days: [2, 9], healthBps: [least, most] });
 
 /** Cases with a level of their own, over their row's; `grows` too. One symbol more is often one turn more, and in a full room that is the fight. */
-export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** False: nobody has a last blow here as it closes. */ readonly lastBlows?: false; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
+export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { readonly grows?: Growth; /** Whether somebody has a last blow here as it closes; an ordinary case has, a hard one has not. */ readonly lastBlows?: boolean; /** False: whoever comes in later only comes in. */ readonly stepsIn?: false }>> = {
   // Dear enough as they stand; a wake, whose mourners are no foes once it is held; and a dinner that ends on one man's shot.
   the_women_at_the_gate: { lastBlows: false }, air: { asks: 1.35, lastBlows: false }, the_wake_for_augie_sloane: { lastBlows: false }, everybody_sit_down: { lastBlows: false },
   // All in one turn, with a watchman on his rounds. Out of ten cards.
@@ -184,6 +184,8 @@ export const CASES: Readonly<Record<string, Partial<Pick<Level, "asks">> & { rea
   stop_press: { stepsIn: false }, the_athenaeum_choir: { stepsIn: false },
   // Five witnesses are turns enough; five sleepers of three symbols each are not.
   pruitt_against_the_ashworth_trust: { asks: 1.15 }, the_midnight_incline: { asks: 1.3 },
+  // Counsel gets his question in before a long answer closes the case.
+  yes_or_no: { lastBlows: true },
   // A step more on Hard (core `CaseDef.hardBeats`), so the two before it ask less.
   the_midnight_reading: { asks: 1.1 },
   // The last fight before each boss comes by itself, to whoever is left: less than its row, so that the boss is met with a hand to play.

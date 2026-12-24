@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
-import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { accepted, act, caseShape, edit, enc, end, flatEvents, noir, play, start } from "./verify/helpers.ts";
 import { noir as played } from "../src/index.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
@@ -417,11 +417,40 @@ describe("Yes or No, Mr. Sloane", () => {
     expect(caseShape(pitch(s, "clipping"))[0]!.split("/")[0]).toBe("2");
   });
 
-  it("swings for every different symbol you pitched", () => {
-    const lost = (x: GameState): number => s.run.hp - x.run.hp;
-    const none = lost(end(noir, s));
-    expect(lost(pitch(s, "snoop"))).toBe(2 * none);
-    expect(lost(pitch(s, "snoop", "clipping"))).toBe(3 * none);
+  const lost = (from: GameState, x: GameState): number => from.run.hp - x.run.hp;
+  const EACH = 6, ON_HARD = 10;
+
+  it("swings for every different symbol you pitched, and for nothing else", () => {
+    expect([lost(s, end(noir, s)), lost(s, pitch(s, "snoop")), lost(s, pitch(s, "snoop", "clipping"))]).toEqual([0, EACH, 2 * EACH]);
+  });
+
+  it("takes silence for an answer from turn 2 on, and forgets what you said the turn before", () => {
+    const t = well(pitch(s, "snoop", "clipping"));
+    expect([lost(t, end(noir, t)), lost(t, pitch(t, "snoop")), lost(t, pitch(t, "snoop", "clipping"))]).toEqual([EACH, EACH, 2 * EACH]);
+  });
+
+  it("waits a turn on Regular and asks at once on Hard, where silence is free on the first turn only", () => {
+    const deck = Array<string>(14).fill("snoop");
+    const [easy, hard] = (["regular", "hard"] as const).map((difficulty) => start(played, { case: "yes_or_no", deck, difficulty })) as [GameState, GameState];
+    expect(lost(easy, pitch(easy, "snoop"))).toBe(0);
+    expect([lost(hard, end(played, hard)), lost(hard, pitch(hard, "snoop"))]).toEqual([0, ON_HARD]);
+    const t = well(end(played, hard));
+    expect(lost(t, end(played, t))).toBe(ON_HARD);
+  });
+
+  it("gets his question in on Hard as the last step fills, and not once he is down", () => {
+    const deck = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? "snoop" : "jab"));
+    /** The first question answered, and one symbol wanting on the second. */
+    const last = (difficulty: "regular" | "hard"): GameState => edit(well(pitch(nearly(start(noir, { case: "yes_or_no", deck, difficulty }), 0), "snoop")), (x) => { const st = enc(x).progress.beats[1]!.steps[0]! as { placed: number; def: { goals: readonly unknown[] } }; st.placed = (st.def.goals[0] as { count: number }).count - 1; });
+    const hits = (s1: GameState): number[] => {
+      const uid = uidOf(s1, "jab");
+      const r = act(noir, s1, { t: "endTurn", payload: spendPayload([cardUid(uid)], false) });
+      expect(caseShape(r.state)).toEqual(["ended"]);
+      return flatEvents(r.events).filter((e) => e.e === "hit" && JSON.stringify(e["source"]) === JSON.stringify({ src: "enemy", enemy: man(s1, "alden_rooke")!.uid })).map((e) => e["amount"] as number);
+    };
+    expect([hits(last("regular")), hits(last("hard"))]).toEqual([[], [ON_HARD]]);
+    const down = play(noir, weak(last("hard"), "alden_rooke"), uidOf(last("hard"), "jab"), man(s, "alden_rooke")!.uid as number);
+    expect(caseShape(down)).toEqual(["ended"]);
   });
 });
 
