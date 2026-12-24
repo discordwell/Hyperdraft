@@ -1,6 +1,7 @@
 // What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
 
 import type { Dice } from "./dice.ts";
+import type { Since } from "./fight-door.ts";
 
 // ---------------------------------------------------------------------------
 // Verbs in use: the one language of cards, people, arms, things and signals.
@@ -277,6 +278,8 @@ export type Place =
       then: readonly Use[];
       /** The fight's own state, which only the fight reads. */
       fight: unknown;
+      /** Her acts since something hidden was last shown: any of them can be taken back by itself (asked for so, 2026-12-24). None: there is none, or an older build saved this run. */
+      readonly since?: Since<unknown>;
     }
   /** Keys: `deal:<i>`, `home`, `leave`. `home`: somebody may still go home here. */
   | { readonly at: "port"; readonly deals: Deal[]; home: boolean }
