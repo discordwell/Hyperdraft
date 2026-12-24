@@ -1,4 +1,5 @@
-// The first fight's lesson: six steps on the real board, one at a time (lesson.tsx draws them). A step is over once it is
+// The Tutorial: a first fight laid over whatever waits (index.tsx `guided`), and six steps in it on the real board, one at a
+// time (lesson.tsx draws them). A step is over once it is
 // done, by whatever way; one that cannot be done now lets the next come first, and where none can, nothing is said.
 //   lay        a card laid on an empty carriage: first, and asked for until it is done, since a new player plays every card
 //              and lays none, and the train is nothing without it (74 runs read, 2026-12-23); asked for again in a turn
@@ -9,8 +10,8 @@
 //   after      the health Daisy will have, from the next turn on, with something on the train; read, and over with the next card
 //   highball   the lever's second notch, once it can be paid and a carriage activates
 //   wide       its last, when the page's own forecast has it win the fight, or in the fourth turn; read, as `after`
-// What is done stands on this device (slice.tsx `device`), so UNDO, a reload and the next fight ask for no step again. One
-// a turn was ended under is not asked for again either, but its hole is punched only once it is done (`punched`).
+// What is done stands in the page's own state, so UNDO takes it back with the card. One a turn was ended under is not asked
+// for again, but its hole is punched only once it is done (`punched`).
 // In its first two turns, one ended with nothing on the train, or with energy left while a card could still be played at a
 // foe, plays out as it is; then the ticket says what was missed, with AGAIN beside it, which brings the same turn back
 // (the shell's `Slice.holds`), its steps with it. Whatever else the player does goes on, and lets the turn stand.
@@ -27,8 +28,8 @@ export type Step = (typeof STEPS)[number];
 type Turn = { readonly at: string; readonly done: readonly Step[] };
 /** What a turn was ended without. */
 export type Miss = Extract<Step, "lay" | "foe">;
-/** `done`: asked for no more. `passed`: those of them that a turn was ended under, and that were not done. `over`: done or skipped, for good. `again`: the player asked for it, on a device that has had it. `turn`: the one played now. `missed`: the one just ended, which AGAIN brings back. */
-export type Lesson = { readonly done: readonly Step[]; readonly passed?: readonly Step[]; readonly over?: true; readonly again?: true; readonly turn?: Turn; readonly missed?: Turn & { readonly step: Miss } };
+/** `done`: asked for no more. `passed`: those of them that a turn was ended under, and that were not done. `over`: all of it done. `turn`: the one played now. `missed`: the one just ended, which AGAIN brings back. */
+export type Lesson = { readonly done: readonly Step[]; readonly passed?: readonly Step[]; readonly over?: true; readonly turn?: Turn; readonly missed?: Turn & { readonly step: Miss } };
 
 /** The steps a hole is punched for: those the player did. */
 export const punched = (l: Pick<Lesson, "done" | "passed">): readonly Step[] => l.done.filter((s) => l.passed?.includes(s) !== true);
@@ -43,13 +44,10 @@ const AGAIN_BY = 2;
 /** The steps there is nothing to do for but look: over with the next card, or the turn's end. */
 const READ: readonly Step[] = ["after", "wide"];
 
-/** Whether a run stands in the fight the lesson begins in: its first, on the first day. */
-const begins = (o: LtObs): boolean => o.start === undefined && o.inner.run.act === 1 && o.inner.run.day === 1 && encounterOf(o) !== null;
-
 /** The name of the turn on the page, while AGAIN may bring it back once it has ended; null for any other. */
 function turnOf(o: LtObs, lesson: Told | undefined): string | null {
   const enc = encounterOf(o);
-  return lesson === undefined || lesson.over === true || enc === null || enc.turn > AGAIN_BY || !(begins(o) || lesson.again === true) ? null : `${o.inner.run.act}.${o.inner.run.day}.${enc.turn}`;
+  return lesson === undefined || lesson.over === true || enc === null || enc.turn > AGAIN_BY ? null : `${o.inner.run.act}.${o.inner.run.day}.${enc.turn}`;
 }
 
 /** The turn the page holds, to bring it back whole: one the lesson has seen begin. */
@@ -127,12 +125,11 @@ export function lessonAfter(was: Lesson, stands: Step | null, a: LtAction, o: Lt
 }
 
 /**
- * The lesson as an observation settles: begun by the first fight of a run on a device that has had none. A turn that was
+ * The lesson as an observation settles; undefined outside the Tutorial. A turn that was
  * missed and stands on the page again was brought back, and the steps done in it are to be done again. `fresh`: nothing
  * has been done in the turn yet; one past a fight's first that begins with nothing on the train asks for the lay again.
  */
-export function lessonAt(kept: Lesson | undefined, o: LtObs, fresh: boolean): Lesson | undefined {
-  const was: Lesson | undefined = kept ?? (begins(o) ? { done: [] } : undefined);
+export function lessonAt(was: Lesson | undefined, o: LtObs, fresh: boolean): Lesson | undefined {
   if (was === undefined || was.over === true) return was;
   const at = turnOf(o, was);
   const only = (l: Lesson, done: readonly Step[]): Lesson => {
@@ -150,21 +147,4 @@ export function lessonAt(kept: Lesson | undefined, o: LtObs, fresh: boolean): Le
 export function withLesson(local: Local, lesson: Lesson | undefined, step: Step | null): Local {
   const { lesson: _was, step: _stood, ...rest } = local;
   return { ...rest, ...(lesson === undefined ? {} : { lesson }), ...(step === null ? {} : { step }) };
-}
-
-/** What the device kept of it, read back; undefined for nothing it can read. */
-export function readLesson(raw: unknown): Lesson | undefined {
-  if (typeof raw !== "object" || raw === null) return undefined;
-  const { done, passed, over, again, turn, missed } = raw as Partial<Record<keyof Lesson, unknown>>;
-  if (!Array.isArray(done)) return undefined;
-  const now = readTurn(turn);
-  const then = readTurn(missed);
-  const step = (missed as { readonly step?: unknown } | undefined)?.step;
-  return { done: stepsIn(done), ...passes(Array.isArray(passed) ? stepsIn(passed) : []), ...(over === true ? { over } : {}), ...(again === true ? { again } : {}), ...(now === null ? {} : { turn: now }), ...(then === null || (step !== "lay" && step !== "foe") ? {} : { missed: { ...then, step } }) };
-}
-
-const stepsIn = (kept: readonly unknown[]): readonly Step[] => STEPS.filter((s) => kept.includes(s));
-function readTurn(raw: unknown): Turn | null {
-  const { at, done } = (raw ?? {}) as Partial<Record<keyof Turn, unknown>>;
-  return typeof at === "string" && Array.isArray(done) ? { at, done: stepsIn(done) } : null;
 }

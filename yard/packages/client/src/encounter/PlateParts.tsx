@@ -8,20 +8,21 @@
 import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "../shared/app/context.tsx";
 import { paced } from "../shared/app/pace.ts";
 import { STAMP } from "../shared/timeline/durations.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
-import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
+import { Drawing, STATUS_CHIP_H, StatusChip, Sym, TRAIT_GLYPH, TraitChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { TERMS, termPage } from "../shared/wiki/terms.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { blockTip, statusKind } from "./chips.ts";
+import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 
 /** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
@@ -102,16 +103,24 @@ function useCount(n: number): number {
   return shown;
 }
 
-type Block = { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel };
+type Block = { readonly who: "augie" | number; readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel };
 
 /** How a shield that is used up goes: it is struck and counted down, then drops off the bar, ms at Normal. */
 const DROPS = { from: 120, ms: 280 };
 
-/** Block's shield with its number on it, at the bar's left (ui-v2 D6), while there is any and as the last of it goes. `attr` is its read-back attribute. */
+/**
+ * Block's shield with its number on it, at the bar's left (ui-v2 D6), while there is any and as the last of it goes; what
+ * is still on its way from somebody else (fx/fx.ts `shield`) counts as it lands. `attr` is its read-back attribute.
+ */
 export function BlockShield(props: Block) {
-  const [had, setHad] = useState({ n: props.n, drops: false });
-  if (had.n !== props.n) setHad({ n: props.n, drops: props.n === 0 && paced(1) > 0 });
-  return props.n > 0 || had.drops ? <Shield {...props} gone={() => setHad({ n: 0, drops: false })} /> : null;
+  const fx = fxOf(useStore());
+  const coming = (): number => fx.inAir(props.who);
+  const air = useSyncExternalStore(fx.subscribe, coming, coming);
+  const n = Math.max(0, props.n - air);
+  const [had, setHad] = useState({ n, drops: false });
+  if (had.n !== n) setHad({ n, drops: n === 0 && paced(1) > 0 && !fx.wentOver(props.who) });
+  if (n > 0 || had.drops) return <Shield {...props} n={n} gone={() => setHad({ n: 0, drops: false })} />;
+  return air > 0 ? <span data-shield-comes="true" aria-hidden="true" style={{ width: 28 * props.u, height: 30 * props.u, flex: "none" }} /> : null;
 }
 
 function Shield(props: Block & { readonly gone: () => void }) {
@@ -177,21 +186,21 @@ function TraitPart(props: { readonly trait: TraitView; readonly u: number; reado
   return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
 }
 
-/** The traits that keep every blow off him: shown as a padlock where his health is, not with his other marks. */
+/** The traits that keep every blow off him: shown where his health is, not with his other marks. */
 const LOCKS: ReadonlySet<string> = new Set(["under_his_eye"]);
 export const lockOf = (traits: readonly TraitView[]): TraitView | undefined => traits.find((t) => LOCKS.has(t.id));
 
 /**
- * The padlock on somebody no blow can reach yet, where one would land; large while a card that hits is held out
- * (`refuses`). Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the slots was read as a
- * step that is shut, and his best blow was meant for her.
+ * Who keeps every blow off somebody, where one would land; large while a card that hits is held out (`refuses`). A padlock
+ * is a door's that is shut today. Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the
+ * slots was read as a step that is shut, and his best blow was meant for her.
  */
 export function Lock(props: { readonly trait: TraitView; readonly refuses: boolean; readonly u: number; readonly reduced: boolean }) {
   const { trait: t, u } = props;
   const tip = useTip({ title: t.name, line: t.says, page: termPage("trait") }, { reduced: props.reduced });
   return (
     <span {...tip} data-lock={t.id} data-refuses={props.refuses ? "true" : undefined} role="img" aria-label={`${t.name}. ${t.says}`} className="foe-lock" style={{ width: 30 * u, height: 30 * u }}>
-      <Sym name="closed" size={22 * u} />
+      <Drawing svg={TRAIT_GLYPH[t.id]!} size={22 * u} name={t.id} />
     </span>
   );
 }

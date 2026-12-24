@@ -30,7 +30,7 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   fee: "fee",
   sand: "sand",
   eat: "floor",
-  seize: "seized",
+  seize: "kept",
   penance: "penance",
   squeeze: "grabbed",
   push: "debt",
@@ -42,5 +42,9 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   lift: "shorthanded",
   pocket: "seized",
 };
+/** The signs of a hit (`hitGlyphOf`): over him it is the splash. */
+export const HITS: ReadonlySet<string> = new Set<GlyphName>(["hit", "hit_coin", "cue"]);
+/** A trick taken only if she rides: the sign of a ride stands behind it, over his head (does.tsx) and in the wiki. */
+export const IF_SHE_RIDES: ReadonlySet<string> = new Set<GlyphName>(["seized"]);
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "squeeze", "aim"]);

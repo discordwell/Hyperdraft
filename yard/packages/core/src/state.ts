@@ -411,7 +411,13 @@ export type MeterState = {
 };
 
 /** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
-export type BeatState = { readonly steps: StepState[]; /** Any one of them closes it (BeatDef `any`). */ readonly any?: true };
+export type BeatState = {
+  readonly steps: StepState[];
+  /** Any one of them closes it (BeatDef `any`). */
+  readonly any?: true;
+  /** It has yet to open, which it does as a turn starts (BeatDef `nextTurn`); gone once it has. */
+  nextTurn?: true;
+};
 
 /** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
@@ -583,6 +589,12 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /**
+   * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
+   * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of
+   * whoever plays it, which the card reads for yours. Absent otherwise.
+   */
+  readonly his?: { readonly dealt: number; readonly grit: number };
   /**
    * Rule 70 where the game re-aims (Tuning.repeatHitsRetarget): a hit of a damage part on all enemies, or on any enemy
    * but the chosen one, aimed at one of them (`target`), so it is not re-aimed once that enemy is gone. Absent otherwise,
@@ -794,7 +806,7 @@ export type RewardRoll =
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey; /** They all come at this tier, whatever their own roll says. */ readonly tier?: number }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[]; /** The money each costs. */ readonly costs?: number }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** A piece for a kit that is full (rule 191): which one stays behind is picked on the study screen. */
@@ -852,9 +864,9 @@ export type Screen =
   /**
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full, or "leavePiece": which of the full kit's pieces and the new one (`piece`) stays behind.
-   * `then`: work a case paid, not a day off; done, the case's other choices come.
+   * `then`: work a case paid, not a day off; done, the case's other choices come. `costs`: the money each pick costs.
    */
-  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; back?: true; readonly does?: DeckWork | "letGo" | "leavePiece"; readonly of?: readonly CardUid[]; readonly costs?: number; readonly piece?: FoundPiece; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

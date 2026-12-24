@@ -112,18 +112,20 @@ describe("the encounter layout", () => {
 
   // Regression (a run by hand, 2026-12-22): in the Steward's Report the cards in play lay over "Nobody beaten down 28-48",
   // the one thing that fight is about, and moved under it they lay on his face.
-  it("lists the cards in play under what the case pays, and never on the detective's face", () => {
+  // And in Both Sides of the Street they lay over Harlan Dunne, who stands by behind him.
+  it("lists the cards in play under what the case pays, and never on the detective's face or on whoever stands by", () => {
     for (const [w, h] of [[1728, 934], [1366, 768], [1440, 900], [1024, 768]] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
       for (const pays of [0, 1, 2, 3, 4])
-        for (const x of [0.06, 0.08, 0.15, STAGE.detectiveX, 0.4]) {
-          const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2, augie: x, pays });
+        for (const [x, by] of [[0.06], [0.08], [0.15], [STAGE.detectiveX], [0.4], [0.2, 0.05], [STAGE.detectiveX, 0.05]] as const) {
+          const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2, augie: x, pays, ...(by === undefined ? {} : { by: [by] }) });
+          const stands = by === undefined ? {} : { stands: { x: by * w - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height } };
           const at = `${w}x${h}, ${pays} lines, he stands at ${x}`;
           const listFoot = pays === 0 ? 0 : l.band.y + l.band.h + (PAYS.tabs + 2 * PAYS.pad + pays * PAYS.line + (pays - 1) * PAYS.gap) * l.u;
           expect(l.inPlay.y, at).toBeGreaterThan(listFoot);
           const head = { x: l.augie.feet.x - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height };
-          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
+          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.row) }, head, ...stands, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
         }
     }
   });

@@ -34,8 +34,8 @@ export const longDrift: Fight = {
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [{ cond: "compare", of: { count: "turn" }, atLeast: HERE }], says: "Out", gold: { min: 14, max: 24 }, card: true },
-      { when: [], says: "Out before they come", gold: { min: 14, max: 24 }, card: true, gives: [{ grant: "card", tier: "elite" }] },
+      { when: [{ cond: "compare", of: { count: "turn" }, atLeast: HERE }], says: "Out", mark: { pic: "clock", atLeast: HERE }, gold: { min: 14, max: 24 }, card: true },
+      { when: [], says: "Out before they come", mark: { pic: "clock", atMost: HERE - 1 }, gold: { min: 14, max: 24 }, card: true, gives: [{ grant: "card", tier: "elite" }] },
     ],
   },
   leads: [

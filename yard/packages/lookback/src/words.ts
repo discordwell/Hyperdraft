@@ -126,7 +126,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     const goesOn = told.map(({ says }, i) => i > 0 && verb(says) !== "" && verb(says) === verb(told[i - 1]!.says));
     return listed(told.map(({ says }, i) => (goesOn[i] ? says.slice(verb(says).length) : says)), goesOn.includes(true) && !told.every((x) => x.bare) ? ", and " : " and ");
   };
-  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
+  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid) => card(c.now[0]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
 
   /** What was done: "Turn 2. You played X on the clerk." Of two turns it is the first one's: "Turn 2 or turn 5. In turn 2 you played ...". */
   const what = ([turn, or]: readonly number[], c: Change<G>): string => {

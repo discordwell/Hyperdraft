@@ -183,8 +183,16 @@ button[data-outline="round"] { border-radius: 50%; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
 [inert]:not([data-away]) button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+/* A way to begin on a title (app/Starts.tsx): its word, and a smaller line under it. The question a press asks has its room there before it is asked, two lines of it, so the button neither grows nor moves. */
+:where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
+:where([data-start-line] > *) { grid-area: 1 / 1; }
+:where([data-start-line="asks"]) { min-height: 2.5em; }
+/* The one to press, and the one that asks: over a button's own ground, under any rule of the game's. */
+button:where([data-lit]) { background: var(--paper); color: var(--on-paper); }
+button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
+:where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
@@ -193,9 +201,10 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* An ending the game draws with the run bar has the Rules control there, so the page's own (ui/RunBar.tsx \`PageRules\`)
    stands down. Regression (2026-12-21): it stood over the bar's Rules and Settings controls; and again (2026-12-22),
    once its own style laid it out (gfx/input/wiki.spec.ts holds both). So it does on a title page with a Rules control of
-   its own. */
+   its own, and so does the Tutorial there. */
 body[data-page-kind="ending"]:has([data-region="run-bar"]) [data-region="page-rules"],
-body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
+body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"],
+body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="lesson"] { display: none; }
 .paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
@@ -238,6 +247,8 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
+/* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
+body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }

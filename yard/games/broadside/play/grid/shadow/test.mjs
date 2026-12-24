@@ -12,7 +12,7 @@ import { CARDS, PARTS } from './cards.mjs'
 import { WORDS } from './words.mjs'
 import { G } from '../players/game.mjs'
 import { acts, rows, ways } from '../board/acts.js'
-import { bodies } from '../board/future.js'
+import { bodies, future } from '../board/future.js'
 
 const dice = (seed) => () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff }
 const press = (s, ...keys) => keys.reduce((q, key) => rules.step(q, key).state, s)
@@ -248,6 +248,26 @@ test('one ship that is out can be told to work twice: both blows are told togeth
   const again = (q) => press(q, `card:${q.hand.find((k) => k.id === 'again').uid}:me`); assert.equal(again(on).orders, again(s).orders); assert.deepEqual([brings(again(on), c), at(again(then), c).rests], [4, false])
   const flew = press(s, `twice:${f}`); assert.equal(press(flew, 'end').ships.find((p) => p.card === 'fighters').fuel, CARDS.fighters.fuel - 1)
   const home = rules.legal(flew).find((k) => k.key.startsWith(`send:${f}:b`)); if (home) assert.equal(press(flew, home.key).orders, s.orders)
+})
+
+// Sent to another foe while it rested, a ship went back to the old one by itself in the turn after. (Found 2026-12-24; the lead: "The game may never overrule an order.")
+for (const his of [false, true]) test(`a ship of ${his ? 'his' : 'hers'} that rests stays where it is sent, and without an order it goes on with the one it worked on before`, () => {
+  const s = rules.start(2, 'match.headlong', 'hard', { deck: ['gun'] }); Object.assign(s, { rubble: [], foes: [], ships: [], torps: [], hand: [] }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], face: s.face })
+  /** A Corvette beside the great ship of the other side, and one of the other side three spaces from it. */
+  const mine = (q) => (his ? q.him : q), other = (q) => (his ? q : q.him), put = (great, at, on) => { shipIn(s, 'corvette', at); const p = Object.assign(s.ships.pop(), { hull: 9, of: 9, on }); p.keep = rel(on === 'him' ? other(s) : great, p.x, p.y); return p }
+  const c = put(mine(s), cell(other(s), 0, his ? 2 : -2), 'him'), prey = put(other(s), cell(other(s), 2, his ? 4 : -4), null); mine(s).ships = [c]; other(s).ships = [prey]
+  const id = `s${c.id}`, turn = (q, ...keys) => (his ? press(q, `his:${keys.join(';')}`, 'end') : press(q, 'his:', ...keys, 'end')), it = (q) => mine(q).ships.find((p) => p.id === c.id), beside = (q) => rel(mine(q), it(q).x, it(q).y)
+  const rests = turn(s, `twice:${id}`); assert.equal(it(rests).rests, 1); assert.equal(it(turn(turn(rests))).on, 'him')
+  const sent = turn(rests, `send:${id}:s${prey.id}`); assert.equal(it(sent).on, prey.id); assert.equal(it(turn(sent)).on, prey.id, 'it is with whom it was sent to')
+  const { key } = rules.legal(his ? rules.turned(rests) : press(rests, 'his:')).find((k) => k.ship === id && /:c/.test(k.key) && !k.to.with), lone = turn(rests, key); assert.equal(it(lone).on, null); assert.deepEqual([beside(turn(lone)), it(turn(lone)).on], [beside(lone), null], 'it keeps the place it was sent to')
+  if (his) return
+  for (const [order, on] of [[`send:${id}:s${prey.id}`, `s${prey.id}`], [key, null]]) { // what the page tells of the turn after this one, before End turn is pressed
+    const now = press(rests, 'his:', order), told = future(rules, now).turns[1].after.ships.find((p) => p.id === id), is = rules.see(press(now, 'end', 'his:', 'end')).ships.find((p) => p.id === id); assert.deepEqual([told.on, told.cell], [on, is.cell])
+  }
+})
+test('in a short fight too, a ship that rests stays with the foe it is sent to', () => {
+  const s = board([['gunboat', 14, 3, 1, { held: 9 }], ['gunboat', 14, 9, 1, { held: 9 }]], { at: [6, 8], ships: [['corvette', 12, 6]] }), [f, g] = s.foes.map((q) => `f${q.id}`), id = `s${s.ships[0].id}`
+  const rests = press(s, `send:${id}:${f}`, `twice:${id}`, 'end'), with1 = (q) => `f${q.ships[0].on}`; assert.deepEqual([rests.ships[0].rests, with1(press(rests, 'end')), with1(press(rests, `send:${id}:${g}`, 'end'))], [1, f, g]) // the next turn has begun, and whoever goes on by itself has gone
 })
 
 test('what fails leaves something behind: a torpedo breaks the block it runs into, a flight without fuel lies there as rubble, a Pod holds the bay shut from its first turn', () => { // the lead, 23 December

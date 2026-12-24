@@ -243,7 +243,7 @@ describe("cards that ask for a different turn", () => {
     expect(by(true)[1]).toBe(by(false)[1]);
   });
 
-  it("See Through Him makes every symbol in the hand wild for the turn, and no longer", () => {
+  it("Anything Goes makes every symbol in the hand wild for the turn, and no longer", () => {
     const s = play(noir, bar("see_through_him", "duck", "snoop"), 1);
     const feet = (x: GameState) => { const o = observe(noir, x).screen; return o.view === "encounter" ? o.hand.flatMap((c) => c.symbols) : []; };
     expect(new Set(feet(s))).toEqual(new Set(["wild"]));

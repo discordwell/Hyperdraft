@@ -23,7 +23,7 @@ import { BLESSINGS, DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/typ
 import type { CardRead, PlanName } from "../players/decks.ts";
 import { ACT_SIZE, CENSUS, CENSUS_ADDS, PLANS, SPLASH, cardRead, familyOf, kitBlessings, kitDeck, kitParts, planKind, planPick, planTakes, planWant } from "../players/decks.ts";
 import type { PopCtx, Unit } from "../players/forks.ts";
-import { BOSS_OF, FORKS_FILE, PLAIN_OF, POPULATIONS, SEEDS_OF, Seats, applySets, armGame, dealt, fightSeed, forcedStart, gather, liftTableFor, loadPack, offerGame, playUnit, popCtx, readForks, seedsAt, twoSpinGame } from "../players/forks.ts";
+import { BOSSES_OF, FORKS_FILE, PLAIN_OF, POPULATIONS, SEEDS_OF, Seats, applySets, armGame, dealt, fightSeed, forcedStart, gather, liftTableFor, loadPack, offerGame, playUnit, popCtx, readForks, seedsAt, twoSpinGame } from "../players/forks.ts";
 import type { RunRecord, WaitRecord } from "../players/record.ts";
 import { PLAIN_PLAN, debtOf, debtRunOf, fightStart, lineOf, neutralFoe, neutralState, playFight, playRun, readStep } from "../players/record.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
@@ -149,8 +149,9 @@ describe("the populations", () => {
     expect([...new Set(forced.map((u) => u.forced))].sort()).toEqual([...BLESSINGS].sort());
     expect(forced.every((u) => u.offer === "never")).toBe(true);
     const placed = us.filter((u): u is Extract<Unit, { kind: "placed" }> => u.kind === "placed");
-    expect(placed).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.placed) * PLANS.length * 4);
-    expect(placed.every((u) => u.fight === BOSS_OF[u.act])).toBe(true);
+    const bosses = ([1, 2, 3, 4] as const).flatMap(BOSSES_OF);
+    expect(placed).toHaveLength(Math.min(SEEDS.length, SEEDS_OF.placed) * PLANS.length * bosses.length);
+    expect([...new Set(placed.map((u) => u.fight))].sort()).toEqual([...bosses].sort());
     const noPark = unitsOf("bargain", ctxOf(Object.keys(FIGHTS).filter((k) => FIGHTS[k]!.act !== 4).map((k) => fight(k) as string)));
     expect(noPark.filter((u) => u.kind === "placed" && u.act === 4)).toEqual([]);
   });
@@ -322,7 +323,7 @@ describe("on the pack", () => {
   });
 
   it("starts a placed fight free and clear: the blessings held, every debt let go, no Bailiff", () => {
-    const u: Unit = { kind: "placed", tag: "placed", seed, plan: "strict-spin", act: 1, fight: BOSS_OF[1] };
+    const u: Unit = { kind: "placed", tag: "placed", seed, plan: "strict-spin", act: 1, fight: BOSSES_OF(1)[0]! };
     const f = playUnit(seats, u) as ReturnType<typeof playFight>["record"];
     expect(f.blessings).toBe(2);
     expect(f.owedStart).toBe(0);
@@ -344,7 +345,7 @@ describe("on the pack", () => {
     const r = playUnit(seats, { kind: "run", tag: "census:540", seed, player: "reference", census: "540" }) as RunRecord;
     expect(r.fights.length).toBeGreaterThan(0);
     const added = r.deck.filter((c) => !(pack.content.starterDeck as readonly string[]).includes(c) && c !== pack.content.hardJunk);
-    // No other card came in. The 540 itself can go for good: Wood Chipper takes the first card she plays.
+    // No other card came in. The 540 itself can go for good: the Wood Chipper eats it.
     expect(added.filter((c) => c !== "five_forty")).toEqual([]);
     const id = BLESSINGS[1];
     const s = forcedStart(pack, seed, id);
