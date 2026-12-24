@@ -97,7 +97,7 @@ function flock({ near, stuff, onFrame, maps }: Making): void {
   const shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: maps.dot, color: "#ffb463", fog: false, opacity: 0, ...LIGHT }));
   shine.renderOrder = 59;
   near.add(glow, shine);
-  const at = new THREE.Vector3(), before = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Euler(), size = new THREE.Vector3(), m = new THREE.Matrix4(), hinge = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), nought = new THREE.Vector3(), about = new THREE.Vector3(0, 1, 0), mid = new THREE.Vector3(), tint = new THREE.Color();
+  const at = new THREE.Vector3(), before = new THREE.Vector3(), rest = new THREE.Vector3(), q = new THREE.Quaternion(), turn = new THREE.Euler(), size = new THREE.Vector3(), m = new THREE.Matrix4(), hinge = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), nought = new THREE.Vector3(), about = new THREE.Vector3(0, 1, 0), mid = new THREE.Vector3(), tint = new THREE.Color();
   /** Where the `i`th of them is at `time`. */
   const place = (i: number, time: number, f: Now, into: THREE.Vector3): number => {
     const a = (i * 0.618034) % 1, b = (i * 0.754878) % 1, c = (i * 0.56984) % 1, off = f.did("keep", 260, 700), rises = f.did("give", 330, 1500), goes = f.did("fly", 200, 1500);
@@ -116,13 +116,13 @@ function flock({ near, stuff, onFrame, maps }: Making): void {
       // Not into the roof.
       const [, roof] = on(into.x * cos(TURNED) - into.z * sin(TURNED), max(0, into.x * sin(TURNED) + into.z * cos(TURNED)) / cos(FALLS)), low = roof + 0.09 + 0.05 * b;
       if (into.y < low) into.y = low + (low - into.y) * 0.25;
-      // Nor before his face.
-      at.copy(into).sub(f.pip);
-      if (at.z > -0.25) { const up = at.y - 0.1, d = hypot(at.x, up), out = (0.62 * exp(-d * d * 3.2)) / (d + 0.05); into.x += at.x * out; into.y += up * out; }
     }
-    if (off > 0) { const back = f.since("keep"), k = off * (1 - 0.35 * ramp(back, 900, 2400)); at.copy(into).sub(mid); const l = max(0.2, at.length()); into.addScaledVector(at, (k * (0.55 + 0.6 * a)) * (1.25 / l) ).y += 0.25 * k * b; }
-    if (rises > 0) { const t = time * (2.1 + b) + a * TAU, r = (0.22 + 0.55 * c) * (1 + 0.5 * rises); into.lerp(at.set(f.pip.x + 0.12 + r * cos(t), f.pip.y + 0.35 + 1.55 * a * rises, f.pip.z + 0.1 + r * sin(t)), rises * (i < COMING ? 0.55 : 1)); }
-    if (goes > 0) into.lerp(at.set(f.pip.x - 0.5 + 1.0 * (c - 0.5) - 0.2 * sin(time * 2 + i), f.pip.y - 0.65 * a + 0.25 * sin(time * 3 + i * 2), f.pip.z + 0.9 * (b - 0.3)), goes * (0.4 + 0.45 * c));
+    // Never before his face.
+    rest.copy(into).sub(f.pip);
+    if (rest.z > -0.25) { const up = rest.y - 0.1, d = hypot(rest.x, up), out = (0.62 * exp(-d * d * 3.2)) / (d + 0.05); into.x += rest.x * out; into.y += up * out; }
+    if (off > 0) { const back = f.since("keep"), k = off * (1 - 0.35 * ramp(back, 900, 2400)); rest.copy(into).sub(mid); const l = max(0.2, rest.length()); into.addScaledVector(rest, (k * (0.55 + 0.6 * a)) * (1.25 / l) ).y += 0.25 * k * b; }
+    if (rises > 0) { const t = time * (2.1 + b) + a * TAU, r = (0.22 + 0.55 * c) * (1 + 0.5 * rises); into.lerp(rest.set(f.pip.x + 0.12 + r * cos(t), f.pip.y + 0.35 + 1.55 * a * rises, f.pip.z + 0.1 + r * sin(t)), rises * (i < COMING ? 0.55 : 1)); }
+    if (goes > 0) into.lerp(rest.set(f.pip.x - 0.5 + 1.0 * (c - 0.5) - 0.2 * sin(time * 2 + i), f.pip.y - 0.65 * a + 0.25 * sin(time * 3 + i * 2), f.pip.z + 0.9 * (b - 0.3)), goes * (0.4 + 0.45 * c));
     return shown;
   };
   onFrame((f) => {

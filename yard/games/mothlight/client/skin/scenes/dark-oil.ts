@@ -245,7 +245,7 @@ export const oil = (): Scene => ({
   pip: { at: world(RAIL), tall: 1.0, as: COMES, look: [44, 4] },
   marks: { gives: [0.95, 0.03, 1.75], from: at([STAND[OPENS]![0], 0.65, STAND[OPENS]![1]]), flame: world(FLAME), takes: { sell: world(FLAME) } },
   answers: {
-    buy: [{ from: 40, ms: 320, to: { at: at([STAND[OPENS]![0] - 0.02, 0.66, STAND[OPENS]![1] - 0.42]), as: POURS, look: [30, -30], beats: 0.5 }, over: 0.2 }],
+    buy: [{ from: 40, ms: 320, to: { at: at([STAND[OPENS]![0] - 0.36, 0.7, STAND[OPENS]![1] - 0.2]), as: POURS, look: [40, -12], beats: 0.5 }, over: 0.2 }],
     sell: [{ from: 40, ms: 300, to: { at: at([STAND[6]![0] + 0.02, 0.62, STAND[6]![1]]), as: GIVES, look: [40, -4] }, over: 0.12 }],
     oars: [{ from: 40, ms: 420, to: { at: at([0.3, 0.46, 1.62]), as: ROWS, look: [24, 0], beats: 0 }, over: 0.5 }, { from: 560, ms: 1200, to: { at: at([0.3, 0.46, 1.62], OFF) } }],
   },
