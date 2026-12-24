@@ -6,7 +6,7 @@
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; drag a laid card
 // along the course to move it, the others making room (rearrange.ts), or off the course to take it back; press a laid
-// card to lift it back; press Work, or W, to fire the row. While a card is held over a place, every number on the page is
+// card to lift it back; press Work, or E, to fire the row. While a card is held over a place, every number on the page is
 // what laying it there would make it (`modelIf`). A block that refuses a card says why. No energy, no timer, no
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
@@ -14,7 +14,7 @@ import type { CSSProperties, HTMLAttributes, PointerEvent, ReactNode } from "rea
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyId, EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
-import type { ActionKey, CardFace, FigureId, PlateModel, Rect, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, FigureId, PlateModel, Rect, Size, StatusChip as StatusChipModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -423,11 +423,6 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: Math.max(18 * u, phone ? 0 : READ) }}>
         <Glyph name={k.glyph} size={Math.max(12, 20 * u)} />
-        {(k.does ?? []).map((g) => (
-          <span key={g} data-does={g} style={{ display: "inline-flex" }}>
-            <Glyph name={g} size={Math.max(12, 20 * u)} />
-          </span>
-        ))}
         {k.n !== null && <span>{k.n}</span>}
       </span>
       {labels && (
@@ -469,7 +464,7 @@ export function foeLineItems(held: Omit<HeldLine, "u">, names: boolean, named: (
   const item = (x: LineSign): LineItem => {
     if ("sign" in x) return (u, px = 0) => tagWidth(x.sign, phone, tagScale(phone, u, px));
     if ("chip" in x) return chipItem(digitsOf(x.chip.n), names ? glyphTitle(x.chip.glyph) : "");
-    return markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "", x.mark.does?.length);
+    return markItem(digitsOf(x.mark.n), names && named(x.mark.glyph) ? markName(x.mark.glyph) : "");
   };
   return [...held.shown.map(item), ...(held.folded.length > 0 ? [foldItem(held.folded.length, held.brief === true)] : []), ...(held.after === null ? [] : [afterItem(held.after, phone)])];
 }
@@ -1244,20 +1239,22 @@ export function putsBack(back: () => void): Pick<HTMLAttributes<HTMLElement>, "o
   };
 }
 
+/** Where the ground's cut face lies on the page, and how large a block of it is, in px. */
+export function faceUnder(l: FightLayout): Size & { readonly top: number; readonly block: number } {
+  const top = l.stage.y + l.stage.h;
+  return { top, w: l.size.w, h: Math.max(0, l.size.h - top), block: cutFaceBlock(l.stage) };
+}
+
 /**
  * The ground's cut face under the stage, from the stage's foot to the page's, in the place's strata (packet sections 3
  * and 4): the page behind the plates, the course and the hand, its blocks the plate's own size (T7 r9 integrator,
  * 2026-12-11, the look unit's `cutFace`, which no page drew: the fight stood on the run bar's flat slab).
  */
 function CutFace(props: { readonly place: Ground; readonly hour: Hour; readonly l: FightLayout }) {
-  const { l, place, hour } = props;
-  const top = l.stage.y + l.stage.h;
-  const w = l.size.w;
-  const h = Math.max(0, l.size.h - top);
-  const block = cutFaceBlock(l.stage);
+  const { l, place, hour } = props, { top, block, ...size } = faceUnder(l);
   return (
-    <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: w, height: h, pointerEvents: "none" }}>
-      <div dangerouslySetInnerHTML={{ __html: cutFace(place, block, hour)({ w, h }) }} />
+    <div data-region="ground" aria-hidden="true" style={{ position: "absolute", left: 0, top, width: size.w, height: size.h, pointerEvents: "none" }}>
+      <div dangerouslySetInnerHTML={{ __html: cutFace(place, block, hour)(size) }} />
       {/* The hall's lamps go out over it as well (skin/theatre.tsx), under all that is read. */}
       <div data-dusk="" style={{ position: "absolute", inset: 0, background: INK.coal, opacity: 0 }} />
     </div>
@@ -1698,13 +1695,14 @@ export function Fight(props: Props) {
 }
 
 /**
- * W works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used), and never
- * while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
+ * E works the row as laid, while Work is legal (its keycap shows in Work's tooltip once a key has been used): the key that
+ * ends the turn in the Beast too. W, its key until 2026-12-24, does the same until the common wiki is in, whose key W is in
+ * every game (ADDENDUM-445). Never while the run's introduction stands over the fight (T7 r2 fixer, 2026-12-09, looker-rules 2: W under the intro worked
  * the first turn the player had not seen, and Undo could not take it back; the shell's own guard is ask T7-intro-keys).
  */
 export const fightKeys: Keys = (e, m, send) => {
   if (m.shell.intro) return false;
-  if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "w") return false;
+  if (e.ctrlKey || e.metaKey || e.altKey || !["e", "w"].includes(e.key.toLowerCase())) return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
   workPressed();
   send({ kind: "act", key: KEY.work });

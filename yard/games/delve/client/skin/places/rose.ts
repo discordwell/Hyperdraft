@@ -4,7 +4,7 @@
 import { INK as I, tone } from "../../skin.tsx";
 import type { Raster } from "../voxels.ts";
 
-export const ROSE = { wall: tone(I.rose, -2), frame: I.paper, roof: I.wine, door: I.pine, dark: I.coal, beam: I.oak } as const;
+export const ROSE = { wall: tone(I.rose, -2), frame: I.paper, roof: I.wine, door: I.pine, dark: I.coal, beam: I.oak, /** The light behind the round window of the one that walks (walker.ts). It lights nothing else, or his face in it is lost. */ pane: tone(I.lamp, -1) } as const;
 
 /** How wide its front is, how high its walls are, how much higher its ridge, and how deep it is, in cells. */
 export const HOUSE = { w: 48, wall: 22, gable: 22, d: 26 } as const;

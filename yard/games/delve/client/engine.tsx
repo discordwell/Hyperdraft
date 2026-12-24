@@ -590,23 +590,52 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
 }
 
 /**
- * The pages behind the ways on from here that offer cards as they open, each stepped only when it is called: their
- * pictures are drawn before the player goes (offered.tsx). Of the map's stops only a stall does, and a reward's choice
- * may go straight on to hers. Nothing is saved or recorded.
+ * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
+ * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
  */
-export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+let looked: { readonly from: DelveState; readonly steps: Map<ActionKey, ReturnType<typeof stepOf>> } | null = null;
+const lookedAt = new WeakMap<DelveState, DelveObs>();
+
+/** A way on from a page, looked behind before she takes it, in two pieces: its step, and the page that leads to, null where there is none. Nothing is saved or recorded. */
+export type WayOn = { readonly step: () => void; readonly page: () => DelveObs | null };
+function wayOn(from: DelveState, { key, action }: Legal<Shape>): WayOn {
+  const step = () => {
+    if (looked?.from !== from) looked = { from, steps: new Map() };
+    const r = looked.steps.get(key) ?? stepOf(from, action);
+    looked.steps.set(key, r);
+    return r;
+  };
+  const page = () => {
+    const r = step();
+    if (!r.ok) return null;
+    const o = lookedAt.get(r.state) ?? observed(r.state, "all");
+    lookedAt.set(r.state, o);
+    return o;
+  };
+  return { step, page };
+}
+
+/**
+ * The ways on from here to a page that is no map: what it shows first is drawn before the player goes (offered.tsx). They
+ * are the map's open stops, and a reward's choice may go straight on to a stall or to the next fight.
+ */
+export function pagesNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state;
   if (s === undefined) return [];
-  const kinds = gameOf(s).content.map?.kinds, stops = s.inner.run.map?.stops ?? [];
-  const offers = ({ action: a }: Legal<Shape>): boolean => {
-    if (a.t !== "inner") return false;
-    if (a.action.t === "skipCard") return (o.next ?? null) === null;
-    const { action } = a, stop = action.t === "travel" ? stops.find((x) => x.id === action.stop) : undefined;
-    return stop !== undefined && kinds?.[stop.kind]?.does.does === "fence";
-  };
-  return o.legal.filter(offers).map((l) => () => {
-    const r = stepOf(s, l.action);
-    return r.ok ? engine.observe(r.state) : null;
+  const leads = ({ action: a }: Legal<Shape>): boolean => a.t === "inner" && (a.action.t === "travel" || a.action.t === "skipCard");
+  return o.legal.filter(leads).map((l) => wayOn(s, l));
+}
+
+export type TurnOn = WayOn & { readonly card: number | null };
+/** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
+export function turnsNext(o: DelveObs): readonly TurnOn[] {
+  const s = seen.get(o)?.state, lays = new Set<number>();
+  if (s === undefined || o.turn === null) return [];
+  return o.legal.flatMap((l): readonly TurnOn[] => {
+    if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
+    if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
+    lays.add(l.action.card);
+    return [{ ...wayOn(s, l), card: l.action.card }];
   });
 }
 
@@ -614,18 +643,17 @@ export function pagesNext(o: DelveObs): readonly (() => DelveObs | null)[] {
 export const onMap = (o: DelveObs): boolean => o.inner.screen.view === "board" && o.event === undefined && o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "travel");
 
 /**
- * The act's map behind the ways on from here, each way stepped only when it is called; null where one leads elsewhere, to
- * another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
+ * The ways on from here to the act's map; the page is null where one leads elsewhere, to another page of the same reward. Its rock is painted before the page comes (offered.tsx). None from the map itself, whose
  * ways lead off it, or from a fight.
  */
-export function mapsNext(o: DelveObs): readonly (() => DelveObs | null)[] {
+export function mapsNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state, view = o.inner.screen.view;
   if (s === undefined || view === "encounter" || view === "over" || onMap(o)) return [];
   // What leaves a page before what is taken there, and that before what is done there.
   const last = ({ action: a }: Legal<Shape>): number => (a.t !== "inner" ? 2 : /^(skip|leave)/.test(a.action.t) ? 0 : a.action.t.startsWith("take") ? 1 : 2);
-  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => () => {
-    const r = stepOf(s, l.action), next = r.ok ? engine.observe(r.state) : null;
-    return next !== null && onMap(next) ? next : null;
+  return [...o.legal].sort((a, b) => last(a) - last(b)).map((l) => {
+    const { step, page } = wayOn(s, l), map = () => { const next = page(); return next !== null && onMap(next) ? next : null; };
+    return { step, page: map };
   });
 }
 
@@ -687,10 +715,12 @@ export const engine: Engine<Shape> = {
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => observed(s, "all"),
+  observe: (s) => lookedAt.get(s) ?? observed(s, "all"),
   counted: (s) => observed(s, "forecast"),
   legal: (o) => o.legal,
   step: (s, key) => {
+    const known = looked?.from === s ? looked.steps.get(key) : undefined;
+    if (known !== undefined) return known;
     const a = actionOf(s, key);
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
