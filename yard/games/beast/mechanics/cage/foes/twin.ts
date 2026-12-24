@@ -1,4 +1,4 @@
-// The Same Thing (2026-12-22): one thing in two doorways, so a door has to shut on both of them at once.
+// SCP-303 (2026-12-22): one thing in two doorways, so a door has to shut on both of them at once.
 
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";

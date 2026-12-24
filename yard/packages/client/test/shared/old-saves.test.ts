@@ -23,7 +23,8 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { contentHash } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { SKILLS, makeBot, parseFlags, publicModel, splitFlags } from "@yard/sim";
+import { SKILLS, greedyPolicy, makeBot, parseFlags, publicModel, rand, splitFlags } from "@yard/sim";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { SAVE_KEY, memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { RunLogBox } from "../../src/shared/session/runlog.ts";
@@ -259,4 +260,37 @@ describe("a save of the build the site serves, the content where the doubled poo
       expect(readSave(storage, noir).kind).toBe("ok");
     });
   }
+});
+
+// Regression (somebody who tried to break UNDO, 2026-12-24): every new build took the way back from the run he had open.
+describe("the way back of a run that goes on on a new build", () => {
+  const opened = (played: Session, storage: ReturnType<typeof memoryStore>): Session => {
+    const env = JSON.parse(storage.getItem(SAVE_KEY)!) as { state: GameState };
+    storage.setItem(SAVE_KEY, JSON.stringify({ ...env, contentHash: "0123456789abcdef", state: { ...env.state, contentHash: "0123456789abcdef" } }));
+    const l = readSave(storage, noir);
+    if (l.kind !== "ok") throw new Error(`read as ${l.kind}`);
+    const s = Session.resume(noir, l.envelope, storage);
+    expect(s.obs()).toEqual(played.obs());
+    return s;
+  };
+
+  for (const difficulty of ["hard", "regular"] as const)
+    it(`is there again on ${difficulty}, where the run done over comes out as saved`, () => {
+      const storage = memoryStore();
+      const s = Session.newRun(noir, { seed: 1, difficulty }, { mode: "run", store: storage, profile: NEW_CLIENT_PROFILE });
+      const r = rand(20);
+      let before = s.obs();
+      // On HARD to a card taken, on REGULAR to the end of a run lost.
+      for (let i = 0; i < 3000 && s.obs().screen.view !== "over"; i++) {
+        before = s.obs();
+        const card = before.legal.find((l) => l.action.t === "takeCard");
+        const c = s.act((card ?? greedyPolicy(r, before.legal, stateOf(s), noir)).key);
+        if (!c.ok) throw new Error("refused");
+        if (difficulty === "hard" && card !== undefined && s.undoDepth() > 0) break;
+      }
+      expect(s.undoDepth()).toBeGreaterThan(0);
+      const again = opened(s, storage);
+      expect(again.undo()).not.toBe(false);
+      expect(again.obs()).toEqual(before);
+    });
 });

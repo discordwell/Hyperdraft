@@ -4,9 +4,9 @@
 // So the row itself is the answer, every turn: what digs and what strikes small to the left, the great hit to the right.
 // The ore in it is the fight's seam and every block is its face (`CourseState.seam.all`), or a digging card could only
 // come last. Each ore she digs is hers, and is as loud as any. A hit on the shut stone knocks one ore out, which nobody has
-// and nobody hears. Each ore that comes out, either way, takes the same off its health (as asked, 2026-12-24): a pack with
-// hardly a digging card opened it by its hits, and had none left to go in. Each ore left in it is one hit at her, over her
-// walls. Cracks bite it shut or open.
+// and nobody hears. Each ore that comes out takes some of its health, and one that a hit knocks out takes more than one she
+// digs (as asked, 2026-12-24): a pack with hardly a digging card opened it by its hits, and had none left to go in; with the
+// same for both only the packs that dig were better off. Each ore left in it is one hit at her, over her walls. Cracks bite it shut or open.
 //
 // It holds little ore, and each is heavy: a pack that stands here digs all of a plain seam with one Mattock. Its health
 // bar has notches, and at each it comes past it grows one more ore for good, in it the next time it shuts (as asked,
@@ -21,10 +21,10 @@ import { notchesBehind } from "./foe.ts";
 export const GEODE_MOVES = { throws: "Throw", shuts: "Snap" } as const;
 /**
  * What each ore it `throws` strikes for, what its lid `snaps` for the first time and how much `harder` each time after,
- * and the health each ore that comes out takes, dug or knocked out, `out`: Regular and Hard. Its bar is in `parts`: one more
- * ore at each notch.
+ * and the health an ore takes that is `dug`, and one that a hit has `knocked` out: Regular and Hard. Its bar is in `parts`:
+ * one more ore at each notch.
  */
-export const GEODE = { throws: [9, 13], snaps: [20, 30], harder: [8, 12], out: [14, 25], parts: 6 } as const;
+export const GEODE = { throws: [9, 13], snaps: [20, 30], harder: [8, 12], dug: [14, 25], knocked: [22, 40], parts: 6 } as const;
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
 /** The times it has shut since it came. */
@@ -38,9 +38,9 @@ const turnsTo = (x: FoeCtx): void => {
   if (x.move !== null) x.show(x.c.seam.ore > 0 ? GEODE_MOVES.throws : GEODE_MOVES.shuts);
 };
 
-/** `card` has had `n` ore out of it: that takes its health, and opens it if the last is out and it still stands. */
-const goesOut = (x: FoeCtx, card: number, n: number): void => {
-  x.wounds(GEODE.out[on(x.hard)] * n, card);
+/** `card` has had ore out of it, and that takes `off` its health; it opens if the last is out and it still stands. */
+const goesOut = (x: FoeCtx, card: number, off: number): void => {
+  x.wounds(off, card);
   if (x.c.seam.ore === 0 && x.es.enc.enemies.some((e) => e.uid === x.foe)) x.sign("empties", { card });
 };
 
@@ -50,7 +50,7 @@ export const geode: Foe = {
   // 2026-12-24, as asked: this sentence word for word.
   brief: () => "While there is ore in it, it is shut. Dig it empty and your hits go in; what is left in it flies at you.",
   more: [
-    `Each ore that comes out takes ${GEODE.out[0]} of its health, or ${GEODE.out[1]} on Hard. One you dig is yours when you win. One that a hit knocks out is lost, and makes no noise.`,
+    `An ore you dig takes ${GEODE.dug[0]} of its health, ${GEODE.dug[1]} on Hard, and is yours when you win. One that a hit knocks out takes ${GEODE.knocked[0]}, or ${GEODE.knocked[1]} on Hard, and is lost. That makes no noise.`,
     "It opens in the middle of your Work, as the last ore goes. Every hit after that goes in, so lay what digs to the left and your biggest hit to the right.",
     `As its turn comes it throws what is left, one hit of ${GEODE.throws[0]} for each ore, or of ${GEODE.throws[1]} on Hard. They fly over your walls, and only your Guard meets them.`,
     `Then its lid snaps shut on you, for ${GEODE.snaps[0]}, or ${GEODE.snaps[1]} on Hard, and ${GEODE.harder[0]} or ${GEODE.harder[1]} harder each time. It batters your walls, and what a wall strikes back goes in.`,
@@ -66,12 +66,13 @@ export const geode: Foe = {
   readies: turnsTo,
   lets: (x, hit) => {
     if (!shut(x)) return hit.amount;
+    const off = GEODE.knocked[on(x.hard)];
     x.c.seam.ore--;
-    x.sign("knocks", { card: hit.card }, 1, undefined, { off: GEODE.out[on(x.hard)] });
-    goesOut(x, hit.card, 1);
+    x.sign("knocks", { card: hit.card }, 1, undefined, { off });
+    goesOut(x, hit.card, off);
     return 0;
   },
-  dug: (x, { card }, n) => goesOut(x, card, n),
+  dug: (x, { card }, n) => goesOut(x, card, GEODE.dug[on(x.hard)] * n),
   ends: turnsTo,
   blow: (x, as) => (as.flags?.includes("reach") === true ? { amount: as.amount, times: x.c.seam.ore } : { amount: as.amount + GEODE.harder[on(x.hard)] * times(x), times: as.times }),
   after: (x) => {

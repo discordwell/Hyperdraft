@@ -169,9 +169,9 @@ function fightOf(key: string, hand: readonly KindKey[]): BeastState {
 const thingsOf = (s: BeastState, k: ThingKey): number[] => encOf(s).enemies.filter((e) => e.enemy === thingId(k)).map((e) => e.uid as unknown as number);
 const cardIn = (s: BeastState, k: KindKey): number => encOf(s).piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]!.card === kindId(k))!;
 
-/** The Tenant's room: one Hall Moth, the only thing standing. */
+/** The Tenant's room: one D-Class, the only thing standing. */
 const oneThing = (): BeastState => fightOf("tenant", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
-/** The guards' room: two Night Guards. */
+/** The guards' room: two Site Security. */
 const twoThings = (): BeastState => fightOf("guards", ["surprise", "duck", "put_up_bars", "surprise", "hello"]);
 
 function boxAt(w: number, h: number, form: "desk" | "phone" = "desk"): DesignBox {
@@ -575,6 +575,18 @@ describe("a card picked up, before it is over anything", () => {
     expect(down.match(/aria-label="[^"]*gets out and makes no move/g)).toHaveLength(2);
   });
 
+  // Regression (2026-12-24): where the burst leaves it right where it stood, nothing said that the noise sends it in.
+  it.each(FORMS)("Stampede marks whom its noise sends in, wherever the burst then leaves them, on a %s", (form, w, h) => {
+    for (const short of [1, 2]) {
+      const f = foeFight([caged("eyes"), left("monitor", short), "grey"], ["stampede", "duck"]), t = table(f.s, boxAt(w, h, form)), card = f.hand[0] as unknown as number;
+      const pv = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!, uid = f.things[1]!;
+      expect([pv.runsIn, pv.things[String(uid)]!.burst]).toEqual([[uid], true]);
+      const page = dragged(t, card, null, false);
+      expect([...page.matchAll(/data-runs-in="([^"]+)"/g)].map((m) => m[1]), `${short} short`).toEqual([thingFigure(uid)]);
+      expect(page).toMatch(/It runs into your cage, and the burst leaves it at \d+ as your turn ends, \d+ short of breaking\./);
+    }
+  });
+
   it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {
     const after = (key: KindKey, bars: number): Readonly<Record<string, string>> => {
       const f = foeFight([caged("eyes"), caged("moth"), "monitor"], [key, "duck"], { bars });
@@ -818,13 +830,14 @@ describe("a press with a card in the air belongs to the thing it is on, or the n
   };
   const DESK = boxAt(1728, 934);
 
-  it("on the Night Guard's middle it is on him, though his pole lies over it", () => {
+  it("on the Site Security's middle it is on him, and the line from his pole to the gate takes no press", () => {
     const { t, uid, card, own } = fight("guard", DESK);
     const held = t.draw();
-    const pole = `[data-his-door="${uid}"]`;
-    expect(holds(boxOf(held, pole), mid(own)), "his pole's box lies over his middle").toBe(true);
-    expect(pathTo(held, pole)!.at(-1), "a pointer goes through it to him").toContain("pointer-events:none");
-    press(held, pole, MOUSE, mid(own));
+    // The pole is his body's own since 2026-12-24: drawn here is the line from its end to the gate, clear of his middle.
+    const line = `[data-his-door="${uid}"]`;
+    expect(holds(boxOf(held, line), mid(own)), "the line's box lies over his middle").toBe(false);
+    expect(pathTo(held, line)!.at(-1), "a pointer goes through it").toContain("pointer-events:none");
+    press(held, line, MOUSE, mid(own));
     expect(t.acts()).toEqual([playOn(card, uid)]);
   });
 

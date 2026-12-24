@@ -171,6 +171,7 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
         {(["music", "effects"] as const).map((id) => row(id) && <Blocks key={id} b={b} phone={phone} row={row(id)!} at={b[id]} heard={heard} />)}
         <Pegs b={b} phone={phone} row={row("speed")!} at={b.speed} />
         <Pegs b={b} phone={phone} row={row("motion")!} at={b.motion} />
+        <Pegs b={b} phone={phone} row={row("text")!} at={b.text} />
         {screen !== undefined && b.screen !== null && <Lever b={b} row={screen} at={b.screen} />}
         <Lever b={b} row={row("labels")!} at={b.labels} />
         <Lever b={b} row={record} at={b.record} />

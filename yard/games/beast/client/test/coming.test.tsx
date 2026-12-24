@@ -58,7 +58,7 @@ describe("the bar over a fight", () => {
 describe("a room with more to come", () => {
   it("names who comes next where it stands in the dark, and puts no sign over it", () => {
     const page = drawn("laundry", 1728, 934);
-    expect(page).toContain('data-tip="Next: Hall Moth"');
+    expect(page).toContain('data-tip="Next: D-Class"');
     for (const [w, h, form] of [[1728, 934, undefined], [712, 300, "phone"]] as const) {
       expect(drawn("laundry", w, h, form)).not.toContain('data-glyph="waits"');
       const { model } = opened(roomOf("laundry")).getSnapshot();
@@ -71,7 +71,7 @@ describe("a room with more to come", () => {
   });
 
   it("gives who comes next a place of its own to tap on a phone", () => {
-    expect(drawn("laundry", 712, 300, "phone")).toContain("Next: Hall Moth");
+    expect(drawn("laundry", 712, 300, "phone")).toContain("Next: D-Class");
   });
 
   // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
@@ -88,7 +88,7 @@ describe("a room with more to come", () => {
   it("says nothing of the kind in a room that holds all it will", () => {
     for (const page of [drawn("moths", 1728, 934), drawn("moths", 712, 300, "phone")]) {
       // "Next: " alone is a thing's own next moves, too (client/table.tsx `movesAhead`).
-      expect(page).not.toContain("Next: Hall Moth");
+      expect(page).not.toContain("Next: D-Class");
       expect(page).not.toContain("Not in the fight yet");
       expect(page).not.toContain("still to come");
     }

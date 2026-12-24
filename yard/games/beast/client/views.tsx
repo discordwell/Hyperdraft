@@ -48,6 +48,7 @@ import { PinnedRun } from "./ran.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_IN_MS, SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -1360,7 +1361,7 @@ const CLOSE_SCENE = "a1-close";
 /**
  * The ending's words where the observation gives none: the story's own (bible/story.ts). Lost, the Site's report and his
  * one line (`loss/report`, `loss/line`); won, the act's close (`a1-close`) as the bible writes it, each line by its
- * speaker: his day done, Ruth on what Keter means, the Thing from the Bottom afraid of him in the stair (LN19), and his
+ * speaker: his day done, Ruth on what Keter means, SCP-2662 afraid of him in the stair (LN19), and his
  * prize. The report is said a sentence a line, its second sentence as two: a line over the picture holds at most twelve
  * words (screen.dress), and the story's second sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report
  * to the story's lane). His own lines carry his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the
@@ -1490,11 +1491,15 @@ function GateCaught(props: { readonly o: BeastObs; readonly style?: CSSPropertie
   );
 }
 
+/** How tall a caption's row is, its words at `px` and 1.3 (Frame.tsx `rowsRoom`). They stand at --fs-lg, which is as large as the player has it. */
+const CAPTION_PX = 20;
+const captionRow = (px: number): number => px * 1.3 + 6;
+
 /**
- * What the scene window keeps under its picture, holding `rows` caption rows: the lines' room (Frame.tsx `rowsRoom`, a
- * row at --fs-lg 20 and 1.3, its padding and the gap between rows), its padding and gap, and the row of controls.
+ * What the scene window keeps under its picture, holding `rows` caption rows, each `row` tall: the lines' room (Frame.tsx
+ * `rowsRoom`), its padding and gap, and the row of controls.
  */
-const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 10 + 48;
+const endingFoot = (rows: number, row: number): number => Math.ceil(rows * row) + (rows - 1) * 6 + 26 + 10 + 48;
 
 /**
  * His block pinned up on the ending's last page (screens.json "Death and victory": "Under either, the run's own block:
@@ -1502,10 +1507,10 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly lit: Lit }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; /** What the window keeps under its picture (`endingFoot`). */ readonly foot: number; readonly lit: Lit }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  const h = pinnedH(phone, props.rect, props.rows);
+  const h = pinnedH(phone, props.rect, props.foot);
   if (phone) return <PhonePinnedBlock block={props.block} h={h} lit={props.lit} />;
   return (
     <div data-region="ending-block" style={{ position: "absolute", right: PAD, top: PAD, width: BLOCK_W }}>
@@ -1515,7 +1520,7 @@ function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: 
 }
 
 /** How tall that card may be: no lower than the picture, and on a phone a card of its own. */
-const pinnedH = (phone: boolean, rect: Rect, rows: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - endingFoot(rows) - 2 * PAD));
+const pinnedH = (phone: boolean, rect: Rect, foot: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - foot - 2 * PAD));
 
 /** The room the line stands in: the wall of his block at night, a lamp over it. */
 const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS.steel} 0%, ${DEEP_CELLS.deep} 72%)`;
@@ -1525,8 +1530,8 @@ const NOBODY: BeastObs["block"] = [];
 /** About how much of a phone's window a scene's picture takes, until it is measured (the shell's PhoneScene). */
 const PHONE_PICTURE = 0.6;
 
-/** What a phone's window keeps under the tape: the report in two rows, and the row of controls. */
-const PHONE_TAPE_FOOT = 118;
+/** What a phone's window keeps under the tape: the report in two rows, each `row` tall, and the row of controls. */
+const phoneTapeFoot = (row: number): number => Math.ceil(2 * row) + 54;
 
 /** A lost run's report under its tape: a line under the other; on a phone two to a row, its window as wide as the fight's. */
 function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boolean }) {
@@ -1576,6 +1581,8 @@ function Ending(props: Dressed) {
   // Every page keeps the room of the most lines any page says, so the picture holds still from page to page (Frame.tsx
   // `SceneWindow`, ask T7-scene-steady).
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
+  // Regression (every size of page, 2026-12-24): with the words at their largest the last of them stood under the ways on.
+  const said = captionRow(useTextPx()(CAPTION_PX)), belowPicture = endingFoot(rows, said);
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
@@ -1609,11 +1616,11 @@ function Ending(props: Dressed) {
   useCaughtPictures(won ? o.block : NOBODY);
   const blocked = last && o !== null && o.block.length > 0 && !backIn;
   // On a phone the picture has the whole of its window's height, or all of it over the tape's foot.
-  const footed = phone && tape !== null ? PHONE_TAPE_FOOT : 0, picture = { ...rect, h: rect.h - footed };
+  const footed = phone && tape !== null ? phoneTapeFoot(said) : 0, picture = { ...rect, h: rect.h - footed };
   // What his block's card may take of it: on a phone it ends over a contract that lies under it.
   const pinnable = { ...picture, h: picture.h - (phone && fresh !== null && tape === null ? PHONE_CONTRACT.h + PHONE_BLOCK.pad : 0) };
   // Those that are drawn: a card too small for all of them says how many more, and nothing is heard of those.
-  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, rows)).shown : 0;
+  const cells = o === null ? 0 : backIn ? whoIsIn(o.block).length : blocked ? blockFit(o.block.length, pinnedH(phone, pinnable, belowPicture)).shown : 0;
   // His block stands under the last thing he says too, so its doors light up from there; the line waits for the last page.
   const lit = useLights(cells, (backIn || blocked) && (tape === null || tape.at === "halted"), last);
   // As tall as the lines' room, with the streak's row under it; on a phone the line stands in two rows beside the picture.
@@ -1622,9 +1629,9 @@ function Ending(props: Dressed) {
   const Everybody = phone ? PhoneBackIn : BackIn;
   const pinned = (
     <>
-      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : endingFoot(rows)) }} />}
+      {backIn && <Everybody block={o.block} game={gameAt(o)} lit={lit} at={{ w: rect.w * (phone ? PHONE_PICTURE : 1), h: rect.h - (phone ? 0 : belowPicture) }} />}
       {beside && <PinnedRun aside={fresh !== null} />}
-      {blocked && <PinnedBlock block={o.block} rect={pinnable} rows={rows} lit={lit} />}
+      {blocked && <PinnedBlock block={o.block} rect={pinnable} foot={belowPicture} lit={lit} />}
       {fresh !== null && !asked && (
         // Over the tape's room, whose empty cage and whose dark at its foot lay over it on a phone (2026-12-23).
         <HandedContract key="contract" deal={fresh} send={props.send} low={phone} style={{ zIndex: 3, ...(phone ? { right: (tape === null ? 0 : PHONE_BLOCK.w + PHONE_BLOCK.pad) + PHONE_BLOCK.pad, bottom: PHONE_BLOCK.pad, width: PHONE_CONTRACT.w, maxWidth: `calc(100% - ${2 * PHONE_BLOCK.pad}px)`, height: PHONE_CONTRACT.h } : { right: 2 * PAD + BLOCK_W, bottom: 20, width: 300, height: CONTRACT_H }) }} />
@@ -1703,7 +1710,7 @@ function Ending(props: Dressed) {
     <div data-region="ending" {...(tape === null ? {} : { "data-tape-line": "" })} style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} dress={woundBack(props.dress, tape)} />
       {tape !== null ? (
-        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : endingFoot(rows))} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
+        <Rewind tape={tape} model={props.model} dress={props.dress} box={props.box} at={whole} radius={props.dress?.frame.radius ?? 12} h={rect.y - whole.y + rect.h - (phone ? footed : belowPicture)} over={phone ? pinned : <div style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, bottom: 0 }}>{pinned}</div>}>
           <div className="col" style={{ position: "absolute", inset: 0, boxSizing: "border-box", alignItems: "center", justifyContent: "space-between", gap: phone ? 2 : 10, padding: phone ? "0 8px 5px" : "12px 26px 24px", zIndex: asked ? 4 : 1 }}>
             {/* On a phone the box of "Why did I lose?" lies over the half of them. */}
             <div data-scene-lines="" style={{ flex: 1, alignSelf: "stretch", minHeight: 0, display: "grid", placeItems: "center", ...(phone && asked ? { visibility: "hidden" } : {}) }}>{onWall ?? <LostLines lines={page.lines} phone={phone} />}</div>
@@ -1716,7 +1723,7 @@ function Ending(props: Dressed) {
         </SceneWindow>
       )}
       {tape !== null && <Shade ground={floorOf(tape.scene.backdrop).far} w={whole.w} words={phone ? PHONE.bar : HEAD} gap={!phone} />}
-      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {!beside && !won && fresh === null && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? footed + 12 : belowPicture + 14), ...SAID_OVER }} />}
       {under && (
         <div data-region="ending-ways" className="row" style={{ position: "absolute", left: 16, right: 16, bottom: ENDS_FOOT, height: TAP, gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <EndLine style={{ flex: "none", ...SAID_OVER, fontSize: 14 }} />
@@ -1731,7 +1738,7 @@ function Ending(props: Dressed) {
           <span className="display" style={{ ...NAME, color: LETTERS, fontSize: overDeals, lineHeight: 1, padding: "3px 14px", background: GLASS }}>{WON_WORDS}</span>
         </div>
       )}
-      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: CONTRACT_H }) }} />}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + overDeals + 14, bottom: ENDS_FOOT + TAP + 10 } : { bottom: props.box.size.h - rect.y - rect.h + belowPicture + 20, height: CONTRACT_H }) }} />}
     </div>
   );
 }

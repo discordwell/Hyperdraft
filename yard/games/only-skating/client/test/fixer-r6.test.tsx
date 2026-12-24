@@ -275,12 +275,14 @@ describe("a boss beaten", () => {
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 
-  // Regression (seen on the page after The Deep Pool, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
+  // Regression (seen on the page after The Deep End, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
   it("lies beside his name in a picture of him, whichever way he fought", () => {
     const store = storeOf(fightOf(game, fight("a3-boss"), STARTER, { act: 3 }));
     const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));
     for (const phone of [false, true]) {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).toContain("<img");
+      // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).not.toContain("data:image/svg");
       const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => /src="([^"]+)"/.exec(lies(k, phone))?.[1]);
       expect(new Set(pictures).size).toBe(1);
     }

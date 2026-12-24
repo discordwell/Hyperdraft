@@ -42,7 +42,9 @@ export const SOUNDS = [
   // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places
   "nose.honk", "rope.creaks", "swap.pop",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
-  "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
+  "comes.paws", "comes.heap", "comes.stone", "comes.person",
+  // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
+  "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
   "status.cornered", "status.star", "status.counted", "status.other",
@@ -284,7 +286,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
-  chainOff: "chain.falls", breaksIn: "thing.lunge",
+  chainOff: "chain.falls", breaksIn: "thing.lunge", throws: "keys.clink",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
@@ -385,6 +387,8 @@ export const EGG: Readonly<Record<"lays" | "hatches", readonly (SoundAsk & { rea
   lays: [{ sound: "lens.lands", after: 240, rate: 0.8, gain: 6 }, { sound: "lens.knock", after: 300, rate: 0.8 }],
   hatches: [{ sound: "lens.knock", rate: 1.7, gain: 3 }, { sound: "lens.knock", after: 140, rate: 1.9, gain: 5 }, { sound: "dare.snaps", after: 300, rate: 1.7, gain: -1.5 }],
 };
+/** The Doorman throws a lock of its chains, ms from the start of his act (client/skin/lock-throw.ts `THROW`): it is off the rail, it is thrown, and once it has hit him it falls on the floor. */
+export const LOCK_THROWN: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "keys.clink", after: 290, rate: 0.6, gain: 5 }, { sound: "thing.lunge", after: 540, rate: 1.3, gain: -4 }, { sound: "bars.up", after: 1180, rate: 0.75, gain: 1 }];
 /** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
 export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
@@ -420,11 +424,11 @@ export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { re
 
 /**
  * What a thing is heard as when it comes for him, by its kind of body (client/skin/foe-bodies.ts): with his eyes shut he
- * knows who it is (asked for so, 2026-12-23: "wings beat, wheels rattle, claws scratch, soles squeak"). One that only
+ * knows who it is (asked for so, 2026-12-23: "claws scratch, soles squeak"). One that only
  * stands on two feet growls (`thing.lunge`).
  */
 export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
-  wings: "comes.wings", wheels: "comes.wheels", paws: "comes.paws", heap: "comes.heap", arms: "comes.arms", rug: "comes.rug", legs: "comes.legs", stone: "comes.stone", person: "comes.person",
+  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", person: "comes.person", trained: "comes.person",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

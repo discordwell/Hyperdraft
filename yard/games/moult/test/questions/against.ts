@@ -465,8 +465,8 @@ export const PROOFS: Proofs = {
         const { hp, maxHp } = foe(s, size);
         expect(hp).toBe(maxHp);
         had.push(maxHp);
-        // In the turn in which it steps out no hit takes it below a quarter.
-        if (i > 0) s = end(wears(s, 200));
+        // In the turn in which it steps out no hit takes it below a quarter, nor the last one before it has struck.
+        for (let turn = 0; turn < i; turn++) s = end(wears(s, 200));
         s = holding(wears(s, 200, 900), "cut");
         foe(s, size).block = 0;
         s = play(s, "cut", size);

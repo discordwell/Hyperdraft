@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { bubblePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
+import { bubblePlace, faceBox, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
@@ -159,4 +159,29 @@ describe("a line's tail", () => {
       }
     }
   });
+});
+
+// Regression (seen on the first boss's first turn, 2026-12-24): the detective crouches there, and Captain Royce's line, which
+// kept off the place of his head as he stands, lay over the whole of it.
+it.each([[1728, 934], [844, 390], [667, 375]] as const)("nobody's line lies on the detective's face, however he holds himself, in any case (%i by %i)", async (w, h) => {
+  await assets();
+  const on: string[] = [];
+  let lines = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id));
+    clock.advance(400);
+    const f = frameOf({ w, h });
+    if (!f.ok) throw new Error("no frame");
+    const m = encounterModel(store.getSnapshot(), f.frame, noir.content);
+    const line = m?.enc.stage.line;
+    if (m == null || line == null || line.who.by === "augie") continue;
+    lines++;
+    const [bw, bh] = w > 1000 ? [342, 85] : [230, 50];
+    const p = bubblePlace(m, line, bw, bh, m.enc.scene.intent !== null, [], [m.layout.band]);
+    const his = speakerHead(m, { who: { by: "augie" } })!;
+    if (overlaps({ x: p.x, y: p.y, w: bw, h: bh }, faceBox(his.x, his.top, m.layout.augie.height))) on.push(id);
+  }
+  expect(on).toEqual([]);
+  expect(lines).toBeGreaterThan(5);
 });

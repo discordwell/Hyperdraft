@@ -9,7 +9,8 @@ import { DESK, PHONE, drawPages } from "./marks.tsx";
 const TABLET: Window = { w: 1180, h: 820, form: "desk", by: "touch" };
 
 const OTHERS: Readonly<Record<Window["by"], RegExp>> = {
-  touch: /\b(?:right[- ])?click(?:s|ed|ing)?\b|\bhover(?:s|ed|ing)?\b|\bmouse\b|\bpointer\b|\bpoint(?:s|ed|ing)? at\b/i,
+  // Not a foe's move called The Clicking Stops, nor a video called Click, Click.
+  touch: /\b(?:right[- ])?click(?:s|ed|ing)? (?:a|an|any|anywhere|again|both|here|it|its|on|one|the|there|to|where)\b|\bhover(?:s|ed|ing)?\b|\bmouse\b|\bpointer\b|\bpoint(?:s|ed|ing)? at\b/i,
   // Not a foe's move called Tap or Swipe, nor a trophy that is a Foam Finger.
   mouse: /\b(?:tap|swipe) (?:a|an|any|anywhere|again|both|here|it|its|on|one|the|there|to|where)\b|\b(?:a|your) finger\b/i,
 };

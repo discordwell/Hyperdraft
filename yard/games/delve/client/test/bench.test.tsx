@@ -71,7 +71,7 @@ describe("her workbench", () => {
 
   it.each(SIZES.flatMap((x) => [[...x, false], [...x, true]] as const))("keeps its things apart and on the bench: %s, %i by %i, with a lever for the whole screen: %s", (form, w, h, fills) => {
     const b = benchOf({ w, h }, form === "phone", fills), { top } = b;
-    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, ...(b.screen === null ? {} : { screen: b.screen }), labels: b.labels, record: b.record, note: b.note, lamp: { x: b.lamp.x, y: b.lamp.foot - 17, w: 12, h: 17 } };
+    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, text: b.text, ...(b.screen === null ? {} : { screen: b.screen }), labels: b.labels, record: b.record, note: b.note, lamp: { x: b.lamp.x, y: b.lamp.foot - 17, w: 12, h: 17 } };
     const all = Object.entries(things);
     for (const [name, t] of all) {
       expect([name, t.x >= top.x && t.x + t.w <= top.x + top.w && t.y >= top.y && t.y + t.h <= top.y + top.h]).toEqual([name, true]);
