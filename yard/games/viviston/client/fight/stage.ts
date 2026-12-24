@@ -3592,7 +3592,7 @@ export class Stage {
   private opensBays(t: CanvasRenderingContext2D, all: readonly Move[]): void {
     const puts = all.filter((m) => m.verb === "put" && m.to !== null), into = this.placed === null ? undefined : puts.find((m) => m.key === this.aimed), struck = this.targets(this.asIs), seats = this.seatsOf(puts), own = this.grab === null || puts[0] === undefined ? undefined : (foeOf(this.asIs, puts[0].who) ?? thingOf(this.asIs, puts[0].who))?.rib;
     // Dragged past them, each of the bays on the way says what the ship loses there, and the last one how it ends (Keelhaul: asked for so, 2026-12-24).
-    const way = into === undefined ? [] : this.pastBays(into); for (const { rib, says } of way) this.gained.set(rib, this.gainAt(t, rib, says, 1.25));
+    const way = into === undefined ? [] : this.pastBays(into); this.onTheWay(t, way);
     // Where it stands already it may stand as well, and where a caught ship comes loose by it there is no frame (asked for so, 2026-12-24).
     for (const { rib, hot } of [...puts.map((m) => ({ rib: Number(m.to!.slice(1)), hot: m === into })), ...(own == null ? [] : [{ rib: own, hot: false }])]) {
       const at = seats.get(rib); if ((at?.loose.length ?? 0) > 0) continue;
@@ -3632,9 +3632,20 @@ export class Stage {
   private gained = new Map<number, { readonly lines: readonly { readonly text: string; readonly color: string }[]; readonly wide: number; readonly x: number; readonly y: number; readonly px: number }>();
   /** Those of the picture before: words stay where they are as long as nothing comes under them. */
   private gainedWas: typeof this.gained = new Map();
-  private gainAt(t: CanvasRenderingContext2D, rib: number, says: Seating["gives"], large = 1) {
-    const px = large * (this.phone ? 12 : Math.max(16, 19 * this.z)), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q.says, room, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.map((q) => q.text).reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)), long = t.measureText(widest).width; t.restore();
+  private gainAt(t: CanvasRenderingContext2D, rib: number, says: Seating["gives"]) {
+    const px = this.phone ? 12 : Math.max(16, 19 * this.z), { x, y, wide, high } = this.bayAt(rib), /* so wide that it doesn't reach the next bay's */ room = Math.max(wide, 0.96 * Math.abs(this.frontOf(1).x - this.frontOf(0).x)), lines = says.flatMap((q) => fold(t, q.says, room, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), /* one line stands above its frame, and more of them higher by as much as they are more */ more = 0.525 * px * (lines.length - 1); t.save(); t.font = font(px); const widest = lines.map((q) => q.text).reduce((a, b) => (t.measureText(b).width > t.measureText(a).width ? b : a)), long = t.measureText(widest).width; t.restore();
     return { lines, wide: long + 0.8 * px, x, y: this.row(t, widest, px, { x, y, r: high / 2 + more }, 0.6 * px + more, this.gainedWas.get(rib)?.y), px };
+  }
+  /** What a ship loses at each bay it is dragged past stands in one line over all of them or under them, larger than what a bay gives: it is read from one end to the other (Keelhaul: asked for so, 2026-12-24). */
+  private onTheWay(t: CanvasRenderingContext2D, way: ReturnType<Stage["pastBays"]>): void {
+    if (way.length === 0) return;
+    const px = this.phone ? 15 : Math.max(20, 24 * this.z), step = Math.abs(this.frontOf(1).x - this.frontOf(0).x), bays = way.map((q) => ({ ...q, ...this.bayAt(q.rib) })), { y: mid, high } = bays[0]!, xs = bays.map((q) => q.x);
+    const x = (Math.min(...xs) + Math.max(...xs)) / 2, y = this.row(t, "", px, { x, y: mid, r: high / 2 }, 0.6 * px, this.gainedWas.get(way[0]!.rib)?.y, (Math.max(...xs) - Math.min(...xs)) / 2 + 0.3 * step), over = y < mid;
+    for (const { rib, says, x: at } of bays) {
+      const lines = says.flatMap((q) => fold(t, q.says, 0.96 * step, px, "serif", 700).map((text) => ({ text, color: q.ends ? WARN : GAINS.words }))), [n, ...ends] = lines; if (n === undefined) continue;
+      t.save(); t.font = font(px); const wide = Math.max(...lines.map((q) => t.measureText(q.text).width)); t.restore();
+      this.gained.set(rib, { lines: over ? [...ends, n] : lines, wide: wide + 0.8 * px, x: at, y: y + (over ? -1 : 1) * 0.525 * px * ends.length, px });
+    }
   }
   /** The frame of a bay: as wide as the bay, in the row where what is carried will stand. */
   private bayAt(rib: number): Spot & { readonly wide: number; readonly high: number } { const { top, bottom } = rowIn({ w: this.w, h: this.h }); return { x: this.frontOf(rib).x, y: (top + bottom) / 2, wide: this.o.her.place(`front:${rib}`)?.wide ?? 0.8 * Math.abs(this.rib(1).x - this.rib(0).x), high: bottom - top }; }
@@ -3665,9 +3676,9 @@ export class Stage {
   /** Where the names of what can be done stand, half as wide and half as high as they are: what is brought to a name is brought to its place. */
   private readonly calls = new Map<string, Spot & { readonly w: number; readonly h: number }>();
   /** How high the name of what can be done at a place stands over it, or under it: where it lies on no number and no other name. */
-  private row(t: CanvasRenderingContext2D, name: string, px: number, s: Mark, /** Half the height of it. */ tall = 0.6 * px, /** Where it stood in the picture before. */ was?: number): number {
+  private row(t: CanvasRenderingContext2D, name: string, px: number, s: Mark, /** Half the height of it. */ tall = 0.6 * px, /** Where it stood in the picture before. */ was?: number, /** Half as wide as it is, where that is not the name's own. */ side?: number): number {
     const z = this.z, v = this.view as Fight, read = [...this.figures(v), ...v.foes.flatMap((f) => { const q = this.p(f.id), y = q.y + this.radius(f.id) + this.lowName() * z; return [-46, -23, 0, 23, 46].map((x) => ({ x: q.x + x * z, y, r: 15 * z })); }), ...[...this.incoming.values()].map((p) => ({ ...p, r: 24 * z }))];
-    t.save(); t.font = font(px); const half = t.measureText(name).width / 2 + 4 * z; t.restore();
+    t.save(); t.font = font(px); const half = side ?? t.measureText(name).width / 2 + 4 * z; t.restore();
     const all = [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [s.y - s.r - 12 * z - i * 0.9 * px, s.y + s.r + 14 * z + i * 0.9 * px]).filter((y) => y > this.bar + px && y < this.h - px);
     const hit = (y: number): number => read.filter((q) => Math.hypot(Math.max(Math.abs(q.x - s.x) - half, 0), Math.max(Math.abs(q.y - y) - tall, 0)) < q.r * 0.8).length;
     const at = was !== undefined && hit(was) === 0 ? was : all.reduce((best, y) => (hit(y) < hit(best) ? y : best), all[0] ?? s.y - s.r);
