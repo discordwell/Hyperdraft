@@ -17,12 +17,12 @@ import { blowOf } from "./hire.ts";
 import { holding, holdsNow, wear } from "./holds.ts";
 import { wouldActivate } from "./lays.ts";
 import type { NextTurn } from "./marks.ts";
-import { nextTurn } from "./marks.ts";
+import { AS_EVER, nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
 import { worksAs } from "./side.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
-import { aflame, carWords } from "./words.ts";
+import { aflame, carWords, noHandSaid, passesSaid } from "./words.ts";
 
 /** Why a carriage sits out the next pass: a foe stands on it, it was told to miss one turn (`sitOut`, a foe's `freeze`), or Drag. */
 export type Sits = "boarder" | "rest" | "drag";
@@ -200,7 +200,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     bets: ctx === null ? [] : betsOn(ctx),
     shows: ctx === null ? [] : showsOn(ctx),
     thrown: s.thrown === undefined ? null : { foe: s.thrown.foe, up: !s.thrown.down },
-    starts: ctx === null ? { hand: true, passes: 1 } : nextTurn(ctx),
+    starts: ctx === null ? AS_EVER : nextTurn(ctx),
     again: { ...s.again },
     hired: { ...s.hired },
     beside: ctx === null ? null : besideNow(ctx),
@@ -228,8 +228,8 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : b.turns === 0 ? " At two thirds of her health she bets on Block, so this is her last bet on damage." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
   for (const x of v.shows) lines.push(`  The show: he does this turn's act ${x.times === 1 ? "once" : times(x.times)}. Bottles left: ${x.left}.`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
-  if (!v.starts.hand) lines.push("  You draw no hand next turn.");
-  if (v.starts.passes !== 1) lines.push(`  Your train makes ${v.starts.passes === 0 ? "no pass" : `${numberWord(v.starts.passes)} passes`} as your next turn starts.`);
+  if (!v.starts.hand) lines.push(`  ${noHandSaid(v.starts)}`);
+  if (v.starts.passes !== 1) lines.push(`  ${passesSaid(v.starts)}`);
   if (v.beside !== null) lines.push(`  ${v.beside === 1 ? "Your front carriage is" : `Your front ${v.beside} carriages are`} beside him.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
   return lines;

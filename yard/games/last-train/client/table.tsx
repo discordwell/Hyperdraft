@@ -814,6 +814,8 @@ export type TrainCard = {
   /** What its car does (the train's own line for it), or why it sits out; "" where the page has none yet. */
   readonly line: string;
   readonly paint: Paint | null;
+  /** The foe it is, by its kind, where one joined the train; null for a card. */
+  readonly hired: string | null;
   readonly sits: FlatcarView["sits"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
@@ -838,10 +840,11 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const n = flatcarsOf(o);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const tierOf = (uid: number): number => deckCard(m, uid)?.tier ?? 0;
+  const hired = (m.obs?.fight ?? o?.fight)?.train.hired ?? {};
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const c = deckCard(m, uid);
     const kind = c === undefined ? null : String(c.card);
-    return { uid, kind, name: c === undefined ? "a card" : cardLabel(c), upgraded: tierOf(uid) > 0, paint: paintOf(kind) };
+    return { uid, kind, name: c === undefined ? "a card" : cardLabel(c), upgraded: tierOf(uid) > 0, paint: paintOf(kind), hired: hired[String(uid)]?.key ?? null };
   };
   // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
@@ -866,7 +869,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
 /** A card of the hand as its small card would be on a carriage. */
 export const laidAs = (h: HandCard): TrainCard => {
   const kind = String(h.card);
-  return { uid: h.uid, kind, name: cardLabel(h), upgraded: h.upgraded, line: "", paint: paintOf(kind), sits: null, cows: 0, herd: 0, alight: null, goesOut: false };
+  return { uid: h.uid, kind, name: cardLabel(h), upgraded: h.upgraded, line: "", paint: paintOf(kind), hired: null, sits: null, cows: 0, herd: 0, alight: null, goesOut: false };
 };
 
 /** The flatcars a hand card can be laid on now. */

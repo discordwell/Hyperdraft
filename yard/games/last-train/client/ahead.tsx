@@ -36,7 +36,9 @@ import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { WorkKind } from "../mechanics/train/works-now.ts";
 import { WORK_KINDS } from "../mechanics/train/works-now.ts";
+import { noHandSaid, passesSaid } from "../mechanics/train/words.ts";
 import type { Lever } from "../mechanics/types.ts";
+import { HiredFace } from "./hired-face.tsx";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
 import { sounds } from "./heard-now.ts";
 import type { FightObs, GlyphName, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
@@ -611,7 +613,7 @@ export function goneAt(a: TurnAhead | null, card: number, alight: number | null)
 }
 
 /** What the fire's mark on a carriage says. Regression (a stranger's look, 2026-12-24): "twice each time" promised a second time to a carriage that another card sets off, which activates once. `now`: it is alight already; else it will be, once the turn has gone as it stands. `times`: how often one alight activates in a pass (shape.tsx `FightObs.makes`). */
-export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? `, and its card comes back to your hand${better === true ? " upgraded" : ""}` : ""}. Until then it activates ${often(times)} in each pass.` });
+export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: number): { readonly title: string; readonly line: string } => ({ title: now ? "Alight" : "It will be alight", line: `It burns up as ${at === "this" ? "this turn" : "your next turn"} ends${back ? `, and its card comes back to your hand${better === true ? " upgraded" : ""}` : ""}. Until then it activates ${often(times)} each time your train activates.` });
 
 /**
  * The cows aboard a carriage, and what they give its numbers (view.ts `herd`). Regression (a player's run with a Herd
@@ -670,7 +672,7 @@ const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.whe
  * One that does each turn what another card's says has that card's picture first.
  * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
  */
-export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; readonly chip: Rect; readonly most: number; readonly under: number }) {
+export function LineMark(props: { readonly line: LineNow; readonly face: Pick<CardFaceView, "card" | "name" | "text"> | undefined; /** The foe its card is, by its kind, where one joined the train. */ readonly hired: string | null; readonly chip: Rect; readonly most: number; readonly under: number }) {
   const { line, chip } = props;
   const look = MARK[useForm()];
   const words = props.face?.text ?? "";
@@ -679,7 +681,7 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
   const signs = lineGives(words, line);
   return (
     <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
-      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}><Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" /></span>}
+      {line.by !== undefined && props.face !== undefined && <span data-line-card={props.face.card} style={{ flex: "none", width: look.h * 1.8, height: look.h + 3, marginLeft: -4, borderRadius: "3px 0 0 3px", overflow: "hidden" }}>{props.hired !== null ? <HiredFace foe={props.hired} w={look.h * 1.8} h={look.h + 3} alt="" /> : <Art artKey={`card/${props.face.card}`} w={look.h * 1.8} h={look.h + 3} fit="cover" alt="" />}</span>}
       <Glyph name="play-line" size={look.px} />
       {signs.map((s, i) => (
         <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
@@ -830,20 +832,20 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
 
 /** A small plate of what comes next turn, `h` px tall with letters of `px`. */
 const STARTS = { desk: { h: 30, px: 19 }, phone: { h: 20, px: 13 } } as const;
-const PASSES_LINE = (n: number): string => `As your next turn starts, your train makes ${n} passes.`;
-const NO_HAND_LINE = "You draw no hand next turn. Cards your train draws still come.";
 /**
  * How your next turn starts where it does not start as others do: over the train how many passes it makes, over the hand
- * that no hand is drawn. Each by the hourglass, in the open nearest there.
+ * that no hand is drawn. Each by the hourglass where that is for the next turn alone, and by the sign for every turn where
+ * each after it starts so too, in the open nearest there. Regression (a stranger's look, 2026-12-24): with Look, No Hooves
+ * played and a Déjà Moo coupled the hourglass stood by a hand that each later turn is without too.
  */
 export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLayout }) {
   const { starts, l } = props;
   const look = STARTS[useForm()];
   const taken = [...groundTaken(l), ...l.foes.map((f) => ({ ...f.plate, h: f.plate.h + SIGHT }))];
   const [first, last] = [l.cars[0], l.cars.at(-1)];
-  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly x: number; readonly y: number }[] = [
-    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, line: PASSES_LINE(starts.passes), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
-    ...(starts.hand ? [] : [{ glyph: "no-hand", line: NO_HAND_LINE, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
+  const signs: readonly { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly x: number; readonly y: number }[] = [
+    ...(starts.passes > 1 && first !== undefined && last !== undefined ? [{ glyph: "passes", n: starts.passes, ever: starts.after.passes === starts.passes, line: passesSaid(starts), x: (first.box.x + last.box.x + last.box.w) / 2, y: Math.min(...l.cars.map((c) => c.chip.y)) - 2 * look.h } as const] : []),
+    ...(starts.hand ? [] : [{ glyph: "no-hand", ever: !starts.after.hand, line: `${noHandSaid(starts)} Cards your train draws still come.`, x: l.hand.x + l.hand.w / 2, y: l.bandTop - look.h } as const]),
   ];
   return signs.map((s) => {
     const w = look.h * (s.n === undefined ? 2.1 : 2.6);
@@ -851,12 +853,12 @@ export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLa
     return <StartSign key={s.glyph} {...s} look={look} rect={clearPlace(l, taken, { w, h: look.h }, near, 4) ?? { ...near, w, h: look.h }} />;
   });
 }
-function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly line: string; readonly look: (typeof STARTS)[keyof typeof STARTS]; readonly rect: Rect }) {
-  const { look } = props;
-  const tip = useTip({ title: "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
+function StartSign(props: { readonly glyph: GlyphName; readonly n?: number; readonly ever: boolean; readonly line: string; readonly look: (typeof STARTS)[keyof typeof STARTS]; readonly rect: Rect }) {
+  const { look, ever } = props;
+  const tip = useTip({ title: ever ? "Every turn" : "Next turn", line: props.line }, { focusable: false, page: "t:next-turn" });
   return (
-    <span {...tip} data-starts={props.glyph} data-n={props.n} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
-      <Glyph name="later" size={look.px - 3} />
+    <span {...tip} data-starts={props.glyph} data-n={props.n} data-ever={ever ? "" : undefined} role="img" aria-label={props.line} className="display" style={{ ...at(props.rect), display: "flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", boxSizing: "border-box", fontSize: look.px, lineHeight: 1, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)" }}>
+      <Glyph name={ever ? "ever" : "later"} size={ever ? look.px + 1 : look.px - 3} />
       <Glyph name={props.glyph} size={look.px + 3} />
       {props.n}
     </span>

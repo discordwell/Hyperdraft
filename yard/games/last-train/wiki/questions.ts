@@ -414,8 +414,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
   "c:deja_moo": [
-    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
+    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one, leaving out any ${card("deja_moo")}. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
     { id: "moo-played", q: `Does ${card("deja_moo")} count as playing a card?`, a: `No. Nothing that waits for you to play a card hears it, and the card itself stays where it is. A ${card("holy_cow")} it does uses up that card's once a fight.`, also: ["does Déjà Moo set off Trip Hammer", "does Déjà Moo cost energy"] },
+    { id: "moo-hooves", q: `What if the last card I played was ${card("look_no_hooves")}?`, a: `Then a coupled ${card("deja_moo")} does that each turn: no hand, and your train activates four times. Highball, and you draw your hand in the turn after. Play another card from it to end this.`, also: ["why do I never draw a hand again", "how do I get my hand back from Déjà Moo", "Déjà Moo and Look, No Hooves"] },
     { id: "moo-foe", q: `What does a foe do once ${card("deja_moo")} is over?`, a: "It goes on with the move that would have come next.", also: ["does Déjà Moo skip the foe's next move", "does a foe lose its turn to Déjà Moo"] },
   ],
   "c:youre_hired": [
@@ -424,8 +425,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hired-full", q: "What if I hire a foe and every carriage is full?", a: "He goes to your hand as a card, and you can play it or couple it for its cost.", also: ["where does a hired foe go", "why is there a Hired Hand in my hand"] },
   ],
   "c:look_no_hooves": [
-    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Only those your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
-    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Take its carriage off your train, or let a foe destroy it. From your next turn you draw a hand and make one pass, as before.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
+    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Your hand in the turn after each Highball, and any turn what your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
+    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Highball or pull Wide open, and you draw one in the turn after. To have one every turn again, take its carriage off your train, or let a foe or a fire destroy it.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

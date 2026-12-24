@@ -226,7 +226,7 @@ export type Which = {
  * Your hand: `keepHand`: it stays as your turn ends [any]. `handBack`: the last n cards you played this turn are back in it
  * as the next one starts, off the discard pile or the draw pile [add]. `moreDraw`, `moreEnergy`: n more each turn, or fewer, from turn `from` on [add].
  * `noHand`: no hand is drawn as your turn starts, nor what `moreDraw` adds to it; what is promised for the turn, and what
- * your train draws, comes all the same [any].
+ * your train draws, comes all the same, and so does the hand in a turn after a Highball [any].
  * `oweHealth`: you can play a card you can't pay for, at n health for each energy short [least]. `playCinders`: you can
  * play a Cinder: it costs 0, deals n and is gone [most]. `cheaper`: a card you play costs n less [add]. `comesBack`: a card
  * you play that costs energy comes back to your hand, and costs n less there this turn [add].
@@ -343,7 +343,8 @@ export type Share = { readonly of: Tally; readonly bps: number };
  *   back to your hand. A boxcar, a carriage that can't be destroyed and a card laid this turn stay where they are. The cards
  *   you get cost `less` to play this turn. As your turn ends they are for the next one's hand.
  * - `next`: promised for your next turn, there as it starts; `noPass`: the train makes no pass then. `passes`: it makes so
- *   many, not one, and the most promised counts. `noHand`: you draw no hand then (the holding word `noHand`, for one turn).
+ *   many, not one, and the most promised counts. `noHand`: you draw no hand then (the holding word `noHand`, for one turn);
+ *   said by a card played from the hand, a Highball brings none either.
  * The train:
  * - `activate`: the carriages named, now, the whole round `times` times. `swap`: the front and back ones (`ends`) or the two
  *   beside this one, or at an end of the train the two nearest it (`sides`); `activate`: each then activates; `again`: then
