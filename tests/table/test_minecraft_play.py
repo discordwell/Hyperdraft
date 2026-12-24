@@ -148,14 +148,19 @@ def test_a_monster_kept_out_by_a_torch_names_the_torch_until_it_is_struck_out():
     mine, theirs = dict(hp=20, mats=[1, 0, 0, 0, 0], depth=[1] * 3, hand=hand), dict(hp=20, mats=[0] * 5, depth=[1] * 3, hand=[])
     w = position(("compleated", "builder"), 0, mine, theirs, [], (False, False, True))
     no = refusal(w, "Carnophage")
-    assert no.targets == ("torch2",) and "strike the torch out" in no.disabled_reason
+    assert no.targets == ("torch2",)
+    assert no.disabled_reason == "Monsters come only into the dark, and a torch lights the cave. Strike it out first."
     assert ("hit", C.CAVE, "torch") in C.legal(w)
     C.apply(w, ("hit", C.CAVE, "torch"))
     assert [a for a in C.legal(w) if a[0] == "play"], "in the dark it comes"
 
     guarded = position(("compleated", "builder"), 0, mine, theirs, [(FOE, "Snow Golem", "lane2", 5, False)], (False, False, True))
     no = refusal(guarded, "Carnophage")
-    assert no.targets == ("torch2",) and "guard" in no.disabled_reason
+    assert no.targets == ("torch2",)
+    assert no.disabled_reason == "Monsters come only into the dark, and a torch lights the cave. Destroy its guard, Snow Golem, then strike it out."
+    assert ("hit", C.CAVE, "torch") not in C.legal(guarded)
+    C.destroy(guarded, next(iter(guarded.pieces.values())))
+    assert ("hit", C.CAVE, "torch") in C.legal(guarded)
 
     poor = position(("compleated", "builder"), 0, {**mine, "mats": [0] * 5}, theirs, [], (False, False, True))
     assert refusal(poor, "Carnophage").targets == (), "it is not the light that keeps it"

@@ -332,6 +332,11 @@ class MinecraftPort:
         }
 
 
+def guards_of(w: C.World, seat: int, lane: int, keys: frozenset = frozenset()) -> list[C.Piece]:
+    """Who has to be struck before anything else down this lane."""
+    return [w.pieces[t] for t in C.lane_targets(w, seat, lane, keys) if t in w.pieces and C.can_guard(w.pieces[t], keys)]
+
+
 def out_of_reach(w: C.World, seat: int, m: Optional[C.Piece]) -> list[tuple[str, str]]:
     """What of the other side stands there and cannot be struck now by ``m``, or without it by the player's own hand, and why.
     Called as a strike calls it: ``base0..2``, ``torch0..2``, a piece, ``you``; every one of them is this or a legal move."""
@@ -350,7 +355,7 @@ def out_of_reach(w: C.World, seat: int, m: Optional[C.Piece]) -> list[tuple[str,
     inside = C.intruders(w, seat, m.lane if m else None)
 
     def guarded(n: int) -> str:
-        guards = [w.pieces[t] for t in may[n] if t in w.pieces and C.can_guard(w.pieces[t], keys)]
+        guards = guards_of(w, seat, n, keys)
         if guards[1:]:
             return f"Their mobs guard the {C.LANES[n]}. Strike them first."
         return f"{guards[0].card.name} guards {'every lane' if guards[0].lane != n else f'the {C.LANES[n]}'}. Strike it first."
@@ -384,10 +389,15 @@ def why_not(w: C.World, seat: int, spec: C.Card) -> tuple[str, tuple[str, ...]]:
     if spec.kind == C.MONSTER and C.affords(s, spec.cost):
         torches = [n for n in range(3) if C.torchlit(w, n) and C.room(w, seat, n)]
         if torches:
-            guarded = not any("torch" in C.lane_targets(w, seat, n) for n in torches)
-            it = "a torch" if torches[1:] else "the torch"
-            why = f"Too bright: their guard keeps {it}" if guarded else f"Too bright: strike {it} out"
-            return why, tuple(f"torch{n}" for n in torches)
+            guards, many = [guards_of(w, seat, n) for n in torches], len(torches) > 1
+            lit = f"torches light {'all lanes' if torches[2:] else ' and '.join(f'the {C.LANES[n]}' for n in torches)}" if many else f"a torch lights the {C.LANES[torches[0]]}"
+            if not all(guards):
+                do = "Strike one of them out first" if many else "Strike it out first"
+            elif many:
+                do = "Destroy who guards one of them, then strike it out"
+            else:
+                do = f"Destroy {'its guards' if guards[0][1:] else f'its guard, {guards[0][0].card.name}'}, then strike it out"
+            return f"Monsters come only into the dark, and {lit}. {do}.", tuple(f"torch{n}" for n in torches)
     return _why_not(s, spec), ()
 
 
