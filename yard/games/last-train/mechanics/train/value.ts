@@ -560,7 +560,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   };
   const next = foes.length === 0 ? 0 : blockShare(guard(0), leaf.hits, leaf.typicalHits);
   const later = foes.length === 0 ? 0 : blockShare(guard(1), 0, leaf.typicalHits);
-  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health, missed: { ...missed, dmg: Math.min(missed.dmg, Math.max(0, health - dealt)) } };
+  return { runs, dealt, felled: runs[0]?.felled ?? 0, share: (next + later) / 2, health, missed: { ...missed, dmg: Math.min(missed.dmg, health) } };
 }
 
 /**
@@ -569,7 +569,9 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
  * foes' health, less the health they cost, which is never more than Daisy has (`leaf.hp`): a train that would burn her
  * out costs her the run, which the leaf's loss already prices. The hand's own plays are in no leaf, being the same in each,
  * so a turn that draws no hand (`noHand`) is charged with them while a foe stands (`missed`): what they would have met of
- * the hits the train's Block does not, and what they would have taken of the health these turns leave. Without it the passes of Look, No Hooves cost nothing, however short the train.
+ * the hits the train's Block does not, and what they would have taken of the foes' health. Regression (the players' count, 24
+ * December 2026): they were charged for what the runs left standing alone, so a short train that wore its foe down in ten
+ * turns without a hand was worth more than the same one with a hand beside it in four.
  */
 export function runsWorth(base: TrainCtx, leaf: Leaf): number {
   if (base.port.foes().length === 0) return 0;
