@@ -38,9 +38,9 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in.
    */
-  readonly late?: { readonly from: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
+  readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -478,7 +478,12 @@ export function withBeasts(moult: Mechanic): Mechanic {
     writes: [...m.writes, "enemies", "arrivals", "hand"],
     rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
     init(es, run) {
-      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
+      const { late } = roomOf(es);
+      if (late !== undefined && !isLate(es)) {
+        if (late.soon === undefined) es.enc.waves = [];
+        // The slots a wave brings, fixed before its sign shows.
+        else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
+      }
       const porter = takenAtTheDoor(es), foes = opensEither(es);
       if (porter !== null) foes[porter.uid] = { ...(foes[porter.uid] ?? fresh(es, porter)), in: true };
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
