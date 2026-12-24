@@ -6,7 +6,9 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import type { GameTerm } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import type { KingComes } from "../content/act3/ways.ts";
 import { game } from "../content/index.ts";
+import { whoIn } from "../mechanics/course/hard-rooms.ts";
 import { terms } from "../wiki/terms.ts";
 
 /**
@@ -14,6 +16,9 @@ import { terms } from "../wiki/terms.ts";
  * page held back until a run has come there: the shell opens no page it holds back.
  */
 export const foePage = (enemy: string): string | null => (enemy in game.content.enemies ? `e:${enemy}` : null);
+
+/** The King's page as he comes in this run: he has one for each way, all under his one name, so the name alone leads to none. */
+export const kingsPage = (comes: KingComes): string | null => foePage(whoIn(game, comes.fight).foe);
 
 /** A keepsake's wiki page by its id (`r:<id>`, as wiki/ask.json holds every keepsake of the pack), or null for one the pack lacks. */
 export function keepsakePage(relic: string): string | null {

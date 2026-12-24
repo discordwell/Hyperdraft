@@ -54,8 +54,8 @@ export function listLay(room: Size, z: ListSizes, beside: 1 | 2): ListLay {
 
 type Attrs = Readonly<Record<string, string>>;
 
-/** The control of a listed card, and what an arrow goes among. */
-const LISTED_CONTROL = "[data-list-card] button, button[data-list-card]";
+/** The control of a listed card, and what an arrow goes among: a button, or in a list that is only read the card itself, which the Tab key comes to. */
+const LISTED_CONTROL = '[data-list-card] button, button[data-list-card], [data-list-card][tabindex="0"], [data-list-card] > [tabindex="0"]';
 /** An arrow key on a card of a list goes to the nearest that way, one row or one place on, and stops at the list's ends up and down. */
 export function listArrows(e: KeyPress<HTMLElement>): void {
   const way = ARROWS[e.key], from = (e.target as HTMLElement).closest<HTMLElement>(LISTED_CONTROL);

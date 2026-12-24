@@ -13,7 +13,7 @@ import { bossOf } from "../noise/index.ts";
 export type Waiting = { readonly foe: EnemyId; readonly name: string; readonly comes?: KingComes };
 
 /** Who a fight is about: its boss or its elite, else whoever stands first in it, and how many of him there are. */
-function whoIn(game: Game, id: CaseId): Waiting {
+export function whoIn(game: Game, id: CaseId): Waiting {
   const there = caseDef(game.content, id).enemies.map((slot) => enemyDef(game.content, slot.enemy));
   const one = there.find((e) => e.role === "boss") ?? there.find((e) => e.role === "elite") ?? there[0]!;
   const n = there.filter((e) => e.id === one.id).length;
