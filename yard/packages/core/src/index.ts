@@ -77,7 +77,7 @@ export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
-export { partsInHand, partsNow } from "./text/hand.ts";
+export { partsInHand, partsNow, turnsOnUnseen } from "./text/hand.ts";
 export * from "./text/words.ts";
 export * from "./text/things.ts";
 
@@ -106,7 +106,7 @@ export * from "./parts.ts";
 export * from "./stage.ts";
 export * from "./plan.ts";
 export * from "./waste.ts";
-export { takesBack } from "./takes-back.ts";
+export { reveals, takesBack } from "./takes-back.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";

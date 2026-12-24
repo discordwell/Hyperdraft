@@ -70,7 +70,9 @@ const SHOWS = 0.7;
  * below the fold. `whole`: what is never cut, by its selector; without it every control on a phone, which may be cut as long as a
  * tap of it is in sight. Regression (shell-mend, 2026-12-20; the phone verifiers): the settings' Names buttons showed
  * 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at 750x340, each pressed there only on that part
- * until the list was scrolled.
+ * until the list was scrolled. In two columns whose rows stand by halves beside one another each control let go cuts one of
+ * the other column's, so it ends where the list would show less than `SHOWS` of its room. Regression (a settings list at
+ * 712x300, 2026-12-24): it went on up to the first row, and the board under that stood empty.
  *
  * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
  * (`k`). Regression (a settings list at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
@@ -96,7 +98,7 @@ function footRoom(el: HTMLElement, given: number, whole?: string, by = 0): numbe
       if (r.height < 1 || h > most) continue;
       if (top < next && bottom > next && next - top < (whole === undefined ? Math.min(PHONE.tap * k, h) : h) - 0.5) next = top;
     }
-    if (next === foot) break;
+    if (next === foot || (whole === undefined && next - box.top < SHOWS * (full - box.top))) break;
     foot = next;
   }
   if (whole !== undefined && foot - box.top < SHOWS * most) return 0;

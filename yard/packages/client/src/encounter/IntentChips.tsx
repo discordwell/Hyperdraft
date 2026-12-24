@@ -19,7 +19,7 @@
 // wide for its stretch is drawn smaller, never over a face
 // (layout/encounter.ts `chips`).
 
-import type { EnemyUid, IntentView, Statuses } from "@yard/core";
+import type { Content, EnemyId, EnemyUid, IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -60,8 +60,11 @@ export const SPILLS = 0.6;
 /** What stays clear in a stretch beside a row of chips with a tail, at u = 1, so that it is not read as one with the next man's; where one line leaves less, they stand in two. */
 const APART = 24;
 
-/** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), how high it is in one line, and how high the two stand over one another. */
-export type RowSize = { readonly own: number; readonly tail: number; readonly line: number; readonly high: number };
+/** A row as it is measured at its full size: what he does now, what follows it (the slot of what stops him, his other move, the turn after), how high it is in one line, and how high the two stand over one another. `loose`: nothing follows, and the tail is the last of what he does now. */
+export type RowSize = { readonly own: number; readonly tail: number; readonly line: number; readonly high: number; readonly loose?: boolean };
+
+/** Under this share of its size in one line, what he does now stands in two. Regression (seen on a phone, 2026-12-24): with six men at the Women at the Gate the gunman's 3x7 and his Grit stood side by side at half their size, over a place with room for two. */
+const WRAPS = 0.75;
 
 /**
  * How a row of chips goes into its stretch of the lane: in one line where that leaves `apart` clear, else the way it is
@@ -83,8 +86,9 @@ export function rowFit(row: RowSize, gap: number, slot: { readonly x: number; re
   };
   const froms = [slot.x, ...over.map((r) => r.x + r.w + gap).filter((x) => x < end)];
   const single = froms.map((x) => way(1, x)), double = tail === 0 ? [] : froms.map((x) => way(2, x));
-  const best = (one + apart <= slot.w && single[0]!.k === 1 ? single : [...double, ...single]).reduce((a, b) => (b.k > a.k + 1e-6 ? b : a));
-  return { ...best, k: Math.max(MIN_FIT, best.k) };
+  const best = (row.loose === true ? single.some((x) => x.k >= WRAPS) : one + apart <= slot.w && single[0]!.k === 1) ? single : [...double, ...single];
+  const { k, ...how } = best.reduce((a, b) => (b.k > a.k + 1e-6 ? b : a));
+  return { ...how, k: Math.max(MIN_FIT, k) };
 }
 
 /** A row where it stands: the stretch it was given, over the man or beside his head, its lines, its scale, its left edge in the stretch and its width as drawn. */
@@ -193,6 +197,12 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   );
 }
 
+/** Whether his room says when his turn comes (core `PatternDef.ruled`), and he has a move for it: whoever stands in line on the stairs wears the pause, one of the five or a man who came along. */
+function keptWaiting(content: Content, enemy: EnemyId): boolean {
+  const pattern = content.enemies[enemy]?.pattern;
+  return pattern?.ruled === true && pattern.actions.some((a) => a.effect.length > 0);
+}
+
 export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
@@ -212,9 +222,9 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const extra = patternTip(pattern, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
   // One whose move only passes the time has none in the plan (core forecast.ts `shown`): the pause, but over nobody who has
-  // no other move (a sleeper; a mannequin, whom his room walks), and over nobody whose move the page may not show. In a
-  // replay a row with none is a deed done.
-  const idles = props.plan !== null && intent === null && m.enc.enemies.find((x) => x.uid === uid)?.intentHidden !== true && pattern !== null && [...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0);
+  // no other move (a sleeper), and over nobody whose move the page may not show. In a replay a row with none is a deed done.
+  const him = m.enc.enemies.find((x) => x.uid === uid);
+  const idles = props.plan !== null && intent === null && him !== undefined && him.intentHidden !== true && pattern !== null && ([...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0) || keptWaiting(store.game.content, him.enemy));
   const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
@@ -286,7 +296,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     if (el === null) return;
     const mine = own.current, tail = behind.current;
     const gap = GAP * u, high = mine?.offsetHeight ?? 0, over = tail?.offsetHeight ?? 0;
-    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over };
+    const size = { own: mine?.offsetWidth ?? el.offsetWidth, tail: tail?.offsetWidth ?? 0, line: Math.max(high, over), high: high + gap + over, loose: props.tail === undefined };
     // A row at a door is placed by its one line's height (ways.ts), whatever follows in it.
     const now = placeRow(props.door === true && size.tail > 0 ? { ...size, own: size.own + gap + size.tail, tail: 0 } : size, gap, props.slot, APART * u, [...bandRects(el), m.layout.runBar], m.layout.chips[0]?.x === props.slot.x, m.layout.chips.filter((c) => c.over !== props.slot.over));
     if (fit === null || fit.key !== key || fit.lines !== now.lines || fit.slot.x !== now.slot.x || fit.slot.foot !== now.slot.foot || Math.abs(fit.left - now.left) > 0.5 || Math.abs(fit.k - now.k) > 0.001) setFit({ ...now, key });
@@ -294,6 +304,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
+  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />;
+  // The last of several is what goes over the others where they are too many for one line.
+  const first = props.tail === undefined && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
   return (
     <div
       ref={row}
@@ -320,11 +333,9 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     >
       <span ref={own} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>
         {justIn && <JustInMark u={u} tip={props.stopped ?? JUST_IN_TIP} reduced={props.reduced} presses={presses} />}
-        {chips.map((c, i) => (
-          <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
-        ))}
+        {chips.slice(0, first).map(drawn)}
       </span>
-      {props.tail !== undefined && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{props.tail}</span>}
+      {(props.tail !== undefined || first < chips.length) && <span ref={behind} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>{props.tail ?? chips.slice(first).map((c, i) => drawn(c, first + i))}</span>}
     </div>
   );
 }

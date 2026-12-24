@@ -21,7 +21,7 @@ import { oneMore, sendAhead } from "../noise/index.ts";
 import type { Drew, Wait } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { arrowIs, arrowWorths, hidesMark } from "./arrow.ts";
-import { change, getWord, keepsakesLeft, worth } from "./changes.ts";
+import { change, getWord, keepsakesLeft, lossOf, worth } from "./changes.ts";
 
 // ---- the face ----------------------------------------------------------------------------------------------------------
 
@@ -143,7 +143,7 @@ export function swingAt(game: Game, run: RunState, d: Dig, at: number): Swing {
     stirs: d.site.sleepers.flatMap((s, i) => (stirs(s, dug) && !stirs(s, d.dug) && !wakes.includes(i) ? [i] : [])),
     wakes,
     falls,
-    hp: falls.length * (d.def.falls ?? 0) + (den ? d.def.arrow!.bites : 0),
+    hp: lossOf(run, falls.length * (d.def.falls ?? 0) + (den ? d.def.arrow!.bites : 0)),
     den,
   };
 }
@@ -270,7 +270,7 @@ function swingGives(game: Game, run: RunState, d: Dig, at: number): string {
 
 /** What walking on costs now, in words: "nothing", or the climb. */
 export function outPrice(run: RunState, d: Dig): string {
-  const { noise, hp } = wayOut(run, d);
+  const { noise } = wayOut(run, d), hp = lossOf(run, wayOut(run, d).hp);
   return noise === 0 && hp === 0 ? "nothing" : and([noiseWords(noise), ...(hp > 0 ? [`${hp} health`] : [])]);
 }
 

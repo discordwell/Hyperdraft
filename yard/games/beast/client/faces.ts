@@ -14,14 +14,14 @@ import { LOUD, TRACK, meanOf } from "./letters.ts";
 type How = { readonly weight: string; readonly display: FontDisplay; readonly fontDisplay: FontDisplay };
 const how = (weight: string, display: FontDisplay): How => ({ weight, display, fontDisplay: display });
 /**
- * That page carries the loud face in itself: the game's name and its buttons are the first things seen, and as a file it
- * came after them. The plain ones are asked for with the page, and until they are here its words stand in the device's own
- * face, made as wide and as high (`STAND_INS`), so that no line breaks anew.
+ * That page carries the two faces its title is written in, for as files they came after the title. Regression (2026-12-24):
+ * the plain one came 0.8 s later on a line of 3 Mbit/s, and its first sentence broke at another word, though the device's
+ * own face stood in for it, made as wide and as high (`STAND_INS`). The bold is asked for with the page.
  */
-const first = import.meta.env.SSR ? (await import("./fonts/beast-loud.woff2?inline")).default : loud;
+const [first, words] = import.meta.env.SSR ? [(await import("./fonts/beast-loud.woff2?inline")).default, (await import("./fonts/beast-plain.woff2?inline")).default] : [loud, plain];
 const FILES: readonly (readonly [family: string, url: string, how: How])[] = [
   ["Beast Loud", first, how("100 900", "block")],
-  ["Beast Plain", plain, how("100 640", "swap")],
+  ["Beast Plain", words, how("100 640", import.meta.env.SSR ? "block" : "swap")],
   ["Beast Plain", bold, how("650 900", "swap")],
 ];
 

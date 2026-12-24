@@ -1,13 +1,20 @@
 // How the Grey Man comes in (client/lamps.tsx): the dark, three steps nearer that nobody sees, his name, then the fight.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/all-along.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, StopId } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, createLog, dealOnEntry, ensureMap, newRun, seed } from "../../../../packages/core/src/index.ts";
 import { soundOf } from "../../audio/cues.ts";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { CueTable, Delivered } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { CueTable, Delivered, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { gameOf } from "../acts.ts";
 import { GREY_MAN, HIS_SIGN, comesInDark, darkAt } from "../all-along.ts";
@@ -105,6 +112,32 @@ describe("the Grey Man was there all along", () => {
     expect(look(null, early).scenery, "the door says nothing of him before").toBeUndefined();
     expect(comesInDark({ told: dark })).toBe(true);
     expect(comesInDark({ told: toldAfter(dark, { cue: { t: "event", event: { e: "turnStarted" } } as unknown as Delivered<BeastEvent>["cue"], beats: [], at: ends }) })).toBe(false);
+  });
+
+  // Regression (seen on film, 2026-12-24): "-6 HEALTH" stood under END TURN and the cage's plate shone in the black room, a
+  // second and a half before he was seen.
+  it.each([["desk", 1728, 934], ["phone", 712, 300]] as const)("shows no number of the fight in the dark: %s", (form, w, h) => {
+    const clock = new ManualClock(), { box } = boxFor({ w, h }, form, true) as { box: DesignBox };
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "normal" });
+    store.loadFixture(structuredClone(from) as Shape["state"]);
+    store.settleNow();
+    expect(store.send({ kind: "act", key: store.obs()!.legal.find((l) => l.key.startsWith("travel:"))!.key as never })).toBeNull();
+    const numbers = (): readonly boolean[] => {
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+      return [page.includes('data-region="cage"'), /HEALTH</.test(page)];
+    };
+    let dark = 0;
+    for (let t = 0; t < 400 && store.getSnapshot().model.shown !== null; t++) {
+      if (comesInDark(store.getSnapshot().model)) {
+        dark++;
+        expect(numbers()).toEqual([false, false]);
+      }
+      clock.advance(50);
+    }
+    expect(dark).toBeGreaterThan(10);
+    store.settleNow();
+    expect(numbers()).toEqual([true, true]);
   });
 
   it("has him standing at once with motion off, and every other foe as before", () => {

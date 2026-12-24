@@ -65,7 +65,7 @@ export type Door = "there" | "going" | null;
 export const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
 
 /** How long a moment takes at the speed the page plays at, for one ms at Normal. */
-const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
+export const usePace = (): number => Math.max(0.01, speedFactor[useSnap().shell.settings.speed]);
 
 /** How the open cage stands: whole; bowed, too much in it for its bars; once it burst, until his next turn; and as it comes down, its gate to. */
 export const STANDS = { whole: { bow: 0, gate: 1 }, tight: { bow: 0.5, gate: 1 }, burst: { bow: 0.16, gate: null }, comes: { bow: 0, gate: 0 } } as const satisfies Readonly<Record<string, CageBent>>;
@@ -203,24 +203,28 @@ export function rodsAt(from: number, to: number, ms: number): { readonly rods: R
   return { rods: { up: from, dropped }, home, over: ms >= (many - 1) * every + RODS.leaves };
 }
 
+/** The page was come to by going back or forward again (ShellState.back): the bars it has more of stand, and none drops in or is heard again. */
+const useStoodThere = (): boolean => useSnap().shell.back === true;
+
 /** How many of `bars` stand by now, for the number under them: it counts with the rods. */
 export function useStanding(bars: number): number {
   const store = useStore();
   const moves = useMoves();
-  const pace = usePace();
+  const pace = usePace(), there = useStoodThere();
   const [stands, setStands] = useState(bars);
   const last = useRef(bars);
   useLayoutEffect(() => {
     const from = last.current;
     last.current = bars;
     if (from === bars) return;
-    if (!moves) return setStands(bars);
+    if (!moves || (there && bars > from)) return setStands(bars);
     return run(store.clock, (ms) => {
       const now = rodsAt(from, bars, ms / pace), over = now.over || (ms === 0 && store.clock.frozen());
       last.current = over ? bars : now.home;
       setStands(last.current);
       return !now.over;
     });
+    // `there` is read as the bars change, and does not itself start them.
   }, [store, moves, bars]);
   return moves ? stands : bars;
 }
@@ -240,7 +244,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   // As it was drawn last, so what comes next goes on from there. Emptied, the cage is laid out lower at once.
   const was = useRef<CageBent | null>(null);
   const stood = useRef(size.h);
-  const pace = usePace();
+  const pace = usePace(), there = useStoodThere();
   // The rods as they stand or move now, and the last the cage was drawn as, so that what moves one draws the other as it is.
   const rods = useRef<Rods>({ up: props.up });
   const home = useRef(props.up);
@@ -315,7 +319,7 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
       drawn.current();
     };
     // Behind a cell just shut they are out by the time it is carried off.
-    if (from === up || !moves || props.under === true) return stand({ up }, up);
+    if (from === up || !moves || props.under === true || (there && up > from)) return stand({ up }, up);
     let down = from;
     return run(store.clock, (ms) => {
       const now = rodsAt(from, up, ms / pace);
@@ -419,9 +423,9 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
 /**
  * A shut cell and its tag. One the page saw shut stands in the open cage's place first (`cage`, drawn as `shut`), shaking,
  * and goes with the thing in it (`figure`, whose place is `home` across the stage) to its own (`box`). `onDoor` says where
- * it is, so the open cage is not drawn under it, and `onHeard` that it is picked up, and set down. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts; `stood`: it has stood there since it was shut, and goes at once (last-door.ts).
+ * it is, so the open cage is not drawn under it, and `onHeard` that it is picked up, and set down. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts; `stood`: it has stood there since it was shut, and goes at once (last-door.ts). `rides`: what hangs on it until it is set down, in a cage's own box.
  */
-export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly big: number; readonly of: number; readonly stood: boolean; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
+export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly onHeard: (what: "goes" | "sits") => void; readonly big: number; readonly of: number; readonly stood: boolean; readonly rides: ReactNode; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
   const bars = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
@@ -429,7 +433,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
   const moves = useMoves();
   const now = useRef(props);
   now.current = props;
-  const [there, setThere] = useState(false);
+  const [there, setThere] = useState(false), [goes, setGoes] = useState(false);
   // Only as it is first drawn: a cell stands where it is from then on.
   useLayoutEffect(() => {
     const at = (): number => {
@@ -441,6 +445,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
     let shut = true, gone = false;
     if (!now.current.stood) knock(KNOCK.door);
     setThere(true);
+    setGoes(true);
     now.current.onDoor("there");
     const since = now.current.stood ? GIVE_UP : 0;
     const stop = run(store.clock, (on) => {
@@ -468,6 +473,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
         Object.assign(tag.current.style, k === 0 ? { opacity: "", transform: "" } : { opacity: ms < countsAt(0, of) ? "0" : "", transformOrigin: `${box.x + box.w / 2}px ${box.y}px`, transform: `scale(${stamped / wide}, ${stamped / tall})` });
       }
       if (k === 0) {
+        setGoes(false);
         onDoor(null);
         now.current.onHeard("sits");
       }
@@ -478,12 +484,13 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
       now.current.onDoor(null);
     };
   }, [store]);
-  const { cage } = props;
+  const { box, cage } = props;
   return (
     <>
       {there && <div ref={bars} style={{ position: "absolute", left: cage.x, top: cage.y, width: cage.w, height: cage.h, transformOrigin: "50% 100%", zIndex: 1 }}>{props.shut}</div>}
       <div ref={el} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0", zIndex: 1 }}>
         <div style={there ? { opacity: 0 } : undefined}>{props.cell}</div>
+        {goes && <div style={{ position: "absolute", left: box.x, top: box.y, transformOrigin: "0 0", transform: `scale(${box.w / cage.w}, ${box.h / cage.h})`, zIndex: 1 }}>{props.rides}</div>}
         <div ref={tag} style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>
       </div>
     </>
