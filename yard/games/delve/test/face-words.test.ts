@@ -24,8 +24,7 @@ describe("a card's face", () => {
   });
 
   it("with its count as it stands, says whom it is on and then what each gives, not two numbers in a row", () => {
-    expect(face("flaws")).toEqual(["5 Cracks", "every foe per light."]);
-    expect(face("flaws", { light: 2 })).toEqual(["10 Cracks", "every foe, 5 per light."]);
+    expect(face("penin")).toEqual(["1 Blinded", "every foe per wall."]);
     expect(face("penin", { wall: 2 })).toEqual(["2 Blinded", "every foe, 1 per wall."]);
     expect(face("ineyes", { light: 3 })[0]).toBe("Hit 15");
   });

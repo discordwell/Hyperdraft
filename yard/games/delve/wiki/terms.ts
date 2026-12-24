@@ -254,6 +254,7 @@ const OP_SAYS: OpSays = {
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
   marks: () => ({ reads: [T.edge] }),
   drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  shine: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
 };
 
 function opSays(o: CourseOp): Says {

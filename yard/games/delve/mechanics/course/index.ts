@@ -23,6 +23,7 @@ import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
 import { atPoint, faceTiers, hitsMore, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { lightFalls } from "./lies.ts";
 import { keepsakeSuits, offersCard, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
@@ -724,6 +725,7 @@ export const course: Mechanic = {
       // The row's marks (Salt the Ice, Get Behind the Wall) hold until Wren's next turn starts, and what the foes' turn
       // took of Wren's health and her walls' is counted for Crust of Bread.
       rowTurnStart(c, es.run.hp);
+      lightFalls(es, c);
       shy(es, c, t);
       ravenous(es, c, t);
       // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.

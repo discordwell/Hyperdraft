@@ -128,14 +128,6 @@ describe("Prospector's Lamp: a light beside the course, and every card that digs
   });
 });
 
-describe("Look for Flaws: every foe gains M Cracks for each light lit", () => {
-  it("counts the lights as it fires", () => {
-    expect(at((t) => [0, 1].map((i) => fight([["flaws", t]]).work("0@0").foe("cracks", i)))).toEqual(at(() => [0, 0]));
-    expect(at((t) => [0, 1].map((i) => fight(["lamp", ["flaws", t]]).work("0@0 1@1").foe("cracks", i)))).toEqual(at((t) => [M(t), M(t)]));
-    expect(at((t) => fight(["lamp", "moonstone", ["flaws", t]]).work("0@0 1@1 2@2").foe("cracks"))).toEqual(at((t) => 3 * M(t)));
-  });
-});
-
 describe("Burst the Vein: after this Work, it shakes one ore loose, and every foe takes 0.4 M more with each ore of this Work and each before it beyond the seam's own", () => {
   it("counts what the Pick on the face digs after it, wherever it lies", () => {
     for (const t of TIERS) {

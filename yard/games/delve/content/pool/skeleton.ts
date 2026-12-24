@@ -208,7 +208,7 @@ export const POOL = {
   shalewall: { name: "Shale Wall", part: "P-trader", arch: "neutral", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: [], feeds: "wall", wall: true, fields: ["bites"], fenceOnly: true, for: ["any", "mason", "quarry"], decided: "wall(M+2, M), bites(cracks, M): Swinging Gate's way, each foe whose hit it takes gains Cracks M." },
   mallet: { name: "Shiny Mallet", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], fenceOnly: true, for: ["any", "edge", "lamplight"], decided: "hit(front, M), status(lit, blinded, 1): an edge that blinds every lit foe." },
   prospector: { name: "Prospector's Lamp", part: "P-trader", arch: "neutral", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["light", "digMore"], beside: true, fenceOnly: true, for: ["any", "lamplight", "lode"], decided: "light; beside the course after its Work. 2026-12-22: digMore(D): while it stands every card that digs digs D more (was seamAdd(D) once)." },
-  flaws: { name: "Look for Flaws", part: "P-trader", arch: "neutral", rarity: "rare", width: 1, kind: "move", type: "skill", shape: ["statusPer"], fenceOnly: true, for: ["any", "lamplight", "quarry"], decided: "2026-12-22: statusPer(every, cracks, light, M): every foe gains Cracks M for each light lit (was M on every lit foe)." },
+  flaws: { name: "Look for Flaws", part: "P-trader", arch: "neutral", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["shine"], beside: true, fenceOnly: true, for: ["any", "quarry"], decided: "2026-12-24: shine(1/1/2/3/4): beside the course, and as each of her turns starts light falls on that many other blocks; each hit from there gives as many Cracks as the health it takes. 2026-12-22: statusPer(every, cracks, light, M): every foe gains Cracks M for each light lit (was M on every lit foe)." },
 } as const satisfies Readonly<Record<string, CardSkeleton>>;
 
 export type PoolKey = keyof typeof POOL;
@@ -537,7 +537,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
   },
   "P-quarry": {
     paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/mechanics/course/ops/blocks.ts", "yard/games/delve/client/ops/blocks.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
-    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), the status ops S1 to S8 with the port's status verbs, and what a block can carry (ops marks, drill; 2026-12-24)",
+    builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), the status ops S1 to S8 with the port's status verbs, and what a block can carry (ops marks, drill, shine; 2026-12-24)",
   },
   "P-neutral": {
     paths: ["yard/games/delve/content/pool/neutral.ts", "yard/games/delve/mechanics/course/ops/row.ts", "yard/games/delve/client/ops/row.tsx", "yard/games/delve/test/pool/neutral.test.ts"],

@@ -6,7 +6,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
 import type { CourseState } from "../../mechanics/types.ts";
-import { read } from "../helpers/course-fixture.ts";
+import { edit, read } from "../helpers/course-fixture.ts";
 import type { FoeFight, FoePut, Row, Thing } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, nextTurn } from "../helpers/foe-fight.ts";
 
@@ -16,8 +16,8 @@ const TENDER: FoePut = { key: "tender2", hp: 900, full: 900 };
 const courseIn = (s: GameState) => read(s, game).enc.mech!["course"] as unknown as CourseState;
 const cracks = (s: GameState): number[] => read(s, game).enc.enemies.map((e) => (e.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0);
 const fight = (row: Row, foes: readonly FoePut[] = [TENDER], opts: Parameters<typeof foeFight>[2] = {}): FoeFight => foeFight(foes, row, { len: 5, meadow: true, lit: true, ...opts });
-/** The turn after `s`, with her health whole again: these tests go on longer than she would. */
-const after = (f: FoeFight, s: GameState, row: readonly (Thing | null)[]): FoeFight => nextTurn(f, { ...s, run: { ...s.run, hp: 70 } }, row);
+/** The turn after `s`, with health to spare: these tests go on longer than she would. */
+const after = (f: FoeFight, s: GameState, row: readonly (Thing | null)[]): FoeFight => nextTurn(f, { ...s, run: { ...s.run, hp: 900 } }, row);
 /** Plays the row and then each turn of `then`, as shown, and gives the Cracks on the foes after each. */
 function turns(row: Row, then: readonly (readonly (Thing | null)[])[], opts: { readonly foes?: readonly FoePut[] } & Parameters<typeof foeFight>[2] = {}): { readonly cracks: readonly (readonly number[])[]; readonly s: GameState } {
   let f = fight(row, opts.foes, opts), s = asShown(f).next;
@@ -88,5 +88,50 @@ describe("Drill the Line", () => {
   it("gives the hit's own Cracks after the hit, and none to a foe it fells", () => {
     const before = (_: unknown, c: CourseState): void => void (c.holes = { "0": 3 });
     expect(turns(["pick"], [], { foes: [{ key: "tender2", hp: 4, full: 90 }, TENDER], before }).cracks).toEqual([[0]]);
+  });
+});
+
+describe("Look for Flaws", () => {
+  /** The light of the turn after a Work with it, and of the turns after that, with nothing else laid. */
+  const lights = (row: Row, more: number): readonly (readonly number[])[] => {
+    let f = fight(row), s = asShown(f).next;
+    const seen = [courseIn(s).shines ?? []];
+    for (let i = 0; i < more; i++) {
+      f = after(f, s, []);
+      s = asShown(f).next;
+      seen.push(courseIn(s).shines ?? []);
+    }
+    return seen;
+  };
+
+  it("lights 1, 1, 2, 3 and 4 blocks from her next turn on, others than the turn before while there are any", () => {
+    for (const tier of TIERS) {
+      const n = [1, 1, 2, 3, 4][tier]!, seen = lights([{ kind: "flaws", tier }], 6);
+      expect(seen.map((x) => new Set(x).size), `level ${tier}`).toEqual(Array(7).fill(n));
+      // Five blocks: three lit now leave two that were not.
+      for (let i = 1; i < seen.length; i++) expect(seen[i]!.filter((b) => seen[i - 1]!.includes(b)).length).toBe(Math.max(0, 2 * n - 5));
+    }
+    // It falls everywhere in time, and two of them light two blocks.
+    expect(new Set(lights([{ kind: "flaws" }], 12).flat()).size).toBe(5);
+    expect(lights(["flaws", "flaws"], 1).map((x) => x.length)).toEqual([2, 2]);
+  });
+
+  it("a hit from the light gives as many Cracks as the health it takes, past Guard, and one from beside it none", () => {
+    const f = fight(["flaws"]), s = asShown(f).next, [lit] = courseIn(s).shines!;
+    const on = (b: number, block: number): readonly number[] => {
+      const g = after(f, s, Array.from({ length: 5 }, (_, i) => (i === b ? "hammer" : null)));
+      const guarded = { ...g, s: edit(g.s, (es) => void (es.enc.enemies[0]!.block = block), game) };
+      return cracks(asShown(guarded).next);
+    };
+    expect([on(lit!, 0), on(lit!, 3), on((lit! + 1) % 5, 0)]).toEqual([[10], [7], [0]]);
+  });
+
+  it("falls where a card can be laid while there is such a block, and on what stands when there is none", () => {
+    for (let seedOf = 0; seedOf < 4; seedOf++) {
+      const f = fight([{ stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, ...Array<null>(seedOf % 2).fill(null), "flaws"]);
+      expect(courseIn(asShown(f).next).shines!.every((b) => b >= 3)).toBe(true);
+    }
+    const full = fight([{ stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "cairn" }, { stands: "lode" }], [TENDER], { before: (_, c) => void (c.shines = [4]) });
+    expect(cracks(asShown(full).next)[0]).toBeGreaterThan(0);
   });
 });

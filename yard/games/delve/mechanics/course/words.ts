@@ -1139,7 +1139,7 @@ const liesLine = (b: BlockView): string =>
     ...(b.sand === undefined ? [] : [`sanded (a card laid here gains ${levels(b.sand)})`]),
     ...(b.marks === undefined ? [] : [`marked (a tool laid here gains ${levels(b.marks)})`]),
     ...(b.hole === undefined ? [] : [`drilled (each hit from here gives ${b.hole} Cracks too)`]),
-    ...(b.shines === true ? ["in the light (each hit from here gives as many Cracks)"] : []),
+    ...(b.shines === true ? ["in the light (each hit from here gives as many Cracks as the health it takes)"] : []),
   ].map((l) => `, ${l}`).join("");
 
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */

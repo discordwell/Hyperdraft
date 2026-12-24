@@ -36,3 +36,11 @@ describe("a marked block", () => {
     expect(said(held([], ["drive"], marked))).toEqual([]);
   });
 });
+
+describe("a block in the light", () => {
+  it("says the Cracks a card's hits would give from it, as many as they take", () => {
+    const lit = (c: CourseState): void => void (c.shines = [1]);
+    expect(said(held([], ["hammer"], lit))).toEqual([[1, "+10 Cracks", "+10"]]);
+    expect(said(held([], ["brace"], lit))).toEqual([]);
+  });
+});

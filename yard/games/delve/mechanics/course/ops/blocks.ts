@@ -1,11 +1,11 @@
 // Family `blocks` (2026-12-24): the cards that leave something on a block of the course for the fight, or have it fall there
 // each turn, and what a block with it does to the card laid on it. What lies there is the course's (types.ts `CourseState`:
-// `marks`, `holes`), it is kept by its block (../lies.ts), and the page has one place and one sign for all of it
+// `marks`, `holes`, `shines`), it is kept by its block (../lies.ts), and the page has one place and one sign for all of it
 // (client/on-block.tsx). A wide card over several counts the best of them once, as it does with sand.
 
-import type { CourseState, FoeRef, WorkPort } from "../../types.ts";
+import type { CourseCardData, CourseState, FoeRef, WorkPort } from "../../types.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
-import { timesWord } from "./counts.ts";
+import { timesWord, works } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family } from "./family.ts";
 
@@ -15,19 +15,29 @@ const most = (on: { readonly [block: string]: number } | undefined, at: number, 
 /** The levels the marks on these blocks give a tool laid there (Keld's Mark), for ops/edges.ts `keptTiers`. */
 export const marksOn = (c: CourseState, at: number, width: number): number => most(c.marks, at, width);
 
-/** What a hit struck from these blocks gives its foe beside its own, once it has landed, one made outside the Work too (a Bounce Back's): Drill the Line's Cracks. */
-export function cracksFrom(c: CourseState, port: Pick<WorkPort, "foes" | "status" | "blockGives">, foe: FoeRef, from: { readonly card: number; readonly block: number; readonly width: number }): void {
-  const n = most(c.holes, from.block, from.width);
+/**
+ * What a hit struck from these blocks gives its foe beside its own, once it has landed, one made outside the Work too (a
+ * Bounce Back's): Drill the Line's Cracks, and in the light of Look for Flaws as many as the health it took (`lost`), as
+ * Starter Crack counts them.
+ */
+export function cracksFrom(c: CourseState, port: Pick<WorkPort, "foes" | "status" | "blockGives">, foe: FoeRef, from: { readonly card: number; readonly block: number; readonly width: number }, lost: number): void {
+  const lit = c.shines?.some((b) => from.block <= b && b < from.block + from.width) === true;
+  const n = most(c.holes, from.block, from.width) + (lit ? lost : 0);
   if (n <= 0 || !port.foes().includes(foe)) return;
   port.status(foe, "cracks", n, from.card);
   port.blockGives?.(from.card, foe, n);
 }
 
+/** How many blocks the light of each Look for Flaws standing falls on, all together (../lies.ts `lightFalls`). */
+export const shining = (c: CourseState, data: (card: string) => CourseCardData): number => c.built.filter(works).reduce((n, b) => n + data(b.card).ops.reduce((m, op) => m + (op.op === "shine" ? stepsAt(op.n, b.tier) : 0), 0), 0);
+
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`), and the share of her blocks it reads as holding a tool (ops/edges.ts `EDGE_SHARE`). */
 const FOE_HP = 0.6;
 const TOOL_SHARE = 0.5;
+/** The turns a Crack is priced over at the leaf (status.ts `CRACK_TICKS`, written out: its import closes a cycle). */
+const CRACK_TICKS = 3;
 
-export const BLOCK_OPS: Family<"drill" | "marks"> = {
+export const BLOCK_OPS: Family<"drill" | "marks" | "shine"> = {
   // Keld's Mark (2026-12-24; it gave every tool a level for each turn with a tool to its right): once the Work is done every
   // tool laid in it leaves its mark on each block it lay on, left and right of the card in the Work it is laid too. A tool
   // that counts as two leaves two.
@@ -69,5 +79,20 @@ export const BLOCK_OPS: Family<"drill" | "marks"> = {
     // A move: what it leaves is priced on the block (value.ts `blocksWorth`).
     worth: () => 0,
     scales: () => [],
+  },  // Look for Flaws (2026-12-24; it gave every foe Cracks for each light): while it stands, light falls on another block as
+  // each of her turns starts (../lies.ts). The game picks the block and she lays the row for it, so it is seen from the
+  // start of the turn and never before.
+  shine: {
+    part: "P-quarry",
+    fields: { n: is.whole },
+    fire: () => undefined,
+    words: (op, s) => {
+      const n = s.n(op.n);
+      return `this fight, light falls on ${n === 1 ? "another block" : `${n} other blocks`} each turn. Hits from there give as many Cracks`;
+    },
+    // One hit a Work from each block it falls on, half of them laid with a card that hits.
+    worth: (op, _n, thing, r) => FOE_HP * Math.min(stepsAt(op.n, thing.tier), r.c.len) * r.b.m * CRACK_TICKS * 0.5,
+    scales: () => [],
+    holds: true,
   },
 };

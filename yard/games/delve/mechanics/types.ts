@@ -387,6 +387,8 @@ export type PoolOp =
   /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
   /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
   | { readonly op: "marks"; readonly n: Whole }
+  /** While this stands, light falls on `n` blocks as each of her turns starts, others than the turn before: each hit from there gives its foe as many Cracks as the health it takes (Look for Flaws). */
+  | { readonly op: "shine"; readonly n: Whole }
   | { readonly op: "drill"; readonly stacks: Size };
 
 /** An op's name. */

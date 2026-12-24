@@ -51,8 +51,10 @@ export const TRADER_KINDS = {
     name: "Prospector's Lamp", width: 1, type: "skill", rarity: "uncommon", fenceOnly: true,
     course: { kind: "stands", beside: true, ops: [{ op: "light" }, { op: "digMore", d: 1 }] },
   },
+  // 2026-12-24: the game picks the block and she lays the row for it, her hardest hit in the light. It gave every foe Cracks
+  // for each light lit, one more number a turn.
   flaws: {
     name: "Look for Flaws", width: 1, type: "skill", rarity: "rare", fenceOnly: true,
-    course: { kind: "move", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "light", per: s(1) }] },
+    course: { kind: "stands", beside: true, ops: [{ op: "shine", n: [1, 1, 2, 3, 4] }] },
   },
 } as const satisfies Record<string, Kind>;

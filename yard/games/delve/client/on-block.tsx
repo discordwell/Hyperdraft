@@ -52,8 +52,8 @@ const KINDS: { readonly [K in LiesKind]: Kind } = {
   light: {
     has: (b) => (b.shines === true ? { n: null } : undefined),
     glyph: "shines", face: INK.lamp, ink: INK.workDeep, later: INK.lamp, title: "Light falls here",
-    line: () => "Each hit from this block gives as many Cracks as it hits for. Next turn the light falls on another block.",
-    then: () => "Each hit from this block next turn gives as many Cracks as it hits for.",
+    line: () => "Each hit from this block gives as many Cracks as the health it takes. Next turn the light falls on another block.",
+    then: () => "Each hit from this block next turn gives as many Cracks as the health it takes.",
   },
   hole: {
     has: (b) => some(b.hole),

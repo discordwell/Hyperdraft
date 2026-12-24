@@ -109,8 +109,8 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     expect([stood, stoodBeside]).toEqual([alone, beside]);
     expect([alone > 0, beside]).toEqual([true, 2 * alone]);
   });
-  it("Look for Flaws shows the Cracks each foe gains", () => {
-    expect(laid([["moonstone", 0], ["flaws", 2]]).first(1)).toBe("10 Cracks");
+  it("Pen Them In shows the Blinded each foe gains", () => {
+    expect(laid([["wall", 0], ["wall", 1], ["penin", 2]]).first(2)).toBe("2 Blinded");
   });
 });
 

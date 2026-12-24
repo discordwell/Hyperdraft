@@ -6,8 +6,10 @@ import type { Lines } from "./line.tsx";
 import { g } from "./line.tsx";
 import { statusGlyph } from "./status.tsx";
 
-export const BLOCKS_LINES: Lines<"drill" | "marks"> = {
+export const BLOCKS_LINES: Lines<"drill" | "marks" | "shine"> = {
   // Keld's Mark: a tool marks its block, and each mark there is a level for a tool.
   marks: (op, tier) => `${g("edge")}→${g("marked")}${stepsAt(op.n, tier)} ${g("tier")}+1 ${g("fight")}`,
   drill: (op, tier, t) => `${g("drilled")}${g("hit")}${statusGlyph("cracks")}${sizeAt(t, op.stacks, tier)}`,
+  // Look for Flaws: where the light falls, a hit gives its own number in Cracks.
+  shine: (op, tier) => `${g("shines")}${stepsAt(op.n, tier) === 1 ? "" : `×${stepsAt(op.n, tier)}`} ${g("hit")}=${statusGlyph("cracks")}`,
 };

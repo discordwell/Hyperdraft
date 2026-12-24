@@ -242,7 +242,7 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
     if (dealt !== null) {
       port.foesAsk!.landed(foe, one, dealt);
-      cracksFrom(c, port, foe, hit);
+      cracksFrom(c, port, foe, hit, dealt.lost);
     }
     for (const thing of c.built.filter(works))
       for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });

@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
+import { closeOver } from "../mechanics/course/lies.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { asShown, foeFight, stateOfFoe } from "./helpers/foe-fight.ts";
 import { read } from "./helpers/course-fixture.ts";
@@ -18,7 +19,13 @@ describe("what lies on a block", () => {
     const f = foeFight([{ key: "stowe" }], ["brace", null, { kind: "pick", tier: 3 }], { len: 6, hard: true, before: lies });
     const c = blocksOf(asShown(f).next);
     expect([c.len, stateOfFoe(asShown(f).next, f.foes[0]!)?.n]).toEqual([5, 1]);
-    expect({ marks: c.marks, holes: c.holes, stones: c.stones, shines: c.shines }).toEqual({ marks: { "1": 1, "3": 4 }, holes: { "1": 3, "3": 12 }, stones: { "3": 99 }, shines: [3] });
+    expect({ marks: c.marks, holes: c.holes, stones: c.stones }).toEqual({ marks: { "1": 1, "3": 4 }, holes: { "1": 3, "3": 12 }, stones: { "3": 99 } });
+  });
+
+  it("the light too, for as long as it lies there: until her next turn", () => {
+    const c = { rime: { n: 0, until: 0 }, shines: [2, 4] } as unknown as CourseState;
+    closeOver(c, 2);
+    expect(c.shines).toEqual([3]);
   });
 
   // Until 2026-12-24 the ice stayed where it had been counted from, so it lay on the block beside the frozen one.
