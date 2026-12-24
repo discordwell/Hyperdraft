@@ -52,7 +52,7 @@ describe("Heaped Cairn", () => {
     expect(text("heaped", 1)).toBe("Lay any card on it. That is gone for the fight: +1 Cairn. Also a Cairn.");
   });
 
-  it("counts the card in the same Work: a Drive Home to its right hits as with two Cairns", () => {
+  it("promise 37: a Heaped Cairn with a card on it counts as two Cairns, in the same Work: a Drive Home to its right hits as with two", () => {
     const heap = turn(lay([{ stands: "heaped" }, "drive"], "brace", 0)).hits;
     const two = asShown(foeFight([{ key: "tender2", hp: 500, full: 500 }], [{ stands: "cairn" }, { stands: "cairn" }, "drive"], { lit: true })).hits;
     expect(heap.length).toBe(two.length);

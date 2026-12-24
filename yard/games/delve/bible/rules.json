@@ -859,7 +859,7 @@
       "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
-      "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"
+      "test": "test/pool/given.test.ts: promise 37: a Heaped Cairn with a card on it counts as two Cairns, in the same Work: a Drive Home to its right hits as with two"
     },
     {
       "n": 38,
