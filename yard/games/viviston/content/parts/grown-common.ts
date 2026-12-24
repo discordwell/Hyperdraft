@@ -519,6 +519,7 @@ export const deadAhead = part({
       // It is no squeeze: whoever answers a hurt from outside answers this.
       if (x > 0) c.hurt(f, x, "ram");
     },
+    hauled: (c, a, n) => { const f = ahead(c, a), x = f === undefined ? 0 : rams(c, a, n, f); if (f !== undefined && x > 0) c.hurt(f, x, "ram"); },
   },
   own: { name: "Full Load", grip: 3, n: { wreck: 4 }, text: "And {wreck} for each wreck there." },
   metal: { name: "Gathering Way", grip: 3, n: { more: 1 }, text: "Each turn in a row, {more} more for each container." },
