@@ -8,8 +8,11 @@
 // and goes off by itself.
 //
 // Its own blow comes only in a turn that starts with gas over one block at most. With a blow in every turn, setting off one
-// block's worth each turn was free: Guard for the blow met the blast as well, and nobody waited.
+// block's worth each turn was free: Guard for the blow met the blast as well, and nobody waited. With more gas out it is
+// its breath that hits her, by the blocks the gas lies over as its move comes, and past her walls: with nothing to meet in
+// those turns a wall was whole again for any blast. Gas gone off is breath gone too, so each turn is the one or the other.
 
+import { BREATH } from "../../../content/act2/foes.ts";
 import type { FoeState } from "../../types.ts";
 import { lightStands } from "../ops/counts.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
@@ -27,7 +30,7 @@ export function blastOf(hard: boolean, blocks: number): number {
 const gasOf = (me: FoeState): readonly number[] => me.gas ?? [];
 
 /** The blocks it can still spread over, the nearest to it first: gas lies over none where a light stands. */
-function clear({ c, data, me }: FoeCtx): number[] {
+function clear({ c, data, me }: Pick<FoeCtx, "c" | "data" | "me">): number[] {
   const lit = c.built.filter((b) => b.at >= 0 && lightStands(b, data));
   return Array.from({ length: c.len }, (_, i) => c.len - 1 - i).filter((b) => !gasOf(me).includes(b) && !lit.some((l) => l.at <= b && b < l.at + l.width));
 }
@@ -58,6 +61,8 @@ function goesOff(x: FoeCtx): void {
 
 /** What it does in its blow's place with more gas out (content/act2/foes.ts, the move its order leaves out). */
 const BREATHES = "Breathe Out";
+/** How many blocks its breath comes from as its move comes: none once the gas has gone off, by a card or by itself. */
+const breathFrom = ({ c, data, me }: FoeCtx): number => (me.due === 1 && clear({ c, data, me }).length === 0 ? 0 : gasOf(me).length);
 const moveFor = (x: FoeCtx, order: string): string => (gasOf(x.me).length > 1 ? BREATHES : order);
 
 const said = (n: number): string => `${n} from you and ${TWICE * n} from it`;
@@ -69,15 +74,17 @@ const blocksOf = (gas: readonly number[]): string => {
 };
 
 export const toad: Foe = {
-  says: () => "Each turn its gas spreads over one more block. The first card that hits or digs there sets off all of it, and it takes twice what you take. It strikes you itself only while its gas lies over one block.",
+  // Its words as asked, 2026-12-24.
+  says: () => "Each turn its gas spreads over one more block. The first card that hits there sets off all of it, and it takes twice what you take. Until then its breath hits you past your walls, harder with every block.",
   more: [
     `The blast strikes you for ${GAS.first[0]} with gas over one block, and for ${GAS.more[0]} more with each further one. On Hard for ${GAS.first[1]}, and ${GAS.more[1]} more.`,
-    "It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
+    "A card that digs there sets it off as well. It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
     "Your Guard meets the blast, then your walls. Only what has activated by then counts, so lay Guard and walls to the left of the card that sets it off.",
     "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
     "A light burns the gas off its own block as it is lit, and no gas spreads over a block where a light stands. Lights beside your blocks change nothing.",
     "After a blast the air is clear, and the gas starts again at the last block.",
-    "Whether it strikes you is settled as your turn starts. With gas over two blocks or more it only breathes out.",
+    `In a turn that starts with gas over two blocks or more it breathes out in place of its blow. That hits you for ${BREATH[0]} for each block the gas lies over when its turn comes, on Hard for ${BREATH[1]}. Your Guard meets it, your walls do not.`,
+    "Once the gas has gone off, its breath does nothing that turn.",
     "With no block left to spread over, it goes off by itself on the toad's next turn, before its move.",
     "When it loses its move, the gas does not spread and does not go off by itself. A card can still set it off.",
   ],
@@ -97,8 +104,9 @@ export const toad: Foe = {
     if (x.move !== null) x.show(moveFor(x, x.order));
   },
   shows: moveFor,
+  blow: (x, as) => (x.move !== BREATHES ? null : { amount: as.amount * breathFrom(x), times: breathFrom(x) > 0 ? 1 : 0 }),
   spent: ({ me }) => TWICE * (me.n ?? 0),
-  owes: (x) => (gasOf(x.me).length <= 1 ? x.wouldLand(x.order, 0) : x.me.due === 1 ? (x.me.n ?? 0) : 0),
+  owes: (x) => (gasOf(x.me).length <= 1 ? x.wouldLand(x.order, 0) : x.me.due === 1 ? (x.me.n ?? 0) : BREATH[x.hard ? 1 : 0] * gasOf(x.me).length),
   swings: (x, { card, block, width }) => {
     if (!gasOf(x.me).some((b) => block <= b && b < block + width)) return;
     x.sign("sparks", { card }, x.me.n);

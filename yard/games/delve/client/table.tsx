@@ -1073,7 +1073,7 @@ function statusNote(id: string): string {
 }
 
 /** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
-const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws", beds: "asleep", breathes: "gas" };
+const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws", beds: "asleep" };
 
 const hitLine = (p: { readonly hits: number; readonly perHit: number }): string => (p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.`);
 

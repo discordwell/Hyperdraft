@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import { fightsIn } from "../content/act2/fights.ts";
+import { BREATH } from "../content/act2/foes.ts";
 import { game } from "../content/index.ts";
 import { BLINDED, UNDERMINED } from "../content/statuses.ts";
 import { hasOf } from "../mechanics/course/foes/index.ts";
@@ -44,20 +45,30 @@ describe("The Gas Toad", () => {
     }
   });
 
-  it("strikes in a turn that starts with gas over one block or none, and only breathes out in one that starts with more", () => {
+  it("strikes in a turn that starts with gas over one block or none, and breathes out past her walls in one that starts with more, for each block it lies over", () => {
     const blow = (n: number, row: Row = []) => {
-      const f = fight(n, row, { key: "toad", full: FULL, move: "Belly Flop" }), t = asShown(f);
-      return [/^[A-Z]\w+ [A-Z]\w+/.exec(headOf(f)!.text)![0], t.lost - (kinds(t).some((k) => k === "sparks" || k === "blows") ? HER[n]! : 0)];
+      const f = fight(n, row, { key: "toad", full: FULL, move: "Belly Flop" }), t = asShown(f), went = kinds(t).some((k) => k === "sparks" || k === "blows");
+      return [/^[A-Z]\w+ [A-Z]\w+/.exec(headOf(f)!.text)![0], t.lost - (went ? HER[n]! : 0)];
     };
     const [name, hard] = blow(1);
     expect(name).toBe("Belly Flop");
     expect(hard).toBeGreaterThan(0);
     expect(blow(0)).toEqual([name, hard]);
-    for (const n of [2, 3, 4, 5]) expect(blow(n)).toEqual(["Breathe Out", 0]);
-    // Settled as the turn starts: what her Work does to the gas brings no blow and takes none away.
-    expect(blow(2, [null, null, null, null, "drive"])).toEqual(["Breathe Out", 0]);
-    expect(blow(2, [null, null, null, null, "lamp"])).toEqual(["Breathe Out", 0]);
+    for (const n of [2, 3, 4]) expect(blow(n)).toEqual(["Breathe Out", BREATH[1] * n]);
+    expect(blow(3, [{ stands: { kind: "wall", health: 60 } }])).toEqual(["Breathe Out", BREATH[1] * 3]);
+    // Which of the two is settled as the turn starts, and the breath's number as it comes: a light takes a block of it, a blast all of it.
     expect(blow(1, [null, null, null, null, "drive"])).toEqual([name, hard]);
+    expect(blow(3, [null, null, null, null, "lamp"])).toEqual(["Breathe Out", BREATH[1] * 2]);
+    for (const n of [2, 3, 4]) expect(blow(n, [null, null, null, null, "drive"])).toEqual(["Breathe Out", 0]);
+    // With every block it goes off before the toad's move, and no breath is left.
+    expect(blow(5)).toEqual(["Breathe Out", 0]);
+  });
+
+  it("shows the breath over its head as it will be once her cards have activated, and none once one of them sets the gas off", () => {
+    const over = (row: Row) => headOf(fight(3, row, { key: "toad", full: FULL }))!.parts.map((p) => (p.part === "hit" ? p.perHit * p.hits : null));
+    expect(over([])).toEqual([BREATH[1] * 3]);
+    expect(over([null, null, null, null, "lamp"])).toEqual([BREATH[1] * 2]);
+    expect(over([null, null, null, null, "drive"])).toEqual([0]);
   });
 
   it("goes off by itself in the turn after it has every block, before its move, and starts again at the last one", () => {
@@ -139,7 +150,7 @@ describe("The Gas Toad", () => {
   it("goes off a turn after a light took the last block it could spread over, and not in that one", () => {
     const f = foeFight([{ key: "toad", full: FULL, move: "Tongue Lash" }], ["waymark"], { ...HARD, before: gas(4) });
     const t = asShown(f);
-    expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], 0, 1]);
+    expect([kinds(t), t.lost, lies(f, t).due]).toEqual([["looms"], BREATH[1] * 4, 1]);
     expect(kinds(asShown(nextTurn(f, edit(t.next, (es) => void (es.run.hp = 70), game), [])))).toEqual(["blows", "spreads"]);
   });
 
