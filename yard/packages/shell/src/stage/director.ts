@@ -191,21 +191,27 @@ const LAID = { ms: 460, up: 0.2, gives: 90, by: 0.03 } as const;
 const LIES_ON = { still: 700, fades: 400, clears: 240 } as const;
 /** One felled by a blow built up to is thrown this share of his height for the biggest of them, and lifted this share on the way. */
 const THROWN = { far: 0.6, up: 0.2 } as const;
+/**
+ * Where one comes to lie among others who lie there: so much of his height clear of them, up to `on` of it further than he
+ * was thrown to be so, or `back` of it nearer; one whom no blow has thrown, either way.
+ */
+const APART = { clear: 0.07, on: 1.2, back: 0.2, either: 0.6 } as const;
 /** Whoever ends a fight goes on past the one it struck, this share of his height, and rolls to a stop there: down on the ground he stood on, `down` ms after it leaves him. */
 const PAST = { far: 0.9, ms: 620, down: 420 } as const;
 /**
- * Where it stops there: with so much of its height free to either side of it, and no nearer to where its blow ended than
- * this share of the other's height, so it always goes on past him. One whose body does not say how it lies takes so much
- * of its own height to either side.
+ * Where it stops there: `past` of its height beyond where he ends as he lies, or nearer where the picture ends, with `room` of
+ * it free to either side at the least, and no nearer to where its blow ended than `on` of his height, so it always goes on
+ * past him. One whose body does not say how it lies takes `lies` of its own height to either side, or `feet` of it before
+ * its feet where it is turned over whole.
  */
-const STOPS = { room: 0.3, on: 0.35, lies: 0.5 } as const;
+const STOPS = { past: 0.8, room: 0.5, on: 0.35, lies: 0.5, feet: 0.15 } as const;
 /**
- * The picture that travels with whoever ends a fight (game.ts `StageScene.travels`): it comes to its place as they do, but
- * is down at its foot sooner, for what lay there has gone. `inside`: how far within its edge they come to rest, and `beyond`
+ * The picture that travels with whoever ends a fight (game.ts `StageScene.travels`): it is in its place, and down at its foot,
+ * `nears` after it sets out, sooner than they are in theirs, so that they are never past its edge. `inside`: how far within its edge they come to rest, and `beyond`
  * how much of the place past the stage's edge it may show, as shares of the stage's width; `half`: half of one who stands,
  * as a share of their height.
  */
-const TRAVELS = { nears: 380, inside: 0.05, beyond: 0.2, half: 0.42 } as const;
+const TRAVELS = { nears: 380, inside: 0.05, beyond: 0.28, half: 0.42 } as const;
 /** After the pause of its blow a figure comes back up out of it once, over this long. */
 const RISES_MS = 240;
 /** One the ground goes from under and who keeps his feet: thrown back as by a blow of so much, that far of his height, in so long. */
@@ -2660,11 +2666,12 @@ export class Director {
     if (this.travels == null || a.side !== 1) return this.room(a, v, least, least + over, Number.POSITIVE_INFINITY);
     const wide = this.width / this.near(from), inside = TRAVELS.inside * this.width;
     const home = a.slot.final() + a.height * TRAVELS.half;
-    const lies = v === undefined ? 0 : v.slot.final() + v.height * (Math.sin(LIES.turn) + THROWN.far * (v.took?.force ?? 0));
-    const most = (1 + TRAVELS.beyond) * this.width - inside, reach = this.room(a, v, least, least + over, most - home);
-    this.within = Math.min(most, Math.max(home + reach, lies));
-    this.gone.x.to(from, PAST.ms, Math.max(0, this.within + inside - wide), ease.out);
-    return Math.min(reach, this.within - home);
+    const most = (1 + TRAVELS.beyond) * this.width - inside;
+    // He lies no further on than leaves her room beyond him.
+    this.within = most - (STOPS.room + TRAVELS.half) * a.height;
+    const reach = this.room(a, v, least, least + over, most - home), shown = Math.min(most, Math.max(home + reach, v === undefined ? 0 : this.lyingAt(v)[1]));
+    this.gone.x.to(from, TRAVELS.nears, Math.max(0, shown + inside - wide), ease.out);
+    return Math.min(reach, shown - home);
   }
 
   /** How far down the stage the ground is that `r` stands on in its place: of what is under it there, what is nearest its feet. */
@@ -2686,26 +2693,56 @@ export class Director {
     return { down, y: on + r.dy.at(t), narrow: on < this.ground.floor || this.ground.raised.some(({ from, to }) => right > from && left < to) };
   }
 
-  /** From where to where on the stage `r` lies once it is down, thrown as far as the blow that fells it throws it. */
-  private lyingAt(r: Rig): readonly [from: number, to: number] {
-    const own = this.env.lain?.(r.who) ?? null, x = r.slot.final() - r.side * (r.down.final() > 0 ? r.knock.final() : THROWN.far * (r.took?.force ?? 0) * r.height);
-    return own === null ? [x - STOPS.lies * r.height, x + STOPS.lies * r.height] : [x + own[0], x + own[1]];
+  /** From where to where on the stage `r` lies once it is down, `far` off its place: as far as it was thrown, or will be by the blow it has just taken. */
+  private lyingAt(r: Rig, far?: number): readonly [from: number, to: number] {
+    const own = this.env.lain?.(r.who) ?? null, k = r.took;
+    const x = r.slot.final() - r.side * (far ?? (r.down.final() > 0 || k === null ? r.knock.final() : this.throwsTo(r, r.knock.at(k.t + k.hs), k.force ?? 0)));
+    if (own !== null) return [x + own[0], x + own[1]];
+    // One turned over whole lies all behind its feet; one drawn lying, or with an end of its own, about its place.
+    const whole = !this.has(r, "defeat") && (this.env.plays?.(r.who, "defeat") ?? false) === false, [ahead, behind] = whole ? [STOPS.feet * r.height, this.tail(r)] : [STOPS.lies * r.height, STOPS.lies * r.height];
+    return r.side === 1 ? [x - behind, x + ahead] : [x - ahead, x + behind];
   }
 
   /**
-   * How far from its place `a` comes to rest, who has ended the fight on `v` with a blow that went `least` far: as near to
-   * `wants` as there is ground free between or beyond those who lie there, no further than `most`. Where there is none it
-   * stops there all the same, before them: they lie further up the ground (`liesOn`).
+   * How far from its place `r` comes to lie, `back` off it as it begins to go down, thrown by a blow of `force`, or null for no
+   * blow: all of it on the stage, and clear of whoever lies there already, so that one can count them.
+   */
+  private throwsTo(r: Rig, back: number, force: number | null): number {
+    const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
+    const most = behind - this.tail(r), far = this.upon(r, Math.min(back + THROWN.far * (force ?? 0) * r.height, most));
+    return this.ground === null ? far : this.upon(r, this.apart(r, far, most, force === null));
+  }
+
+  /**
+   * How far `r` is thrown, who would be thrown `far` and may be `most`, to lie clear of the others of its side who lie there: as near to
+   * `far` as there is ground free, and where there is none, where it covers least of them. `tripped`: no blow has thrown it, so it
+   * leaves room for those still on their feet too, who may go over beside it.
+   */
+  private apart(r: Rig, far: number, most: number, tripped: boolean): number {
+    const others = [...this.rigs.values()].filter((o) => o !== r && o.side === r.side && o.kind === "fighter" && (o.leaveAt === null || o.down.final() > 0) && (tripped || o.down.final() > 0));
+    const taken = others.map((o) => this.lyingAt(o, o.down.final() > 0 ? undefined : 0)), clear = APART.clear * r.height, [from, to] = this.lyingAt(r, far);
+    const least = far - (tripped ? APART.either : APART.back) * r.height, furthest = Math.max(far, Math.min(most, far + (tripped ? APART.either : APART.on) * r.height));
+    const over = (x: number): number => taken.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(to - r.side * (x - far), b + clear) - Math.max(from - r.side * (x - far), a - clear)), 0);
+    const ways = taken.flatMap(([a, b]) => [b + clear - from, a - clear - to]).map((x) => Math.min(furthest, Math.max(least, far - r.side * x)));
+    return ways.reduce((best, x) => (over(x) < over(best) - 0.5 || (over(x) < over(best) + 0.5 && Math.abs(x - far) < Math.abs(best - far)) ? x : best), far);
+  }
+
+  /**
+   * How far from its place `a` comes to rest, who has ended the fight on `v` with a blow that went `least` far: past him as he lies,
+   * with room between (`STOPS`), `wants` at the least and `most` at the furthest, and nowhere where another lies. Where there is
+   * no such ground it stops there all the same, before them: they lie further up the ground (`liesOn`).
    */
   private room(a: Rig, v: Rig | undefined, least: number, wants: number, most: number): number {
     if (this.ground === null || v === undefined) return Math.min(wants, most);
     const half = STOPS.room * a.height, first = least + STOPS.on * v.height;
-    const taken = [...this.rigs.values()].filter((r) => r.side !== a.side && r.kind === "fighter" && (r === v || r.down.final() > 0) && r.leaveAt === null).map((r): readonly [number, number] => {
+    const lies = (r: Rig): readonly [number, number] => {
       const [from, to] = this.lyingAt(r).map((x) => (x - a.slot.final()) * a.side) as [number, number];
-      return [Math.min(from, to) - half, Math.max(from, to) + half];
-    });
-    const free = [wants, ...taken.flat()].filter((x) => x >= first && x <= most && taken.every(([from, to]) => x <= from || x >= to));
-    return free.length === 0 ? Math.min(wants, most) : free.reduce((near, x) => (Math.abs(x - wants) < Math.abs(near - wants) ? x : near));
+      return [Math.min(from, to), Math.max(from, to)];
+    };
+    const beyond = Math.min(most, Math.max(wants, lies(v)[1] + STOPS.past * a.height));
+    const taken = [...this.rigs.values()].filter((r) => r.side !== a.side && r.kind === "fighter" && (r === v || r.down.final() > 0) && r.leaveAt === null).map((r) => lies(r)).map(([from, to]) => [from - half, to + half] as const);
+    const free = [beyond, ...taken.flat()].filter((x) => x >= first && x <= most && taken.every(([from, to]) => x <= from || x >= to));
+    return free.length === 0 ? beyond : free.reduce((near, x) => (Math.abs(x - beyond) < Math.abs(near - beyond) ? x : near));
   }
 
   /** Whether a hit pause holds at `t` (lively holds the room's idles through it). */
@@ -3587,18 +3624,16 @@ export class Director {
     r.lunge.set(t0, r.lunge.at(t0));
     r.walk = null;
     r.homing = Number.NEGATIVE_INFINITY;
-    const force = struck ? (k.force ?? 0) : 0;
-    const up = THROWN.up * force * r.height;
+    const force = struck ? (k.force ?? 0) : 0, back = r.knock.at(t0), far = this.throwsTo(r, back, struck ? force : null);
+    // Whoever is thrown further, to lie clear of another, is as much higher on the way.
+    const up = THROWN.up * Math.min(1, Math.max(force, (far - back) / (THROWN.far * r.height))) * r.height;
     for (const c of [r.tilt, r.squash]) c.to(t0, 90, 0, ease.out);
     if (up > 0) r.lift.to(t0, falls * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + falls * 0.4, falls * 0.6, 0, ease.in);
     else r.lift.to(t0, 90, 0, ease.out);
     // A figure drawn lying falls into that drawing; any other is turned over whole, and gives a little as it lands.
     if (lies) this.fallInto(r, t0);
     else if (knocks === null) r.spin.to(t0, falls, -LIES.turn, ease.in).to(down, 70, -LIES.turn * 0.93, ease.out).to(down + 70, 90, -LIES.turn, ease.in);
-    // Its length on the floor stays on the stage.
-    const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
-    const back = r.knock.at(t0);
-    r.knock.to(t0, falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
+    r.knock.to(t0, falls, far, up > 0 ? ease.linear : ease.in);
     const px = CLASS[r.weight].punch;
     for (const { at, hard } of knocks ?? [{ at: falls, hard: 1 }]) {
       this.dust(r, t0 + at, 1.4 * Math.min(1.5, hard));
