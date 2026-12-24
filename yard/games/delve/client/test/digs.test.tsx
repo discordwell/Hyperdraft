@@ -7,7 +7,7 @@ import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
 import { look } from "../art.tsx";
 import { drawLies, liesAcross } from "../skin/rock.ts";
-import { wonPlaces } from "../slabs.tsx";
+import { edgeOf, wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 
 // No canvas in Node: a picture is known by its own element, and holds nothing.
@@ -61,6 +61,16 @@ describe("the room a fight was won in", () => {
     expect(by(drawn("delve_tor"))).toHaveLength(1);
     expect(by(drawn("delve_wolf"))).toHaveLength(0);
     expect(wolf.w).toBeLessThan(lies.w);
+  });
+
+  // 2026-12-24, as asked: "nothing of a foe's lies on what is hers".
+  it.each([[1024, 768], [1280, 720], [1440, 900], [1800, 900]])("on %i by %i has the Adder's neck go over the ground's edge clear of her plate, and end over the ledge where her tiles lie", (w, h) => {
+    const p = wonPlaces({ w, h }, { enemy: "delve_adder", i: 0, of: 1 }, { n: 3, least: { w: 150, h: 210 }, most: 200, dig: false }), { unit } = p, at: Rect[] = [];
+    drawLies((_, x, y, w, h) => void at.push({ x: x * unit, y: y * unit, w: w * unit, h: h * unit }), { art: look.figureArt("delve_adder"), x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, { x: 0, y: 0 });
+    const body = at.at(-1)!;
+    expect(body.x).toBeGreaterThan(p.plate.x + p.plate.w);
+    expect(body.y + body.h).toBeGreaterThan(p.high + 26 * unit);
+    expect(body.y + body.h).toBeLessThanOrEqual(p.ledge);
   });
 
   it("opens the rock as her blow lands, and is still soon after", () => {

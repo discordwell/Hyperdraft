@@ -498,7 +498,8 @@ const MASON = "delve_maren", TOR = "delve_tor", DIGGER = "delve_badger";
 /** Each boss's moves by their names in the rules (content/foes.ts, content/act2/foes.ts, content/act3/foes.ts). Who is in here goes down in a way of his own (`bossOf`). */
 const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   [TOR]: { Slam: TOR_SLAMS, Gather: TOR_GATHERS, Batter: TOR_RAMS, Hail: TOR_HAILS },
-  // He strikes as any foe does, and his digging in is told by its own sign.
+  // These two strike as any foe does, and his digging in is told by its own sign.
+  [ADDER]: {},
   [DIGGER]: {},
   [MASON]: { "First Step": MASON_STEPS, Break: MASON_BREAKS, Spear: MASON_SPEARS, "Call the Watch": MASON_CALLS, "Stand and Jab": MASON_STANDS },
   [VILLAIN]: { "Call the Rows": KING_CALLS, "Stand in the Dark": KING_DARKENS, Blow: KING_STRIKES, "The Great Blow": KING_CRASHES },
