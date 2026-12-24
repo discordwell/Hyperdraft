@@ -65,6 +65,9 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   let out = 0, shut = -Infinity, waiting: string | null = null;
   const capstan = (e: Ev): boolean => {
     if (e.t === "hooked") { sound.hooked(); return true; }
+    // Its links are heard with the ship as it comes; and then its press, on nothing.
+    if (e.t === "tugs") return true;
+    if (e.t === "clacks") { sound.presses(4, { gain: -5 }); return true; }
     if (e.by != null && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
     if (e.t === "act" && e.act === "haul") { if (performance.now() - shut > 4000) sound.hauls(out); return true; }
     if (!is(e.id, "chain")) return false;

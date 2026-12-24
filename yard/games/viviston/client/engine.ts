@@ -3,6 +3,7 @@
 
 import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
+import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
 import { type FightAct, type Since, TAKE_BACK } from "../rules/fight-door.ts";
 import { KINDS } from "../content/foes.ts";
@@ -98,6 +99,14 @@ const { tongue: _t, door: _d, ...pages } = book;
 export const contentOf = (kinds: object): string => print([SHAPE, pages, kinds]);
 const CONTENT = contentOf(KINDS);
 
+/** Her acts of this turn in a save of another build: hers to take back still, where they lead to the same fight by the rules of this one. UNDO plays them again and compares: with the list left out it was gone after every new build (2026-12-24). */
+function sinceIn(fight: Fighting, had: Since<unknown> | undefined): { readonly since?: Since<unknown> } {
+  if (had === undefined) return {};
+  try {
+    const from: unknown = broughtUpFight(KINDS, had.from as Fighting), now = had.acts.reduce((f, key) => book.door.step(f, book.door.read(f, key) as FightAct).state, from);
+    return stateHash(now) === stateHash(fight) ? { since: { from, acts: had.acts } } : {};
+  } catch { return {}; }
+}
 /** Whether a run that another build saved can go on in this one: everything it names is still there, and every act it offers can be done. */
 function goesOn(s: RunState): boolean {
   const known = (all: object, ...ids: readonly (string | null | undefined)[]): boolean => ids.every((id) => id == null || id in all);
@@ -196,8 +205,7 @@ export const engine: Engine<Shape> = {
   migrateSave(state) {
     try {
       const s = broughtUp(book, state as RunState);
-      // Her acts since are not done again under other rules than they were done under: what she did before this build is taken back by UNDO alone.
-      if (s.place.at === "fight" && s.place.fight !== null) { const { since: _, ...place } = s.place; s.place = { ...place, fight: broughtUpFight(KINDS, place.fight as Fighting) }; }
+      if (s.place.at === "fight" && s.place.fight !== null) { const { since, ...place } = s.place, fight = broughtUpFight(KINDS, place.fight as Fighting); s.place = { ...place, fight, ...sinceIn(fight, since) }; }
       return goesOn(s) ? s : null;
     } catch { return null; }
   },
