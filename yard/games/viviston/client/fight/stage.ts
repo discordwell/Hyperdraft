@@ -347,7 +347,7 @@ export class Stage {
     if (this.o.calm || quick() === 0 || leads()) this.hurry();
   }
   hurry(): void { const { entry } = this; if (entry === null) return; this.speaks(entry, true); this.entry = null; this.hurried = this.now; }
-  private speaks(entry: Entry, cut = false): void { for (const e of entry.tells(this.now, cut)) { this.voice(e); if (e.t === "snaps") this.jolt(1); } }
+  private speaks(entry: Entry, cut = false): void { for (const e of entry.tells(this.now, cut)) { this.voice(e); if (e.t === "snaps" || e.t === "hooked") this.jolt(1); } }
   /** So long her hands have stood still, before a boss that brings the cold. s */
   private lag = 0;
   /** Whose words are gone, 0 to 1: of one that comes out of the dark there is nothing to be read until it has struck and hangs there again; then they come up softly (asked for so, 2026-12-23). */

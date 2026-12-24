@@ -206,6 +206,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The shadow of the last ship of the first act goes over her in silence: not even her heart is heard (asked for so, 2026-12-23).
       case "beats": return isHarrow(id) ? undefined : sound.once({ gain: 2, rate: 0.8 });
       // Then it shuts its rake once over her, before anybody has moved.
+      // The hook of the Capstan goes into her, before anything of the ship is there.
+      case "hooked": return sound.blow("hammer", 8, whose(id));
       case "snaps": return isHarrow(id) ? sound.snaps() : undefined;
       case "pushes": sound.hold(false); sound.again(); return isHarrow(id) ? undefined : sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
@@ -226,7 +228,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
         }
         const edge = EDGES[e.act ?? ""];
         // What they do among themselves does not touch her, and nothing is heard of it.
-        return edge !== undefined ? sound.blow(edge, 6, whose(e.by)) : e.act === "press" ? takes(e.by) : undefined;
+        return edge !== undefined ? sound.blow(edge, 6, whose(e.by)) : e.act === "press" || e.act === "haul" ? takes(e.by) : undefined;
       }
       case "dark": for (let i = 0; i < n; i++) sound.day({ after: i * LIGHT }); return;
       default: return undefined;
