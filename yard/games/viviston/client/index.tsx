@@ -43,6 +43,7 @@ import { GrowPage } from "../look/grow.tsx";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
 import { LOOK_FIELD_CSS } from "../look/field-css.ts";
+import { url } from "../look/art.ts";
 import { LOOK_PICKED_CSS } from "../look/picked-css.ts";
 import { FieldPage } from "../look/field.tsx";
 import { CrossingPage } from "../look/seam.tsx";
@@ -62,7 +63,7 @@ import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPa
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
 import { SOUND, begin } from "./sound/index.ts";
-import { sound } from "./sound/mouth.ts";
+import { dims, sound } from "./sound/mouth.ts";
 import { BAR_CSS, TITLE_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
@@ -151,6 +152,8 @@ export default defineGame<Shape>({
   // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
   goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
+  // What a phone held upright shows until it is turned: she herself, small and quiet in the dark (asked for so, 2026-12-24).
+  cover: { scene: () => <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} /> },
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
@@ -176,7 +179,7 @@ export default defineGame<Shape>({
       if (cue.t !== "event") return [];
       // She sails while the days go by.
       if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") { const all = heard(cue.event, at.before ?? null, at.obs); for (const b of all) if (b.beat === "sound" && b.sound === "day") dims(b.after); return all; }
       const was = at.before?.page, ms = board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

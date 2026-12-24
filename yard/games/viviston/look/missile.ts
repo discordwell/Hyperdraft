@@ -14,3 +14,13 @@ export function flying(g: CanvasRenderingContext2D, long: number, burns: number,
   let x = 0; for (const [from, wide] of PARTS) { g.drawImage(im, from, 0, wide, im.height, x, 0, wide + /* no seam */ 0.6, im.height); x += wide; }
   g.restore(); return true;
 }
+
+let shell: HTMLImageElement | null = null, sought = false;
+/**
+ * What the Glasshouse throws (asked for so, 2026-12-24): a piece of its floor with what grows there, a smooth half shell of its ivory, a little longer than deep, seamless, with no rim and no grooves,
+ * and the root ball and its earth stand out of it. Its open side is turned to the hand that throws it back. Its middle here, its foot where a missile has its nose, so long. A stand-in, until it is painted. False: its picture is not there yet.
+ */
+export function planter(g: CanvasRenderingContext2D, long: number): boolean {
+  if (shell === null) { if (!sought) { sought = true; void picture('planter').then((im) => { shell = im; }).catch(() => { sought = false; }); } return false; }
+  const high = 1.02 * long, wide = (high * shell.width) / shell.height; g.drawImage(shell, -wide / 2, -0.55 * high, wide, high); return true;
+}

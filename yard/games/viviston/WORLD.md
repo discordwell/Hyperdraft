@@ -174,6 +174,7 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | hospital | Halcyon | Bitaxi | none | does nothing to us; long hoses go out to the others and they mend | a small slender ship, all glass and green, unarmed |
 | porter | Lapwing | Bitaxi | blade | comes across our way broadside and cuts with the edge of its spread plates | two great spars spread wide as a shield, a cutting edge along both, nothing behind |
 | orchard | The Orchard | Bitaxi | blade | a pruning blade as long as a street swings out from under the bough, once along her; the great one is drawn all the way back first | The Orchard: one long white bough, and under it green bulbs of glass that ripen one after the other |
+| glasshouse | The Glasshouse | Bitaxi | blade | panes come down its rail one after the other, on edge, and cut; it throws its planters after them, one more each turn | The Glasshouse: a dome of nine panes on one white keel, and a garden behind them, floor over floor |
 | properDistance | The Winter Garden | Bitaxi | lance | out of a hedge of lances one is lowered and comes the whole long way in; the great one draws back first | The Winter Garden: forests behind glass, a hedge of long lances before it |
 | cable | Tether | Bitaxi | none | the line out to it | a hawser, spliced length by length |
 | bosun | Adjutant | Court | hammer | lets one square hammer fall on nothing, once, and at that sound everybody else strikes twice | a heavy square block with one great hammer in a frame on its front |
