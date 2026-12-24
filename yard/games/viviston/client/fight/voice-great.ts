@@ -10,6 +10,8 @@ import type { Ev, Fight, Foe } from "./seam.ts";
 
 /** What happens to several within this of each other happens to them at once. ms */
 const ATONCE = 700;
+/** The first three of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
+const PARTS = 240;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
 const SPLITS = 700;
 /** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
@@ -67,7 +69,9 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   // The Muster: so many of them are there.
   let small = 0;
   const muster = (e: Ev): boolean => {
-    if (e.t === "enter" && e.kind === "muster") { if (nth("threes") === 0) sound.threes(); return true; }
+    if (e.t === "enter" && e.kind === "muster") { sound.loose(nth("loose")); return true; }
+    // As it comes it is one ship, until the first three fall off it.
+    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2]) sound.loose(i, { after: i * PARTS }); return true; }
     // The last of the twelve has an end of its own (bosses.ts).
     if (e.t !== "break" || e.why !== undefined || !is(e.id, "muster")) return false;
     sound.one(small); return true;
@@ -91,7 +95,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       const { comes = [] } = f as Fight & { readonly comes?: readonly { readonly kind: string }[] };
       for (const x of f.foes) kinds.set(x.id, x.kind);
       for (const x of f.things) if (x.kind === "fruit") hung.set(x.id, x.of as Fruit);
-      ripe = new Set(f.foes.flatMap((x) => x.acts.flatMap((a) => (a.t === "reaps" && a.id !== undefined ? [a.id] : []))));
+      // Ripe is what the ship is about to do something with.
+      ripe = new Set(f.foes.flatMap((x) => x.acts.flatMap((a) => (a.id !== undefined && hung.has(a.id) ? [a.id] : []))));
       small = f.foes.filter((x) => x.kind === "muster").length;
       wall = f.foes.find((x) => x.kind === "appeal")?.id ?? null;
       held = new Set(f.arms.flatMap((a) => (a.on === null ? [] : [a.on])));

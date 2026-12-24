@@ -1,5 +1,5 @@
 // The Muster, one of the last ships of the first act (asked for so, 2026-12-23): twelve small ones that are brave together. What is heard is how many of them there are: twelve engines
-// at once are one dark ship, three that come loose are three, and the last one is hardly anything, and knows it. Said by the board (`sound.threes`, `sound.one`, mouth.ts).
+// at once are one dark ship, three that come loose are three, and the last one is hardly anything, and knows it. Said by the board (`sound.loose`, `sound.one`, mouth.ts).
 
 import { slab } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
@@ -20,26 +20,27 @@ function lets(b: Bench, at: number, freq: number, loud: number, out: AudioNode):
 }
 
 export const MUSTER = {
-  /** They are there, as one: twelve engines so close together that they are a single one, which grows, and beats against itself; it stands over her; then three clamps let go, and out of the one come three. */
+  /** They are there, as one: a single ship, as large as any that ends an act, stops over her, and hangs; and only who listens hears that it beats against itself, for there are twelve engines in it. That it comes apart then is `muster.loose`. */
   "muster.comes": {
-    bus: "effects", takes: 1, ms: 3800, level: -3,
+    bus: "effects", takes: 1, ms: 3000, level: -3,
     draw: (b, _take, out) => {
-      const g = near(b, 0.4, out), one = b.gain(0, b.filter("lowpass", 900, 0.7, g));
-      line(one.gain, [[0, 0], [1.5, 0.75], [2.1, 0.8], [3.4, 0]]);
-      for (let i = 0; i < 12; i++) { const f = 49 * (1 + (i - 5.5) * 0.011); for (const [r, l] of [[1, 0.13], [2, 0.12], [3, 0.09], [5, 0.04]] as const) b.osc("sine", f * r, 0, 3.41, b.gain(l, one)); }
-      engine(b, 0.02, 2.1, [[0, 13], [1.4, 31], [2.1, 27]], [[0, 0.1], [1.4, 0.6], [2.1, 0.5]], one, 0.9);
-      grind(b, [[0.3, 40], [1.5, 49], [2.1, 44]], [[0.3, 0], [1.4, 0.5], [2.1, 0]], g);
-      thud(b, 1.62, 82, 34, 0.5, 0.9, g);
-      for (const [i, at] of [2.06, 2.3, 2.48].entries()) { lets(b, at, 168 - i * 17, 0.9, g); wakes(b, at + 0.06, 1.1 - i * 0.08, [1.7, 2, 1.52][i]!, 0.5, g); }
+      const g = near(b, 0.4, out), hard = b.strain(1.7, g), one = b.gain(0, b.filter("lowpass", 900, 0.7, g));
+      thud(b, 0, 86, 29, 0.6, 1.2, hard);
+      for (const [i, f] of [62, 97, 141].entries()) slab(b, 0.004 + i * 0.012, f, 0.6 - i * 0.14, hard, 0.28);
+      line(one.gain, [[0, 0], [0.12, 0.8], [0.6, 0.85], [1.1, 0.5], [2.6, 0]]);
+      for (let i = 0; i < 12; i++) { const f = 49 * (1 + (i - 5.5) * 0.011); for (const [r, l] of [[1, 0.13], [2, 0.12], [3, 0.09], [5, 0.04]] as const) b.osc("sine", f * r, 0, 2.61, b.gain(l, one)); }
+      engine(b, 0.06, 2.2, [[0, 31], [0.6, 28], [2.2, 17]], [[0, 0.7], [0.6, 0.6], [2.2, 0.1]], one, 0.9);
+      grind(b, [[0.05, 49], [0.7, 41]], [[0.05, 0], [0.12, 0.6], [0.7, 0]], g);
     },
   },
-  /** Three more come off it: three clamps, never quite even, and three small engines that are louder for not being alone. */
-  "muster.threes": {
-    bus: "effects", takes: 3, ms: 1600, level: -5,
+  /** One comes off it: a clamp that lets go, and a small engine that wakes, louder for not being alone. They come by threes, and are never quite alike. */
+  "muster.loose": {
+    bus: "effects", takes: 3, ms: 1200, level: -4.5,
     draw: (b, take, out) => {
-      const g = near(b, 0.32, out), when = [[0, 0.2, 0.33], [0, 0.13, 0.35], [0, 0.17, 0.41]][take]!, high = [[1.7, 2, 1.52], [1.9, 1.5, 1.72], [1.55, 1.8, 2.05]][take]!;
-      for (const [i, at] of when.entries()) { lets(b, at, [168, 151, 134][i]!, 0.95, g); wakes(b, at + 0.07, 1.05 - i * 0.06, high[i]!, 0.6, g); }
-      gust(b, [[0, 0], [0.4, 0.4], [1.4, 0]], "lowpass", [[0, 140], [0.4, 330], [1.4, 120]], 0.7, g);
+      const g = near(b, 0.32, out), high = [1.7, 2, 1.52][take]!;
+      lets(b, 0, [168, 151, 134][take]!, 0.95, g);
+      wakes(b, 0.07, [1.02, 0.94, 0.98][take]!, high, 0.6, g);
+      gust(b, [[0, 0], [0.25, 0.3], [1, 0]], "lowpass", [[0, 140], [0.25, 330], [1, 120]], 0.7, g);
     },
   },
   /** One of them breaks: it is a tin with an engine in it. A dent, a lid that comes off and turns, three rivets; and that was all of it. */

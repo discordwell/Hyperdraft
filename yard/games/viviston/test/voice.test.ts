@@ -80,7 +80,7 @@ test("a missile taken out of its flight is the one's who sent it, and is taken o
 });
 test("a fruit is heard once it is ripe, by what is in it; whoever gets it has the same note; and what a hand of hers has picked, or falls to her as the ship breaks, is a container like any other", () => {
   const hangs = (id: string, of: string) => ({ id, kind: "fruit", of, by: "f1", n: 4, rib: null, home: null, left: null }), v = voice();
-  const on = (...ripe: readonly string[]): Fight => ({ ...fight([foe("f1", "orchard", ripe.map((id) => ({ t: "reaps", id })))]), things: [hangs("b1", "box"), hangs("b2", "fist"), hangs("b3", "drop"), hangs("b4", "box")] });
+  const on = (...ripe: readonly string[]): Fight => ({ ...fight([foe("f1", "orchard", ripe.map((id) => ({ t: "drinks", id })))]), things: [hangs("b1", "box"), hangs("b2", "fist"), hangs("b3", "drop"), hangs("b4", "box")] });
   const all = (...es: readonly Ev[]): unknown[] => { heard.length = 0; es.forEach(v.say); return heard.map(([name, what, i]) => (typeof i === "number" ? [name, what, i] : [name, what])); };
   v.knows(on("b1"));
   expect(all({ t: "grow", id: "b1", n: 2, now: 7 }, { t: "grow", id: "b2", n: 1, now: 2 })).toEqual([["ripens", "box", 0]]);
@@ -88,12 +88,12 @@ test("a fruit is heard once it is ripe, by what is in it; whoever gets it has th
   // In a hand it is a container: thrown it bursts, put away it stands there as one does.
   expect(all({ t: "stowed", id: "b1", rib: 2, arm: "a1" })[0]).toEqual(["stows", "box"]);
   expect(all({ t: "gone", id: "b1" }).map((x) => (x as unknown[])[0])).toEqual(["burst"]);
-  expect(all({ t: "act", by: "f1", act: "reaps" }, { t: "gone", id: "b2" })).toEqual([["eaten", "fist", 0]]);
+  expect(all({ t: "act", by: "f1", act: "drinks" }, { t: "gone", id: "b2" })).toEqual([["eaten", "fist", 0]]);
   expect(all({ t: "break", id: "f1", why: "boss" }, { t: "change", id: "b3", kind: "crate", n: 7 }, { t: "stow", id: "b3", rib: 1 }).filter((x) => ["falls", "stows"].includes((x as string[])[0]!))).toEqual([["falls", "drop", 0], ["stows", "box"]]);
 });
 test("when all that hangs there is ripe at once the ship is heard first, and then each of them by itself", () => {
   const v = voice(), ids = ["b1", "b2", "b3"], of = ["box", "fist", "drop"];
-  v.knows({ ...fight([foe("f1", "orchard", ids.map((id) => ({ t: "reaps", id })))]), things: ids.map((id, i) => ({ id, kind: "fruit", of: of[i]!, n: 4, rib: null, home: null, left: null })) });
+  v.knows({ ...fight([foe("f1", "orchard", ids.map((id) => ({ t: "drinks", id })))]), things: ids.map((id, i) => ({ id, kind: "fruit", of: of[i]!, n: 4, rib: null, home: null, left: null })) });
   heard.length = 0; for (const id of ids) v.say({ t: "grow", id, n: 2, now: 7 });
   expect(heard).toEqual([["bears"], ["ripens", "box", 0], ["ripens", "fist", 1], ["ripens", "drop", 2]]);
 });
@@ -119,10 +119,10 @@ test("the chain winds with one sound a turn, holds with another, and with its la
   expect(names(chain(1), ...hauls)).toEqual([["waits", true], ["hauls", 1]]);
   expect(names(chain(5), { t: "batter", by: "f2", rib: 2, n: 22 }, { t: "act", by: "f2", act: "haul" }, { t: "mend", id: "f2", n: 4 })).toEqual([["waits", false], "presses", "batter"]);
 });
-test("three of the small ones that come at once are one sound, their blows are one row, and the last of them ends in its own way", () => {
+test("each of the small ones is heard as it comes loose, their blows are one row, and the last of them ends in its own way", () => {
   const v = voice(), all = (...es: readonly Ev[]): unknown[] => { heard.length = 0; es.forEach(v.say); return heard.map(([name]) => name); };
   v.knows({ ...fight([foe("f1", "muster"), foe("f2", "muster"), foe("f3", "muster")]), comes: [{ kind: "muster", in: 2, slot: 3 }] } as Fight);
-  expect(all(...["f4", "f5", "f6"].map((id) => ({ t: "enter", id, kind: "muster" })))).toEqual(["threes"]);
+  expect(all(...["f4", "f5", "f6"].map((id) => ({ t: "enter", id, kind: "muster" })))).toEqual(["loose", "loose", "loose"]);
   all(...["f1", "f2", "f3"].map((by) => ({ t: "batter", by, rib: 1, n: 3 })));
   expect(heard.filter(([name]) => name === "batter").map(([, , how]) => (how as { less?: number }).less !== undefined)).toEqual([false, true, true]);
   expect([all({ t: "break", id: "f1" }), all({ t: "break", id: "f2", why: "boss" })]).toEqual([["one"], ["great", "chord", "chord"]]);

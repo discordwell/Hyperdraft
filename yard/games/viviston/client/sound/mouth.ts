@@ -324,8 +324,8 @@ export const sound = {
   stands: (how: How = {}): void => say("capstan.stands", { dip: 3, ...how }),
   /** Its press shuts on her, and nothing it does is heavier, whatever it costs; then the chain runs out again. */
   presses: (harm: number, how: How = {}): void => lands("capstan.press", harm, { gain: 0, dip: 12, ...how }),
-  /** Three more of the Muster come loose. */
-  threes: (how: How = {}): void => say("muster.threes", { dip: 3, ...how }),
+  /** One more of the Muster comes loose, the `i`th of those that come now. */
+  loose: (i: number, how: How = {}): void => say("muster.loose", { gain: -1.5 * i, dip: 3, ...how }),
   /** One of them breaks, and so many are left out there: the fewer, the higher and the thinner. */
   one: (left: number, how: How = {}): void => { const k = Math.min(1, left / 8); say("muster.one", { rate: mix(1.12, 0.92, k), gain: mix(-3, 0, k), dip: 4, ...how }); },
   /** A fruit of the Orchard is ripe, with this in it: its bough bends, and its note comes as it hangs still. The `i`th of those that ripen at once: one after the other, and from the second on the note alone. */
