@@ -58,19 +58,14 @@ const MINUTE = 3 / 20;
 /** A key is measured on two hard floors and the lift, and serves on every floor after this one. */
 const often = (left: number): number => 0.35 * left + 0.65;
 const floorsLeft = (s: S): number => 13 - s.path.length;
-/** What keys that belong together are worth beyond themselves: with six of a kind a run is won three times as often as with the first ten. The first of them is taken on the hope of more. */
-const kin = (id: string, s: S): number => {
-  if (CARDS[id]!.build === "starter") return 0;
-  const n = s.deck.filter((c) => CARDS[c.id]!.build === CARDS[id]!.build).length;
-  return 0.8 * Math.min(4, n) + (floorsLeft(s) > 6 ? 0.8 : 0);
-};
+/** What a key is worth to a deck. Keys that belong together were worth more here: he then won 51 of 100 runs, and 76 without it (12-24), so no way to win binds its keys yet. */
 function keyWorth(s: S, id: string, level = 0): number {
   if (id === "stuck") return -2.5;
   const has = s.deck.filter((c) => c.id === id).length;
   // Each key more is drawn less often, and what is played once is wanted once.
   const again = has === 0 ? 1 : CARDS[id]!.stays ? 0.2 : 0.6;
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
-  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
+  return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
 /** What one saves on a hard floor with the first ten (`fights.ts 24 plain near party,night,lift 10 oil`, where half a rung is luck), over the four floors or so it serves. Rice and the watch do nothing in a fight: these two are reckoned. */
 const THINGS: Readonly<Record<string, number>> = { oil: 6.4, webbing: 5.6, skate: 5.2, gloves: 3.2, bowl: 1.6, cage: 0.8, thermos: 0, cake: 0, rice: 5, watch: 2.5 };

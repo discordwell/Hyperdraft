@@ -50,6 +50,8 @@ export const glyphs: GlyphSet = {
   plays: { svg: line("M7 18V5l8-2v11M7 18a2.4 2.4 0 1 1-.1-.1M15 14a2.4 2.4 0 1 1-.1-.1M19.5 15.5v6M16.5 18.5h6"), title: "Plays, and they want it more" },
   slope: { svg: line("M3 20h18L21 6Z"), title: "Slope" },
   even: { svg: line("M2 7.5h20v9H2zM8.5 7.5v9M15.5 7.5v9") + fill("M12 10a2 2 0 1 0 .01 0Z"), title: "Level" },
+  // Who is still behind the doors (../fight/doors.tsx).
+  door: { svg: line("M4 21V4h9v17M13 4l7 3v14h-7M2 21h20") + fill("M15 12.4a1.3 1.3 0 1 0 .01 0Z"), title: "Behind the door" },
   home: { svg: line("M3 11.5L12 4l9 7.5M5.5 10v10h13V10M10 20v-6h4v6"), title: "Goes home" },
   next: { svg: line("M3 12h12M10 6.5l5.5 5.5L10 17.5M20.5 5v14"), title: "Next turn" },
   putdown: { svg: line("M2 21.5h20M5 17.5L21 8M12 1.5v7M8.5 5.5l3.5 3.5 3.5-3.5"), title: "Put down" },

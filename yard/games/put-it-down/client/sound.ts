@@ -272,6 +272,8 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;
+    // His door, and his steps.
+    case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
     case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight.lift !== null)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];

@@ -70,6 +70,7 @@ export function when(ev: Ev | null): When {
         case "opens": return plain(180, 420, 760);
       }
       break;
+    case "comes": return plain(80, 200, 460);
     case "go": return ev.last === true ? plain(420, 420, 1600 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);

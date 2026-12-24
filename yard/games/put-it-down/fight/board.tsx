@@ -24,6 +24,7 @@ import { door, inHand, readKey } from "./door.ts";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
+import { Behind } from "./doors.tsx";
 import { Cabin, Doors } from "./lift.tsx";
 import { APART, OVER, type Says, type Talk, talks, squeezed } from "./talks.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Pose, THICK, type Two, cabinIn, hangsAt, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
@@ -484,6 +485,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       <Level l={l} f={now} asked={now.lid.includes("bowl")} fit={fit} />
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={f} end={end} prefix={props.prefix} look={props.look} fit={fit} opens={phone?.opens} waits={then === null} counts={then !== null && (now.stay.worn > 0 || inHand(f, "worn"))} />)}
+      <Behind f={now} wide={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} top={bar + 10} fit={fit} />
       {then !== null && f.lesson !== true && <Tires l={l} f={now} fit={fit} />}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}

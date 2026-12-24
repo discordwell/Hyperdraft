@@ -68,6 +68,7 @@ export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "tuneUp" | "hit
  * `full0`, `full1`: his end, or hers, is taken up again for nothing.
  */
 export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1";
+export type Waits = { readonly id: string; readonly want: number; readonly side: End };
 export type Fight = {
   readonly dice: Dice;
   readonly rules: Rules;
@@ -95,6 +96,8 @@ export type Fight = {
   /** How often each key was played this turn. */
   times: Record<string, number>;
   who: Body[];
+  /** Who is still behind the doors, the next one first, and at which end he comes out. So many of them are on it at once as began (`crowd`). */
+  waits: readonly Waits[]; readonly crowd: number;
   lift: Lift | null;
   /** What they were given to take up: it stands in the middle of the lid, behind everybody. */
   lid: string[];
@@ -120,6 +123,8 @@ export type Ev =
   | { readonly t: "weigh"; readonly heavy: readonly [number, number]; /** How much of it is the way an end has to be taken up again. */ readonly up: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
   /** The lift: it goes down with them, it comes back with others, or one more gets out. `last`: it stays down, and the floor is won. */
   | { readonly t: "lift"; readonly does: "goes" | "comes" | "opens"; readonly uids: readonly string[]; readonly last?: true }
+  /** The next one comes out of a door. */
+  | { readonly t: "comes"; readonly uid: string }
   /** Something on the lid does what it does. */
   | { readonly t: "thing"; readonly id: string }
   /** The cake slides off that end. */
@@ -173,7 +178,7 @@ export const halfOf = (place: number): End | null => (place < 0 ? null : place <
 /** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
 export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
-export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.lift === null ? people(f).length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
+export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.lift === null ? people(f).length + f.waits.length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
 
 /** The first place free, counted from an end. */
 function free(f: Fight, end: End): number {
@@ -208,7 +213,7 @@ export function leave(f: Fight, log: Log): void {
   const done = f.who.filter((w) => !isThing(w) && w.want <= 0);
   if (done.length === 0) return;
   f.who = f.who.filter((w) => !done.includes(w));
-  say(f, log, { t: "go", uids: done.map((w) => w.uid), ...(f.lift === null && people(f).length === 0 ? { last: true as const } : {}) });
+  say(f, log, { t: "go", uids: done.map((w) => w.uid), ...(f.lift === null && people(f).length + f.waits.length === 0 ? { last: true as const } : {}) });
 }
 /** All the squares are lit: the lift goes down with everybody in it, and they are home. After its last trip nobody else has a reason to stay. */
 function ride(f: Fight, log: Log): void {
@@ -470,6 +475,18 @@ function liftActs(f: Fight, log: Log): void {
   if (next !== null) say(f, log, { t: "lift", does: "opens", uids: [add(f, next, 1).uid] });
 }
 
+/** For everybody who went home the next one comes out of his door, and gets on: the next turn has as many on it as the first. */
+function nextOnes(f: Fight, log: Log): void {
+  while (f.waits.length > 0 && people(f).length < f.crowd) {
+    const [one, ...rest] = f.waits;
+    f.waits = rest;
+    const w = add(f, one!.id, one!.side, one!.want);
+    say(f, log, { t: "comes", uid: w.uid });
+    w.plan = { do: "on", end: one!.side };
+    act(f, w, [0, 0], log);
+  }
+}
+
 /** What stands on each end, the piano with it. */
 export function loadOf(f: Fight): [number, number] {
   const load: [number, number] = [own(f), own(f)];
@@ -545,6 +562,7 @@ function ending(f: Fight, log: Log): void {
   ride(f, log);
   if (over(f) !== null) return;
   liftActs(f, log);
+  nextOnes(f, log);
   if (over(f) !== null) return;
   const stands = loadOf(f);
   const heavy: [number, number] = [stands[0] + load[0] + up[0], stands[1] + load[1] + up[1]];

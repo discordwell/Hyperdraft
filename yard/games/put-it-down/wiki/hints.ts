@@ -6,7 +6,7 @@ import { BOX, CLINGS, PLAYS } from "../fight/beam.ts";
 
 export const hints: Hints = {
   play: [
-    "On every floor people stand on the piano and want it put down. The number over a head says how much. At 0 he goes home, and when all of them have, you go on up.",
+    "On every floor people stand on the piano and want it put down. The number over a head says how much. At 0 he goes home, and when nobody is left on it and nobody behind the doors, you go on up.",
     "In a turn you play keys to put people and crates where you want them. Then you pull one end down, and they slide. Each place takes off as much as the piano slopes.",
     "You have one pull a turn that moves somebody. While everybody holds on, pulling is free.",
     "When the turn ends whoever fell gets on again, most of them where they fell. All that weighs on an end has to be carried there, and so has each rung it hangs low. What nobody carries breaks a rung.",

@@ -9,7 +9,7 @@ import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.winded, f.prop, f.lean, f.lift, f.lid, f.skate, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.slid, w.plan])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.winded, f.prop, f.lean, f.lift, f.lid, f.skate, f.hand, f.waits.length, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.slid, w.plan])]);
 
 /** Won is won, and the better for every rung that is left, and for a cake that still stands. */
 const won = (g: Fight): number => 1000 + door.health(g).you + (g.lid.includes("cake") ? 2 : 0);
@@ -71,7 +71,7 @@ const HE = { rung: 14, body: 8, trip: 400, off: 10, wide: 3 };
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
   if (f.down !== null) return -1000;
-  return -people(f).reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), f.who.reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone);
+  return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), f.who.reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone);
 }
 /** `d`: a roll of his own, 0 to 1. */
 export const newcomer = (d: () => number): ((f: Fight) => readonly FightAct[]) => (f) => turns(f, HE.wide, 8, (g) => glance(g) + (d() - 0.5) * HE.off)[0]!.keys;

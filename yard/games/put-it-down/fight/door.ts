@@ -6,7 +6,7 @@ import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, 
 import { words } from "../content/words.ts";
 import { type Body, ENDS, LOWEST, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver } from "./beam.ts";
 import { CARDS, type Piano, type Which } from "./cards.ts";
-import { KINDS, TRIPS } from "./foes.ts";
+import { KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -189,17 +189,17 @@ function fills(f: Fight): number {
 
 /**
  * How many times what is written on them they want it on this floor: twice as much on the twelfth as on the first. The lift's people are their own measure.
- * Set so that on Hard a player who thinks each turn through climbs all of it with the first ten in 1 of 6 runs, and with a key of one way to win from every floor in 2 of 5 (12-24).
+ * Set so that on Hard a player who thinks each turn through wins 38 of 100 whole runs with the first ten, 69 with keys taken by chance and 76 with the keys he picks (12-24, after the doors).
  */
 export const wants = (floor: number): number => 1 + 0.1 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {
-  start({ seed, foes, deck, artifacts, health: left, healthMax, rules, own }) {
+  start({ seed, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
     // What rungs are left they share, he the odd one.
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, tips: 1, breath: [0, 0], h: [START, START], reach, arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, turned: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
+      lean: 0, turned: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], waits: [], crowd: 0, lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = rules.foeHits * wants(mine?.floor ?? 0);
@@ -211,7 +211,8 @@ export const door: FightDoor<Fight> = {
       const p = w.side === 0 ? i : PLACES - 1 - i;
       if (f.who.every((x) => x.place !== p)) w.place = p;
     }
-    begin(f);
+    const later = (LATER[group] ?? []).slice(0, laterOn(mine?.floor ?? 0));
+    begin(Object.assign(f, { crowd: people(f).length, waits: later.map((id, i) => ({ id, want: Math.round(KINDS[id]!.want * more), side: ((first + foes.length + i) % 2) as End })) }));
     return f;
   },
   legal(f) {
@@ -249,7 +250,7 @@ export const door: FightDoor<Fight> = {
     return then;
   },
   over,
-  health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.lift === null ? { foes: people(f).reduce((n, w) => n + w.want, 0), foesMax: people(f).reduce((n, w) => n + w.max, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
+  health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.lift === null ? { foes: [...people(f), ...f.waits].reduce((n, w) => n + w.want, 0), foesMax: [...people(f).map((w) => w.max), ...f.waits.map((w) => w.want)].reduce((n, w) => n + w, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
   value(f) {
     if (f.down !== null) return -1000;
     let v = 5 * health(f);
@@ -261,6 +262,7 @@ export const door: FightDoor<Fight> = {
     if (f.lift !== null) v += fills(f);
     else {
       for (const w of f.who) v -= isThing(w) ? 0.5 : 5 + w.want * 0.32;
+      for (const w of f.waits) v -= 5 + w.want * 0.32;
     }
     if (f.lid.includes("cake")) v += CAKE;
     for (const e of ENDS) v += 4 * Math.min(3, f.prop[e]) - 1.5 * f.owe[e];
