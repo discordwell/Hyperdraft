@@ -11,11 +11,12 @@
 // Sizes are in the px of the page it was drawn on (unit.ts).
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef } from "react";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import type { ActionKey, FigureId } from "../../../packages/shell/src/game.ts";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import type { DragState } from "../../../packages/shell/src/ui/drag.ts";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -33,7 +34,7 @@ import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
 import { PACE, pageRate } from "./pace.ts";
 import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
-import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph, ultimatesOn } from "./shape.tsx";
+import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
 import { figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
@@ -207,11 +208,13 @@ function Loose(props: { readonly put: Symbols; readonly room: number }) {
 
 // ---- where they lie ----------------------------------------------------------------------------------------------------------
 
-/** Each ground it lies on: how large a card is there and the least of it that is seen, in its own px, for its number to be read; how large the total, what of its length that keeps, the wax's height and how far its top is under the cards' feet, and whether the sum stands over the total. */
+/** Each ground it lies on: how large a card is there and the least of it that is seen, in its own px, for its number to be read; how large the total, what of its length that keeps, the wax's height and how far its top is under the cards' feet, and whether the sum stands over the total; `air`: while it is dragged. */
 const GROUND = {
   stone: { k: 1.6, least: 17, total: 60, keeps: 124, wax: { h: 13, down: 6, before: 10, after: 14 }, sum: true },
   lip: { k: 1.12, least: 20, total: 46, keeps: 94, wax: { h: 13, down: -7, before: 10, after: 14 }, sum: false },
   phone: { k: 0.95, least: 23, total: 38, keeps: 62, wax: { h: 8, down: 2, before: 6, after: 8 }, sum: false },
+  air: { k: 1, least: 20, total: 44, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: false },
+  airPhone: { k: 0.68, least: 24, total: 29, keeps: 0, wax: { h: 0, down: 0, before: 0, after: 0 }, sum: false },
 } as const;
 type Ground = keyof typeof GROUND;
 /** Between two cards. */
@@ -377,6 +380,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       },
     });
   };
+  const lifted = useSyncExternalStore(drags.subscribe, lineIsUp, lineIsUp);
   const row = useKnock(v.cards.length), wax = useThing("wax"), below = Math.max(0, g.wax.down + g.wax.h);
   /** The `i`th place from the left. */
   const place = (i: number, by: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(i * by)})`, transition: "transform var(--short) var(--ride-ease)" });
@@ -398,7 +402,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       style={{ ...at({ x: lies.x, y: lies.y, w: lies.w, h: lies.h + below * k }), zIndex: "var(--z-live)", cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", willChange: "transform" }}
     >
       <span aria-hidden="true" data-wax="" style={{ position: "absolute", left: u(-g.wax.before), width: u(long + g.wax.after), bottom: u(below - g.wax.down - g.wax.h), height: u(g.wax.h), background: `${wax} 0 50% / 100% 100% no-repeat`, pointerEvents: "none" }} />
-      <span data-line-tricks="" style={{ display: "contents" }}>
+      <span data-line-tricks="" style={{ position: "absolute", inset: 0, ...(lifted ? LIFTED : LIES_THERE) }}>
         {held === 1 && (
           <Told off={phone} words={{ title: "On the bar", line: `${capitalize(kindsSaid(loose, "a"))} with no card in your line. ${Object.values(loose).reduce((a, b) => a + (b ?? 0), 0) === 1 ? "It counts" : "They count"} for the multiplier.` }} attrs={{ "data-loose": "" }} style={place(0, step)}>
             <span style={drawn}><Loose put={loose} room={last === 0 ? CARD.w : seen} /></span>
@@ -412,7 +416,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(cards.some((c) => c.uid === gets.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step), transition: "none", pointerEvents: "none" }} />}
       </span>
       {props.dealt && (
-        <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40 }}>
+        <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
           {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} /> : (
             <TotalTold words={{ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` }}>
               <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} />
@@ -423,6 +427,48 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
     </div>
   );
 }
+
+/** Whether it is dragged now. */
+const lineIsUp = (): boolean => drags.get()?.from === ZONE.line;
+/** What of it is seen on the stone while it is in the air, and when it has come back. */
+const LIFTED: CSSProperties = { opacity: 0.25 }, LIES_THERE: CSSProperties = { transition: "opacity var(--short) var(--ride-ease)" };
+/** How long it is in the air at the most, in px of the page as drawn, and between its last card and its total. */
+const HELD = { air: { long: 270, gap: 12 }, airPhone: { long: 170, gap: 7 } } as const;
+
+/**
+ * The line while it is dragged (the owner's letter, 2026-12-24, point 7: the tricks and the total, no capsule), small, its
+ * middle at the pointer. Over any of them it slides along the iron under their feet, and over one she can land on it lies
+ * there in the middle of his part, so it is never on a body or a sign; its total is the one he would take.
+ */
+export function LineHeld(props: { readonly line: LineView; readonly cards: () => readonly LineChip[]; readonly l: Pick<FightLayout, "foes" | "kerb" | "u">; readonly wide: number; readonly phone?: boolean }) {
+  const s = useSyncExternalStore(drags.subscribe, heldLine, heldLine);
+  if (s === null) return null;
+  const { line: v, l } = props, k = l.u, ground = props.phone === true ? "airPhone" : "air", g = GROUND[ground], z = HELD[ground];
+  const foe = s.over === null ? null : foeOfFigure(s.over as FigureId), his = l.foes.find((f) => f.uid === foe)?.plate;
+  const { total, px, stars, wide: figures } = totalOf(tallyOf(v, foe).total, v.bar, ground), takes = figures + z.gap;
+  const { pile, rest } = piled(props.cards(), z.long, ground, takes), all = [...(pile.length > 0 ? [pileOf(pile)] : []), ...rest], { step, seen } = lieIn(all.length, z.long, ground, takes);
+  const w = ((all.length - 1) * step + CARD.w * g.k + takes) * k, h = CARD.h * g.k * k;
+  const theirs = Math.min(...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - f.height / 2))), rides = his !== undefined || s.x + w / 2 > theirs;
+  const x = Math.max(4, Math.min(props.wide - w - 4, (his === undefined ? s.x : his.x + his.w / 2) - w / 2)), y = rides ? l.kerb.y + (l.kerb.iron - h) / 2 : Math.max(6, s.y - h / 2);
+  const slides = "translate var(--short) var(--ride-ease)";
+  return (
+    <div data-drag-ghost={LINE_UID} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, zIndex: "var(--z-flight)", pointerEvents: "none", willChange: "translate", translate: `${x}px 0`, transition: his === undefined ? "none" : slides }}>
+      <span className="display" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, translate: `0 ${y}px`, transition: rides ? slides : "none", ...(rides ? {} : { rotate: "-3deg" }) }}>
+        {all.map((c, i) => (
+          <span key={i} style={{ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transformOrigin: "0 0", transform: `translateX(${i * step * k}px) scale(${g.k * k})`, borderRadius: 3, boxShadow: LIES }}>
+            <Stuck card={c} room={i === all.length - 1 ? CARD.w : seen} />
+          </span>
+        ))}
+        <span data-held-total={total} style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: px * k, lineHeight: 1, color: "var(--game-bone)", textShadow: "0 2px 3px var(--ink), 0 0 6px var(--ink)" }}>
+          {stars.length > 0 && <Glyph name="ultimate" style={{ width: "1em", height: "1em", fontSize: `${STAR.of}em`, marginRight: STAR.gap * k }} />}
+          {total}
+        </span>
+      </span>
+    </div>
+  );
+}
+/** The drag of the line under way, if that is what is dragged. */
+const heldLine = (): DragState | null => { const d = drags.get(); return d?.from === ZONE.line ? d : null; };
 
 /** One card on it, with its words. */
 function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly style: CSSProperties; readonly drawn: CSSProperties }) {

@@ -137,12 +137,6 @@ export function landingAt(ends: ReadonlyMap<number, End>, target: string | null)
   return foe === null ? undefined : ends.get(foe);
 }
 
-/** What the line is drawn as while it is dragged: a taped cut-out of it, its points and its bar. */
-export function lineFace(line: LineView): CardFace {
-  const bar = KINDS.filter((k) => line.bar[k] > 0).map((k) => `${line.bar[k]} ${line.bar[k] === 1 ? KIND_NAME[k].one : KIND_NAME[k].many}`);
-  return { uid: LINE_UID, title: "Line", text: `${sumWords(line)}${bar.length === 0 ? "" : `: ${bar.join(", ")}`}`, kind: "line", rarity: "starter", art: null, glyph: "line", cost: null, upgraded: false };
-}
-
 /** A number after a card, as the strip writes it. */
 export const written = (n: N | undefined, sign = ""): string | undefined => (n === undefined ? undefined : n === UNSURE ? UNSURE : `${sign}${figure(n)}`);
 
