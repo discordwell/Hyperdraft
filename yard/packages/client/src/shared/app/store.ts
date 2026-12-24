@@ -429,7 +429,9 @@ export class Store {
   private announce: readonly string[] = [];
   private lastEvents: readonly EventBlock[] = [];
   private inertUntil = 0;
-  /** Until when END TURN alone stays shut: his turn has begun, and its hand is still being dealt. */
+  /** His turn has begun in the replay that ended the last one, and its hand is still being dealt: END TURN hurries that along. */
+  private dealing = false;
+  /** Until when END TURN alone stays shut, once that hand lies. */
   private endsFrom = 0;
   private lastKind: "own" | "other" = "other";
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
@@ -1337,7 +1339,14 @@ export class Store {
       this.skip();
       return "skipped";
     }
-    if (this.isInert() || (this.deps.clock.now() < this.endsFrom && key.startsWith("endTurn"))) return "inert";
+    if (this.isInert()) return "inert";
+    if (key.startsWith("endTurn")) {
+      if (this.dealing && this.timeline.busy()) {
+        this.skip();
+        return "skipped";
+      }
+      if (this.deps.clock.now() < this.endsFrom) return "inert";
+    }
     if (this.snap.hook) this.hook = false;
     const place = this.place();
     // An action sent while the seam stands (the page's hooks; no control on its screens sends one) follows its pin.
@@ -1401,6 +1410,7 @@ export class Store {
     this.pickedUp = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
+    this.dealing = false;
     // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
     // when the stage moves: with motion off nothing winds up or falls slower, so every enemy is timed as before (motion
     // look, defect 6: elite and boss turns ran 133 ms longer at off with nothing drawn in that time).
@@ -1437,10 +1447,10 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
     // His turn begins: what he takes up is his while the hand is dealt under it. A press meant for the foes' turn still
-    // finds the buttons shut, and END TURN stays so until the hand lies.
+    // finds the buttons shut, and END TURN ends nothing until the hand lies.
     if (this.lastKind === "other" && !d.snap && this.timeline.kind() === "own") {
       this.lastKind = "own";
-      this.endsFrom = Number.POSITIVE_INFINITY;
+      this.dealing = true;
       this.shutsFor();
     }
     if (c.t === "beat") {
@@ -1545,7 +1555,8 @@ export class Store {
     if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
     // §6.10: commit buttons stay inert for 300 ms after a replay the player did not start.
     if (this.lastKind === "other") this.shutsFor();
-    if (this.endsFrom === Number.POSITIVE_INFINITY) this.endsFrom = this.deps.clock.now() + INERT_MS;
+    if (this.dealing) this.endsFrom = this.deps.clock.now() + INERT_MS;
+    this.dealing = false;
     this.emit();
   }
 

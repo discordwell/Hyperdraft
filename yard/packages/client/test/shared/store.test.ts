@@ -62,11 +62,14 @@ describe("the store", () => {
     expect(store.press(legalOf(store.getSnapshot().obs, "play")[0]!.key)).toBe("inert");
     clock.advance(310);
     expect(store.getSnapshot().busy).toBe(true);
-    expect(store.press(emptyEnd())).toBe("inert");
     expect(store.press(legalOf(store.getSnapshot().obs, "play")[0]!.key)).toBeNull();
     clock.advance(5000);
     toHisTurn();
-    while (store.getSnapshot().busy) clock.advance(10);
+    clock.advance(310);
+    const turn = store.getSnapshot().obs!.screen;
+    expect([store.press(emptyEnd()), store.press(emptyEnd())]).toEqual(["skipped", "skipped"]);
+    expect(store.getSnapshot().busy).toBe(false);
+    expect(store.getSnapshot().obs!.screen).toEqual(turn);
     expect(store.press(emptyEnd())).toBe("inert");
     clock.advance(301);
     expect(store.press(emptyEnd())).toBeNull();
