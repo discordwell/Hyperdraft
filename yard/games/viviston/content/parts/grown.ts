@@ -46,7 +46,7 @@ export const finger = part({
 export const newborn = part({
   id: "newborn", name: "New Hand", family: "grown", rarity: "burden", looks: "arm", grip: 1, places: 1, n: {},
   text: "Made in this fight, and gone when it is over. What made it sets its grip.",
-  job: "a hand she did not have this morning",
+  job: "a hand you did not have this morning",
   own: {
     name: "Old Reflexes", text: "It was a ship. While it holds, it strikes the ship with the least hull each turn, with the largest blow it had.",
     now: { text: "Strikes for {most}.", n: (_c, a) => ({ most: num(a.ever["most"]) }) },
@@ -96,14 +96,14 @@ export const nip = part({
 export const takeThis = part({
   id: "takeThis", name: "Wound Lifter", family: "grown", rarity: "uncommon", looks: "claw", grip: 2, places: 1, n: { x: 2 },
   text: "Can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound closes by what the ship loses.",
-  job: "the blow she did not stop is the one she sends back",
+  job: "the blow you did not stop is the one you send back",
   on: {
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
     // Two of them on one wound lift it no harder than one.
     weight: (c, a, n, w, id) => (isWound(id) && c.holders(id).find((b) => has(b, "takeThis"))?.id === a.id ? w * n.x : w),
   },
-  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound stays on her as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
+  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it, {x:times} as hard. The wound stays on you as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
     name: "Grafted Wound", text: "The ship takes the wound over as it is, and loses that much each turn no hand is on it.",
     on: {
@@ -128,7 +128,7 @@ const eats = (c: C, a: Hand, x: number, dead?: string): void => {
 };
 export const secondBreakfast = part({
   id: "secondBreakfast", name: "Feeding Palm", family: "grown", rarity: "uncommon", looks: "maw", grip: 2, places: 1, n: { each: 2 },
-  text: "She gets as blood what it squeezes off a ship, container, wreck or missile.",
+  text: "You get as blood what it squeezes off a ship, container, wreck or missile.",
   job: "eats in the middle of a fight, and eats the pay",
   on: {
     work: (c, a, _n, id, g) => {
@@ -149,10 +149,10 @@ export const secondBreakfast = part({
   },
   // As the foe breaks and not every turn: that was 5 to 6 blood a fight for one copy, twice what any other way gave (2026-12-22).
   own: {
-    name: "Shared Meal", grip: 2, text: "When the ship it holds breaks, she gets {each} blood for every other hand on it.",
+    name: "Shared Feed", grip: 2, text: "When the ship it holds breaks, you get {each} blood for every other hand on it.",
     on: { broke: (c, a, n, what) => { if (what.kind === "foe") eats(c, a, n.each * (what.hands - 1)); } },
   },
-  metal: { name: "Overflow", grip: 3, text: "Blood that is too much for her hurts the ship with the least hull." },
+  metal: { name: "Overflow", grip: 3, text: "Blood that is too much for you hurts the ship with the least hull." },
 });
 
 export const giveAHand = part({
@@ -192,7 +192,7 @@ const gains = (c: C, a: Hand, x: number): void => {
   c.grip(a, x);
 };
 export const idleHands = part({
-  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 4 },
+  id: "idleHands", name: "Storing Tendon", family: "grown", rarity: "uncommon", looks: "arm", grip: 1, places: 1, n: { more: 6 },
   text: "While it is empty it stays and gains {more} grip a turn. Once it lets go, its grip is {grip} again.",
   job: "better for every turn it is left alone",
   on: {
@@ -373,17 +373,18 @@ export const midwife = part({
 });
 
 export const badBlood = part({
-  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: { x: 2 },
-  text: "While it holds anything, every ship is hurt by {x:times} as much as she bleeds.",
-  job: "an open wound as the best weapon she has",
-  on: { bled: (c, a, n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x * n.x, a); } },
-  own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, she gets that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
+  id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
+  // As much, not twice: at two hull for one blood a wound was left open to end a fight a turn sooner, and that cost eight blood a fight (asked for so, 2026-12-24).
+  text: "While it holds anything, every ship is hurt by as much as you bleed.",
+  job: "an open wound as the best weapon you have",
+  on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
+  own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, you get that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
-    name: "Drains Them First", text: "The ships are hurt first. If no ship is left then, she bleeds nothing.",
+    name: "Drains Them First", text: "The ships are hurt first. If no ship is left then, you bleed nothing.",
     on: {
       bled: () => {},
-      after: (c, a, n) => {
-        const x = a.on === null ? 0 : c.bleeding() * n.x;
+      after: (c, a) => {
+        const x = a.on === null ? 0 : c.bleeding();
         if (x <= 0) return;
         for (const f of c.s.foes.slice()) c.hurt(f, x, a);
         if (c.s.foes.length === 0) c.win();
@@ -455,7 +456,7 @@ export const tantrum = part({
 export const ticklishBit = part({
   id: "ticklishBit", name: "Startle Reflex", family: "grown", rarity: "rare", looks: "fan", grip: 3, places: 1, n: { ends: 2, more: 1 },
   text: "When it lets go, so does every other hand. As many new hands come, and {more:word} more, and all can act.",
-  job: "all her leavings at once",
+  job: "every hand lets go at once, and new ones come",
   on: {
     letGo: (c, a, n, l: Let) => {
       if (a.on !== null) return;
@@ -482,7 +483,7 @@ export const ticklishBit = part({
 const caughtFor = (c: C, f: SeenFoe): number => (c.stayed(f) ? f.turns + 1 : 0);
 export const hush = part({
   id: "hush", name: "Submission Hold", family: "grown", rarity: "rare", looks: "tongue", grip: 3, places: 1, n: { turns: 2, few: 1 },
-  text: "While it holds: when every ship has stayed caught {turns:word} turns running, she has won.",
+  text: "While it holds: when every ship has stayed caught {turns:word} turns running, you have won.",
   job: "a fight won with nothing broken",
   on: {
     foesDone: (c, a, n) => {
@@ -558,7 +559,7 @@ export const itStuck = part({
 export const growingPains = part({
   id: "growingPains", name: "Mimic Bud", family: "grown", rarity: "rare", looks: "arm", grip: 3, places: 1, n: {},
   text: "Put it on any other hand: it becomes a copy of that hand for this fight.", gives: "hand",
-  job: "whatever her best hand is, a turn late",
+  job: "whatever your best hand is, a turn late",
   on: {
     canGrab: (c, _a, _n, id) => (c.hand(id) ? true : undefined),
     grab: (c, a, _n, id) => {

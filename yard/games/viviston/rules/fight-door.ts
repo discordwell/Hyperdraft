@@ -50,6 +50,13 @@ export type FightStepped<F> = {
   readonly reveals: boolean;
 };
 
+/** The key that takes back the last act of a hand by itself is this and the hand; with the key of another act after it (`back:a1:grab:a1:f2`) that one is done in its place, in the same step. None is among `legal`: it leads back, and whoever plays by trying all of those would go to and fro. */
+export const TAKE_BACK = "back:";
+/** What she has done since something hidden was last shown, or since the turn began: the fight as it was then, and the keys of her acts in their order, each with the hand it is of. */
+export type Since<F> = { readonly from: F; readonly acts: readonly string[] };
+/** The fight with one act taken back. `since`: what is left of the acts; null: none. `goes`: the keys of those that rested on it and went too. `names`: what was made since and is called otherwise now, by the name it had; null: it is not there. */
+export type Without<F> = { readonly state: F; readonly since: Since<F> | null; readonly goes: readonly string[]; readonly names: ReadonlyMap<string, string | null> };
+
 export type FightResult = {
   readonly blood: number;
   /** Containers she still has. */
@@ -77,6 +84,10 @@ export interface FightDoor<F = unknown> {
   /** An act by its key; null when it cannot be done. */
   read(f: F, key: string): FightAct | null;
   step(f: F, act: FightAct): FightStepped<F>;
+  /** Her acts since, with this one more, which is about to be done. */
+  noted(f: F, act: FightAct, since?: Since<F>): Since<F>;
+  /** The last act of this hand taken back by itself, and what rests on it; null: there is none to take back. */
+  without(since: Since<F>, hand: string): Without<F> | null;
   /** The state if the turn ended now. */
   forecast(f: F): F;
   over(f: F): "won" | "lost" | null;

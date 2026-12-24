@@ -103,7 +103,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
  * for each container more that is left at the end, 1 for each wreck more. (A container buys and a wreck feeds more than
  * that, but not every one finds a rack or a hungry mouth: whole runs from act 2 on gain less by goods than by blood.)
  * Measured on 23 December 2026 with players/bench.ts: the player TWO, all three acts and every rank, 570 to 830 fights each,
- * 400 for Petty and Sunny, 313 for Ifeoma, 703 for Keep Dry, 524 for Ngaire; chance has 0.3 to 0.6 in each of them. Who does nothing in a fight is not here: Esperanza, Szabo,
+ * 400 for Petty and Sunny, 313 for Ifeoma, 703 for Orrek, 524 for Ngaire; chance has 0.3 to 0.6 in each of them. Who does nothing in a fight is not here: Esperanza, Szabo,
  * Doctor Weight. Lunt and Maud have smaller numbers since then, and are worth less by the share they lost in 402 fights fought with
  * either rule; Norm is measured anew since any hurt shoves, in 443 fights; the Sixtieth stands
  * between what was measured for one ship and for every ship.

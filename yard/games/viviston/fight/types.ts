@@ -89,7 +89,7 @@ export type Thing = {
   air: number;
   /** A part whose words it carries: that part's `aloft`, `lands` and `flung` are asked of it. */
   words: { readonly card: string; readonly way: Face } | null;
-  /** The hand it is; `ever.fell`: how often it was thrown or broke; `ever.soon` 1: it is the next to be drawn. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
+  /** The hand it is; `ever.soon` 1: it is the next to be drawn. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
@@ -155,10 +155,10 @@ export type Wound = { n: number; was: number; by: string | null; /** The kind of
 export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop" | "use" | "stow"; readonly hand: string; readonly on: string; readonly at: string | null };
 
 /** What has happened this turn, for parts that count. `let`: hands that have let go, each once. */
-export type Now = { let: number; threw: number; slip: number; broke: number; closed: number; wounded: number; bled: number };
+export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; slip: number; broke: number; closed: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; readonly sent?: true };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true };
 
 export type State = {
   readonly group: string;
@@ -294,8 +294,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
-  /** What it throws loses nothing by a ship while there is another behind it: each is hit for all it weighs, and the last as by any throw. */
-  pierces?(c: C, a: Hand, n: N, id: string): boolean;
+  /** What it throws loses nothing by a ship while there is another behind it, and hits that one so much harder than the last. undefined: it is a throw as any other. */
+  pierces?(c: C, a: Hand, n: N, id: string): number | undefined;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**
@@ -384,7 +384,7 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** This was taken out of it by the hand `to`. */
   gave?(c: C, a: Hand, n: N, id: string, to: Hand): void;
   /** Before a throw of hers, asked of every hand on the thing. true: it has done it in its own way (`loft`, `bleedFoe`, ...), and nothing else flies. */
-  hurls?(c: C, a: Hand, n: N, id: string, to: string): boolean | void;
+  hurls?(c: C, a: Hand, n: N, id: string, to: string, /** What it weighs, which `now.flung` has already. */ own: number): boolean | void;
   threw?(c: C, a: Hand, n: N, t: Throw): void;
   otherThrew?(c: C, a: Hand, n: N, t: Throw): void;
   /** Something in front of a rib is about to be hit: for a part, what it holds. Change `h.loss` and `h.through`. */
@@ -438,8 +438,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   lying?(c: C, card: Card, n: N, m: Stir, where: "deck" | "gone"): boolean | void;
 
   // --- of a thing that carries this part's words (`c.words`) ---
-  /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `broke`: what the ships it broke leave, added up. Answers the number it comes back with. */
-  goesHome?(c: C, card: Card, n: N, broke: number, back: SeenThing | null): number;
+  /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `hit`: how many ships it hit; `broke`: what those of them that broke leave, added up. Answers the number it comes back with. */
+  goesHome?(c: C, card: Card, n: N, t: { readonly hit: number; readonly broke: number }, back: SeenThing | null): number;
   /** Something else is thrown while it is in the air. */
   alsoThrown?(c: C, x: SeenThing, n: N, t: Throw): void;
   /** The turn ends and it is still in the air. */
@@ -454,6 +454,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
 export type FoeHooks<N = Numbers> = {
   /** The pull it has now. */
   pull?(c: C, f: SeenFoe, n: N, p: number): number;
+  /** Whether this other ship can't be caught because of it. */
+  guards?(c: C, f: SeenFoe, n: N, other: SeenFoe): boolean;
   /** false: this hand cannot take hold of `g`, which is this foe or another. */
   canGrab?(c: C, f: SeenFoe, n: N, g: SeenFoe, a: Hand): boolean | undefined;
   /** false: nothing can be thrown at `g`, or strike it; `g` is this foe or another. */
@@ -614,6 +616,9 @@ export interface C {
   gripOn(id: string): number;
   pullOf(f: SeenFoe): number;
   caught(f: SeenFoe): boolean;
+  /** The rib a shot of this foe comes to that is meant for `rib`; `drawnTo`: the one that all of its shots come to, wherever they are meant for. */
+  aimedAt(rib: number, f: SeenFoe): number;
+  drawnTo(f: SeenFoe): number | null;
   /** Whether a throw or a hit can reach it. */
   inReach(f: SeenFoe): boolean;
   /** Caught, and at a turn's end caught since it began: a foe that this is said of does not act. */
@@ -673,7 +678,7 @@ export interface C {
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
-  comesIn(slot: number, turns: number): void;
+  comesIn(slot: number, turns: number, harder?: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
   seize(f: SeenFoe, x: SeenThing): void;
   /** What it has taken drifts. */

@@ -5,6 +5,7 @@ import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Since } from "../rules/fight-door.ts";
 import type { Fought } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
 import { fighting } from "./bar.ts";
@@ -38,6 +39,8 @@ export type BoardProps = {
   readonly clock: () => number | null;
   /** The fight's keys that can be sent now. */
   readonly legal: ReadonlySet<string>;
+  /** Her acts that can still be taken back, each by itself. */
+  readonly since?: Since<unknown> | undefined;
   readonly act: (key: string) => void;
   readonly box: DesignBox;
   /** The layer behind the page, for the board's canvas: it fills the window. */
@@ -105,6 +108,7 @@ export function FightPage(props: Props) {
         played={model.local.played}
         clock={() => { const at = store.replayer.progress(); return at === null ? null : at.t / at.factor; }}
         legal={new Set([...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length)] : [])))}
+        since={page.since}
         act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })}
         box={box}
         under={() => under().her.parentElement as HTMLElement}

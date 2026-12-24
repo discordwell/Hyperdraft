@@ -4,7 +4,7 @@
 import { book, run, tongue } from "../content/game.ts";
 import type { ActionKey, Engine, Legal, Log, LogEntry, ShellState } from "../../../packages/shell/src/game.ts";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
-import type { FightAct } from "../rules/fight-door.ts";
+import { type FightAct, type Since, TAKE_BACK } from "../rules/fight-door.ts";
 import { KINDS } from "../content/foes.ts";
 import { GROUPS } from "../content/groups.ts";
 import { broughtUpFight } from "../fight/older.ts";
@@ -117,7 +117,15 @@ function purseOf(s: RunState): Purse {
 
 /** What the keys of the fight's acts start with; the rest is the fight's own key. */
 export const FIGHT = "f:";
+/** The act that takes back a hand's last one, alone or with what the hand does instead; null: this key is another's. */
+function takesBack({ fight, since }: { readonly fight: unknown; readonly since?: Since<unknown> }, key: string): Act | null {
+  if (!key.startsWith(FIGHT + TAKE_BACK)) return null;
+  const own = key.slice(FIGHT.length), [, hand = "", ...rest] = own.split(":"), a = (fight as Fighting).arms.find((x) => x.id === hand), was = since === undefined || rest.length === 0 ? null : book.door.without(since, hand), instead = was === null ? null : book.door.read(was.state, rest.join(":"));
+  return { key, do: "fight", fight: { key: own, kind: "back", moves: true, text: `${FIGHT_WORDS.back(a === undefined ? "" : nameOf(a.card))}${instead === null ? "" : `. ${instead.text}`}` } satisfies FightAct };
+}
 function actOf(s: RunState, key: string): Act {
+  const back = s.place.at === "fight" ? takesBack(s.place, key) : null;
+  if (back !== null) return back;
   if (s.place.at === "fight" && s.asks.length === 0) return { key, do: "fight", fight: book.door.read(s.place.fight, key.slice(FIGHT.length)) } as Act;
   return run.legal(s).find((a) => a.key === key) as Act;
 }
@@ -185,7 +193,8 @@ export const engine: Engine<Shape> = {
   migrateSave(state) {
     try {
       const s = broughtUp(book, state as RunState);
-      if (s.place.at === "fight" && s.place.fight !== null) s.place = { ...s.place, fight: broughtUpFight(KINDS, s.place.fight as Fighting) };
+      // Her acts since are not done again under other rules than they were done under: what she did before this build is taken back by UNDO alone.
+      if (s.place.at === "fight" && s.place.fight !== null) { const { since: _, ...place } = s.place; s.place = { ...place, fight: broughtUpFight(KINDS, place.fight as Fighting) }; }
       return goesOn(s) ? s : null;
     } catch { return null; }
   },
@@ -217,7 +226,7 @@ export const engine: Engine<Shape> = {
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} is not ${JSON.stringify(b)}`),
   shown: (log) => log,
   name(obs, key) {
-    const act = obs.legal.find((a) => a.key === key);
+    const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
     return act === undefined ? "" : said(obs, act);
   },
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
