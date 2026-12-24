@@ -15,6 +15,31 @@ export function dressedAs(key: string, n: number): string {
   const which = n % (PEOPLE[key.split("+")[0]!] ?? 1);
   return which === 0 ? key : `${key}+${MARK}${which}`;
 }
+/**
+ * Has everybody on a stage keep who he is for as long as he is on it, and no two of a kind there be one man while there are
+ * others to be: whoever comes in is the first of them that nobody else there is. Regression (seen in the Showers,
+ * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room.
+ */
+export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[]) => readonly F[] {
+  const is = new Map<string, number>();
+  return (figures) => {
+    const there = new Set(figures.map((f) => f.id));
+    for (const id of is.keys()) if (!there.has(id)) is.delete(id);
+    const kindOf = (art: string): string => art.split("+")[0]!;
+    return figures.map((f) => {
+      const kind = kindOf(f.art), many = PEOPLE[kind];
+      if (many === undefined) return f;
+      let who = is.get(f.id);
+      if (who === undefined) {
+        const others = new Set(figures.filter((o) => o.id !== f.id && kindOf(o.art) === kind).map((o) => is.get(o.id)));
+        who = Array.from({ length: many }, (_, k) => k).find((k) => !others.has(k)) ?? nthOf(f.id) % many;
+        is.set(f.id, who);
+      }
+      return { ...f, art: dressedAs(f.art, who) };
+    });
+  };
+}
+
 /** Which thing of its fight a figure of the stage is, by its id (shape.tsx `thingFigure`, and the sleepers in a cage): 0 for one that is none. */
 export const nthOf = (figure: string): number => Number(/\d+$/.exec(figure)?.[0] ?? 0);
 /** Which of them a key says. */

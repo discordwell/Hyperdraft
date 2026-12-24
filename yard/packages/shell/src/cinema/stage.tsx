@@ -207,7 +207,9 @@ export function makeStage(style:Cinema) {
         }
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
+        // One on its way to another size is scaled about its middle: that much higher, or its feet are in the floor (filmed, 2026-12-24: men who ran into a cage lower than they are waded there to the knees).
+        const grown = rig.height*MIDDLE*(rig.grow.at(stamp)-1);
+        const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+grown+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
         // One who goes down lies further up the ground he stood on, all of him over it.
         const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow ? LIES.narrow : LIES.up)*lies.down;

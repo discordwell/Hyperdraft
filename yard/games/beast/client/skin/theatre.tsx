@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useSyncExternalStore, type ComponentProps } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "react";
 import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
@@ -6,7 +6,7 @@ import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts";
 import { castKind, figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
-import { dressedAs, nthOf } from "./prisoners.ts";
+import { casting } from "./prisoners.ts";
 import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
 import { type Fire457, fireIs } from "./fire-now.ts";
@@ -147,7 +147,7 @@ export function Theatre(props: StageProps) {
   chainsAre((props.scene as CagedScene).chains ?? null);
   fireIs((props.scene as CagedScene).fire ?? null);
   // Its D-class each with his own face and number.
-  const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedAs(f.art, nthOf(f.id)) })) }), [props.scene]);
+  const who = useRef(casting()), scene = useMemo(() => ({ ...props.scene, figures: who.current(props.scene.figures) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
   const { onApi } = props;
   const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);

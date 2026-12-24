@@ -6,8 +6,10 @@
  * How far off the floor a thing that hops is while his next card misses it, in its own heights: drawn by its art key with
  * `_up` behind it (table.tsx `sceneWith`), the room over its head kept for the whole fight. Nothing hops since the Left
  * Shoes went (2026-12-24): SCP-966 stands where it stood, and is gone from the picture.
+ * Under 0: how much of its height one's gear stands higher than his head (Site Security's net), and what he is about to do
+ * is written over his head and not over that.
  */
-export const CAST_AIR: Readonly<Record<string, number>> = {};
+export const CAST_AIR: Readonly<Record<string, number>> = { "enemy/beast_guard": -0.12 };
 
 /**
  * How much room each of these is given to either side of its feet: as wide as its painting or its first drawing was, not as
@@ -40,7 +42,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_1471": 0.193,
   "enemy/beast_a2_scp_3199": 0.291,
   "enemy/beast_a2_scp_914": 0.462,
-  "enemy/beast_a2_security": 0.297,
+  "enemy/beast_a2_security": 0.314,
   "enemy/beast_a2_specimen": 0.241,
   "enemy/beast_a2_suit": 0.24,
   "enemy/beast_a2_typewriter": 0.253,
@@ -98,7 +100,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
  * Whose feet are not under the middle of all it is drawn with: how far to the right of it they are, in its own heights. In
  * the row it stands that much further left, its feet over its plate (2026-12-23).
  */
-export const CAST_FEET: Readonly<Record<string, number>> = {};
+export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_a2_security": 0.1, "enemy/beast_captain": 0.05 };
 
 /**
  * One that is in the cage with a part of it out over the top (2026-12-24): how far to either side of its place its body
@@ -133,7 +135,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_1471": 0.2,
   "enemy/beast_a2_scp_3199": 0.32,
   "enemy/beast_a2_scp_914": 0.58,
-  "enemy/beast_a2_security": 0.31,
+  "enemy/beast_a2_security": 0.23,
   "enemy/beast_a2_specimen": 0.26,
   "enemy/beast_a2_suit": 0.38,
   "enemy/beast_a2_typewriter": 0.27,
@@ -156,7 +158,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a3_terminal": 0.6,
   "enemy/beast_balloons": 0.51,
   "enemy/beast_bear": 0.69,
-  "enemy/beast_captain": 0.3,
+  "enemy/beast_captain": 0.25,
   "enemy/beast_chair": 0.19,
   "enemy/beast_director": 0.5,
   "enemy/beast_eyes": 0.35,
