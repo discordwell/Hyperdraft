@@ -192,6 +192,7 @@ export class Store<G extends GameShape> {
   private readonly deps: StoreDeps<G>;
   /** The last step the player took in this session (`lastStep`). */
   private lastCommitted: Committed<G> | null = null;
+  private taken: Committed<G> | null = null;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
   /** The start on the page (`openStart`), or null. */
@@ -908,7 +909,7 @@ export class Store<G extends GameShape> {
   private afterCommit(r: Accepted<G>, leftWith: readonly Legal<G>[] | null): void {
     const c = r.committed;
     if (this.opens?.session === this.session) this.opens = null;
-    this.lastCommitted = c;
+    this.lastCommitted = this.taken = c;
     this.changedAt = this.deps.clock.now();
     this.back = false;
     this.leaves(c.before);
@@ -2042,6 +2043,11 @@ export class Store<G extends GameShape> {
   /** The last step the player took in this session, or null before one (the first fight's guide reads it: wiki/Tutorial.tsx). */
   lastStep(): Committed<G> | null {
     return this.lastCommitted;
+  }
+
+  /** The last step a press took, which none that went back or forward over the steps is (ui/click.ts `useStepsOnce`). */
+  lastTaken(): object | null {
+    return this.taken;
   }
 
   /** This device's store, or null for none (a fixture's, a test's): the first fight's guide keeps its flag in it. */

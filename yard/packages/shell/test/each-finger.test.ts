@@ -16,6 +16,17 @@ class Thing extends EventTarget {
   getAttribute(of: string): string | null { return of === "data-control" && this.name !== "" ? this.name : null; }
 }
 
+/** A marked word in a control: what it stands in is the control, and the word is what lies under the finger. */
+class Word extends Thing {
+  readonly inside: () => Thing;
+  constructor(name: string, inside: () => Thing) {
+    super(name);
+    this.inside = inside;
+  }
+  override closest(): Thing { return this.inside(); }
+  override getAttribute(): string | null { return null; }
+}
+
 beforeEach(() => {
   vi.stubGlobal("Element", Thing);
   vi.stubGlobal("window", undefined);
@@ -31,18 +42,19 @@ beforeEach(() => {
 });
 afterEach(() => void vi.unstubAllGlobals());
 
-const CARD = 100, BLOCK = 300, WORK = 500;
+const CARD = 100, BLOCK = 300, WORK = 500, WORD = 700;
 
-/** A page with a card at 100, a block at 300 and a button at 500. `block`: what stands on the block, once the card is picked up. */
+/** A page with a card at 100, a block at 300 and a button at 500, which holds a marked word at 700. `block`: what stands on the block, once the card is picked up. */
 function page() {
   const win = new EventTarget(), after: (() => void)[] = [], over: (() => void)[] = [], heard: string[] = [], by: unknown[] = [];
   const card = new Thing("card"), bare = new Thing(""), lay = new Thing("lay");
   let work = new Thing("work");
+  const word = new Word("word", () => work);
   let picked = false, now = 1000;
-  const under = (x: number) => (x < 200 ? card : x < 400 ? (picked ? lay : bare) : work);
+  const under = (x: number) => (x < 200 ? card : x < 400 ? (picked ? lay : bare) : x < 600 ? work : word);
   const hears = (t: Thing) => t.addEventListener("click", () => heard.push(t.name || "ground"));
   card.addEventListener("click", () => void (picked = true));
-  for (const t of [card, bare, lay, work]) hears(t);
+  for (const t of [card, bare, lay, work, word]) hears(t);
   let quiet = 0;
   tapEach(() => void quiet++, win as unknown as Window, { under: (x) => under(x) as unknown as Element, next: (then) => void after.push(then), over: (then) => void over.push(then), soon: (then) => then() });
   win.addEventListener("click", (e) => by.push((e as PointerEvent).pointerType));
@@ -123,6 +135,23 @@ describe("two fingers' taps", () => {
     p.up(1, WORK);
     p.rest();
     expect(p.heard).toEqual(["card"]);
+  });
+
+  // Regression (read in the code by a game's lead, 2026-12-24): with a finger resting on the glass the click of a tap on a
+  // marked word was made for the button it stands in, so the tap bought the ware whose word he asked about.
+  it("is on the very word under it, as the browser's own click is, and on what it came down on where that has moved off", () => {
+    const p = page();
+    p.down(1, BLOCK);
+    p.down(2, WORD, 900);
+    p.up(2, WORD);
+    p.rest();
+    expect(p.heard).toEqual(["word"]);
+    const q = page();
+    q.down(1, BLOCK);
+    q.down(2, WORK, 900);
+    q.up(2, CARD);
+    q.rest();
+    expect(q.heard, "never on what lies there instead").not.toContain("card");
   });
 
   it("one that moves, that the browser takes, or that the page has kept from what it lay on is none", () => {
