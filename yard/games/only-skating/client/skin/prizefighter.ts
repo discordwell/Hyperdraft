@@ -1,191 +1,176 @@
+/// <reference path="../../../../packages/shell/node_modules/vite/client.d.ts" />
 import * as T from 'three';
 import { asked } from '../spot-play.ts';
-import { upAt } from '../stands.ts';
-import { batches } from './batches.ts';
-import { both, box, egg, group, loft, ring, rod, v, weather, type Pt } from './materials.ts';
-import { blend, bent, mix, treads, type Move, type Steps } from './poses.ts';
-import { P } from './palette.ts';
+import { HIS, upAt } from '../stands.ts';
+import { group } from './materials.ts';
+import { fetchPainted } from './painted.ts';
+import { mix, treads, type Move, type Steps } from './poses.ts';
+import { puppet, type At, type Frame, type Joints, type Limb, type Painting } from './puppet.ts';
 
 /**
  * The Prizefighter, whom she fights in Act 2 in his runs: a bare-knuckle pugilist of the old kind, half as high again as
- * anybody, in long tights and a belt with one round plate. Whole, he stands bent over with his taped fists hanging at his
- * knees. With every third of his health he stands up straighter and lifts them, and he hits another way: a jab, a hook,
- * then both fists at once. His fists, his hair and the belt's plate are the light things on him, so that is what is read
- * of him at any size. 100 units is a tall person's height; he faces the skater, to the left.
+ * anybody, in long tights and a sash with one round plate. He is his own paintings (puppet.ts). While his blow is small he
+ * stands bent over with his taped fists hanging at his knees; from a third of the most it can be he has them up before him,
+ * and from two thirds he stands upright with both over his head, larger, in all the light of the lamp. What she has done to
+ * him shows on his skin and in his breath, however he stands. He faces the skater, to the left.
  */
-const TALL = 149;
-/** How long the parts of an arm and of a leg are. */
-const ARM = 29, LEG = 31;
-/** Off his painting (art-runs/yard-only-skating/final/vigil/char.prizefighter.*). */
-const DYE = { skin: 0x7a6252, tights: 0x2b2728, sash: 0x7a2c29, hair: 0xd8cfc0, tape: 0xb3a48e, worn: 0x8d7c67, plate: 0x99948c, boot: 0x4b3a2c, sole: 0x2a211a } as const;
+const FRAME: Frame = { wide: 1120, high: 920, sole: 903, middle: 582 };
+/** How high he is standing up, sole to crown, and how much larger with both his fists up: as high as a figure is drawn, then (stands.ts `uprightOf`). */
+const TALL = 791, LARGER = .06;
 
-/** One way he stands: his hips, how far his back and then his chest are bent over them and turned, his head on them, and where his fists are, the near one first. */
-type Stand = { readonly hips: Pt; readonly back: number; readonly chest: number; readonly turn: number; readonly head: number; readonly fists: readonly [Pt, Pt]; readonly feet: readonly [number, number] };
-/** At rest, by how many thirds of his health are gone. */
-const STANDS: readonly [Stand, Stand, Stand] = [
-  { hips: [15, 58, 0], back: .58, chest: .5, turn: -.62, head: -.74, fists: [[-43, 27, 16], [4, 25, 28]], feet: [-17, 25] },
-  { hips: [10, 65, 0], back: .3, chest: .22, turn: -.7, head: -.34, fists: [[-46, 82, 20], [-16, 72, 32]], feet: [-22, 27] },
-  { hips: [4, 73, 0], back: -.02, chest: -.05, turn: -.5, head: .03, fists: [[-55, 130, 16], [42, 136, 12]], feet: [-25, 28] },
+type Side = 'Near' | 'Far';
+type Joint = 'pelvis' | 'thorax' | 'neck' | 'crown' | 'sash' | `${'shoulder' | 'elbow' | 'wrist' | 'fist' | 'hip' | 'knee' | 'ankle' | 'toe'}${Side}`;
+const LIMBS: readonly Limb<Joint>[] = [
+  { name: 'hips', from: 'hipFar', to: 'hipNear', thick: 78 }, { name: 'chest', from: 'pelvis', to: 'thorax', thick: 104 },
+  { name: 'crown', from: 'neck', to: 'crown', thick: 60, over: 1.35 }, { name: 'sash', from: 'pelvis', to: 'sash', thick: 46 },
+  ...([['Near', 0], ['Far', 1]] as const).flatMap(([s, arm]): Limb<Joint>[] => [
+    { name: `sleeve${s}`, from: `shoulder${s}`, to: `elbow${s}`, thick: 58, over: 1.25, arm }, { name: `fore${s}`, from: `elbow${s}`, to: `wrist${s}`, thick: 50, over: 1.6, arm, apart: true },
+    { name: `hand${s}`, from: `wrist${s}`, to: `fist${s}`, thick: 58, over: 1.6, arm, apart: true },
+    { name: `thigh${s}`, from: `hip${s}`, to: `knee${s}`, thick: 60 }, { name: `shin${s}`, from: `knee${s}`, to: `ankle${s}`, thick: 46 }, { name: `shoe${s}`, from: `ankle${s}`, to: `toe${s}`, thick: 60 },
+  ]),
 ];
-/** Drawn back for his blow, and as it lands: a jab with the near fist, a hook with the far one, both down from over his head. */
-const DRAWN: readonly [Stand, Stand, Stand] = [
-  { hips: [21, 58, 0], back: .44, chest: .42, turn: -.3, head: -.6, fists: [[-10, 68, 24], [8, 40, 28]], feet: [-17, 27] },
-  { hips: [16, 64, 0], back: .16, chest: .1, turn: -.1, head: -.2, fists: [[-36, 96, 22], [56, 88, -6]], feet: [-22, 30] },
-  { hips: [10, 73, 0], back: -.16, chest: -.18, turn: -.42, head: .2, fists: [[-8, 160, 12], [16, 162, 4]], feet: [-25, 31] },
-];
-const LANDED: readonly [Stand, Stand, Stand] = [
-  { hips: [0, 56, 0], back: .62, chest: .4, turn: -.95, head: -.8, fists: [[-90, 86, 14], [8, 50, 24]], feet: [-36, 30] },
-  { hips: [0, 60, 0], back: .38, chest: .3, turn: -1.15, head: -.5, fists: [[-30, 68, 26], [-86, 94, 8]], feet: [-36, 28] },
-  { hips: [-4, 58, 0], back: .6, chest: .5, turn: -.6, head: -.6, fists: [[-92, 60, 16], [-82, 64, 2]], feet: [-38, 26] },
-];
-/** Down: on his knees, with his head on the ground before him. */
-const DOWN: Stand = { hips: [24, 32, 0], back: 1.06, chest: .5, turn: -.7, head: -.3, fists: [[-54, 9, 24], [-4, 9, 34]], feet: [44, 58] };
 
-const between = (a: Stand, b: Stand, t: number): Stand => ({
-  hips: blend(a.hips, b.hips, t), back: mix(a.back, b.back, t), chest: mix(a.chest, b.chest, t), turn: mix(a.turn, b.turn, t), head: mix(a.head, b.head, t),
-  fists: [blend(a.fists[0], b.fists[0], t), blend(a.fists[1], b.fists[1], t)], feet: [mix(a.feet[0], b.feet[0], t), mix(a.feet[1], b.feet[1], t)],
+type Four = readonly [At, At, At, At];
+/** The joints of one painting: of each arm from the shoulder, of each leg from the hip. */
+const joints = (pelvis: At, thorax: At, neck: At, crown: At, sash: At, near: Four, far: Four, nearLeg: Four, farLeg: Four): Joints<Joint> => ({
+  pelvis, thorax, neck, crown, sash,
+  shoulderNear: near[0], elbowNear: near[1], wristNear: near[2], fistNear: near[3], shoulderFar: far[0], elbowFar: far[1], wristFar: far[2], fistFar: far[3],
+  hipNear: nearLeg[0], kneeNear: nearLeg[1], ankleNear: nearLeg[2], toeNear: nearLeg[3], hipFar: farLeg[0], kneeFar: farLeg[1], ankleFar: farLeg[2], toeFar: farLeg[3],
 });
-/** The one of three at `s`, from 0 to 2. */
-const of = (all: readonly [Stand, Stand, Stand], s: number): Stand => (s < 1 ? between(all[0], all[1], s) : between(all[1], all[2], s-1));
+const URLS = import.meta.glob<string>('../../../../../art-runs/yard-only-skating/final/vigil/char.prizefighter.*.webp', { query: '?url', import: 'default', eager: true });
+const url = (pose: string): string => URLS[`../../../../../art-runs/yard-only-skating/final/vigil/char.prizefighter.${pose}.webp`]!;
 
-const up = new T.Vector3(0, 1, 0);
-/** A part of a limb, made along +y, from one joint to the next. */
-function lay(part: T.Group, from: Pt, to: Pt, long: number): void {
-  const way = v(to).sub(v(from));
-  part.position.set(...from);
-  part.scale.y = way.length()/long;
-  part.quaternion.setFromUnitVectors(up, way.normalize());
-}
-/** Where the joint between two parts of a limb is, `long` each, bent out to `out`. */
-function bend(from: Pt, to: Pt, long: number, out: Pt): Pt {
-  const way = v(to).sub(v(from)), d = way.length(), side = v(out);
-  side.addScaledVector(way, -side.dot(way)/(d*d)).normalize();
-  return v(from).addScaledVector(way, .5).addScaledVector(side, Math.sqrt(Math.max(0, long*long-d*d/4))).toArray();
-}
+const RAISED: Painting<Joint> = {
+  url: url('won'), arms: [
+    [[700, 0], [1119, 0], [1119, 420], [830, 420], [830, 300], [760, 306], [725, 300], [700, 268]],
+    [[495, 0], [340, 0], [340, 420], [460, 305], [480, 298], [495, 270]],
+  ],
+  bleeds: [612, 160, 64], marks: [[640, 285, 34], [556, 335, 30], [625, 162, 15], [690, 335, 30], [520, 262, 26], [765, 235, 24]],
+  loose: [{ from: [862, 120], to: [872, 250], thick: 34, on: 'foreNear' }, { from: [872, 250], to: [855, 410], thick: 34, on: 'foreNear' }],
+  joints: joints([590, 440], [590, 255], [608, 222], [612, 116], [600, 640], [[690, 245], [830, 205], [845, 112], [782, 56]], [[510, 250], [410, 205], [408, 112], [460, 56]],
+    [[665, 480], [710, 640], [742, 785], [705, 890]], [[535, 480], [505, 635], [515, 780], [410, 872]]),
+};
+const GUARD: Painting<Joint> = {
+  url: url('hit'), behind: { ...RAISED, near: .89, joints: { ...RAISED.joints, pelvis: [606, 440], thorax: [612, 255] } }, arms: [
+    [[512, 305], [524, 284], [546, 267], [572, 261], [598, 276], [622, 299], [648, 320], [668, 331], [660, 300], [800, 300], [800, 432], [740, 436], [690, 432], [655, 418], [625, 405], [590, 388], [560, 376], [535, 360], [518, 340]],
+    [[340, 250], [420, 262], [445, 280], [458, 305], [495, 330], [504, 352], [498, 385], [484, 425], [462, 450], [440, 455], [340, 455]],
+  ],
+  bleeds: [505, 175, 74], marks: [[690, 210, 36], [560, 232, 28], [500, 196, 15], [585, 388, 24], [470, 290, 24], [610, 165, 30]],
+  joints: joints([600, 460], [625, 215], [545, 215], [500, 115], [605, 675], [[680, 235], [745, 395], [625, 352], [530, 305]], [[460, 270], [448, 428], [415, 355], [404, 285]],
+    [[670, 510], [715, 640], [765, 790], [715, 890]], [[520, 510], [460, 640], [465, 775], [375, 870]]),
+};
+const LOOSE: Painting<Joint> = {
+  url: url('idle'), behind: GUARD, arms: [
+    [[634, 330], [640, 380], [655, 410], [668, 440], [682, 468], [679, 500], [676, 520], [673, 560], [662, 586], [637, 604], [621, 634], [616, 680], [627, 716], [657, 738], [700, 741], [735, 730], [752, 717], [768, 696], [800, 690], [800, 330]],
+    [[340, 350], [478, 350], [490, 372], [499, 400], [499, 440], [493, 480], [488, 512], [478, 545], [476, 580], [482, 610], [484, 650], [480, 692], [466, 725], [440, 738], [340, 735]],
+  ],
+  marks: [[690, 318, 36], [572, 352, 30], [500, 252, 15], [600, 412, 26], [456, 384, 26], [640, 226, 30]],
+  joints: joints([590, 490], [600, 265], [535, 292], [462, 215], [605, 655], [[665, 290], [725, 430], [712, 590], [700, 712]], [[470, 330], [460, 460], [430, 595], [416, 715]],
+    [[650, 530], [712, 690], [750, 805], [700, 885]], [[548, 530], [506, 680], [482, 800], [405, 880]]),
+};
+const LANDED: Painting<Joint> = {
+  url: url('attack'), marks: [[560, 268, 36], [640, 330, 32], [412, 322, 14], [610, 420, 28], [430, 385, 26], [300, 350, 22]],
+  loose: [{ from: [700, 405], to: [800, 390], thick: 30, on: 'chest' }, { from: [800, 390], to: [860, 335], thick: 30, on: 'chest' }, { from: [860, 335], to: [940, 370], thick: 30, on: 'chest' },
+    { from: [640, 560], to: [740, 740], thick: 60, on: 'sash' }],
+  joints: joints([650, 480], [570, 290], [470, 320], [382, 240], [715, 740], [[545, 310], [440, 420], [275, 482], [175, 520]], [[400, 320], [300, 375], [170, 440], [95, 505]],
+    [[700, 520], [840, 650], [935, 730], [975, 850]], [[560, 560], [390, 620], [325, 760], [210, 882]]),
+};
+const DOWN: Painting<Joint> = {
+  url: url('defeat'), marks: [[512, 545, 36], [610, 440, 38], [410, 742, 14], [690, 500, 30], [610, 660, 26], [440, 480, 30]],
+  loose: [{ from: [640, 790], to: [860, 790], thick: 60, on: 'shinNear' }, { from: [840, 830], to: [860, 800], thick: 34, on: 'shoeNear' }],
+  joints: joints([770, 560], [500, 470], [450, 600], [360, 690], [790, 780], [[530, 540], [580, 730], [430, 810], [280, 860]], [[340, 540], [290, 700], [200, 770], [70, 790]],
+    [[800, 600], [650, 780], [860, 720], [910, 790]], [[790, 560], [660, 740], [850, 690], [900, 740]]),
+};
+const PAINTED = [LOOSE, GUARD, RAISED, LANDED, DOWN] as const, LANDED_IS = 3, DOWN_IS = 4;
+export const fetchPrizefighter = async (): Promise<void> => { await Promise.all(PAINTED.map((p) => fetchPainted(p.url))); };
 
-function torso(p: T.Group): T.Group {
-  // The tights come up over his belly to the belt.
-  loft(p, DYE.tights, [[-13, 15, 13], [-6, 21, 17], [2, 22, 18], [12, 22, 19], [20, 23, 19]], .92, .01);
-  const belt = group(p, 0, 13, 0);
-  loft(belt, DYE.sash, [[-6, 23, 19.6], [-5, 24, 20.6], [5, 24.4, 21], [6, 23.4, 20]], .92, .012);
-  // A round plate as big as his face, with nothing on it but dents.
-  const front = group(belt, 0, 0, 19.6);
-  rod(front, P.tomb, [0, 0, 0], [0, 0, 3.4], 11.2, 11.2, 22); rod(front, DYE.plate, [0, 0, 1], [0, 0, 4.6], 10.2, 9.8, 22);
-  // The end of the sash hangs down his near hip.
-  loft(belt, DYE.sash, [[-32, 5.4, 1.2, -2, 1], [-20, 4.6, 1.6], [-4, 3.4, 2]], .7, .06, 1.6, 12).position.set(-16, 0, 15);
+type Pose = Record<Joint, At>;
+const NAMES = Object.keys(LOOSE.joints) as Joint[];
+const ARMS = (['Near', 'Far'] as const).map((s) => [`shoulder${s}`, `elbow${s}`, `wrist${s}`, `fist${s}`] as const);
+const ABOVE = NAMES.filter((j) => !/^(knee|ankle|toe)/.test(j)), BACK = ABOVE.filter((j) => !/^(hip|sash|pelvis)/.test(j));
 
-  const chest = group(p, 0, 20, 0);
-  loft(chest, DYE.skin, [[-4, 22, 18], [4, 27, 20, 0, 1], [13, 33, 22, 0, 1], [21, 36, 21, 0, 0], [28, 33, 18, 0, -2], [34, 22, 14, 0, -2], [39, 11, 10, 0, 1]], .88, .006);
-  // Slabs, the hump of his back, and what his neck has come to.
-  for (const s of both) { egg(chest, DYE.skin, s*14, 19, 15.6, 14.5, 10, 7, s*.12); egg(chest, DYE.skin, s*18, 33, -2, 15, 8, 12, -s*.42); egg(chest, DYE.skin, s*24, 10, -9, 13, 17, 13); }
-  egg(chest, DYE.skin, 0, 27, -13, 26, 15, 13);
-  for (const y of [1, 7]) for (const s of both) egg(chest, DYE.skin, s*7.4, y, 18.6, 7, 3.4, 4);
-  return chest;
-}
-
-/** A small head on all that: cropped, flat in the nose, with ears like cauliflowers and a moustache waxed out past his cheeks. */
-function face(h: T.Group): void {
-  rod(h, DYE.skin, [0, -9, -3], [0, 3, 0], 11.4, 10);
-  loft(h, DYE.skin, [[-4, 5, 5.6, 0, 3], [-2, 8, 8.4, 0, 2], [3, 9.3, 9.6, 0, 1], [9, 8.6, 9.6], [14, 7.6, 8.8, 0, -.6], [17.4, 3, 4, 0, -1]], .86);
-  loft(h, DYE.hair, [[9.4, 8.9, 9.4, 0, -1.4], [14, 8.2, 9.1, 0, -1], [18, 5, 6, 0, -1], [18.8, 1, 1, 0, -1]], .9);
-  box(h, DYE.skin, 0, 8.7, 8.6, 14, 3, 4, 1.2); egg(h, DYE.skin, -.9, 5.2, 11, 2.9, 2.4, 2.6);
-  for (const s of both) {
-    egg(h, DYE.skin, s*9.7, 6, -.4, 2.1, 3.8, 3);
-    egg(h, DYE.tape, s*3.7, 6.5, 9.8, 1.35, .8, .8);
-    // Each side of it goes out, down and up again to a point.
-    const line: Pt[] = [[0, 2.6, 12], [s*3.6, 1.9, 12], [s*7.4, .5, 10.8], [s*11.6, 1.5, 9.4], [s*14.6, 5.4, 8.6]], thick = [2, 2.9, 2.5, 1.7, .5];
-    for (let i = 1; i < line.length; i++) rod(h, DYE.hair, line[i-1]!, line[i]!, thick[i-1]!, thick[i]!, 8);
+/** From one pose to another: his arms swing about their joints, as long as they are in the painting they are for (`own`), and all else goes straight there. */
+function between(a: Joints<Joint>, b: Joints<Joint>, t: number, own: Joints<Joint>): Pose {
+  const all = Object.fromEntries(NAMES.map((j) => [j, [mix(a[j][0], b[j][0], t), mix(a[j][1], b[j][1], t)]])) as unknown as Pose;
+  for (const arm of ARMS) for (let i = 1; i < arm.length; i++) {
+    const [p, q] = [arm[i-1]!, arm[i]!], way = (x: Joints<Joint>): number => Math.atan2(x[q][1]-x[p][1], x[q][0]-x[p][0]), by = way(b)-way(a);
+    const turned = way(a)+Math.atan2(Math.sin(by), Math.cos(by))*t, long = Math.hypot(own[q][0]-own[p][0], own[q][1]-own[p][1]);
+    all[q] = [all[p][0]+Math.cos(turned)*long, all[p][1]+Math.sin(turned)*long];
   }
+  return all;
 }
-
-/** A fist as big as his head and half as big again, bound across the knuckles, with the end of the tape come loose. */
-function fist(g: T.Group): void {
-  box(g, DYE.tape, 0, 0, 0, 20, 21, 19, 5.6);
-  for (let i = 0; i<4; i++) box(g, i%2 ? DYE.worn : DYE.tape, -7.6, 7.6-i*5.1, 1.6, 9.6, 4.9, 17.6, 1.9);
-  rod(g, DYE.worn, [6, 6, 9], [-5, .4, 11.6], 3.4, 2.9, 8); egg(g, DYE.worn, -5.2, .2, 11.6, 3.1, 2.7, 2.7);
-  for (const [a, b] of [[6, -.26], [-1, .1], [-7, -.14]] as const) { const turn = ring(g, DYE.worn, 2.6, a, 0, 10.2, .9, true); turn.scale.set(1, .95, 1); turn.rotation.y = b; }
-  rod(g, DYE.tape, [8, -9, 4], [12, -20, 6], 1.7, 1.5, 5); rod(g, DYE.worn, [12, -20, 6], [9.4, -30, 7], 1.5, 1, 5);
+/** Turns some of his joints about one of them, with the clock. */
+function turn(p: Pose, about: Joint, some: readonly Joint[], by: number): void {
+  const [x, y] = p[about], [c, s] = [Math.cos(by), Math.sin(by)];
+  for (const j of some) { const [a, b] = [p[j][0]-x, p[j][1]-y]; p[j] = [x+a*c-b*s, y+a*s+b*c]; }
 }
+const move = (p: Pose, some: readonly Joint[], across: number, down: number): void => { for (const j of some) p[j] = [p[j][0]+across, p[j][1]+down]; };
+/** The one of three at `s`, from 0 to 2. */
+const of = (three: readonly [number, number, number], s: number): number => (s < 1 ? mix(three[0], three[1], s) : mix(three[1], three[2], s-1));
+/**
+ * How far one painting's limbs are on the way to the next's (`next`: that one's own), `t` of the way there. Each stays near its own pose,
+ * slowly out of it and slowly into it, and the one takes the other's place half way within a frame or two (`gives`): any
+ * further towards each other and the arms of both are torn.
+ */
+const OFF = .16;
+const nears = (t: number, next: boolean): number => (next ? 1-OFF*Math.min(1, (1-t)*2) : OFF*Math.min(1, t*2));
+const gives = (t: number): number => T.MathUtils.smoothstep(t, .45, .55);
+/** How far each arm goes back about its shoulder as he draws back for his blow, by how he stands, the near one first. */
+const DRAWN = [[-.5, -.36, .24], [-.34, -.22, .24]] as const;
 
 export function prizefighter(key: string) {
-  const root = new T.Group(), base = group(root, 0, -.5, 0);
-  root.name = key;
-  base.scale.setScalar(1/TALL);
-  const body = group(base), chest = torso(body), head = group(chest, 0, 40, 5);
-  head.name = 'crown'; face(head);
-  const arms = both.map(() => {
-    const sleeve = group(base), fore = group(base), hand = group(base);
-    egg(sleeve, DYE.skin, 0, 1, 0, 14.4, 13, 14);
-    loft(sleeve, DYE.skin, [[-2, 9, 9], [6, 13, 13], [14, 13.6, 13], [22, 10.4, 10.4], [ARM, 9, 9]], .92);
-    egg(fore, DYE.skin, 0, 0, 0, 9.6, 9.4, 9.8);
-    loft(fore, DYE.skin, [[-1, 9, 9], [6, 12.4, 11.6], [13, 11.6, 11], [ARM, 8, 8]], .92);
-    // Bound from the middle of it down.
-    loft(fore, DYE.tape, [[13.4, 11.2, 11], [15, 12, 11.8], [21, 10.6, 10.4], [ARM+1, 9.4, 9.2]], .94);
-    for (const y of [16, 20.6, 25]) { const turn = ring(fore, DYE.worn, 0, y, 0, 11.7-(y-16)*.2, .8, true); turn.rotation.y = y%2 ? .14 : -.12; }
-    fist(hand);
-    return { sleeve, fore, hand };
-  });
-  const legs = both.map(() => {
-    const thigh = group(base), shin = group(base), shoe = group(base);
-    loft(thigh, DYE.tights, [[-3, 13, 13], [5, 15.4, 15], [15, 14, 13.6], [25, 11, 11.4], [LEG, 10, 10.6]], .9, .012);
-    egg(shin, DYE.tights, 0, 0, 1, 10.4, 9.4, 10.6);
-    loft(shin, DYE.tights, [[0, 9.6, 10], [8, 11.6, 11.4], [18, 9, 9], [LEG-3, 6.6, 6.8]], .9, .012);
-    loft(shoe, DYE.boot, [[0, 8, 8], [7, 8, 8.4], [14, 8.6, 8.8], [16, 8, 8.2]], .84); box(shoe, DYE.boot, 0, -1, 5.6, 15, 8, 25, 3.4); box(shoe, DYE.sole, 0, -5, 5.6, 15.6, 2.6, 26, .9);
-    for (let i = 0; i<4; i++) rod(shoe, DYE.worn, [-3.8, 3.2+i*3.2, 9.4-i*.3], [3.8, 4+i*3.2, 9.4-i*.3], .6, .6, 5);
-    return { thigh, shin, shoe };
-  });
-  const joints = [body, chest, head, ...arms.flatMap((a) => [a.sleeve, a.fore, a.hand]), ...legs.flatMap((l) => [l.thigh, l.shin, l.shoe])];
+  const root = new T.Group(), base = group(root, 0, -.5, 0), him = puppet(LIMBS, PAINTED, FRAME);
+  root.name = key; base.add(him.root);
 
   /** How far up he stands now, and when that was. He gets up over a moment, and is there at once on a stage that stands still. */
   let stood = Number.NaN, at = 0;
+  const share = (thing: string): number => { const f = asked.get(thing); return f !== undefined && 'at' in f ? f.at : 0; };
   const stands = (t: number): number => {
-    const f = asked.get('fists'), to = upAt(f !== undefined && 'at' in f ? f.at : 0), by = t-at;
+    const to = upAt(share(HIS.blow)), by = t-at;
     stood = Number.isNaN(stood) || t === 0 || by < 0 || by > 1 ? to : stood+(to-stood)*(1-Math.exp(-by*5));
     at = t;
     return stood;
   };
   /** `a`: into his blow, -1 drawn back for it to 1 as it lands; `h`: into being hit. */
-  function pose(move: Move, t: number, a = +(move === 'attack'), h = +(move === 'hit'), _trick: unknown = null, steps: Steps | null = null): void {
-    const s = stands(t), down = move === 'defeat';
-    let one = down ? DOWN : of(STANDS, s);
-    if (!down && a !== 0) one = between(one, of(a < 0 ? DRAWN : LANDED, s), move === 'recover' ? .3 : Math.min(1.1, Math.abs(a)));
-    const breath = down ? 0 : Math.sin(t*1.9), k = bent(a), knocked = down ? 0 : h;
-    // He takes a blow on his chest, and his heels stay where they are.
-    body.position.set(one.hips[0]+7*knocked, one.hips[1]+.7*breath-2*knocked, one.hips[2]);
-    body.rotation.set(.04, one.turn, one.back-.2*knocked, 'ZXY');
-    chest.rotation.set(0, 0, one.chest-.22*knocked+.012*breath);
-    chest.scale.set(1+.012*breath, 1, 1+.02*breath);
-    head.rotation.set(.1, -.16, one.head-.32*knocked, 'ZXY');
-    body.updateMatrix(); chest.updateMatrix();
-    const on = (x: number, y: number, z: number): Pt => v([x, y, z]).applyMatrix4(chest.matrix).applyMatrix4(body.matrix).toArray();
-    arms.forEach(({ sleeve, fore, hand }, i) => {
-      const side = both[i]!, shoulder = on(side*32, 27, -1), [x, y, z] = one.fists[i]!;
-      // His fists swing a little where they hang, and circle once they are up.
-      const loose = down ? 0 : 1-Math.min(1, Math.abs(a)), wrist: Pt = [x+(1.6*Math.sin(t*1.3+i*2)+1.2*s*Math.cos(t*2.4+i*2.2))*loose+16*knocked, y+(.5*breath+1.4*s*Math.sin(t*2.4+i*2.2))*loose+9*knocked, z];
-      // An arm goes no further than it is long.
-      const far = v(wrist).sub(v(shoulder)), most = ARM*2-1; if (far.length() > most) v(shoulder).add(far.setLength(most)).toArray().forEach((n, j) => { wrist[j] = n; });
-      const elbow = bend(shoulder, wrist, ARM, down ? [side*4, 10, 4] : [side < 0 ? 3 : 7, -9+5*(1-s/2), side < 0 ? 4 : -4]);
-      lay(sleeve, shoulder, elbow, ARM); lay(fore, elbow, wrist, ARM);
-      const out = v(wrist).sub(v(elbow));
-      hand.position.set(...v(wrist).addScaledVector(out.normalize(), 7).toArray());
-      hand.rotation.set(0, -.3, Math.atan2(out.y, out.x)+Math.PI);
+  function pose(name: Move, t: number, a = +(name === 'attack'), h = +(name === 'hit'), _trick: unknown = null, steps: Steps | null = null): void {
+    const s = stands(t), hurt = share(HIS.hurt);
+    him.lamp.value = s/2; him.hurt.value = hurt;
+    base.scale.setScalar((1+LARGER*s/2)/(1+LARGER)/TALL);
+    if (name === 'defeat') { PAINTED.forEach((_, n) => him.lay(n, +(n === DOWN_IS), DOWN.joints)); return; }
+    const on = name === 'recover' ? .3 : Math.min(1.1, Math.abs(a)), into = a > 0 ? on : 0, back = a < 0 ? on : 0, far = gives(into);
+    const first = s < 1 ? 0 : 1, next = gives(s-first);
+    PAINTED.forEach(({ joints: own }, n) => {
+      const share = n === LANDED_IS ? far : n === first ? (1-next)*(1-far) : n === first+1 ? next*(1-far) : 0;
+      const stance = between(PAINTED[first].joints, PAINTED[first+1]!.joints, nears(s-first, n > first), own);
+      him.lay(n, share, moved(into > 0 ? between(stance, LANDED.joints, nears(Math.min(1, into), n === LANDED_IS), own) : stance));
     });
-    const kick = steps === null ? null : { ...steps };
-    legs.forEach(({ thigh, shin, shoe }, i) => {
-      const side = both[i]!, foot: Pt = [one.feet[i]!, 9, side < 0 ? 12 : -10], hip = v([side*11, -4, 0]).applyMatrix4(body.matrix).toArray();
-      const goes = kick === null ? [0, 0, 0] as Pt : treads(kick, side, foot);
-      const knee = down ? [hip[0]-24, 10, hip[2]] as Pt : bend(hip, [foot[0]+3, foot[1]+4, foot[2]], LEG, [-1, .1, side < 0 ? .3 : .1]);
-      knee[0] += goes[0]; knee[1] += goes[1];
-      lay(thigh, hip, knee, LEG); lay(shin, knee, [foot[0]+3, foot[1]+4, foot[2]], LEG);
-      shoe.position.set(...foot); if (down) shoe.position.y = 8;
-      shoe.rotation.set(down ? 1.1 : 0, side < 0 ? -1.12 : -.62, 0, 'YXZ');
-    });
-    base.rotation.z = -.05*knocked; base.position.x = .016*k*-1;
+    function moved(p: Pose): Pose {
+      // He breathes, harder the more he has taken. His fists swing a little where they hang, and circle once they are up; the end of his sash goes with him.
+      const still = 1-Math.min(1, Math.abs(a)), breath = Math.sin(t*(1.9+1.3*hurt))*(2.4+4*hurt);
+      move(p, BACK, 0, -breath); move(p, ['shoulderNear', 'elbowNear', 'shoulderFar', 'elbowFar'], 0, -breath*.5);
+      turn(p, 'neck', ['crown'], .012*Math.sin(t*.9));
+      ARMS.forEach(([shoulder, elbow, wrist, fist], i) => {
+        turn(p, shoulder, [elbow, wrist, fist], .022*Math.sin(t*1.3+i*2)*still);
+        turn(p, elbow, [wrist, fist], .05*Math.sin(t*2.4+i*2.2)*still*Math.min(1, s));
+        turn(p, shoulder, [elbow, wrist, fist], of(DRAWN[i]!, s)*back);
+        turn(p, elbow, [wrist, fist], .3*of([0, 1, 0], s)*back);
+      });
+      turn(p, 'pelvis', ['sash'], .03*Math.sin(t*1.6)+.12*back+.1*h);
+      // Drawn back he sits down on his back leg.
+      move(p, ABOVE, 24*back, 12*back); turn(p, 'pelvis', BACK, .13*back);
+      // He takes a blow on his chest, and his heels stay where they are.
+      move(p, ABOVE, 16*h, 5*h); turn(p, 'pelvis', BACK, .15*h); turn(p, 'neck', ['crown'], .24*h);
+      if (steps !== null) for (const [side, name_] of [[-1, 'Far'], [1, 'Near']] as const) {
+        // In the units his steps are in, a hundred to a tall person.
+        const unit = TALL/149, ankle = p[`ankle${name_}`], foot: [number, number, number] = [(ankle[0]-FRAME.middle)/unit, (FRAME.sole-ankle[1])/unit, 0], was = [...foot] as const, knee = treads(steps, side, foot);
+        move(p, [`ankle${name_}`, `toe${name_}`], (foot[0]-was[0])*unit, (was[1]-foot[1])*unit);
+        move(p, [`knee${name_}`], (foot[0]-was[0])*unit*.5+knee[0]*unit, -knee[1]*unit);
+      }
+      return p;
+    }
   }
   const animate = (t: number, a: number, h: number): void => pose('idle', t, a, h);
   animate(0, 0, 0);
-  weather(base, TALL, -30);
-  batches(base, joints, true);
   // His place is the height he stands at once he is up, however he stands now.
   const rest = new T.Box3(new T.Vector3(-.5, -.5, -.3), new T.Vector3(.5, .5, .3));
   return { root, animate, pose, rest };

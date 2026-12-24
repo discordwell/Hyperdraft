@@ -42,6 +42,8 @@
 //   frightens him (`allOne`). Each card put to work in either form hangs a key on his ring, and unlocked he turns one a
 //   turn, each worth more than the last (`ring`; mechanics/cage/ring.ts). Shut that one in and it is over for good
 //   (mechanics/cage/gate.ts).
+//   In another of the three ways he fights he comes back with SCP-2317 instead (2026-12-24, asked for so; ways.ts): the huge
+//   old thing on seven chains that the Foundation keeps behind a door of its own, and he takes them off one a turn.
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -77,7 +79,7 @@ import { LAST_TURN_SHOWN, PORTAL_SAYS, SPINNER } from "./script.ts";
 /** Act 3's kinds, by key: the enemy id is `beast_a3_<key>`. */
 export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
-  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "scp_3125", "spider", "door", "terminal", "portal",
+  "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -183,6 +185,8 @@ const OUT_MOST = 3;
 const doorOpen = (name: string, next: Move): Move => ({ ...windsFor(name, next), lets: OUT_MOST });
 const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 14, 1, swing(DOOR_SWINGS));
 const EVERY_DOOR = move("Every Door at Once", "reach", 16, 1, swing(DOOR_SWINGS));
+/** What the fire hits for before it has burned a card. */
+const FIRE = move("Open the Furnace", "flame", 10, 1, swing(DOOR_SWINGS));
 const STAB_DOWN = move("Stab Down", "club", 14);
 const ROLL_OVER = move("Roll Over", "reach", 5, 3);
 
@@ -195,9 +199,11 @@ const HUNDRED = CARDS.hundred_days.name;
  * run"). A hundred-day cell is a cell like any other: the Doorman unlocks the first he is shut in, whichever shut it
  * (mechanics/cage/gate.ts `gateCleared`), and every other cell holds. The cage's rule says it of every cell (`cage.win`).
  */
-export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
-  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back with a key for each card you have at work.` },
+export const HUNDRED_DAYS_ON: Readonly<Record<"gate_one" | "gate_two" | "gate_chains" | "gate_fire" | "scp_3125" | "spider", { readonly name: string; readonly says: string }>> = {
+  gate_one: { name: "His Own Key", says: `Shut him in, by the door or with ${HUNDRED}, and he unlocks his own cell and comes back.` },
+  gate_chains: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and SCP-2317 goes back behind his door.` },
   gate_two: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good.` },
+  gate_fire: { name: "A Cell Holds Him", says: `Shut him in, by the door or with ${HUNDRED}, and he stays in for good, and the furnace falls shut.` },
   scp_3125: { name: "A Cell Holds It", says: `Shut it in, by the door or with ${HUNDRED}, and it stays in, and its field goes with it.` },
   spider: { name: "A Cell Holds It", says: `Shut one in, by the door or with ${HUNDRED}, and it stays in. ${HUNDRED} takes one spider whatever the bars, and leaves the bars up for the next.` },
 };
@@ -290,7 +296,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
     name: "The Doorman", role: "boss", nerve: 190, push: 40, cls: "keter", bag: FREE_CARDS, wanes: true,
     moves: [move("After You", "club", 5, 1, swing(DOOR_SWINGS)), move("Mind the Door", "club", 6, 1, swing(DOOR_SWINGS)), move("Closing Time", "club", 13, 1, swing(DOOR_SWINGS))],
     traits: [bagTrait(FREE_CARDS), HUNDRED_DAYS_ON.gate_one],
-    rules: [SWINGS_BACK, OUT_AGAIN],
+    // The keys are the second form's below, and no other's that comes back in his place (ways.ts; 2026-12-24).
+    rules: [SWINGS_BACK, { name: "Ring of Keys", says: "Where he comes back to open the door to everything you walked past, he has a key for each card you have at work." }, OUT_AGAIN],
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
@@ -335,6 +342,32 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
       bagTrait(FREE_CARDS),
       OUT_AGAIN,
     ],
+  },
+  // His second form where he comes with the chains (2026-12-24, asked for so; ways.ts): he lets in one thing, which stays in
+  // the cage and asks for bars at every turn's end (mechanics/cage/foes/scp_2317.ts). So he hits every second turn alone, with
+  // the hit over his head for the turn between, and pushes less than half of what he does unlocked: the last door holds them both.
+  // Two thirds of the nerve he has unlocked (2026-12-24): so he ends the strongest test player in 4 of 20 recorded runs on Hard and
+  // takes 18 health from the rest. At 210 it was 10 of 20, but there it also put off shutting him in the first time and took hits for it.
+  gate_chains: {
+    name: "The Doorman at the Chains", role: "boss", nerve: 140, push: 20, cls: "keter", bag: FREE_CARDS, wanes: true,
+    opener: [windsFor("The First Lock", PAST_PRESENT_FUTURE), PAST_PRESENT_FUTURE],
+    moves: [windsFor("One Lock More", EVERY_DOOR), EVERY_DOOR],
+    traits: [
+      { name: "Seven Chains", says: "Each turn he takes one more chain off SCP-2317, which then pushes harder." },
+      HUNDRED_DAYS_ON.gate_chains,
+    ],
+    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
+  },
+  // What he opens his door to there. It has no nerve to lose and makes no move: its push is all of it, and its chains' alone.
+  scp_2317: { name: "SCP-2317", role: "regular", nerve: 5, push: 0, cls: "keter", moves: [still("Pull at Its Chains")] },
+  // His second form in the runs where he comes with the fire (2026-12-24): what the fire burns and hits for is in
+  // mechanics/cage/foes/gate_fire.ts. It hits every other turn, so what he feeds it is seen for a turn before it lands.
+  // His nerve is the chains': at 210 the test player put off shutting him in the first time here too.
+  gate_fire: {
+    name: "The Doorman and the Fire", role: "boss", nerve: 140, push: 50, cls: "keter", bag: FREE_CARDS, wanes: true,
+    moves: [windsFor("Stoke the Fire", FIRE), FIRE],
+    traits: [HUNDRED_DAYS_ON.gate_fire],
+    rules: [SWINGS_BACK, bagTrait(FREE_CARDS), OUT_AGAIN],
   },
   // SCP-3125's part (LN697, LN723): fives. 125 nerve, 45 push; 15, five fives, then 25.
   scp_3125: {

@@ -31,6 +31,8 @@ import { KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import { NO_PART } from "../mechanics/line/spot-verbs.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -39,11 +41,11 @@ import { signsPinned } from "./signs.tsx";
 import { FOE_STATUS, lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { POT } from "../mechanics/line/spots-bosses.ts";
+import { HITS_BACK, POT } from "../mechanics/line/spots-bosses.ts";
 import type { Over } from "./costs.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { clearOfNext, nextKept } from "./line.tsx";
+import { NEXT_FOOT, clearOfNext, nextKept } from "./next-in.tsx";
 import { cornerSizes, marginOf, underCorner } from "./margins.ts";
 import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
@@ -52,9 +54,9 @@ import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt,
 import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
-import { topOf, whoseBody } from "./bodies.ts";
+import { hangsInAir, topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
-import { thingGlyph } from "./place-marks.ts";
+import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
@@ -109,7 +111,7 @@ const OVER_HEAD = 6;
 /** Room over the tallest head for the whole of it: with less, `layoutOf` took a foe as high as the stage for one under the signs, and drew the fight a fifth smaller. */
 const INTENT_ROOM = ROW.high + OVER_HEAD;
 /** The same for a foe who stands under the signs at the page's corner. */
-const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(SIGN.foot * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
+const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(NEXT_FOOT * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
@@ -239,10 +241,10 @@ export function spanOf(art: string): Reach {
 }
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
-  const top = topOf(look.figureArt(enemy));
-  return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
+  const top = topOf(look.figureArt(enemy)) ?? uprightOf(looksLike(enemy));
+  return top === null ? 1 : top / DRAWN_SHARE;
 }
-/** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
+/** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
 export const HEAPS = 0.55;
@@ -258,6 +260,9 @@ const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
+const has = (e: Pick<EnemyView, "traits"> | undefined, trait: string): boolean => (e?.traits ?? []).some((t) => t.id === trait);
+/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
+const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && has(row[i], NO_PART) !== has(row[i - 1], NO_PART));
 
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
@@ -407,7 +412,8 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const heroAt = on(set.hero);
   const floorY = stage.y + set.floor * stage.h;
   const perchesX = set.perches.map((p) => on(p).x);
-  const perchY = set.perches.map((p) => on(p).y);
+  /** How high the feet of the foe `i` are on a perch: one who hangs in the air has a height of her own over some. */
+  const perchY = (p: number, i: number): number => on({ ...set.perches[p]!, y: (hangsInAir(foes[i]!.enemy) ? set.perches[p]!.air : undefined) ?? set.perches[p]!.y }).y;
   const unit = SCUFF_SHARE * stage.h;
   const from = Math.round(W * Math.min(FOES_FROM, ...set.perches.map((p) => p.x - PERCH_REACH)));
   const to = W - marginOf(W, false);
@@ -443,7 +449,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   };
   const standsAt = (i: number): number => {
     const p = perchOf[i];
-    return p === undefined || p === null ? floorY : perchY[p]!;
+    return p === undefined || p === null ? floorY : perchY(p, i);
   };
   const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ROW.asks : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
@@ -456,7 +462,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
   // On a perch he is drawn as much smaller as his row needs: it is enough that it nearly fits.
-  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + ROW.high);
+  const headroom = drawn.map((d, i) => (p: number) => perchY(p, i) - d * crests[i]! >= stage.y + ROW.high);
   return { u, stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -489,8 +495,8 @@ function pinsOf(foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightP
  */
 export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) => {
   const { x, foot } = cornerSizes(box.size.w, false);
-  // Whoever's head is under the signs at the corner, or under the place's own.
-  const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? foot : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
+  // Whoever's head is under the signs at the corner and who is next in beside them, or under the place's own.
+  const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? Math.max(foot, kept > 0 ? NEXT_FOOT * unitOf(box) : 0) : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
   return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
 };
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
@@ -526,7 +532,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   const rowX = lefts.map((l, i) => l + reach[i]!);
   const contactY = foes.map((_, i) => {
     const p = placed.pins.find((x) => x.i === i);
-    return p === undefined ? floorY : perchY[p.perch]!;
+    return p === undefined ? floorY : perchY(p.perch, i);
   });
   // A foe's health stands on the stone under its feet, inside its own part between its neighbours'. Where a crowd's feet
   // stand closer than that needs, or before their half of the stone, the parts stand apart as little as holds it, and each
@@ -566,7 +572,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
         height,
         plate,
-        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + (low.has(f.uid) ? roomUnder(W, f.asks === true, u) : INTENT_ROOM) - OVER_HEAD, head - OVER_HEAD)), f.asks === true) },
+        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + (low.has(f.uid) ? roomUnder(W, f.asks === true, u) : INTENT_ROOM) - OVER_HEAD, head - OVER_HEAD)), f.asks === true, u) },
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
         ...(f.asks === true ? { asks: true as const } : {}),
       };
@@ -645,12 +651,14 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
   if (come.length === 0) return page;
   if (!page.enemies.some((e) => shown.some((x) => x.uid === e.uid))) return { ...page, enemies: newest!.enemies };
-  // Each in his own place of the row: a man called to stand before his caller, or the end of it.
+  // Each in his own place of the row: a man called to stand before his caller, or the end of it. Where one fell for good just there he takes
+  // that one's place, and nobody is moved up for a dead man: whoever brought the Cook his next pot stood on the hand with his cleaver till the turn was over.
   const enemies = [...page.enemies];
   for (const e of [...come].reverse()) {
     const after = shown.slice(shown.findIndex((x) => x.uid === e.uid) + 1);
-    const at = enemies.findIndex((x) => after.some((y) => y.uid === x.uid));
-    enemies.splice(at < 0 ? enemies.length : at, 0, e);
+    const found = enemies.findIndex((x) => after.some((y) => y.uid === x.uid)), at = found < 0 ? enemies.length : found, beside = enemies[at - 1];
+    const fell = beside !== undefined && [shown, newest!.enemies].every((all) => !all.some((x) => x.uid === beside.uid));
+    enemies.splice(fell ? at - 1 : at, fell ? 1 : 0, e);
   }
   return { ...page, enemies };
 }
@@ -658,8 +666,10 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 /** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
+  // Whoever stands as his place has him stand (the Prizefighter) holds his head by the same share.
+  const stands = mech?.line?.spot.trick?.things ?? {}, head = (e: EnemyView): number => headAt(e.enemy as string, stands);
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
+  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(head(e) < 1 ? { head: head(e) } : {}) }));
 }
 
 /**
@@ -669,7 +679,7 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
-  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
+  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box) : 0;
   const l = layoutAt(box, foes, place, kept);
   return foes === here ? l : { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
@@ -754,7 +764,7 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
-        const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
+        const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
@@ -1112,12 +1122,12 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
     : n !== null && n !== p.perHit * p.hits ? whole(n)
     : counted === null ? own : `${own}, ${counted}`;
-  const words = [...(tricks > 0 ? [`${tricks} of it for each trick you played this turn`] : []), ...(p.flags ?? []).flatMap((f) => (f === "cue" ? [] : (hitWordsOf(f) ?? [])))];
+  const words = [...(tricks > 0 ? [`${tricks} of it for each trick this turn`] : []), ...(p.flags ?? []).flatMap((f) => (f === "cue" ? [] : (hitWordsOf(f) ?? [])))];
   return words.length === 0 ? dmg : `${dmg}; ${words.join("; ")}`;
 }
 
 /** The traits that size a hit and have no sign of their own beside it (`growsChip`, `STANDS`): what the blow says of him besides itself, and the rest is on his plate and in the wiki. */
-const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home"]);
+const SIZES: ReadonlySet<string> = new Set(["levy", "up_late", "sworn", "sent_home", HITS_BACK]);
 /**
  * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
  * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit
@@ -1199,7 +1209,13 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
-const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n === undefined ? null : STANDS[t.id] === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }]));
+const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
+  (e.traits ?? []).flatMap((t) => {
+    if (t.id === "in_line") return inLineChips(t);
+    // The place's own thing, struck out: what it does it doesn't do to him.
+    const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
+    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: t.id === NO_PART ? t.says : `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
+  });
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
 const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}`, later: true as const }])];
@@ -1229,7 +1245,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
   if (e.intent === null) {
     // The Town Clock makes no move: what it strikes is all that stands over it.
-    const stands = standsChips(e);
+    const stands = standsChips(e, enc);
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
@@ -1238,13 +1254,13 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
   // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
-  if (sign !== undefined) return { chips: [...standsChips(e), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
+  const stands = standsChips(e, enc), chips = [...stands, ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
-  // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
+  // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10). How he stands there is so already.
   if (!e.justIn) return { chips: sparesOnce(chips), unread: false };
   const his = waitOf(e, enc);
-  return { chips: sparesOnce([his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => (c.glyph === "spares" ? c : HITS.has(c.glyph) ? { ...c, later: true as const, tip: comesNext(c, i.name, his) } : { ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))]), unread: false };
+  return { chips: sparesOnce([his === null ? WAITS_CHIP : { ...WAITS_CHIP, n: his.n, tip: his.says }, ...chips.map((c) => (c.glyph === "spares" || stands.includes(c) ? c : HITS.has(c.glyph) ? { ...c, later: true as const, tip: comesNext(c, i.name, his) } : { ...c, tip: `${his?.then ?? JUST_IN} ${c.tip}` }))]), unread: false };
 }
 
 /** What one who waits will hit her for: the number by itself first, then his move where it does more than that. */

@@ -168,7 +168,7 @@ and the Route bar holds one.
   ROOM* (row 6), the last *GUARD POST* (row 10), the Rest row (11) and the stair (12); the wide rooms are printed with
   their names.
 - **Every room's kind, seen ahead (LN22).** The guards' grease pencil in each room: a cross (Fight), a cross ringed
-  in red (Hard fight), a question mark (Unknown), a crate (Stores), two bunks (Rest), the tray lift's hatch (Shop),
+  in red (Hard fight), a question mark (Unknown), a row of lockers (Lockers), two bunks (Rest), the tray lift's hatch (Shop),
   the stair (Boss). The key is an index card taped beside the plan, each mark with the bible's plain word; a test
   holds the words. The boss's page from the book is pinned by the stair: its picture and its rule.
 - **Where he is, and what is being chosen (B5.27).**

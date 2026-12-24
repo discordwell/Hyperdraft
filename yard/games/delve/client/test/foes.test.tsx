@@ -12,6 +12,9 @@ const foes = Object.keys(game.content.enemies);
 /** What each foe does as it is struck, and as it is felled, which begins on the frame of the blow and not from its stand; one that is felled lies there. */
 const TAKEN = new Set<string>(Object.values(FOE_BLOWS).map(([strikes]) => takesBlow(strikes, 10, false).blow)), FALLEN = new Set<string>(Object.values(FOE_BLOWS).map(([strikes]) => fallsBy(strikes)));
 
+/** What begins where the picture before it left off, as the picture changes with it: the Geode's lid falls open from where it lay on the ore, and comes up from shut (geode.test.tsx holds both). */
+const CHANGED = new Set<string>(["gapes", "fills"]);
+
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
@@ -22,7 +25,7 @@ describe("the foes' blows", () => {
   it("begins and ends each blow standing still, so that no foe jumps as it takes its idle picture again", () => {
     // An arm that has gone round once hangs where it hung.
     const seen = (b: Blow): Blow => ({ ...b, arm: (b.arm % 360) + 0 });
-    for (const [name, m] of Object.entries(BLOW)) for (const at of FALLEN.has(name) ? [] : TAKEN.has(name) ? [1] : [0, 1]) expect(seen(poseAt(m, at, 0, STILL)), `${name} at ${at}`).toEqual(STILL);
+    for (const [name, m] of Object.entries(BLOW)) for (const at of FALLEN.has(name) ? [] : TAKEN.has(name) || CHANGED.has(name) ? [1] : [0, 1]) expect(seen(poseAt(m, at, 0, STILL)), `${name} at ${at}`).toEqual(STILL);
   });
 
   it("is at its blow on the frame the hit lands, is drawn back for the next, and stands idle once it is home", () => {
@@ -39,6 +42,16 @@ describe("the foes' blows", () => {
     expect(f.body("e1", 2400, 9)!.stride).not.toBe(0);
     expect(f.body("e1", 2400, 0)).toBeNull();
     expect(f.moving()).toBe(false);
+  });
+
+  // Regression (2026-12-24): The Geode goes to her with its lid as the last of its ore lands, and that ore's hit was taken for its lid's: it came down half a second before she was struck.
+  it("does not take for its own the blow that lands as its attack begins", () => {
+    const wolf = blowsOf("enemy/delve_wolf"), f = new Foes();
+    f.begin("e1", wolf, [1500], 1000);
+    f.landed(1000);
+    expect(f.body("e1", 1200, 0)).toEqual(poseAt(BLOW[wolf[0]], .2, 0, STILL));
+    f.landed(1500);
+    expect(f.body("e1", 1500, 0)).toEqual(poseAt(BLOW[wolf[0]], .5, 0, STILL));
   });
 
   it("rolls to where it is going, is there as the beat ends, and is home again as it stops", () => {

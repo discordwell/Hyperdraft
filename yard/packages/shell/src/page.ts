@@ -52,6 +52,8 @@ export const ATTR = {
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
   cardUid: "data-card-uid",
   cardZone: "data-card-zone",
+  /** The next page's faces, set in their sizes ahead of it where nobody sees them (ui/card/FacesAhead.tsx): no cards of this page. */
+  facesAhead: "data-faces-ahead",
   /** The element a zone's cards are drawn in, by the zone's name: where a card's flight starts or lands. */
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
@@ -384,6 +386,8 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /** The stops open once the choice of the stop the player stands at is made, while it waits on that (core `MapView.after`): for a map only looked at. */
+  readonly after?: readonly string[];
   /**
    * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
    * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the
@@ -611,6 +615,12 @@ export type ShellHooks = {
    * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
   pressable?(at?: { readonly x: number; readonly y: number }): boolean;
+  /**
+   * Where the pointer has to be for what it holds to lie over `to`, both points of the window: a thing is put where its own
+   * middle is, not where it was taken (ui/drag.ts). `to` itself with nothing in the air. Absent on a page of before this rule,
+   * where the pointer tells the place: a script that drags asks through gfx/holding.ts.
+   */
+  holding?(to: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number };
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

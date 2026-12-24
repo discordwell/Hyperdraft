@@ -81,7 +81,7 @@ export const SHAPE_KIND: Readonly<Record<SpotShape, Kind>> = { rail: "grind", le
  *   Darkslide, Showboat);
  * - `handsWithGrip`: the lesser of Hands on the bar beside its own and the Grip she holds (Hold Tight, Late Grab);
  * - `kinds`: kinds on the bar, its own print left out;
- * - `ridden`: rides on this line so far, the one under way included (Long Way Round);
+ * - `ridden`: rides on this line so far, the one under way included, and the laps it has done (Let It Ride);
  * - `grindBlock`: the Block printed on the grind tricks in the line, each card that put a grind its face's Block at its
  *   tier (Lean On It: half of it). The T4 r4 fixer (verifier, finding 3): it read the Block she held, which the starter's
  *   Brace and Boneless and the plain Tuck and Roll give, against this promise and LN297;
@@ -128,10 +128,10 @@ export type Moment = "shed" | "end" | "wipeOut" | "shuffle" | "play" | "ride" | 
 export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent" | "gained" | "landings" | "onBar" | "flips" | "inHand" | "foes" | "moreFoes" | "coming" | "spins" | "styles" | "felled" | "linePoints" | "otherFlipsTurn";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | StandKey;
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand" | "twice" | "scry" | "redeal" | "drain" | "nick" | "halve" | "fill" | "double" | "clear" | "shave" | "turn" | "become" | "suits" | "heal" | "pebble" | "later" | "wipe" | "land" | "landAll" | "mult" | "add" | "coin" | "spray" | "flinch" | "lap" | StandKey;
 
 /** What a clause may say is so for as long as its card is in the line, in play or in the hand (`line/effects.ts` `standing` reads it): nothing is done as it happens. */
-export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints" | "neverStale";
+export type StandKey = "pastTwo" | "gripTimes" | "flipTimes" | "handTimes" | "styleTimes" | "allSpin" | "stays" | "softFall" | "hang" | "freeGrind" | "cheaper" | "holdBar" | "noFall" | "blockPoints" | "neverStale" | "plainTimes" | "plainAdds" | "closingTimes";
 
 /** What a card that `stays` keeps when she lands: itself, itself and the trick before it, every spin on the bar, or the whole line but itself. */
 export type StayKey = "this" | "pair" | "spins" | "rest";
@@ -438,8 +438,10 @@ export type LineState = {
   gave?: Readonly<Record<string, number>>;
   /** Wind Ups waiting for this turn's next spin trick. */
   windUps: number;
-  /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Long Way Round, Trench Wheels). */
+  /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Let It Ride, Trench Wheels). */
   ridden: number;
+  /** Laps of this line so far (Lap of Honour): whatever says "for each ride on this line" counts them with the rides, and nothing else does. Absent, none yet. */
+  laps?: number;
   /** This turn ended on a ride: the Grip, the wipe-out and decay settle at her next turn's start. */
   rode: boolean;
   /** The ride's god trick, set as the ride is taken: `lastRail`, `deadHang` or `fourUnder`, or null. */
@@ -590,7 +592,7 @@ export type LandingItem = {
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
 export type TimesPart = {
-  readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "most";
+  readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "closing" | "plain" | "most";
   readonly n: number;
   readonly adds: number;
   /** `tricks`: how many there are of each kind. */
@@ -672,12 +674,14 @@ export const LINE_EV = {
   hand: "hand",
   /** Four or more of a kind landed: an Ultimate (LN509); n: the kind's index in `KINDS`. */
   ultimate: "ultimate",
-  /** A ride; n: the closing-in hit dealt (0 when held). */
+  /** They close in as she rides, or after her lap; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
   /** They have had enough: from this turn on they close in even when she lands. */
   enough: "enough",
   /** They closed in after a landing; n: the hit. */
   closedIn: "closedIn",
+  /** She goes round once (Lap of Honour), and what her line says of a ride happens; n: which time round. They close in after the last (`rode`). */
+  lapped: "lapped",
   /** Dead Hang held the closing-in hit; n: held now. */
   held: "held",
   /** What Dead Hang held landed on her; n: its size. */

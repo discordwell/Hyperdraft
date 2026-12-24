@@ -4,7 +4,8 @@
 import type { CardView } from "@yard/core";
 import { Art } from "../../shared/ui/Art.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { byName, cardWords } from "../../shared/ui/card/words.ts";
+import { Plus } from "../../shared/ui/card/Name.tsx";
+import { byName, cardName, cardWords } from "../../shared/ui/card/words.ts";
 
 /** The deck, one of each card and tier, by kind and name. */
 export function grouped(deck: readonly CardView[]): { readonly card: CardView; readonly n: number }[] {
@@ -21,9 +22,11 @@ export function grouped(deck: readonly CardView[]): { readonly card: CardView; r
 function Card(props: { readonly card: CardView; readonly n: number; readonly act: number }) {
   const { card, n } = props;
   const tip = useTip(cardWords(card));
+  const name = cardName(card);
   return (
-    <li {...tip} data-card={card.card} data-n={n} aria-label={n > 1 ? `${card.name}, ${n}` : card.name} style={{ flexGrow: n, maxWidth: 120 * n }}>
+    <li {...tip} data-card={card.card} data-n={n} aria-label={n > 1 ? `${name}, ${n}` : name} style={{ flexGrow: n, maxWidth: 120 * n }}>
       <Art assetKey={`card/${card.card}`} act={props.act} within={{ w: 120, h: 84 }} />
+      <Plus face={card} corner />
     </li>
   );
 }

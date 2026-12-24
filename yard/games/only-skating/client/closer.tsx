@@ -19,7 +19,9 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { useEscape } from "./escape.ts";
+import { useGoneOn } from "./gone-on.ts";
 import { kerbH } from "./kerb.tsx";
+import { useLiesOver } from "./over-page.ts";
 import { PAGE_CARD } from "./page-card.ts";
 import { CURVE, PACE, paceOf, usePaceVars } from "./pace.ts";
 import { PageCard } from "./pick.tsx";
@@ -403,15 +405,12 @@ export function WithCloser(props: { readonly room: Pick<Rect, "w" | "h">; readon
     const t = setTimeout(() => setAt(null), goes);
     return () => clearTimeout(t);
   }, [goes, leaving]);
-  // Its page has gone on, so it is down for good: an undo that brings the page back does not bring it up again.
-  const past = at !== null && at.shown !== shown;
-  useEffect(() => {
-    if (past) setAt(null);
-  }, [past]);
-  const up = at === null || past ? null : props.find(at.key);
+  const past = useGoneOn(at === null ? null : at.shown, useCallback(() => setAt(null), []));
+  const up = at === null || past ? null : props.find(at.key), lies = up !== null && !leaving;
+  useLiesOver(lies);
   return (
     <>
-      <div inert={up !== null && !leaving} style={{ display: "contents" }}>
+      <div inert={lies} style={{ display: "contents" }}>
         {props.page(look, up === null ? null : at!.key)}
       </div>
       {up !== null && <Closer key={at!.key} up={up} name={CLOSER.at(at!.key)} room={props.room} zone={props.zone} leaves={at!.leaves} onLeave={leave} />}

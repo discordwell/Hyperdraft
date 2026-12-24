@@ -83,7 +83,7 @@ it("the first tap on a card a fight pays raises it, and only the second takes it
   expect(deck()).toBe(had + 1);
 });
 
-it("a press on LAND lands through an explanation that is open; one on what spends a turn only closes it", async () => {
+it("a press on LAND lands through any explanation that is open; one on what spends a turn through its own alone", async () => {
   const { on } = await page(position({ line: ["ollie_flip", "ollie_180"], hand: ["boneless"], energy: 1 }), PhoneFight as ComponentType<ViewProps<Shape>>);
   const controls = on.of("button"), lands = controls.filter((x) => x["data-land"] !== undefined);
   expect(lands.length).toBeGreaterThan(0);

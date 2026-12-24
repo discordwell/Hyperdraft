@@ -2,7 +2,7 @@
 
 import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
-import { LUNGE, TUNING } from "../moult.ts";
+import { LUNGE, TUNING, holdsRule } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
 import { BALL, NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
 
@@ -25,10 +25,11 @@ export type WoodRule =
   | { readonly is: "halves"; readonly wears: number }
   /** By the move of its order: what comes in its place while she is Soft. */
   | { readonly is: "either"; readonly soft: Readonly<Record<string, string>> }
-  | { readonly is: "throws" }
+  /** `casts`: it throws her old shell at her where there is more in that than on her. */
+  | { readonly is: "throws"; readonly casts?: true }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly then: string }
-  | { readonly is: "limbs" }
+  | { readonly is: "limbs"; /** With less Shell than this on as it is done with her, she is a limb short. */ readonly left: number }
   /**
    * A ball between her and it, `far` damage from the one to the other. It begins `from` short of the beast, comes `back` toward her with
    * each of its moves, and weighs `heavy`, and `more` each time it has come back. `over`: by the move, what that is when the ball gets to her.
@@ -216,8 +217,11 @@ export const WOOD: Table<WoodRule> = {
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
-    words: { name: "Sheds in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell.` },
+    // n: the Shell it had on as its last turn ended, which counts double as hers does. By hand, 2026-12-24: five meetings, nobody more than 2 health poorer.
+    // It lay there growing plate one turn in four, and what it shed was worth 3 Might.
+    words: { name: "Sheds in halves", says: () => `It sheds as you do, half by half: 1 Might for every ${TUNING.per} Shell, 2 if it was on last turn. Then it eats your old shell too, and heals.` },
     begins: (a, r) => plates(a.es, a.e, r.wears, r.is),
+    acted: (a) => void (a.mine.n = a.e.block),
   },
   either: {
     words: { name: "Two blows", says: () => "One if you end your turn in Shell, the other if you end it Soft." },
@@ -229,17 +233,27 @@ export const WOOD: Table<WoodRule> = {
       if (twin !== undefined) a.mine.made[twin] = (a.mine.made[twin] ?? 0) + 1;
     },
     marks(a, r) {
-      const said = (move: string): string => {
-        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, { n, times } = a.hits(move);
+      // What it does to her, as the sign over its head has it: the hurdle takes half of the first blow she ends a turn Soft for. A stranger read 4 up there and 9 here (2026-12-24).
+      const hurdle = a.s.wedge === 0 && holdsRule(a.es, "wedge");
+      const said = (move: string, half = false): string => {
+        const def = enemyDef(a.es.game.content, a.e.enemy).pattern.actions.find((x) => (x.id as string) === move)!, blow = a.hits(move), { times } = blow, n = half ? Math.floor(blow.n / 2) : blow.n;
         return n === 0 ? def.name : `${def.name} ${n}${times > 1 ? `, ${times} times` : ""}`;
       };
       const picked = a.order();
-      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked)}.` }];
+      return [{ id: "ways", name: "This turn", says: `In Shell: ${said(picked)}. Soft: ${said(r.soft[picked] ?? picked, hurdle)}.` }];
     },
   },
+  // n: the Shell in the old shell it has on its horns.
   throws: {
-    words: { name: "The fall", says: () => "When it throws you, the fall takes health equal to the Shell you are wearing." },
-    size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
+    words: {
+      name: "The fall",
+      says: (r) => (r.casts === true ? "When it throws you, you lose health equal to your Shell plus its Might. If your old shell has more in it, it throws that instead." : "When it throws you, you lose health equal to the Shell you are wearing, plus its Might."),
+    },
+    live: true,
+    // 2026-12-24: 44 of 73 decks lost nothing to it. A moult in the turn it throws was always the answer; now that leaves something to throw.
+    put: (a, r, picked) => (r.casts === true && picked === "throws" && a.s.cast > a.es.enc.player.block ? "tosses" : null),
+    size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : move === "tosses" ? a.mine.n || a.s.cast : n),
+    acted: (a, _r, move) => void (move === "tosses" && (a.mine.n = 0)),
   },
   rasps: {
     // "It puts on the Shell it rasps off you": its Dart took 31, and it put on none (the sixth newcomer, 2026-12-24).
@@ -277,18 +291,19 @@ export const WOOD: Table<WoodRule> = {
       a.e.cursor.taken = then.order.length + then.order.indexOf(actionId(r.then)) + 1;
     },
   },
-  // done: it has taken a limb this turn.
+  // done: a hit of its move has landed on her.
   limbs: {
-    words: { name: "Takes limbs", says: () => "Each turn that it reaches your health, it takes a limb. When you have none to spare it carries you off, until you moult." },
+    words: { name: "Takes limbs", says: (r) => `If it hits you and leaves you less than ${r.left} Shell, it takes a limb. With none to spare it carries you off, until you moult.` },
     live: true,
     put: (a) => (spare(a) ? null : "carries"),
-    landed(a, _r, hit) {
-      if ((hit.lost ?? 0) <= 0 || a.mine.done || !spare(a)) return;
-      a.mine.done = true;
+    landed: (a) => void (a.mine.done = true),
+    acted(a, r) {
+      const hit = a.mine.done;
+      a.mine.done = false;
+      if (!hit || a.es.enc.player.block >= r.left || !spare(a)) return;
       say(a, "takesLimb", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
-    acted: (a) => void (a.mine.done = false),
   },
   // n: the damage that is still to be done before the ball is there; more: what it has gained in weight; done: it has been there this turn.
   ball: {
@@ -328,7 +343,19 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
+/** The Might in so much Shell that the Slater sheds: what it still had on from its last turn counts double. */
+const shedGives = (a: At, sheds: number): number => Math.floor((sheds + Math.min(sheds, a.mine.n)) / TUNING.per);
+
 export const WOOD_DEEDS = {
+  tosses: {
+    says: () => "throws your old shell at you",
+    now: (a) => a.s.cast,
+    does(a, now) {
+      Object.assign(a.mine, { n: now });
+      a.s.cast = 0;
+      say(a, "takesCast", now, null);
+    },
+  },
   winds: { ...NEXT, says: (n) => (n > 0 ? NEXT.says(n) : "winds up") },
   // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
   looks: NEXT, behind: NEXT, ropes: NEXT,
@@ -348,7 +375,7 @@ export const WOOD_DEEDS = {
   watches: { says: () => "gets into your old shell if one lies there" },
   back: {
     says: (n) => `gains ${n} Might`,
-    now: (a) => Math.floor(Math.floor(a.e.block / 2) / TUNING.per),
+    now: (a) => shedGives(a, Math.floor(a.e.block / 2)),
     does(a, now) {
       loseBlock(a.es, unit(a.e), Math.floor(a.e.block / 2));
       say(a, "halfCast", now, "The back half comes off.");
@@ -357,7 +384,7 @@ export const WOOD_DEEDS = {
   },
   front: {
     says: (n) => `gains ${n} Might`,
-    now: (a) => Math.floor(a.e.block / TUNING.per),
+    now: (a) => shedGives(a, a.e.block),
     does(a, now) {
       say(a, "halfCast", now, "The front half comes off, and it eats it.");
       might(a.es, a.e, now, "halves");

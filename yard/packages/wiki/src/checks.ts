@@ -15,7 +15,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
+import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
 import { withoutNone } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, opsIn, standsAsClause, withVoice } from "@yard/core";
@@ -25,6 +25,7 @@ import type { LeftOut } from "./left-out.ts";
 import { nameSpotter } from "./left-out.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
+import type { Was } from "./own.ts";
 import { placed } from "./own.ts";
 import { openText } from "./plan/page.ts";
 import type { RuleBook } from "./rules.ts";
@@ -177,9 +178,9 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
   };
 }
 
-/** Who swaps an action the moment this step fills (rule 139): the Scene, and each kind of enemy the case can bring. */
+/** Who swaps an action of their pattern the moment this step fills (rule 139): the Scene, and each kind of enemy the case can bring. A move that only Hard opens a case with is no part of a pattern (`hardAtIt`): the page says it as Hard's. */
 function swappersOn(content: Content, def: CaseDef, step: StepKey): ("scene" | EnemyId)[] {
-  const on = (p: PatternDef | null) => p?.swaps.some((s) => s.when.swap === "stepFilled" && s.when.step === step) === true;
+  const on = (p: PatternDef | null) => p?.swaps.some((s) => s.when.swap === "stepFilled" && s.when.step === step && (p.opener.includes(s.from) || (p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action)).includes(s.from))) === true;
   return [...(on(def.scene.pattern) ? ["scene" as const] : []), ...[...enemiesOfCase(content, def)].filter((e) => on(content.enemies[e]?.pattern ?? null))];
 }
 
@@ -201,12 +202,20 @@ function stepsOfHisFall(content: Content, c: CaseDef): ReadonlySet<StepKey> {
   return new Set(getsUp && steps.length === 2 ? steps.map((s) => s.key) : [ends]);
 }
 
+/** The steps of a hard case that ask for somebody who gets up again while anything else is left to do: each says that of him (core observe.ts `risesSays`). */
+function stepsHeRisesOn(content: Content, c: CaseDef): readonly StepKey[] {
+  const steps = c.beats.flatMap((b) => b.steps), beaten = (s: StepDef) => s.goals.find((g) => g.goal === "defeat")?.enemy;
+  if (c.tier === "normal" || steps.every((s) => beaten(s) !== undefined)) return [];
+  const rises = (who: ReturnType<typeof beaten>): boolean => typeof who === "string" && content.enemies[who]?.getsUp !== undefined;
+  return steps.filter((s) => rises(beaten(s))).map((s) => s.key);
+}
+
 /**
  * Rule 138 (R33): every step that does something the moment it fills says so
  * on its case page, in the sentence the screen prints for it, and no other
  * step says anything. Whether a step does something is read from the content
- * alone: its own effect, or a swap on it in the Scene's pattern or the
- * pattern of an enemy the case can bring.
+ * alone: its own effect, a swap on it in the Scene's pattern or the pattern of
+ * an enemy the case can bring, or what its man does until it is the last.
  */
 export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): CheckResult {
   const details: string[] = [];
@@ -215,7 +224,7 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
     const html = files.get(`cases/${c.slug}.html`) ?? "";
     const screen = openingView(model.game, c.def);
     const shown = screen.beats.flatMap((b) => b.steps);
-    const onHisFall = stepsOfHisFall(model.game.content, c.def);
+    const onHisFall = new Set([...stepsOfHisFall(model.game.content, c.def), ...stepsHeRisesOn(model.game.content, c.def)]);
     caseSteps(c.def).forEach((step, i) => {
       const who = `${c.def.name}, step “${step.name}”`;
       const swappers = swappersOn(model.game.content, c.def, step.key);
@@ -511,6 +520,18 @@ export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): 
     return spotters.flatMap(([n, re]) => (re.test(open) ? [`${path} names ${n}`] : []));
   });
   return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere, but behind a press on the page a run is planned from`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
+}
+
+/** The old names the search answers (own.ts `Was`): each is of a thing the game has, and of no other thing by its name of today. */
+export function checkWas(model: Model, was: Was): CheckResult {
+  const today = { cards: model.cards.map((c) => c.def), relics: model.relics.map((r) => r.def), terms: model.terms };
+  const names = new Set([...Object.values(today).flat(), ...model.enemies.map((e) => e.def)].map((x) => x.name.toLowerCase()));
+  const olds = (["cards", "relics", "terms"] as const).flatMap((kind) => Object.entries(was[kind] ?? {}).map(([id, old]) => ({ kind, id, old })));
+  const details = olds.flatMap(({ kind, id, old }) => [
+    ...(today[kind].some((x) => x.id === id) ? [] : [`${old} was the name of ${id}, which is none of the ${kind}`]),
+    ...(names.has(old.toLowerCase()) ? [`${old}, the old name of ${id}, is the name of something today`] : []),
+  ]);
+  return { id: "was", title: "Every old name the search finds is of a thing the game has, and of nothing else today", ok: details.length === 0, summary: `${olds.length} old names`, details };
 }
 
 /** An address's part with its %-escapes read; as it stands where they are none a browser could read. */

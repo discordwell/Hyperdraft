@@ -107,7 +107,7 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahea
   const paired = held.paired;
   const shows: readonly CardSymbol[] = held.dead === true ? ["wild"] : effectiveSymbols(es, held.uid);
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
-  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}) });
+  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}), ...(a.does?.acts === true ? { acts: true as const } : {}) });
   noteSpent(es, [held.uid]);
   putAway(es, held.uid);
   if (ahead === true) e!.nextStopped = true;

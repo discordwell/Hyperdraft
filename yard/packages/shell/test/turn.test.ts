@@ -70,7 +70,7 @@ describe("a turn of the page", () => {
     t.store.openNewRun();
     expect([t.store.turning, t.dressed]).toEqual(["goes", []]);
     await t.picture();
-    expect([t.store.turning, t.dressed]).toEqual(["comes", [`title > newRun ${TURN_MS.page}`]]);
+    expect([t.store.turning, t.dressed]).toEqual(["came", [`title > newRun ${TURN_MS.page}`]]);
   });
 
   it("is drawn from the page on the glass until the browser has its picture, then from the newest", async () => {
@@ -81,7 +81,7 @@ describe("a turn of the page", () => {
     t.store.setSettings({ labels: true });
     expect([t.drawn, t.on(), t.begun.length]).toEqual([[], "title", 1]);
     await t.picture();
-    expect([t.drawn, t.store.page.getSnapshot().shell.settings.labels, t.store.turning, t.clock.stands]).toEqual([["newRun"], true, "comes", 0]);
+    expect([t.drawn, t.store.page.getSnapshot().shell.settings.labels, t.store.turning, t.clock.stands]).toEqual([["newRun"], true, "came", 0]);
     // The page that comes is live under the picture.
     t.store.setSettings({ labels: false });
     expect([t.drawn.length, t.begun.length]).toEqual([2, 1]);
@@ -138,9 +138,11 @@ describe("a turn of the page", () => {
   });
 
   // Regression (2026-12-24, a player's look): a card taken, and UNDO while the map it led to still came: the map went by its own turn.
+  // The page gone back to, or forward to again, comes by the shell's own plain turn (`backTurn`), whichever way he went there.
   it("is none of the game's when a choice is taken back, a replay that still runs or not", async () => {
+    const list = (s: ReturnType<typeof testStore>["store"]): boolean => (s.openWay(null as never), s.goTo(0));
     const views = { ...tiny.views, route: (_: unknown, s: ShellState): Route => (s.undoDepth === 0 ? { view: "reward" } : { view: "run" }) };
-    for (const runs of [true, false]) {
+    for (const [runs, back] of [[true, (s) => s.undo()], [false, (s) => s.undo()], [true, list]] as [boolean, typeof list][]) {
       const t = turning({ views }, { replayer: createReplayer });
       t.atOnce(() => t.store.newRun("regular", { seed: 1, mode: "fixture" }));
       expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
@@ -149,8 +151,10 @@ describe("a turn of the page", () => {
       await t.gone();
       if (!runs) t.store.settleNow();
       expect([t.on(), t.store.getSnapshot().shell.busy]).toEqual(["run", runs]);
-      expect(t.store.undo()).toBe(true);
-      expect([t.on(), t.store.turning, t.begun.length], runs ? "in a replay" : "after it, by the shell's own plain turn back").toEqual(runs ? ["reward", null, 1] : ["run", "goes", 2]);
+      expect(back(t.store)).toBe(true);
+      expect([t.on(), t.store.turning, t.begun.length]).toEqual(["run", "goes", 2]);
+      await t.picture();
+      expect([t.on(), t.dressed.at(-1)]).toEqual(["reward", `back > back ${TURN_MS.over}`]);
     }
   });
 
@@ -166,7 +170,7 @@ describe("a turn of the page", () => {
     // The page that goes stands still for its picture, whatever brought it.
     expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
     await t.picture();
-    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["came", `newRun > title ${TURN_MS.page}`]);
     await t.gone(true);
     expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
   });
@@ -203,7 +207,7 @@ describe("a turn of the page", () => {
       else most();
       expect([t.begun.length, t.late.map((x) => x.ms)]).toEqual([1, [LATEST_MS]]);
       await t.picture();
-      expect([t.on() === "title", t.store.turning, t.clock.stands]).toEqual([false, "comes", 0]);
+      expect([t.on() === "title", t.store.turning, t.clock.stands]).toEqual([false, "came", 0]);
     }
   });
 

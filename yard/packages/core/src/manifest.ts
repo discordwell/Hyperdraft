@@ -32,6 +32,16 @@ export type ArtPart = {
   readonly screens?: string;
 };
 
+/** The picture a browser's tab, a phone's home screen and a sent link show of the game (packages/shell/node/icon-cut.ts). */
+export type IconPart = {
+  /** A picture the game has: its hero, the thing it is about. A path from the repository's root, in the game's folder or its art run. */
+  readonly picture: string;
+  /** The square of it that says what the game is, in the picture's own pixels: left, top, side. Absent: all that is painted on it. */
+  readonly crop?: readonly [left: number, top: number, side: number];
+  /** What lies behind a cut-out, "#rrggbb"; absent: the ground of the game's first skin. */
+  readonly ground?: string;
+};
+
 export type Manifest = {
   readonly id: string;
   readonly title: string;
@@ -47,6 +57,8 @@ export type Manifest = {
   readonly formerly?: readonly string[];
   /** A picture of the game for the site's shelf, 16:10, a path from the repository's root; absent: its title on a plain plate. */
   readonly cover?: string;
+  /** Absent: the hero as he stands where that is a painting, else the title's first letter. */
+  readonly icon?: IconPart;
   /** The content: the module that exports the game, and the name of the export that holds its `Game`. */
   readonly pack: { readonly module: string; readonly export: string };
   /** "own": the game is not played by core's rules, so no tool that plays or reads a game on core takes it (`onCore`). */
@@ -81,7 +93,7 @@ export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
 /** `lanes` is in the files of games made by the old stage line; nothing reads it. */
-const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", "rules", ...PARTS, "lanes", "inTuning"];
+const KEYS = ["id", "title", "hook", "formerly", "cover", "icon", "pack", "rules", ...PARTS, "lanes", "inTuning"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -131,6 +143,16 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   if (m["cover"] !== undefined) {
     out.cover = path(m["cover"], "cover");
     if (!exists(out.cover)) bad(`its cover ${out.cover} does not exist`);
+  }
+  if (m["icon"] !== undefined) {
+    const said = 'icon must be { picture, crop?: [left, top, side] in the picture\'s pixels, ground?: "#rrggbb" }';
+    if (typeof m["icon"] !== "object" || m["icon"] === null) bad(said);
+    const { picture, crop, ground, ...more } = m["icon"] as Record<string, unknown>;
+    if (Object.keys(more).length > 0) bad(said);
+    if (crop !== undefined && !(Array.isArray(crop) && crop.length === 3 && crop.every(Number.isInteger) && crop[2] > 0)) bad(said);
+    if (ground !== undefined && !(typeof ground === "string" && /^#[0-9a-f]{6}$/i.test(ground))) bad(said);
+    // Whether it is on disk is the build's to say: a checkout without the game's art runs everything else.
+    out.icon = { picture: path(picture, "icon.picture"), ...(crop === undefined ? {} : { crop: crop as [number, number, number] }), ...(ground === undefined ? {} : { ground: ground as string }) };
   }
   for (const k of ["story", "docs", "client", "wiki", "trace"] as const) {
     if (m[k] !== undefined) out[k] = k === "story" ? text(m[k], k) : path(m[k], k);
