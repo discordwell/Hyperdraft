@@ -102,7 +102,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "holds":
       return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${s.n === undefined ? "" : `${s.n} of `}${foe}'s blow off you.`;
     case "piece":
-      return n === 0 ? `The piece of ${foe} over ${at} falls.` : `The piece of ${foe} over ${at} has ${n} health left.`;
+      return n === 0 ? `${foe} loses its piece over ${at}.` : `${foe}'s piece over ${at} has ${n} health left.`;
     case "stomps":
       return `${foe}'s house steps on ${at}${for_}.`;
     case "trips":
