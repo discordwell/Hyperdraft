@@ -284,6 +284,14 @@ const STEP: Readonly<Record<string, string>> = { boy: "patters", night: "slipper
 /** The heavier one is, the lower his weight is heard. */
 const heft = (w: Pick<Body, "weight"> | undefined): number => semis(5 - 2 * (w?.weight ?? 2));
 
+/** How five keys of 12-24 are heard as they are played: the iron, the crate, the floor under the castor, a shoe that slips, a door. */
+const FIVE = (f: Fight, was: Fight): readonly SoundAsk[][] => [
+  ...(f.just.heavy > was.just.heavy ? [[{ sound: "crate.on", rate: 0.6 }, { sound: "groans", after: 90, rate: 1.2, gain: -8 }]] : []),
+  ...(f.stay.racket > was.stay.racket ? [[{ sound: "crate.on" }, { sound: "note.3", after: 110, rate: semis(-12), gain: -4 }]] : []),
+  ...(f.just.floor > was.just.floor ? [[{ sound: "held", rate: 0.8, gain: 2 }]] : []),
+  ...(f.just.halves > was.just.halves ? [[{ sound: "slips", rate: 1.4, gain: -4 }]] : []),
+  ...(f.stay.third + f.stay.half > was.stay.third + was.stay.half ? [[{ sound: "lift.opens", rate: 1.5, gain: -6 }]] : []),
+];
 /** `was`: the fight as it stood before the moment, where the page had one. */
 function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
   const { wind, at, land } = when(ev), one = "uid" in ev ? shown.fight.who.find((w) => w.uid === ev.uid) : undefined, foot = STEP[one?.id ?? ""] ?? "foot";
@@ -304,7 +312,9 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     case "tip": {
       if (ev.sink === true) return [{ sound: "slips.away" }, { sound: "all.strings", after: at }];
       const moved = ENDS.filter((e) => ev.to[e] !== ev.from[e]);
-      return [...moved.map((e): SoundAsk => ((by) => ({ sound: by > 0 ? "end.up" : "end.down", rate: (e === 1 ? HER : 1) * semis(by > 0 ? by * 0.6 : by * 0.5), gain: Math.min(0, Math.abs(by) - 4) }))(ev.to[e] - ev.from[e])), ...(moved.length === 0 ? [] : [{ sound: "end.sets", after: at, rate: moved[0] === 1 ? HER : 1 }]), ...(ev.hops === undefined ? [] : [{ sound: "over", after: 20, rate: 1.4, gain: -4 }, { sound: "lands", after: at + 30 }])];
+      // It is put down for a moment, softly, and nobody saw it.
+      const down: SoundAsk[] = moved.some((e) => ev.to[e] === 0) ? [{ sound: "held", after: at - 60, rate: 0.7, gain: 5 }, { sound: "note.1", after: at, rate: semis(-7), gain: -6 }] : [];
+      return [...down, ...moved.map((e): SoundAsk => ((by) => ({ sound: by > 0 ? "end.up" : "end.down", rate: (e === 1 ? HER : 1) * semis(by > 0 ? by * 0.6 : by * 0.5), gain: Math.min(0, Math.abs(by) - 4) }))(ev.to[e] - ev.from[e])), ...(moved.length === 0 ? [] : [{ sound: "end.sets", after: at, rate: moved[0] === 1 ? HER : 1 }]), ...(ev.hops === undefined ? [] : [{ sound: "over", after: 20, rate: 1.4, gain: -4 }, { sound: "lands", after: at + 30 }])];
     }
     case "weigh": {
       const most = Math.min(PRESS.most, Math.max(...ev.short));
@@ -336,7 +346,10 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     // His door, and his steps.
     case "comes": return [{ sound: "lift.opens", rate: 1.5, gain: -6 }, ...steps(2, 200, 110, -3)];
     case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
-    case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
+    // Each crate that crashes is louder than the last and a step higher, and its oranges go down the stairs after it. And whoever goes with him who has just gone gives it up with a sigh.
+    case "tell": if (ev.crash !== undefined) return ((nth) => [{ sound: "crate.breaks", rate: 0.8, gain: Math.min(3, nth - 2), dip: 5 }, { sound: "fall", rate: 0.7, gain: -3 }, { sound: "note.3", after: at, rate: semis(degree(Math.min(14, nth - 1)) - 12), gain: Math.min(2, -4 + nth) }, { sound: "oranges", after: at + 40, rate: 1.15, gain: -4 }])(shown.fight.made.music);
+      if (ev.after !== undefined) return [{ sound: "goes", after: wind - 60, rate: semis(5), gain: -4 }, ...Object.keys(ev.lost).slice(0, 4).map((_, i): SoundAsk => ({ sound: "word", after: at + 45 * i, rate: semis(-2 * i) }))];
+      return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : cameDown(shown.fight, shown) !== undefined ? [{ sound: "knocks", dip: 4 }] : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
     case "crack": return [{ sound: "snaps", after: at }];
@@ -345,7 +358,8 @@ function heardIn(ev: Ev, shown: Shown, was: Fight | null = null): SoundAsk[] {
     // The hammer on him, and the string he sits on: each key after the one before it is a step higher.
     case "strike": return [{ sound: "knocks", after: at, rate: 1.25 }, { sound: "note.3", after: at, rate: semis(degree(Math.min(14, ev.nth - 1)) - 5), gain: Math.min(2, -3 + ev.nth) }];
     // Only a crate put on says how it came to this (beam.ts `put`); a card that changes nothing one can see is heard by its note.
-    case "stay": return was !== null && shown.fight.just.back > was.just.back ? [{ sound: "heaves" }, { sound: "groans", after: 180, rate: 1.15, gain: -5 }] : shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
+    case "stay": if (was !== null) for (const asks of FIVE(shown.fight, was)) return asks;
+      return was !== null && shown.fight.just.back > was.just.back ? [{ sound: "heaves" }, { sound: "groans", after: 180, rate: 1.15, gain: -5 }] : shown.nth === undefined ? [] : [{ sound: "crate.on", after: at }];
   }
   return [];
 }

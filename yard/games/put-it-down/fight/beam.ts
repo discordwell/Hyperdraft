@@ -140,7 +140,7 @@ export type Ev =
   | { readonly t: "slide"; readonly uid: string; /** How many places he came, for how many they count, and what each took off him. */ readonly far: number; readonly counts: number; readonly each: number; /** It counts so many times: for the seat it began on, or for the floor it went down to. */ readonly times?: number; /** A hit of his counts so many times. */ readonly blow?: number; /** What was taken off each as he let go at the gentlest slope: half of what he wanted. */ readonly halved?: Readonly<Record<string, number>>; readonly dir: -1 | 1; readonly chain: number; /** On the skateboard. */ readonly rides?: true; readonly off?: End; readonly hit?: string; readonly lost: Readonly<Record<string, number>> }
   /** `far`: how many places he went. */
   | { readonly t: "act"; readonly uid: string; readonly does: Plan["do"] | "hang"; readonly far: number; /** A hand or a key of ours has him do it, before the turn ends. */ readonly now?: true }
-  | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true; /** The noise of this crate, which has just fallen off that end. */ readonly crash?: { readonly uid: string; readonly off: End }; /** These have gone home, and it is what the others at that end want less for it; `behind`: those behind the doors, one after the other. */ readonly after?: { readonly uids: readonly string[]; readonly behind: readonly number[] }; /** The crate that came down beside them counts so many times. */ readonly blow?: number }
+  | { readonly t: "tell"; readonly lost: Readonly<Record<string, number>>; readonly music?: true; /** The noise of this crate, which has just fallen off that end: `n` off everybody. */ readonly crash?: { readonly uid: string; readonly off: End; readonly n: number }; /** These have gone home, and it is what the others at that end want less for it; `behind`: those behind the doors, one after the other. */ readonly after?: { readonly uids: readonly string[]; readonly behind: readonly number[] }; /** The crate that came down beside them counts so many times. */ readonly blow?: number }
   /** The lid opens under him and he falls into the piano. */
   | { readonly t: "in"; readonly uid: string }
   /** A key of ours strikes whoever sits in it, the `nth` one that does. */
@@ -289,9 +289,9 @@ function takesAlong(f: Fight, done: readonly Body[], log: Log): void {
 function crash(f: Fight, crate: Body, off: End, log: Log): void {
   if (f.stay.racket === 0) return;
   f.made.music += 1 + f.rules["beat"]!;
-  const lost: Record<string, number> = {};
-  for (const w of onIt(f)) lose(w, f.stay.racket * f.made.music, lost);
-  say(f, log, { t: "tell", lost, music: true, crash: { uid: crate.uid, off } });
+  const lost: Record<string, number> = {}, n = f.stay.racket * f.made.music;
+  for (const w of onIt(f)) lose(w, n, lost);
+  say(f, log, { t: "tell", lost, music: true, crash: { uid: crate.uid, off, n } });
 }
 /** Whoever wants nothing more goes home. */
 export function leave(f: Fight, log: Log): void {
@@ -716,6 +716,16 @@ export function pull(f: Fight, low: End, to: number, log: Log): boolean {
   f.thrown = true;
   if (way !== 0) f.lean = way;
   return true;
+}
+/** THAT'LL DO: to which height an end would have to be pulled for somebody to be halved, and whom that would be. It asks the pull itself, so the boy's jump and whoever hits whom are in it. */
+export function halvedAt(f: Fight): readonly { readonly end: End; readonly to: number; readonly uids: readonly string[] }[] {
+  if (f.just.halves === 0 || f.tips < 1) return [];
+  return ENDS.flatMap((end) => Array.from({ length: START - lowest(f, end) }, (_, i) => START - 1 - i).flatMap((to) => {
+    const g = clone(f), log: Shown[] = [];
+    pull(g, end, to, log);
+    const uids = [...new Set(log.flatMap(({ ev }) => (ev?.t === "slide" ? Object.keys(ev.halved ?? {}) : [])))];
+    return uids.length === 0 ? [] : [{ end, to, uids }];
+  }));
 }
 /** The end of a turn: all that comes of it (`ending`), and then what the things on the lid do. */
 export function turnOver(f: Fight, log: Log): void {

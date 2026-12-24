@@ -42,6 +42,12 @@ export const glyphs: GlyphSet = {
   still: { svg: line("M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12h8"), title: "Does nothing" },
   quiet: { svg: line("M9 18V5l10-2v12M9 18a2.5 2.5 0 1 1-.1-.1M3 3l18 18"), title: "Quiet" },
   notes: { svg: line("M6 19V8l6-1.5v11M6 19a2 2 0 1 1-.1-.1M12 17.5a2 2 0 1 1-.1-.1M17 12V4M14 7l3-3 3 3"), title: "Music, and more each time" },
+  // An iron weight; a crate on its way down with its noise; the piano with an end on the floor; one that is half gone; one who goes after another.
+  heavy: { svg: fill("M9.1 7.4A4 4 0 1 1 14.9 7.4H18L22 21.5H2L6 7.4ZM12 3.2a1.5 1.5 0 1 0 .01 0Z").replace("<path", '<path fill-rule="evenodd"'), title: "A hit counts so many times" },
+  racket: { svg: line("M7.5 9.5l8.5-2 2 8.5-8.5 2ZM11.7 8.5l2 8.5M3 6.5Q1 10 2.5 14M21.5 4Q23.5 8 22 12M5 20.5q3 2.5 7 1.5M9 3.5q3-1.5 6-.5"), title: "A crate that crashes" },
+  stands: { svg: line("M1.5 21.5h21M3.5 18.5L21.5 6.5M5.5 17.5v3.5M20 8v5"), title: "An end on the floor" },
+  halves: { svg: line("M10.5 3.5a8.5 8.5 0 0 0 0 17ZM15 2v20") + fill("M18 5.2a8.5 8.5 0 0 1 0 13.6Z"), title: "Wants it half as much" },
+  follows: { svg: fill("M7 5a2.6 2.6 0 1 0 .01 0ZM3 20v-4.5a4 4 0 0 1 8 0V20Z") + line("M13.5 9.5H21M17.5 6l3.6 3.5-3.6 3.5M14.5 16.5H21"), title: "Goes with whoever goes home" },
   // What one of them means to do, over his number (../fight/board.tsx), and what the landing says without a word.
   sleeps: { svg: line("M3 7h6l-6 8h6M12 4h5l-5 6h5M14.5 14h6l-6 7h6"), title: "Sleeps" },
   geton: { svg: line("M4 21V10a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5M11.5 8.5l3.5 3.5 3.5-3.5M8 17h14"), title: "Gets on" },
