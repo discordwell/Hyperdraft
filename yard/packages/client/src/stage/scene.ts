@@ -16,7 +16,7 @@ import { STAGE } from "../shared/layout/encounter.ts";
 import { enemyFile } from "../shared/assets/catalog.ts";
 import { awakeIn, figureIn } from "../shared/assets/figure-in.ts";
 import { faceOf } from "../shared/assets/heads.ts";
-import { ASLEEP_IN, DRESSED_IN, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
+import { ASLEEP_IN, DRESSED_IN, GOES_OUT_BY, ON_HIS_BACK_IN, ON_POLE, PAINTED_IN, WAITING_FIGURES } from "../assets/cast.ts";
 import type { StageLook } from "./look.ts";
 import { lookOf } from "./look.ts";
 import type { CaseView } from "@yard/mechanics";
@@ -60,6 +60,8 @@ export type StagePerson = {
   readonly pole?: Point & { readonly topped: boolean };
   /** Asleep on his feet: the figure he stands there as once he is woken (`wokenIn`). */
   readonly asleep?: string;
+  /** The door he goes out at, where he has one. */
+  readonly door?: Mark;
 };
 
 /**
@@ -292,7 +294,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       const by = LEANS * (stage.lean ?? 0);
       return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...top, feet: { x: foot.x - long * Math.sin(by), y: foot.y - long * Math.cos(by) }, pole: { ...foot, topped } };
     }
-    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
+    return { key: `p:${p.who}`, who: p.who, drawn, name: p.name, ...(!awake && ASLEEP_IN[caseId]?.[p.who] !== undefined ? { asleep: awakeIn(caseId, p) } : {}), ...(GOES_OUT_BY[caseId]?.[p.who] === undefined ? {} : { door: GOES_OUT_BY[caseId]![p.who]! }), ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   // Where each figure of a wave to come was put, and its spot and size, for `clearOfFighters`.
   const spots = new Map<string, { readonly at: Mark; readonly share: number }>();

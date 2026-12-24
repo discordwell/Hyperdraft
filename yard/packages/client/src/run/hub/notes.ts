@@ -43,7 +43,7 @@ export const NOTES: readonly Note[] = [
   { id: "last-day", line: "This one goes cold after today.", on: onHub("map"), at: '[data-pin][data-last-day="true"]' },
   { id: "map", line: "Each pin is a lead. You can follow one a day.", on: onHub("map"), at: "[data-pin]" },
   { id: "red-pencil", line: "Leads ringed in red are harder and pay a relic.", on: onHub("map"), at: '[data-pin][data-elite="true"]' },
-  { id: "soured", line: "This lead went sour. It's harder now and pays no card.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
+  { id: "soured", line: "This lead went sour. It's harder now, and you choose from 3 cards, not 5.", on: onHub("map"), at: '[data-pin][data-soured="true"]' },
   { id: "red-string", line: "Both pins lead to the same case, so you can only follow one.", on: onHub("map"), at: '[data-pin][data-route="0"]' },
   // The last act's kit (Her Mark 4c, K4): the first piece a profile sees land on the run bar, on whatever screen it lands.
   { id: "kit", line: "These help in the last case, and you can carry four.", on: (s) => !s.busy && !demoOwed(s) && ((s.shown ?? s.obs)?.run.kit?.length ?? 0) > 0, at: "[data-region=kit] [data-kit-piece], [data-blotter-piece]" },

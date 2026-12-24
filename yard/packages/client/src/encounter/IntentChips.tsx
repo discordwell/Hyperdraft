@@ -35,7 +35,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips, passes } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -163,8 +163,8 @@ function Then(props: { readonly size: number }) {
   );
 }
 
-/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). */
-const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, family: "none", nothing: true, tip: stoppedTip(who, later) });
+/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). The pause of one who would have done nothing stands: struck, it said he would. */
+const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, ...(c.sym === "hesitate" ? {} : { family: "none" as const, nothing: true }), tip: stoppedTip(who, later) });
 
 /** What stops the move he shows for the turn after: the slot it goes in now, the same filled once he has it, or for one who is not here yet, what it will be. */
 function Later(props: { readonly m: EncounterModel; readonly uid: number | null; readonly move: IntentView; readonly u: number; readonly reduced: boolean }) {
@@ -183,7 +183,7 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const struck = next.answered === true || (dragged?.zone === "ahead" && dragged.target === uid);
   return (
-    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
+    <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
       <Then size={18 * u} />
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
