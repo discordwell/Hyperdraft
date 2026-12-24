@@ -519,6 +519,11 @@ export function ZineMap(props: ZineMapProps) {
     return { tall: Math.min(many ?? geo.figure.tall * k, under, headroom({ ...p, r: size / 2 }, broad, rings)), broad };
   };
   const swept = byId.get(sweptOf(map, way !== null) ?? "");
+  // The trick whose small sign hangs at a stop: where hers came off, and at the places she chooses between.
+  const tagOf = (s: MapStopFacts): string | null => {
+    const came = reads.came?.includes(s.id) === true;
+    return s.lifted !== undefined || (s.kind === LAST_STOP && !came) || (!came && !(next.has(s.id) && s.been === undefined)) ? null : trickOf(s as Stop);
+  };
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
     <div data-region="map" {...(way === null ? {} : { "data-riding": byId.get(bound ?? "")?.kind === LAST_STOP ? "gate" : "" })} {...points} style={{ position: "relative", width: props.w, height: props.h, color: INK.onPaper, ...unitStyle(1), ...props.style }}>
@@ -554,7 +559,7 @@ export function ZineMap(props: ZineMapProps) {
       </svg>
       {start !== null && way === null && <AtTheStart {...start} geo={geo} />}
       {geo.orient === "across" && <AtTheDome map={map} geo={geo} act={props.act} hard={reads.hard} />}
-      {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} />}
+      {geo.orient === "across" && down && <RoadSigns map={map} geo={geo} tagged={(s) => tagOf(s) !== null} />}
       {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} says={down} />}
       {map.stops.map((s) => {
         const stop = s as Stop;
@@ -568,9 +573,9 @@ export function ZineMap(props: ZineMapProps) {
       {swept !== undefined && <Sweeps act={props.act} x={geo.at(swept.id).x} foot={geo.at(swept.id).y + geo.sizeOf(swept, false) * FEET} most={roomFor(swept, geo.sizeOf(swept, false))} />}
       {/* The ring she struck stays lit on a place whose trick she has done, with what it paid; the places she chooses between show their thing and what it would pay. */}
       {map.stops.flatMap((s) => {
-        const key = trickOf(s as Stop);
+        const key = tagOf(s);
+        if (key === null) return [];
         const came = reads.came?.includes(s.id) === true;
-        if (key === null || s.lifted !== undefined || (s.kind === LAST_STOP && !came) || (!came && !(next.has(s.id) && s.been === undefined))) return [];
         const p = geo.at(s.id), size = geo.sizeOf(s, isOpen(s.id));
         return [<TrickTag key={`${s.id}:trick`} stop={s as Stop} word={map.kinds[s.kind] ?? s.kind} reads={reads} here={map.at === s.id && way === null} shade={shadeOf(s.id)} trick={key} came={came} x={p.x} y={p.y + size * TAG_IN} px={Math.max(came ? 12 : 14, Math.round(size * (came ? 0.22 : 0.26)))} />];
       })}
@@ -737,8 +742,11 @@ export function whoWaits(s: Pick<MapStopFacts, "name">, word: string, up: boolea
   return all.length * SIGN_LETTER <= room ? all : name(leadOf(kase.enemies)!);
 }
 
+/** From a stop's middle to where its name ends beside the small sign that hangs there on a phone. */
+const TAG_BESIDE = 20;
+
 /** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
-function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
+function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry; /** The small sign of its trick stands at this stop. */ readonly tagged: (s: MapStopFacts) => boolean }) {
   const phone = useForm() === "phone", text = useTextFactor();
   const { map, geo } = props, box = geo.below, high = phone ? ON_PHONE.name : BELOW_NAME_H;
   if (box === null) return null;
@@ -751,8 +759,8 @@ function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }
         const up = map.paths.some(([a, b]) => a === s.id && !under.has(b)) && map.paths.some(([a, b]) => a === s.id && under.has(b));
         // A phone's stops stand too near each other for every name: it says the way out and who is last.
         if (phone && !up && (s as Stop).pays?.relic !== true) return null;
-        // There the way out's ends under its own ring, clear of the last one's name.
-        const ends = phone && up ? p.x + 6 : null;
+        // There the way out's ends under its own ring, clear of the last one's name, which ends beside the sign of his trick where that hangs.
+        const ends = !phone ? null : up ? p.x + 6 : props.tagged(s) ? p.x - TAG_BESIDE : null;
         return (
           <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: ends ?? p.x, top: box.y + box.h - high - 2, height: high, display: "flex", alignItems: "center", transform: `translateX(${ends === null ? "-50%" : "-100%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
             {phone && up ? "Ladder up" : whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up, apart / text)}
