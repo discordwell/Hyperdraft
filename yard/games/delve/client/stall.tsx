@@ -784,8 +784,12 @@ export function Trader(props: Props) {
 }
 
 const placed = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y });
-/** Where what is pointed at or taken up stands large: between the cart and the pack. */
-const LARGE_AT: CSSProperties = { right: "calc(100% + 16px)", top: PAD };
+/**
+ * Where what is pointed at or taken up stands large: between the cart and the pack. Regression (2026-12-24): as a constant it
+ * read `PAD` while views.tsx, which has it, was still to run, and the page did not start from the files as they stand
+ * (`yard play --live`); a built one has the number in its place, and played.
+ */
+const largeAt = (): CSSProperties => ({ right: "calc(100% + 16px)", top: PAD });
 
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
@@ -883,8 +887,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </div>
           <ScrollMore list={list} name="pack" bare />
         </div>
-        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={LARGE_AT} />}
-        {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={LARGE_AT} />}
+        {large !== undefined && held === null && !under && <CardPane {...large} o={o} style={largeAt()} />}
+        {keepsake !== undefined && held === null && !under && <KeepsakePane of={keepsake} style={largeAt()} />}
       </div>
       {opened && <StallTakeOut s={s} o={props.o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
