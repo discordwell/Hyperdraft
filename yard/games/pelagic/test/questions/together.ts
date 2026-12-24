@@ -426,6 +426,21 @@ export const PROOFS: Proofs = {
       }, { sources: 3, spent: ["krill"] }],
     ],
   },
+  "manta-later": {
+    says: "yes",
+    plays: [
+      [{ floor: ["manta"], hand: ["pilotfish", "wreckfish"] }, (w) => { w.board("manta", "pilotfish").cast("wreckfish").end([["manta", "s>h"]]); w.end([["wreckfish", "s>h"]]); }, { dealt: 3 + 4 }],
+      [{ floor: ["manta"], hand: ["pearlfish", "wreckfish"] }, (w) => w.board("manta", "pearlfish").cast("wreckfish"), { floor: ["manta 4/7", "wreckfish 4/4"] }],
+    ],
+  },
+  // The hunter strikes for 4: a 1/1 sinks of it.
+  "manta-anemone": {
+    says: "fact",
+    plays: [
+      [{ floor: ["manta", "krill"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["manta 2/5", "krill 3/3"] }],
+      [{ floor: ["manta", "fry"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["fry", "g>h"]]), { floor: ["manta 2/7"] }],
+    ],
+  },
   "whale-company": {
     says: "fact",
     plays: [

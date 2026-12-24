@@ -95,6 +95,20 @@ export const shots: Scenes = {
       ([[120,120,9],[300,650,12],[1500,90,10],[1420,690,12],[60,470,8],[1180,60,7]] as const).map(([x,y,r]) => oval(x,y,r,r,'#bfe6ff',.55)).join(''),'#bfe6ff')
   },
 
+  // Seen from the sand. She spreads her wings over the whole gang, and the light of the small fish on her back falls on everyone.
+  manta: () => {
+    const belly = coat('#f4f8f4','#a9c0cc'), back = coat('#2f5e8c','#1c3a5e'), light = '#d9fb7c'
+    const falls = ([[250,612,150],[600,668,150],[990,664,150],[1342,622,160]] as const).map(([x,y,w]) => path(`M${700+(x-800)*.4} 60L${x-w} ${y}Q${x} ${y+130} ${x+w} ${y}L${900+(x-800)*.4} 60Z`,light).replace('/>',' opacity=".3"/>') + glow(x,y,w*1.7,170,light,.95)).join('')
+    return scene(['#d6f3ea','#3c86ac','#12365a'],glow(800,60,900,330,'#f2ffd0',.95) + beams(800,900,5) +
+      at(560,86,animal('anglers_mate','blue',0,10,170,-8)) + animal('pilotfish','blue',800,94,210,-6) + animal('remora','blue',1040,104,230,8,true) + falls +
+      shape('M800 150C900 120 960 150 1030 190C1210 180 1400 230 1580 420C1420 380 1290 384 1180 420C1080 452 960 470 800 470S520 452 420 420C310 384 180 380 20 420C200 230 390 180 570 190C640 150 700 120 800 150Z',back) +
+      path('M800 200C900 190 1000 220 1080 236C1220 236 1370 280 1490 366C1370 344 1250 356 1150 394C1050 430 950 446 800 446S550 430 450 394C350 356 230 344 110 366C230 280 380 236 520 236C600 220 700 190 800 200Z',belly) +
+      shape('M690 176C700 236 740 262 800 262S900 236 910 176Q800 128 690 176Z','#4a2038',11) + shape('M700 190C672 236 676 290 700 316Q724 284 722 230Z',back,11) + shape('M900 190C928 236 924 290 900 316Q876 284 878 230Z',back,11) +
+      stroke('M716 300Q748 312 780 306M712 330Q746 342 780 336M718 360Q748 370 780 364M884 300Q852 312 820 306M888 330Q854 342 820 336M882 360Q852 370 820 364','#7d97a8',11) + eye(664,206,34,[0,.4],'#e8d48a') + eye(936,206,34,[0,.4],'#e8d48a') +
+      stroke('M800 470Q812 560 786 640',line(),20) + stroke('M800 470Q812 560 786 640','#1c3a5e',9) +
+      animal('goatfish','blue',250,612,270,-10) + animal('rockfish','blue',600,676,270,-8) + animal('fry','blue',800,744,130,-12) + animal('king_crab','blue',990,690,250,0) + animal('moray','blue',1342,630,330,-6,true),light)
+  },
+
   // Down it goes in one long bow, and what swam behind it goes round, out and in again.
   beaked_whale: () => {
     const b = trunk([[320,280],[440,214],[600,180],[790,200],[960,290],[1066,396],[1130,480]],[22,54,104,130,128,112,80]), brown = coat('#a08570','#6d5546'), web = coat('#7d6553','#a08570')
