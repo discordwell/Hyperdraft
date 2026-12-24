@@ -56,7 +56,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   trooper: { left: 0.479, right: 0.408, canvas: [1088, 1200] },
   unbending: { left: 0.176, right: 0.259 },
   unpaid: { left: 0.479, right: 0.408, canvas: [1088, 1200] },
-  velvet: { left: 0.371, right: 0.375, canvas: [1040, 1200], lifts: { attack: 0.104, hit: 0.083 } },
-  villain: { left: 0.371, right: 0.375, canvas: [1040, 1200], lifts: { attack: 0.104, hit: 0.083 } },
+  velvet: { left: 0.241, right: 0.407, canvas: [1040, 1200] },
+  villain: { left: 0.241, right: 0.407, canvas: [1040, 1200] },
   wright: { left: 0.319, right: 0.234 },
 };

@@ -119,8 +119,7 @@ const HERO_MORE: Readonly<Record<string, string>> = { [SEVEN_TWENTY]: "spin" };
 
 /**
  * The poses drawn off the ground (`StageFigure.lifts`, a share of the figure's idle height), by art key: the look renders
- * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab; Velvet's attack
- * and hit, all air in the last fight) stands that far over the idle's feet (spans.ts, measured off the finals by
+ * every pose of a figure in one window on one feet line, so a pose in the air (her pop, spin and grab) stands that far over the idle's feet (spans.ts, measured off the finals by
  * art/spans/measure.mjs). The fight's scene passes `LIFTS[art]` for each figure.
  */
 export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.fromEntries(

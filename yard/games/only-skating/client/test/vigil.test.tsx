@@ -52,7 +52,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "critic", "seer"];
 
@@ -196,8 +196,7 @@ describe("the cast, the places and the packet as the story and the research have
     // Her height is to the crown above her board in her most upright ride; theirs is to the crown above the ground.
     const ratio = ({ head, height }: { head: number; height: number }): number => head / height;
     const scuff = ratio(stature("player", ["idle", "roll", "grind"]));
-    const grown = ["villain", "mentor"].map((k) => ratio(stature(k, ["idle"])));
-    expect(scuff).toBeLessThanOrEqual(Math.max(...grown));
+    expect(scuff).toBeLessThanOrEqual(ratio(stature("mentor", ["idle"])));
   });
 
   it("gives each foe's want and intent a symbol that is no kind of trick's (LN617)", () => {
@@ -840,14 +839,6 @@ describe("the look as the story of T2 r5 has it: four gods, a blessing on her bo
     expect(parts, "horned").toContain("horns");
     expect(parts.filter((n) => n === "hooked-blade").length, "a hooked blade in one hand").toBe(1);
     expect(parts, "a shadow, stood up off the floor").toContain("shadow");
-    const crown = (move: Move): number => {
-      const rig = makeCast("villain");
-      setPose(rig, move);
-      rig.root.updateMatrixWorld(true);
-      return rig.root.getObjectByName("crown")!.getWorldPosition(new T.Vector3()).y;
-    };
-    for (const move of ["attack", "hit"] as const) expect(Number.isFinite(crown(move)), move).toBe(true);
-    expect(crown("hang" as Move), "her head hangs").toBeLessThan(crown("idle"));
     // In the Last Park's composed fight she hangs at 1 health.
     const s = stage(1024, 768, "asked");
     fight(s, 4, true, {});

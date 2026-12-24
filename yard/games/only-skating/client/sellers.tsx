@@ -39,7 +39,7 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  */
 export const HOME_PEOPLE = {
   wheels: { id: "mentor", pose: "idle", who: "She runs the cart.", shadow: false, shows: 0.66, body: 0.79 },
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8, body: 0.55 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
