@@ -461,10 +461,10 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "land") return null;
       const fallen = theirs(at.es).filter((uid) => !leftUp(at.es, end).includes(uid) && !gaveHim(at, uid));
       if (fallen.length === 0) return null;
-      const { debts, pays } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
+      const { debts, pays, goes } = paysDebts(at.es, fallen.length, NOTHING_FOR_HIM);
       const coin = (fallen.length - debts) * NOTHING_FOR_HIM;
       const goes_ = debts === 0 ? "" : debts === 1 ? "your oldest debt goes" : `your ${numberWord(debts)} oldest debts go`;
-      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays };
+      return { n: fallen.length, says: `Nothing for ${fallen.length === 1 ? "him" : `${numberWord(fallen.length)} of them`}: ${[goes_, coin === 0 ? "" : `${coin} coin`].filter((x) => x !== "").join(", and ")}.`, pays, goes };
     },
     did: ({ es, now }, _, did) => {
       now.n += did.n;

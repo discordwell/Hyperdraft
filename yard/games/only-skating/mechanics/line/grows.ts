@@ -18,11 +18,6 @@ function hitOf(a: ActionDef): number | null {
   return at?.op === "attack" && typeof at.amount === "number" ? at.amount : null;
 }
 
-/** All a move hits for, each of its hits by its number, `oaths` more for one sworn to her debts: 0 for a move that hits nobody, null for one with a hit that goes by a count. */
-export function hitsOf(a: ActionDef, oaths: number): number | null {
-  return a.effect.reduce<number | null>((n, o) => (n === null || o.op !== "attack" ? n : typeof o.amount === "number" && typeof o.times === "number" ? n + (o.amount + (o.flags?.includes("oath") === true ? oaths : 0)) * o.times : null), 0);
-}
-
 /** The move a foe makes when the one it shows comes round again, by its name, in its own order from where it stands. */
 function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   const { pattern } = enemyDef(es.game.content, e.enemy);

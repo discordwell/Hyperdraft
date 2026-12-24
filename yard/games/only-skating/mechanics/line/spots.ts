@@ -12,9 +12,9 @@
 
 import type { ActionId, EncSim, EnemyId, EnemyUid, FallenFoe, FoeAttack, FoeTrait, Json, SizedAttack } from "../../../../packages/core/src/index.ts";
 import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
-import { debtOf, featsInput } from "../state.ts";
+import { bailiffsOf, debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
-import { arrives } from "./arrives.ts";
+import { arrives, comesToMuch } from "./arrives.ts";
 import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
@@ -81,12 +81,17 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
   return row === null ? null : { es, s, now: now!, row };
 }
 
-/** Whether a landing leaves nobody: each of them falls to it, leaves by what it does at the place or is a Bailiff who goes with the debt it pays, and nobody is still to come. */
+/** Those a landing sends out of the fight without felling them, by uid: whoever leaves by what it does at the place, and each Bailiff who goes with the debt it pays. */
+export function goWith(es: EncSim, s: LineState, landing: Landing): ReadonlySet<number> {
+  const paid = settle({ ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt);
+  return new Set([...(landing.trick?.goes ?? []), ...bailiffsOf(es, paid)]);
+}
+
+/** Whether a landing leaves nobody: each of them falls to it or goes with it, and nobody is still to come. */
 function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   if (landing.endsFight) return true;
   if (es.enc.waves.some((w) => w.came === 0)) return false;
-  const paid = new Set(settle({ ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
-  const go = new Set([...(landing.trick?.goes ?? []), ...(debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid)]);
+  const go = goWith(es, s, landing);
   return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
 }
 
@@ -379,7 +384,7 @@ export function spotCame(es: EncSim, s: LineState, uid: EnemyUid): void {
   }
   const what = !stepped(es, uid as number) ? null : bringing === undefined ? arrivesHere(es, s, null) : bringing;
   if (what?.paid === true && (bringing === undefined || s.arrivals?.some((a) => a.what === what) === true)) return;
-  if (what !== null && what.n > 0 && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
+  if (what !== null && comesToMuch(what) && es.enc.outcome === null) s.arrivals = [...(s.arrivals ?? []), { who: uid as number, what }];
 }
 
 /** The move one of them shows for the turn to come, and his attack, as the place has them. */

@@ -326,6 +326,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
   const hurts: Record<number, number> = {};
+  const boss = bossHere(es, s) as EnemyUid | null;
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? under(es, s, tips) : carryOrder(es, s, at)) {
@@ -338,15 +339,17 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number, ti
     if (!r.fells) hurts[uid] = off;
     if (r.fells) {
       fells.push(uid);
-      const back = getsUpWith(es, s, e, fells);
+      // One of them who is up again by then stands as he did.
+      const back = getsUpWith(es, s, e, fells.filter((x) => !up.includes(x)));
       if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
+    // With him down the rest go home, and nothing falls on anybody any more.
+    if (uid === boss && r.fells && !up.includes(uid)) break;
     if (at === null) continue;
     left = r.on;
     if (isVelvet(es, uid)) break;
   }
-  const boss = bossHere(es, s) as EnemyUid | null;
   const over = boss !== null && fells.includes(boss) && !up.includes(boss);
   const clears = over || (es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0);
   return { fells, up, takes, hurts, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };

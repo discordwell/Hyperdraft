@@ -367,6 +367,8 @@ export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame"
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
+/** What its `decayed` carries: what came off the bar, by kind. */
+export type Decayed = { readonly off: BarRead };
 /** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
 export type SpotMoved = { readonly at: number; readonly thing?: string };
 
@@ -690,7 +692,7 @@ export const LINE_EV = {
   grip: "grip",
   /** A wipe-out; n: the health it cost. */
   wipedOut: "wipedOut",
-  /** Decay; n: the symbols it took. */
+  /** Decay; n: the symbols it took; about.own: which (`Decayed`). */
   decayed: "decayed",
   /** Velvet stopped at 1; then the Receiver stood up (n: his uid). */
   velvet: "velvet",
