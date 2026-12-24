@@ -55,8 +55,8 @@ export const DRESS = `
 [data-front="desk"] { padding-top: 112px; }
 [data-front="desk"]:has([data-region="gives-up"]) { padding-top: 72px; }
 [data-front="phone"] { padding: 8px 10px 0 0; gap: 7px; justify-content: center; }
-[data-region="title"] h1 { flex: none; margin: 0; width: 520px; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
-[data-front="phone"] h1 { width: 196px; }
+[data-region="title"] > * { flex: none; }
+[data-region="title"] h1 { flex: none; margin: 0; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: 16px; line-height: 1.15; }
@@ -144,9 +144,12 @@ const NAMES: Readonly<Record<WayId, { readonly label: string; readonly title: st
   regular: { label: "REGULAR", title: "Regular" }, hard: { label: "HARD", title: "Hard" }, tutorial: { label: "TUTORIAL", title: "Tutorial" },
 };
 
-/** How wide one start's picture is: on a phone what its height leaves under the name and over a finger's line of words. */
-const wayWide = (phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): number =>
-  phone ? Math.round(Math.max(76, Math.min(152, ((size.h - (waits ? 226 : 176)) * 4) / 3))) : Math.round(Math.min(184, size.w * 0.112));
+/** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
+function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
+  if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
+  const across = size.w * 0.59 - 10, high = ((size.h - (waits ? 236 : 184)) * 4) / 3;
+  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(72, Math.min(152, high, (across - 28) / 3))) };
+}
 
 export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number }; readonly browser: boolean }) {
   const { phone, browser } = props;
@@ -155,6 +158,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
   const { words } = store.game;
   const going = goingOn(shell.save);
   const waits = going?.first === true;
+  const { name: nameWide, way } = wide(phone, props.size, waits);
   const box = useEyes(levelOf(shell.settings.motion) !== "off");
 
   /** Till it is pressed again or left. */
@@ -198,7 +202,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       </TipButton>
     </div>
   );
-  const name = <h1>{words.title}</h1>;
+  const name = <h1 style={{ width: nameWide }}>{words.title}</h1>;
   return (
     <div ref={box} data-region="title" data-front={phone ? "phone" : "desk"} {...(levelOf(shell.settings.motion) === "off" ? {} : { "data-moves": "" })}>
       {phone ? <header>{name}{beside}</header> : name}
@@ -209,7 +213,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
           <GoesOn going={going} />
         </TipButton>
       )}
-      <div data-region="ways" role="group" aria-label="Start a run, or the tutorial" onPointerLeave={(e) => e.pointerType === "mouse" && setAsks(null)} style={{ "--way": `${wayWide(phone, props.size, waits)}px` } as CSSProperties}>
+      <div data-region="ways" role="group" aria-label="Start a run, or the tutorial" onPointerLeave={(e) => e.pointerType === "mouse" && setAsks(null)} style={{ "--way": `${way}px` } as CSSProperties}>
         {ORDER.map((id) => (
           <TipButton
             key={id}
@@ -233,7 +237,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       )}
       {!phone && beside}
       {!phone && <StreakLine style={{ fontSize: 18 }} />}
-      {(!phone || !waits) && <LastRuns phone={phone} />}
+      {!waits && <LastRuns phone={phone} />}
       {shell.save.kind === "stale" && <SaveRefused save={shell.save} />}
       <RecordNotice style={{ fontSize: 16 }} />
     </div>
