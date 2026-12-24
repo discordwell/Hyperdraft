@@ -135,6 +135,10 @@ export interface GameModule<B extends Board = Board> {
   /** Begins the tutorial of a game where that is no `lesson` in a match (the draft: its first pack). */
   learn?: () => Promise<Dealt>;
 
+  /** Buttons for whoever plays it for the tenth time (`seasoned.ts`): a switch in the menu puts the moves of these kinds beside the big one, and until
+   * then the page does without them. What they are, in a few words. */
+  seasoned?: { kinds: readonly string[]; are: string };
+
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
@@ -233,6 +237,9 @@ export interface GameModule<B extends Board = Board> {
    * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
    * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
+  /** Whether a card let go on this answer still asks for it: it stays up, and a press there does it. For what one hardly ever means: a Burst Lightning
+   * let go on the open table burned one's own creature, which lay nearest (2026-12-24). It is never found by being near either. Default: letting go answers. */
+  asksFirst?: (move: Move, board: B) => boolean;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */
   sole?: (move: Move, board: B) => boolean;

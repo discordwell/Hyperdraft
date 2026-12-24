@@ -79,6 +79,7 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
+        "bodies": [show(i) for i in held if g.obj[i].card.creature],  # the creatures in the hand, for the tutorial
     }
 
 
