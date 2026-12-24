@@ -2,8 +2,9 @@
 // for a fight stands four of them beside its place, and what is over is said. And one asked for as `?url&small`, which a
 // game does on a hand's screen, is sent with no picture wider than `SMALL`: a figure there is two inches high, and the
 // pictures of three kinds at their full size are most of what such a device lets a page keep. Its shapes stay as they are.
+// One asked for as `?url&first` is the copy a slow line brings before the whole one (first-copy.ts).
 //
-// A machine with no ffmpeg sends the whole file for both, and says so. So does the dev server.
+// A machine with no ffmpeg sends the whole file for all three, and says so. So does the dev server.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -180,7 +181,7 @@ async function copyOf(file: string, kind: keyof typeof COPIES, cache: string): P
 
 const FIGURE = /\.glb\?url(?:&(small|first))?$/;
 
-/** The build's part (`cache`: where the small copies are kept). */
+/** The build's part (`cache`: where the copies are kept). */
 export function yardFigures(cache: string): Plugin {
   const said = new Set<string>();
   return {
