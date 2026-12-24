@@ -265,7 +265,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
   // The cards it takes, hands back and changes.
   takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
-  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "card.spent", halves: "bars.cut",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "thing.lunge", halves: "bars.cut",
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
@@ -292,6 +292,9 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
 
 /** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
+
+/** The Doorman's furnace (client/furnace.tsx; 2026-12-24, as asked): the roar as its door swings open, and one short rush as a card burns. */
+export const FURNACE = { opens: { sound: "thing.lunge", rate: 0.45, gain: 4 }, burns: { sound: "thing.lunge", rate: 1.4 } } as const satisfies Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>>;
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
 const RINGS = 0.4;
