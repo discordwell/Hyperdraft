@@ -1,4 +1,4 @@
-// A tab left open while a newer build goes live (src/app/newest.ts), as a player has it: one press on START, and the run is
+// A tab left open while a newer build goes live (src/app/newest.ts), as a player has it: one press that begins a run, and it is
 // the newer build's. Regression (the owner's evening, 2026-12-23): he had asked for a rule, had it on the site thirty-five
 // minutes later, began a run in the tab he had open, and played the game without it.
 //
@@ -7,9 +7,8 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { TITLE_BEGINS, waysIn } from "./begin.ts";
 
-const NEW_RUN = '[data-control="new-run"]';
-const START = '[data-control="start"]';
 const HARD = '[data-setting="difficulty-hard"]';
 const OLDER = "aaaaaaaa";
 const NEWER = "bbbbbbbb";
@@ -49,7 +48,7 @@ async function opened(page: Page): Promise<Site> {
     await r.fulfill({ json: site.live === "older" ? { commit: OLDER, page: script.replace("assets/", "older/") } : { commit: NEWER, page: script } });
   });
   await page.goto("index.html");
-  await expect(page.locator(NEW_RUN)).toBeVisible();
+  await expect(page.locator(TITLE_BEGINS)).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(OLDER));
   // It asks again as it is shown. On a slow machine the test's newer build was up by then, and the title went for it under the first press.
   const quiet = async (): Promise<boolean> => {
@@ -86,30 +85,31 @@ async function press(page: Page, ...controls: readonly string[]): Promise<void> 
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served");
 
-test("START in a tab left open begins the run on the build that is live now, as he asked for it", async ({ page }) => {
+test("a run asked for in a tab left open begins the run on the build that is live now, as he asked for it", async ({ page }) => {
   const site = await opened(page);
   site.live = "newer";
-  await press(page, NEW_RUN, HARD, START);
+  const ways = await waysIn(page, "hard");
+  await press(page, ...ways);
   await expect.poll(() => begun(page)).toEqual({ hard: true, commit: NEWER });
   expect(await same(page)).toBe(false);
   // He stands in the run, and a reload of his own asks for no other.
-  await expect(page.locator(START)).toHaveCount(0);
-  await expect(page.locator(NEW_RUN)).toHaveCount(0);
+  for (const way of ways) await expect(page.locator(way)).toHaveCount(0);
   await page.reload();
-  await expect(page.locator(NEW_RUN)).toBeVisible();
+  await expect(page.locator(TITLE_BEGINS)).toBeVisible();
 });
 
-test("the page that comes stands on his choice with START pressed until its script is here", async ({ page }) => {
+test("the page that comes stands on his choice with its last press kept until its script is here", async ({ page }) => {
   const site = await opened(page);
   site.live = "newer";
   let come = (): void => {};
-  await press(page, NEW_RUN, HARD);
+  const ways = await waysIn(page, "hard"), last = ways.at(-1)!;
+  await press(page, ...ways.slice(0, -1));
   site.held = new Promise<void>((on) => (come = on));
-  await press(page, START);
+  await press(page, last);
   await expect.poll(() => same(page)).toBe(false);
   if ((await page.locator("[data-early]").count()) > 0) {
-    await expect(page.locator(START)).toHaveAttribute("data-kept-press", "");
-    await expect(page.locator(HARD)).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator(last)).toHaveAttribute("data-kept-press", "");
+    if (ways.length > 1) await expect(page.locator(HARD)).toHaveAttribute("aria-checked", "true");
   }
   come();
   await expect.poll(() => begun(page)).toEqual({ hard: true, commit: NEWER });
@@ -124,11 +124,11 @@ test("the title left open is the newer build's as he comes back to it, but not w
   await back(page);
   await expect.poll(() => same(page), { timeout: 15_000 }).toBe(false);
   await expect(page).toHaveTitle(new RegExp(NEWER));
-  await expect(page.locator(NEW_RUN)).toBeVisible();
+  await expect(page.locator(TITLE_BEGINS)).toBeVisible();
 
   const other = await page.context().newPage();
   const there = await opened(other);
-  await press(other, NEW_RUN, START);
+  await press(other, ...(await waysIn(other)));
   await expect.poll(() => begun(other)).toEqual({ hard: false, commit: OLDER });
   await other.reload();
   await expect(other.locator('[data-control="continue"]')).toBeVisible();
@@ -142,7 +142,7 @@ test("the title left open is the newer build's as he comes back to it, but not w
 test("the run begins where he is with no line to ask on, and where the newer page does not answer", async ({ page }) => {
   const site = await opened(page);
   site.down = true;
-  await press(page, NEW_RUN, START);
+  await press(page, ...(await waysIn(page)));
   await expect.poll(() => begun(page)).toEqual({ hard: false, commit: OLDER });
   expect(await same(page)).toBe(true);
 
@@ -150,7 +150,7 @@ test("the run begins where he is with no line to ask on, and where the newer pag
   const there = await opened(other);
   there.live = "newer";
   there.stalled = true;
-  await press(other, NEW_RUN, HARD, START);
+  await press(other, ...(await waysIn(other, "hard")));
   await expect.poll(() => begun(other), { timeout: 8000 }).toEqual({ hard: true, commit: OLDER });
   expect(await same(other)).toBe(true);
 });

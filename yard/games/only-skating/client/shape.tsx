@@ -536,8 +536,6 @@ export const CONTROL = {
   /** The wiki's sign, by the name the shell gives its way in on every page. */
   wiki: "rules",
   toTitle: "to-title",
-  newRun: "new-run",
-  continueRun: "continue",
   settings: "settings",
   credits: "credits",
 } as const;
@@ -599,8 +597,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
-  // whom no landing reaches as he stands, a card of hers that somebody has until he falls, and a card that is fixed already
-  "unreached", "kept", "fixed_card",
+  // whom no landing reaches as he stands, and a card of hers that somebody has until he falls
+  "unreached", "kept",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
@@ -753,7 +751,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
 // phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
 // phone/pages.tsx `PHONE_PAGES: PagesBetween` (T7 r5)
-// cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
+// cover.tsx     `Cover: View<Shape>`: the title and the page of boards, title.tsx's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`
 // standins.tsx  `standIn(art)`: every plate, card and part with no final, drawn in code in vigil's inks

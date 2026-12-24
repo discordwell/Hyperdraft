@@ -3,14 +3,13 @@
 
 import type { ChipFamily, HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
-import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf } from "../client/foe-signs.ts";
+import { IF_SHE_RIDES, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf } from "../client/foe-signs.ts";
 
 export const hitGlyph: HitGlyph = (flags) => hitGlyphOf(flags);
 
-/** A trick taken only if she rides has the sign of a ride behind it, as over his head (client/does.tsx). */
 export const mechChips: MechChips = (op) => {
   const glyph = MECH_GLYPH[op.ev] ?? "unknown", n = MECH_NUMBERED.has(op.ev) && typeof op.n === "number" ? String(op.n) : "";
-  return [{ glyph, n, family: "harm" }, ...(glyph === "seized" ? [{ glyph: "ride", n: "", family: "harm" as const }] : [])];
+  return [{ glyph, n, family: "harm" }, ...(IF_SHE_RIDES.has(glyph) ? [{ glyph: "ride", n: "", family: "harm" as const }] : [])];
 };
 
 export const partGlyphs: NonNullable<PackWikiData["partGlyphs"]> = { hit: "hit", block: "armour", heal: "mend", arrives: "arrive", call: "arrive", flees: "flee", junk: "junk", card: "sign", grows: "grows" };

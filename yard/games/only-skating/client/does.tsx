@@ -12,11 +12,10 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { BlowSplash, Deed, DeedSign, Plaster, Splash, figureOf, seenStar, u } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
+import { IF_SHE_RIDES } from "./foe-signs.ts";
 
 /** The signs of a blow (foe-signs.ts `hitGlyphOf`), each with what that blow does besides: it takes coin, comes twice if she rides, or once for every trick she played. */
 const BLOWS: Readonly<Record<string, { readonly glyph: string; readonly says: string } | null>> = { hit: null, hit_coin: { glyph: "gold", says: "" }, cue: { glyph: "ride", says: "×2" }, penance: { glyph: "trick", says: "" } };
-/** The deeds told by two signs side by side: he takes a trick only if she rides, and he bids a card that is fixed (as the place's own sign has it). */
-const PAIRS: Readonly<Record<string, readonly [string, string]>> = { seized: ["seized", "ride"], fixed_card: ["deck", "upgrade"] };
 /** He doesn't hit her. */
 const SPARES = "spares";
 /** So many of his other deeds stand beside his blow. */
@@ -37,12 +36,12 @@ const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n
 function Does(props: { readonly chip: IntentChip; readonly h: number }) {
   const c = props.chip, title = useGlyphTitle(c.glyph);
   const tip = useOwn({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
-  const says = said(c), [sign, after] = PAIRS[c.glyph] ?? [c.glyph];
+  const says = said(c);
   return (
     <Deed h={props.h} attrs={{ ...tip, ...chipAttrs(c), role: "img", "aria-label": `${title}${says === "" ? "" : ` ${says}`}. ${c.tip}` }} style={{ opacity: c.later === true ? 0.6 : undefined }}>
-      {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={sign} />}
+      {c.glyph === "health" ? <Plaster h={props.h * 0.72} /> : <DeedSign name={c.glyph} />}
       {says}
-      {after !== undefined && <DeedSign name={after} />}
+      {IF_SHE_RIDES.has(c.glyph) && <DeedSign name="ride" />}
     </Deed>
   );
 }
@@ -90,8 +89,8 @@ const between = (h: number): number => (h > 50 ? 8 : 5);
 export function overWide(i: Intent | null, blow: Seen | undefined, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, strikes, besides, does } = drawnOf(i, blow), n = figureOf(blow?.n ?? null).length;
-  const signs = [...(besides === null ? [] : [besides.says.length]), ...does.map((c) => said(c).length)], pairs = does.filter((c) => PAIRS[c.glyph] !== undefined).length;
-  return (i.unread || strikes || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0) + pairs * deed * 0.86;
+  const signs = [...(besides === null ? [] : [besides.says.length]), ...does.map((c) => said(c).length)], rides = does.filter((c) => IF_SHE_RIDES.has(c.glyph)).length;
+  return (i.unread || strikes || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + signs.reduce((w, x) => w + between(h) + deed * (0.72 + 0.5 + (x === 0 ? 0 : 0.12 + 0.32 * x)), 0) + rides * deed * 0.86;
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */

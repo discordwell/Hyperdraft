@@ -54,6 +54,7 @@ import { costsOf } from "../costs.ts";
 import { signOf, spotOfFight } from "../spots.ts";
 import { turnOf } from "../turn.tsx";
 import { cardGlyph, encounterOf, foePlate, foesLaid, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+import { mechChips } from "../../wiki/signs.ts";
 
 const engine = client.engine;
 const SEED = seedsOf("dev", 1)[0]!;
@@ -425,6 +426,16 @@ describe("the replay of their turn", () => {
         }
     }
     expect(looked.length).toBeGreaterThan(200);
+  });
+
+  // One rope stood for a kind roped off and for whom no landing reaches, one padlock for a trick taken if she rides and for
+  // a card held till he falls (2026-12-24).
+  it("has a sign of its own for each of a rope's, a polish's and a seizure's deeds, and says of a polish that it asks a ride", () => {
+    const signs = ["rope", "polish", "seize"].map((ev) => mechChips({ ev } as never)[0]!.glyph);
+    expect(new Set(signs).size).toBe(3);
+    expect(signs).not.toContain("unreached");
+    expect(mechChips({ ev: "polish", n: 1 } as never).map((c) => c.glyph)).toContain("ride");
+    expect(mechChips({ ev: "seize", n: 1 } as never).map((c) => c.glyph)).not.toContain("ride");
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).

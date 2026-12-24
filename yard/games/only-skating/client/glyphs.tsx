@@ -68,7 +68,6 @@ const board = (y = 14, x0 = 4, x1 = 20): string => cut(`M${x0 - 1.5} ${y - 3}h3.
 const UNKNOWN = cut("M5.5 8.5C5.5 4 8.2 1.5 12.2 1.5c4 0 6.8 2.4 6.8 6 0 4-4.7 5-4.7 8h-4.6c0-5 4.6-5.3 4.6-7.7 0-1.3-.9-2.1-2.2-2.1-1.5 0-2.3 1-2.3 2.8ZM9.7 17.8h4.6v4.7H9.7Z");
 const LANDS = cut("M10 1h4v6h4l-6 6.5L6 7h4Z") + board(17);
 const HIT = look("sword"), TRICK = board(13), ARRIVE = cut("M.5 9.8h8.5V4.5l8.5 7.5-8.5 7.5v-5.3H.5ZM19.5 2.5h4v19h-4Z");
-const WRENCH = cut("M22.3 6.2l-4.6 4.3-3.2-.9-.9-3.2L18 1.7C14.5.6 10.9 2.3 9.6 5.5c-.5 1.3-.5 2.6-.2 3.9L1.8 17v5.2H7l7.6-7.6c1.3.4 2.7.3 3.9-.2 3.2-1.3 4.9-4.7 3.8-8.2Z");
 /** A card with nothing on it. */
 const CARD = cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.3V19.7H17V4.3Z");
 /** One of theirs, from the front; and one of the worst of them, his spikes round him. */
@@ -96,7 +95,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   flee: { svg: dot(16.2, 3.6, 3) + strip("M14 7.8L10.3 14L15.6 17.2L13.8 23.2M10.8 13.2L7.6 18.6H1M13.4 8.4L17.4 12.2L22.6 10.6M14.4 8.6L8 7.6L4.8 11.8", 3.2), title: "Leaves" },
   junk: { svg: cut("M3.5 8L9 2.5l7 1 5 4.5 1 6.5-4.5 6-7 1.5-6.5-3.5L1.5 13ZM7.5 9.5l5.5 1.8-.8 2.2-5.5-1.8ZM15 6.5l2.3-.5.9 5.5-2.3.5ZM9.5 16.5l6-1.2.5 2.2-6 1.2Z"), title: "Junk" },
   act: { svg: cut("M12 7l5 5-5 5-5-5ZM10.2.8h3.6v4.7h-3.6ZM10.2 18.5h3.6v4.7h-3.6ZM.8 10.2h4.7v3.6H.8ZM18.5 10.2h4.7v3.6h-4.7Z"), title: "Acts" },
-  upgrade: { svg: WRENCH, title: "Fix a card" },
+  upgrade: { svg: cut("M22.3 6.2l-4.6 4.3-3.2-.9-.9-3.2L18 1.7C14.5.6 10.9 2.3 9.6 5.5c-.5 1.3-.5 2.6-.2 3.9L1.8 17v5.2H7l7.6-7.6c1.3.4 2.7.3 3.9-.2 3.2-1.3 4.9-4.7 3.8-8.2Z"), title: "Fix a card" },
   rest: { svg: cut("M.8 5h3.7v9h18.7v8h-3.7v-3.5h-15V22H.8ZM6 8.5h6V12.5H6ZM14.5 1.5h8v2.7l-4.2 4.3h4.2v2.8h-8.3V8.6l4.3-4.3h-4Z"), title: "Rest" },
   prize: { svg: cut("M1.5 7h9v4.5h-9ZM13.5 7h9v4.5h-9ZM3 13h7.5v9.5H3ZM13.5 13H21v9.5h-7.5ZM11.5 5.8L4 5.5 6.5 1ZM12.5 5.8l7.5-.3L17.5 1Z"), title: "Prize" },
   last: { svg: cut("M2.5 1.5h4v21h-4ZM8 2.5h15l-4.5 5.5 4.5 5.5H8Z"), title: "Last fight" },
@@ -140,7 +139,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   kept: { svg: `<g transform="translate(13.5 8) rotate(12)">${cut("M-6-7.5H6V3H-6ZM-3.2-4.8V.2H3.2V-4.8Z")}</g><g transform="translate(11 17) scale(.7) translate(-12 -12)">${look("grip")}</g>`, title: "Seized" },
   unreached: { svg: dot(12, 4.9, 4.3) + cut("M4.6 11.8Q5.2 9.8 8 9.8H16Q18.8 9.8 19.4 11.8ZM.8 13.2H11V17.3H.8ZM13 13.2H23.2V17.3H13ZM.8 19.2H5.6V23.3H.8ZM7.6 19.2H16.4V23.3H7.6ZM18.4 19.2H23.2V23.3H18.4Z"), title: "Out of reach" },
   // Over a foe its two halves stand side by side (does.tsx).
-  fixed_card: { svg: `<g transform="translate(-2 -2) scale(.86)">${look("cards")}</g><g transform="translate(12.5 12.5) scale(.5)">${WRENCH}</g>`, title: "A fixed card" },
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
   debt: { svg: dot(12, 12, 10.8) + crack("M8 3.5l3.5 5-3 3.5 4.5 4-2 5"), title: "Debt" },
   // ---- the gods: each one's mark is its kind's symbol cut as their crack (LN624, LN617) ----
