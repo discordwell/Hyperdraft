@@ -117,9 +117,10 @@ export default defineGame<Clankers>({
   endWord: (move, board) => ({
     fight: 'Attack', keep: 'Keep these', end: 'End turn', hold: board.attack?.lanes.some((l) => l.blocker) ? 'Fight it out' : 'Let them through', pick: 'Nothing',
   })[move.kind] ?? move.label,
-  cause: (over, _last, _page, whose) => {
+  cause: (over, last, _page, whose) => {
     const shop = `${whose(over.won ? 'foe' : 'you').replace(/^(Your|Their)\b/, (w) => w.toLowerCase())} workshop`;
-    return over.won === null ? over.cause : `${over.cause} brought ${shop} down`;
+    const did = last.board?.did_most;
+    return over.won === null ? over.cause : did ? `${did.name} did ${did.amount} damage to ${shop}` : `${over.cause} brought ${shop} down`;
   },
   // The workshop has come down while its blow was shown; now all who had their current from it do, and one breath more.
   ends: (steps) => {

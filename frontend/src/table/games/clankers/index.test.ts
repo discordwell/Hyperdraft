@@ -55,5 +55,8 @@ it('the last line says whose workshop came down', () => {
   const page = { decks: { you: { name: 'Forge' }, foe: { name: 'Forge' } } } as unknown as Page, over = (won: boolean) => ({ won, cause: 'Foundryman' }) as NonNullable<Page['over']>;
   expect(causeOf(clankers, over(true), {} as Step, page)).toBe('Foundryman brought their workshop down');
   expect(causeOf(clankers, over(false), {} as Step, page)).toBe('Foundryman brought your workshop down');
+  const did = { board: { did_most: { name: 'Subroutine Core', shown: 'r', amount: 38 } } } as unknown as Step; // whoever did most, and not whoever came last (the critic, 2026-12-24)
+  expect(causeOf(clankers, over(true), did, page)).toBe('Subroutine Core did 38 damage to their workshop');
+  expect(causeOf(clankers, over(false), did, page)).toBe('Subroutine Core did 38 damage to your workshop');
   expect(causeOf(clankers, over(true), {} as Step, { ...page, decks: { ...page.decks, foe: { ...page.decks.foe, name: 'Mirth' } } })).toBe('Foundryman brought Mirth\'s workshop down');
 });

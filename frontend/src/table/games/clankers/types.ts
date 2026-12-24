@@ -131,6 +131,8 @@ export interface Clankers extends Board {
   yard_price: number;
   attack: Attack | null;
   question: { side: Who; by: string; words: string } | null;
+  /** Who took most off the workshop that came down; `shown`: the card that stands for it, a robot or none. Null until then, and where somebody gave up. */
+  did_most: { name: string; shown: string | null; amount: number } | null;
   cards: Record<string, Card>;
 }
 

@@ -8,7 +8,7 @@ import pytest
 from src.ai.clankers.bot import HARD, Bot
 from src.ai.clankers.port import HAND, PORT, ClankersGame, deal_hidden, position
 from src.engine import clankers_core as C
-from src.table.games.clankers import Clankers
+from src.table.games.clankers import GAME, Clankers
 
 
 def begun(seed: int, first: str, second: str) -> C.State:
@@ -176,6 +176,37 @@ def test_the_blow_that_brought_the_loser_down_has_the_credit(s):
     C.do(s, ("hold",))
     assert s.seats[0].life < C.WORKSHOP
     assert (s.winner, s.cause) == (0, "Smelter Frame")
+
+
+@pytest.mark.parametrize("breaks", (False, True))
+def test_who_did_most_of_the_damage_is_told_with_how_much(s, breaks):
+    """Loop Engine stood on the last page for the last 2 of 40; Subroutine Core had done 38 (the critic, 2026-12-24)."""
+    core, engine = stand(s, 0, "Subroutine Core"), stand(s, 0, "Loop Engine")
+    assert GAME.board(ClankersGame(s), "p1")["did_most"] is None
+    C.hurt(s, 1, 20, "Subroutine Core", core.id), C.hurt(s, 1, 18, "Subroutine Core", core.id)
+    looked_ahead = C.clone(s)
+    C.hurt(looked_ahead, 1, 9, "Loop Engine", engine.id)
+    if breaks:
+        core.dmg = 7
+        C.settle(s)
+    C.hurt(s, 1, 9, "Loop Engine", engine.id)  # there were 2 left
+    C.settle(s)
+    assert C.did_most(s) == ("Subroutine Core", core.id, 38) and s.dealt[1, "Loop Engine", engine.id] == 2
+    board = GAME.board(ClankersGame(s), "p1")
+    shown = board["did_most"]["shown"]
+    assert board["did_most"] == {"name": "Subroutine Core", "shown": shown, "amount": 38}
+    assert (shown == core.id) is not breaks and board["cards"][shown]["name"] == "Subroutine Core" and board["cards"][shown]["parts"] == []
+
+
+def test_what_a_part_did_stands_on_its_robot_and_what_the_ai_did_is_its_own(s):
+    host = stand(s, 1, "Bastion Frame", "Riot Mortar")
+    C.hurt(s, 0, 30, "Riot Mortar"), C.hurt(s, 0, 10, "Bastion Frame", host.id)
+    C.settle(s)
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Riot Mortar", "shown": host.id, "amount": 30}
+    s.dealt = {(0, "BULWARK-9", ""): 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "BULWARK-9", "shown": "core_p2", "amount": 40}
+    s.dealt = {(0, "overtime", ""): 40}
+    assert GAME.board(ClankersGame(s), "p2")["did_most"] == {"name": "Overtime", "shown": None, "amount": 40}
 
 
 def test_a_drone_is_built_alone_climbs_on_and_is_a_part_again_when_it_breaks(s):
