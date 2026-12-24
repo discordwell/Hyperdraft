@@ -3,7 +3,7 @@
 export const HIS_CSS = `
 .fight-kept { position: absolute; top: 6px; right: calc(var(--his-tabs) + 10px); display: flex; align-items: center; gap: 8px; height: calc(var(--tab-h) - 8px); color: var(--paper); }
 [data-form="phone"] .fight-kept { right: calc(var(--his-signs) + 10px); }
-[data-form="phone"] .fight-kept .kit-slots { display: grid; grid-template-columns: auto auto; }
+[data-form="phone"] .fight-kept .kit-slots, .fight-kept[data-rows="2"] .kit-slots { display: grid; grid-template-columns: auto auto; }
 /* On a phone the picture runs up behind them: how many there are is read on a dark slip. */
 [data-form="phone"] .fight-kept .his-kept:has([data-relic-count]) { padding: 0 5px 0 2px; font-size: 24px; background: color-mix(in srgb, var(--ink) 80%, transparent); }
 .fight-kept .leaf-photo { position: relative; display: block; width: 46px; height: 46px; box-sizing: border-box; padding: 3px; background: var(--slip); }
