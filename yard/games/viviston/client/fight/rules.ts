@@ -7,7 +7,7 @@ import { KINDS } from "../../content/foes.ts";
 import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
-import type { Asked, Door } from "../../fight/door.ts";
+import type { Asked, Door, Seating } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
@@ -31,6 +31,9 @@ const asked = new WeakMap<Fight, Asked>();
 const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `${KINDS[flies].lobs.toLowerCase()}s of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}.`) + ` ${getsIn(blunt)}`;
 const fallen = (all: readonly Act[], blunt: boolean): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : wait === 1 ? " next turn" : ` in ${wait} turns`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt)}`; };
 const blunts = new WeakMap<Act, boolean>();
+/** Each is five acts tried on the board, and asked for in every picture while something is carried. */
+const seen = new WeakMap<Fight, Map<string, readonly Seating[]>>();
+const seated = (f: Fight, id: string): readonly Seating[] => { let all = seen.get(f); if (all === undefined) seen.set(f, (all = new Map())); let it = all.get(id); if (it === undefined) all.set(id, (it = ask(f).seats(id))); return it; };
 const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) asked.set(f, (a = door.ask(state(f)))); return a; };
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
@@ -418,7 +421,7 @@ export const rules: Rules = {
   },
   cargo: book.numbers.start.containers,
   relights: book.numbers.relights,
-  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
+  dark: RULES.dark, crates: { n: RULES.crate }, racks: (f) => racksIn(state(f)), seats: (f, id) => seated(f, id), bays: (f, hand) => ask(f).bays(hand), stows: (f) => may(f).filter((key) => key.startsWith("stow:")),
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
     const end = f.over === null ? rules.ends(f).state.over : null;
