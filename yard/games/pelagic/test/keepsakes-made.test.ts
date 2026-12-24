@@ -101,6 +101,15 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
     [{ floor: ["big"], health: 12, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]), { hand: ["big", "big"] }],
     [{ floor: ["big"], health: 10, deck: Array(12).fill("still") as string[] }, (w) => w.end([["big", "s"]]).end(), { hand: Array(2 + 3 + 2).fill("still") as string[] }],
   ],
+  // The first of a turn grows all that are left, and the second of the same turn nobody.
+  "blue-string": [
+    [{ hand: ["drown"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }), { floor: ["plain 3/3", "big 6/6"] }],
+    [{ hand: ["drown", "drown"], floor: ["wee", "plain", "big"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["plain"] }), { floor: ["big 6/6"] }],
+  ],
+  "pink-sail": [
+    [{ floor: ["wee", "wee", "wee", "wee"], deck: Array(12).fill("still") as string[] }, (w) => w.end(), { hand: Array(3).fill("still") as string[] }],
+    [{ floor: ["wee", "wee", "wee"], deck: Array(12).fill("still") as string[] }, (w) => w.end(), { hand: Array(2).fill("still") as string[] }],
+  ],
   "scrap-of-glims-light": [
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).end().cast("dim", { at: H1 }), { kin: [] }],
