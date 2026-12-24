@@ -1859,6 +1859,19 @@ describe('a match in the page', () => {
       expect(moves()).toEqual([]);
     });
 
+    // A card that goes back into the hand leaves what lay under it: the browser gave its click to the pile there, and that opened (2026-12-24).
+    it('the click of a finger that touched a card is none on the button that lies there by then', async () => {
+      await sit();
+      const end = () => screen.getByRole('button', { name: 'End turn' }), click = () => fireEvent(end(), new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); }); // the button is not new any more
+      press(screen.getByLabelText('Imp'), 'touch', 30, 40);
+      click();
+      expect(moves()).toEqual([]);
+      press(end(), 'touch', 300, 300);
+      click();
+      await waitFor(() => expect(moves()).toEqual(['end']));
+    });
+
     // A blocker aimed at another attacker made the row slide, and the second touch fell on its neighbour, again and again (2026-12-22).
     it('a second touch in the same place gives it to what the first aimed at, though that has slid away', async () => {
       first = page([step(0, board({ foe: { life: 9, units: ['imp', 'cub'] }, cards }))], { moves: [MOVES[0], move('bolt-cub', { source: 'bolt', targets: ['cub'] })] });

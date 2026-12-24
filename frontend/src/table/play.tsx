@@ -684,6 +684,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (at - markedAt.current > TWICE_MS) make(twice);
       return;
     }
+    // A word stands at what is held and says what it does now (the board marks that with `data-lets`): touched there it does that, and is not put
+    // back (kindling, 2026-12-24).
+    if (s.by === 'tap' && !s.ways && s.aim !== null && id !== null && id === s.hold?.source && mount?.querySelector('[data-lets]')) {
+      if (at - markedAt.current > TWICE_MS) give(s.aim);
+      return;
+    }
     if (s.ways || s.again) {
       const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
       if (other) take(id);
@@ -761,7 +767,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, onself, athome, refusedUnder, nowhere, sole, el, game, mount]);
 
   // What was clicked early has its turn, one at a time.
   const { yours, answers } = table;
@@ -841,7 +847,18 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return mount.contains(under) && dataset(under, 'hand') === null;
     };
 
-    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined }; };
+    const pressing = (e: PointerEvent) => { pressedAt.current = { x: e.clientX, y: e.clientY, at: performance.now(), word: (e.target as Element).closest?.('button')?.textContent ?? undefined };
+      touchedOn = e.pointerType !== 'mouse' && dataset(e.target as Element, 'thing') !== null ? e.target as Element : null;
+    };
+    /** What a finger touched last, if it was a thing. The browser gives the click to what lies there by then: a card that had gone back into the hand
+     * left a pile under the finger, and that opened (kindling, 2026-12-24). */
+    let touchedOn: Element | null = null;
+    const clicking = (e: MouseEvent) => {
+      const button = touchedOn && e.detail > 0 ? (e.target as Element).closest?.('button, a') : null;
+      if (!button || button.contains(touchedOn)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     const down = (e: PointerEvent) => {
       const s = live.current;
       if (s.by === 'drag' && s.table.yours && !s.sent) {
@@ -1058,6 +1075,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
     const table = mount.closest('.t-table') ?? mount; // with what is read, which lies over the board
     window.addEventListener('pointerdown', pressing, true); // wherever it is, a sheet over the table too
+    window.addEventListener('click', clicking, true);
     table.addEventListener('pointerdown', down as EventListener);
     mount.addEventListener('focusin', focus);
     window.addEventListener('pointermove', move);
@@ -1068,6 +1086,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return () => {
       clearTimeout(timer);
       window.removeEventListener('pointerdown', pressing, true);
+      window.removeEventListener('click', clicking, true);
       table.removeEventListener('pointerdown', down as EventListener);
       mount.removeEventListener('focusin', focus);
       window.removeEventListener('pointermove', move);
