@@ -74,7 +74,10 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const lineHere = (): HTMLElement | null => el.current?.querySelector<HTMLElement>('[aria-current="step"]') ?? null;
   // Gone to another moment, the list has other lines (a fight's turns, once one is in it): where one stands is in sight.
   const here = open?.list.at;
-  useLayoutEffect(() => lineHere()?.scrollIntoView({ block: "nearest" }), [here]);
+  // In braces: a browser of 2026 gives a promise back for a scroll, and React would call it as the effect goes.
+  useLayoutEffect(() => {
+    lineHere()?.scrollIntoView({ block: "nearest" });
+  }, [here]);
   useLayoutEffect(() => {
     const line = lineHere();
     if (line !== null) focusQuietly(line);
