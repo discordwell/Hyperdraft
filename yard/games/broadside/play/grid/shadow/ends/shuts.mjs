@@ -1,12 +1,14 @@
 // HE SHUTS: every turn he pushes plates of ice into the room between the two great ships. They are rubble like any other: a shot and a torpedo end there, a small ship hides in it, a swing into it costs hull, and a bow breaks it for nothing.
 // Where a great ship has gone, hers or his, the lane stays open (`s.wake`). Where the next plates come to lie is settled when the turn begins, and seen.
-import { B, IN, W, course, grid, lying, say } from '../core.mjs'
+import { B, gripped, grid, IN, lying, pace, say, W } from '../core.mjs'
 
 /** So many plates a turn, so many spaces wide each of them, and so far from the line between the two one may still lie. */
 const MANY = 3, WIDE = 2, ASIDE = 6
+/** His bow has pushed ice all the way: so many of its plates are gone when he meets her. */
+const WORN = +(globalThis.process?.env?.WORN ?? 2)
 
-/** Where the two will lie when this turn is over, as things stand: their cells and their middles. A sealed swing is not in it. */
-const stands = (h) => { const c = course(h); return { at: [c.x, c.y], cells: B.cells({ shape: 'her', at: [c.x, c.y], face: c.face }) } }
+/** Where the two will lie when this turn is over, as things stand: their middles and their cells. A sealed swing is not in it. (Not `course`: whoever looks ahead comes to places where one of them has left the window.) */
+const stands = (h) => { const by = h.helm?.in === 1 && !gripped(h) ? h.helm.by : 0, go = by ? 0 : pace(h), [dx, dy] = B.dirs[h.face], at = [h.x + go * dx, h.y + go * dy]; return { at, cells: B.cells({ shape: 'her', at, face: B.mod(h.face + by) }) } }
 const reach = (cells, i) => [Math.min(...cells.map((c) => c[i])), Math.max(...cells.map((c) => c[i]))]
 const cellsOf = ([x, y]) => Array.from({ length: WIDE * WIDE }, (_, i) => [x + (i % WIDE), y + Math.floor(i / WIDE)])
 
@@ -25,9 +27,9 @@ const told = (s) => (s.him.bound?.plates ?? []).flatMap((at) => cellsOf([at[0] -
 const looks = (s) => { s.him.bound = { ...s.him.bound, plates: plans(s) } }
 
 export const shuts = {
-  begins: looks,
+  begins(s) { s.him.worn = WORN; looks(s) },
   turns: looks,
   /** Nobody is hit by it: where somebody lies by now that part of a plate stays away. */
-  moved(s) { const g = grid(s), at = told(s).filter(([x, y]) => !g[y * W + x] && !s.wake.includes(y * W + x)); if (!at.length) return; s.rubble = [...s.rubble, ...at.map(([x, y]) => y * W + x)]; say({ t: 'plates', at }) },
+  moved(s) { const g = grid(s), mines = new Set(s.torps.map((p) => p.y * W + p.x)), at = told(s).filter(([x, y]) => { const n = y * W + x; return !g[n] && !mines.has(n) && !s.wake.includes(n) }); if (!at.length) return; s.rubble = [...s.rubble, ...at.map(([x, y]) => y * W + x)]; say({ t: 'plates', at }) },
   tells: (s) => ({ cells: told(s) }),
 }
