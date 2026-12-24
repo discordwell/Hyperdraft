@@ -7,8 +7,9 @@ import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
 import { benched, caughtIn, foeOf, goesIn, handsOn } from "./seam.ts";
+import { ownKey } from "../keys.ts";
 
-const KEY = "yard.look.viviston.fight.seen";
+const KEY = ownKey("fight.seen");
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
 export const known = (what: string): boolean => seen.has(what);
 export function learnt(what: string): void {

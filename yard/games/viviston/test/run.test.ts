@@ -694,7 +694,7 @@ describe("the content", () => {
     const last = new Set(Object.values(book.groups).filter((g) => g.act === book.numbers.acts && g.rank === "boss").flatMap((g) => [...g.foes, "station"]));
     for (const [id, f] of Object.entries(book.foes)) {
       // Neither does what never becomes a wreck, as a chain.
-      if (last.has(id) || f.wreck === 0) continue;
+      if (last.has(id) || KINDS[id]?.wreck === 0) continue;
       expect(f.parts.length).toBeGreaterThanOrEqual(2);
       expect(f.parts.length).toBeLessThanOrEqual(5);
       for (const p of f.parts) expect(book.cards[p]?.family).toBe("taken");

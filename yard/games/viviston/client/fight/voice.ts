@@ -26,7 +26,7 @@ const NEXT = 60;
 /** The blow is in the armour, and then in her: near enough to be one. */
 const BEHIND = 25;
 /** What has no edge and no teeth: before a blunt blow only such a one is heard, and whoever strikes bluntly with something else is heard by the blow alone (asked for so, 2026-12-23). */
-const DULL: ReadonlySet<Weapon | Bite> = new Set<Weapon | Bite>(["ram", "hammer", "weight", "press", "missile", "lurker.look", "scavenger.look", "fuse.look", "precedent.look", "harrow.look"]);
+const DULL: ReadonlySet<Weapon | Bite> = new Set<Weapon | Bite>(["ram", "hammer", "weight", "press", "missile", "lurker.look", "scavenger.look", "fuse.look", "precedent.look", "harrow.look", "capstan.look", "muster.look"]);
 /** The blows of one ship that come within so many ms of each other are one row, and each after the first is so many dB softer: four together are no louder than one that is heavy (asked for so, 2026-12-23). */
 const ROW = 1600, SOFTER = [4, 5.5, 6.5] as const;
 /** From when a thing stands in her until the hand that brought it slackens. ms */
@@ -94,7 +94,7 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
   const strikes = (by: string | null | undefined, n: number, how: How = {}, blunt = false): void => {
     const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
     // One that goes off has been heard as it went ("blast").
-    if (rams(by)) return kind === "chain" ? sound.presses(n, how) : sound.rams(n, how);
+    if (rams(by)) return kind === "capstan" ? sound.presses(n, how) : sound.rams(n, how);
     // What a container has stopped in part is one blow.
     if (isHarrow(by) && performance.now() - rammed < ONE) return;
     if (blunt && !DULL.has(isOfNewLook(kind) ? biteOf(kind) : (weapon ?? "blade"))) return;
@@ -211,8 +211,6 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       // The shadow of the last ship of the first act goes over her in silence: not even her heart is heard (asked for so, 2026-12-23).
       case "beats": return isHarrow(id) ? undefined : sound.once({ gain: 2, rate: 0.8 });
       // Then it shuts its rake once over her, before anybody has moved.
-      // The hook of the Capstan goes into her, before anything of the ship is there.
-      case "hooked": return sound.blow("hammer", 8, whose(id));
       case "snaps": return isHarrow(id) ? sound.snaps() : undefined;
       case "pushes": sound.hold(false); sound.again(); { const own = momentsOf(kinds.get(id) ?? ""); return isHarrow(id) ? undefined : own !== null ? sound.great(own.comes) : sound.comes({ ...whose(id), gain: 2, rate: GREAT }); }
       case "undone": return sound.again();

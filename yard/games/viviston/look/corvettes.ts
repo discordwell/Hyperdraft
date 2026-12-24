@@ -226,6 +226,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
+    bears(id) { const q = seen.get(id); return q === undefined || q.wreck ? [] : (ship(q).bears ?? []).map((at) => put(q, at)); },
     plates(id, from, way) {
       const q = seen.get(id); if (q === undefined || q.wreck || !mine(q)) return null; const s = ship(q), k = size(q), it = outlined(s), a = way - turned({ ...q, lean: 0 }), [x, y] = own({ ...q, lean: 0 }, { x: q.at.x + from.x, y: q.at.y + from.y }), c = Math.cos(a), z = Math.sin(a);
       let far = 0; for (let n = 0; n <= 0.75 * s.thick; n += ROUGH) if (it.there(x + n * c, y + n * z)) far = n; /* caught, its bow and its stern hang down */ return (far + 0.09 * (near.get(id) ?? 0) * Math.abs(x - s.mid[0]) * z) * k;

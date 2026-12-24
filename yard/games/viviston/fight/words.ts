@@ -30,7 +30,7 @@ export function said(p: Part, way: Face, text: string): string {
   return fill(text, { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the bay nearest her head", "the second bay from her head", "the middle bay", "the second bay from her tail", "the bay nearest her tail"] as const;
@@ -167,6 +167,8 @@ export function tell(k: Known, s: State, id: string): Told {
     };
   }
   const x = f.thing(id);
+  const by = x?.kind === "fruit" ? s.foes.find((g) => g.id === x.by) : undefined, fruit = by && x?.of != null ? k.foes.get(by.kind)?.fruits?.[x.of] : undefined;
+  if (x && by && fruit) { const n = k.foes.get(by.kind)?.n; return { title: `${fruit.name}, ${x.n}`, words: fill(fruit.text, { ...n, x: x.n, hits: s.hits }), now: fruit.when(x, n) }; }
   if (x) {
     const held = s.arms.some((a) => heldBy(a).includes(id));
     const goes = x.land !== null ? `Lands ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`

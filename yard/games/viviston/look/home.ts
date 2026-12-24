@@ -4,6 +4,7 @@ import type { Observation } from '../rules/observe.ts';
 import { type Shot, atHome } from './people.ts';
 import type { Sized } from './row.ts';
 import { CARDS } from './scenes.ts';
+import { ownKey } from '../client/keys.ts';
 
 /** The cards, as if they were somebody. */
 export const TABLE = 'cards';
@@ -18,7 +19,7 @@ export const shotAtHome = (who: string | null): Shot | null => (who === null ? n
 
 /** The third act, and the second half of the one before it: of its way, not of its stops. */
 const isLate = ({ act, chart }: Observation): boolean => act >= 3 || (act === 2 && (chart.stops.find((s) => s.id === chart.at)?.x ?? 0) >= 0.5);
-const KEY = 'yard.look.viviston.home';
+const KEY = ownKey('home');
 type Kept = { readonly at: string; readonly who: string | null; readonly before: string | null };
 const kept = (): Kept | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Kept | null; } catch { return null; } };
 /** At this stop, whenever its page is opened. What the stop before had is kept in this browser; where it is not, only the same one may come twice. */

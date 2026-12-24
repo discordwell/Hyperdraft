@@ -49,7 +49,7 @@ import { sound } from "./sound/mouth.ts";
 import { type Painted, painted, paintings } from "../look/corrigan.ts";
 import { paintBehind } from "./spine-ground.ts";
 import { HAND, SPINE_CSS } from "./spine.ts";
-import { hullOf, shipsOf, stopLine, stopName, whoOf } from "./stop.ts";
+import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
 import { goes, went } from "./went.ts";
@@ -123,7 +123,7 @@ function Stop({ stop, act, at, ships, phone, live, touch, lit, next, onLook, onL
   const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
   const [least, h] = boss ? (phone ? [84, 48] : [150, 100]) : phone ? [44, 44] : kind === "hard" ? [92, 86] : [76, 72], w = Math.max(least, mark[0] + 8);
   const called = stopName(kind, act);
-  const name = stop.group === null ? called : `${called}: ${shipsOf(stop.foes).map((f) => nameOf(f.id)).join(", ")}`;
+  const name = stop.group === null ? called : `${called}: ${(boss ? stop.foes.slice(0, 1) : stop.foes).map((f) => nameOf(f.id)).join(", ")}`;
   const drawn = stop.been ? <Bare size={(stop.here ? 26 : 19) * (phone ? 0.64 : 1)} here={stop.here} /> : (
     <>
       {ships !== undefined && <span className="pl-ships">{stop.foes.map((f, i) => { const c = ships.at[i] ?? at; return <i key={i} style={{ left: c.x - at.x, top: c.y - at.y }}><span className="pl-floats" style={floats(`${act}/${stop.id}/${i}`, ships.wide, phone)}><Craft id={f.id} w={ships.wide} n={i} /></span></i>; })}</span>}

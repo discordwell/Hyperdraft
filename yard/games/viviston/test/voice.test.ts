@@ -119,7 +119,7 @@ test("the chain winds with one sound a turn, holds with another, and with its la
   expect(names(chain(2), { t: "caught", id: "f2" })).toEqual(["stands"]);
   holds.on = false;
   expect(names(chain(1), ...hauls)).toEqual([["waits", true], ["hauls", 1]]);
-  expect(names(chain(5), { t: "batter", by: "f2", rib: 2, n: 22 }, { t: "act", by: "f2", act: "haul" }, { t: "mend", id: "f2", n: 4 })).toEqual([["waits", false], "presses", "batter"]);
+  expect(names(chain(5), { t: "batter", by: "f1", rib: 2, n: 24 }, { t: "act", by: "f2", act: "haul" }, { t: "mend", id: "f2", n: 4 })).toEqual([["waits", false], "presses", "batter"]);
 });
 test("each of the small ones is heard as it comes loose, their blows are one row, and the last of them ends in its own way", () => {
   const v = voice(), all = (...es: readonly Ev[]): unknown[] => { heard.length = 0; es.forEach(v.say); return heard.map(([name]) => name); };
