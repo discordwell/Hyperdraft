@@ -18,7 +18,7 @@ import { holesIn } from "../src/ui/hand/page-controls.ts";
 import type { HandCard, Place } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
 import { refusals } from "../src/ui/refused.ts";
-import { mounted } from "./mounted.ts";
+import { Knot, mounted } from "./mounted.ts";
 
 const snap = { shell: { settings: { labels: false }, replayKind: "none", drawer: null }, legal: [], offered: [] };
 const store = {
@@ -200,6 +200,20 @@ describe("a card a click of the mouse takes up", () => {
     await h.page.after(() => layBack());
     expect([h.page.focused("data-hand-card"), handNow.get()]).toMatchObject([["2"], { uid: 2, by: "read" }]);
     await h.page.after(() => setInputKind("mouse"));
+  });
+
+  // Another game's hand stood its card up for good here (its lead, 2026-12-24): what the mouse was on had gone from the page as the
+  // card came home, so nobody told the hand that the mouse had left.
+  it("lies down for good once it is put back and the mouse has gone, though the hand is not told that it left", async () => {
+    const h = await hand("attack");
+    await h.takes();
+    await h.moves(OPEN);
+    await h.onPage(OPEN);
+    expect(drags.getBack()?.uid).toBe(2);
+    await h.page.move("data-hand-card", "2", pointer(IN_HAND));
+    expect(handNow.get()).toMatchObject({ uid: 2, by: "read" });
+    await h.page.tells("pointermove", pointer(OPEN, { target: new Knot(null, 1, "div") }));
+    expect([handNow.get(), h.page.styles("data-raised")]).toEqual([null, []]);
   });
 
   it("is left raised in its place by a finger's tap", async () => {
