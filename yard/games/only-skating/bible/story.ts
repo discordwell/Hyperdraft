@@ -101,7 +101,7 @@ const cast: Bible["cast"] = [
   // Act 2's other boss. He is there to be fought, and says nothing.
   { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
   // The third: two men and one boss. They stand in the road and say nothing either.
-  { id: "brothers", name: "the Two Brothers", role: "boss", want: "to be the heavier one", fear: "being the one who is up in the air" },
+  { id: "pair", name: "the Two Brothers", role: "boss", want: "to be the heavier one", fear: "being the one who is up in the air" },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
@@ -512,7 +512,7 @@ export const story: Bible = {
       { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
       { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
-      { act: 2, boss: "brothers", scene: "a2-plank", why: [] },
+      { act: 2, boss: "pair", scene: "a2-plank", why: [] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
       // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
       { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },

@@ -95,6 +95,7 @@ export const hints: Hints = {
     swarm_mother: "Land on this one before the small ones. Its bites grow every time, and it calls more Crawlers as long as it stands.",
     cook: "Land on the pot as soon as your line reaches its heat. Anything over that is lost, so play Block with the rest of your energy before you land. Tipping the pot also gets you out of a grab. When the last pot is over, bring everything you have.",
     prizefighter: "He hits for what you have landed and for what waits in your line, so riding on hides nothing from him. Play Block in the same turn as points, enough for the number over his head. Every turn he stands costs you that number, so bring him down in as few as you can.",
+    brother: "Land on the one with more health left, and look at the number LAND shows for each of them before you choose: it is the blow that comes back. Small landings that keep them level cost you the least. Fell the first only when the second is nearly down too, because what is left of him goes into every blow after that.",
     deep_attendant: "If you ride while he shows Polish, he takes your last two tricks. Land that turn, or play two poor ones last.",
     mummer: "Your Cue hits twice as hard if you ride, so land that turn. When he shows Take a Bow he doesn't hit, and that is the turn to ride.",
     seer: "You can't see his move while you ride, but he only has two and does them in turns. After Turn Back comes Foreseen, the harder one, so have more Block for that.",

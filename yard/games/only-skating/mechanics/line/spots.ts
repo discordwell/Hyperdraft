@@ -351,10 +351,10 @@ export const spotBrings = (es: EncSim, s: LineState): number => {
   return at?.row.brings?.(at) ?? 0;
 };
 
-/** The one a boss's fight is about, while he stands: the fight is over when he is down. */
-export function bossHere(es: EncSim, s: LineState): number | null {
+/** Those a boss's fight is about who still stand, mostly one: the fight is over when the last of them is down. */
+export function bossesHere(es: EncSim, s: LineState): readonly number[] {
   const k = openAt(es, s)?.row.boss;
-  return k === undefined ? null : (kindOf(es, k)[0] ?? null);
+  return k === undefined ? [] : kindOf(es, k);
 }
 
 /** One of them has made his move, and what it took off her is still known. */

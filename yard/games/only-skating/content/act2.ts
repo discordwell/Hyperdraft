@@ -212,6 +212,9 @@ export const FOES2: readonly Foe[] = [
   // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
   // never mends, or a landing would be taken back out of it.
   { key: "prizefighter", name: castName("fighter"), hp: 680, data: { party: "conscripts", role: "boss" }, cycle: [move("Punch", "fist", [hit(5)])] },
+  // The Two Brothers: he stands there twice (`NAMES2`), and only the one with more health left hits her (`PLANK`). They
+  // never mend either: a landing is what tips the plank.
+  { key: "brother", name: castName("pair"), hp: 280, data: { party: "brutes", role: "boss" }, cycle: [move("Swing", "fist", [hit(7.5)])] },
 ];
 
 /** A foe's moves by their names. */
@@ -248,7 +251,11 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // The two who brought Nibs in, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
   "a2-ring": ["prizefighter"],
+  "a2-plank": ["brother", "brother"],
 };
+
+/** What each of a room is called where two of a kind are not one like the other, left to right; everywhere else they are numbered. */
+const NAMES2: Readonly<Record<string, readonly string[]>> = { "a2-plank": ["The Left Brother", "The Right Brother"] };
 
 /**
  * Who steps in once a room is cleared. Nothing of a landing carries on to them, so the biggest one ends no fight by itself:
@@ -333,5 +340,5 @@ const HARD_ORDERS2: Orders = {
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2);
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2, NAMES2);
 }

@@ -164,6 +164,30 @@ const waits = ({ es, s }: SpotAt, he: EnemyInFight): number => (s.cards.length =
 /** His blow as things stand, or once `landing` is over and nothing waits. */
 const punch = (at: SpotAt, he: EnemyInFight, landing?: Landing): number => PUNCH.whole[+isHard(at.es)]! + Math.floor((lost(he) + (landing === undefined ? waits(at, he) : takes(he, landing))) / PUNCH.each[+isHard(at.es)]!);
 
+// ---- the Two Brothers ----------------------------------------------------------------------------------------------------
+
+/**
+ * Two of one size on the two ends of a plank over a barrel, and one blow a turn between them, on Regular and on Hard: who
+ * has more health left stands on the ground, and he is the one who hits; for `level` while they are level, and 1 more for
+ * each so many health he has more than the other. `each` is the one to turn for a harder or a kinder fight: 25 has the last
+ * of them hit for 68 where his brother falls to one landing.
+ */
+export const PLANK = { level: [6, 12], each: [30, 25] } as const;
+type Swing = { readonly uid: number; readonly n: number };
+/** What each of them has left, left to right, as things stand or once `landing` is over; one who is down has none and is not among them. */
+const brothersLeft = ({ es }: Pick<SpotAt, "es">, landing?: Landing): readonly { readonly uid: number; readonly hp: number }[] =>
+  kindOf(es, "brother").map((uid) => enemyByUid(es, uid as EnemyUid)!).map((e) => ({ uid: e.uid, hp: e.hp - (landing === undefined ? 0 : takes(e, landing)) })).filter((b) => b.hp > 0);
+/** Who of them hits her and for how much; the left one while they are level. Once her turn is over it is settled who (`now.on`), and what they lose in their own turn doesn't have the other hit her too. */
+const swing = (at: SpotAt, landing?: Landing): Swing | null => {
+  const up = brothersLeft(at, landing), [settled] = at.now.on;
+  const he = settled === undefined ? up.reduce<(typeof up)[number] | undefined>((most, b) => (most === undefined || b.hp > most.hp ? b : most), undefined) : up.find((b) => b.uid === settled);
+  if (he === undefined) return null;
+  const h = +isHard(at.es), other = up.find((b) => b.uid !== he.uid)?.hp ?? 0;
+  return { uid: he.uid, n: PLANK.level[h]! + Math.floor(Math.max(0, he.hp - other) / PLANK.each[h]!) };
+};
+/** How much more the right one has than the left: below 0 where the left one has more. */
+const leans = ({ es }: Pick<SpotAt, "es">, left: number, right: number): number => (enemyByUid(es, right as EnemyUid)?.hp ?? 0) - (enemyByUid(es, left as EnemyUid)?.hp ?? 0);
+
 /**
  * Lord Alabaster's other way (`a3-collection`): four pieces of the park he took hang over the pool, one for each kind of
  * trick. `piece` is what one hits her for as it comes down, once in the fight, and `counts` how many times over its kind
@@ -368,6 +392,60 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     at: (at) => {
       const he = fighterOf(at);
       return he === null ? 1 : lost(he) / he.maxHp;
+    },
+  },
+  // One of them is always up in the air and can't get down, and whoever is on the ground sees to her. The road to the dome
+  // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
+  "a2-plank": {
+    says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
+    more: "The other does nothing. Block stops it, and with one of them down all the other has left is more.",
+    name: "Level them",
+    thing: "plank",
+    sign: (h, at) => {
+      const s = at === null ? null : swing(at), he = s === null ? null : enemyByUid(at!.es, s.uid as EnemyUid);
+      return figure(he === null || he === undefined ? PLANK.level[+h]! : (blowsOf(at!.es, he)[0] ?? s!.n));
+    },
+    pays: [],
+    place: true,
+    allFight: true,
+    again: true,
+    boss: "brother",
+    opens: ({ es, now }) => void (now.n = kindOf(es, "brother")[0] ?? 0),
+    attack: (at, uid, as) => {
+      if (!kindOf(at.es, "brother").includes(uid)) return null;
+      const s = swing(at);
+      return s?.uid === uid ? { ...as, amount: s.n, times: 1 } : { ...as, amount: 0, times: 0 };
+    },
+    turnEnds: (at) => {
+      const s = swing(at);
+      at.now.on = s === null ? [] : [s.uid];
+    },
+    turnStarts: ({ now }) => void (now.on = []),
+    // The blow that comes back after it, on LAND on each of them: that is what she chooses by.
+    asksAfter: true,
+    does: (at, end) => {
+      const s = end.t === "ride" ? null : swing(at, end.landing);
+      if (s === null || end.t === "ride") return null;
+      const n = end.t === "land" && end.comes !== undefined ? end.comes.get(s.uid) : s.n;
+      const he = end.t === "land" && end.foe === s.uid ? "he" : end.t === "land" && kindOf(at.es, "brother").includes(end.foe) ? "his brother" : s.uid === at.now.n ? "the left brother" : "the right brother";
+      return n === undefined ? null : { n, later: true, says: `Then ${he} hits you for ${n}.`, mark: { does: "harder", n: `${n}`, most: true } };
+    },
+    stands: (at, uid) => {
+      const s = swing(at);
+      return s === null || s.uid === uid || !kindOf(at.es, "brother").includes(uid) ? [] : [{ id: "up_in_the_air", name: "Up in the Air", says: "He does nothing while his brother has more health left." }];
+    },
+    // How the plank lies: 0 with its left end on the ground, 1 with its right. A small lead shows, and with one of them gone it is all the way down.
+    at: (at) => {
+      const up = kindOf(at.es, "brother"), whole = enemyByUid(at.es, up[0] as EnemyUid)?.maxHp;
+      if (whole === undefined) return 0.5;
+      const more = up.length > 1 ? leans(at, up[0]!, up[1]!) : up[0] === at.now.n ? -whole : whole;
+      return 0.5 + (Math.sign(more) * Math.sqrt(Math.min(1, Math.abs(more) / whole))) / 2;
+    },
+    // What the one has more than the other, on the barrel.
+    chalked: (at) => {
+      const [a, b] = brothersLeft(at);
+      return [a === undefined || b === undefined || a.hp === b.hp ? null : Math.abs(a.hp - b.hp)];
     },
   },
   // He took the place out of the world so that nobody would leave a mark on it, and he can't look at one. He won't set foot
