@@ -164,14 +164,29 @@ describe("a lost run's ending", () => {
     });
 
   // Regression (2026-12-24): at the largest text the last lines of his report lay under the ways on, at every size of page.
-  for (const [name, box, rows] of [["desk", DESK, 4], ["phone", PHONE, 2]] as const)
-    it(`gives its lines the room they take as large as the player has them: ${name}`, () => {
-      const store = fell(saved(LOST), { speed: "instant" }), picture = (text: TextSize) => {
-        store.setSettings({ text });
-        return Number(/data-region="scene-picture" style="[^"]*height:([\d.]+)px/.exec(pageOf(store, box))![1]);
-      };
-      for (const text of ["large", "largest"] as const) expect(picture("normal") - picture(text), text).toBeGreaterThanOrEqual(rows * 1.3 * (textPx(20, text) - 20) - 1);
-    });
+  const picturesOf = (box: typeof DESK) => {
+    const store = fell(saved(LOST), { speed: "instant" });
+    return (text: TextSize) => {
+      store.setSettings({ text });
+      const page = pageOf(store, box);
+      return { page, h: Number(/data-region="scene-picture" style="[^"]*height:([\d.]+)px/.exec(page)![1]) };
+    };
+  };
+  it("gives its lines the room they take as large as the player has them on a desk", () => {
+    const picture = picturesOf(DESK);
+    for (const text of ["large", "largest"] as const) expect(picture("normal").h - picture(text).h, text).toBeGreaterThanOrEqual(4 * 1.3 * (textPx(20, text) - 20) - 1);
+  });
+
+  // Regression (712 by 300, 2026-12-24): there the picture gave that room, and the lines lay over the foot of the empty cage and its price.
+  it("sets them closer on a phone, whose picture has no room to give: each row is as tall at every size, and holds its letters", () => {
+    const picture = picturesOf(PHONE), was = picture("normal").h;
+    for (const text of ["normal", "large", "largest"] as const) {
+      const { page, h } = picture(text), row = Number(/\[data-lost-rows\] p\[data-caption\] \{ line-height: ([\d.]+)px/.exec(page)![1]);
+      expect(h, text).toBe(was);
+      expect(row, text).toBe(1.3 * 20);
+      expect(row, text).toBeGreaterThan(textPx(20, text));
+    }
+  });
 
   // Regression (2026-12-23): a run opens in one of three rooms, and every tape halted in the one a player's first run opens
   // in. SHOOT IT AGAIN then goes on in the next of them.

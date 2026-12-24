@@ -60,7 +60,7 @@ import type { NoWin } from "./dare-no-win.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { LOUD_FS, widthOf } from "./letters.ts";
-import { CHALK, HOLDS, PALETTE, READ, useRead } from "./skin.tsx";
+import { CHALK, HOLDS, PALETTE, READ, useLarger, useRead } from "./skin.tsx";
 import { holdReads } from "./phone/press.ts";
 import { ENDS, ENDS_UNDER, PILL_H, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
@@ -222,9 +222,9 @@ export function Count(props: {
   const tone = props.tone ?? "plain";
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = (props.chip !== undefined && props.chip !== false) || tone !== "plain";
-  const read = useRead();
-  const size = read(props.size ?? 18);
   const tight = (props.size ?? 18) <= 14;
+  const read = useRead(!tight);
+  const size = read(props.size ?? 18);
   return (
     <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none", maxWidth: "100%" }}>
       <span
@@ -688,7 +688,7 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
 function BreakPreview({ thing: x, preview: pv, compact, calming }: ThingPreview & { readonly compact: boolean; readonly calming: boolean }) {
   const outcome = breakPreview(x, pv, calming);
   const tip = useTip(outcome ?? { title: "", line: "" });
-  const read = useRead();
+  const read = useRead(!compact);
   // A push that changes stands on the push's own chip, dashed, whatever changes it (as asked, 2026-12-23: a zigzag stood
   // here with what the card put on, and another with what a calm left).
   if (pv === null || outcome === null || (outcome.mark !== "runs" && pv.fright === x.fright && pv.atLeast !== true)) return null;
@@ -884,7 +884,7 @@ export function ThingLine(props: ThingLineProps) {
   const tip = useTip({ title: x.name, line: frightLine(x) });
   // In a crowded room let the bar use the whole row and put Block with the other chips.
   const compact = props.box.w < (e?.block ? 184 : 160);
-  const read = useRead();
+  const read = useRead(!compact);
   const chipSize = props.box.w < 100 ? 12 : compact ? 14 : 16;
   const shield = e !== null && e.block > 0 && <BlockShield figure={fig} n={e.block} u={0.7} tip={BLOCK_TIP(e.block, block)} />;
   const statuses = Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>).filter(([id, n]) => n !== 0 && id !== CORNERED && STATUS_GLYPH[id] !== undefined);
@@ -1248,7 +1248,7 @@ const halfPx = (o: EndOffer): number => (mayBeMore(o) ? 22 : 28);
 
 function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly hp: number; readonly then?: boolean }) {
   const tip = useTip(props.said);
-  const read = useRead(), half = takesHalf(props.o, props.hp);
+  const read = useRead(true), half = takesHalf(props.o, props.hp);
   return (
     <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: half && !hitOnly(props.o) ? "baseline" : "center", gap: hitOnly(props.o) ? 3 : 0, flex: "none", padding: half ? "1px 5px" : "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(half ? halfPx(props.o) : PRICE_PX), lineHeight: 1, whiteSpace: "nowrap" }}>
       <EndCostWords o={props.o} then={props.then === true} word={half ? read(PRICE_PX) : undefined} fist={half ? 26 : 17} />
@@ -1343,7 +1343,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /*
 /** Under the button of a room one hand long: the prizes he takes home, or that walking on costs nothing (as asked, 2026-12-24). `then`: as the card in the air would have it, dashed, where that is something else. */
 function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | undefined }) {
   const o = props.then ?? props.o;
-  const read = useRead(), pays = o.oneHand?.pays ?? [];
+  const read = useRead(true), pays = o.oneHand?.pays ?? [];
   if (pays.length === 0 && !walksFree(o)) return null;
   const said = (
     <>
@@ -1604,16 +1604,16 @@ export const FREE_TIP: TipWords = { title: "Every card is free", line: "You can 
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
- * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
+ * `inControl`: drawn small inside a phone's END TURN, at `px`, whose own hold is read there; "narrow" beside its disc.
  */
-export function FreeCards(props: { readonly free: Free | null; readonly inControl?: "wide" | "narrow" }) {
+export function FreeCards(props: { readonly free: Free | null; readonly inControl?: "wide" | "narrow"; readonly px?: number }) {
   const tip = useTip(FREE_TIP);
   if (props.free === null) return null;
   const { n, of } = props.free;
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
   const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : of > n ? ["", ` OF ${of} FREE TO PLAY`] : [of > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: props.px ?? 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
       {lead}
       <span data-value-of={VALUE.free}>{n}</span>
       {words}
@@ -1656,19 +1656,22 @@ export const EndsAsSaid = ({ o, then, children }: { readonly o: EndOffer; readon
   <TurnEnds held={then !== undefined && (then.costs !== o.costs || then.does !== o.does || endWords(then) !== endWords(o) || homeKey(then) !== homeKey(o))}>{() => children}</TurnEnds>
 );
 
+/** An end's words where the player has them larger: as large as stand in `w`, the key's own width, and never under `px`. */
+const wordsMost = (words: string, px: number, w: number): number => Math.max(px, Math.floor(w / widthOf(words, 1, "loud")));
+
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
 function EndTurnDisc(props: { readonly o: EndOffer; /** No other end stands beside it. */ readonly alone: boolean; readonly then: EndOffer | undefined; readonly free: Free | null; readonly lit: boolean; readonly waits: Awaited; readonly hp: number; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
-  const words = endWords(props.then ?? o);
+  const words = endWords(props.then ?? o), px = wordsPx(words, props.w + (props.alone ? 2 * PAST : 0)), larger = useLarger();
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <FreeCards free={props.free} />
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
         <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
           <EndFace size={props.disc} lit={props.lit} />
-          <span {...(words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ ...LABEL, fontSize: wordsPx(words, props.w + (props.alone ? 2 * PAST : 0)), ...(words === endWords(o) ? {} : IN_THE_AIR) }}>
+          <span {...(words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ ...LABEL, fontSize: px < LOUD_FS.lg && !larger ? px : `min(var(--fs-lg), ${wordsMost(words, px, props.w - 14)}px)`, ...(words === endWords(o) ? {} : IN_THE_AIR) }}>
             {words}
           </span>
         </ActionButton>
@@ -1694,7 +1697,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undef
       <EndsAsSaid o={o} then={waits ? undefined : props.then}>
         <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: "4px 2px 0", minHeight: 0, boxSizing: "border-box", ...HOLDS }}>
           <Glyph name="hold" size={icon} />
-          <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-md)", flex: "none" }}>
+          <span className="display" style={{ height: LABEL_H, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: `min(var(--fs-md), ${wordsMost(HOLD_WORDS, LOUD_FS.md, props.w - 16)}px)`, flex: "none" }}>
             {HOLD_WORDS}
           </span>
         </ActionButton>

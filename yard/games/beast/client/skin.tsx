@@ -18,6 +18,7 @@ import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
 import { DRAWER_CSS, GLASS, KEY_CSS, WAY_BACK_CSS } from "./keys.ts";
@@ -43,11 +44,17 @@ const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCas
  */
 export const READ = 15.5;
 
-/** What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk; a phone keeps its own size. */
-export function useRead(): (px: number) => number {
-  const desk = useForm() === "desk";
-  return (px) => (desk ? Math.max(px, READ) : px);
+/**
+ * What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk, and as large as the player
+ * has the words where the part has the room (`grows`); a phone keeps its own size.
+ */
+export function useRead(grows = false): (px: number) => number {
+  const desk = useForm() === "desk", textPx = useTextPx();
+  return (px) => (!desk ? px : grows ? textPx(Math.max(px, READ)) : Math.max(px, READ));
 }
+
+/** Whether the player has the words larger than normal (the settings' TEXT): what is laid out for the normal size may then stand another way. */
+export const useLarger = (): boolean => useTextPx()(1) > 1;
 
 export const gloss: Skin = {
   id: "gloss",

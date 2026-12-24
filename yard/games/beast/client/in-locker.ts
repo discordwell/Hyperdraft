@@ -16,10 +16,13 @@ export const TAKE = { desk: { h: 34 }, phone: { w: 46, h: TAP } } as const;
 const PAD = { desk: 10, phone: 4 } as const;
 /** The most a thing is drawn: something he can carry off, however wide its locker. */
 const THING_MOST = 300;
+/** The most of its locker a tag takes. */
+const TAG_MOST = 0.55;
 const NAMES = [20, 19, 18, 17, 16, 15, 14, 13, 12, 11] as const;
 const WORDS = [20, 19, 18, 17, 16, 15, 14, 13, 12] as const;
 
-export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker {
+/** `textPx`: a size as the player has the words. */
+export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm, textPx: (px: number) => number = (px) => px): InLocker {
   const pad = PAD[form];
   const across = w - 2 * pad;
   const beside = across - TAKE.phone.w - pad;
@@ -27,7 +30,8 @@ export function inLocker(t: Tagged, { w, h }: Size, form: LockerForm): InLocker 
   const { px: name, track } = form === "desk" ? nameIn(t.name, across, nameSize(across, 28)) : { px: NAMES.find((px) => wrap(t.name, px, beside, "display").fits && lines(px) <= TAP) ?? 11, track: TRACK };
   const head = form === "desk" ? lineH(name) + TAKE.desk.h + pad : Math.max(TAP, lines(name));
   const tall = (px: number): number => head + wrap(t.text, px, across).lines * lineH(px) + 3 * pad;
-  const words = form === "desk" ? (WORDS.find((px) => tall(px) <= h * 0.55) ?? 12) : 12;
+  const sizes = form === "desk" ? WORDS : [12];
+  const words = [...sizes.map(textPx), ...sizes].find((px) => tall(px) <= h * TAG_MOST) ?? 12;
   return { name, track, words, pad, tag: tall(words), head, thing: Math.max(0, Math.min(w - 12, h - tall(words) - 8, THING_MOST)) };
 }
 
