@@ -5,11 +5,12 @@
 import type { CardFaceView, CardUid, Content, Observation } from "@yard/core";
 import { readsPaired, sharesSymbol } from "@yard/core";
 import type { Presented } from "./model.ts";
+import { cardName } from "../shared/ui/card/words.ts";
 
 /** One who goes by pairs: its name, and where it stands on the page, the first of these that is drawn. */
 export type PairReader = { readonly name: string; readonly on: readonly string[] };
 
-type Face = Pick<CardFaceView, "card" | "name" | "upgraded" | "tier">;
+type Face = Pick<CardFaceView, "card" | "name" | "tier" | "tierMark">;
 
 const faceReads = (content: Content, f: Face): boolean => {
   const def = content.cards[f.card];
@@ -21,7 +22,7 @@ export function pairReaders(content: Content, run: Observation["run"], pv: Pick<
   const among = (uids: readonly CardUid[], on: (uid: CardUid) => readonly string[]): PairReader[] =>
     uids.flatMap((uid) => {
       const f = faceOf(uid);
-      return f === null || !faceReads(content, f) ? [] : [{ name: `${f.name}${f.upgraded ? "+" : ""}`, on: on(uid) }];
+      return f === null || !faceReads(content, f) ? [] : [{ name: cardName(f), on: on(uid) }];
     });
   return [
     ...among(pv.hand.map((h) => h.uid), (uid) => [`[data-hand-uid="${uid}"]`]),

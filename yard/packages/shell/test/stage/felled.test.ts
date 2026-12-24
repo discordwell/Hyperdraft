@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Log } from "../../src/game.ts";
-import { GOES_DOWN } from "../../src/stage/timing.ts";
+import { GETS_UP_MS, GOES_DOWN } from "../../src/stage/timing.ts";
 import { blowPause } from "../../src/stage/weight.ts";
 import type { Cast, FxEvent } from "./fixture.ts";
 import { act, sceneOf, view } from "./fixture.ts";
@@ -73,6 +73,135 @@ describe("whoever ends the fight", () => {
     expect(past.x(past.hit + 1200)).toBeGreaterThan(past.x(past.hit) + 100);
     expect(past.x(past.hit + 1200)).toBeGreaterThan(past.foe);
     expect(home.x(home.hit + 3000)).toBeLessThan(home.x(home.hit));
+  });
+});
+
+// Regression (filmed in one game, 2026-12-23): she came down off him and rolled out as high as she had set out from, with
+// the ground he lay on far under her.
+describe("whoever ends the fight on one who stands on lower ground", () => {
+  it("comes down to that ground as it goes on past him, and stays there", () => {
+    const m = mount([{ ...CAST[0]!, y: 680 }], { motion: "full", prune: false });
+    m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: ["e1"], hits: 1, swing: "blow", past: true }, { e: "fell", who: "e1", amount: 12 }] }, { e: "count", ms: 100 }]);
+    m.settle();
+    const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, ground = (who: string, t: number) => m.look(who, t)!.ground;
+    expect(ground("e1", hit - 1) - ground("hero", hit - 1)).toBeCloseTo(90, 0);
+    expect(ground("hero", hit + 1200)).toBeCloseTo(ground("e1", hit - 1), 0);
+  });
+});
+
+// Regression (filmed in one game, 2026-12-23): the felled hung over the floor's front edge, and she came to rest in the air
+// over the one she had struck, or on his belly.
+describe("the ground a fight ends on", () => {
+  const GROUND = { floor: 650, raised: [{ from: 100, to: 600, top: 590 }, { from: 950, to: 1250, top: 560 }] };
+  /** Her last blow, on `at`, where each lies from so far left of his place to so far right of it. */
+  function ends(cast: readonly Cast[], at: string, lies: readonly [number, number]) {
+    const m = mount(cast, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
+    d.ground = GROUND;
+    m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: [at], hits: 1, swing: "blow", past: true }, { e: "fell", who: at, amount: 12 }] }, { e: "count", ms: 100 }]);
+    m.settle();
+    const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, rig = (who: string) => d.rigs.get(who)!;
+    return { m, d, hit, rig, over: hit + 1200, wide: rig("hero").height };
+  }
+
+  it("has whoever goes down lie on what he stood on, from the first of his fall to the last, and nobody on his feet", () => {
+    const { d, hit, rig, over } = ends([{ ...CAST[0]!, x: 800, y: 660 }, { ...CAST[1]!, y: 570 }], "e2", [-60, 60]);
+    expect(d.liesOn(rig("e2"), hit)).toBeNull();
+    const down = [100, 200, 300, 400, 500].map((ms) => d.liesOn(rig("e2"), hit + 90 + ms)?.down ?? 0);
+    expect(down).toEqual([...down].sort((a, b) => a - b));
+    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, raised: true });
+    for (const who of ["e1", "hero"]) expect(d.liesOn(rig(who), over), who).toBeNull();
+  });
+
+  it("has her come to rest on the floor, beside the one who lies there where there is room and before him where there is none", () => {
+    for (const lies of [[-60, 60], [-200, 90], [-40, 260]] as const) {
+      const { m, rig, over, wide } = ends([{ ...CAST[0]!, y: 660 }], "e1", lies), x = m.look("hero", over)!.x, place = rig("e1").slot.final();
+      expect(Math.min(Math.abs(x - place - lies[0]), Math.abs(x - place - lies[1])) > 0.25 * wide && (x < place + lies[0] || x > place + lies[1]), `${lies}: ${x - place}`).toBe(true);
+    }
+    const { m, d, rig, hit, over } = ends([{ ...CAST[0]!, y: 660 }], "e1", [-900, 2000]);
+    expect(m.look("hero", over)!.x).toBeGreaterThan(m.look("hero", hit)!.x);
+    expect(d.lane(rig("hero"), over)).toBe(0);
+    // Her wheels at the floor, whatever she had set out from.
+    const { feetY } = rig("hero");
+    expect(m.look("hero", over)!.ground - feetY).toBeCloseTo(GROUND.floor - feetY, 0);
+  });
+
+  it("has one who stood on a thing raised on the floor lie all on that, and over its middle where it is too narrow for him", () => {
+    for (const [lies, from] of [[[-30, 170], 1080], [[-238, 60], 1188], [[-250, 250], 1100]] as const) {
+      const { m, over } = ends([{ ...CAST[1]!, y: 570 }], "e2", lies);
+      expect(m.look("e2", over)!.x, `${lies}`).toBeCloseTo(from, 0);
+    }
+  });
+});
+
+describe("the one a thing of the place takes the ground from", () => {
+  const stage = (motion: "full" | "reduced" = "full") => {
+    const m = mount(CAST, { motion, prune: true, env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]) } }), d = m.driver.director, t0 = m.driver.time.now();
+    d.ground = { floor: 650, raised: [] };
+    const lying = (who: string, ms: number) => { d.prune(t0 + ms); return d.liesOn(d.rigs.get(who)!, t0 + ms)?.down ?? 0; };
+    return { d, t0, lying };
+  };
+
+  it("goes over, lies there and is up again by himself, and nobody waits for him", () => {
+    const { d, t0, lying } = stage();
+    d.beat({ beat: "trips", who: "e1", lies: 300 }, t0, 0);
+    expect(lying("e1", 0)).toBe(0);
+    expect(lying("e1", 600)).toBe(1);
+    expect(lying("e2", 600)).toBe(0);
+    expect(lying("e1", 800 + GETS_UP_MS)).toBe(0);
+    expect(d.rigs.get("e1")!.leaveAt).toBeNull();
+    expect(d.moving(t0 + 5000)).toBe(false);
+  });
+
+  it("doesn't get up to go, where that is his end", () => {
+    const { d, t0, lying } = stage();
+    d.beat({ beat: "trips", who: "e1", lies: 2000 }, t0, 0);
+    expect(lying("e1", 700)).toBe(1);
+    d.beat({ beat: "defeat", who: "e1", how: "flee", weight: "medium" }, t0 + 700, 0);
+    expect(lying("e1", 800)).toBe(1);
+    d.prune(t0 + 3000);
+    expect(d.rigs.has("e1")).toBe(false);
+  });
+
+  it("keeps his feet where he is only thrown back, with no light of a blow on him, and at reduced motion", () => {
+    const { d, t0 } = stage(), one = d.rigs.get("e1")!;
+    d.beat({ beat: "trips", who: "e1" }, t0, 0);
+    expect(d.bentAt(one, t0 + 50).bend).toBeGreaterThan(0.5);
+    expect(d.bentAt(one, t0 + 50).light).toBe(0);
+    expect(d.liesOn(one, t0 + 400)).toBeNull();
+    const still = stage("reduced");
+    still.d.beat({ beat: "trips", who: "e1", lies: 300 }, still.t0, 0);
+    expect(still.lying("e1", 200)).toBe(0);
+  });
+});
+
+// Regression (filmed, 2026-12-24): she was struck as she rode back, and the number of it stood at her place, ahead of her.
+describe("what lies on a body", () => {
+  it("is as far from his place as he is, on his way to a blow and home from it, on a stage with a ground", () => {
+    for (const ground of [null, { floor: 650, raised: [] }]) {
+      const m = mount(CAST, { motion: "full", prune: false }), d = m.driver.director, home = d.rigs.get("hero")!.slot.final();
+      d.ground = ground;
+      m.play(act("hero", "e1", { amount: 4 }));
+      m.settle();
+      const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, away = m.look("hero", hit)!.x - home;
+      expect(away).toBeGreaterThan(40);
+      expect(d.strays("hero", hit)).toBeCloseTo(ground === null ? 0 : away, -1);
+      expect(d.strays("hero", hit + 3000)).toBe(0);
+    }
+  });
+});
+
+describe("a blow from afar", () => {
+  it("sends something over that is with her on the frame of its number, and takes no longer for it", () => {
+    const lands = [undefined, "stone"].map((sends) => {
+      const m = mount(CAST, { motion: "full", prune: false }), d = m.driver.director, t0 = m.driver.time.now();
+      d.beat({ beat: "attack", who: "e1", at: ["hero"], hits: 1, swing: "sweep", weight: "medium", ...(sends === undefined ? {} : { sends }) }, t0, 250);
+      return d.fx.flatMap((f) => (f.kind === "sent" ? [{ to: f.to, what: f.what, lands: f.lands - t0, left: f.t0 - t0 }] : []));
+    });
+    expect(lands[0]).toEqual([]);
+    expect(lands[1]).toHaveLength(1);
+    expect(lands[1]![0]).toMatchObject({ to: "hero", what: "stone", lands: 250 });
+    expect(lands[1]![0]!.left).toBeGreaterThanOrEqual(0);
+    expect(250 - lands[1]![0]!.left).toBeGreaterThan(100);
   });
 });
 

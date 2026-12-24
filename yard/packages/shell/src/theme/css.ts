@@ -248,6 +248,10 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
+/* Nor is there an UNDO in the corner over the wiki, one of the game's own there included: what a step back changes could not be seen. */
+[data-region="corner"][data-over-wiki] [data-control="undo"] { visibility: hidden; }
+/* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
+body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot how far it is, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }

@@ -42,9 +42,10 @@ export type Sample = {
   readonly fills?: boolean | undefined;
   /**
    * The stage canvas: its box in the window, its buffer, its size in design pixels (its style), whether it is blank,
-   * and whether the 3D stage draws it (`data-cinema`), whose caps are its own (src/stage/resolution.ts).
+   * and whether the 3D stage draws it (`data-cinema`), whose caps are its own (src/stage/resolution.ts), and its game's own widest buffer where it asks for
+   * one (`data-widest`).
    */
-  readonly canvas: (Box & { readonly bw: number; readonly bh: number; readonly dw: number; readonly dh: number; readonly blank: boolean; readonly three?: boolean }) | null;
+  readonly canvas: (Box & { readonly bw: number; readonly bh: number; readonly dw: number; readonly dh: number; readonly blank: boolean; readonly three?: boolean; readonly widest?: number | undefined }) | null;
   /** Each figure the stage stands, by who, at its feet. */
   readonly figures: Readonly<Record<string, readonly [number, number]>>;
   /** Each `data-region` (the n-th of its name), at its centre; none inside a running animation. */
@@ -96,7 +97,7 @@ export function installRecorder(): void {
     const app = document.querySelector<HTMLElement>("[data-region=app]");
     const canvas = document.querySelector<HTMLCanvasElement>("[data-region=stage] canvas");
     const figures: Record<string, [number, number]> = {};
-    let c: (Box & { bw: number; bh: number; dw: number; dh: number; blank: boolean; three: boolean }) | null = null;
+    let c: (Box & { bw: number; bh: number; dw: number; dh: number; blank: boolean; three: boolean; widest: number | undefined }) | null = null;
     if (canvas !== null) {
       const r = canvas.getBoundingClientRect();
       // The canvas's own size in the design box, before the box's scale: its style's pixels, or, for a canvas sized by
@@ -105,7 +106,7 @@ export function installRecorder(): void {
       const px = (v: string, laid: number): number => (v.endsWith("px") ? parseFloat(v) : laid) || laid;
       const cssW = px(canvas.style.width, canvas.clientWidth || r.width);
       const cssH = px(canvas.style.height, canvas.clientHeight || r.height);
-      c = { ...box(r), bw: canvas.width, bh: canvas.height, dw: cssW, dh: cssH, blank: blank.get(canvas) === true, three: canvas.hasAttribute("data-cinema") };
+      c = { ...box(r), bw: canvas.width, bh: canvas.height, dw: cssW, dh: cssH, blank: blank.get(canvas) === true, three: canvas.hasAttribute("data-cinema"), widest: canvas.dataset["widest"] === undefined ? undefined : Number(canvas.dataset["widest"]) };
       const probe = w.__yard?.stage?.() ?? null;
       if (probe !== null) for (const f of probe.figures) if (f.alpha > 0) figures[f.id] = [r.x + (f.x * r.width) / cssW, r.y + (f.y * r.height) / cssH];
     }
@@ -295,7 +296,7 @@ export function analyze(samples: readonly Sample[], fetched: readonly Fetch[], l
     // (capped, stage/resolution.ts: the one function the stages draw by).
     const form = s.form === "phone" ? "phone" : "desk";
     const kind = c?.three === true ? "three" : "pixi";
-    const want = c === null ? null : { w: c.dw * stageResolution(s.dpr, c.w / c.dw, form, kind, c.dw), h: c.dh * stageResolution(s.dpr, c.h / c.dh, form, kind, c.dw) };
+    const want = c === null ? null : { w: c.dw * stageResolution(s.dpr, c.w / c.dw, form, kind, c.dw, c.widest), h: c.dh * stageResolution(s.dpr, c.h / c.dh, form, kind, c.dw, c.widest) };
     const agrees = c === null || want === null || (near(c.bw, want.w, BUFFER_TOL) && near(c.bh, want.h, BUFFER_TOL));
     stretchRun = agrees ? 0 : stretchRun + 1;
     if (stretchRun === lag + 1 && c !== null && want !== null) out.push({ kind: "stretch", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is drawn ${c.bw}x${c.bh} where its box asks for ${Math.round(want.w)}x${Math.round(want.h)}` });

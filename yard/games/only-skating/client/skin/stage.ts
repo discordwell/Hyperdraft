@@ -1,7 +1,8 @@
 import { oldestRail } from './world.ts';
 import * as T from 'three';
 import { heights } from './pictures.ts';
-import { makeCast, setPose } from './cast.ts';
+import { sitter, type Sitter } from './sitter.ts';
+import { inTheLight } from './studio-light.ts';
 import { step as defaultStep, type Step } from './palette.ts';
 import type { TrickMark } from './ui.ts';
 import type { Move } from './poses.ts';
@@ -12,12 +13,17 @@ export function stage(w: number, h: number, step: Step = defaultStep) {
   sea.position.z = 5;
   const eye = new T.OrthographicCamera(-2.5*aspect, 2.5*aspect, 2.5, -2.5, .01, 50);
   eye.position.z = 10;
-  function place(key: string, x: number, feet: number, size: number, action: Move = 'idle', time = 0, rank = 0, close = true, gods: readonly TrickMark[] = []) {
-    const actor = makeCast(key, rank, step, close, gods); setPose(actor, action, time);
-    actor.root.scale.setScalar(size); actor.root.position.set(x, feet+size/2, 0);
-    actors.add(actor.root); return actor.root;
+  /** Who sits for this picture: each has his body where the picture has put his joints as it is taken (`expose`). */
+  const sitters: Sitter[] = [];
+  function sits(key: string, rank = 0, close = true, gods: readonly TrickMark[] = [], eyesClosed = false): Sitter {
+    const actor = sitter(key, rank, step, close, gods, eyesClosed);
+    sitters.push(actor); actors.add(actor.root); return actor;
   }
-  return { w, h, step, aspect, sky, actors, sea, eye, place };
+  function place(key: string, x: number, feet: number, size: number, action: Move = 'idle', time = 0, rank = 0, close = true, gods: readonly TrickMark[] = []) {
+    const actor = sits(key, rank, close, gods); actor.pose(action, time);
+    actor.root.scale.setScalar(size); actor.root.position.set(x, feet+size/2, 0); return actor.root;
+  }
+  return { w, h, step, aspect, sky, actors, sea, eye, sitters, sits, place };
 }
 export type Stage = ReturnType<typeof stage>;
 
@@ -39,14 +45,18 @@ function seat(model: T.Group) {
   return rest;
 }
 export function portraitWindow(key: string, moves: readonly Move[]): Window {
-  const actor = makeCast(key,0,defaultStep,true);
+  // As he is seen: in his body out of a file, where he has one.
+  const actor = sitter(key,0,defaultStep,true);
   const limits = new T.Box3(), size = heights[key]!;
   actor.root.scale.setScalar(size);
   actor.root.position.y = size / 2;
   for (const move of moves) {
-    setPose(actor, move);
+    actor.pose(move, 0);
+    actor.settle();
     const rail = move === 'sit' ? seat(actor.root) : null;
-    limits.expandByObject(actor.root, true);
+    // One drawn in code settles nothing: his size is not yet in where his parts are (a picture of half of him, 2026-12-24).
+    actor.root.updateMatrixWorld(true);
+    actor.root.traverseVisible(o => { if (o instanceof T.Mesh) limits.expandByObject(o, true); });
     rail?.removeFromParent();
   }
   const round = (n: number) => Math.ceil(n / 16) * 16;
@@ -84,15 +94,20 @@ export function expose(renderer: T.WebGLRenderer, s: Stage, mask = false, cutout
   renderer.setSize(w, h, false);
   renderer.autoClear = false;
   renderer.setClearColor(0, cutout ? 0 : 1);
+  for (const who of s.sitters) who.settle();
   if (mask) {
     renderer.clear();
     actors.overrideMaterial = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide });
     renderer.render(actors, eye); actors.overrideMaterial.dispose();
   } else {
     const film = direct ? null : new T.WebGLRenderTarget(w, h, { samples: 4 });
+    // Bodies out of files stand in a lamp's light, behind (the first picture of the run) as before.
+    const rim = 0xff4f9e, far = inTheLight(renderer, sky, { rim, turn: sea.quaternion });
     renderer.setRenderTarget(film); renderer.clear();
-    renderer.render(sky, sea);
-    renderer.clearDepth(); renderer.render(actors, eye);
+    renderer.render(sky, sea); far.destroy();
+    const lamps = inTheLight(renderer, actors, { rim, turn: eye.quaternion });
+    renderer.setRenderTarget(film);
+    renderer.clearDepth(); renderer.render(actors, eye); lamps.destroy();
     if (film) {
       renderer.setRenderTarget(null);
       const pass = new T.ShaderMaterial({

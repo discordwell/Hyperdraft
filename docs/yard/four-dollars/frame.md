@@ -13,7 +13,7 @@ button or a new word; two buttons and one page go.
 3. **The case's file**, manila, with its string: the steps in a fight, the reward when it is over.
 
 All three are painted in the office already, and the strip said beside them what they are. Now they say it themselves. A run
-is counted in leaves: one a day, torn off each morning, and after a loss they lie on Strand's table.
+is counted in leaves: one a day, torn off each morning, and after a loss the last one stands before Strand.
 
 ### Three answers, and why this one
 
@@ -94,21 +94,26 @@ is counted in leaves: one a day, torn off each morning, and after a loss they li
 
 **Phone:** the file from x 122 to the right edge, the stamp and what it paid on its upper edge, three cards of 184 by 257, the tag at the lower right, the symbols on the file under the cards.
 
-## 5. After a loss: his days on Strand's table
+## 5. Where a run ends
 
-**What it is.** Room 9. Strand has what was found on him and has laid it out. One page, not two.
+**What it is.** Whoever stands there is a person and not a room, and another run is one press. Three pages, one code
+(`run/end/`, the bodies `stage/end-people.tsx`), drawn at 1728 by 934 and set smaller whole.
 
-- **Strand's painting fills the page.** Whichever scene is due keeps its painting. The bulb and the silence stay as they are.
-- **His one true line** is a paper bubble at his mouth, like everybody's in a fight, 33 px.
-- **On the table from the left, the torn-off leaves**, 126 by 172, 92 apart: the day, the case's picture, his health that night. The more days, the closer they lie; an act that was finished is one pad with its number on it. **The last leaf is large**, 238 by 316: the place, the face of the man who ended it, the red stamp **YOU LOST.**, the heart and 0.
-- Then **his block of cards** and what he kept. A press opens them as today. Then, bottom right, **AGAIN, FROM THE TOP** (the owner's words, 2026-12-08), yellow, 462 by 90, letters 56 px. Under it, small, how hard it was, and TITLE. Somebody else may tell the next: their faces stand above the yellow bar, as they stand beside it today.
-- It is there with the light of the bulb, and AGAIN can be pressed from then on.
+**After a loss, Room 9** (`run/Room9.tsx`). One page, not two.
 
-**Gone:** the second page with its navy half, THE STATEMENT, the list of card names, the frame round the painting. A won run keeps its own page and its newspaper.
+- **Strand's painting fills the page**, him at the left, whichever scene is due. What the scene is about (the coffee, the toe tag, the statement face down) lies on the table before him; the pen keeps its own painting. The bulb and the silence stay as they are.
+- **His one true line** is a paper bubble at his mouth, like everybody's in a fight.
+- **The last leaf of the calendar is large**, 832 by 622, against the wall: the place, and in it whoever felled him, in the body he fights in, over Augie, who goes down on one knee. Heads stand out over the paper. The day, and the red stamp **YOU LOST.** The days before it are not shown: nobody read them.
+- Then **his block of cards** and what he kept. A press opens them as today.
+- Bottom right **AGAIN, FROM THE TOP** (the owner's words, 2026-12-08), yellow, as hard and by the same witness; under it the other of REGULAR and HARD, and TITLE, small. Whoever else may tell the next is a face beside them, their way of telling it under the pointer.
 
-**First second:** Strand, a red YOU LOST. over a heart with 0, and the yellow way on.
+**After a win on Regular** (`run/Over.tsx`): the place he won, Augie large in it with his flask up, Dot beside him and whoever walked down the hill. His deck is the pictures of its cards. REGULAR is lit; in the row HARD stand the dark outlines of the eight who tell it another way after a win there.
 
-**Phone:** the painting at the height of the page, the last leaf large at the left, the days before it as a small pad with their number, his line at the top, the yellow bar at the lower right.
+**After a win on Hard** (`run/Bench.tsx`): Room 9 with everybody in it. Augie nearest, HARD his row; Strand calls the next witness; the three who may tell it stand there, each with a paper that says what is different their way. The paper is the button.
+
+**From the press to the first hand** there is nothing: no question, no black page, no opening. The next run's first fight is fetched while the page is read, and what the page itself stands on while the last fight is still on (`run/end/after.ts`).
+
+**First second:** who stands there, a red YOU LOST. or a large YOU WON., and the yellow way on.
 
 ## The numbers
 
@@ -132,7 +137,7 @@ The nickels are such a change: they come after it, with a run of the test player
 - **What flies knows its places by name.** `data-gold`, `data-deck` and `data-hp` move to the leaf and the block, so the coins, the cards and the first-time notes find them. The run bar is named in 24 files; most of them only leave 37 px for it.
 - **The file comes to the middle and is stamped by `ClosedStamp` and `layout/closed.ts`.** The reward begins with exactly that file in that place, then the left side turns over. Nothing of what flies, turns or sounds today is made again.
 - **What serves an open step** is known already: `stepTakes` in `encounter/optional.ts`, for each key of `openKeys` in `encounter/beats.ts`. It knows wild symbols and dead cards too. The hand asks these two; it must not reckon for itself.
-- **The leaves after a loss** are the account the statement page draws today (`run/account.ts`: day, case, `hpOut`). Nothing new is written down in a run.
+- **The leaf after a loss** is the last of the run's account (`run/last-case.ts`); who felled him is kept in the profile (`beatenBy`). Nothing new is written down in a run.
 - **Cheap to draw:** leaf, block, file and tag are pictures with their shadow painted in, not filters. Nothing moves while nobody acts.
 - With motion off everything is a cut, as today.
 
@@ -205,14 +210,12 @@ opens; as he takes a card or leaves, the string pulls tight and the file shuts o
 
 - **Settings are built** (`built-settings.jpg`, `client/src/run/Settings.tsx`, `run/pocket/`), as drawn. TUTORIAL stays on the page as an
   underlined word beside THE WIKI, and on an iPhone the box for playing with the ringer off: both had no other place.
-- **After a loss there is one page** (`built-loss.jpg`, `run/Room9.tsx`, `run/loss/`); THE STATEMENT is for a won run only. Where Strand sits in
-  the picture his line has a tail; in the scenes without him (the coffee, the toe tag, the pen) his face stands beside it, and the picture is
-  taken a little nearer so that the thing on the table is seen above the leaves. A finished act is a leaf marked ACT. Who else may tell
-  the next, and the count of runs won in a row, stand above the yellow bar. The label ROOM 9, FOURTH PRECINCT is gone.
+- **After a loss there is one page**, and since 2026-12-24 it is the one in section 5 (`built-loss.jpg` is the one before it, with a leaf for every
+  day). Strand sits in every scene but the pen's, where his face stands beside his line.
 - **Money**: one function writes every sum (`sumSaid`, `core/src/text/words.ts`), whole gold as before. No page has a ¢ or a $.
 - **Next**: the nickels below, after Hard is set, with a run of the test players before and after. It is not one number in the pack: every
   row marked ✗ needs a decision first.
-- The days on Strand's table are drawn by `run/loss/Leaves.tsx`, his cards there by the block of `shared/ui/His.tsx`.
+- His cards on Strand's table are the block of `shared/ui/His.tsx`.
 
 ## Nickels: what each sum becomes
 

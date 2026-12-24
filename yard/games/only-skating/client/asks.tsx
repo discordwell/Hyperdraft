@@ -1,6 +1,6 @@
 // What a debt asks, as pictures over the line as it lies (mechanics/feats.ts `asked`): the feats that pay it, trick by
 // trick in the kinds' own signs, each lit once the line has it for him. His Bailiff wears it over his head; a debt whose
-// Bailiff is not on the stage has it beside the counter, by its god's mark. The landing that pays him turns the feat it
+// Bailiff is not on the stage, or has no room there on a phone, has it beside the counter, by its god's mark. The landing that pays him turns the feat it
 // pays with into a lit stamp, before it is made; a feat spent on another debt is struck.
 
 import type { CSSProperties } from "react";
@@ -94,12 +94,12 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
 /** The debt a Bailiff on the stage stands for, by his uid, or null. */
 export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
 
-/** The debts whose Bailiff is not on the stage, each its god's mark and what it asks. */
-export function AsksElsewhere(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number }) {
+/** The debts whose Bailiff is not on the stage, or has no room over him for it (`bare`), each its god's mark and what it asks. */
+export function AsksElsewhere(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (bailiff: number) => boolean }) {
   return (
     <>
       {props.debt.owed.flatMap((d) =>
-        d.stands !== null || d.ways.length === 0 ? [] : [
+        (d.stands !== null && props.bare?.(d.stands) !== true) || d.ways.length === 0 ? [] : [
           <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
             <GodOf god={d.god} px={props.px} />
             <Asks debt={d} then={props.then?.[String(d.id)] ?? null} px={props.px} />

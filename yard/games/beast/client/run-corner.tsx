@@ -1,0 +1,82 @@
+// The four signs at the top right of every page of a run, in this order in every game (asked for so, 2026-12-24): deck, map,
+// wiki, menu, before the battery. The shell lays them over the page and over an open drawer (ui/Corner.tsx), so the press
+// that opened the map shuts it, and D and M press the first two. A phone has no room for a second deck beside the map: its
+// tapes at the left of the row are the deck's sign there (finder.tsx). Between fights UNDO stands at the row's free end, left
+// of them all, as the shell's own would (asked for so, 2026-12-24): always on Regular, else while there is something to take
+// back; a fight has its own.
+
+import type { CSSProperties } from "react";
+import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { RulesButton, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { deckSays } from "./bag.tsx";
+import { ROW, SIGNS_H, signsRow } from "./corners.ts";
+import { KEY } from "./finder.tsx";
+import { rightCorner } from "./phone/bar.tsx";
+import type { Model, Shape } from "./shape.tsx";
+import { PALETTE } from "./skin.tsx";
+import { pageObs } from "./table.tsx";
+
+/**
+ * The signs alone take a press: the battery beside them, which the shell's layer reaches over, keeps its words. The sign of
+ * what is open now, and of the page one is on, wears the frame of what is picked (keys.ts).
+ */
+const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corner"] button { pointer-events: auto; }
+[data-region="corner"] button:is([aria-expanded="true"], [aria-pressed="true"]) { border-color: var(--focus) !important; box-shadow: 0 0 0 2px var(--focus); }`;
+/** On the smallest phones UNDO's key has its sign alone, as the other three have (as asked, 2026-12-24). */
+const SIGN_ALONE = `[data-region="corner"] [data-control="undo"] > span { display: none; }`, SMALL = 740;
+const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
+
+/** UNDO on a page between fights, hidden under what is open over it. It stands out of the corner's own box, so its coming moves nothing. */
+function StopUndo(props: { readonly model: Model; readonly style: CSSProperties }) {
+  const { shell } = props.model;
+  const at = pageObs(props.model)?.screen.view;
+  // On a run's last page only where it leads back, as the shell's own stands there (its app/App.tsx).
+  if (!undoStands(props.model) || at === "encounter" || (at === "over" && shell.undoDepth === 0)) return null;
+  return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0, ...(shell.drawer === null ? {} : { visibility: "hidden" }) }} />;
+}
+
+export function RunCorner({ box, model }: ViewProps<Shape>) {
+  const o = pageObs(model);
+  if (o === null) return null;
+  const hasMap = o.run.map !== undefined;
+  if (box.form === "phone") {
+    const right = rightCorner(box.size.w), from = right.map.x;
+    const key: CSSProperties = { ...KEY, position: "absolute", top: (PHONE.bar - 38) / 2, width: PHONE.tap, height: 38, fontSize: 18 };
+    return (
+      <div className="display" style={{ position: "relative", width: box.size.w - from, height: PHONE.bar, color: PALETTE.paper }}>
+        <style>{box.size.w < SMALL ? `${CSS}\n${SIGN_ALONE}` : CSS}</style>
+        <StopUndo model={model} style={{ ...key, left: right.undo.x - from, fontSize: 12 }} />
+        {hasMap && (
+          <MapButton tip={MAP_TIP} style={{ ...key, left: 0 }}>
+            <Glyph name="map" size={22} />
+          </MapButton>
+        )}
+        <RulesButton style={{ ...key, left: right.rules.x - from }} />
+        <SettingsButton style={{ ...key, left: right.settings.x - from }} />
+      </div>
+    );
+  }
+  const deck = deckSays(o, o.screen.view === "encounter"), row = signsRow(box.size);
+  return (
+    <div className="display" style={{ position: "relative", boxSizing: "border-box", width: row.w, height: SIGNS_H, padding: `${row.y}px ${row.right}px 0 0`, color: PALETTE.paper }}>
+      <style>{CSS}</style>
+      <StopUndo model={model} style={{ ...KEY, left: -(ROW.key + ROW.keyGap), top: row.y, fontSize: 12 }} />
+      <div style={{ display: "flex", alignItems: "center", gap: ROW.keyGap, height: row.h }}>
+        <DeckButton n={deck.count} tip={deck.tip} style={KEY}>
+          <Glyph name="deck" size={22} />
+        </DeckButton>
+        {hasMap && (
+          <MapButton tip={MAP_TIP} style={KEY}>
+            <Glyph name="map" size={22} />
+          </MapButton>
+        )}
+        <RulesButton style={KEY} />
+        <SettingsButton style={KEY} />
+      </div>
+    </div>
+  );
+}

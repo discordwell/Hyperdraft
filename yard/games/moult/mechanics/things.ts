@@ -420,7 +420,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const shop: ThingHub = {
     ...hub,
     atFence: true,
-    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? "No room for it." : null })),
+    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? `You already carry ${RACK} jars.` : null })),
     menu: (game, run, r, at) => {
       if (at?.screen !== "fence") return hub.menu(game, run, r, at);
       if (full(run)) return [];

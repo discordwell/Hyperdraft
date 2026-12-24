@@ -1,5 +1,5 @@
 // Bible part 4 section 6: the 10 bridge cards, one per pair of archetypes, in
-// the section's table order. Bar Brawl, Double Cross, Theory and Rumor Mill are
+// the section's table order. Bar Brawl, Double Cross, Hit Him with Everything and Rumor Mill are
 // part 1's samples.
 //
 // Extra loose's numbers (2026-12-06, BRIEF 5.11: "additionally go and make it extra loose"), the game's one tuning
@@ -48,7 +48,7 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: face(1, [damage(8, { times: { base: 1, per: 1, of: { count: "quiet" } } })]),
   },
   {
-    id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
+    id: cardId("theory"), name: "Hit Him with Everything", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     // 2026-12-06, BRIEF 5.10 (multi-hits times Grit): one hit and one more for each different symbol among the other cards
     // in hand, so every hit carries Grit. Elementary, the same card read from the window, merged into it (act1-rulings
     // 16-17); it topped out at one hit of 15 (20).
@@ -103,7 +103,7 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: face(1, [damage(5, { target: allEnemies }), ifPaired([damage(5, { times: 2, target: allEnemies })])]),
   },
   {
-    id: cardId("shake_him_down"), name: "Shake Him Down", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
+    id: cardId("shake_him_down"), name: "Shake the Truth Out", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     base: face(1, [damage(6), ...ifThen(atLeast(grit, 4), fill(1))]),
     upgraded: face(1, [{ op: "gainGrit", n: 1 }, damage(6), ...ifThen(atLeast(grit, 4), fill(1))]),
   },

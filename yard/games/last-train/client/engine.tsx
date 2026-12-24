@@ -43,7 +43,7 @@ import {
   withOpened,
 } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { BOXCAR, CINDER, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
@@ -674,7 +674,19 @@ function nameOf(o: LtObs, key: ActionKey): string {
   if (k !== null) return `Take ${cardName(o.inner, k.card)} back`;
   if (o.start?.at === "door") return `Open ${game.content.cases[fight(STARTS[o.start.id].fight)]!.name}`;
   if (key.startsWith(END) && parsePayload(key.slice(END.length)) !== null) return payloadsOf(game).name(key.slice(END.length), (uid: CardUid) => cardName(o.inner, uid as number));
-  return spokenName(o.inner, key);
+  const said = spokenName(o.inner, key), foe = /:aim:(\d+)$/.exec(key)?.[1];
+  // The page offers a foe the pack does not list, as the one the sight is on already, and its key stood for its name (2026-12-24).
+  if (said !== key || foe === undefined) return said;
+  const at = o.inner.screen.view === "encounter" ? o.inner.screen.enemies.find((e) => String(e.uid) === foe) : undefined;
+  return `Set the sight on ${at?.cast ?? at?.name ?? "a foe"}`;
+}
+
+/** Where the lever stood as a turn ended, as its slab says it: its names spell out as an order what a notch does. */
+const NOTCH: Readonly<Record<string, string>> = { "endTurn:": "END TURN", "endTurn::hb": "HIGHBALL", "endTurn::wo": "WIDE OPEN" };
+
+function didOf(_o: LtObs, key: ActionKey): Did | null {
+  const to = NOTCH[key];
+  return to === undefined ? null : { do: `pull the lever to ${to}`, did: `pulled the lever to ${to}`, done: `pulled the lever to ${to}` };
 }
 
 // ---- the engine ----------------------------------------------------------------------------------------------------
@@ -847,6 +859,7 @@ export const engine: Engine<Shape> = {
   },
   shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),

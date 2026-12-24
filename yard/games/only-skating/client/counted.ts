@@ -3,6 +3,7 @@
 // the runs this browser remembers.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { Block, Committed } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { RunSaid } from "../../../packages/shell/src/session/past.ts";
@@ -98,15 +99,15 @@ export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
   const b = end?.before.screen;
   const blow = end === null ? null : lastBlow(end.shown);
   if (b?.view !== "encounter" || blow === null) return { where, by: null };
-  const { enemies, cards, relics } = game.content;
+  const { enemies, relics } = game.content;
   if (blow.act !== null) {
     const id = b.enemies.find((e) => enemies[e.enemy]?.name === blow.act)?.enemy ?? Object.entries(enemies).find(([, d]) => d.name === blow.act)?.[0];
     return { where, by: { name: blow.act, foe: id === undefined ? null : String(id) } };
   }
   // They close in together: the biggest of them stands for the lot.
   const front = [...b.enemies].filter((e) => e.hp > 0).sort((x, y) => y.maxHp - x.maxHp)[0];
-  const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card)?.card : undefined;
-  const name = own !== undefined ? cards[own as keyof typeof cards]?.name : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
+  const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card) : undefined;
+  const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
   return { where, by: name === undefined ? null : { name, foe: name === BLOWS[LINE_EV.rode] && front !== undefined ? String(front.enemy) : null } };
 }
 

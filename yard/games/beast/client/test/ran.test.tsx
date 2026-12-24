@@ -20,7 +20,8 @@ import { game } from "../../content/index.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { LOST_DARE, runSaid } from "../ran.tsx";
+import { givesUpQuestion } from "../../../../packages/shell/src/app/starts.ts";
+import { LOST_DARE, goesOn, runSaid } from "../ran.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { WON_WORDS, endingPagesOf } from "../views.tsx";
 import { script } from "./scripted.ts";
@@ -89,6 +90,15 @@ describe("a lost run", () => {
   });
 });
 
+// As asked, 2026-12-24, in these words.
+it("says under CONTINUE at which stop of how many he stands, and his health of how much, and says that place so before it gives the run up", () => {
+  const o = engine.observe(engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)), map = o.run.map!;
+  const rows = Math.max(...map.stops.map((s) => s.row)) + 1;
+  const at = (row: number | null) => ({ ...o, run: { ...o.run, act: 1, hp: 58, maxHp: 70, map: { ...map, at: row === null ? null : map.stops.find((s) => s.row === row)!.id } } }) as typeof o;
+  expect([goesOn(at(3)), goesOn(at(null))]).toEqual([`Act 1, stop 4 of ${rows}. 58 of 70 health.`, "Act 1. 58 of 70 health."]);
+  expect(givesUpQuestion({ where: runSaid(at(3), null).where, difficulty: "regular", ends: 0 })).toBe(`You have a run in act 1, stop 4 of ${rows} on Regular. Press again to give it up`);
+});
+
 describe("the ending's last page", () => {
   const frames = script(null).frames;
   const state = (id: string) => frames.find((f) => f.id === id)!.save as BeastState;
@@ -141,7 +151,7 @@ describe("the ending's last page", () => {
 });
 
 describe("the cover", () => {
-  it("says his wins in a row and marks his last runs by New Run, and nothing to a browser that never finished one", () => {
+  it("says his wins in a row and marks his last runs by his ways to begin, and nothing to a browser that never finished one", () => {
     for (const size of [DESK, PHONE]) {
       const m = draw(page(past("WWWWWLWWW")).store, size);
       expect(m).toContain("3 in a row on Hard. Best 5.");

@@ -30,7 +30,7 @@ export const fiveOnTheStairs: Fight = {
     mech: says(`Only the front man can be hit, and only he hits: ${HITS}, and ${EACH} more for each man behind him.`, `${HITS}, and ${EACH} for each man behind`, { pic: "stairs", n: `+${EACH}` }, {
       rule: { id: "the_stairs", each: EACH, swings: swings.id, waits: waits.id },
     }),
-    place: { plate: "bg/case/twelve_dollars_and_a_watch", mirror: true, ways: [] },
+    place: { plate: "bg/case/five_on_the_stairs", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(TOUGH), slot(HEAVY), slot(ROARKE), slot(TOUGH), slot(HEAVY)],

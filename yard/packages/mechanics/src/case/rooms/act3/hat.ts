@@ -4,7 +4,7 @@
 // holding on to it costs is on the card (its `held`).
 
 import type { CardId, EncSim, EnemyUid } from "@yard/core";
-import { aboutToAttack, hesitate, lendToHand, swingAt } from "@yard/core";
+import { aboutToAttack, hesitate, lendToHand, runHeld, swingAt } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -27,5 +27,10 @@ function allOn(es: EncSim, him: EnemyUid): void {
 export const hatRule: RoomRule = {
   id: "hat",
   hooks: { afterDraw: (es) => lendToHand(es, hatOf(es)) },
+  // The next turn's hat too, while it is on you: what each of them hits for in the turn after counts it, as this turn's does.
+  turnAhead: (es) => {
+    lendToHand(es, hatOf(es));
+    runHeld(es);
+  },
   hears: { hat: { apply: (es, _s, _n, on) => { if (on !== null) allOn(es, on); }, text: () => "the others swing at him, not at you" } },
 };

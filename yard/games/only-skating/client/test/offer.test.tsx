@@ -5,11 +5,19 @@
 // (LN612, LN624). Each page is drawn from a state the pack itself reaches. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/offer.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, HubView, Observation } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
@@ -20,7 +28,7 @@ import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { godName } from "../gods.ts";
 import { DEAL_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
-import type { SkateObs } from "../shape.tsx";
+import type { Shape, SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
@@ -38,6 +46,16 @@ function playTo(n: number, want: (s: GameState, o: Observation) => boolean): Gam
     s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
   }
   throw new Error("the run never came to the state asked for");
+}
+
+/** The corner over the page she is on in `state` (views.corner), as the shell lays it. */
+function cornerIn(state: GameState, [w, h]: readonly [number, number]): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state as Shape["state"]);
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CornerLayer, { box: b.box, panel: null, inert: false, fight: false })));
 }
 
 const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
@@ -130,8 +148,8 @@ describe("the gods' offer", () => {
     const html = renderState(client, out.state, [1024, 768]);
     expect(html).toMatch(/data-value-of="debts"[^>]*>1</);
     const god = blessingDef(id as never).god;
-    // Her board on the bar carries one crack, in the god's sign.
-    expect(tagsWith(html, { "data-board": god })).toHaveLength(1);
+    // Her board at the page's corner carries one crack, in the god's sign.
+    expect(tagsWith(cornerIn(out.state, [1024, 768]), { "data-board": god })).toHaveLength(1);
     // One mark for the god, holding the blessing; one god's mark alone on the bar.
     const marks = tagsWith(html, { "data-region": "blessings" });
     expect(marks).toHaveLength(1);

@@ -183,6 +183,11 @@ export class RunRecorder {
     this.s = { ...this.s, look: [...looks, looks.length === LOOK_CAP ? "more" : what] };
   }
 
+  /** No undo takes any action so far back any more: he has gone on from where he took them. */
+  settle(): void {
+    if (this.s.tentative.length > 0) this.s = { ...this.s, lines: [...this.s.lines, ...this.s.tentative.map((x) => x.line)], tentative: [] };
+  }
+
   /** The footer: the run ended (won or lost) or was abandoned, as `state` stands. Settles every action first. */
   finish(state: GameState, endedAt: string | null): RunLogFooter {
     const done = this.s.lines[this.s.lines.length - 1];

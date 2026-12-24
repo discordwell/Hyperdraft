@@ -36,7 +36,7 @@ export const fiveAtTable: Fight = {
     enemies: five.map((e) => slot(e.id)),
     waves: [],
     scene: { name: "Madame Zofia's, over the Laundry", pattern: null },
-    beats: inOrder(step("name_the_dead", "Who is dead", [deed("name the three who are dead", "name three", { did: "rule" }, 3)], { at: 0.3, pose: "lips" })),
+    beats: inOrder(step("name_the_dead", "Who is dead", [deed("name the three who are dead", "name three", { did: "rule" }, 3, { pic: "ghost" })], { at: 0.3, pose: "lips" })),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "The table is quiet", gold: 50, card: true }],
   },

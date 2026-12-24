@@ -26,6 +26,7 @@ import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { whole } from "./sum.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
+import { WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
 import { Glass } from "./glass.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
 
@@ -182,12 +183,15 @@ function LostPage(props: LostProps) {
  * How the page comes: she rolls in with her cart, the three come off it one after the other, a sixth of a second apart,
  * and the board just won on has its paint scraped off where it hangs. Nothing that is pressed moves: only what is drawn on it.
  */
+const WHEELS_IN = 620;
+/** How long she is glad of the run, ms: on the owner's line her picture for it comes a second after the page. */
+const GLAD = 3500;
 const COMES = (won: string | null): string => `
 @keyframes wheels-in { from { transform: translateX(-110%); } }
 @keyframes board-off { from { transform: translate(-60%, -150%) rotate(-64deg) scale(.3); opacity: 0; } 30% { opacity: 1; } }
 @keyframes board-told { from { opacity: 0; } }
 @keyframes scraped { from { stroke-dashoffset: 125; } to { stroke-dashoffset: 0; } }
-[data-region="won-page"] .wheels-cart { animation: wheels-in 620ms cubic-bezier(.15,.7,.3,1) backwards; }
+[data-region="won-page"] .wheels-cart { animation: wheels-in ${WHEELS_IN}ms cubic-bezier(.15,.7,.3,1) backwards; }
 ${[0, 1, 2].map((i) => `[data-region="won-page"] [data-region="deals"] > :nth-child(${i + 1}) { & svg { animation: board-off 380ms cubic-bezier(.2,1.25,.4,1) ${480 + i * 167}ms backwards; } & .board-name, & .board-says { animation: board-told 200ms ease-out ${700 + i * 167}ms backwards; } }`).join("\n")}
 ${won === null ? "" : `[data-region="won-page"] [data-deal-mark="${won}"] [data-scraped] path { stroke-dasharray: 125; animation: scraped 520ms ease-in 1200ms backwards; }`}
 `;
@@ -204,7 +208,13 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   // What she says is of the run as it ended: it stands while the page does.
   const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, hp: o.run.hp, maxHp: o.run.maxHp }));
   useState(() => board !== null && keep(board.id, { deals: best?.deals ?? 0, on: best?.on ?? "", cards, kind: mostly(tally)?.kind ?? null }));
-  const tall = phone ? 82 : 170;
+  const tall = phone ? 82 : 170, her = Math.round(tall * 0.93);
+  // She is glad of it once she has rolled in.
+  const [mood, glad] = useWheelsMood();
+  useEffect(() => {
+    const t = setTimeout(() => glad("glad", GLAD), WHEELS_IN);
+    return () => clearTimeout(t);
+  }, [glad]);
   const title = (
     <>
       <h1 style={{ margin: 0, fontSize: phone ? 32 : 64, lineHeight: 1, textWrap: "balance" }}>{board === null ? "You won" : `You won on ${board.name}`}</h1>
@@ -214,11 +224,8 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const wall = <DealWall met={says.meant} />;
   const wheels = (
     <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, flexWrap: "nowrap", alignItems: "center", flex: "none", height: tall }}>
-      {/* She and her cart fill the lower two thirds of their picture. */}
       <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: Math.round(tall * 1.28) }}>
-        <span style={{ position: "absolute", left: 0, bottom: Math.round(tall * -0.05) }}>
-          <Art artKey="char/mentor/idle" w={Math.round(tall * 1.28)} h={Math.round(tall * 1.57)} fit="contain" />
-        </span>
+        <WheelsStands page="won" tall={her} mood={mood} style={{ position: "absolute", left: 0, bottom: Math.round(tall * 0.04) }} />
       </div>
       <div className="col" style={{ gap: phone ? 4 : 0, alignItems: "flex-start", flex: "1 1 0", minWidth: 0 }}>
         {phone && <RunDid o={o} best={best} phone />}

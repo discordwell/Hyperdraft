@@ -116,7 +116,7 @@ function press(p: Play): Board {
 const text = (key: KindKey, tier = 1): string => cardText(game, game.content.cards[kindId(key)]!, tier)!.replace(/ Takes \d blocks\.$/, "");
 const BRACES = ["brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace", "brace"] as const;
 
-describe("Read the Grain", () => {
+describe("Staircase", () => {
   it("each card to the right gains a tier more than the one before it, and the last L more", () => {
     for (const t of TIERS) {
       const b = press({ len: 6, row: [[["grain", t], 0], ["brace", 1], ["brace", 3], ["pick", 4]] });
@@ -237,7 +237,7 @@ describe("Second Wind", () => {
   });
 });
 
-describe("Sand the Blocks", () => {
+describe("Salt the Ice", () => {
   const S = (t: number) => stepsAt([2, 2, 3, 4, 5], t);
   /** The tier the pick of the next hand fires at on block `at` of `s`. */
   const nextAt = (s: GameState, uid: CardUid, at: number): number => forecast(game, s, `${uid}@${at}`)!.find((f) => f.uid === uid)!.tier;
@@ -425,7 +425,7 @@ describe("Edge on Edge", () => {
   });
 });
 
-describe("Salt Pouch", () => {
+describe("Deep Pocket", () => {
   const relics = ["delve_saltpouch"];
 
   it("after each Work the first card left in the hand stays for next turn, no tier higher; without it none does", () => {

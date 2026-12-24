@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { BADGER } from "../content/act1/foes.ts";
+import { fightsIn } from "../content/act2/fights.ts";
 import { GOLD, MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
@@ -15,6 +17,7 @@ import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
+import { GEODE } from "../mechanics/course/foes/geode.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -38,6 +41,7 @@ const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((
 /** Every foe a fight brings, its waves too. */
 const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
 
+const STONE = fightsIn("boss").find((f) => f.foes.includes("geode"))!;
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
@@ -52,6 +56,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   bear: { Swipe: (n, rise) => 4 * (n + rise) },
   // Two harder for each ore it has dug, one a turn over the six turns.
   noonman: { Strike: (n, rise) => n + rise + 12, "Two Blows": (n, rise) => 2 * (n + rise + 12) },
+  // One bite for each of its pieces, all four still on it.
+  adder: { Bite: (n, rise) => 4 * (n + rise) },
   // One hit, for each block of the caves' five, on Hard at a harder fight's number.
   eel: { Shock: (n, rise, on) => 5 * (on === "hard" ? SHOCK_HARDER : n) + rise },
   // One more blow for each card over or under his number, three at most.
@@ -60,10 +66,20 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   thief: { Snatch: (n, rise, on) => onEither(THIEF.most, on) * (n + rise) },
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
+  // Woken at each of his notches: his Claw harder for all of them, and from below for the last, straight away.
+  badger: { Claw: (n, rise) => n + rise + (BADGER.parts - 1) * BADGER.angrier, "Burst Up": (n, rise) => n + rise + (BADGER.parts - 2) * BADGER.deeper },
   // From under a wall of hers, 12 more in all (`FROM_UNDER`).
   hound: { Bite: (n, rise) => n + rise + 12, Worry: (n, rise) => 2 * (n + rise) + 12, Bay: (n, rise) => n + rise + 12 },
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
+  // Its breath, for each block of gas: four at most, for with every block of the caves' five it goes off before its move.
+  // The blast is no move of its own: test/foes-toad.test.ts has it.
+  toad: { "Breathe Out": (n, rise) => 4 * n + rise },
+  // One for each ore it comes with, and its lid harder each turn. The lid is in both its moves, so she first meets it on turn one.
+  geode: {
+    Throw: (n, rise, on, turn) => (n === onEither(GEODE.throws, on) ? STONE.seam!.ore * (n + rise) : n + rise + (turn - 1) * onEither(GEODE.harder, on)),
+    Snap: (n, rise) => n + rise,
+  },
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
   // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.

@@ -207,7 +207,10 @@ export const everyDeath: CaseDef = {
   // (the art run staged it at 0.62, where the Recorder stands and hides it whole).
   people: [{ who: BLACK_CANDLE, at: 0.46 }],
   enemies: [{ ...slot(PENHALLOW), hardAtIt: FINDS_YOUR_PAGE.id }, slot(LAMPLIGHTER)],
-  waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }, cast(USHER, "the night clerk")], LAST_WAVE_TURN.elite)],
+  // One after the other: both at once with the lamps out and the Recorder up is more than a strong deck can hold. The
+  // Lamplighter first, for the first may be let in on turn 1 with the Recorder's page: he only holds up his lamp on his
+  // first turn, where the usher swings at once.
+  waves: [wave([{ ...slot(LAMPLIGHTER), hardAtIt: HOLDS_THE_LAMP.id }], LAST_WAVE_TURN.elite, undefined, { ifQuiet: true }), wave([cast(USHER, "the night clerk")], 7, undefined, { ifQuiet: true })],
   scene: { name: "The Recorder's Office", pattern: null },
   beats: [
     together(step("the_october_ledgers", "Find the October books", [symbols(5, "book")], { at: 0.2, pose: "book", faces: "left", subject: { thing: "the ledger shelves", at: { x: 0.06, lift: 0.3 } } })),

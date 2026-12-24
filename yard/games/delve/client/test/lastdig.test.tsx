@@ -23,7 +23,8 @@ import { overBelt } from "../frame/room.ts";
 import { paintAhead } from "../painted.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, VALUE } from "../shape.tsx";
-import { INK } from "../skin.tsx";
+import { INK, tone } from "../skin.tsx";
+import { remainsOf } from "../skin/remains.ts";
 import type { Dug, Frame, Hollow, Stop } from "../skin/lastdig.ts";
 import { ACTS, ROWS, lastDig, seatOf } from "../skin/lastdig.ts";
 import type { Raster } from "../skin/voxels.ts";
@@ -56,6 +57,22 @@ function inside(r: Raster, f: Frame, act: number, row: number): string {
 }
 
 describe("the picture of a run's dig", () => {
+  // Regression (each boss's end filmed, 2026-12-24): she had broken his house and knocked the gold off him, and here his
+  // house stood whole, he had all his gold on, and he lay there with his crown on his head and his staff in his hand.
+  it("has the King as his fight left him: in the ruin of his house, among his gold, or on his knee without his crown", () => {
+    const f: Frame = { w: 800, h: 415, sky: 83, foot: 48, left: 0, reached: 2 }, s = seatOf(f, 2, ROWS), { crown, gold } = INK, shines = new Set<string>([crown, gold].flatMap((ink) => [-2, -1, 0, 1, 2].map((n) => tone(ink, n))));
+    const hall = (felled: readonly string[]) => inside(drawn(f, { won: true, shut: [], hollows: [stop(ROWS, "boss", { act: 2, felled })] }), f, 2, ROWS).split(",");
+    /** How high up its hall anything is that is not there with nobody in it, as a share of the hall. */
+    const high = (felled: string) => { const was = hall([]), now = hall([felled]), seatless = felled !== "enemy/delve_stowe"; return now.findLastIndex((ink, i) => (seatless ? i % s.w < s.w * 0.3 : true) && ink !== was[i]) / s.w / s.h; };
+    expect(high("enemy/delve_kinghouse")).toBeLessThan(0.6);
+    expect(high("enemy/delve_kinggold")).toBeLessThan(0.6);
+    // From the top down: his head, and nothing that shines till well under it (his eyes burn).
+    const { raster: he } = remainsOf("enemy/delve_stowe", 1)!, top = he.pixels.slice(0, he.w * Math.floor(he.h * 0.2)), low = he.pixels.slice(he.w * Math.floor(he.h * 0.5));
+    expect(top.filter(Boolean).length).toBeGreaterThan(100);
+    expect(top.filter((ink) => shines.has(ink))).toEqual([]);
+    expect(low.filter((ink) => shines.has(ink)).length).toBeGreaterThan(40);
+  });
+
   it("hollows out each kind of stop as its own, and leaves the rock closed where nothing was dug", () => {
     const wolf = ["enemy/delve_wolf"];
     const kinds: readonly Hollow[] = [stop(1, "fight", { felled: wolf }), stop(1, "sleep"), stop(1, "forge"), stop(1, "fire"), stop(1, "trader"), stop(1, "event", { event: "well" }), stop(1, "event", { event: "cups" }), stop(1, "fight", { stood: wolf, to: 0 })];
@@ -99,6 +116,15 @@ describe("the page of a run's dig", () => {
     store.settleNow();
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
   }
+
+  it("has the four stones every page has, each once, and UNDO's only where it leads back", () => {
+    for (const s of [won, lost])
+      for (const b of BOXES) {
+        const page = pageOf(s, b), corner = page.slice(page.indexOf('data-region="corner"'));
+        for (const sign of ["deck", "map", "rules", "settings"]) expect(corner.split(`data-control="${sign}"`).length - 1, `${sign}, ${b.size.w}`).toBe(1);
+        expect(page).not.toContain('data-control="undo"');
+      }
+  });
 
   it("has room for the most stops a map allows, each a hollow of its own between the page's words and its ways on", () => {
     for (const b of BOXES)
@@ -157,7 +183,7 @@ describe("the page of a run's dig", () => {
         const page = pageOf(s, b);
         expect(page).toContain('data-region="last-dig"');
         expect(page).not.toContain("data-drawn");
-        for (const control of ["again", "new-hard", CONTROL.toTitle]) {
+        for (const control of ["again", s.inner.run.difficulty === "hard" ? "new-regular" : "new-hard", CONTROL.toTitle]) {
           const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
           expect(tag, control).toHaveLength(1);
           expect(tag[0]).not.toContain("disabled");

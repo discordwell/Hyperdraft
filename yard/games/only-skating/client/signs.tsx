@@ -29,6 +29,20 @@ import { cutName } from "./stickers.ts";
 /** Past this many a card's signs are each drawn once, with how often after it ("Four spins"). */
 const MOST = 3;
 
+/** What stands on a card's plate of signs: each sign as often as it is laid, or past `MOST` of them each kind once and how often after it, said once where that is the same of all ("two of each kind"). */
+export function plateOf(all: readonly Kind[]): readonly { readonly kinds: readonly Kind[]; readonly n: number }[] {
+  if (all.length <= MOST) return [{ kinds: all, n: 1 }];
+  const each = [...new Set(all)].map((k) => ({ kinds: [k], n: all.filter((x) => x === k).length }));
+  return each.every((e) => e.n === each[0]!.n) ? [{ kinds: each.flatMap((e) => e.kinds), n: each[0]!.n }] : each;
+}
+
+/**
+ * How large a plate `wide` px wide is drawn in its picture, from its right corner, so that it ends before the left one.
+ * Regression (played by thumb in the shop, 2026-12-24): Say Your Prayers+ lays two of each of the four kinds, and its
+ * plate hung out over the card beside it, "hand ×2" on a card that lays no hand trick.
+ */
+export const plateScale = (wide: number, picture: number): number => (wide <= 0 ? 1 : Math.min(1, Math.max(0, picture - 4 * INSIDE) / wide));
+
 /** A card's own points: how many, and whether they go on after the multiplier. `now`: a fix makes them so. */
 type Points = Pick<Said, "n" | "plain"> & { readonly now?: boolean };
 
@@ -50,12 +64,22 @@ export function fixedFrom(was: CardFace, face: CardFace): CardFace {
   const now = b.points !== null && (a.points?.n !== b.points.n || a.points.plain !== b.points.plain);
   return { ...face, was: { text: was.text, cost: was.cost }, ...(now ? { pinned: signsPinned(b.symbols, "", { ...b.points!, now }, b.takes) ?? "" } : {}) };
 }
+/**
+ * The face of a card whose trick would score nothing now: 0 where its points stand, on its foot and on its name's strip.
+ * Regression (played by thumb in the Reading Room, 2026-12-24): its foot went on saying +11, and a small "0" over the 1 of its
+ * cost was read as "costs nothing".
+ */
+export function scoringNothing(face: CardFace): CardFace {
+  const { symbols, points, takes } = pinnedOf(face.pinned ?? "");
+  const marks = face.marks?.map((row) => row.map((m) => (m.text?.startsWith("+") === true ? { ...m, text: "+0" } : m)));
+  return { ...face, ...(marks === undefined ? {} : { marks }), ...(points === null ? {} : { pinned: signsPinned(symbols, "", { ...points, n: 0 }, takes) ?? "" }) };
+}
 const KIND_SAID = /\b(spin|grind|hand trick|flip)s?\b/i;
 
 /** The sign before a kind's word, drawn by the word itself, so the two are never on two lines and the rule's text stays the text. */
 const beforeWords = (): string =>
   KINDS.map((k) => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-13 -13 26 26"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -14 28 28"><path fill-rule="evenodd" d="${icons[k]}" fill="${STICKER.ink[k]}"/></svg>`;
     return `.card-text [data-term="${TERM.kind[k]}"]::before { background-image: url("data:image/svg+xml,${encodeURIComponent(svg)}"); }`;
   }).join("\n") +
   `\n${KINDS.map((k) => `.card-text [data-term="${TERM.kind[k]}"]`).join(", ")} { white-space: nowrap; }` +
@@ -120,6 +144,7 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
       const hides = picture == null ? 1 : (el.offsetHeight * el.offsetWidth) / (picture.offsetHeight * picture.offsetWidth);
       const holds = picture != null && picture.offsetHeight >= el.offsetHeight + INSIDE && (hides <= LIES_ON || !wordsShow(card, each));
       el.style.visibility = holds || el === price.current ? "" : "hidden";
+      if (picture != null && el === plate.current) el.style.scale = String(plateScale(el.offsetWidth, picture.offsetWidth));
       if (picture != null) el.style.top = `${picture.offsetTop + ((picture.offsetParent as HTMLElement | null)?.offsetTop ?? 0) + picture.offsetHeight - el.offsetHeight - INSIDE}px`;
     }
   });
@@ -142,15 +167,15 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number; 
         </span>
       )}
       {all.length > 1 && props.cutOnly !== true && (
-        <span ref={plate} aria-hidden="true" data-card-signs={all.join(" ")} className="display" style={{ ...PLATE, background: "var(--game-tape)", color: "var(--game-tape-ink)", right: (props.h < 160 ? 5 : 7) + INSIDE, top: Math.round(28 + props.h * 0.09), fontSize: Math.round(px * 0.85) }}>
-          {all.length <= MOST
-            ? all.map((k, i) => <Glyph key={i} name={kindGlyph(k)} size={px} />)
-            : each.map((k) => (
-                <span key={k} style={{ display: "inline-flex", alignItems: "center" }}>
-                  <Glyph name={kindGlyph(k)} size={px} />
-                  {all.length > each.length && `×${all.filter((x) => x === k).length}`}
-                </span>
+        <span ref={plate} aria-hidden="true" data-card-signs={all.join(" ")} className="display" style={{ ...PLATE, background: "var(--game-tape)", color: "var(--game-tape-ink)", right: (props.h < 160 ? 5 : 7) + INSIDE, top: Math.round(28 + props.h * 0.09), fontSize: Math.round(px * 0.85), transformOrigin: "100% 100%", whiteSpace: "nowrap" }}>
+          {plateOf(all).map(({ kinds, n }) => (
+            <span key={kinds.join()} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+              {kinds.map((k, i) => (
+                <Glyph key={i} name={kindGlyph(k)} size={px} />
               ))}
+              {n > 1 && `×${n}`}
+            </span>
+          ))}
         </span>
       )}
     </>

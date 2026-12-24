@@ -28,10 +28,11 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import type { BlessingId, Kind, LineState } from "../mechanics/types.ts";
 import { BLESSINGS, DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
 import { CREDITS } from "./credits.ts";
+import { owing } from "./doors.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
@@ -66,8 +67,7 @@ const held = (s: Readonly<Record<string, number>>): Record<string, number> => Ob
 
 export const facts: FactsTable<Shape> = {
   // The title holds the manifest's title and its hook (54 words as game.json has it on 2026-12-14) and the title's
-  // controls; the new-run page the shell's words and its notice about recording (delve measured 28 to 29 on the same
-  // page). The rest are the pages as built on 2026-12-14, counted on their markup at 1440 by 900 (cards, tooltips and
+  // controls; the page a run on Hard may begin with the boards' words and the way back. The rest are the pages as built on 2026-12-14, counted on their markup at 1440 by 900 (cards, tooltips and
   // words for a screen reader left out), with about a tenth over: the map 12, and 44 with the gods' offer open beside it;
   // a reward 38, the opening stash 58 and a hard fight's part 29; a Rest with its offer 56 and its page once rested 61;
   // the Shop 21 and the fix 6; an ending 2. The gods' offer is most of each heavy page: its caption (the gods' line, about
@@ -146,7 +146,7 @@ export const facts: FactsTable<Shape> = {
     const holds = (uid: number, enemy: string): Record<string, number> => {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
-      if (seized > 0) out["seized"] = seized;
+      if (seized > 0) out["kept"] = seized;
       const lifted = mech?.line.marks.lifted.filter((by) => by === uid).length ?? 0;
       if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
@@ -413,25 +413,6 @@ function withEnergy(s: S): S {
 type Setup = { readonly variant: string | null; readonly deck?: readonly CardKey[]; readonly parts?: readonly PartKey[]; readonly owes?: readonly BlessingId[]; readonly paid?: readonly BlessingId[] };
 
 /**
- * The debt's run state as a run's stops leave it (types.ts `DebtRun`): the blessings `paid` first, each debt let go by a
- * feat; then those she `owes`, each a debt still owed. Each is taken in the act its place in that order
- * gives, as many an act as the act's cap (`perAct`), so the run bar's places by act fill as a run fills them.
- */
-function owing(g: Game, owes: readonly BlessingId[], paid: readonly BlessingId[] = []): DebtRun {
-  const perAct = Math.max(1, debtTuning(g).perAct);
-  const blessings = [...paid, ...owes].map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + Math.floor(i / perAct), debt: i + 1 }));
-  return {
-    blessings,
-    owed: blessings.slice(paid.length).map((b) => ({ id: b.debt, god: b.god, blessing: b.id, act: b.act, from: "stash" as const })),
-    letGo: blessings.slice(0, paid.length).map((b) => b.debt),
-    seen: [],
-    nextId: blessings.length + 1,
-    offer: null,
-    offers: [],
-  };
-}
-
-/**
  * A new run put into one of the pack's fights, its first turn: core's `newRun` with the setup's deck and parts, the
  * debt's run state as a run's stops would leave it, the run's act set to the fight's, then core's `startEncounter`, as
  * the run's map enters a fight.
@@ -597,7 +578,6 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
@@ -613,11 +593,18 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run of a player who has started some before, the first of theirs to open on the Levy's three; `fresh`: a player's very first. */
+  /** The page the last such run opened on. */
+  let first: S | null = null;
+  /**
+   * A new run of a player who has started some before, in its first fight, the first of theirs to open on the Levy's three:
+   * from the second run on the map stands before that fight (content/map.ts `waits`; `run-first`), with one way on. `fresh`:
+   * a player's very first.
+   */
   const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => {
     const start = (profile: typeof engine.profiles.fresh): S => engine.newRun({ seed: runSeed, difficulty, variant }, profile);
+    const inFight = (s: S): S => (s.screen.screen === "board" ? press((first = pastScenes(s)), stopsOn(s)[0]!.key) : s);
     let profile = engine.profiles.fresh, s = start(profile);
-    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = start((profile = engine.profiles.started(profile, s)));
+    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = inFight(start((profile = engine.profiles.started(profile, s))));
     return s;
   };
   /** A fight a moment enters, with the deck and debts it needs. */
@@ -648,6 +635,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   moment("the cold open", () => {
     const s = run();
     if (!opensOnTheLevy(s)) throw new Missed("no new run opens on the Levy's cold open");
+    if (first !== null) push("run-first", first);
     push("fight", s);
     push("fight-deck", s, [`drawer:${CONTROL.deck}`]);
     push("fight-map", s, [`drawer:${CONTROL.map}`]);
@@ -659,7 +647,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     for (const level of ["off", "light", "lively"] as const) blow(`fight-land-${level}`, lined, land, level);
   });
 
-  // A player's very first fight, which comes after the lessons (lesson.ts).
+  // A player's very first fight.
   moment("a player's first fight", () => push("fight-first-run", run("regular", true)));
 
   // Hard: a new run's first hand with the Pebble in it, where the player first meets it.
@@ -980,7 +968,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     });
   });
 
-  // The boards (deals/), as a player who has won on Hard meets them: on the new-run page and on a won run's, each one's
+  // The boards (deals/), as a player who has won on Hard meets them: on the page a run on Hard begins with and on a won run's, each one's
   // first fight with a trick in the line, and a run lost on the one of the longest name.
   moment("the boards", () => {
     out.push({ id: "new-run-boards", tags: ["page:newRun", DEALS_TAG], save: null });

@@ -29,6 +29,8 @@ export const P = {
 export const POCKET = { lamp: "#7d1f26", dim: "#30121a", dark: "#0a0c10", rim: "#05060a", cord: "#6d3440", cordFar: "#43232c", shade: "#000000", lip: "#b9a37a" };
 /** The red of a sign that forbids something: the undercity's people hang them. */
 export const SIGN_RED = "#ec5a45";
+/** The red of their health (the owner's sheet, 2026-12-24). */
+export const THEIRS = "#e02c42";
 export const css = (hex: number) => '#' + hex.toString(16).padStart(6, '0');
 export function random(seed: number) {
   return () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
@@ -36,3 +38,10 @@ export function random(seed: number) {
 
 export type Step = 'asked' | 'beyond';
 export const step: Step = 'asked';
+/** The inks of what a turn costs her and of paper (the owner's sheet, 2026-12-24): what hurts her, her plaster, letters on paper and on dark. */
+export const COSTS = {
+  theirs: "#d01f35", theirsDeep: "#6f0d1f", rim: "#f0607c", under: "#46081a",
+  hers: "#7cdcbc", hersDeep: "#0f5949", pad: "#dff6ee", outline: "#0d1118",
+  bone: "#f1ebd8", ink: "#171b25", sheet: "#e9dfc6", steel: "#8797a6", grey: "#a9b8c8",
+  times: "#f2da85", gods: "#ceacff", shade: "9,11,16",
+} as const;

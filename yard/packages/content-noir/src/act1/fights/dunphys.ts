@@ -20,7 +20,7 @@ export const dunphys: Fight = {
   case: {
     id: CASE, name: "The Back Room at Dunphy's", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`As your turn ends, add up what the cards left in your hand cost. Reach his number and you win $${POT}. Miss it and you pay $${STAKE}.`, "Your unused cards are your hand", { pic: "discard" }, {
+    mech: says(`As your turn ends, add up what the cards left in your hand cost. Reach his number and you win $${POT}. Miss it and you pay $${STAKE}.`, "Your unused cards are your hand", { pic: "hand" }, {
       rule: { id: "his_number", who: SILK, step: TABLE, to: rewritten("Open his cash drawer", [symbols(5, "lens", "key")]), numbers: [3, 4, 5, 4, 5], pot: POT, stake: STAKE },
     }),
     place: { plate: "bg/case/the_back_room_at_dunphys", mirror: false, ways: [] },
@@ -29,7 +29,7 @@ export const dunphys: Fight = {
     enemies: [slot(SILK), slot(GOON), slot(GOON)],
     waves: [],
     scene: { name: "The Back Room", pattern: null },
-    beats: [together(step(TABLE, "Clean him out", [symbols(8, "lens", "key"), deed(`${POTS} pots won`, "pot", { did: "rule" }, POTS)], { at: 0.4, pose: "lens" }))],
+    beats: [together(step(TABLE, "Clean him out", [symbols(8, "lens", "key"), deed(`${POTS} pots won`, "pot", { did: "rule" }, POTS, { pic: "hand" })], { at: 0.4, pose: "lens" }))],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "Beside what you win", gold: 0, card: true }],
   },

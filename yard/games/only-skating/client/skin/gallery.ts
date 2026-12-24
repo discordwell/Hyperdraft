@@ -7,6 +7,7 @@ import { player, stand, joint, contact, wall, ledge, rope, reach, hover, wallSha
 import { surface } from './collection.ts';
 import { wheel } from './props.ts';
 import { nibs } from './craters.ts';
+import { limbs } from './limber.ts';
 import { rail } from './world.ts';
 import { symbols } from './flat.ts';
 
@@ -117,7 +118,7 @@ function scratches(p:T.Object3D) {
     c.stroke();
   }
   name('VELVET',274,246,164,-.065,.98);
-  name('WHEELS',692,586,119,.082,.96);
+  name('WHEELS',692,540,119,.082,.96);
   for(let i=0;i<2;i++) Object.values(symbols).forEach((path,j)=>{
     c.save();
     c.translate(984+j*109,113+i*123);
@@ -139,14 +140,17 @@ export function names(s:Stage) {
   scratches(p);
   ledge(p,-.69,-1.19,-2.12,5.73,.68);
   poolOfLight(p,P.fill,-.11,1.38,-2.26,5.42,3.81,.31);
-  const w=stand(s,'wheels',1.63,-1.34,-.01,2.16,'idle',-.12,true);
+  const w=stand(s,'wheels',1.63,-1.2,-.01,2.16,'idle',-.12,true);
   reach(w,1,[25,64,7],[51,74,3]);
   joint(w,'crown').rotation.x=-.28;
-  const scuff=stand(s,'hero',-.85,-1.29,1.06,1.42,'idle',3.43,true);
+  const scuff=stand(s,'hero',-.5,-1.13,1.06,1.36,'idle',3.43,true);
   joint(scuff,'crown').rotation.x=-.43;
-  const n=nibs(s,-3.17,-1.42,.45,2.63,2.86);
-  joint(n,'crown').rotation.x=-.06;
-  contact(s,-3.16,-1.38,-.43,2.54);
+  // He points at hers, and looks up at the one over it.
+  const n=nibs(s,-2.32,-1.3,.45,2.5);
+  n.scale.x*=-1;
+  limbs(n).turn('crown',-.1,0,-.24);
+  reach(n,-1,[-44,54,20],[-70,70,30]);
+  contact(s,-2.31,-1.26,-.43,2.42);
 }
 
 // A heavy cloth pulled across the park's high returns. Load the folds
@@ -174,14 +178,12 @@ function sheet(p:T.Object3D,x:number,y:number,z:number,w:number,h:number,sliding
   weather(g,h);
 }
 
-function polish(s:Stage,x:number,y:number,z:number,h:number,angle:number) {
+// He has his broom's light on the step before his feet, and his eyes on it.
+function polish(s:Stage,x:number,y:number,z:number,h:number) {
   const a=stand(s,'attendant',x,y,z,h,'idle',.06);
-  const blade=joint(a,'weapon');
-  blade.rotation.z=angle;
-  joint(a,'crown').rotation.x=.51;
-  reach(a,1,[17,55,11],[-3,60,11]);
-  poolOfLight(blade,P.ion,0,68,-6,58,82,.74);
-  poolOfLight(blade,P.ice,0,83,1,29,23,.61);
+  limbs(a).turn('crown',.16,0,.08);
+  poolOfLight(s.actors,P.ion,x-.27*h,y+.07*h,z+.3,.8*h,.5*h,.74);
+  poolOfLight(s.actors,P.ice,x-.27*h,y+.05*h,z+.32,.4*h,.14*h,.61);
   return a;
 }
 
@@ -204,10 +206,9 @@ export function exhibits(s:Stage) {
   const railings=group(p);
   rail(railings,[-3.91,-.71,-1.32],[1.72,.89,-1.32],.51,.031,9);
   weather(railings,1.83,-50);
-  const a=polish(s,-1.08,-.44,.22,1.38,2.49);
-  const b=polish(s,.44,-.026,-.03,1.21,2.45);
-  a.rotation.z=.11; b.rotation.z=.085;
-  stand(s,'hero',-3.37,-1.31,1.26,1.65,'roll',-.19,true);
+  polish(s,-1.08,-.44,.22,1.38);
+  polish(s,.44,-.026,-.03,1.21);
+  stand(s,'hero',-2.36,-1.42,1.26,1.65,'roll',-.19,true);
   ledge(p,3.07,-1.21,-.81,2.74,1.58);
   const v=player(s,'velvet',2.37,-1.12,.24,2.03,'roll',0,true);
   hover(v,-1.21,.092);
@@ -220,9 +221,9 @@ export function exhibits(s:Stage) {
 // Cut the pale bowl in courses. All the courses and the coping use the
 // same half-ellipse. The bottom curls away from the wall into shade.
 // `k` is how near the far wall is, and `bow` how far its lip falls to the sides: below nought it rises, as it does to an eye in the bottom of the pool.
-function bowl(s:Stage,k=1,bow=.85) {
+function bowl(s:Stage,k=1,bow=.85,down=0) {
   hall(s);
-  const p=group(s.actors);
+  const p=group(s.actors,0,-down,0);
   p.scale.setScalar(k);
   const shell=group(p,0,0,-4.76);
   const edge=(t:number,v:number):Pt=>{
@@ -276,23 +277,22 @@ function handcart(p:T.Object3D,x:number,y:number,z:number) {
 }
 
 export function pool(s:Stage) {
-  // From the bottom of the empty pool: his wall is the picture, and everyone who talks over it is small on its lip.
-  bowl(s,1.72,-.62);
+  // From the bottom of the empty pool: his wall is under them, and everyone who talks over it stands on its lip.
+  bowl(s,1.72,-.62,.77);
   standBack(s,1,-.35);
-  const p=s.actors, lip=.9;
-  poolOfLight(p,P.fill,0,1.5,-11.5,13,2.2,.5);
+  const p=s.actors, lip=.13;
+  poolOfLight(p,P.fill,0,.9,-11.5,13,2.8,.5);
   for(const d of both) {
-    const a=player(s,'attendant',1.22*d,lip,-10,.88,'idle',.063,d<0);
-    joint(a,'weapon').rotation.z=.21;
-    handcart(p,.68*d,lip,-9.8).scale.setScalar(.72);
+    player(s,'attendant',.35+1.12*d,lip,-10,1.15,'idle',.063,d<0);
+    handcart(p,.35+.58*d,lip,-9.8);
   }
-  player(s,'lord',0,lip,-10,.94,'idle',.24);
-  player(s,'wheels',-2.85,lip+.07,-10,.78,'idle',.13);
-  player(s,'hero',-2.05,lip+.05,-9.9,.86,'idle',.24);
-  const velvet=player(s,'velvet',2.4,lip,-10,.86,'idle',-.03,true);
+  // As far off the one at his left as his rod is long.
+  player(s,'lord',.64,lip,-10,1.5,'idle',.1);
+  player(s,'wheels',-2.42,lip+.05,-10,1.24,'idle',.13);
+  player(s,'hero',-1.5,lip+.03,-9.9,1.2,'idle',.24);
+  const velvet=player(s,'velvet',2.3,lip,-10,1.36,'idle',-.03,true);
   hover(velvet,lip+.05,.04);
-  poolOfLight(p,P.dusk,0,1.35,-8.2,13,1.7,.6,true);
-  poolOfLight(p,P.violet,2.4,lip+.08,-8.1,1.2,.22,.5);
+  poolOfLight(p,P.violet,2.3,lip+.08,-8.1,1.8,.3,.5);
 }
 
 export function session(s:Stage) {
@@ -300,7 +300,8 @@ export function session(s:Stage) {
   const p=s.actors,r=random(173);
   ledge(p,-2.74,.39,-2.48,3.6,.32);
   stand(s,'wheels',-2.81,.412,-1.79,1.24);
-  nibs(s,-1.54,.425,-1.89,1.67);
+  // Both arms he has for it: she has done it.
+  reach(nibs(s,-1.54,.425,-1.89,1.67),-1,[-38,70,20],[-50,92,30]);
   ledge(p,2.38,1.11,-3.82,3.59,.46);
   const gate=group(p,2.37,1.76,-4.57);
   box(gate,P.deep,0,0,0,3.64,2,.42);
@@ -329,7 +330,10 @@ export function session(s:Stage) {
   a.rotation.z=-.68;
   const lord=stand(s,'lord',1.17,-1.12,.19,1.58,'idle',.036,true);
   reach(lord,-1,[-31,67,12],[-54,53,19]);
-  polish(s,3.47,-.81,-.23,1.52,1.72);
+  // His broom stopped in the air, over her line.
+  const swept=stand(s,'attendant',2.95,-.81,-.23,1.52,'idle',.06);
+  reach(swept,1,[17,55,11],[-3,60,11]);
+  limbs(swept).turn('crown',-.1,0,-.06);
   rope(p,.12,-1.35,.61,2.54,.59,2);
   cord(p,P.velvet,[[.12,-.82,.61],[.66,-.98,.66],[.98,-.3,.69]],.028);
 }
@@ -341,14 +345,12 @@ export function lastPark(s:Stage) {
   poolOfLight(p,P.violet,1.05,.48,-4.31,6.3,1.99,.64);
   poolOfLight(p,P.violet,-2.49,-.27,-3.16,3.36,.82,.38);
   ledge(p,0,-1.28,-.87,10,1.68);
-  const lord=stand(s,'lord',-3.07,-1.27,.21,2.6,'idle',2.24);
-  joint(lord,'crown').rotation.x=-.27;
-  reach(lord,-1,[-25,71,8],[-39,82,13]);
-  reach(lord,1,[19,49,8],[21,33,12]);
-  const scuff=stand(s,'hero',1.16,-1.26,.97,1.88,'idle',3.18);
+  // Before what is his no longer, the little hand on his rod held out to it.
+  const lord=stand(s,'lord',-2.86,-1.27,.21,2.5,'idle',-.2,true);
+  const scuff=stand(s,'hero',.66,-1.26,.97,1.88,'idle',3.18);
   joint(scuff,'crown').rotation.x=-.3;
-  const v=stand(s,'velvet',3.03,-1.28,.37,2.28,'idle',0,true);
+  const v=stand(s,'velvet',2.42,-1.28,.37,2.28,'idle',0,true);
   hover(v,-1.28,.049);
   for(const a of [v,lord,scuff]) underSheet(a);
-  poolOfLight(p,P.violet,3.03,-1.18,.11,2.17,.416,.55);
+  poolOfLight(p,P.violet,2.42,-1.18,.11,2.17,.416,.55);
 }

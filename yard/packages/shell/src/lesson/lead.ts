@@ -36,7 +36,7 @@ export type Step<S> = {
 };
 
 /** What stands in the box: where in the lesson, the heading, the sentence, and what can be pressed. `waits`: for an order, for the end of a turn, or for nothing more. */
-export type Said = { readonly at: number; readonly of: number; readonly over: string; readonly text: string; readonly waits: "order" | "end" | null; readonly good: boolean | null; readonly low?: true; readonly buttons: readonly { readonly word: string; readonly is: "on" | "skip" | "plain"; go(): void }[] };
+export type Said = { readonly at: number; readonly of: number; readonly over: string; readonly text: string; readonly waits: "order" | "end" | null; readonly good: boolean | null; readonly low?: true; /** A turn of a lost fight that plays by itself ("Show me", lookback/show.ts): what the page offers besides is the run's that waits, and is kept back. */ readonly shown?: true; readonly buttons: readonly { readonly word: string; readonly is: "on" | "skip" | "plain"; go(): void }[] };
 
 export type Turns = { readonly turn: number };
 /** The order that ends a turn, whatever the game calls it (`Lesson.order`). */

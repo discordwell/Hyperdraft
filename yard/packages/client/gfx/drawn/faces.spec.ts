@@ -8,7 +8,8 @@
 // whole on its face, a Paired card's text clear of its PAIRED tab. Regression (the
 // doubled pool's review, 2026-12-20): the gallery drew no upgraded face, and at
 // 120 by 180 Hothead+ and Ricochet+ were cut, and Paired thirteen more. A hand is drawn as narrow as words still
-// stand whole on its cards, and a fuller one without them (Card.tsx `wordsStand`).
+// stand whole on its cards, and a fuller one without them (Card.tsx `wordsStand`); the cards that come in beside one the
+// pointer rests on are narrower still, their names turned (`TURNED`), and each keeps its cost, its name and its symbols.
 
 import { expect, test } from "@playwright/test";
 import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
@@ -25,6 +26,8 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
       { w: 243, h: 339 },
       { w: 108, h: 212 },
       { w: 71, h: 188 },
+      { w: 52, h: 212 },
+      { w: 32, h: 180 },
     ]),
   );
   const report = await page.evaluate(() => {
@@ -50,6 +53,10 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
         const box = c.getBoundingClientRect();
         const p = plus?.getBoundingClientRect();
         if (p === undefined || p.width < 2 || p.right > box.right - 3) cut.push(`${id}: +`);
+      }
+      for (const el of c.querySelectorAll(".enc-cost, .symbols > *")) {
+        const [r, b] = [el.getBoundingClientRect(), c.getBoundingClientRect()];
+        if (r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 7 || r.bottom > b.bottom + 1) cut.push(`${id}: its cost or a symbol past its edge`);
       }
       // Nothing under 11 px (SPEC §15, every shot).
       for (const el of [name, text]) if (el !== null && Number.parseFloat(getComputedStyle(el).fontSize) < 11) cut.push(`${id}: under 11 px`);
