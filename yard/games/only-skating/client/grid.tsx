@@ -51,7 +51,7 @@ import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.
 import { pageObs, partyOfMark } from "./shape.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
-import { WENT_THERE } from "./pointed.ts";
+import { onlyLies, WENT_THERE } from "./pointed.ts";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
 import { PlaceFace, signMeans } from "./spot-sign.tsx";
@@ -449,7 +449,8 @@ export function ZineMap(props: ZineMapProps) {
   const [over, setOver] = useState<string | null>(null), from = phone ? up : over;
   const led = useMemo(() => (from === null ? null : leadsOn(map, from)), [map, from]);
   const stopUnder = (e: { readonly target: EventTarget }): string | null => (e.target as Element).closest?.(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
-  const points = phone ? { onPointerUp: tapped } : { onPointerOver: (e: PointerEvent) => setOver(stopUnder(e)), onPointerLeave: () => setOver(null), onFocus: (e: FocusEvent) => void ((e.target as Element).matches(":focus-visible") && setOver(stopUnder(e))), onBlur: () => setOver(null) };
+  const pointed = (e: PointerEvent): void => { if (!onlyLies(e)) setOver(stopUnder(e)); };
+  const points = phone ? { onPointerUp: tapped } : { onPointerOver: pointed, onPointerMove: pointed, onPointerLeave: () => setOver(null), onFocus: (e: FocusEvent) => void ((e.target as Element).matches(":focus-visible") && setOver(stopUnder(e))), onBlur: () => setOver(null) };
   const shadeOf = (id: string): Shade => (led === null ? {} : led.stops.has(id) || id === from ? { "data-led": "" } : { "data-pale": "" });
   const held = heldAt(map);
   const glyphs = mapGlyphs();
