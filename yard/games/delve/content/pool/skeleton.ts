@@ -258,7 +258,7 @@ export const KEEPSAKE_POOL = {
   saltpouch: { name: "Deep Pocket", part: "P-keepsakes", rarity: "common", hook: "course@stay", decided: "after each Work the first card left in the hand stays there for next turn (2026-12-22)" },
   wedgebag: { name: "Bag of Wedges", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "cracks", decided: "every foe gains Cracks 4 as each fight opens. A4 r3 (LN466, LN476): and each foe that comes in later, as it comes in (core enemyArrived)." },
   gloves: { name: "Heavy Gloves", part: "P-keepsakes", rarity: "common", hook: "core:encounterStart", pushes: "rise", decided: "Wren gains Rise 2 as each fight opens" },
-  strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "each dig on the face also shakes 1 ore loose" },
+  strap: { name: "Pick Strap", part: "P-keepsakes", rarity: "common", hook: "course@dig", decided: "2026-12-24: a fight's first dig also shakes 2 ore loose. Was each dig on the face, 1." },
   oresack: { name: "Ore Sack", part: "P-keepsakes", rarity: "common", hook: "course@close", risk: true, decided: "a fight won with nothing arrived pays 2 ore more 2026-12-23: and any fight won pays 1" },
   file: { name: "Keld's File", part: "P-keepsakes", rarity: "common", hook: "course@forge", decided: "raising an edge costs 1 ore less" },
   goodstone: { name: "Keld's Good Stone", part: "P-keepsakes", rarity: "common", hook: "course@bench", waits: ["A3-bench-keepsakes"], decided: "the bench's card comes a tier up" },
