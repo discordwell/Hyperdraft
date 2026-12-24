@@ -135,7 +135,7 @@ export const CARDS: Readonly<Record<string, Key>> = {
   through: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 36 }], { does: [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "smash", n: 48 }] }),
   prop: key("uncommon", "crates", "his", 1, [{ v: "choose" }, { v: "prop", e: "chosen", n: 2 }], { does: [{ v: "choose" }, { v: "prop", e: "chosen", n: 3 }] }, once),
   counter: key("common", "crates", "hers", 1, [{ v: "choose" }, { v: "crate", e: "chosen", n: 1 }, { v: "letgo", n: 2 }], { cost: 0 }),
-  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 12, each: 36 }], { does: [{ v: "hit", n: 16, each: 48 }] }, once),
+  longway: key("uncommon", "crates", "hers", 1, [{ v: "hit", n: 12, each: 28 }], { does: [{ v: "hit", n: 16, each: 36 }] }, once),
   aside: key("common", "crates", "his", 1, [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "choose" }, { v: "back", e: "chosen" }, { v: "crate", e: "chosen", n: 2 }] }),
   round: key("rare", "crates", "his", 1, [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 1 }], { does: [{ v: "round", n: 1 }, { v: "choose" }, { v: "crate", e: "chosen", n: 3 }] }, once),
 

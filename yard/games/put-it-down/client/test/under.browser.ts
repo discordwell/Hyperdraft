@@ -67,11 +67,8 @@ for (const [width, height] of SIZES) {
   await page.locator('[data-control="rules"]').first().click();
   await page.waitForTimeout(900);
   await look("rules");
-  const word = page.locator('[data-wiki-link="t:crate"]').first();
-  if ((await word.count()) > 0) await word.click();
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
-  await look("rules-crate");
-  await page.locator("[data-wiki-close]").first().click();
   for (const [name, state] of Object.entries(RUN)) {
     await page.evaluate(async (s) => (window as unknown as Win).__yard.loadSave(s as never), state() as unknown);
     await page.waitForTimeout(1100);

@@ -127,7 +127,7 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
   const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.min(phone && !low ? back : h, Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK))) };
   return (
     <div
-      ref={key} className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
+      ref={key} className="card" data-card={face.title} data-thing={`c:${face.id}`} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
       data-upgraded={face.upgraded ? "true" : undefined} data-tier={face.tier} data-selected={selected ? "true" : undefined}
       style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${low ? 5 : LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

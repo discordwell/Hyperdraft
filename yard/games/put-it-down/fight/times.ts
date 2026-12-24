@@ -32,15 +32,15 @@ export const passes = (i: number, far: number): number => (far <= 0 ? 0 : (i / f
 /** A weight nobody holds presses one rung down at a time, and this is when the first and each next one does. */
 export const PRESS = { first: 420, each: 170, most: 6 } as const;
 /** With the last of them gone, nobody wants it put down any more, and they put it down: from when to when. Her end comes to the floor a little after his. */
-export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: number } | null => ((ev?.t !== "go" && ev?.t !== "lift") || ev.last !== true ? null : ev.t === "go" ? { from: 1080, to: 1600 } : { from: 1600, to: 2120 });
+export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: number } | null => ((ev?.t !== "go" && ev?.t !== "lift") || ev.last !== true ? null : ev.t === "go" ? { from: 1010, to: 1480 } : { from: 1600, to: 2120 });
 export const HERS_LATER = 90;
 /** And then, so long after the end he carried has touched the floor: he straightens up and is glad, he throws his arms up, and he sits down against the piano. */
-export const GLAD = { from: 150, cheers: 660, rests: 1560, ms: 2150 } as const;
+export const GLAD = { from: 120, cheers: 520, rests: 1240, ms: 1700 } as const;
 /** The lift's last trip: its load is too much for it. It goes as ever and jams at `at`, its lamp goes out by `dark`; and when the piano is down (`setsDown`), so long after that the man underneath
  * comes along, hangs his sign on it, and turns round. */
 export const JAMS = { at: 980, dark: 1420, he: { comes: 40, hangs: 620, sign: 860, turns: 1200 } } as const;
 /** The cage with its last square lit, from when the piano is down: from when to when they roll it in, when its gates are shut, and when its lamps are out. */
-export const ROLLS = { from: 130, to: 1230, shuts: 1530, dark: 1700 } as const;
+export const ROLLS = { from: 90, to: 950, shuts: 1150, dark: 1290 } as const;
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 
@@ -84,7 +84,7 @@ export function when(ev: Ev | null): When {
       }
       break;
     case "comes": return plain(80, 200, 460);
-    case "go": return ev.last === true ? plain(420, 420, 1600 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
+    case "go": return ev.last === true ? plain(420, 420, 1480 + GLAD.ms) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
     // It goes at `wind`, is over the end at `at`, and on the floor at `land`; whoever can't hold on goes as soon as it is over the end, and does not wait for it to land (`CAKE_MS`).

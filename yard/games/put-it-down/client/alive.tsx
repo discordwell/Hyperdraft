@@ -5,6 +5,7 @@
 
 import { type CSSProperties, memo, useEffect, useRef } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { stillOf } from "../../../packages/shell/src/art/coming.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { painted, whole } from "./art.tsx";
@@ -354,11 +355,13 @@ function OnTheLid({ still, k, x, y, from }: { readonly still: boolean; /** How l
       over = performance.now() + it.ms;
       timer = window.setTimeout(happens, it.ms + REST[0] + Math.random() * (REST[1] - REST[0]));
     };
-    timer = window.setTimeout(happens, BEGINS);
+    // Not before both are there to be seen: on a slow line the lid went down with nobody on it.
+    let gone = false;
+    void Promise.all([...at.querySelectorAll("img")].map((im) => im.decode().catch(() => {}))).then(() => { if (!gone) timer = window.setTimeout(happens, BEGINS); });
     // The first touch of the page is answered by the piano: what comes next comes now.
     const touched = (): void => { if (last >= 0 && performance.now() > over) window.clearTimeout(timer), (timer = window.setTimeout(happens, 260)); };
     window.addEventListener("pointerdown", touched, { once: true });
-    return () => (window.removeEventListener("pointerdown", touched), window.clearTimeout(timer), heard.forEach((n) => window.clearTimeout(n)), under.forEach((a) => a.cancel()));
+    return () => ((gone = true), window.removeEventListener("pointerdown", touched), window.clearTimeout(timer), heard.forEach((n) => window.clearTimeout(n)), under.forEach((a) => a.cancel()));
   }, [still, k]);
   return (
     <div ref={root} data-on-lid="" style={{ position: "absolute", inset: 0, transformOrigin: `${x + from[0] * k}px ${y + from[1] * k}px` }}>
@@ -367,7 +370,8 @@ function OnTheLid({ still, k, x, y, from }: { readonly still: boolean; /** How l
           {ways.map((way) => ((p) => p !== null && (
             <span key={way} data-way={way} style={{ position: "absolute", left: -(p.w / 2) * GROWN * k, bottom: -3 * k, width: p.w * GROWN * k, height: p.h * GROWN * k, opacity: way === first ? 1 : 0 }}>
               <i style={{ position: "absolute", left: "8%", right: "8%", bottom: -3 * k, height: 11 * k, borderRadius: "50%", background: INK.lacquer, opacity: 0.45, filter: `blur(${2 * k}px)` }} />
-              <img src={p.url} alt="" draggable={false} style={{ position: "relative", display: "block", width: "100%", height: "100%" }} />
+              {/* The page that stands before the script has them too, as small copies: the lid was empty for the first seconds, and they are the joke (a marker, 12-24). */}
+              <img src={p.url} alt="" draggable={false} {...(way === first ? { decoding: "sync", onLoad: (e) => (e.currentTarget.style.background = "none") } : {})} style={{ position: "relative", display: "block", width: "100%", height: "100%", background: ((small) => (small === null ? undefined : `url("${small}") 0 0 / 100% 100% no-repeat`))(way === first ? stillOf(p.url, p.w * GROWN * k) : null) }} />
             </span>
           ))(painted(`foe.${id}.${way}`)))}
         </div>

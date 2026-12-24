@@ -189,14 +189,14 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   const lost = "lost" in ev ? ev.lost : {};
   const stoodNow = new Set<HTMLElement>();
   const caged = new Set(inLift(now).filter((x) => x.hung !== true).map((x) => x.uid)), cabin = cabinIn(l);
+  /** Where somebody is when the moment is over, and as high as he is then: whoever slid stands up again. */
+  const stoodAt = (b: Body): { readonly at: { readonly x: number; readonly y: number }; readonly head: number } => ((p) => ((at) => ({ at, head: at.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY) }))(p.said ?? p))(moves.body(b, Math.max(shown.ms, when(ev).ms)));
   const falling = Object.entries(lost).flatMap(([uid, n]) => {
     const b = now.who.find((x) => x.uid === uid) ?? was.who.find((x) => x.uid === uid);
     if (b === undefined || n <= 0) return [];
     // One number over each head: this one stands where he will stand when the moment is over, in the place of what he says, which comes back
     // after it. It is never over his face, nor over whoever is under him as it falls.
-    const p = moves.body(b, Math.max(shown.ms, when(ev).ms)), at = p.said ?? p;
-    // As high as he is when it is over: whoever slid stands up again.
-    const head = at.y - p.up - (figureOf(b.id, b.place >= 0 ? "sits" : "stands", "stands")?.h ?? BODY), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null;
+    const { at, head } = stoodAt(b), sum = ev.t === "slide" && ev.each > 1 && n === ev.counts * ev.each ? `${ev.counts} × ${ev.each}` : null;
     const size = q * Math.min(66, 36 + n), high = size + (sum === null ? 0 : SUM.high * q);
     return [{ uid, n, x: at.x, head, sum, size, falls: { his: at.x, top: head - 6 - high, half: Math.max(long(n) * size + 8 * q, sum === null ? 0 : wide(sum) * SUM.size * q + 6 * q) / 2, high } }];
   });
@@ -217,7 +217,9 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   }
   // With motion off a number stays where it is while others come to stand under it: it makes room for the notice, and for what they say ("7 x 5" lay on her "167", 12-24).
   const still: readonly Stood[] = glides ? [] : [...(notice === null ? [] : [notice]), ...saidIn(root)];
-  const clear = standClear(lone.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
+  // Under the bar there is no room over one who stands high: his number lay on his own face, and beside another it lay on hers ("-12, 3 x 4", a marker, 12-24).
+  const faces: readonly Stood[] = lone.length === 0 ? [] : now.who.filter((b) => !isThing(b) && !caged.has(b.uid)).map((b) => (({ at, head }) => ({ x: at.x, top: head, half: 24 * q, high: 46 * q }))(stoodAt(b)));
+  const clear = standClear(lone.map((o) => o.falls), [...airs.map((o) => fell.get(o)!), ...still, ...faces], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q);
   const places = new Map(lone.map((o, i) => [o.uid, clear[i]!]));
   if (still.length > 0) for (const o of airs) ((it, to) => { if (to.top !== it.top || to.x !== it.x) Object.assign(o.style, { left: `${to.x - 80 * q}px`, top: `${to.top}px` }), fell.set(o, to); })(fell.get(o)!, standClear([{ ...fell.get(o)!, his: fell.get(o)!.x }], [...still, ...airs.filter((x) => x !== o).map((x) => fell.get(x)!), ...clear], [8, (root.offsetWidth || 1e4) - 8], least, 6 * q)[0]!);
   for (const { uid, n, sum, size: own } of falling) {
@@ -269,7 +271,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides, 
   film(find("data-grand"), ms, (t) => ({ transform: on(0, t, grandAt(l, moves.h(t))), ...(goesIn ? { clipPath: `inset(-600px ${Math.max(-300, l.x[1] + moves.rolls(t).by[0] - post)}px -100px -300px)` } : {}) }));
   // The water in the bowl stays level, and swings a little after the piano has stopped.
   film(find("data-water"), ms, (t) => ({ transform: `rotate(${-tilt(l, moves.h(t)) + (t < w.at || ev.t !== "tip" ? 0 : 5 * Math.sin((t - w.at) / 28) * Math.max(0, 1 - (t - w.at) / 260))}deg)` }));
-  if (ev.t === "thing") film(find(`data-thing="${ev.id}"`), ms, (t) => ((u) => ({ transform: `translateY(${-26 * 4 * u * (1 - u)}px) scale(${1 + 0.35 * Math.sin(u * Math.PI)})` }))(Math.max(0, Math.min(1, (t - w.wind) / 340))));
+  if (ev.t === "thing") film(find(`data-thing="r:${ev.id}"`), ms, (t) => ((u) => ({ transform: `translateY(${-26 * 4 * u * (1 - u)}px) scale(${1 + 0.35 * Math.sin(u * Math.PI)})` }))(Math.max(0, Math.min(1, (t - w.wind) / 340))));
   if (sets !== null) {
     film(find("data-level"), ms, (t) => ({ opacity: 1 - Math.max(0, Math.min(1, (t - sets.from) / 120)) }));
     film(find("data-won"), ms, (t) => ((u) => ({ transform: `translateX(-50%) scale(${u >= 1 ? 1 : 0.6 + 0.4 * u + 0.22 * Math.sin(u * Math.PI)})`, opacity: u > 0 ? 1 : 0 }))(Math.max(0, Math.min(1, (t - sets.to - HERS_LATER) / 240))));

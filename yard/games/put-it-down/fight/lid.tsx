@@ -6,7 +6,7 @@ import { INK } from "../client/skin.tsx";
 import { type End, PLACES } from "./beam.ts";
 
 /** In px beside people of 150 to 190, from left to right as they stand. */
-const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], ladder: [62, 78], sewing: [84, 70], truck: [48, 84], watch: [24, 26] };
+const SIZES: Readonly<Record<string, readonly [w: number, h: number]>> = { gloves: [34, 32], webbing: [40, 34], cage: [62, 96], cake: [84, 116], bowl: [62, 54], rice: [84, 66], oil: [30, 42], thermos: [26, 92], ladder: [62, 78], sewing: [84, 66], truck: [48, 84], watch: [24, 26] };
 const ORDER = Object.keys(SIZES);
 /** How far behind the front of the lid their feet are. */
 export const BACK = 13;
@@ -72,7 +72,7 @@ export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly 
     <>
       {standing(lid, long).map(({ id, url, left, w, h }) => {
         return (
-          <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
+          <g key={id} data-thing={`r:${id}`} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
             {url !== null && id !== "bowl" ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" && url !== null && water !== null ? <PaintedBowl glass={url} water={water} leans={leans} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
             {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 44})`}><rect x={-24} width={48} height={38} rx={8} fill="var(--hot)" /><path transform="translate(-13 6) scale(1.1)" d="M12 2v13M6 10l6 6 6-6M3 21h18" fill="none" stroke={INK.ivory} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></g>}
