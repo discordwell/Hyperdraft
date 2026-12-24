@@ -26,7 +26,7 @@ import type { Ease } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { goneBack, hash01, idleSeed, REELS, shakeAt, TURNS } from "./rig.ts";
 import { mannerOf } from "./manner.ts";
-import type { Chest, Foot, Wall } from "./reach.ts";
+import type { Chest, Foot, Walks, Wall } from "./reach.ts";
 import { USES, furtherBy } from "./things.ts";
 import type { Gesture } from "./gestures.ts";
 import type { DoneTo, StagePerson, StageScene } from "./scene.ts";
@@ -266,6 +266,9 @@ const RIGID: ReadonlySet<string> = new Set(["lamplighter", "ragpicker", "ragman"
 
 /** How a blow is thrown (4.6), from the intent's `how` and the attacker's class; Augie's Attack at every enemy sweeps. */
 export type Throw = "blow" | "raise" | "shot" | "throw" | "bite" | "sweep";
+
+/** How far outside the picture's edge Augie waits before he comes into a case, as a share of his height: none of him is seen, and he is there with his first step. */
+const OUTSIDE = 0.35;
 
 /** How a figure gets from one place to another in `steps` strides: one who glides, in none. */
 const gaitOf = (r: Rig, steps: number): Ease => (mannerOf(r.id)?.goes === "glides" ? ease.inOut : strides(steps));
@@ -719,6 +722,8 @@ export class Director {
   private snapped = false;
   /** The painting of the work at Augie's step, and when the symbols on their way there come home (`work`). */
   private works = "idle";
+  /** Where he will stand, while he is still outside the picture on his way in; null once he has set out. */
+  private awaited: number | null = null;
   private homes: number[] = [];
   /** How many symbols the step has with the last that came home, and whom or what it is done to. */
   private worked = 0;
@@ -906,11 +911,15 @@ export class Director {
     this.to = scene.augie.to ?? null;
     const pose = this.works.replace(/^(boot|force)(?=$|\.)/, "look");
     let r = this.rigs.get("augie");
+    // On his way into a case he waits outside the picture, and walks in once the page lets him.
+    const waits = scene.augie.outside === true && (r === undefined || r.slot.final() < 0);
+    const x = waits ? -OUTSIDE * height : feet.x;
+    this.awaited = waits ? feet.x : null;
     if (r === undefined) {
       r = newRig("augie", 1);
       this.rigs.set("augie", r);
       nameRig(r, as, "augie", this.named++);
-      r.slot.place(feet.x);
+      r.slot.place(x);
       r.pool.place(this.lamp === "augie" ? 1 : POOL_REST);
       r.rest = pose;
       r.pose.place(pose);
@@ -919,29 +928,40 @@ export class Director {
       return;
     }
     if (r.id !== as) nameRig(r, as, "augie", this.named++);
-    const moved = Math.abs(r.slot.final() - feet.x) > 0.5 || Math.abs(r.feetY - feet.y) > 0.5;
+    const moved = Math.abs(r.slot.final() - x) > 0.5 || Math.abs(r.feetY - feet.y) > 0.5;
     const wasRest = r.pose.final() === r.rest;
     r.rest = pose;
     const swap = this.swapAt(t);
     if (moved && !this.reduced && !this.snapped && swap === null) {
       // The walk (ui-v2 section 9): ease in and out, a small bob, the step's pose on arrival.
-      const ms = walkMs(feet.x - r.slot.final(), this.width);
+      const ms = walkMs(x - r.slot.final(), this.width);
       const at = Math.max(t, r.walk?.t1 ?? t);
-      r.slot.to(at, ms, feet.x, ease.inOut);
+      const steps = Math.max(2, Math.round(ms / beat.walkBobPeriod));
+      const comesIn = r.slot.final() < 0;
+      r.slot.to(at, ms, x, comesIn ? gaitOf(r, steps) : ease.inOut);
       r.dy.set(at, r.feetY + r.dy.at(at) - feet.y).to(at, ms, 0, ease.inOut);
       r.grow.set(at, (r.height * r.grow.at(at)) / Math.max(1, height)).to(at, ms, 1, ease.inOut);
-      r.walk = { t0: at, t1: at + ms, period: beat.walkBobPeriod, amp: beat.walkBob * this.scale() };
+      if (comesIn) this.stride(r, at, ms, steps);
+      else r.walk = { t0: at, t1: at + ms, period: beat.walkBobPeriod, amp: beat.walkBob * this.scale() };
       if (wasRest) r.pose.cut(at, "idle").cut(at + ms, pose);
     } else if (moved) {
       // Reduced motion, a snap, or a cut's hold: he is simply there.
-      if (swap === null) r.slot.place(feet.x);
-      else r.slot.set(swap, feet.x);
+      if (swap === null) r.slot.place(x);
+      else r.slot.set(swap, x);
       r.dy.reset();
       r.grow.reset();
       if (wasRest) r.pose.cut(swap ?? t, pose);
     } else if (wasRest) r.pose.cut(Math.max(t, r.pose.lastAt()), pose);
     r.height = height;
     r.feetY = feet.y;
+  }
+
+  /** Augie's walk under way at `t`: how much longer it takes, and when each of his feet comes down; null while he stands. */
+  walks(t: number): Walks | null {
+    const w = this.rigs.get("augie")?.walk ?? null;
+    if (w === null || t < w.t0 || t >= w.t1) return null;
+    const steps = Math.round((w.t1 - w.t0) / w.period);
+    return { ms: w.t1 - t, lands: Array.from({ length: steps }, (_, i) => w.t0 + (i + 1) * w.period - t).filter((ms) => ms > 0) };
   }
 
   private put(who: Who, id: string, role: string, x: number, y: number, height: number, side: 1 | -1, t: number): void {
@@ -3058,6 +3078,8 @@ export class Director {
     this.pauses = [];
     this.row.place(this.row.final());
     this.fx = this.fx.filter((f) => f.kind === "iris");
+    if (this.awaited !== null) this.rigs.get("augie")?.slot.place(this.awaited);
+    this.awaited = null;
     for (const [who, r] of this.rigs) {
       const lies = r.lain !== null;
       if (r.leaveAt !== null && !lies) {
