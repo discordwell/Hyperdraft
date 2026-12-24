@@ -1199,6 +1199,8 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
+/** What has a sign of its own on him, with its words under the pointer there: his plate's need not say it again. A place's reason why no landing reaches him has its sign where LAND would stand (board-sign.tsx `noLanding`). */
+const SIGNED: ReadonlySet<string> = new Set([...Object.keys(STANDS), "standing_up", "clean_floor"]);
 const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n === undefined ? null : STANDS[t.id] === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }]));
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
@@ -1357,7 +1359,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const intent = intentOf(e, enc, over);
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
   const next = e.intent === null || banOf(e, enc) !== undefined ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` ${waitOf(e, enc)?.then ?? JUST_IN} ${e.intent.text}.` : ` Next: ${moveSays(e.intent, over)}`;
-  const traits = traitWords(e);
+  const traits = traitWords({ traits: (e.traits ?? []).filter((x) => !SIGNED.has(x.id)) });
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
   const due = god === null ? undefined : gods.owed.find((d) => d.stands === (e.uid as number));
