@@ -125,6 +125,19 @@ A dress of ten lines is a whole one. Copy `games/last-train/client/skin-wiki.tsx
 
 Cards, foes, pictures and signs are the ones the game's own pages draw. The letters and the first colours are the skin's.
 
+### What leads into it from the game's pages
+
+Whatever says a name can be looked up from where it stands: pointed at it gives its short answer, and W, or a press while the
+wiki is open, opens its page.
+
+- A thing says its page with `useTip(words, { page })`. Without `page`, a title that is exactly the name of a word, a foe, a
+  relic, an event, a stop or a fight is enough. A name that two entries share leads nowhere: give those a `page`.
+- A stop of the map leads to what the map says stands there: the boss, a named event, whoever leads a named fight. Otherwise it
+  leads to its kind. An unknown stop leads to the page with everything that can stand at one. `RunMap` does this by itself. A
+  map the game draws asks for the same page: `useTip(words, { page: useStopPage(stop, map.kinds[stop.kind]!) })`, from
+  `ui/RunMap.tsx`.
+- A word that names a stop opens the stop's page. For that, give the stop its `word` in the entries.
+
 ### The properties
 
 Set them on `.wk`. What each is without a dress stands in `frame/css.ts`.
