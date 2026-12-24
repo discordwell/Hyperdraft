@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, GameOnTable, Move, Page, Step } from './types';
 import DoorPage from './Door';
 import { Controls, Hand, Thing } from './kit';
-import { follow, type Lesson } from './lesson';
+import { follow, type Lesson } from './lesson-steps';
 import MatchPage from './Match';
 import { beginLesson, keepPicked } from './memory';
 import { defineGame, loadGame } from './module';
@@ -42,6 +42,8 @@ describe('where a lesson stands', () => {
     const wake = move('wake', 'wake', 'fox');
     expect(follow(LESSON, [deal, burnt], [wake, END])).toMatchObject({ say: 'Wake it first.', moves: [wake] });
     expect(follow(LESSON, [deal, burnt], [{ ...STRIKE, why_not: 'It sleeps' }, END])).toMatchObject({ say: 'Not this turn.', moves: [END] });
+    // Over a question of a card it said to end the turn, because "None" was the only button (Pokemon, 2026-12-24).
+    expect(follow(LESSON, [deal, burnt], [move('none', 'done'), move('pick', 'choose', 'log')])).toMatchObject({ moves: [] });
   });
   it('says a line only while the board is as it says, and what helps at any step after what helps at this one', () => {
     const told: Lesson = {
@@ -112,6 +114,18 @@ describe('the lesson in a match', () => {
     await waitFor(() => expect(sent.filter((s) => s.path.endsWith('/move')).map((s) => s.body.move)).toEqual(['burn']));
     await waitFor(() => expect(lesson()).toHaveTextContent('Strike.'));
     expect([lit('Fox'), lit('Bell')]).toEqual(['use', undefined]);
+  });
+
+  // "End your turn" with every card dark said that nothing else could be done; it could (Minecraft, 2026-12-24).
+  it('leaves what can still be used its light when it says to end the turn', async () => {
+    after = page([step(1, 'you', BURN)], [RING, END]);
+    at('/play/m1');
+    await waitFor(() => expect(lesson()).toHaveTextContent('Burn a card.'));
+    act(() => screen.getAllByLabelText('Log')[0].focus());
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(lesson()).toHaveTextContent('Not this turn.'));
+    await waitFor(() => expect(lit('Bell')).toBe('use'));
   });
 
   it('is gone for good with one press of Skip', async () => {

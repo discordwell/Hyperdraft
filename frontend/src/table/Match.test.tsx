@@ -8,7 +8,7 @@ import { table as server } from './api';
 import MatchPage from './Match';
 import { defineGame, loadGame } from './module';
 import { markIntro } from './memory';
-import { recordOf } from './record';
+import { countMatch, recordOf } from './record';
 import { Controls, Hand, MoveButton, Place, Stat, Thing, usePlay } from './kit';
 
 vi.mock('./module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
@@ -746,11 +746,11 @@ describe('a match in the page', () => {
     });
     afterEach(() => { vi.restoreAllMocks(); });
 
-    it('comes up itself out of the hand, at once and only once, and what is printed on it is not said again', async () => {
+    it('comes up itself out of the hand, only once, and what is printed on it is not said again', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt');
       over(bolt, 40, 200);
-      expect(read()?.dataset.way).toBe('hand');
+      await waitFor(() => expect(read()?.dataset.way).toBe('hand'));
       expect(read()?.querySelectorAll('.t-read-face')).toHaveLength(1);
       expect(read()?.querySelector('.t-read-name')).toBeNull();
       expect(read()).toHaveTextContent('Burns.');
@@ -758,6 +758,25 @@ describe('a match in the page', () => {
       over(document.querySelector('.t-board')!, 300, 20);
       expect(read()).toBeNull();
       expect(bolt.dataset.read).toBeUndefined();
+    });
+
+    // Of 60 cards that the mouse was sent to in Kindling's hand, 44 opened a neighbour: the first one touched opened over the others (2026-12-24).
+    it('no card of the hand opens on the way over it, and the one that is open stays until the mouse rests on another', async () => {
+      await sit();
+      const [bolt, rock] = ['Bolt', 'Rock'].map((n) => screen.getByLabelText(n)), rest = () => act(() => new Promise((done) => { setTimeout(done, 130); }));
+      const open = () => [bolt, rock].filter((c) => c.dataset.read !== undefined).map((c) => c.getAttribute('aria-label')).join();
+      over(bolt, 40, 200);
+      expect(open()).toBe('');
+      over(rock, 140, 200);
+      expect(open()).toBe('');
+      await rest();
+      expect(open()).toBe('Rock');
+      over(bolt, 60, 200);
+      expect(open()).toBe('Rock'); // nor does the hand close up in between
+      await rest();
+      expect(open()).toBe('Bolt');
+      over(document.querySelector('.t-board')!, 300, 20);
+      expect(open()).toBe('');
     });
 
     it('of a thing on the table its words are told beside it, and no second picture', async () => {
@@ -769,10 +788,24 @@ describe('a match in the page', () => {
       expect(read()).toHaveTextContent('Burns.');
     });
 
+    // It lay over the middle of the table through the whole of their turn (2026-12-24).
+    it('closes when their turn begins, and opens again when the mouse goes on', async () => {
+      await sit();
+      const imp = screen.getByLabelText('Imp');
+      over(imp, 520, 120);
+      await waitFor(() => expect(read()).not.toBeNull());
+      moved = page([], { turn: 'foe', moves: [], last: 1 });
+      fireEvent.click(screen.getByText('End turn'));
+      await waitFor(() => expect(read()).toBeNull());
+      over(imp, 530, 130);
+      await waitFor(() => expect(read()).not.toBeNull());
+    });
+
     it('is taken up from there, and hardly moved it goes back', async () => {
       await sit();
       const bolt = screen.getByLabelText('Bolt'), top = document.querySelector('.t-board')!;
       over(bolt, 40, 200);
+      await waitFor(() => expect(read()).not.toBeNull());
       under(top); // large, it stands over the table
       point('pointerdown', bolt, 40, 60);
       expect(read()).not.toBeNull();
@@ -1968,11 +2001,12 @@ describe('a match in the page', () => {
   });
 
   it('a match given up is a loss in your record, and it is there at the end of the match', async () => {
+    countMatch({ ...page([step(1, board())], { turn: null, moves: [], over: { won: true, cause: 'life', turns: 5 } }), id: 'earlier' }); // the record stands on the last page from the second match on
     await sit();
     moved = page([step(1, board(), { by: null, kind: 'over', label: 'conceded' })], { turn: null, moves: [], over: { won: false, cause: 'conceded', turns: 3 } });
     for (const press of ['Menu', 'Give up', 'Yes, give up']) fireEvent.click(screen.getByRole('button', { name: press }));
     expect(await screen.findByLabelText(/Your last.*Lost on Hard/, undefined, { timeout: 3000 })).toBeInTheDocument();
-    expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
+    expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 
   it('says over the board that the match goes on under cards that have changed', async () => {

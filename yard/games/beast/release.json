@@ -1,14 +1,14 @@
 {
- "commit": "d5958ca90f7126a6c62da01c62158ec3d591d583",
+ "commit": "f21804657c85bfae09672eed0bc8f69602fcfbde",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T23:11:08Z",
+ "moved": "2026-12-24T01:19:23Z",
  "news": {
-  "said": "Plainer words on cards",
-  "at": "2026-12-23T23:11:08Z"
+  "said": "A room for every fight",
+  "at": "2026-12-24T01:19:23Z"
  }
 }

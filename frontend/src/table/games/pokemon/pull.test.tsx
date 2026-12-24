@@ -168,6 +168,55 @@ it.each(['mouse', 'touch'])('an attack that was pressed strikes whom is pressed 
   await waitFor(() => expect(sent).toEqual(['attack|0']));
 });
 
+// It was shown to its end, and the big button said "End turn": pressed, it threw the attack away (2026-12-24).
+describe.each(['mouse', 'touch'])('with a %s, an attack that was pressed', (by) => {
+  const word = 'Use Photon Blaster', plates = () => document.querySelectorAll<HTMLElement>('.pk-front[data-who=you] .pk-strike');
+  /** Miraidon ex with a second attack that it can make. */
+  const two = () => {
+    const { board, moves } = recorded.fight, id = board.you.active, cards = board.cards as unknown as Record<string, { attacks: object[] }>, attack = moves.find((m) => m.kind === 'attack')!;
+    return sit('fight', { board: { cards: { ...cards, [id]: { ...cards[id], attacks: [...cards[id].attacks, { ...cards[id].attacks[0], name: 'Tackle' }] } } }, moves: [...moves, { ...attack, id: 'attack|1', label: 'Tackle: 20 damage to Munkidori (110 → 90)' }] });
+  };
+
+  it('is made by the big button, whatever the pointer passes on the way there', async () => {
+    await two();
+    press(plates()[0], by);
+    const use = await screen.findByText(word);
+    fireEvent.pointerLeave(plates()[0], { pointerType: by });
+    fireEvent.pointerEnter(plates()[1], { pointerType: by });
+    fireEvent.pointerLeave(plates()[1], { pointerType: by });
+    fireEvent(use, new PointerEvent('pointerdown', { bubbles: true, pointerType: by }));
+    fireEvent.blur(plates()[0]);
+    expect(use.isConnected).toBe(true);
+    fireEvent.click(use);
+    fireEvent.click(document.querySelector('.t-controls .t-end[data-move=end]')!); // the second press of a double click
+    await waitFor(() => expect(sent).toEqual(['attack|0']));
+    await later(100);
+    expect(sent).toEqual(['attack|0']);
+  });
+
+  it('is let be by a press elsewhere, and by Escape', async () => {
+    await two();
+    for (const away of [() => press(document.querySelector('.pk-prizes')!, by), () => fireEvent.keyDown(window, { key: 'Escape' })]) {
+      press(plates()[0], by);
+      await screen.findByText(word);
+      away();
+      await waitFor(() => expect(screen.queryByText(word)).toBeNull());
+    }
+    press(plates()[0], by);
+    press(plates()[1], by);
+    await screen.findByText('Use Tackle');
+    expect(screen.queryByText(word)).toBeNull();
+    expect(sent).toEqual([]);
+  });
+});
+
+it('a mouse that passes an attack does not change the big button', async () => {
+  const { mine } = await sit('fight');
+  fireEvent.pointerEnter(mine.querySelector('.pk-strike')!, { pointerType: 'mouse' });
+  await waitFor(() => expect(mine.querySelector('.pk-strike[data-aimed]')).toBeTruthy());
+  expect(document.querySelector('.pk-use')).toBeNull();
+});
+
 it('an attack that does nothing says 0 and why, and nobody is sent into it', async () => {
   const { mine } = await sit('wall');
   expect(mine.querySelector('.pk-force')!.textContent).toBe('0');
@@ -305,4 +354,60 @@ it.each([[2, true], [5, false]])('what wins is said to a newcomer until the firs
   localStorage.clear();
   await sit('fight', { board: { turn, you: { ...recorded.fight.board.you, prizes_left: 6 } } });
   expect(!!screen.queryByText(/and six win/)).toBe(said);
+});
+
+// The two arrows look like a button, stand over one and did nothing (2026-12-24).
+describe.each(['mouse', 'touch'])('with a %s, the sign for retreating', (by) => {
+  const sign = () => document.querySelector<HTMLElement>('.pk-once [aria-label=Retreat]')!, raikou = () => document.querySelector<HTMLElement>('.pk-bench[data-who=you] .pk-mon')!;
+  const click = () => { press(sign(), by); fireEvent.click(sign()); };
+
+  it('takes up the Active: the Bench is lit, what it costs is shown, and who is pressed there comes in', async () => {
+    await sit('fight');
+    expect(document.querySelector('.pk-price')).toBeNull();
+    click();
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    expect(document.querySelector('.pk-price')!.textContent).toBe('1');
+    expect(document.querySelector<HTMLElement>('.pk-price .pk-bead')!.dataset.type).toBe('Lightning');
+    click();
+    await waitFor(() => expect([raikou().dataset.can, document.querySelector('.pk-price')]).toEqual([undefined, null]));
+    click();
+    const tap = () => { lies = raikou().querySelector('.pk-scan')!; point('pointerdown', lies, WHERE.bench, by); point('pointerup', lies, WHERE.bench, by); };
+    await waitFor(() => expect(raikou().dataset.can).toBe('spot'));
+    tap();
+    if (by === 'touch') { await later(400); tap(); } // a finger is shown first
+    await waitFor(() => expect(sent).toEqual([`retreat|${raikou().dataset.thing}|c1`]));
+  });
+
+  it('gives the Active nothing that was held', async () => {
+    const [bolt] = recorded.fight.board.you.hand;
+    const { mine } = await sit('fight');
+    lies = document.querySelector<HTMLElement>(`.pk-hand [data-thing=${bolt}]`)!;
+    point('pointerdown', lies, [500, 800], by);
+    point('pointerup', lies, [500, 800], by);
+    await waitFor(() => expect(mine.dataset.can).toBe('spot'));
+    document.elementFromPoint = (x) => (x === WHERE.mine[0] ? mine : lies);
+    click();
+    await waitFor(() => expect(document.querySelector('.pk-price')).toBeTruthy());
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
+  it('answers no question with the Active', async () => {
+    const { board, moves } = recorded.fight, me = board.you.active, ask = { ...recorded.fallen.board.ask, words: 'Choose a Pokémon.', options: [me, 'c4'] };
+    await sit('fight', { board: { ask }, moves: [...moves.filter((m) => m.kind === 'retreat'), ...[me, 'c4'].map((id) => ({ ...recorded.fallen.moves[0], id: `choose|${id}`, source: id }))] });
+    click();
+    await screen.findByText('Not now');
+    await later(400);
+    expect(sent).toEqual([]);
+  });
+
+  it('says why where it cannot be done, and its price once', async () => {
+    const why = 'Retreating costs 1 Energy', { board, moves } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
+    await sit('fight', { board: { cards: { ...cards, [board.you.active]: { ...cards[board.you.active], energy: [] } } }, moves: moves.map((m) => (m.kind === 'retreat' ? { ...m, why_not: why } : m)) });
+    expect(sign().dataset.say).toBe('Once a turn, drag your Active Pokémon onto one on the Bench. It costs 1 Energy. Miraidon ex has none.');
+    click();
+    await screen.findByText(why);
+    expect(raikou().dataset.can).not.toBe('spot');
+    expect(sent).toEqual([]);
+  });
 });

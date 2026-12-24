@@ -66,7 +66,7 @@ describe('the shelf', () => {
     expect([...stand].sort()).toEqual([...listed].sort());
     expect(stand.map(small)).toEqual([false, false, false, true, true, true]);
     expect(stand.filter((id) => !small(id)).sort()).toEqual(['beast', 'four-dollars', 'last-train']);
-    expect(stand.at(-1)).toBe('nobody-knows-it');
+    expect(stand[stand.length - 1]).toBe('nobody-knows-it');
   });
 
   it('stands with every card game that has a board when nothing on the server answers', async () => {
@@ -220,7 +220,15 @@ describe('a card game on the shelf', () => {
     open(<CardShelfPage />);
     fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('status')).toHaveTextContent('/play/m1');
-    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]);
+    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'regular' }]]);
+  });
+
+  it('is on Hard for somebody who has played another here, and as last time in one they know', async () => {
+    localStorage.setItem('hyperdraft:table:picked', JSON.stringify({ cats: { you: 'a', foe: 'b', level: 'regular' } }));
+    served['/api/table'] = { id: 'm1' };
+    open(<CardShelfPage />);
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
+    await waitFor(() => expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]));
   });
 
   it('begins a draft with its packs, and goes on at its table between two matches', async () => {

@@ -40,7 +40,9 @@ def test_the_hearth_as_the_wiki_tells_it():
     g.do(END), g.do(END)
     assert g.cost(me, s.hearth[0].card) == was - CARDS["old_river"].mellow and s.mana == FIRE + 2
     s.mana -= 1  # some of it is spent
+    ahead = g.mana_next(me)
     g.do(Move("take", old))
+    assert g.mana_next(me) == ahead - 1, "and 1 mana less from then on (`signsOf`)"
     assert s.mana == FIRE + 1, "nothing is lost of what the hearth still gives"
     assert g.cost(me, next(c for c in s.hand if c.id == old)) == was - CARDS["old_river"].mellow
     for _ in range(12):

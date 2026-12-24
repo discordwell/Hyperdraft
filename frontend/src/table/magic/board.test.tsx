@@ -230,14 +230,14 @@ describe('the draft', () => {
     await sit('draft', first, [keep, fresh], 'you', false);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('You begin, and draw no card on that turn.')).toBeInTheDocument();
-    expect(screen.getByText(/^Send creatures forward/)).toBeInTheDocument();
+    expect(screen.getByText(/^Drag your creatures/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep this hand' })).toHaveClass('t-end');
     expect(screen.getByRole('button', { name: /^New hand/ }).closest('.mx-buttons')).not.toBeNull();
     expect(introSeen('draft')).toBe(false);
     now = { ...now, last: 1, steps: [{ ...now.steps[0], n: 1, by: 'you', kind: 'keep', label: 'Keep this hand', board: board({ active: 'you', stack: [], ask: null }) }], moves: [PASS] };
     fireEvent.click(screen.getByRole('button', { name: 'Keep this hand' }));
     await waitFor(() => expect(introSeen('draft')).toBe(true), { timeout: 4000 });
-    expect(screen.queryByText(/^Send creatures forward/)).toBeNull();
+    expect(screen.queryByText(/^Drag your creatures/)).toBeNull();
   });
 
   it.each(['you', 'foe'] as const)('lights the lamp of whoever begins while the first hand is asked about: %s', async (active) => {

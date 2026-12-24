@@ -45,7 +45,8 @@ describe('a sign', () => {
     expect(signsOf(card({ kind: 'weapon', health: 2 }), '1', board)).toBe('Breaks after 2 more blows.');
     expect(signsOf(card({ kind: 'weapon', health: 1 }), '9', board)).toBe('Breaks after 1 blow.');
     expect(signsOf(card({ why: 'Costs 2 more than printed.' }), '3', board)).toBe('Costs 2 more than printed.');
-    expect(signsOf(card({}), '2', board)).toBe('Taken back it costs 3.');
+    expect(signsOf(card({}), '2', board)).toBe('Taken back it costs 3, and you have 1 mana less from then on.');
+    expect(signsOf(card({ trap: 'a minion attacks' }), '4', board)).toBe('It lies face down still. Taken back, it leaves them 1 mana less from then on.');
     expect(signsOf(card({}), '3', board)).toBeUndefined();
   });
   it('stands in the wiki, whichever the table can draw', () => {

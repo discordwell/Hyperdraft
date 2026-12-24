@@ -19,7 +19,7 @@ import './ending.css';
 /** In the hall's units: the container, and how high whoever stands on it may be. */
 const SIZES = {
   desk: { w: 700, h: 304, top: 46, plate: 158, foot: 20, words: { y: 27, high: 112 }, tall: 268, chains: 262 },
-  phone: { w: 362, h: 284, top: 24, plate: 80, foot: 12, words: { y: 14, high: 56 }, tall: 146, chains: 128 },
+  phone: { w: 362, h: 296, top: 24, plate: 80, foot: 12, words: { y: 14, high: 56 }, tall: 146, chains: 128 },
 } as const;
 /** Ms until it is down, and until whoever goes onto it has jumped, and for how long. */
 const DOWN = 250, JUMPS = 330, IN_AIR = 430;
@@ -64,7 +64,7 @@ function Container({ of, k }: { of: Crate; k: number }) {
 }
 
 function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
-  const { won, words, cause, told, record, again, decks, back, seen, board } = all;
+  const { won, words, cause, record, again, decks, back, seen, board } = all;
   const { el } = usePlay<Clankers>(), { s, phone } = hall, size = SIZES[phone ? 'phone' : 'desk'], fell = won === false;
   const fig = useRef<HTMLDivElement>(null), air = useRef<HTMLCanvasElement>(null);
   const [striker] = useState(() => strikerOf(all)), side: Who = won ? 'you' : 'foe', robot = striker && 'robot' in striker ? striker.robot : null;
@@ -128,7 +128,7 @@ function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
         <div className="clk-end-crate" style={box(mid - size.w / 2, y - size.top, size.w, size.h + size.top)}>
           <h2 aria-label={words}><Container of={crateOf(hall, words, won, board)} k={sharp(hall)} /></h2>
           <div className="clk-end-plate" style={box(0, size.top + size.plate, size.w, size.h - size.plate - size.foot)}>
-            <div className="clk-end-why"><p>{cause}</p>{told && <p>{told}</p>}{record}</div>
+            <div className="clk-end-why"><p>{cause}</p>{record}</div>
             <div className="clk-end-ways"><span className="clk-end-switch">{again}</span><span>{decks}{back}</span></div>
           </div>
         </div>
