@@ -482,12 +482,12 @@ const knownParts = (parts: Numbers["line"]["parts"]): readonly TimesPart[] | und
 function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined; /** What it would be made of with the card looked at. */ readonly parts?: readonly TimesPart[] | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
-  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - COUNT_PX;
+  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most);
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H + 2 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={PARTS.glyph} style={{ position: "absolute", bottom: PARTS.up - (LINE_ROW_H - look.px) / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -648,6 +648,14 @@ export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color:
 export const LINE_ROW_H = 40;
 /** How much larger it stands on an iron `h` high. */
 export const lineScale = (h: number): number => Math.max(1, Math.min(1.2, (h - 6) / LINE_ROW_H));
+/** What the multiplier is made of, over it: how large its signs are, and how far over the foot of the row they stand however large the multiplier is, in the row's own px. */
+const PARTS = { glyph: 19, up: LINE_ROW_H + 2 + (LINE_ROW_H - COUNT_PX) / 2 } as const;
+/**
+ * How far over the iron `h` high the price of a debt stands whose Bailiff isn't there to wear it: over what the multiplier
+ * is made of, which reaches to the left as far as it needs. Regression (2026-12-23, by hand with two debts owed): the two
+ * lay on each other in one row, and neither could be read.
+ */
+const asksUp = (h: number): number => Math.ceil(lineScale(h) * (PARTS.up + PARTS.glyph + 6 - LINE_ROW_H / 2) - h / 2);
 
 /** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
 export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));
@@ -729,7 +737,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} ink={wayInk(v.marks.sand, then?.sand, "more")} would={written(then?.sand, "−")} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       </div>
-      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: "calc(100% + 24px)", display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
+      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: `calc(100% + ${asksUp(r.h)}px)`, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
     </div>
   );
 }
