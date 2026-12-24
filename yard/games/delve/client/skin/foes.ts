@@ -18,7 +18,7 @@ export type Blow = {
   /** The arms about the shoulder, from hanging (0) to over the head (170); the hand back from her, and what it holds about the hand. */
   readonly arm: number; readonly hand: number; readonly wrist: number;
 };
-/** One on four legs on its way (../gaits.ts): each leg goes by itself; without `legs`, as `stride` has them. */
+/** One on its way on its legs (../gaits.ts): each goes by itself; without `legs`, as `stride` has them. */
 export type Going = Blow & { readonly legs?: Steps };
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
 

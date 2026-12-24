@@ -15,7 +15,7 @@ import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
 import { ADDER_COMES, SLIDES, BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
-import { GAITS, goesOf, landings } from "./gaits.ts";
+import { GAITS, goesOf, landings, type Goes } from "./gaits.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -352,11 +352,17 @@ const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
 /** From that to the common arrival, ms. */
 const THEN_STANDS = 330;
 
-/** The pitch of its paws and how loud they are (dB); the lighter one of two that come down together is a little higher, and softer. */
-const PAWS: Readonly<Record<"heavy" | "quick", { readonly rate: number; readonly gain: number }>> = { heavy: { rate: 0.74, gain: -0.5 }, quick: { rate: 1.2, gain: 1 } };
-/** One on four legs is heard on its paws as they come down, louder as it comes nearer. */
-const pawsOf = (goes: "heavy" | "quick"): readonly Ask[] =>
-  landings(GAITS[goes]).map(({ ms, first }) => ask("foe.paw", { after: ms, rate: PAWS[goes].rate * (first ? 1 : 1.12), gain: PAWS[goes].gain - (first ? 0 : 4) - 5 * (1 - ms / GAITS[goes].ms) }));
+/** What its feet are heard as, how high and how loud (dB); the lighter one of two that come down together is a little higher, and softer. Who only comes to wait is not heard. */
+const FEET: Readonly<Partial<Record<Goes, { readonly sound: "foe.paw" | "foe.boot"; readonly rate: number; readonly gain: number }>>> = {
+  heavy: { sound: "foe.paw", rate: 0.74, gain: -0.5 }, quick: { sound: "foe.paw", rate: 1.2, gain: 1 },
+  tramps: { sound: "foe.boot", rate: 0.76, gain: -2 }, trips: { sound: "foe.boot", rate: 1.2, gain: -3.5 },
+};
+/** One on legs is heard on its feet as they come down, louder as it comes nearer. */
+const feetOf = (goes: Goes | null): readonly Ask[] | null => {
+  const feet = goes === null ? undefined : FEET[goes];
+  if (goes === null || feet === undefined) return null;
+  return landings(GAITS[goes]).map(({ ms, first }) => ask(feet.sound, { after: ms, rate: feet.rate * (first ? 1 : 1.12), gain: feet.gain - (first ? 0 : 4) - 5 * (1 - ms / GAITS[goes].ms) }));
+};
 
 /** One comes in. A boss is heard as a boss and not as any foe beside it (2026-12-24: each of them asked for both at one moment); the King by his gate (`MOVES`), the Adder by the ground it breaks and its hiss. */
 function arrivesAs(b: Extract<Beat, { readonly beat: "arrive" }>, h: Heard): readonly Ask[] {
@@ -365,8 +371,7 @@ function arrivesAs(b: Extract<Beat, { readonly beat: "arrive" }>, h: Heard): rea
   // The ground it breaks out of is the boss's own sound, which its event has; it hisses as it turns to her.
   if (b.by?.pose === ADDER_COMES) return [ask("wind.breath", { after: SLIDES.turns[0], rate: 1.8, gain: 1.5 })];
   if (bodyOf(foe) === "boss") return [];
-  const goes = goesOf(b.by?.pose);
-  return goes === null || goes === "creeps" ? [ask("foe.arrive")] : pawsOf(goes);
+  return feetOf(goesOf(b.by?.pose)) ?? [ask("foe.arrive")];
 }
 
 /** How long the Gas Toad's gas has caught before the blast of it strikes, ms (beats.tsx `HOLD.moves`). */

@@ -1,5 +1,5 @@
-// A foe on four legs on its way (../gaits.ts): in from the edge to its place as the beat that brings it says, and from one
-// place to another as the stage moves it, its legs going by the ground it covers.
+// A foe on its legs on its way (../gaits.ts), four or two: in from the edge to its place as the beat that brings it says, and
+// from one place to another as the stage moves it, its legs going by the ground it covers.
 
 import { GAITS, stepsAt, type Gait, type Goes } from "../gaits.ts";
 import { STILL, type Going } from "./foes.ts";
@@ -11,7 +11,23 @@ export type Walking = { readonly x: number; readonly body: Going };
 const smooth = (u: number): number => u*u*(3-2*u);
 const wave = (at: number, from: number): number => Math.cos(2*Math.PI*(at-from));
 /** Its body so many strides in, `much` of it on its way. */
-function bodyAt(g: Gait, at: number, much: number): Going {
+const bodyAt = (g: Gait, at: number, much: number): Going => (g.leans === undefined ? beastAt(g, at, much) : manAt(g, at, much));
+/** A man's: he leans into it, sinks onto each foot as it comes down, and is up over it as the other goes by; his arms go with his far leg. */
+function manAt(g: Gait, at: number, much: number): Going {
+  const over = wave(2*at, .1), near = wave(at, g.lands.near ?? 0);
+  return {
+    ...STILL,
+    legs: stepsAt(g, at, much),
+    stride: g.swings*much*near,
+    low: g.low*much,
+    up: -g.up*much*(1+over)/2,
+    tilt: -(g.leans ?? 0)*much-g.rocks*much*over,
+    nod: g.nod*much,
+    reach: g.reach*much,
+    arm: (g.arms ?? 0)*much*(1-near)/2,
+  };
+}
+function beastAt(g: Gait, at: number, much: number): Going {
   return {
     ...STILL,
     legs: stepsAt(g, at, much),
@@ -25,8 +41,8 @@ function bodyAt(g: Gait, at: number, much: number): Going {
 }
 /** It comes to stand over the last of its way. */
 const STANDS = .2;
-/** What it covers in a stride from one place to another, and over how much of the last one it comes to stand (in its heights). */
-const STRIDE = { long: 1.5, stands: .5 } as const;
+/** What it covers in a stride from one place to another, on four legs and on two, and over how much of the last one it comes to stand (in its heights). */
+const STRIDE = { heavy: 1.5, tramps: .7, stands: .5 } as const;
 
 export class Walks {
   private readonly on = new Map<string, Way>();
@@ -63,7 +79,7 @@ export class Walks {
 }
 
 /** How one holds itself that the stage takes from one place to another and that is still `off` px from there, `tall` px high. */
-export function onItsWay(off: number, tall: number): Going {
-  const strides = off/(STRIDE.long*tall);
-  return bodyAt(GAITS.heavy, -strides, smooth(Math.min(1, Math.abs(strides)*STRIDE.long/STRIDE.stands)));
+export function onItsWay(off: number, tall: number, goes: "heavy" | "tramps"): Going {
+  const strides = off/(STRIDE[goes]*tall);
+  return bodyAt(GAITS[goes], -strides, smooth(Math.min(1, Math.abs(off)/(STRIDE.stands*tall))));
 }

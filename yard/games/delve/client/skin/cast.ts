@@ -72,6 +72,8 @@ export const ownLook = (key: string) => Object.hasOwn(cast, nameOf(key));
 export const familyOf = (key: string): Family => look(key).family;
 /** Whether it goes on four legs that swing (../gaits.ts). */
 export const onFours = (key: string): boolean => ["beast", "bear", "thaw"].includes(familyOf(key));
+/** Whether it goes on a man's two. */
+export const onTwo = (key: string): boolean => familyOf(key) === "person";
 /** What flies off it where it is struck. */
 export function inksOf(key: string): readonly string[] {
   const l = look(key);
@@ -201,11 +203,11 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   const leg = (s.down ? 3 : guard || toll ? 7 : hero ? 10 : smith ? 8 : 11)-s.low;
   const neck = leg + (toll ? 15 : elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
-  for (const x of [-1, size-boot+1]) about(m, x+boot/2,leg, x < 0 ? s.stride : -s.stride, () => {
-    b(tender || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
-    b(I.peat, x,0,-1, boot,4,7, "hide");
-    b(I.oak, x,2,-1, boot,1,7, "grain");
-    b(I.coal, x,0,-1, boot,1,7);
+  for (const x of [-1, size-boot+1]) legAt(m, s, x < 0 ? "near" : "far", x+boot/2,leg, x < 0 ? s.stride : -s.stride, up => {
+    b(tender || guard ? I.furDeep : I.trouser, x,1+up,1, boot,Math.max(1, leg-up),5, "weave");
+    b(I.peat, x,up,-1, boot,4,7, "hide");
+    b(I.oak, x,2+up,-1, boot,1,7, "grain");
+    b(I.coal, x,up,-1, boot,1,7);
   });
   const arm = wide ? 5 : hero ? 3 : 4;
   /** What hangs from her side's shoulder: it is swung as one. */

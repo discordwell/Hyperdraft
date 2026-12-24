@@ -445,6 +445,13 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     s.footfall(0, 0.9, s.vary(420, 0.1));
     grit(s, 0.012, 0.06, 7, 700, 2400, [-18, -9]);
   }),
+  // A man's boot on the ground: its heel, with him on it, and its sole after.
+  "foe.boot": fx(200, -3, (s) => {
+    thump(s, 0, 118, 0.09, 0.9);
+    s.footfall(0, 1, s.vary(640, 0.1));
+    s.burst({ at: 0.052, dur: 0.03, type: "bandpass", freq: s.vary(1150, 0.1), q: 0.9, attack: 0.002, peak: 0.42 });
+    grit(s, 0.05, 0.07, 6, 900, 2600, [-20, -11]);
+  }),
   // A boss comes up: the ground itself moves.
   "foe.arrive.boss": fx(1150, 0, (s) => {
     rumble(s, 0, 1.0, 55, 75, 0.8);

@@ -19,7 +19,7 @@ import { STEP } from "./lives.ts";
 import type { Stamp } from "./batch.ts";
 import { GAITS, goesOf } from "../gaits.ts";
 import { Walks, onItsWay } from "./walks.ts";
-import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, onFours, plain, tallOf } from "./cast.ts";
+import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, onFours, onTwo, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, TUNNEL, WOKEN, fallsBy, passes, takesBlow, type Blow, type Going } from "./foes.ts";
 import { Boss, both, burst, clamp, type Hall, type Stands } from "./boss.ts";
 import { ARM, ARM_BACK, ARM_OUT, BOARD_FALLS, LOOKS_OUT, arm, hole, holeAt, type HoleLook } from "./hole.ts";
@@ -237,7 +237,7 @@ export class FightStage {
   /** Who has been called in from the lesson's next board (next-board.ts), until that is open. */
   private called: readonly StageFigure[] = [];
 
-  /** Who comes in on four legs, or goes to another place on them (walks.ts). */
+  /** Who comes in on his legs, or goes to another place on them (walks.ts). */
   private readonly walks = new Walks();
   /** Who was told to come before the fight began and waits at the edge: nobody stands there until those who came first are in (as asked, 2026-12-24: "it creeps in LAST, behind the other two, and its 1 TURN comes with it"). */
   private held: Set<string> | null = null;
@@ -305,7 +305,11 @@ export class FightStage {
   /** Who is held back sets out at `t`, or, where he had a time already, no sooner. */
   private letIn(t: number) {
     const now = this.driver.time.now();
-    for (const who of this.held ?? []) if (!(this.walks.setsOut(who) <= now)) this.walks.comes(who, "creeps", t, GAITS.creeps.ms);
+    for (const who of this.held ?? []) {
+      if (this.walks.setsOut(who) <= now) continue;
+      const f = this.scene.figures.find(x => x.id === who), goes = f !== undefined && onTwo(f.art) ? "steals" : "creeps";
+      this.walks.comes(who, goes, t, GAITS[goes].ms);
+    }
   }
   /** One who waited at the edge and is called in sets out from there, and there are never two of him. */
   private fromTheEdge(scene: StageScene) {
@@ -847,12 +851,13 @@ export class FightStage {
     const u = (now-(this.below.get(rig.who) ?? -Infinity))/CLIMBS;
     return u >= 1 ? null : { up: rig.height*(BELOW*(1-both(clamp(u)))+.05*Math.sin(Math.PI*u)), body: { ...STILL, stride: 24*Math.sin(now/46), tilt: -5 } };
   }
-  /** One on four legs on its way, in to its place or to another one: where it is and how its legs go; null for one who stands, is about a blow, or has no such legs. */
+  /** One on its way, in to its place or to another one: where it is and how its legs go; null for one who stands, is about a blow, or has no such legs. */
   private onLegs(rig: Rig, now: number): { readonly x: number; readonly y: number; readonly body: Going } | null {
     const home = rig.slot.final(), y = rig.feetY+rig.dy.at(now), comes = this.comesOn(rig, now);
     if (comes !== null) return { x: home+comes.x, y, body: comes.body };
     const off = rig.slot.at(now)-home;
-    return rig.kind !== "fighter" || Math.abs(off) < 1 || rig.leaveAt !== null || !onFours(rig.art) ? null : { x: home+off, y, body: onItsWay(off, rig.height) };
+    const goes = onFours(rig.art) ? "heavy" : rig.who !== HERO && onTwo(rig.art) && !this.boss.is(rig.who) ? "tramps" : null;
+    return rig.kind !== "fighter" || Math.abs(off) < 1 || rig.leaveAt !== null || goes === null ? null : { x: home+off, y, body: onItsWay(off, rig.height, goes) };
   }
   /** The hole behind Wren as it is now (skin/hole.ts `HoleLook`), and how far its arm is out to her (0 to 1); null in a fight that has none. */
   behindHer(still = false): Omit<HoleLook, "place"> & { readonly reach: number } | null {
