@@ -581,6 +581,8 @@ const signs: readonly SignEntry[] = [
     { sign: "owed", name: "Owes you one", line: "Somebody does you a favor in a fight, once, whenever you ask on your turn.", to: "t:favor" },
     { sign: "clue", name: "Clue", line: "What you find out stands in your casebook.", to: "t:flag" },
     { sign: "maxHp", name: "Max health", line: "You can have that much more health from now on.", to: "t:hp" },
+    { sign: "pickOne", name: "A card", line: "Pick a card for your deck.", to: "t:card-reward" },
+    { sign: "pickTwo", name: "Two cards", line: "Pick 2 of the cards offered.", to: "t:card-reward" },
     { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
     { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
     { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each.", to: "t:off-duty" },

@@ -263,14 +263,15 @@ button.enc-block { --tick: 1.05; }
    case, and is solid once it goes first; its pay lights when ending the turn now fills it. */
 .enc-optional[data-control] { position: relative; cursor: pointer; }
 .enc-optional:where([data-control]:hover) { background: color-mix(in srgb, var(--step-join) 12%, transparent); }
-.enc-optional[data-wanted="true"] { border-color: var(--step-join-done); }
 .enc-optional[data-selected="true"] { border-style: solid; border-color: var(--step-join-done); }
 .enc-optional[data-hot="true"] { border-style: solid; border-color: var(--step-join-done); background: color-mix(in srgb, var(--spot) 60%, transparent); }
 .enc-optional:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
 .enc-optional[data-control] .enc-pay { border-radius: calc(5 * var(--u)); padding-right: calc(5 * var(--u)); }
 .enc-optional[data-fills="true"] .enc-pay { background: var(--step-done); }
 .enc-optional[data-fills="true"] .enc-reward { color: var(--on-step-done); --cut: var(--step-done); }
-.enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; }
+.enc-first { position: absolute; left: calc(-9 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; z-index: 1; }
+.enc-put { position: absolute; left: calc(-3 * var(--u)); top: calc(100% - 1 * var(--u)); display: flex; gap: calc(2 * var(--u)); pointer-events: none; z-index: 1; }
+.enc-put > span { width: calc(26 * var(--u)); height: calc(20 * var(--u)); overflow: hidden; border: calc(1.5 * var(--u)) solid var(--ink); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--spot); }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
 /* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had: its capitals have the room there. */

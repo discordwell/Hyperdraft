@@ -62,7 +62,7 @@ export interface YardHooks {
   legal(): readonly { readonly key: string; readonly name: string }[];
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   stage(uids: readonly number[], optionalFirst?: boolean): void;
-  staged(): { readonly spend: readonly number[]; readonly optionalFirst: boolean };
+  staged(): { readonly spend: readonly number[] };
   select(uid: number | null): void;
   /** Nothing plays, and everything on the page takes a press (shared/ui/aim.ts). */
   idle(): boolean;

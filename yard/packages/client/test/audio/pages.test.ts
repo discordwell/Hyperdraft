@@ -38,7 +38,7 @@ describe("a page", () => {
 });
 
 describe("the clip", () => {
-  const hand = (spend: readonly number[], revision = 1, status: string | null = null) => ({ staging: { spend, optionalFirst: false }, revision, status, selected: null }) as unknown as Parameters<typeof handSounds>[0];
+  const hand = (spend: readonly number[], revision = 1, status: string | null = null) => ({ staging: { spend }, revision, status, selected: null }) as unknown as Parameters<typeof handSounds>[0];
   const heard = (a: ReturnType<typeof hand>, b: ReturnType<typeof hand>) => handSounds(a, b, false).map((h) => h.sound);
 
   // Regression (2026-12-03, VERIFY-client defect 14): staging and unstaging made no sound.

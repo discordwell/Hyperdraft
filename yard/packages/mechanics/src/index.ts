@@ -18,4 +18,4 @@ export type { EventAt, EventChoice, EventCost, EventDef, EventGain, EventHub } f
 export { costWords, eventAt, eventFaults, eventHub, gainWords } from "./events/index.ts";
 export type { CaseRoom, CaseRules, RuleSign } from "./case/rooms/rule.ts";
 export type { CaseView } from "./case/index.ts";
-export { endTurnSpend, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";
+export { endTurnSpend, FIRST, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";

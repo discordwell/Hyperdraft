@@ -43,7 +43,8 @@ export const knocksRule: RoomRule = {
     let left: readonly Sym[] = goal.accepts;
     // The screen's own look ahead does not know what the door wants, unless there is one thing left it can be.
     const asked = es.run.ahead === true && left.length > 1;
-    if (asked && pool.symbols.some((x) => left.includes(x))) foundOutLater(es, "case");
+    const tried = new Set(pool.symbols.filter((x) => left.includes(x))).size;
+    if (asked && tried > 0) foundOutLater(es, "case", tried);
     const no: Sym[] = [];
     let yes: Sym | null = null;
     for (const x of new Set(pool.symbols)) {
