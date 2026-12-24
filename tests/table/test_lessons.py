@@ -211,11 +211,12 @@ def test_magic_tells_only_what_is_so(monkeypatch):
         told, board, open_moves = line.split(") ", 1)[1].split("   [")[0], sat[-1].board(), moves()
         said.add(told)
         you, foe, cards, kinds = board["you"], board["foe"], board["cards"], {m.kind for m in open_moves}
-        button = next(m for kind in ("done", "attack", "block", "pass", "end") for m in open_moves if m.kind == kind)  # `endMove` of the page
+        button = next((m for kind in ("done", "attack", "block", "pass", "end") for m in open_moves if m.kind == kind), None)  # `endMove` of the page; none over a question
+        assert button or told == "Choose what you are asked for.", told
         up = [i for i in foe["creatures"] if not cards[i].get("tapped")]
         sent = [lane["attacker"] for lane in (board["combat"] or {"lanes": []})["lanes"]]
         if "end your turn" in told or "end yours" in told:
-            assert button.kind == "end" and not you["land_drop"], told
+            assert button.kind == "end" and "land" not in kinds, told
         if "It can attack from your next turn on" in told:
             assert any(cards[i].get("sick") for i in you["creatures"])
         if "Press Attack" in told:
@@ -223,7 +224,9 @@ def test_magic_tells_only_what_is_so(monkeypatch):
         if "whether one of theirs blocks" in told:
             assert up
         if "nobody can block" in told:
-            assert len(up) < (2 if all("menace" in cards[i].get("keywords", []) for i in sent) else 1)
+            signs = [cards[i].get("keywords") or [] for i in sent]
+            assert {*sent} <= {*you["creatures"]}, "it was shot by its own side after it was sent"
+            assert len(up) < (2 if all("menace" in s for s in signs) else 1) or all("flying" in s for s in signs)
         if "They attack" in told or "onto theirs to block" in told:
             assert board["active"] == "foe" and board["combat"]["by"] == "foe" and sent
         if "Save Shock" in told:
