@@ -123,7 +123,7 @@ def test_damage_counters_of_one_attack_are_told_as_one_step():
                 match.foe_step()
             else:
                 match.act(min((m for m in match.legal() if not m.disabled_reason), key=lambda m: order.get(m.kind, 9)).id)
-        told = [(a.board, b) for a, b in zip(match.steps, match.steps[1:]) if b.by == "foe" and "damage counter" in b.label]
+        told = [(a.board, b) for a, b in zip(match.steps, match.steps[1:]) if b.by == "foe" and b.label.startswith("Puts ") and "damage counter" in b.label]
         if told:
             break
     assert told
