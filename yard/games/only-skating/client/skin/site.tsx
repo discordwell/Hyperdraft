@@ -74,8 +74,8 @@ export const comesFirst = (part: Later<unknown>): void => void (first = part);
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
-/** How much longer than for its place a fight waits for the bodies in it, ms. */
-const BODIES_MS = 4000;
+/** How much longer than for its place a fight waits for the bodies in it, ms: as long as reading those takes that the browser has kept. One still on the line is not waited for, and whose it is stands as he is drawn in code. */
+const BODIES_MS = 1000;
 const PLACES = new Map<string, Later<unknown>>();
 /**
  * What the fight that begins at a spot waits for: its set, where the spot has one, and the bodies in it, hers, those of

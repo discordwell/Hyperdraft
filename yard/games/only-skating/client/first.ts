@@ -1,7 +1,7 @@
 // What a fight waits for before the page gives way to it, and what is fetched ahead so that it need not: behind the title,
 // once the city is here (skin/site.tsx), come the sets of the fights a run opens with, her body, what is still before her
-// of the story, the bodies of who stands in those fights, her first cards and who stands in the lesson, in the order she
-// sees them. Until these are here nothing of a later minute is fetched: not the wiki, not the track, no other picture.
+// of the story, her first cards, the bodies of who stands in those fights and who stands in the lesson, the small before
+// the large. Until these are here nothing of a later minute is fetched: not the wiki, not the track, no other picture.
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { hasCome } from "../../../packages/shell/src/art/coming.ts";
@@ -31,8 +31,8 @@ export const FIRST_SPOTS: readonly SpotId[] = [
 
 /**
  * The first minute, nearest first: her, whom the title waits for; the story, picture by picture, for she may be past it before
- * the next (one that does not come is left to the page that draws it); then those she meets, who may still come while the
- * story lies over their fight (skin/site.tsx `useBuiltWith`).
+ * the next (one that does not come is left to the page that draws it); then her cards; then those she meets, who may still come
+ * while the story lies over their fight (skin/site.tsx `useBuiltWith`).
  */
 comesFirst(
   later(async () => {
@@ -48,8 +48,8 @@ comesFirst(
       asked.add(url);
       await preloadArt([url]);
     }
-    await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
     await preloadArt(left(firstPictures().cards));
+    await wantBodies(FIRST_SPOTS.flatMap(bodiesAt));
     // The lesson lies over that fight, or is asked for at the title, and stands others there.
     await wantBodies(bodiesOf(LESSON_FOES));
     return true;

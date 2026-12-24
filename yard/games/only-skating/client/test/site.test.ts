@@ -51,7 +51,7 @@ it("builds the fight anew for a body that comes while the introduction lies over
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();
   const waits = fightNeeds(null, ["trooper"]);
-  await vi.advanceTimersByTimeAsync(4000);
+  await vi.advanceTimersByTimeAsync(1000);
   await waits;
   let opens = (_: boolean): void => {};
   const Page = () => {
