@@ -99,7 +99,7 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
     expect(events(r, "marks:jitterHit") - before).toBe(1);
   });
 
-  it("Musical Chairs makes every loose thing Jittery, and nothing in the cage", () => {
+  it("Nowhere to Hide makes every loose thing Jittery, and nothing in the cage", () => {
     const r = room([{ nerve: 20, push: 3 }, { nerve: 20, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
     playOn(r, "musical_chairs", null);
     expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([3, 3, 0]);
@@ -120,7 +120,7 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
 });
 
 describe("Starstruck's readers (synthesis 7, B6)", () => {
-  it("Free Samples gives every loose thing a Starstruck, and Short Circuit frightens 6 for each and takes them off", () => {
+  it("Free Samples gives every loose thing a Starstruck, and Meet and Greet frightens 6 for each and takes them off", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
     playOn(r, "free_samples", null);
     playOn(r, "selfie", 1);
@@ -133,7 +133,7 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     expect(r.thing(2).stars).toBe(1);
   });
 
-  it("Short Circuit on a thing with none frightens its floor and says why", () => {
+  it("Meet and Greet on a thing with none frightens its floor and says why", () => {
     const r = room([{ nerve: 60, push: 3 }]);
     playOn(r, "short_circuit", 1);
     expect(r.fright(1)).toBe(5 + 2);
@@ -157,7 +157,7 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     expect(stacksOn(s, moth, STARSTRUCK, g)).toBe(2);
   });
 
-  it("its count reads and sets the stacks, and says what Short Circuit does", () => {
+  it("its count reads and sets the stacks, and says what Meet and Greet does", () => {
     const def = marks.counts().find((c) => c.id === "starstruck")!;
     const s = fightOf("moths");
     const es = read(s);
@@ -165,7 +165,7 @@ describe("Starstruck's readers (synthesis 7, B6)", () => {
     def.set(es, cageIn(s) as never, 3, moth);
     expect((def.read(es, cageIn(s) as never) as Readonly<Record<number, number>>)[moth]).toBe(3);
     expect(stacksOn(s, moth, STARSTRUCK)).toBe(3);
-    expect(def.says).toContain("Short Circuit");
+    expect(def.says).toContain("Meet and Greet");
     expect(def.claims.loweredBy).toEqual(["card"]);
   });
 });
@@ -236,10 +236,10 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect([hushed(false, false), hushed(true, false), hushed(false, true), hushed(true, true)]).toEqual([1, 1, 2, 2]);
   });
 
-  it("Quiet on Set! holds against a lift: a card hushed under Up to Eleven lands quiet", () => {
+  it("Quiet on Set! holds against a lift: a card hushed under Turn It Up lands quiet", () => {
     const r = room([{ nerve: 60, push: 3 }]);
     playOn(r, "eleven", null, { uid: 1 });
-    // Quiet on Set! itself comes after Up to Eleven, so its own Loud is lifted; the card after it lands quiet.
+    // Quiet on Set! itself comes after Turn It Up, so its own Loud is lifted; the card after it lands quiet.
     playOn(r, "quiet_set", null, { uid: 2 });
     const f = r.fright(1);
     playOn(r, "lights_out", null, { uid: 3 });
@@ -268,7 +268,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect(read(s).enc.piles.hand.length).toBe(fixture.content.tuning.draw + 1);
   });
 
-  it("Spooked on the room: one more Spooked on every loose thing, so a Loud lands on a thing twice Spooked three times", () => {
+  it("Jumpy on the room: one more Jumpy on every loose thing, so a Loud lands on a thing twice Jumpy three times", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }]);
     playOn(r, "creepy_mask", 1);
     const f = r.fright(1);
@@ -280,14 +280,14 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
 });
 
 describe("this part's cards whose words are another family's play whole", () => {
-  it("Trick or Treat makes every loose thing Spooked once more and Creeped Out 2 (P-dread's word), and nothing in the cage", () => {
+  it("Trick or Treat makes every loose thing Jumpy once more and Creeped Out 2 (P-dread's word), and nothing in the cage", () => {
     const r = room([{ nerve: 60, push: 3 }, { nerve: 60, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
     playOn(r, "trick_or_treat", null);
     expect([1, 2, 3].map((u) => r.s.spooked.filter((x) => x === u).length)).toEqual([1, 1, 0]);
     expect([1, 2, 3].map((u) => creepOf(r.s, u))).toEqual([2, 2, 0]);
   });
 
-  it("Final Round shuts the door now on what is in the cage, held for its price when the bars are short (P-build's word)", () => {
+  it("Force It Shut shuts the door now on what is in the cage, held for its price when the bars are short (P-build's word)", () => {
     const r = room([{ nerve: 8, push: 4, fright: 8 }, { nerve: 60, push: 3 }], { inside: [1], health: 70 });
     playOn(r, "final_round", null);
     expect(r.caged).toEqual([[1]]);
@@ -300,7 +300,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
   it("each note ends with the pack's answers, in the words the fixer gave", () => {
     expect(note(CORNERED)).toBe("harder hits: it got out of your cage, and each of its hits lands half again as hard for each time, until a door shuts on it. The card Lose Count takes it off.");
-    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until a door shuts on it. The card Short Circuit cashes it in.");
+    expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until a door shuts on it. The card Meet and Greet cashes it in.");
     expect(note(COUNTED)).toBe("growing hits: each of its moves makes its hits harder, until a door shuts on it. The card Lose Count takes it off.");
   });
 
@@ -333,7 +333,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
     playOn(star, "selfie", 1);
     playOn(star, "short_circuit", 1);
     expect(star.thing(1).stars).toBe(0);
-    expect(note(STARSTRUCK)).toContain("Short Circuit cashes it in.");
+    expect(note(STARSTRUCK)).toContain("Meet and Greet cashes it in.");
 
     const count = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
     count.thing(1).count = 5;
@@ -345,17 +345,17 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Aim at a thing three times: 1, 2, then 3 Fright. It then takes 3 more when aimed at. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
+    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 6, in three goes. It then takes 3 more when aimed at. Quiet.");
+    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 7, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
     expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars now, and 6 next turn. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Loud 2.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 8, +4 for each turn before this one. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
+    expect(textAt("musical_chairs", 0)).toBe("This fight, loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {

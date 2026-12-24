@@ -3,7 +3,7 @@
 // bring a room in clean, make a noise a full cage can stand, and pay for a cage with no panic in it.
 //
 // What a card says of the whole of its play (`stopAtNerve`, `passOver`, `softNoise`) is read from its face
-// (`CardInfo.words`) and not set as its word is reached: Megaphone's and Jittery's Fright land with the card's aim, before
+// (`CardInfo.words`) and not set as its word is reached: Star Power's and Jittery's Fright land with the card's aim, before
 // any word of its own, and Everybody Back In's after its last. So each holds for every road Fright takes in that card.
 //
 // This file imports the registry, which loads it: it calls what it imports only inside a function (ops/family.ts).
@@ -21,7 +21,7 @@ import { famOf } from "./index.ts";
 export type CleanState = {
   /** The things that push half as hard this turn, each once however many cards say so. */
   halved: number[];
-  /** Cut to Black down this turn: the bars each thing that stops puts up, every copy's added, and the things that have stopped. */
+  /** Cliffhanger down this turn: the bars each thing that stops puts up, every copy's added, and the things that have stopped. */
   edge?: { bars: number; stopped: number[] };
 };
 
@@ -36,7 +36,7 @@ const says = (card: CardInfo | null, ev: PoolCardEv): boolean => card?.words?.in
 
 /** Whether a thing pushes half as hard this turn. */
 export const halvedNow = (s: CageState, uid: number): boolean => peek(s)?.halved.includes(uid) === true;
-/** Whether a thing stands 1 short of its nerve under Cut to Black, its next move lost. */
+/** Whether a thing stands 1 short of its nerve under Cliffhanger, its next move lost. */
 export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?.stopped.includes(uid) === true;
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ function passOn({ s, port, kit, th, over }: PointCtx & { readonly th: ThingView;
   kit.frighten(to.uid, over);
 }
 
-/** Cut to Black: a thing Fright leaves 1 short of its nerve loses its next move, and puts up the bars the card says, once a turn. */
+/** Cliffhanger: a thing Fright leaves 1 short of its nerve loses its next move, and puts up the bars the card says, once a turn. */
 function stop({ s, port, kit, th }: PointCtx & { readonly th: ThingView }): void {
   const edge = peek(s)?.edge;
   if (edge === undefined || edge.stopped.includes(th.uid)) return;
@@ -132,7 +132,7 @@ const at: Points = {
   },
   room: ({ s, card, th, room, noise }) => {
     if (peek(s)?.edge !== undefined) return Math.min(room, th.left - 1);
-    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on its own target too.
+    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on the thing it frightens too.
     return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {

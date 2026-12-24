@@ -3,7 +3,6 @@
 // hand of five was read by hovering each card. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/wide.test.tsx
 
-import { keptNameSteps } from "../../../../packages/shell/src/ui/card/name.ts";
 import { describe, expect, it } from "vitest";
 import { relicText } from "../../../../packages/core/src/index.ts";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
@@ -14,6 +13,7 @@ import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { corners } from "../corners.ts";
 import { wrap } from "../phone/rect.tsx";
+import { LEAD, wordsSize } from "../reads.ts";
 import { READ, readsAt } from "../skin.tsx";
 import { trophyFace } from "../trays.tsx";
 import { cardFace } from "../wiki.tsx";
@@ -59,12 +59,12 @@ describe("the hand in a wide window", () => {
   });
 
   // Asked for so, 2026-12-23: nothing one has to read stands under 16 px at 1728 wide, in the hand too.
-  it("draws its words no smaller than 16 px of the window, and a name of two words on two lines before it goes under that", () => {
+  it("draws nothing one reads smaller than 16 px of the window, a card's words at 16.6 and more", () => {
     expect(READ * box.scale).toBeGreaterThanOrEqual(16);
     const face = cardFace(Object.keys(game.content.cards)[0]!)!, { w, h } = slotOf(box.size);
-    expect(readsAt(face, w, h)).toMatchObject({ name: READ, words: READ });
-    const steps = keptNameSteps(false, true, READ, true), under = steps.findIndex((s) => s.px < READ);
-    expect(steps.slice(0, under).some((s) => s.wrap)).toBe(true);
+    expect(wordsSize(w, h, 7) * box.scale).toBeGreaterThanOrEqual(16.6);
+    expect(wordsSize(w, h, 5)).toBeGreaterThanOrEqual(wordsSize(w, h, 7) + 1);
+    expect(readsAt(face, w, h)!.name).toBeGreaterThan(READ);
     // A face too small to be read there keeps the shell's own sizes.
     expect(readsAt(face, 50, 62)).toBeNull();
   });
@@ -94,12 +94,14 @@ describe("a trophy in the Shop's machine", () => {
   const sold = Object.values(game.content.relics).filter((r) => r.rarity !== "boss").map((r) => ({ name: r.name, text: relicText({ game, combat: null }, r) }));
   /** The face's lines as it draws them. */
   const tall = (t: (typeof sold)[number], w: number, s: ReturnType<typeof trophyFace>): number =>
-    wrap(t.name, s.name, w - 20, "display").lines * s.name * 1.15 + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * 1.3);
+    s.name.px * LEAD + s.pic + (s.text === null ? 0 : wrap(t.text, s.text, w - 20).lines * s.text * LEAD);
 
-  it("says every word of every trophy it sells at a size that is read, under a picture, at 1728 by 934", () => {
+  it("says every word of every trophy it sells as large as the card beside it says its own, under a picture, at 1728 by 934", () => {
     for (const t of sold) {
       const s = trophyFace(t, 177, 254, READ);
-      expect(Math.min(s.name, s.text ?? 0), t.name).toBeGreaterThanOrEqual(READ);
+      expect(s.name.px, t.name).toBeGreaterThanOrEqual(READ);
+      expect(s.text, t.name).toBe(wordsSize(177, 254));
+      expect(s.pic, t.name).toBeGreaterThanOrEqual(50);
     }
   });
 

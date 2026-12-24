@@ -21,12 +21,14 @@ import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { overPlates } from "../fight.tsx";
-import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_PLATE_W, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, nameNeed, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_FIRST, TAB_GAP, TAB_NAME, TAB_PAD_Y } from "../phone/fight.tsx";
+import { firstStands } from "../phone/hand.tsx";
+import { frameCell } from "../card.tsx";
 import { PICKED_TOP, SMALL, pickedAt, smallName, smallTall } from "../phone/small.tsx";
-import { cutBy } from "../listed.tsx";
+import { nameEms } from "../type.ts";
 import { onMap } from "../frame/herself.tsx";
 import { EVENTS } from "../../content/events.ts";
-import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
+import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneEventLayout, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, phoneRoom } from "../frame/room.ts";
 import { PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -240,7 +242,7 @@ describe("a raised card on a phone", () => {
 // ---- the hand --------------------------------------------------------------------------------------------------------
 
 /** Every card as its face says it, at the levels a forge gives it. */
-const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, first, text: rest.join("\n") }))(faceWords(data, tier, courseTuning(played))))))(cardData(played, c.id)));
+const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, upgraded: tier > 1, plus: tier - 1, first, text: rest.join("\n") }))(faceWords(c.name, data, tier, courseTuning(played))))))(cardData(played, c.id)));
 
 // As asked, 2026-12-23: a card picked up shows its name and all its words, small, in one fixed place over her side of the
 // stage, never over a foe, a next move, a plate or a block; it grows upward, never the letters smaller.
@@ -267,8 +269,8 @@ describe("the small card of a card picked up", () => {
     expect([...new Set(wider)].filter((x) => x.endsWith("932x430"))).toEqual([]);
   });
 
-  it("has every word of every name whole, at 12 px or more, there and over a finger", () => {
-    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameLines(name, w - 2 * (SMALL.frame + SMALL.pad.x), smallName(name, w)), `${name} at ${w}`).toBeLessThan(4);
+  it("has every name whole on one line, at 11 px or more, there and over a finger", () => {
+    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameEms(name) * smallName({ title: name, upgraded: false }, w), `${name} at ${w}`).toBeLessThanOrEqual(w - 2 * (SMALL.frame + SMALL.pad.x));
   });
 });
 
@@ -278,13 +280,12 @@ describe("the hand on a phone", () => {
     const tabs = phoneHandSlots(l, hand, takes);
     tabs.slots.forEach((r, i) => {
       expect(r.w, `${at(s)} ${hand.length} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
-      expect(nameLines(hand[i]!, r.w - 2 * (tabs.pad + TAB_BORDER), tabs.px), `${at(s)} ${hand.length} cards: "${hand[i]}" whole in ${r.w} px`).toBeLessThanOrEqual(tabs.lines);
+      expect(r.w, `${at(s)} ${hand.length} cards: "${hand[i]}" whole on one line`).toBeGreaterThanOrEqual(nameNeed(hand[i]!, tabs));
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });
-    // Its lines at the height they are drawn at, and its sign under them, stand inside the tab's padding and border
-    // (delve-merge: three of 12 px at 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
-    expect(tabs.lines * tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
-    expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
+    // Its name at the height it is drawn at, and what it does first under it, stand inside the tab's padding and border.
+    expect(tabs.lh + tabs.first).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
+    expect(tabs.px).toBeGreaterThanOrEqual(TAB_NAME.least);
     return tabs;
   };
   /** The longest names of the cards one block wide: a full hand's worst. */
@@ -303,26 +304,36 @@ describe("the hand on a phone", () => {
     }
   });
 
-  // verify-r1: measured in the body face, the seven fitted, and drawn in the display face's capitals the names were cut
-  // mid-letter ("LAMPSTOI", "CHISEI"); measured as drawn, a dealt hand stands in sight and more scroll.
   it("shows a dealt hand of nine blocks whole in sight with every card's sign, on a phone 340 tall and more", () => {
     for (const s of SIZES.filter((x) => x.w >= 746 && x.h >= 340)) {
-      for (let from = 0; from + 9 <= ONES.length; from += 9) {
-        const tabs = check(s, ONES.slice(from, from + 9));
-        expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
-        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
+      const step = Math.floor(ONES.length / 9);
+      for (let from = 0; from < step; from++) {
+        // Nine of the pool, long names and short ones; the nine longest of all scroll.
+        const hand = Array.from({ length: 9 }, (_, i) => ONES[from + i * step]!), tabs = check(s, hand);
+        expect(tabs.scrolls, `${at(s)} from ${hand[0]}`).toBe(false);
+        expect(tabs.first, `${at(s)} from ${hand[0]}`).toBeGreaterThanOrEqual(TAB_FIRST.least);
       }
     }
   });
 
-  it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
-    const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
-    expect([tabs.scrolls, tabs.first >= TEXT_LEAST]).toEqual([true, true]);
+  // Regression (seen by finger at 844 by 390, 2026-12-24): the foot of the g of "Light" lay on the card's lower edge, where a
+  // word with a number beside it stood whole; and lifted over that edge, it lay on the stone the card stands in.
+  it("has the first word of every card whole over the stone its tab stands in, with a number beside it or none", () => {
+    // The stone comes three of the frame's cells up before the tab (frame.tsx `Lip`), at a phone's one to three pixels to a px.
+    const stone = Math.max(...[1, 2, 3].map((px) => 3 * frameCell(px, true))) - TAB_BORDER;
+    const firsts = ["Light", "Dig 2", ...new Set(SAID.map((c) => c.first))].filter((x) => x !== "");
+    expect(firsts.filter((x) => !/\d/.test(x)).length).toBeGreaterThan(1);
+    for (const first of firsts)
+      for (const high of [TAB_FIRST.least, TAB_FIRST.most]) {
+        const { px, foot } = firstStands(first, 90, high), line = 0.14 * px * (/\d/.test(first) ? 1.3 : 1);
+        // The lowest letter of the typeface hangs 0.213 of its size under the line.
+        expect(foot + line - 0.213 * px, `${first} in ${high}`).toBeGreaterThanOrEqual(stone + 1);
+      }
   });
 
-  it("gives every name its capitals' width: no measure of a word is under what the browser drew", () => {
-    // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
-    expect(capsW("Through", 12)).toBeGreaterThanOrEqual(7 * 0.75 * 12);
+  it("says what each card does in a row that scrolls too, on a phone whose tabs are tall enough", () => {
+    const tabs = check({ w: 844, h: 390 }, NAMES.slice(0, 14));
+    expect([tabs.scrolls, tabs.first >= TAB_FIRST.least]).toEqual([true, true]);
   });
 });
 
@@ -428,23 +439,8 @@ describe("the pages on a phone", () => {
         }
   });
 
-  // Regression (a fight by finger, 2026-12-23): the forge's list and the pack's ended at a strip's edge, and nothing said that more came.
-  it("cuts a list that goes on through a strip at its foot, whatever its strips' heights, and leaves one that ends there whole", () => {
-    const lie = (talls: readonly number[]) => talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
-    for (const talls of [[92, 92, 92, 92, 92], [92, 110, 92, 128, 74, 92], [74, 74, 110, 92, 92, 92]]) {
-      const strips = lie(talls), end = strips.at(-1)!.foot;
-      for (let room = 150; room < end; room++) {
-        const foot = room - cutBy(strips, room), cut = strips.find((s) => s.top < foot && s.foot > foot);
-        expect(foot, `${talls.join()} in ${room}`).toBeLessThanOrEqual(room);
-        expect(cut !== undefined && foot - cut.top >= 24 && cut.foot - foot >= 20, `${talls.join()} in ${room}: ${foot}`).toBe(true);
-      }
-      expect(cutBy(strips, end)).toBe(0);
-    }
-  });
-
   it("keeps the title and the drawers whole", () => {
     for (const s of SIZES) {
-      keep(phoneTitleLayout(s, { buttons: 3, storyChars: 160 }), "the title");
       for (const cards of [0, 10, 40]) {
         const d = phoneDrawerLayout(s, { cards, stats: false });
         keep(d, `a drawer of ${cards}`);

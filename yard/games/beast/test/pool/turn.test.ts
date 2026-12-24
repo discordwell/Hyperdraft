@@ -1,6 +1,6 @@
 // The Turn family's cards (the cards round's Part 2a, 2026-12-22), each played in a fight at both its faces and the board
-// read: what counts this turn and this hand (Found You!, Jump Scare, Previously On, Lean on It, Cold Spot, Wait For It),
-// what comes with the next turn (Steel Bars, Take Cover, Cardboard Box), and the hand traded in (Read Me the Rules).
+// read: what counts this turn and this hand (Found You!, Jump Scare, Extra! Extra!, Lean on It, Cold Spot, Wait For It),
+// what comes with the next turn (Steel Bars, Take Cover, Cardboard Box), and the hand traded in (New Plan).
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
@@ -154,7 +154,7 @@ describe("Lean on It: Block and bars for each card played this turn, itself too;
   });
 });
 
-describe("Previously On: 4, and 3 more for each card drawn after the five (5 on its better face)", () => {
+describe("Extra! Extra!: 4, and 3 more for each card drawn after the five (5 on its better face)", () => {
   it.each(TIERS)("tier %i", (tier) => {
     const s = fight([["previously_on", tier], "encore"]);
     const by = (t: GameState): number => frightOf(cast(t, "previously_on", 0), thingAt(t, 0)) - frightOf(t, thingAt(t, 0));
@@ -252,7 +252,7 @@ describe("Wait For It: Hype and Block for each card left in his hand as the turn
 const options = (s: GameState): CardUid[] => legalActions(fixture, s).flatMap((l) => (l.action.t === "chooseCard" ? [l.action.card] : []));
 const choose = (s: GameState, card: CardUid): GameState => act(s, `chooseCard:${card}`).state;
 
-describe("Read Me the Rules: a bad hand traded in", () => {
+describe("New Plan: a bad hand traded in", () => {
   it("discards up to 2 and draws one more than that, so the hand never grows", () => {
     const s = fight(["read_rules", "duck", "duck", "surprise"]);
     const asked = cast(s, "read_rules");
@@ -359,7 +359,7 @@ describe("Cardboard Box: a card saved for its moment", () => {
 });
 
 describe("the test players' answers", () => {
-  it("Read Me the Rules lets go what a draw betters and keeps the rest; the box takes the best card left", () => {
+  it("New Plan lets go what a draw betters and keeps the rest; the box takes the best card left", () => {
     const s = cast(fight([["read_rules", 1], "put_up_bars", "jump_scare"]), "read_rules");
     const first = handChoice(read(s));
     expect(first).toEqual({ t: "chooseCard", card: inHand(s, "put_up_bars")[0]! });

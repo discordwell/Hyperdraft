@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { applyCardEv } from "../../mechanics/cage/rules.ts";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
-import { cardId, cardTextAt, legalAction, moduleRelicText, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
+import { cardId, cardTextAt, legalAction, moduleRelicText, observe, relicId, step, toExhausted } from "../../../../packages/core/src/index.ts";
 import { countRefs, movesOf, withCount } from "../../../../packages/sim/src/index.ts";
 import { GIVEAWAY_TROPHIES } from "../../mechanics/cage/ops/giveaway.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
@@ -114,7 +114,7 @@ describe("P-giveaway: each word on the fake room", () => {
   });
 
   // 2026-12-22: 1, then 2, then 3: the count of the fight, however many one card uses up at once.
-  it("Gaffer Tape: each card used up puts up 1 bar more than the last, two at once each its own", () => {
+  it("Duct Tape: each card used up puts up 1 bar more than the last, two at once each its own", () => {
     const r = fakeRoom([BIG], { ctx: ctxOf({}, ["gaffer"]) });
     const uses = (n: number): number => {
       const before = r.s.bars;
@@ -213,6 +213,20 @@ describe("P-giveaway in a fixture fight", () => {
     s = play(s, bin!, him).state;
     s = act(s, `chooseCard:${gift}`).state;
     expect([usedPile(s), frightOf(s, him)]).toEqual([7, 4 + 4 * 7 + 1]);
+  });
+
+  // As asked (2026-12-24): Bury the Tape said "0 now" with a card beside it to use up, and Bargain Bin no more than its floor.
+  it("Bargain Bin and Bury the Tape say what they give with the card they may use up, and without it once there is none", () => {
+    const said = (k: "bargain_bin" | "bury_tape", beside: readonly "surprise"[], trophies: readonly "must_go"[] = []): string => {
+      const s = dealt("counting", [k, ...surprises(12)], [k, ...beside], { trophies });
+      return enc(s).find((c) => c.uid === inHand(s, k)[0])!.text;
+    };
+    const enc = (s: GameState) => ((v) => (v.view === "encounter" ? v.hand : []))(observe(fixture, s).screen);
+    expect([said("bargain_bin", ["surprise"]), said("bargain_bin", [])]).toEqual([expect.stringContaining("+4 for each card used up (9 now)"), expect.not.stringContaining("now)")]);
+    expect([said("bury_tape", ["surprise"]), said("bury_tape", [])]).toEqual([expect.stringContaining("(3 now)"), expect.stringContaining("(0 now)")]);
+    // One card and no more, however many are there, each counted as the trophy has it.
+    expect(said("bury_tape", ["surprise", "surprise", "surprise"])).toContain("(3 now)");
+    expect(said("bury_tape", ["surprise"], ["must_go"])).toContain("(6 now)");
   });
 
   it("Gift Bag hears a card given away by core's give-away and a used-up card played (synthesis 6.1)", () => {
@@ -369,7 +383,7 @@ describe("P-giveaway: words and worth", () => {
     expect(text("warehouse", 0)).toContain("Use up your hand.");
     expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
     // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("Frighten all loose things 2. This fight, 3 more with each card used up.");
+    expect(text("giveaway", 0)).toContain("Frighten all loose things 5. This fight, 3 more with each card used up.");
     expect(text("giveaway", 1)).toContain("This fight, 4 more with each card used up.");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });

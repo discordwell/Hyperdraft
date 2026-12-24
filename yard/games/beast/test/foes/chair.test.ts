@@ -80,7 +80,7 @@ describe("the Office Chair", () => {
     expect(fright(playIn(foeFight([{ key: "chair", fright: 7 }, "monitor"], ["lights_out"]), 0))[1]).toBeGreaterThan(loud);
   });
 
-  it("under Cut to Black nothing gets past, so nothing rolls", () => {
+  it("under Cliffhanger nothing gets past, so nothing rolls", () => {
     const f = playIn(foeFight([{ key: "chair", fright: 3 }, "monitor"], ["cut_to_black", "over_shoulder"]), 0);
     const g = playIn(f, 1, 0);
     expect([fright(g)[0], g.signs]).toEqual([7, []]);

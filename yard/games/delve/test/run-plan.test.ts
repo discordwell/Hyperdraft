@@ -42,7 +42,7 @@ describe("the plan of a run", () => {
     const [offer] = plan.opens!;
     expect(offer!.take).toBe(2);
     expect(offer!.draws.map((d) => d.times)).toEqual([draw, draw]);
-    // A card two scalers come with (2026-12-23: the Plug Drill) is held once, twice as likely.
+    // A card two scalers come with (2026-12-23: the Rock Drill) is held once, twice as likely.
     const times = new Map<string, number>();
     for (const p of cards!.flatMap((c) => partners![c]!)) times.set(`c:${p.card}`, (times.get(`c:${p.card}`) ?? 0) + 1);
     expect(plan.pools[offer!.draws[1]!.pool]!.holds.map((h) => [h.id, h.weight ?? 1])).toEqual([...times]);

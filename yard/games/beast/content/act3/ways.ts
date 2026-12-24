@@ -12,3 +12,9 @@ export const WAYS: Readonly<Record<GateWay, WayWords>> = {
   chains: { room: "Seven Chains", says: "Shut him in, and he lets himself out again and opens the door to something huge on seven chains, which pushes harder each turn." },
   fire: { room: "The Fire", says: "Shut him in, and he lets himself out again with a burning man, who burns the last card you play each turn." },
 };
+
+/** What a Hard fight's flag says once it is walked past: what was in it comes in at the last fight in the first way alone. */
+export const wentPast = (what: string): string => `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman, if he comes with everything you walked past.`;
+
+/** The ways a run is dealt one of (2026-12-24): one still being built is left out, and only its own start opens it (client/gate.ts). */
+export const DRAWN: readonly GateWay[] = ["queue", "chains", "fire"];

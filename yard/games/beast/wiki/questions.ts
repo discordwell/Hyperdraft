@@ -99,8 +99,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Megaphone's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
-      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Star Power's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
+      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Star Power work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
   "t:cage": [
@@ -329,7 +329,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-ring",
       q: "What does a red ring on the map mean?",
-      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}. Take another stop on its row, and its thing waits for you at the last boss.`,
+      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}. Take another stop on its row, and its thing goes ahead to the last boss, who may let it in on you.`,
       also: ["What is a Hard fight?", "What happens if I skip a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
     },
     {
@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "get-trophies",
       q: "How do I get trophies?",
-      a: `You get trophies from the open lockers after your first fight, from Hard fights, from Stores on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
+      a: `You get trophies from the open lockers after your first fight, from Hard fights, from Lockers on the map, from the Shop, and from the boss of the first ${bossesBefore} acts.`,
       also: ["Where do trophies come from?", "How do I get more trophies?"],
     },
   ],

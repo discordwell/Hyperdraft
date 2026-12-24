@@ -61,7 +61,7 @@
     {
       "id": "course.wall-flat",
       "by": "course",
-      "text": "A wall at no health breaks: it goes to the discard pile, and its block is free. Raise the Fold, and a wall whose card says it stands up again, keep their block instead. Each takes no hit while it is down, and stands up again when it next activates.",
+      "text": "A wall at no health breaks: it goes to the discard pile, and its block is free. Ring Wall, and a wall whose card says it stands up again, keep their block instead. Each takes no hit while it is down, and stands up again when it next activates.",
       "kind": "behaviour",
       "examples": [
         "wall-falls",
@@ -71,7 +71,7 @@
     {
       "id": "course.spike",
       "by": "course",
-      "text": "A spike stands and activates every turn with no further act. It adds to its own number each time it activates, as Struck Lode does, or reads a count, as Light the Room, Raise the Fold and Temper do; neither has a top. It rings, and its noise goes on to the act's count.",
+      "text": "A spike stands and activates every turn with no further act. It adds to its own number each time it activates, as Struck Lode does, or reads a count, as Light the Room, Ring Wall and Temper do; neither has a top. It rings, and its noise goes on to the act's count.",
       "kind": "stacks",
       "examples": [
         "spike-grows",
@@ -82,7 +82,7 @@
     {
       "id": "course.count",
       "by": "course",
-      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Raise the Fold your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
+      "text": "A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Ring Wall your other walls, and Temper the Works it has stood. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.",
       "kind": "stacks",
       "examples": [
         "drive-home",
@@ -95,7 +95,7 @@
     {
       "id": "course.fold-strike",
       "by": "course",
-      "text": "While Raise the Fold stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. With two Folds standing, what each gives adds up, and each rings.",
+      "text": "While Ring Wall stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and Ring Wall is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Ring Wall. A wall hits for none of the health it gains. With two Ring Walls standing, what each gives adds up, and each rings.",
       "kind": "exact",
       "examples": [
         "fold-strike",
@@ -183,7 +183,7 @@
     {
       "id": "course.first-hand",
       "by": "course",
-      "text": "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Raise the Fold among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead.",
+      "text": "A fight's first hand holds up to two of Wren's cards that stand, the first two in the shuffle's order, Ring Wall among them as a wall. Temper, Light the Room and Struck Lode come as any other card. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. In the run's first fight the two cards the first morning gave come first instead.",
       "kind": "pile",
       "examples": [
         "first-hand",
@@ -248,7 +248,7 @@
     {
       "id": "light.fell",
       "by": "course",
-      "text": "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass Guard, not walls. A light lights every foe.",
+      "text": "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent. A light lights every foe.",
       "kind": "exact",
       "examples": [
         "unlit-strike"
@@ -257,7 +257,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -571,7 +571,7 @@
     },
     {
       "n": 12,
-      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode activates at every Work with no further act and adds one to its number. Raise the Fold and Light the Room read a count and never grow with the Works that pass; Temper lifts more each Work it has stood.",
+      "text": "A spike stands or is set beside the course, rings, and has no top. Struck Lode activates at every Work with no further act and adds one to its number. Ring Wall and Light the Room read a count and never grow with the Works that pass; Temper lifts more each Work it has stood.",
       "rules": [
         "course.spike",
         "course.fold-strike",
@@ -665,7 +665,7 @@
     },
     {
       "n": 20,
-      "text": "A fight's first hand holds up to two built things, the first two in the shuffle's order, Raise the Fold among them as a wall, and no light where it would light nothing; Temper, Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
+      "text": "A fight's first hand holds up to two built things, the first two in the shuffle's order, Ring Wall among them as a wall, and no light where it would light nothing; Temper, Light the Room and Struck Lode come as any other card. In the run's first fight the two cards the first morning gave come first instead.",
       "rules": [
         "course.first-hand"
       ],
@@ -676,7 +676,7 @@
     },
     {
       "n": 21,
-      "text": "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
+      "text": "On the meadow a foe that stands unlit hides its next move, and Guard meets its hits as any other's; a night thing in the dark shies once when a set-down light first falls on it.",
       "rules": [
         "light.fell",
         "light.fell-shy"
@@ -751,7 +751,7 @@
     },
     {
       "n": 28,
-      "text": "While Raise the Fold stands, each card laid just left of a wall heals it w(w+1)/2 times the Fold's size, and never less than once, at each time, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
+      "text": "While Ring Wall stands, each card laid just left of a wall heals it w(w+1)/2 times the Fold's size, and never less than once, at each time, w the other walls standing, and each card laid just right of a wall has it strike the front foe for as much, and for nothing the wall gains; every Fold standing counts, what each gives adds up, and each rings.",
       "rules": [
         "course.fold-strike"
       ],
@@ -783,7 +783,7 @@
     },
     {
       "n": 31,
-      "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), each with one of the three cards that feed it, all drawn by the run.",
+      "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Ring Wall, Temper, Light the Room, Burst the Vein, Crack It Open), each with one of the three cards that feed it, all drawn by the run.",
       "rules": [],
       "examples": [],
       "test": "test/pack.test.ts: promise 31"

@@ -9,6 +9,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView } from "../mechanics/cage/words.ts";
+import { RowName } from "./plus.tsx";
+import { nameIn } from "./reads.ts";
 import type { CageTold, PlayPreview } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { nameList } from "../mechanics/cage/words.ts";
@@ -108,26 +110,28 @@ function Going(props: { readonly size: number }) {
   );
 }
 
-const goes = (px: number): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: px * 0.3, maxWidth: "100%", boxSizing: "border-box", padding: `${px * 0.12}px ${px * 0.5}px ${px * 0.12}px ${px * 0.35}px`, borderRadius: px, background: PIT, color: PALETTE.paper, border: `${Math.max(1.5, px * 0.13)}px solid ${RUST}`, fontSize: px, lineHeight: 1.1, whiteSpace: "nowrap" });
-const cutShort: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis" };
+const goes = (px: number) => ({ "--plus": PALETTE.chalkLight, display: "inline-flex", alignItems: "center", gap: px * 0.3, maxWidth: "100%", boxSizing: "border-box", padding: `${px * 0.12}px ${px * 0.5}px ${px * 0.12}px ${px * 0.35}px`, borderRadius: px, background: PIT, color: PALETTE.paper, border: `${Math.max(1.5, px * 0.13)}px solid ${RUST}`, fontSize: px, lineHeight: 1.1, whiteSpace: "nowrap" }) as CSSProperties;
 
-/** Under END TURN: the card he takes with him if the turn ends now, by name. */
-export function SinksUnder(props: { readonly name: string }) {
+/** A card's name in such a sign, `w` px wide at the most: whole on its one line, with what the picture and the sides leave it. */
+const Goes = (props: { readonly name: string; readonly px: number; readonly icon: number; readonly w: number }) => <span><RowName set={nameIn(props.name, props.w - props.icon - Math.ceil(props.px * 1.45), props.px)} /></span>;
+
+/** Under END TURN, whose column is `w` px wide: the card he takes with him if the turn ends now, by name. */
+export function SinksUnder(props: { readonly name: string; readonly w: number }) {
   const tip = useTip({ title: `He takes ${props.name}`, line: `${sinksSaid(props.name)} Play it, or play another card so that he moves on.` });
   return (
     <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(READ)}>
       <Going size={16} />
-      <span style={cutShort}>{props.name}</span>
+      <Goes name={props.name} px={READ} icon={16} w={props.w} />
     </span>
   );
 }
 
-/** The same in a phone's END TURN, whose own hold says it in words; `narrow`: with no room for the name beside HOLD DOOR. */
-export function SinksTab(props: { readonly name: string; readonly narrow: boolean }) {
+/** The same in a phone's END TURN, whose own hold says it in words, `w` px wide at the most; `narrow`: with no room for the name beside HOLD DOOR. */
+export function SinksTab(props: { readonly name: string; readonly w: number; readonly narrow: boolean }) {
   return (
     <span data-sinks-under={props.name} className="display" style={goes(11)}>
       <Going size={12} />
-      {!props.narrow && <span style={cutShort}>{props.name}</span>}
+      {!props.narrow && <Goes name={props.name} px={11} icon={12} w={props.w} />}
     </span>
   );
 }

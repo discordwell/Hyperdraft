@@ -9,7 +9,7 @@ import { scene, tableEnv } from "./fixture.ts";
 
 const DOOR = 900;
 const PLACE = 1180;
-const OUT: WayOut = { of: "e1", ahead: 0.2, up: 0.25, fits: 0.3 };
+const OUT = { of: "e1", ahead: 0.2, up: 0.25, fits: 0.3 } satisfies WayOut;
 
 /** `e1` stands, and `e2` comes in beside it. */
 function comes(out?: WayOut): Director {
@@ -66,6 +66,21 @@ describe("a way in out of another's body", () => {
     const there = r.slot.endsAt();
     expect([r.slot.at(there), r.whole.at(there), r.lift.at(there)]).toEqual([PLACE, 1, 0]);
     expect(d.present(there)).toContain("e2");
+  });
+
+  // The beast game's SCP-3199 (2026-12-24): half of its number goes over to its egg, so the two plates may not lie on each other.
+  it("comes out at once along the floor where it is laid, at its own size, its parts with it all the way", () => {
+    const d = comes({ of: "e1", laid: true });
+    const r = d.rigs.get("e2")!, there = r.slot.endsAt();
+    expect([r.slot.at(3000), d.away(3000).get("e2")]).toEqual([DOOR, { x: DOOR - PLACE, y: 0, left: 1 }]);
+    const soon = d.away(3000 + (there - 3000) / 4).get("e2")!;
+    expect(soon.left).toBeLessThan(0.5);
+    expect(soon.x).toBeCloseTo(soon.left * (DOOR - PLACE));
+    for (let t = 3000; t <= there; t += 16) expect(r.lift.at(t)).toBeCloseTo(0);
+    expect([r.whole.at(there), d.away(there).has("e2"), d.present(there).includes("e2")]).toEqual([1, false, true]);
+    const at = { level: "light" } as Parameters<typeof beatTimings.arrive>[1];
+    const ms = (out: WayOut): number => beatTimings.arrive({ beat: "arrive", who: "e2", from: "right", out }, at).dur;
+    expect(ms(OUT) - ms({ of: "e1", laid: true })).toBe(DOORWAY.blinks);
   });
 
   it("changes nothing for one that names no way, or a way on one who is not there", () => {
