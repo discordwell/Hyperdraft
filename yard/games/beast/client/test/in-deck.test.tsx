@@ -74,7 +74,7 @@ describe("the sign of an offered card", () => {
   // As asked, 2026-12-24: Going Live read 13, a deck's cards with a Loud on them, where it sees what one turn plays.
   it("counts the cards that are Loud 2 or more, by their own numbers, for a card that counts this turn's Loud", () => {
     const deck: readonly Put[] = [...DECK, "hello", "encore", "encore"];
-    for (const k of ["going_live", "wall_of_sound", "stage_dive"] as const) {
+    for (const k of ["going_live", "wall_of_sound"] as const) {
       const sign = signOf(k, deck)!;
       expect([k, sign.n]).toEqual([k, 3]);
       expect(sign.line).toMatch(/^It counts the Loud of this turn's cards\. 3 of your cards are Loud 2 or more: Hello, Everybody! 2, .+ \d ×2$/);

@@ -450,7 +450,7 @@ export const PROOFS: Proofs = {
     shows: "Hype Man gives 4 with one thing loose, Trending 2 and the next one 4, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 10 into 20. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
     plays: [
       { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), ...many(2, "Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up1"), now(seen("hype", 6)), play("Up2"), now(seen("hype", 10)), play("Viral"), now(seen("hype", 20))] },
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(7, "Duck", "duck"), card("Box", "unboxing")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Box"] })] },
       { setup: fight(roomId("a2_rot"), { Big: 1 }, [...many(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Man", "hype_man"), card("Box", "unboxing")]), script: [play("Man"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
     ],
   },

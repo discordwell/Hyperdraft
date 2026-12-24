@@ -621,7 +621,9 @@ describe("a card picked up, before it is over anything", () => {
     expect(shutsIn.length).toBeGreaterThan(0);
     expect(shutsIn.length).toBeLessThan(3);
     const page = dragged(table(f.s, boxAt(w, h, form)), card, null, false);
-    expect(ringsOn(page, f).slice(0, 3)).toEqual(f.things.slice(0, 3).map((u) => (shutsIn.includes(u) ? "solid" : undefined)));
+    const rings = (over: string | null): readonly (string | undefined)[] => ringsOn(dragged(table(f.s, boxAt(w, h, form)), card, over, false), f).slice(0, 3);
+    const shut = (ring: string): readonly (string | undefined)[] => f.things.slice(0, 3).map((u) => (shutsIn.includes(u) ? ring : undefined));
+    expect([rings(null), rings(DROP.stage)]).toEqual([shut("dashed"), shut("solid")]);
     const out = [...page.matchAll(/data-let-out="(\d+)"/g)].map((x) => Number(x[1]));
     expect(out.sort()).toEqual(f.things.slice(0, 3).filter((u) => !shutsIn.includes(u)).sort());
     // Played, they are where it said.
