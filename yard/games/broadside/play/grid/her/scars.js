@@ -34,7 +34,7 @@ export const GLSL = /* glsl */`uniform vec3 uScars; uniform vec4 uScar[${MOST}];
   vec2 plate1(vec2 d, float r, float n){ float a = 0.6*hash(vec2(n, 2.0)) - 0.3; vec2 e = vec2(d.x*cos(a) + d.y*sin(a), d.y*cos(a) - d.x*sin(a)), h = r*vec2(1.1 + 0.35*hash(vec2(n, 4.0)), 0.8 + 0.25*hash(vec2(n, 6.0))), b = abs(e) - h, s = vec2(hash(vec2(n, 8.0)) > 0.5 ? 1.0 : -1.0, hash(vec2(n, 9.0)) > 0.5 ? 1.0 : -1.0); float cut = (dot(e, s) - h.x - h.y + 0.55*r)*0.7071, o = max(max(b.x, b.y), cut); return vec2(o, o == cut ? dot(e, vec2(s.x, -s.y))*0.7071 : b.x > b.y ? e.y : e.x); }
 `
 /** c: her color there, dark or not. PART: what stands on her has holes, and no plate was ever put on it */
-export const PAINT = ({ space, fire, hot, steel }) => /* glsl */`for(int i = 0; i < ${MOST}; i++){ if(i >= int(abs(uScars.x))) break; vec4 s = uScar[i]; vec2 d = vL.xz - s.xy; if(dot(d, d) > 5.0*s.z*s.z) continue; /* nothing of it is drawn farther out than 2.2 of its size: its dark ground ends at 1.6*1.24, and the corner of the ring round the smallest welded plate at 2.17 */ float n = floor(mod(s.w, 64.0));
+export const PAINT = ({ space, fire, hot, steel }) => /* glsl */`for(int i = 0; i < ${MOST}; i++){ if(i >= int(abs(uScars.x))) break; vec4 s = uScar[i]; vec2 d = vL.xz - s.xy; if(dot(d, d) > 9.0*s.z*s.z) continue; float n = floor(mod(s.w, 64.0));
         if(s.w > 128.0){
           #ifndef PART
             if(k < 2.5){ vec2 p = plate1(d, s.z, n); float bead = 0.75 + 0.4*abs(sin(p.y*1.7)); c = abs(p.x) < bead ? mix(line*0.5, line, sun) : p.x < 0.0 ? tone(${steel}, N, uSun, sun) : p.x < 3.2 ? c*0.62 : c; }
