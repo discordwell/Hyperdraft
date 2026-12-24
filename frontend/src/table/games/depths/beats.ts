@@ -81,6 +81,12 @@ const GOES = { you: 0.68, foe: 0.75 };
 /** Where somebody might step in, for all you know, your shot takes as long as if they had been asked: so its time never tells that nobody could.
  * As long as they mostly think, and then the way it runs when they have answered. */
 const THINKS = 1.42;
+/** About a shot that does 1 they think no longer than this (`SMALL` in src/ai/depths/bot.py): nobody waits between one Drone and the next. */
+const GLIMPSE = 0.85;
+/** Whether the shot that `from` fires, or the one under way, does no more than 1 where it goes. */
+const little = (board: DepthsBoard, from?: string, to?: string): boolean => (board.shot?.damage ?? (from && to ? board.cards[from]?.aims?.[to]?.damage : undefined) ?? 2) <= 1;
+/** Whether somebody was asked about the shot that runs home now, or might have been for all that the one who fires knows. */
+const asked = (board: DepthsBoard, run: Raw): boolean => board.shot !== null || !!board.cards[run.source as string]?.stirs;
 const HOME = 1.01;
 /** What the one that has stepped in takes is seen for so long, while its own shot runs back. */
 const RUNS_BACK = 1.65;
@@ -143,8 +149,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const from = raw.source as string;
       const found = !!step.board.cards[from]?.seen && !board.cards[from]?.seen; // it gives itself away: from here on it is the boat it is
       const stirs = Object.keys(board.cards[from]?.aims?.[id]?.guards ?? {});
-      const asked = stirs.length > 0 && step.beats.some((b) => b.kind === 'run');
-      return { kind, from, to: id, stirs, ...(asked ? { lasts: THINKS } : {}), set: { ...(found ? turnsUp(from) : {}), [`${from}.loaded`]: false, ...(asked ? { [`${from}.stirs`]: true } : {}) } };
+      const runs = stirs.length > 0 && step.beats.some((b) => b.kind === 'run');
+      return { kind, from, to: id, stirs, ...(!stirs.length ? {} : little(board, from, id) ? { lasts: runs ? GLIMPSE : SWARM.fire } : runs ? { lasts: THINKS } : {}), set: { ...(found ? turnsUp(from) : {}), [`${from}.loaded`]: false, ...(runs ? { [`${from}.stirs`]: true } : {}) } };
     }
     case 'strike': {
       const card = raw.card as string;
@@ -156,7 +162,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : { lasts: (thrown(raw) ? THROWN[whose] : 1) * (twice(all, nth - 2) ? AGAIN : 1) }), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
     }
     case 'run':
-      return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
+      return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(asked(board, raw) && little(board, raw.source as string, id) ? { lasts: SWARM.run } : board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
     case 'guard': {
       const by = raw.source as string;
       const me = board.cards[by];
@@ -170,7 +176,9 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const set: Record<string, unknown> = { [`${id}.damage`]: (now.damage ?? 0) + n };
       if (typeof now.left === 'number') set[`${id}.left`] = Math.max(0, now.left - n);
       const back = step.by === 'foe' && step.beats.some((b) => b.kind === 'guard' && b.source === id);
-      return { kind, to: id, n: Math.abs(n), good: kind === 'mend', set, ...(back ? { lasts: RUNS_BACK } : twice(all, nth - 1) ? { lasts: SOON } : {}), says: `${called} ${kind === 'hurt' ? 'takes' : 'is mended by'} ${Math.abs(n)}${kind === 'hurt' ? ' damage' : ''}` };
+      const ran = all.find((b) => b.kind === 'run'), from = ran?.source as string | undefined; // it was asked about, and did 1
+      const passes = ran?.target === id && asked(board, ran) && little(board, from, id) && all.every((b) => /^(fire|run|hurt|charge)$/.test(b.kind as string));
+      return { kind, to: id, n: Math.abs(n), good: kind === 'mend', set, ...(passes ? { lasts: SWARM.hurt } : back ? { lasts: RUNS_BACK } : twice(all, nth - 1) ? { lasts: SOON } : {}), says: `${called} ${kind === 'hurt' ? 'takes' : 'is mended by'} ${Math.abs(n)}${kind === 'hurt' ? ' damage' : ''}` };
     }
     case 'sunk': {
       if (step.beats.some((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'dive' && (b.sources as string[]).includes(id))) return null; // it goes down in the enemy's side

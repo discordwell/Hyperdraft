@@ -16,12 +16,14 @@ from typing import Any, Callable, NamedTuple, Optional
 
 from src.ai.depths.judge import JUDGE, chance
 from src.ai.depths.win import END, Win, different, doomed, is_now, may_be, place, shapes_of
-from src.engine.depths_core import MINE, Boat, Card, Held, Move, Sea, do, moves, to_move
+from src.engine.depths_core import Boat, Card, Held, Move, Sea, do, moves, to_move
 
 WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 LONGEST = 14  # moves of a turn that begins as it comes
+BARED = 0.2  # what a line must be good for that leaves the Flagship higher than it lay, and seen
+SHOWN = 0.05  # the same once the line is played on, in chance to win
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
@@ -54,25 +56,10 @@ def value(sea: Sea, me: int) -> float:
 
 # ------------------------------------------------------------------ looking
 def weighed(sea: Sea) -> list[Move]:
-    """What a turn may go on with: one move of each kind, and none that brings the Flagship up or into sight for next to nothing."""
+    """What a turn may go on with: one move of each kind, and none that takes the Flagship up once its torpedo is spent. It cannot guard
+    then nor fire, higher up it is only seen the sooner, and before its next shot it can still rise."""
     flag = sea.flagship(sea.active)
-    return different(sea, [m for m in moves(sea) if m.source != flag.id or not _in_vain(sea, flag, m)])
-
-
-def _in_vain(sea: Sea, flag: Boat, move: Move) -> bool:
-    """Whether the Flagship would lie higher, or in sight, through the other side's turn for this and sink nothing by it. It moves once a
-    turn: a shot from where it lies is hidden again by the dive after it, one that comes after its move is not. It goes up to sink a boat
-    or away from a mine, and else fires from where it is."""
-    if move.kind == "rise":
-        return not any(_sinks(sea, flag, move.depth, b) if b.card.kind != MINE else b.depth == flag.depth
-                       for b in sea.boats.values() if b.side != flag.side)
-    return move.kind == "fire" and flag.moved and not move.dark and not sea.seen(flag) and not _sinks(sea, flag, flag.depth, sea.boats[move.targets[0]])
-
-
-def _sinks(sea: Sea, flag: Boat, depth: int, target: Boat) -> bool:
-    """Whether its shot from ``depth`` sinks a boat that it sees and that somebody has paid for."""
-    return (flag.loaded and sea.seen(target) and "token" not in target.card.keys
-            and sea.power(flag) - abs(depth - target.depth) >= target.left)
+    return different(sea, [m for m in moves(sea) if flag.loaded or m.kind != "rise" or m.source != flag.id])
 
 
 def answered(sea: Sea) -> Sea:
@@ -228,7 +215,7 @@ class Thinker:
             met.add(tuple(line))
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
-            judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
+            judged.append((sum(worths) / len(worths) - FUSS * len(line) - BARED * self._bares(sea, after), line))
         judged.sort(key=lambda j: -j[0])
         found = [line for _, line in judged]
         if self.effort.lines > 1 and len(found) > 1:
@@ -260,9 +247,10 @@ class Thinker:
                 world = self.world(sea)
                 for i in alive:
                     after = self._replayed(world, found[i])
+                    shown = SHOWN * self._bares(sea, after)
                     if after.winner is None and sea.shot is None:
                         do(after, END)
-                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i]))
+                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i])) - shown
                 deals += 1
             alive.sort(key=lambda i: -sums[i])
             half = (len(alive) + 1) // 2
@@ -278,6 +266,12 @@ class Thinker:
             sea = shots_back(sea)
         after = value(sea, self.seat)
         return after if after > -WIN else 0.1 * before - WIN
+
+    def _bares(self, before: Sea, after: Sea) -> bool:
+        """Whether the Flagship lies higher than it did, and in sight. It moves once a turn, so there it stays through the other side's:
+        a shot for 1 or 2 is seldom worth that, and fired from where it lies it can still dive."""
+        flag = after.flagship(self.seat)
+        return after.winner is None and flag.depth < before.flagship(self.seat).depth and after.seen(flag)
 
     def _replayed(self, world: Sea, line: list[Move]) -> Sea:
         sea = world.copy()
@@ -307,7 +301,7 @@ class Thinker:
                     key = place(after)
                     if key not in met:
                         met.add(key)
-                        grown.append((value(after, me) - FUSS * (len(line) + 1), line + [move], after))
+                        grown.append((value(after, me) - FUSS * (len(line) + 1) - BARED * self._bares(root, after), line + [move], after))
             if not grown:
                 break
             grown.sort(key=lambda g: -g[0])

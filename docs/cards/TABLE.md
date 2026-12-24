@@ -19,7 +19,7 @@ The old session code (`src/server/session.py`, `modes/`, `routes/match.py`) stil
 ## Rules
 
 1. **One function moves the game: `port.apply`.** Preview runs it on a copy, the bot runs it, the server runs it. A number on the screen that is not from `board()` or a preview is a bug.
-2. **`board()` holds what the seat may see and nothing else.** A hidden card has no name, id-derived picture or type in it; give its count.
+2. **`board()` holds what the seat may see and nothing else.** A hidden card has no name, id-derived picture or type in it; give its count. Once the match is over the page draws `at_end()` instead: a game with hidden cards on the table turns them over there.
 3. **`chance`** on a move means it turns something up. It cannot be taken back (`TableGame.no_undo` says what was shown), and its preview is made in three deals (`TableGame.looks`; more where a coin decides, or three alike read as sure) of what the person cannot see: what they agree on is shown, the rest reads `{"unsure": true}`. Draw that as "?". Better than drawing deals is to list every one that matters (`TableGame.worlds`; Cats does): then nothing uncertain ever reads as sure. A game whose cards are too many to mark says so afterwards instead (`TableGame.shows`). Where the other side might answer, the preview is of no answer and `sure` is false (`TableGame.foresee`).
 4. **A move is one decision.** Attackers and blockers are placed one at a time and confirmed (`TableGame.hand` is the person's port when it differs from the bots'), so each can be previewed and taken back.
 5. **The table never chooses for the person.** `forced()` may only make a move when there is nothing else to do.

@@ -4,27 +4,18 @@
  * goes over (`data-own-light` on its root) keeps the way over to itself; the edges are lit all the same.
  */
 import { useLayoutEffect, useRef } from 'react';
-import type { GameModule } from '../module';
+import { turnOf, type GameModule } from '../module';
 import { usePlay } from '../here';
-import type { Board, Who } from '../types';
+import type { Who } from '../types';
 import type { Table } from '../useTable';
 import { still } from './motion';
 
 const GOES_MS = 620;
-const OPENING = /^(mulligan|deal|setup)/;
-
-/** Whose turn the board says it is; `null` where it does not, or where both still see to their opening hands. */
-export function turnOf(board: Board, game: Pick<GameModule, 'whose'>): Who | null {
-  const { phase, ask } = board as Board & { phase?: unknown; ask?: { kind?: string } | null };
-  if (OPENING.test(String(phase ?? '')) || OPENING.test(ask?.kind ?? '')) return null;
-  return (game.whose ? game.whose(board) : board.active) ?? null;
-}
-
 /** Who is lit: whose turn it is, or else who has to act, or else whoever was before. */
 function useLit(table: Table, game: GameModule): { lit: Who | null; turn: Who | null } {
   const { board, over } = table, before = useRef<Who | null>(null);
   const turn = board && !over ? turnOf(board, game) : null;
-  const lit = over ? null : turn ?? (table.yours ? 'you' : table.thinking ? 'foe' : before.current);
+  const lit = over ? null : turn ?? (table.yours || table.answers ? 'you' : table.thinking ? 'foe' : before.current);
   before.current = lit;
   return { lit, turn };
 }
