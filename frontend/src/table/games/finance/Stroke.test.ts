@@ -38,5 +38,12 @@ describe('a stroke along the row', () => {
     const swept = new Taking({ x: 135, y: 700 }, box(60), 500, 300);
     for (const [x, y] of [[80, 450], [380, 455], [380, 200]]) swept.on({ x, y }, two.slice(1));
     expect(swept.along).toEqual(['x', 'y']);
+    // Slantwise into the middle of the next row's first, and on along it: he was left out (2026-12-24).
+    const down = new Taking({ x: 135, y: 430 }, box(60, 330), 280, 200), rows = [['a', box(260, 330)], ['b', { x: 65, y: 575, w: 100, h: 90 }], ['c', { x: 170, y: 560, w: 100, h: 100 }]] as const;
+    const go = (x0: number, y0: number, x1: number, y1: number, n: number) => { for (let i = 1; i <= n; i++) down.on({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n }, rows); };
+    go(135, 430, 330, 430, 30);
+    go(330, 430, 115, 620, 18);
+    go(115, 620, 320, 606, 31);
+    expect(down.along).toEqual(['a', 'b', 'c']);
   });
 });

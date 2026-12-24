@@ -13,9 +13,10 @@ import type { Box } from './layout';
 import type { FinanceBoard } from './types';
 
 type Point = { x: number; y: number };
-/** So much of its width has to be gone through along the row; what counts as along is so many times as far across as up, for the first one more
- *  strictly than for those after it. The way is looked at in pieces of so many px, or a hand that trembles would go in all directions. */
-const PART = 0.25, FLAT = { first: 4, next: 3 }, PIECE = 16;
+/** So much of its width has to be gone through along the row, and along is so many times as far across as up: for the first one more strictly
+ *  than for those after it, where the hand is on its way already. The way is looked at in pieces of so many px, or a hand that trembles would go
+ *  in all directions. */
+const FIRST = { part: 0.25, flat: 4 }, NEXT = { part: 0.12, flat: 3 }, PIECE = 16;
 
 /** How far the way from `a` to `b` goes along and up in a box; null where it does not come through it. */
 export function through({ x, y, w, h }: Box, a: Point, b: Point): Point | null {
@@ -47,10 +48,11 @@ export class Taking {
       if (this.along.includes(id)) continue;
       const foot = box.y + box.h, beside = Math.abs(foot - this.held.y - this.held.h) < this.held.h / 2, top = Math.max(box.y, beside ? this.up : this.edge);
       const part = foot > top ? through({ ...box, y: top, h: foot - top }, from, to) : null;
-      if (!part || x < y * (this.along.length ? FLAT.next : FLAT.first)) continue;
+      const is = this.along.length ? NEXT : FIRST;
+      if (!part || x < y * is.flat) continue;
       const went = (this.went.get(id) ?? 0) + Math.abs(part.x);
       this.went.set(id, went);
-      if (went >= box.w * PART) this.along.push(id);
+      if (went >= box.w * is.part) this.along.push(id);
     }
     return this.along.length > had;
   }
