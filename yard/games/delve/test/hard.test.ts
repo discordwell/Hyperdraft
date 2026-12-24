@@ -64,6 +64,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   maren: {},
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
+  // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.
+  kinghouse: { Step: (n, rise) => 2 * (n + rise) },
   // The lights in it add to its blow, two at most. Two of them together strike half as hard.
   hungry: { Reach: (n, rise, on) => n + rise + lit(on), Grasp: (n, rise, on) => 2 * (n + rise) + lit(on), Feed: (n, rise, on) => n + rise + lit(on) },
   // Two rings grow on it a turn, six at most, and each adds to its blow where her row broke none.
@@ -77,6 +79,12 @@ const IN_WORK: Readonly<Record<string, { readonly name: string; readonly amount:
 
 /** Whose first hit of a move comes up through her course from their second turn on, past her walls and her Guard, unless something stands there (2026-12-23). */
 const COMES_UP: ReadonlySet<string> = new Set(["stowe"]);
+
+/**
+ * Whose blows come down on two blocks of hers that lie in shadow through her whole turn before, each on its own (2026-12-24):
+ * the ordinary answer to them is a wall under one, which leaves her the other.
+ */
+const ON_ITS_BLOCK: ReadonlySet<string> = new Set(["kinghouse"]);
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
@@ -190,11 +198,11 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
     for (const e of ENEMIES.filter((x) => x.acts.includes(3))) for (const b of blows(e, difficulty)) expect(b.past, `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThanOrEqual(full / 2 + 1);
   });
 
-  it("never take a full-health Wren who answers nothing at the first landing of a move", () => {
+  it("never take a full-health Wren who answers nothing at the first landing of a move, or a wall under one foot where the blocks are shown", () => {
     for (const e of ENEMIES) {
       const met = new Set<string>();
       for (const b of blows(e, difficulty)) {
-        if (!met.has(b.name)) expect(b.past + b.at, `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThan(full);
+        if (!met.has(b.name)) expect(b.past + (ON_ITS_BLOCK.has(keyOf(e)) ? b.at / 2 : b.at), `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThan(full);
         met.add(b.name);
       }
     }
