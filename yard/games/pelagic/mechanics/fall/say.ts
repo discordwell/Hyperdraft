@@ -484,6 +484,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return t.who !== undefined && "c" in t.who ? `${hunterName(es)} has ${cardName(es, t.who.c)} in her mouth` : `${hunterName(es)} closes her mouth on ${who}`;
     case FALL_EV.lightOut:
       return `her light goes out${n === 0 ? "" : `, and ${n === 1 ? "one of yours swims" : `${numberWord(n)} of yours swim`} out of her mouth`}`;
+    case FALL_EV.steals:
+      return `${hunterName(es)} takes ${who} out of your hand`;
+    case FALL_EV.drops:
+      return n === 0 ? `${hunterName(es)} has nothing to drop, and takes no more` : `${hunterName(es)} drops all he took: ${n === 1 ? "it costs" : `${numberWord(n)} cards that cost`} you nothing`;
     case FALL_EV.meal: {
       const more = n === 0 ? "nothing more on his strikes" : `+${n} on each of his strikes this turn`;
       return who === "" ? `what ${hunterName(es)} ate as he fell is ${more}` : `${hunterName(es)} eats ${who}${t.was === undefined ? "" : `, ${t.was.power}/${t.was.toughness}`}: ${more}`;

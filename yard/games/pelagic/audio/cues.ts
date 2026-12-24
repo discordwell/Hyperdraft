@@ -192,6 +192,9 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   mouth: "boss.jaws",
   "light-out": "boss.dark",
   meal: "boss.meal",
+  // The card itself is heard as it goes.
+  steals: "boss.jaws",
+  drops: "boss.mad",
   // The one it lets go is heard as it joins.
   frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),

@@ -391,6 +391,23 @@ const SECONDS: Readonly<Record<string, Second>> = {
       "a1-boss": { title: "Gloves", opening: shown("Gloves between the gang and the dark, his pack behind him"), close: shown("Gloves in red water, his own pack round him") },
     },
   },
+  "boss-1c": {
+    boss: "boss-1",
+    is: { name: "Bull Sea Lion", want: "whatever somebody else is saving for later", fear: "empty jaws" },
+    facts: {
+      "boss-1.tie": "Carmine told the Bull Sea Lion that the gang carries good things.",
+      "boss-1.harm": "The Bull Sea Lion has bitten Bosun's tail.",
+      "boss-1.way": "The Bull Sea Lion is swimming to and fro across the way down.",
+    },
+    scenes: {
+      "a1-mid": { opening: shown("dusk far above: a storm of small living lights rising past the gang; far below, Carmine flashing red at a big brown sea lion") },
+      "a1-late": {
+        opening: shown("above, the last thin blue; below, dark. A big brown sea lion swims to and fro at the edge of the light, right across the way down. Bosun's tail is torn"),
+        close: shown("the Bull Sea Lion turning for another pass"),
+      },
+      "a1-boss": { title: "The Bull Sea Lion", opening: shown("the Bull Sea Lion between the gang and the dark"), close: shown("the Bull Sea Lion going up for air with nothing in his jaws") },
+    },
+  },
   "boss-2b": {
     boss: "boss-2",
     is: { name: "Mother Holdfast", want: "somebody to hold, and never to let go", fear: "empty arms" },

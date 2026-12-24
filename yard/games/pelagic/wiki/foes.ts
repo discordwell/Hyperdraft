@@ -47,6 +47,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a1-biggest": "The biggest squid of Carmine's pack.",
   "boss-1": "A swordfish who hunts squid at the edge of the light every night. When he hits something hard enough, his sword breaks off in it.",
   "boss-1b": "A whitetip shark with long pale fins, slow and polite, who lets his pack do the biting.",
+  "boss-1c": "A bull sea lion, as heavy as a small car and quicker than any fish. He would rather take a meal from somebody than catch one.",
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going. They are hungry, and quicker than you.",
@@ -223,6 +224,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
   blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is. From then on he has bled in every turn, so his pack bites him in each",
   clasp: "From the turn after her fifth arm takes hold she lets go of Whisk, frenzies and squeezes, whatever turn it is. No guard stops a squeeze, and it is one arm more",
+  steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -299,6 +301,11 @@ type At = "regular" | "hard" | "both";
 function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
   const start = grownFirst(first);
   const light = (each: number): string => `a light strike for ${owed(each, start, at === "hard")}${at === "both" ? `, or for ${owed(each, start, true)} on Hard,` : ""}`;
+  if (own.word === "steals")
+    return [
+      "He takes it as his turn begins, before he strikes: the one that costs most as it stands in your hand. Of two that cost the same he takes the one you have held longer. A card that costs nothing goes last, and so does a source. With an empty hand he takes nothing.",
+      "What he drops costs nothing for as long as you hold it. If you bring him down to it in your own turn, the cards are in your hand at once. If your strikes do it as you end the turn, you have them on your next turn. The ones he still has when the fight ends are in your deck again after it.",
+    ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
   if (own.word === "breath")
