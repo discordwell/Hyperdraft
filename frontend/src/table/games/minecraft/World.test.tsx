@@ -548,7 +548,7 @@ it.each([['foe', 'you'], ['you', 'foe']] as const)('what %s takes is seen leavin
 
   const [breath, dark, ...rest] = told({ is: 'gust', id: 'r' }, { is: 'die', id: 'w', name: 'Wall', side: from }, { is: 'die', id: 't1', name: 'Bed', side: 'you' }, { is: 'snuff' });
   expect(breath.beat).toMatchObject({ kind: 'gust', source: 'r', blows: ['w', 't1', 'torch1'] });
-  expect([dark.at[from].base[1].piece, dark.at.you.bed, rest.map(({ beat }) => beat.kind)]).toEqual([null, null, ['dark']]);
+  expect([dark.beat.kind, dark.at[from].base[1].piece, dark.at.you.bed, dark.at.lanes.some((l) => l.torch), rest]).toEqual(['dark', null, null, false, []]); // and all goes out at once
 });
 
 // Four of each in one lane: ten numbers in a row, and nothing said whose they were (2026-12-24).

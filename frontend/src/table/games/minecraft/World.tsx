@@ -747,7 +747,7 @@ function middle(own: HTMLElement, el: Element | null | undefined): [number, numb
 }
 /** What a thief takes leaves its place on the page, is in the thief's hands, and goes from there to its place on the other side. */
 function useStolen(stage: Stage | null, own: RefObject<HTMLDivElement>) {
-  const { beat, beatMs, coming, board } = usePlay<McBoard>().table;
+  const { beat, beatMs, coming, step, board } = usePlay<McBoard>().table;
   /** Where theirs lay: what they have none of any more has no place. */
   const lay = useRef(new Map<string, [number, number]>());
   useLayoutEffect(() => {
@@ -768,6 +768,7 @@ function useStolen(stage: Stage | null, own: RefObject<HTMLDivElement>) {
       if (at) stage.steal(source, Array.from({ length: n }, () => stuff), at, takes ? 'takes' : 'brings', beatMs);
       if (still()) continue;
       if (takes) niche?.animate?.([0, -7, 6, -5, 3, 0].map((x) => ({ transform: `translate(${x}px, ${x ? -3 : 0}px)` })), { duration: 300, easing: 'steps(6)' });
+      else if (step?.board[who].materials[stuff as Stuff] === 0) niche?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 40, delay: Math.max(0, beatMs - 40), fill: 'backwards' }); // it has no place there before it is there
       else niche?.animate?.([{ scale: '1' }, { scale: '1.3', offset: 0.3 }, { scale: '1' }], { duration: 220, delay: Math.max(0, beatMs - 40), easing: 'ease-out' });
     }
     // once for each beat

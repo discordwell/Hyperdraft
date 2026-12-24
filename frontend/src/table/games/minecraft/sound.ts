@@ -122,7 +122,7 @@ function beatHeard(beat: Beat, before: McBoard, after: McBoard, usual: Cue[]): C
       if (gone?.keywords?.includes('Bed')) return [{ voice: 'splinter', gain: 3 }, { voice: 'slam', gain: 1 }]; // nobody wakes in it any more; what comes then the board says itself (`toll`, `rend`)
       return [...blast, { voice: isStone(gone) ? 'crumble' : isBuilt(gone) ? 'splinter' : 'fall', pan: gone?.side === 'you' ? -0.35 : 0.35 }];
     }
-    case 'dark': return blast.length ? blast : [{ voice: 'snuff' }];
+    case 'dark': return blast.length ? blast : [{ voice: 'snuff' }, ...(Object.keys(before.cards).some((k) => standsIn(before, k) && !standsIn(after, k)) ? [{ voice: 'splinter', gain: -4 }] : [])];
     case 'light': return [{ voice: 'kindle', after: still() ? 0 : TOSS_MS / 1000 }]; // where it was thrown
     case 'burn': return [{ voice: 'burn', pan }];
     case 'frozen': return [{ voice: 'frost', pan }];
@@ -210,7 +210,7 @@ export default {
     /** Out of somebody's store: a quick hand, and what it takes knocks together. */
     snatch: voice(330, -7, (s) => { s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: s.vary(700, 0.08), to: 2600, q: 1.1, attack: 0.03 }); stone(s, 0.02, 0.7, 3); s.modal(0.09, [{ f: s.vary(1480, 0.03), decay: 0.12, amp: 0.4 }, { f: 2210, decay: 0.07, amp: 0.2 }]); }),
     /** Into another's. */
-    pocket: voice(300, -9, (s) => { wood(s, 0, 400, 0.8); stone(s, 0.07, 0.5, 2); wood(s, 0.1, 330, 0.6); weight(s, 0, 140, 0.09, 0.4); }),
+    pocket: voice(190, -9, (s) => { wood(s, 0, 400, 0.8); stone(s, 0.07, 0.5, 2); wood(s, 0.1, 330, 0.6); weight(s, 0, 140, 0.09, 0.4); }),
     /** A card in two: it gives slowly, and then all at once. */
     tear: voice(430, -5, (s) => { s.grains({ at: 0, span: 0.24, count: 34, dur: [0.004, 0.012], freq: [1500, 5200], q: 1.3, db: [-14, -2], accel: 1.8 }); s.burst({ at: 0.02, dur: 0.24, type: 'bandpass', freq: 1300, to: 3900, q: 0.8, attack: 0.15, peak: 0.8 }); s.burst({ at: 0.24, dur: 0.12, type: 'bandpass', freq: 2600, to: 900, q: 0.7, attack: 0.002, peak: 0.5 }); }),
     /** A breath that puts out lights. */

@@ -97,7 +97,7 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
   };
   const day = { burn: [] as string[], fall: [] as string[] };
   let round: { first: Raw; ids: string[]; beside: Log[]; fall: string[] } | null = null; // hurt by one thing that was no blow
-  let theft: Raw | null = null, carried: Raw | null = null, breath: { blows: string[]; first?: Raw; fall: string[] } | null = null;
+  let theft: Raw | null = null, carried: Raw | null = null, breath: { blows: string[]; fall: string[] } | null = null;
   for (const raw of step.beats as Raw[]) {
     const { is, id = '', side, target, left, lane } = raw as unknown as Log;
     if (is === 'rob') theft = raw;
@@ -111,9 +111,8 @@ function partsOf(step: Step<McBoard>, board: McBoard): Map<Raw, Part> {
     if (is === 'gust') { put(raw, { blows: (breath = { blows: [], fall: [] }).blows }); continue; }
     if (breath && /^(die|torch_out|snuff)$/.test(is)) {
       breath.blows.push(...(is === 'die' ? [id] : is === 'torch_out' ? [`torch${lane}`] : board.lanes.flatMap((l, n) => (l.torch ? [`torch${n}`] : []))));
-      if (is !== 'die') breath = null;
-      else if (breath.first) { breath.fall.push(id); put(raw, { told: true }); }
-      else put(breath.first = raw, { fall: breath.fall });
+      if (is === 'die') { breath.fall.push(id); put(raw, { told: true }); } // all goes out at once
+      else { put(raw, { fall: breath.fall }); breath = null; }
       continue;
     }
     if (is === 'shoots') { blow = null; round = null; continue; }
@@ -243,6 +242,7 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   const there = id in board.cards;
   const { also, told, goesOn, from, lands, blows, gone, beside = [], burn = [], fall = [] } = partsOf(step, board).get(raw) ?? {};
   if (told) return null;
+  const fallen = (ids: string[]) => ids.reduce<Record<string, unknown>>((all, one) => ({ ...all, ...without(patched(board, all), one) }), {});
   /** What the same blow does all around. */
   const round = { blast: !!gone, beside: Object.fromEntries(beside.map((l) => [l.id!, l.n ?? 1])) };
   /** Who throws the torch that is lit now: the mob that brought it, or the player. */
@@ -279,13 +279,13 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     case 'player': return { kind: 'hurt', lasts, targets: [figure(side)], n: log.n, into: from && openBase(board, from, side), ...round, ...(!log.left && (step.board[side].health <= 0 ? { last: true, lasts: LAST } : { falls: true, lasts: FALLS })), set: { [`${side}.health`]: log.left, ...off } };
     case 'die': {
       if (!there) return null;
-      const set = [id, ...fall].reduce<Record<string, unknown>>((all, one) => ({ ...all, ...without(patched(board, all), one) }), {});
+      const set = fallen([id, ...fall]);
       const goes = !!breaks && [id, ...fall].includes(breaks);
       return { kind: 'die', lasts: goes ? ofBeat(BED_MS.flies + BED_MS.still) : lasts, bed, breaks: goes, tnt, set };
     }
     case 'wake': return { kind: 'wake', bed: { who: side, q: board[side].base.findIndex((s) => s.piece !== null && s.piece === board[side].bed) }, targets: [figure(side)], words: 'Wakes in the Bed', good: true, set: { ...without(board, board[side].bed ?? ''), [`${side}.health`]: board[side].max_health } };
     case 'torch_out': return { kind: 'dark', ...round, set: { ...off, [`lanes.${lane}.torch`]: false, [`lanes.${lane}.lit`]: board.clock.now === 'day' && lane < 2 && !board.clock.fog } };
-    case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) };
+    case 'snuff': return { kind: 'dark', words: 'Every torch goes out', set: { ...fallen(fall), ...Object.fromEntries(board.lanes.flatMap((l, n) => [[`lanes.${n}.torch`, false], [`lanes.${n}.lit`, board.clock.now === 'day' && n < 2 && l.lit]])) } };
     case 'night': return { kind: 'sky', words: step.board.clock.blood_moon ? 'Blood Moon' : 'Night', set: { 'clock.now': 'night', 'clock.blood_moon': step.board.clock.blood_moon, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch])) } };
     case 'day': return { kind: 'sky', words: 'Day', good: true, set: { 'clock.now': 'day', 'clock.blood_moon': false, 'clock.fog': false, 'clock.fog_lifts_in': 0, ...Object.fromEntries(board.lanes.map((l, n) => [`lanes.${n}.lit`, l.torch || n < 2])) } };
     case 'fog': return { kind: 'sky', words: 'Fog', set: { 'clock.fog': true, 'clock.fog_lifts_in': 2, ...Object.fromEntries(board.lanes.map((_, n) => [`lanes.${n}.lit`, false])) } };

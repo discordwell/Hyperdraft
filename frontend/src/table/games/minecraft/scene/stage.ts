@@ -955,7 +955,7 @@ export class Stage {
       if (l.let) {
         const k = (t - l.let.t) / l.let.ms;
         if (k < 1 && l.let.over) {
-          const { at: was, over } = l.let, [from, to, g] = k < HAS ? [was, over, ease(k / HAS)] : [over, at, Math.max(0, (k - SETS) / (1 - SETS)) ** 2];
+          const { at: was, over } = l.let, [from, to, g] = k < HAS ? [was, over, (k / HAS) ** 2 * (3 - (2 * k) / HAS)] : [over, at, Math.max(0, (k - SETS) / (1 - SETS)) ** 2];
           at = mix(from, to, g);
           at[1] += Math.sin(g * Math.PI) * 0.35;
           size = l.let.size + (size - l.let.size) * k;
@@ -1009,7 +1009,7 @@ export class Stage {
             const coil = met ? 0 : ease(w) * (1 - g);
             switch (blow) {
               case 'arrow': case 'fire': case 'snow': case 'beam': { // it stays where it is, and what it sends throws it back
-                const kick = g > 0 ? Math.max(0, 1 - (gone - wind) / 200) : -0.5 * ease(w);
+                const kick = a.as === 'thing' ? 0 : g > 0 ? Math.max(0, 1 - (gone - wind) / 200) : -0.5 * ease(w);
                 at = [starts[0] - way[0] * 0.16 * kick, starts[1], starts[2] - way[2] * 0.16 * kick];
                 if (from) at = mix(starts, home, ease(Math.min(1, gone / act.hits)));
                 press(squash, coil * 0.08);

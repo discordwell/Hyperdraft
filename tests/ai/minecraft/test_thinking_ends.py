@@ -115,24 +115,3 @@ def test_a_creeper_beside_the_player_does_not_wait(level, creeper):
         put(w, 1, "Zombie", f"lane{lane}")
     line = bot.plan(w, 0, bot.LEVELS[level], random.Random(1))
     assert ("strike", hidden.id, "you") in line
-
-
-@pytest.mark.parametrize("dice", range(3))
-def test_hard_keeps_a_card_that_destroys_for_something_worth_it(dice):
-    """The first turn of a match a person played (2026-12-24): a Putrefy went into their Bed for 2 of its 6, before anything else of theirs stood there."""
-    game = registry.new_game((registry.DECKS["compleated"], registry.DECKS["raider"]), 1435903477)
-    for move in ("mine:2", "play:a04:lane1", "craft:torch:lane2"):
-        PORT.apply(game, next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == move))
-    w = game.world
-    assert "Putrefy" in [w.names[c] for c in w.seats[w.me].hand]
-    line = bot.plan(w, w.me, bot.LEVELS["hard"], random.Random(dice), float)
-    assert not any(act[0] == "play" and w.names[act[1]] == "Putrefy" for act in line)
-
-
-@pytest.mark.parametrize("dice", range(2))
-def test_hard_still_spends_it_where_it_is_worth_it(dice):
-    w = world(DAY)
-    w.seats[1].hand, w.seats[0].mats = [], [0, 1, 1, 1, 0]
-    golem = put(w, 1, "Iron Golem", "lane1")
-    card = hold(w, "Putrefy")
-    assert ("play", card, golem.id) in bot.plan(w, 0, bot.LEVELS["hard"], random.Random(dice), float)

@@ -1,4 +1,4 @@
-"""What people ask about the Yu-Gi-Oh! cards while they duel. `tests/wiki/about/test_yugioh.py` plays it.
+"""What people ask about the Yu-Gi-Oh! cards while they duel. `tests/wiki/about/test_about_yugioh.py` plays it.
 
 When a face-down card can answer is made out of ``Card.answers`` for all of them alike (``_when``), and what one more
 sentence says of it stands beside its name in ``_WAITS``.
