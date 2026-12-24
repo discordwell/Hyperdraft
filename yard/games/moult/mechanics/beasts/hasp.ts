@@ -184,7 +184,7 @@ export const HASP: Table<HaspRule> = {
       if (e === null) return;
       a.mine.in = true;
       a.mine.n = r.turns;
-      const up: At = { ...a, e };
+      const up = a.of(e);
       walksInto(up);
       say(up, "headless", r.turns, "Gets up without its head.");
       if (mine) showMove(a.es, e.uid, actionId(intoWhom(up) === null ? "kicks" : "blunders"));

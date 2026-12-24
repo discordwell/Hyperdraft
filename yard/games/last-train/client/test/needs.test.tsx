@@ -41,6 +41,21 @@ describe("an offered card's sign", () => {
       expect(signs(id, form, size, offering(id, ["stampede", "steam_hammer", "full_freight"], ["cowhand", "stock_pen"])), id).toEqual([`cows yes: Cows. ${bring} bring them.`, "heat no: Heat. Nothing in your deck generates any."]);
   });
 
+  // Regression (a player's look, 2026-12-24): the shop's cards rose 18 px under the mouse, so one that went to the middle of a
+  // sign, 32 px high, ended below it, and what opened was the price and not the sign's sentence. A card's bold words are
+  // about 20 px high and were lost at the 10 px of a reward too: a quarter of a sign holds both.
+  it("is still under a mouse that went to it when the card has risen", () => {
+    for (const id of ["reward", "shop"] as const) {
+      const save = offering(id, ["stampede", "steam_hammer", "full_freight"], ["cowhand"]);
+      const { markup } = drawnAt(id, { w: 1728, h: 934 }, "desk", "mouse", (store: Store<Shape>) => (store.loadFixture(save), store.settleNow()));
+      const px = (tag: string, name: string): number => Math.abs(Number(new RegExp(`${name}:(-?[\\d.]+)px`).exec(attr(tag, "style") ?? "")?.[1]));
+      const high = tagsWith(markup, { "data-need": null }).map((t) => px(t, "height"));
+      const rises = tagsWith(markup, { "data-forward": null }).map((t) => px(t, "--rises"));
+      expect([high.length, rises.length >= 3], id).toEqual([2, true]);
+      expect(Math.max(...rises), id).toBeLessThan(Math.min(...high) / 4);
+    }
+  });
+
   it("leaves a finger's tap to the card and is read by a hold", () => {
     const save = offering("reward", ["stampede", "steam_hammer", "full_freight"], ["cowhand"]);
     const { markup } = drawnAt("reward", { w: 844, h: 390 }, "phone", "touch", (store: Store<Shape>) => (store.loadFixture(save), store.settleNow()));

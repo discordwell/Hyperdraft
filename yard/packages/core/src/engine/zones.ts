@@ -13,7 +13,8 @@ import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
-import { fireHook, staticsOf } from "./triggers.ts";
+import { staticsOf } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
@@ -156,12 +157,12 @@ export function shuffleIn(es: EncSim): number {
  */
 export function removeFromHand(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
-  if (!piles.hand.some((h) => h.uid === uid)) throw new Error(`removeFromHand: card ${uid} is not in the hand`);
+  const rest = piles.hand.filter((h) => h.uid !== uid);
+  if (rest.length === piles.hand.length) throw new Error(`removeFromHand: card ${uid} is not in the hand`);
   if (piles.resolving !== null) throw new Error(`removeFromHand: card ${piles.resolving} is still resolving`);
-  move(es, uid, "resolving", () => {
-    piles.resolving = uid;
-    return 0;
-  });
+  piles.hand = rest;
+  piles.resolving = uid;
+  es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }
 
 /** Puts a card on the discard pile from wherever it is. */
@@ -343,13 +344,14 @@ function runHooks(hooks: EncSim): void {
   if (hooks.enc.pending !== null) throw new Error("a trigger paused during a draw; only card effects may pause");
 }
 
+const holderOf = (enc: EncounterState, uid: CardUid): EnemyUid | undefined => (enc.taken === undefined ? undefined : enc.taken.find((t) => t.card === uid)?.by);
+
 /** Takes the card out of its zone, lets `put` place it and return its index, and emits the move. */
 function move(es: EncSim, uid: CardUid, to: Zone, put: () => number): void {
-  const holder = () => es.enc.taken?.find((t) => t.card === uid)?.by;
-  const had = holder();
+  const had = holderOf(es.enc, uid);
   const from = take(es.enc, uid);
   const index = put();
-  const by = holder() ?? had;
+  const by = holderOf(es.enc, uid) ?? had;
   es.log.emit({ e: "cardMoved", card: uid, from, to, index, ...(by === undefined ? {} : { by }) });
 }
 

@@ -9,11 +9,15 @@ import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES, RATTLED, STRENGTH } from "../content/foes.ts";
+import { game } from "../content/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
+import { mostWith } from "../mechanics/train/carriages.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { cardData } from "../mechanics/train/data.ts";
 import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { foeWordOf } from "../mechanics/train/foe-words/table.ts";
+import { numberWord } from "../mechanics/train/say.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Act, ActKind, ActOf, FoeData, Hears, Hold, StandingName, Tally } from "../mechanics/types.ts";
 import { TRAIN, countsOf, flatActs, hearsOf, heldBy } from "../mechanics/types.ts";
 
@@ -357,6 +361,9 @@ export function fittingNumber(k: FittingKey, what: StandingName): number {
   if (h === undefined || !("n" in h) || typeof h.n !== "number") throw new Error(`last-train/wiki: ${k} holds no number of ${what}`);
   return h.n;
 }
+
+/** How many carriages a train with this fitting and no other can have, in a word. */
+export const limitWith = (k: "old_flatcar" | "flying_switch"): string => numberWord(mostWith(trainTuning(game), FITTINGS[k].rules));
 
 /** The cards with an act of one of these kinds on either line, in the pack's order. */
 export const cardsThat = (...asks: readonly (ActKind | ((a: Act) => boolean))[]): string[] => Object.values(KINDS).filter((k) => flatActs([...k.played[0], ...k.coupled[0]]).some((a) => asks.some((q) => (typeof q === "string" ? a.do === q : q(a))))).map((k) => k.name);

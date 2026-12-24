@@ -4,6 +4,8 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/blow.test.tsx --maxWorkers 1
 
+import type { Container } from "pixi.js";
+import { Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Beat } from "../../../../packages/shell/src/game.ts";
@@ -18,10 +20,14 @@ import { edit } from "../../test/helpers/train-fixture.ts";
 import { cues } from "../beats.tsx";
 import { platesFor, sizeOf, weightOf } from "../blow.ts";
 import { engine } from "../engine.tsx";
+import { shapesOf } from "../rail/broken.ts";
+import { Lost } from "../rail/lost.ts";
+import { Marks } from "../rail/marks.ts";
 import { Travel } from "../rail/travel.ts";
 import { Ride } from "../rail/ride.ts";
 import type { LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE } from "../shape.tsx";
+import { DRAW } from "../skin.tsx";
 
 /** Two dogs beside the train with these cards coupled, the first of them the front carriage. */
 function dogs(cars: readonly CardKey[], o: { readonly heat?: number; readonly foes?: readonly number[]; readonly turnsTo?: string } = {}): LtState {
@@ -124,7 +130,8 @@ describe("a carriage lost", () => {
       const taken = laid.find((c) => cue(c, "torn") !== undefined);
       if (taken !== undefined) {
         const who = cue(taken, "torn")!.who!;
-        expect(hits(taken).map((h) => h.who)).toEqual([who]);
+        // What her Block took of it is told with it.
+        expect(hits(taken).map((h) => h.who).filter((x) => x !== FIG.hero)).toEqual([who]);
         const n = Number(who.slice(4));
         expect(taken.beats.find((b) => b.beat === "card")).toMatchObject({ from: ZONE.car(n), to: ZONE.discard });
         const left = laid.filter((c) => c.at <= taken.at).at(-1)!;
@@ -137,6 +144,74 @@ describe("a carriage lost", () => {
       s = r.state;
     }
     throw new Error("no carriage was taken in three turns");
+  });
+});
+
+describe("a blow her Block holds in part", () => {
+  const blocked = (s: LtState, block: number): LtState => ({ ...s, inner: edit(s.inner, (es) => void (es.enc.player.block = block), game) });
+
+  it("says what Block held of it beside what went through, in one beat", () => {
+    const laid = laidBy(blocked(dogs([]), 2), "endTurn:");
+    const [first] = laid.flatMap(hits).filter((h) => h.who === FIG.hero);
+    expect(first).toMatchObject({ blocked: false, held: 2 });
+    expect(first!.amount).toBeGreaterThan(0);
+  });
+
+  // Regression (filmed, 2026-12-24): the plates burst 200 ms before the dog that broke them had jumped at the carriage.
+  it("breaks it as the bite lands on the carriage, in one cue, and not before", () => {
+    let s = dogs(["brace", "headbutt"]);
+    for (let i = 0; i < 3; i++) {
+      s = blocked(s, 1);
+      const laid = laidBy(s, "endTurn:");
+      const bite = laid.find((c) => hits(c).some((h) => h.who.startsWith("car:")));
+      // Only where his is the first blow does Block still stand.
+      if (bite !== undefined && hits(bite).length === 2) {
+        const [held, bitten] = hits(bite);
+        expect(held).toMatchObject({ who: FIG.hero, amount: 1, blocked: true });
+        expect(cue(bite, "torn")!.who).toBe(bitten!.who);
+        // The page has her Block until then, and not after: what is folded in at the bite is laid at its own moment.
+        const last = (t: number) => laid.filter((c) => c.at < t).at(-1)!.view.inner.encounter!.block;
+        expect([last(bite.at), last(bite.at + 1)]).toEqual([1, 0]);
+        expect(laid.filter((c) => c.at < bite.at).flatMap(hits)).toEqual([]);
+        return;
+      }
+      const r = engine.step(s, "endTurn:" as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      s = r.state;
+    }
+    throw new Error("no carriage was bitten through Block in three turns");
+  });
+});
+
+describe("a carriage torn off", () => {
+  const at = { id: "car:1", art: "vehicle/car_brace", x: 600, y: 500, w: 280, h: 100, turn: 0 } as const;
+
+  // Regression (filmed, 2026-12-24): it rode on beside the train on its roof for more than a second, over the next foe's blow.
+  it("breaks, goes over, and nothing of it is left to see half a second after the blow", () => {
+    const part = (x: number, y: number, w: number, h: number) => ({ texture: Texture.EMPTY, x, y, w, h });
+    const outline = { long: 1120, deck: 200, tops: new Float32Array(49).fill(400) };
+    const lost = new Lost({ of: () => outline, load: async () => {} } as never, new Marks());
+    (lost as unknown as { cuts: Map<unknown, unknown> }).cuts.set(outline, { k: 1, wreck: part(560, 200, 1120, 400), pieces: [part(300, 100, 300, 200), part(800, 100, 300, 200)] });
+    const sinks = (lost.back.children[1] as Container).children;
+    lost.torn(at, 1000, DRAW.white, () => 0, 1);
+    lost.draw(1001, true);
+    expect(sinks.map((c) => c.visible)).toEqual([true, true, true]);
+    lost.draw(1200, true);
+    expect(Math.min(...sinks.map((c) => c.y))).toBeLessThan(at.y - 1.3 * at.h);
+    lost.draw(1500, true);
+    expect(sinks).toHaveLength(0);
+  });
+
+  it("breaks into a few pieces from one end of what it carries to the other, and leaves its deck", () => {
+    // A load from a quarter to three quarters of its length on a deck 200 high, and a deck with nothing on it.
+    const tops = (from: number, to: number) => Float32Array.from({ length: 49 }, (_, i) => (i / 48 >= from && i / 48 <= to ? 400 : 200));
+    const loaded = shapesOf({ long: 1000, deck: 200, tops: tops(0.25, 0.75) });
+    expect(loaded.length).toBeGreaterThanOrEqual(3);
+    const [xs, ys] = [loaded.flat().map(([x]) => x), loaded.flat().map(([, y]) => y)];
+    expect(Math.min(...xs)).toBeGreaterThan(180);
+    expect(Math.max(...xs)).toBeLessThan(820);
+    expect(Math.max(...ys)).toBeLessThan(260);
+    expect(shapesOf({ long: 1000, deck: 200, tops: tops(2, 2) }).length).toBeGreaterThanOrEqual(3);
   });
 });
 

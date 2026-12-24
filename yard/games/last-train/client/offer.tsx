@@ -16,12 +16,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { TrainSaid } from "./train-said.tsx";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import { landLay } from "./land.tsx";
-import { NearCar, WARE, placed } from "./near.tsx";
+import { NearCar, RISES, WARE, placed } from "./near.tsx";
 import { Offered, needsOf } from "./needs.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
 import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
@@ -66,6 +67,7 @@ export function Offer(props: Props) {
   return (
     <>
       <div ref={page} data-region="reward" style={{ position: "absolute", inset: 0 }}>
+        <TrainSaid count={pageObs(m)?.count} />
         <h2 className="sr-only">{won === null ? foundAt(o) : `${won.fight}: beaten`}</h2>
         <div data-comes="along" data-rolls="">
           <div {...his}>
@@ -123,7 +125,7 @@ function Ticket(props: { readonly face: CardFaceView; readonly needs: readonly N
   const tip = useTip({ title: `Take ${cardLabel(face)}`, line: `${phone ? kindSays(face.type) : ""}It goes into your deck.` });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-ware": "" }} style={{ ...WARE, ...placed(r) }}>
-      <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: phone ? "-4px" : "-10px" }}>
+      <span data-forward="" style={{ position: "relative", width: r.w, height: r.h, ["--rises" as string]: `${-RISES[phone ? "phone" : "desk"]}px` }}>
         {props.actionKey !== null && <TicketCorners w={r.w} h={r.h} phone={phone} />}
         <Offered signs={props.needs}>
           <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.reward} tips kindWord={false} />
@@ -141,7 +143,7 @@ function Fitting(props: { readonly found: Found; readonly l: FittingLay; readonl
   const over = phone ? 3 : 6;
   return (
     <ActionButton actionKey={f.key} tip={tip} attrs={{ "data-ware": "fitting", "data-offer": `relic/${f.relic}` }} style={{ ...WARE, ...placed(l.r) }}>
-      <span data-forward="" aria-hidden="true" style={{ ...placed(picture), ["--rises" as string]: phone ? "-4px" : "-10px" }}>
+      <span data-forward="" aria-hidden="true" style={{ ...placed(picture), ["--rises" as string]: `${-RISES[phone ? "phone" : "desk"]}px` }}>
         {f.key !== null && (
           <span style={{ position: "absolute", left: -over, top: -over }}>
             <Corners out={`M0 0H${picture.w + 2 * over}V${picture.h}H0Z`} w={picture.w + 2 * over} h={picture.h} arm={phone ? 11 : 20} lines={phone ? [[DEEP, 4], [LEMON, 2.5]] : [[DEEP, 6], [LEMON, 4]]} />
