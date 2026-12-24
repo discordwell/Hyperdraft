@@ -1,6 +1,7 @@
 // The pages between fights: words and cards on the vellum, a picture in its frame beside them, thin rules. Sizes are in
 // `--u` (page.tsx).
 
+import { grown } from "./grown.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { BOARD_CSS } from "./board.ts";
@@ -109,7 +110,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
-.m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
+.m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: ${grown("max(15px, calc(30 * var(--u)))")}; }
 .m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
@@ -276,7 +277,7 @@ const REST = `
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(24 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
 .m-event .m-head { box-sizing: border-box; gap: calc(18 * var(--u)); }
-.m-event .m-head p { font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
+.m-event .m-head p { font-size: ${grown("max(15px, calc(28 * var(--u)))")}; line-height: 1.32; }
 .m-event .m-head p b { display: block; margin-bottom: calc(8 * var(--u)); color: ${INK.lobster}; font-weight: 700; }
 `;
 

@@ -1,36 +1,9 @@
-// What an event's picture does: what stirs in it while she reads, and what her answer does to it. An answer is given in the
-// order its event has them (content/events.ts), and is done as its price is paid (trade.ts); the picture stays as that left
-// it for as long as the page is up. A limb is cut in the measure of its piece, 2000 wide; one painted anew is measured again.
+// What the pictures of the wood's events do (stirs.ts), and those of the two acts after it.
 
-import type { SoundName } from "../audio/table.ts";
 import type { At } from "./acts.ts";
-import type { Limb, Move } from "./lively.tsx";
-
-type Heard = { readonly sound: SoundName; readonly after: number; readonly rate?: number; readonly gain?: number };
-type Answer<L extends string> = {
-  /** What each limb does; where its piece lies there more than once, `<place> <limb>` is the one at that place on the leaf. */
-  readonly limbs?: Readonly<Partial<Record<L | `${number} ${L}`, Move>>>;
-  /** Whole pieces, by their place on the leaf (leaves.ts `parts`): a length is in hundredths of the piece. */
-  readonly pieces?: Readonly<Record<number, Move>>;
-  /** It gets dark. */
-  readonly dusk?: true;
-  readonly heard?: readonly Heard[];
-};
-export type Stirs = { readonly limbs: Readonly<Record<string, Readonly<Record<string, Limb>>>>; readonly answers: readonly Answer<string>[] };
-const stirs = <P extends string, L extends string>(limbs: Readonly<Record<P, Readonly<Partial<Record<L, Limb>>>>>, answers: readonly Answer<L>[]): Stirs => ({ limbs: limbs as Stirs["limbs"], answers });
-
-/** Hangs, and goes `deg` to either side; the next beside it in another time. */
-const sways = (deg: number, ms: number, after = 0): Move => ({ after: -after, ms, over: true, frames: [`rotate(${-deg}deg)`, `rotate(${deg}deg)`] });
-/** Lies still for the most of `ms`, and moves at its end. */
-const twitches = (ms: number, a: string, b: string): Move => ({ ms, over: true, frames: [[0, "none"], [0.72, "none"], [0.8, a], [0.88, b], [0.94, a], [1, "none"]] });
-const nods = (after: number, by = 7): Move => ({ after, ms: 620, frames: [[0, "none"], [0.3, `skewX(${by}deg) scaleY(.965)`], [0.62, `skewX(${-by / 4}deg)`], [1, "none"]] });
-/** Set swinging, and it comes to hang as it hung. */
-const swung = (deg: number, ms = 1500, after = 0): Move => ({ after, ms, frames: [[0, "none"], [0.12, `rotate(${deg}deg)`], [0.32, `rotate(${-0.7 * deg}deg)`], [0.52, `rotate(${0.45 * deg}deg)`], [0.7, `rotate(${-0.24 * deg}deg)`], [0.86, `rotate(${0.1 * deg}deg)`], [1, "none"]] });
-/** Thrown: so far along, so high and turned so often, in its own widths and heights, and it lies where it falls. */
-const tossed = (after: number, x: number, high: number, turns: number, down = 0, ms = 640): Move => ({
-  after, ms, ease: "linear",
-  frames: Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [t, `translate(${(100 * x * t).toFixed(0)}%, ${(100 * (down * t - 4 * high * t * (1 - t))).toFixed(0)}%) rotate(${(360 * turns * t).toFixed(0)}deg)`] as const; }),
-});
+import { LATER } from "./answers-later.ts";
+import type { Stirs } from "./stirs.ts";
+import { GONE, nods, stirs, swung, sways, tossed, twitches } from "./stirs.ts";
 
 const FEELER: readonly At[] = [[1485, 1140], [1560, 1135], [1640, 1175], [1690, 1250], [1690, 1322], [1626, 1322], [1636, 1270], [1590, 1206], [1485, 1192]];
 const DARK = "#32281f";
@@ -43,7 +16,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
     [
       { dusk: true, heard: [{ sound: "pismire.voice", after: 260, gain: -6 }] },
       { pieces: { 7: tossed(0, -1.6, 2.6, -1), 8: tossed(60, -2.1, 2.2, -1.25, 0.9), 10: tossed(130, -1.3, 1.7, -0.75), 11: tossed(190, -2.6, 3, -1.5, 0.3), 12: tossed(90, -0.8, 1.2, -0.5) }, heard: [{ sound: "falls.chitin", after: 20, gain: -3 }, { sound: "chips.chitin", after: 330 }, { sound: "chips.chalk", after: 560 }] },
-      { pieces: { 8: { ms: 700, ease: "cubic-bezier(.5,0,.7,.4)", frames: [[0, "none"], [0.22, "translate(-10%, -40%) rotate(-14deg)"], [1, "translate(-1250%, -60%) rotate(-30deg)"]] } }, limbs: { feeler: { ms: 900, frames: [[0, "none"], [0.2, "rotate(16deg)"], [0.5, "rotate(-12deg)"], [0.75, "rotate(10deg)"], [1, "none"]] } }, heard: [{ sound: "shell.over", after: 60 }, { sound: "pismire.voice", after: 300, gain: -5 }] },
+      { pieces: { 8: { ms: 950, ease: "cubic-bezier(.5,0,.7,.4)", frames: [[0, "none"], [0.16, "translate(-10%, -40%) rotate(-14deg)"], [0.99, "translate(-2400%, -110%) rotate(-54deg)"], [1, "translate(-9000%, 0)"]] } }, limbs: { feeler: { ms: 900, frames: [[0, "none"], [0.2, "rotate(16deg)"], [0.5, "rotate(-12deg)"], [0.75, "rotate(10deg)"], [1, "none"]] } }, heard: [{ sound: "shell.over", after: 60 }, { sound: "pismire.voice", after: 300, gain: -5 }] },
     ],
   ),
   // The plate he has on the hook swings; and what he buys goes on it.
@@ -70,7 +43,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
     [
       { limbs: { hand: { ms: 900, frames: [[0, "none"], [0.25, "scaleY(1.13) rotate(-2deg)"], [0.5, "scaleY(1.13) rotate(-2deg)"], [1, "none"]] }, head: nods(180, 4) }, heard: [{ sound: "chips.chalk", after: 230 }, { sound: "on.chalk", after: 240, gain: -8 }] },
       { limbs: { head: nods(0, 6), hand: { after: 160, ms: 700, frames: [[0, "none"], [0.4, "rotate(-9deg)"], [1, "none"]] } }, heard: [{ sound: "taster.ate", after: 260, gain: -4 }] },
-      { limbs: { big: { ms: 640, ease: "cubic-bezier(.5,0,.8,.5)", frames: [[0, "none"], [0.24, "translate(0u, -190u) scale(1.12)"], [1, "translate(-3400u, -1500u) scale(.8)"]] }, head: nods(260, 5) }, heard: [{ sound: "chips.chalk", after: 40 }] },
+      { limbs: { big: { ms: 900, ease: "cubic-bezier(.5,0,.8,.5)", frames: [[0, "none"], [0.18, "translate(0u, -190u) scale(1.12)"], [0.99, "translate(-7400u, -3200u) scale(.6)"], [1, GONE]] }, head: nods(260, 5) }, heard: [{ sound: "chips.chalk", after: 40 }] },
     ],
   ),
   // What hangs on his rope sways, each arm in its own time, and he saws.
@@ -88,7 +61,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
     },
     [
       { limbs: { saw: { ms: 760, ease: "linear", frames: Array.from({ length: 9 }, (_, i) => [i / 8, i % 2 === 0 ? "none" : "translate(-90u, -30u)"] as const) }, claw: swung(9, 1500, 500), wing: swung(-6, 1600, 560) }, heard: [{ sound: "snail.rasps", after: 0 }, { sound: "snail.rasps", after: 380, rate: 0.92 }, { sound: "limb.off", after: 700 }] },
-      { limbs: { "0 gauntlet": { ms: 700, ease: "cubic-bezier(.5,0,.8,.5)", frames: [[0, "none"], [0.2, "translate(0u, 60u) rotate(-6deg)"], [1, "translate(-900u, 4200u) rotate(50deg)"]] }, wing: swung(-7, 1600, 120), claw: swung(5, 1500, 160), head: nods(100) }, heard: [{ sound: "strap.goes", after: 80 }, { sound: "sets.plates", after: 480 }] },
+      { limbs: { "0 gauntlet": { ms: 900, ease: "cubic-bezier(.5,0,.8,.5)", frames: [[0, "none"], [0.15, "translate(0u, 60u) rotate(-6deg)"], [0.99, "translate(-1700u, 8000u) rotate(95deg)"], [1, GONE]] }, wing: swung(-7, 1600, 120), claw: swung(5, 1500, 160), head: nods(100) }, heard: [{ sound: "strap.goes", after: 80 }, { sound: "sets.plates", after: 480 }] },
       { limbs: { claw: { ms: 900, frames: [[0, "none"], [0.2, "scaleY(1.14)"], [0.42, "scaleY(1)"], [0.6, "scaleY(1.2)"], [0.82, "scaleY(.98)"], [1, "none"]] }, head: nods(200) }, heard: [{ sound: "levers.legs", after: 60 }, { sound: "limb.on", after: 460 }] },
     ],
   ),
@@ -144,7 +117,7 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
       },
     },
     [
-      { limbs: { letter: { after: 120, ms: 560, ease: "cubic-bezier(.4,0,.8,.6)", frames: [[0, "none"], [0.3, "translate(-20u, -240u) rotate(-10deg) scale(1.3)"], [1, "translate(-4200u, -1300u) rotate(-30deg) scale(1.3)"]] }, three: nods(0, 6), one: { after: 100, ms: 260, frames: ["none", "rotate(11deg)"] }, two: { after: 180, ms: 260, frames: ["none", "rotate(9deg)"] } }, heard: [{ sound: "card.up", after: 140 }] },
+      { limbs: { letter: { after: 120, ms: 560, ease: "cubic-bezier(.4,0,.8,.6)", frames: [[0, "none"], [0.3, "translate(-20u, -240u) rotate(-10deg) scale(1.3)"], [0.99, "translate(-5200u, -1600u) rotate(-36deg) scale(1.3)"], [1, GONE]] }, three: nods(0, 6), one: { after: 100, ms: 260, frames: ["none", "rotate(11deg)"] }, two: { after: 180, ms: 260, frames: ["none", "rotate(9deg)"] } }, heard: [{ sound: "card.up", after: 140 }] },
       { limbs: { three: { ms: 1000, frames: [[0, "none"], [0.25, "rotate(-9deg) translate(0u, 6u)"], [0.7, "rotate(-9deg) translate(0u, 6u)"], [1, "none"]] }, one: { after: 240, ms: 260, frames: ["none", "rotate(9deg)"] }, two: { after: 160, ms: 260, frames: ["none", "rotate(11deg)"] } }, heard: [{ sound: "jar.opens", after: 60, gain: -3 }] },
     ],
   ),
@@ -166,9 +139,10 @@ export const ANSWERED: Readonly<Record<string, Stirs>> = {
       },
     },
     [
-      { limbs: { box: { after: 120, ms: 620, ease: "linear", frames: [[0, "none"], [0.14, "translate(0u, -110u) rotate(-3deg)"], [0.3, "none"], [0.45, "translate(-120u, -160u) rotate(-6deg)"], [1, "translate(-4600u, -900u) rotate(-14deg)"]] }, stag: { ms: 1500, frames: [[0, "none"], [0.14, "skewX(7deg)"], [0.34, "skewX(-5deg)"], [0.54, "skewX(3deg)"], [0.74, "skewX(-1.6deg)"], [1, "none"]] }, head: { after: 260, ms: 320, frames: ["none", "skewX(9deg) scaleY(.96)"] } }, heard: [{ sound: "blow.body", after: 30 }, { sound: "door.butts", after: 240, gain: -4 }] },
+      { limbs: { box: { after: 120, ms: 950, ease: "linear", frames: [[0, "none"], [0.09, "translate(0u, -110u) rotate(-3deg)"], [0.2, "none"], [0.29, "translate(-120u, -160u) rotate(-6deg)"], [0.99, "translate(-9000u, -1700u) rotate(-24deg)"], [1, GONE]] }, stag: { ms: 1500, frames: [[0, "none"], [0.14, "skewX(7deg)"], [0.34, "skewX(-5deg)"], [0.54, "skewX(3deg)"], [0.74, "skewX(-1.6deg)"], [1, "none"]] }, head: { after: 260, ms: 320, frames: ["none", "skewX(9deg) scaleY(.96)"] } }, heard: [{ sound: "blow.body", after: 30 }, { sound: "door.butts", after: 240, gain: -4 }] },
       { limbs: { stag: { after: 60, ms: 560, ease: "linear", frames: [[0, "none"], [0.12, "translate(0u, -26u)"], [0.5, "translate(0u, 480u) skewX(1deg)"], [0.64, "translate(0u, 436u) skewX(-3deg)"], [0.8, "translate(0u, 480u) skewX(-2deg)"], [1, "translate(0u, 480u) skewX(-2deg)"]] }, head: { after: 200, ms: 260, frames: ["none", "skewX(-7deg)"] } }, heard: [{ sound: "strap.goes", after: 40 }, { sound: "falls.chitin", after: 320 }] },
     ],
   ),
+  ...LATER,
 };
 
