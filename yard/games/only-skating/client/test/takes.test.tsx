@@ -117,6 +117,29 @@ describe("a thing picked up in a fight", () => {
     expect(marks(carried(s, size, uid, DROP.stage)).filter((m) => m.over)).toEqual([]);
   });
 
+  // Regression (tried on the page, 2026-12-24): Stomp held over one of them said nothing on anybody's bar of what it lands, and lay over all of him.
+  it.each(SIZES)("a card that lands her line itself says on each one's bar what it leaves him with, before it is over any and over one, at %i by %i", async (...size) => {
+    const s = edit(game, aimed(), (es) => void (es.enc.enemies[0]!.hp = 1)), uid = handUid(s, "stomp"), foes = read(game, s).enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp }));
+    const o = engine.observe(s), after = new Map(foes.map((f) => {
+      const r = engine.step(s, engine.legal(o).find((l) => l.action.t === "play" && (l.action.card as number) === uid && (l.action.target as number | null) === f.uid)!.key);
+      if (!r.ok) throw new Error(r.reason);
+      return [f.uid, new Map(read(game, r.state).enc.enemies.map((e) => [e.uid as number, e.hp]))] as const;
+    }));
+    ahead.begin(o);
+    while (foes.some((f) => ahead.read(o, playLooked(o, uid, f.uid)!) === undefined)) await new Promise((r) => setTimeout(r, 1));
+    /** Each one's bar, by where his plate stands on the page: what is left on it, where the page says that. */
+    const bars = (m: string): (string | null)[] => m.split(/(?= data-plate-of="e)/).slice(1).map((part) => /data-scrape="([^"]*)"/.exec(part)?.[1] ?? null);
+    const [first, second] = foes as [(typeof foes)[0], (typeof foes)[0]];
+    expect(after.get(first.uid)!.has(first.uid)).toBe(false);
+    expect(after.get(second.uid)!.get(second.uid)).toBeLessThan(second.hp);
+    const air = carried(s, size, uid, null);
+    expect(bars(air)).toEqual(foes.map((f) => String(after.get(f.uid)!.get(f.uid) ?? 0)));
+    expect(marks(air).map((m) => m.strong)).toEqual(foes.map((f) => !after.get(f.uid)!.has(f.uid)));
+    const over = carried(s, size, uid, DROP.foe(second.uid));
+    expect(bars(over)[1]).toBe(String(after.get(second.uid)!.get(second.uid)));
+    expect(tags(over, "data-comes-to").map((t) => t.value)).toContain(`line:${second.hp - after.get(second.uid)!.get(second.uid)!}`);
+  });
+
   it("marks a place that matters more in the other ink: the last of her energy, or a landing that puts one down", async () => {
     const s = withChipper(), o = engine.observe(s), uid = handUid(s, "brace");
     if (o.screen.view !== "encounter") throw new Error("no fight");
