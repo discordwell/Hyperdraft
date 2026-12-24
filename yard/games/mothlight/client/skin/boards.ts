@@ -215,7 +215,7 @@ ${BACK} > span::first-letter { text-transform: uppercase; }
 [data-why-lost="thinking"] > progress::-webkit-progress-value { background: #b8722c; transition: width 200ms linear; }
 [data-why-lost="thinking"] > progress::-moz-progress-bar { background: #b8722c; }
 .road-page header > [data-region="why-lost"] { flex: 1 1 0; }
-.road-page header > [data-region="why-lost"] ~ :not([data-region="kept"]) { display: none !important; }
+.road-page header > [data-region="why-lost"] ~ * { display: none !important; }
 .shore-foot > [data-region="why-lost"] { position: absolute; left: 24px; right: 24px; bottom: calc(100% + 4px); min-height: 100px; padding: 9px 16px 11px; font-size: 15px; }
 .shore:has([data-region="why-lost"]) .ph-last > :is(header, .ph-last-row, [data-late]) { visibility: hidden; }
 
