@@ -123,8 +123,6 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
 
   // The turn as it is laid out (ahead.tsx): one that falls, a cow's skull; the foe the carriages hit first, a sight.
   falls: { svg: SKULL, title: "Falls" },
-  // The skull behind the arrow every number to come stands behind: it acts, and then it falls.
-  "then-falls": { svg: `${fill("M.5 8.5L5 12L.5 15.5Z")}<g transform="translate(5.2 2.6) scale(.79)">${SKULL}</g>`, title: "Then it falls" },
   // An hourglass: what is for next turn (a clock's face is the energy's gauge).
   later: { svg: `${line("M6 2.8h12M6 21.2h12", 2.6)}${line("M7.5 3c0 5 4.5 5.4 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.4-4.5 9s4.5 4 4.5 9", 1.8)}${fill("M8.6 20.5c.6-2.6 2-3.4 3.4-4.6 1.4 1.2 2.8 2 3.4 4.6Z")}`, title: "Next turn" },
   // A carriage does its card's Play line: the upper half of a ticket, over the half it is torn from (ticket.tsx).

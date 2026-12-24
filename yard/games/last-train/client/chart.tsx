@@ -458,7 +458,7 @@ function BarItems(props: { readonly model: Model; readonly train?: boolean; read
   const room = day ? all - DAY_W : all;
   return (
     <RunBar
-      {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} count={pageObs(props.model)?.count} w={Math.min(room, 460)} h={TAP} /> } : {})}
+      {...(room >= TRAIN_LEAST ? { middle: <TrainAlone train={trainNow(pageObs(props.model))} o={pageObs(props.model)} w={Math.min(room, 460)} h={TAP} /> } : {})}
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
       left={
         <>
@@ -965,7 +965,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
   return (
     <div ref={chart} data-part="chart" style={{ position: "absolute", inset: 0 }}>
-      <TrainSaid count={pageObs(m)?.count} />
+      <TrainSaid o={pageObs(m)} />
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>

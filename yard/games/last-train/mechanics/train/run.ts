@@ -96,6 +96,7 @@ export function freshTurn(): TurnTally {
     highballed: 0,
     hitFoes: [],
     reached: {},
+    hits: null,
     lineup: null,
     newest: null,
     aimed: false,

@@ -1,7 +1,8 @@
 // The bosses, each opened directly (trying.ts): on Hard, with a deck, fittings, carriages and health as runs bring them to
 // the end of that act. It is one of the engine's `starts` (packages/shell/src/engine.ts), so nothing of it is saved, counted
 // or recorded, and his own run waits as he left it. A new boss is here by itself, from content/fights. New cards are opened
-// the same way, by the fight content/starts.ts has for them.
+// the same way, by the fight content/starts.ts has for them, and where a card of it keeps carriages for the next fight, by
+// that one too.
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
@@ -19,7 +20,7 @@ import { STARTS, startState } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { pageObs } from "./shape.tsx";
-import type { LtState, Shape } from "./shape.tsx";
+import type { LtObs, LtState, Shape } from "./shape.tsx";
 import { triedNow } from "./trying.ts";
 
 // ---- what he comes with ------------------------------------------------------------------------------------------------
@@ -106,6 +107,13 @@ export const TRIAL_STARTS: Readonly<Record<string, (seed: number) => LtState>> =
   ...cardStarts.map(([id]) => [id, (n: number): LtState => ({ inner: startState(game, id, n), seam: [] })] as const),
 ]);
 
+/**
+ * Whether what was opened goes on after a fight won, as any run does: new cards' start, while something of its train starts
+ * the next fight coupled (Carry On), so that is seen too. Regression (a stranger's look, 2026-12-24): the start ended with
+ * the fight, and all Carry On did in it was to hang a label on two carriages.
+ */
+export const goesUp = (o: LtObs): boolean => cardStart(triedNow()?.toLowerCase() ?? "") !== null && o.labelled !== undefined;
+
 /** Opens a boss by any name it goes by, and goes in, or a start of new cards; false for a name neither has. */
 function opens(store: Store<Shape>, name: string): boolean {
   const cards = cardStart(name.toLowerCase());
@@ -126,10 +134,12 @@ const useOpens = (): ((name: string) => boolean) => {
 const cardName = (key: CardKey): string => game.content.cards[card(key)]!.name;
 const PRESS: CSSProperties = { fontSize: 18, minHeight: 44, padding: "0 14px" };
 
-/** What a name's fight is called on the page after it. */
-function calledBy(name: string): string | null {
+/** What a name's last fight is called on the page after it: `at` is that fight, where the page saw it end. */
+function calledBy(name: string, at: LtObs | undefined): string | null {
   const cards = cardStart(name.toLowerCase());
-  return cards === null ? (bossOf(name)?.[1].called ?? null) : game.content.cases[fight(STARTS[cards].fight)]!.name;
+  if (cards === null) return bossOf(name)?.[1].called ?? null;
+  const last = at?.inner.screen;
+  return last?.view === "encounter" ? last.case.name : game.content.cases[fight(STARTS[cards].fight)]!.name;
 }
 
 /** Every boss by its name, an act a line, and under them the new cards. */
@@ -151,7 +161,7 @@ function Names(props: { readonly onPick: (name: string) => void; readonly but?: 
       <span style={{ fontSize: 18, textAlign: "right" }}>New cards</span>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {cardStarts.map(([id, key]) => (
-          <TipButton key={id} words={{ title: cardName(key), line: "One fight on Regular with these cards. Your saved run waits." }} data-control={`start:${id}`} aria-pressed={id === props.but} onClick={() => props.onPick(id)} style={PRESS}>
+          <TipButton key={id} words={{ title: cardName(key), line: `One fight on Regular with these cards${STARTS[id].hand.includes("carry_on") ? ", and the next one if Carry On keeps a carriage for it" : ""}. Your saved run waits.` }} data-control={`start:${id}`} aria-pressed={id === props.but} onClick={() => props.onPick(id)} style={PRESS}>
             {cardName(key)}
           </TipButton>
         ))}
@@ -180,7 +190,7 @@ export function AfterTrial(props: ViewProps<Shape>) {
   const open = useOpens();
   const o = pageObs(props.model)!.inner;
   const name = triedNow();
-  const called = (name === null ? null : calledBy(name)) ?? "The boss";
+  const called = (name === null ? null : calledBy(name, props.model.land?.obs)) ?? "The boss";
   const phone = props.box.form === "phone";
   const lost = o.screen.view === "over" && o.screen.result === "lost";
   return (

@@ -31,8 +31,9 @@ export type BetOn = "damage" | "block";
  * A bet as it stands: the `nth` of foe `foe`, what she bets (`n`) and on what, how many times her start that is (`chips`: 1, and twice as many
  * for each one met), how much of it there is (`count`), and what she bets next if it is met, which can be on Block already,
  * and if it is not. `last`: met, it costs her the last of her health. `turns`: on damage, so much more brings her to where she
- * changes the game and calls it off before it is met; null for one that can be met first. `waits`: it was made as this turn
- * ends, and is counted as the next one does.
+ * changes the game and calls it off before it is met; 0 where she is there and it is met, so it still stands and is her last
+ * on damage; null for one that can be met first, and on Block. `waits`: it was made as this turn ends, and is counted as the
+ * next one does.
  */
 export type Bet = { readonly foe: number; readonly nth: number; readonly on: BetOn; readonly n: number; readonly chips: number; readonly count: number; readonly met: { readonly on: BetOn; readonly n: number }; readonly missed: number; readonly last: boolean; readonly turns: number | null; readonly waits: boolean };
 
@@ -52,7 +53,7 @@ function betOf(ctx: TrainCtx, { uid: foe, hp, maxHp }: Pick<FoeView, "uid" | "hp
   const missed = startsAfter(own.bets, from);
   // What she pays for one that is met can bring her there too.
   const met: Bet["met"] = on === "damage" && left - lacks <= n ? { on: "block", n: missed } : { on, n: 2 * n };
-  return { foe, nth: 1 + (notes[NOTE.made(foe)] ?? 0), on, n, chips: n / from, count, met, missed, last: hp - lacks <= n, turns: lacks > 0 && left < lacks ? Math.max(0, left) : null, waits: notes[NOTE.waits(foe)] === ctx.port.turn() };
+  return { foe, nth: 1 + (notes[NOTE.made(foe)] ?? 0), on, n, chips: n / from, count, met, missed, last: hp - lacks <= n, turns: on === "damage" && (left <= 0 || left < lacks) ? Math.max(0, left) : null, waits: notes[NOTE.waits(foe)] === ctx.port.turn() };
 }
 
 /** Every bet that stands. */

@@ -759,6 +759,17 @@ function holds(copy: HTMLElement, moves: readonly Animation[], stays: number): v
   );
 }
 
+/**
+ * The outermost layer round `bar` that does not hold the land too, or null where it is not in `app`. Regression (a film of a
+ * first run, 2026-12-24): the shell had put the land and the page in one box (StepBack.tsx), the page left was laid under
+ * that box and so under the land, and for a day every page that rolls away was gone in one picture.
+ */
+export function layerOf<T extends { readonly parentElement: T | null; contains(x: T | null): boolean }>(bar: T, app: T, land: T | null): T | null {
+  let layer: T | null = bar;
+  while (layer !== null && layer.parentElement !== app && !(land !== null && layer.parentElement?.contains(land) === true)) layer = layer.parentElement;
+  return layer;
+}
+
 /** The page left goes, `stays` ms after the one that comes is there: what lay on a flatcar rolls off with it, under the chart that opens over the land; a stop's scene closes on where she stands. */
 function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLElement, pace: number, stays: number): readonly Animation[] {
   const { copy, how, pulled } = page;
@@ -776,10 +787,9 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
     gone(copy, closes);
     return [closes];
   }
-  // Under everything of the page that came.
-  let under: Element = bar;
-  while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
-  app.insertBefore(copy, under.parentElement === app ? under : null);
+  // Under everything of the page that came, and over the land.
+  const layer = layerOf<Element>(bar, app, app.querySelector('[data-region="stage"]'));
+  (layer?.parentElement ?? app).insertBefore(copy, layer);
   // While it stands still it is over the chart, which opens as it goes.
   if (stays > 0) {
     copy.style.zIndex = "calc(var(--z-flight) - 1)";

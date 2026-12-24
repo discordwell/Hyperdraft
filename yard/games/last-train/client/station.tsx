@@ -81,7 +81,7 @@ export function Station(props: Props) {
     <>
       <div ref={page} data-region="station" style={{ position: "absolute", inset: 0 }}>
         <div data-rolls="" style={{ position: "absolute", inset: 0 }}>
-          <TrainSaid count={lt.count} />
+          <TrainSaid o={lt} />
           <Platform lay={L} box={props.box} />
           <div data-aside="" style={placed(L.at.shelter)}>
             <Drawn cut={SHELTER} />

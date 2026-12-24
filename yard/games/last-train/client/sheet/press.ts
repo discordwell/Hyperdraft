@@ -165,6 +165,25 @@ export function pressBox(laid: Laid, id: string, open: boolean, name: string, tx
   return { x: p.x - r, y: p.y - (open ? 27 : 30) * u - r, w: 2 * r, h: 2 * r };
 }
 
+/** How much larger the picture of a stop she can go to is drawn (pictures.tsx `StopPicture`). */
+export const OPEN = 1.2;
+
+/**
+ * The box a stop's picture is drawn in, from its press's own corner (`pressBox`): a press anywhere on the picture is the
+ * stop's. A hard fight's has flames round it.
+ * Regression (a stranger's run, 2026-12-24): a press on a Station did nothing. The press is round and the board is square: a
+ * fifth of the picture, its corners, was drawn as a thing to press and took none.
+ */
+export function pictureBox(laid: Laid, id: string, open: boolean, kind: string): Rect {
+  const press = pressBox(laid, id, open, "");
+  const p = laid.at[id]!;
+  const u = laid.u * (open ? OPEN : 1);
+  const { half, up } = DRAWN[kind] ?? { half: 42, up: 74 };
+  return { x: p.x - half * u - press.x, y: p.y - up * u - press.y, w: 2 * half * u, h: (up + 9) * u };
+}
+/** Where a kind's picture is drawn wider and higher than most, or lower: how far to each side of the track's middle, and how far over it. */
+const DRAWN: Readonly<Record<string, { readonly half: number; readonly up: number }>> = { hard: { half: 45, up: 82 }, pickup: { half: 39, up: 65 }, unknown: { half: 42, up: 56 } };
+
 /**
  * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
  * the last rows' stops leave it, and as high as `said` letters and a line under them come to there; its words as large as

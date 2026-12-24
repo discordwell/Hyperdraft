@@ -122,7 +122,7 @@ export function Shop(props: Props) {
           </div>
           {/* What she sells goes off to the right while the car is her deck's, and comes back as it was. */}
           <div inert={open !== null} data-goods="" style={{ position: "absolute", inset: 0, ...off(open !== null) }}>
-            <TrainSaid count={count} />
+            <TrainSaid o={pageObs(m)} />
             <div {...his}>
               {L.rolls === null ? (
                 <div data-zone={ZONE.shop}>{cards}</div>

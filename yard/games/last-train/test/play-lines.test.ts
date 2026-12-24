@@ -3,6 +3,7 @@
 // to what the page said of it (helpers/scene.ts).
 
 import { describe, expect, it } from "vitest";
+import type { CardUid } from "../../../packages/core/src/index.ts";
 import { legalActions } from "../../../packages/core/src/index.ts";
 import type { Scene } from "./helpers/scene.ts";
 import { bites, bothTiers, foe, hits, idle, scene } from "./helpers/scene.ts";
@@ -28,11 +29,21 @@ describe("Milk It", () => {
     }
   });
 
-  it("coupled, the first card you couple each turn does", () => {
-    for (const [k, both] of [["milk_it", 1], ["milk_it+", 2]] as const) {
+  it("coupled, each card you couple does, however many and whichever turn", () => {
+    for (const k of ["milk_it", "milk_it+"] as const) {
       const one = scene({ cars: [k], hand: ["headbutt", "headbutt", "headbutt"], draw: ["headbutt"], flatcars: 5 }).lay("headbutt", 2).lay("headbutt", 3).lay("headbutt", 4).end();
-      expect(dealt(one)).toBe(6 * both + 3 * 2 * 2);
+      expect(dealt(one)).toBe(3 * 6 + 3 * 2 * 2);
       expect(dealt(one.end({ lay: { 5: "headbutt" } })) - dealt(one)).toBe(6 + 4 * 2 + 2);
+    }
+  });
+
+  it("upgraded, costs nothing to couple, and says so", () => {
+    for (const [k, cost] of [["milk_it", 1], ["milk_it+", 0]] as const) {
+      const s = scene({ hand: [k, "brace"], energy: 1 });
+      expect([s.lay(k, 1).energy, s.lay("brace", 1).energy]).toEqual([1 - cost, 0]);
+      expect(s.end({ lay: { 1: k } }).train).toEqual([k]);
+      if (cost === 0) expect(scene({ hand: [k], energy: 0 }).lay(k, 1).energy).toBe(0);
+      else expect(() => scene({ hand: [k], energy: 0 }).lay(k, 1)).toThrow("refuses");
     }
   });
 
@@ -41,6 +52,8 @@ describe("Milk It", () => {
     const s = scene({ cars: ["headbutt", "brace"], hand: ["milk_it", "loose_coupling+"] }).play("milk_it").end({ lay: { 3: "loose_coupling+" } });
     expect(s.train).toEqual(["headbutt", null, "loose_coupling+"]);
     expect(works(s).slice(0, 2)).toEqual([[3, "line"], [3, "laid"]]);
+    // And the page is told which one goes, though no foe takes it.
+    expect(s.said!.loses).toHaveLength(1);
   });
 
   it("two of them add", () => {
@@ -129,14 +142,25 @@ describe("Moove Over", () => {
     expect(() => scene({ cars: ["headbutt", "brace"] }).move("headbutt", 2)).toThrow("refuses");
   });
 
-  it("upgraded, the first carriage moved in a turn activates, and no other", () => {
+  it("has the first carriage moved in a turn activate, coupled or played upgraded, and no other", () => {
     const s = scene({ hand: ["moove_over+"], cars: ["headbutt", "headbutt", "brace"] }).play("moove_over+").move("headbutt", 3);
     expect([dealt(s), s.block]).toEqual([2, 7]);
     expect(dealt(s.move("headbutt", 1).move("headbutt", 3))).toBe(2);
-    const rides = scene({ cars: ["moove_over+", "headbutt"] }).move("headbutt", 3);
+    expect(dealt(scene({ hand: ["moove_over"], cars: ["headbutt", "brace"] }).play("moove_over").move("headbutt", 2))).toBe(0);
+    const rides = scene({ cars: ["moove_over", "headbutt", "slag_shot"], flatcars: 5 }).move("headbutt", 5).move("slag_shot", 4);
     expect(dealt(rides)).toBe(2);
     const next = rides.end();
     expect(dealt(next.move("headbutt", 2)) - dealt(next)).toBe(2);
+  });
+
+  it("coupled upgraded, the first two do, once each", () => {
+    const s = scene({ cars: ["moove_over+", "headbutt", "slag_shot", "brace"], flatcars: 5 }).move("headbutt", 5);
+    expect(dealt(s)).toBe(2);
+    expect(dealt(s.move("headbutt", 2))).toBe(2);
+    const two = s.move("slag_shot", 2);
+    expect([dealt(two), dealt(two.move("headbutt", 3))]).toEqual([2 + 8, 2 + 8]);
+    // A second one gives no more moves that activate.
+    expect(dealt(scene({ cars: ["moove_over", "moove_over", "headbutt", "slag_shot"], flatcars: 5 }).move("headbutt", 5).move("slag_shot", 3))).toBe(2);
   });
 
   it("takes a foe standing on the carriage along, and leaves the activation to the next one moved", () => {
@@ -156,13 +180,28 @@ describe("Moove Over", () => {
     expect([s.end().train, s.move("straw_cow", 3).end().train, s.move("straw_cow", 3).end().health]).toEqual([["moove_over", "straw_cow"], ["moove_over", "headbutt"], 80]);
   });
 
-  it("is listed for a player that takes whatever is listed until one is made, and may be made all the same", () => {
-    const s = scene({ cars: ["moove_over", "headbutt", "brace"], foes: [foe([[onCar(9, "car:middle")]])] });
-    expect(movesListed(s).length).toBeGreaterThan(3);
-    const after = s.move("headbutt", 3);
-    expect(movesListed(after)).toEqual([]);
-    expect(after.move("headbutt", 2).train).toEqual(["moove_over", "headbutt", "brace"]);
-    expect(movesListed(after.end()).length).toBeGreaterThan(3);
+  it("is listed for a player that takes whatever is listed until no more would activate, and may be made all the same", () => {
+    /** The first move listed, made until none is. */
+    const takesAll = (s: Scene): readonly [Scene, number] => {
+      let made = 0;
+      for (let [key] = movesListed(s); key !== undefined; [key] = movesListed(s), made++) {
+        const [uid, to] = key.split(":").at(-1)!.split("@").map(Number) as [number, number];
+        const c = s.s.run.deck[uid as CardUid]!;
+        s = s.move(`${(c.card as string).split(".").at(-1)!}${c.tier > 0 ? "+" : ""}` as never, to);
+      }
+      return [s, made];
+    };
+    const middle = [foe([[onCar(9, "car:middle")]]), idle()];
+    for (const [k, most] of [["moove_over", 1], ["moove_over+", 2]] as const) {
+      const start = scene({ cars: [k, "headbutt", "brace"], foes: middle, block: 40 });
+      expect(movesListed(start).length).toBeGreaterThan(3);
+      const [s, made] = takesAll(start);
+      expect(made).toBe(most);
+      expect(s.move("headbutt", s.train.indexOf("headbutt") === 0 ? 3 : 1).train).not.toEqual(s.train);
+      expect(movesListed(s.end()).length).toBeGreaterThan(3);
+    }
+    // With a foe aboard a carriage can't activate: it is listed until the first move and no longer.
+    expect(takesAll(scene({ cars: ["headbutt", "moove_over+"], aboard: { 1: 0 }, foes: middle }))[1]).toBeLessThan(3);
   });
 });
 

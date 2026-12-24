@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -462,6 +462,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "serves":
         diner.serves(b.n ?? 1, t, t + dur, () => loadOf(FIG.hero));
         return true;
+      case "comesBack": {
+        const { points, drops } = DROPS_BACK_MS;
+        if (diner.of === who) diner.dropsBack(t + (points / (points + drops)) * dur, t + dur, b.n ?? 1);
+        return true;
+      }
       case "leaves":
         if (diner.of === who) diner.leaves(t);
         return true;

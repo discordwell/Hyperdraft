@@ -61,7 +61,9 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /rattle [\w ]+? for (\d+) turn/i, glyph: "shaken" },
   { find: /couple the (?:last|top) (\d+) cards/i, glyph: "couple" },
   { find: /(?:last (\d+) destroyed carriages couple|couples) again/, glyph: "couple", text: (m) => m[1] ?? "" },
-  { find: /(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
+  // Every card you couple, and no carriage of its own: not the bare sign, which is what a destroyed carriage does.
+  { find: /each card you couple does its Play line/i, glyph: "couple", text: () => "", of: "play-line" },
+  { find: /(?<!each card you couple )(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
   { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
   { find: /draw no hand/i, glyph: "no-hand", text: () => "" },
   { find: /your train activates (\w+) times/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
@@ -70,9 +72,10 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /(?:next|first) (?:(two|three) cards|card) you couple(?![\w ]* Play line)/, glyph: "flatcar", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
   { find: /works? as if upgraded/, glyph: "upgrade", text: () => "" },
   { find: /upgrade your (?:(two|three) )?(?:front|back) carriages?(?: for this fight)?/i, glyph: "upgrade", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
-  { find: /set (it|them) alight/, glyph: "light", text: (m) => (m[1] === "it" ? "1" : "") },
+  { find: /(?<=(?:\b(two|three)\b[^.]*)?)set (it|them) alight/, glyph: "light", text: (m) => (m[2] === "it" ? "1" : String(COUNTED[m[1] ?? ""] ?? "")) },
   { find: /your hand and your train change places/i, glyph: "change", text: () => "" },
-  { find: /(?:starts? the next fight coupled|stays? coupled for the next fight)/, glyph: "label", text: () => "" },
+  { find: /(?<=(?:\b(two|three)\b[^.]*)?)starts? the next fight coupled/, glyph: "label", text: (m) => String(COUNTED[m[1] ?? ""] ?? 1) },
+  { find: /this carriage and (the|every) one ahead stay coupled for the next fight/, glyph: "label", text: (m) => (m[1] === "the" ? "2" : "2+") },
   { find: /set (?:your (two|three)|the carriage|your train)[\w ]* alight/i, glyph: "light", text: (m) => (m[1] !== undefined ? String(COUNTED[m[1]]) : /either side/.test(m[0]) ? "2" : /the carriage/i.test(m[0]) ? "1" : "") },
   { find: /(?<!with )\b(\d+|a) cows? (?:climbs? )?aboard(?: each of your (two|three))?/i, glyph: "cows", text: (m) => String(Number(one(m[1])) * (COUNTED[m[2] ?? ""] ?? 1)) },
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
@@ -99,8 +102,15 @@ const told = (signs: readonly Sign[], more: boolean): Gives => ({ signs, more: m
 /** The first `n` of its signs, where there is no room for them all. */
 export const only = (half: Gives, n: number): Gives => (n >= half.signs.length ? half : { ...half, ...told(half.signs.slice(0, n), true) });
 
+/** What a COUPLE half begins with while Milk It waits for the card (mechanics/train/words.ts); the rest of it is the card's own. */
+const DOES_ITS_LINE = /^Does its Play line(?: (twice))?\.\s*/;
 /** One half of a card in signs. */
 function halfGives(words: string): Gives {
+  const line = DOES_ITS_LINE.exec(words);
+  if (line !== null) {
+    const own = halfGives(words.slice(line[0].length));
+    return only({ signs: [{ glyph: "play-line", text: line[1] === undefined ? "" : "×2" }, ...own.signs], more: own.more }, 2);
+  }
   const given = words.replace(FIRST, (c) => "·".repeat(c.length));
   const found = RULES.flatMap((r) => {
     const m = given.match(r.find);
