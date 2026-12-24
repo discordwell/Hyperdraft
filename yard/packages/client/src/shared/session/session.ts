@@ -9,7 +9,7 @@
 
 import type { Action, ActionKey, BoardView, CardUid, CaseId, DealId, Difficulty, EndTurnPlan, EnemyId, EnemyUid, EventBlock, Game, GameState, LeadId, LogEntry, Observation, PatternView, SentTo, StepKey, TuningName, View } from "@yard/core";
 
-import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, turnsOnUnseen, waitingPattern, wastedSpend, waysUnseen, withOpenStarted } from "@yard/core";
+import { NO_DEALS, actionKey, callerTomorrow, endTurnPlan, enemyPattern, gameForRun, legalAction, lookClosedOffDuty, lookOffDuty, newRun, observe, playerEvents, playerView, publicSample, redrawOtherwise, scenePattern, seed, spendAction, spendPayload, step, supposeHidden, turnsOnUnseen, waitingPattern, wastedSpend, waysHidden, waysUnseen, withOpenStarted } from "@yard/core";
 import type { ClientInfo, RecorderState, RunLogSetup, TallyState } from "@yard/protocol";
 import { RunRecorder, actionNames, nameActions, narrate, runLogFromActions, setupOf, spokenName, stateHash } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
@@ -847,7 +847,12 @@ export class Session {
       const legal = legalAction(this.game, this.state, key);
       if (legal === null) return null;
       const first = this.planOn(null, legal.action, spend, optionalFirst, sent);
-      if (first === null || !first.reveals) return first?.plan ?? null;
+      if (first === null) return null;
+      for (let hidden = 1; hidden < waysHidden(this.game, this.state); hidden++) {
+        const other = this.planOn(null, legal.action, spend, optionalFirst, sent, hidden)?.plan ?? null;
+        if (other === null || !samePlan(first.plan, other)) return null;
+      }
+      if (!first.reveals) return first.plan;
       // Regression (2026-12-24): The Whole Story+ said the case would close, for the cards two samples drew it showed four symbols, and it went on.
       if (turnsOnUnseen(this.game, this.state, legal.action)) return null;
       // What else a card drawn may do is tried with each kind of them on top once.
@@ -859,9 +864,10 @@ export class Session {
     });
   }
 
-  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. */
-  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
+  /** `way`: how the cards nobody has seen lie (core `redrawOtherwise`), or null for the one way every preview has them. `hidden`: how the moves nobody sees lie (core `supposeHidden`). */
+  private planOn(way: number | null, action: Action, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo, hidden = 0): { readonly plan: EndTurnPlan | "over" | null; readonly reveals: boolean } | null {
     const sample = publicSample(this.game, this.state, PREVIEW_SEED);
+    supposeHidden(this.game, sample, hidden);
     if (way !== null) redrawOtherwise(sample, way);
     const r = andThrown(this.game, step(this.game, sample, action));
     if (!r.ok || r.state.run.hp <= 0) return null;

@@ -29,6 +29,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { hash32, shuffled } from "../rng.ts";
 import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
+import { blowsToCome } from "./enemy-turn.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
 import { HESITATE, aboutToAttack, aboutToSwing, intentHidden, moveFor } from "./intents.ts";
@@ -70,19 +71,60 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
   const es = encSim({ game, state: s, log: createLog(false) });
   // What the screen shows, read before any pick changes; the forecast reads nothing hidden.
   const shown = forecastTurn(es);
+  // A case with every step filled that is still open waits for somebody's blow, whoever's it is: so it does in the sample.
+  const waits = blowsToCome(es);
   for (const e of enc.enemies) {
     if (e.intent === null) continue;
     const plain = !intentHidden(es, e.uid) && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
-    // A plain intent that is not shown never does anything: its redraw must show nothing too.
+    // A plain intent that is not shown never does anything: its redraw must show nothing too, and be no blow that a room holds
+    // back for now (Lindauer's after a scry), for a card may ask whether he is about to attack.
     const asks = JSON.stringify(answerOf(es, e));
     const nothing = (): boolean => !aboutToAttack(es, e) && forecastTurn(es).enemies.get(e.uid)?.shown !== true;
     redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || nothing()) && JSON.stringify(answerOf(es, e)) === asks);
   }
+  if (waits && !blowsToCome(es)) supposeHidden(game, s, 0);
   // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
   if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, () => !forecastTurn(es).scene.shown);
   return s;
+}
+
+const hiddenMovers = (es: EncSim) => es.enc.enemies.filter((e) => e.intent !== null && intentHidden(es, e.uid));
+
+/** How many ways `supposeHidden` can lay the moves the player does not see: none where he sees them all. */
+export function waysHidden(game: Game, s: GameState): number {
+  if (s.screen.screen !== "encounter") return 0;
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const n = hiddenMovers(es).length;
+  return n === 0 ? 0 : blowsToCome(es) ? n + 1 : 2;
+}
+
+/**
+ * The moves the player does not see, as unlike the other ways as they can be: in the first everybody who has one takes up a
+ * blow, in the second a move that is none, as far as his pattern has one that the same thing stops (with blows alone, or none,
+ * another than the first). A case that waits for a blow (`blowsToCome`) has somebody swing in every way: after the first, each
+ * of them alone in turn. What comes the same in every way does not hang on a hidden move, so it may be told.
+ */
+export function supposeHidden(game: Game, s: GameState, way: number): void {
+  if (s.screen.screen !== "encounter") return;
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const waits = blowsToCome(es);
+  hiddenMovers(es).forEach((e, i) => {
+    const was = e.intent!, asks = JSON.stringify(answerOf(es, e));
+    const swings = way === 0 || (waits && i === way - 1);
+    const can = enemyDef(game.content, e.enemy).pattern.actions.map((a): ShownIntent => ({ action: a.id, hesitate: was.hesitate })).filter((x) => {
+      e.intent = x;
+      return JSON.stringify(answerOf(es, e)) === asks;
+    });
+    const blow = (x: ShownIntent): boolean => {
+      e.intent = x;
+      return aboutToSwing(es, e);
+    };
+    const [first] = [...can.filter(blow), ...can];
+    e.intent = (swings ? first : (can.find((x) => !blow(x)) ?? can.findLast((x) => x !== first))) ?? was;
+  });
+  if (waits && way > 0 && !blowsToCome(es)) supposeHidden(game, s, 0);
 }
 
 /**
