@@ -1,6 +1,7 @@
-// On a slow line the people come before the pictures over them: while the stage's code is on its way, a card's picture
-// and a face in its disc wait for it, their places kept. The first scene then stands seconds sooner, and the pictures
-// come while it is being set up. Nothing waits where the stage is here already, or longer than the patience.
+// On a slow line the people come before the large pictures over them: while the stage's code is on its way, a card's whole
+// picture and a face cut from a whole painting wait for it, and the first scene stands seconds sooner. Small copies wait for
+// nothing and stand there meanwhile: all of a hand's are 40 KB, and its cards lay there with holes in them for three seconds.
+// Nothing waits where the stage is here already, or longer than the patience.
 
 import { useSyncExternalStore } from "react";
 import { STAGE } from "./parts.ts";
@@ -23,6 +24,6 @@ export function peopleFirst(): Promise<void> {
   return Promise.race([code, new Promise<void>((r) => setTimeout(r, PATIENCE_MS))]).then(() => set(false));
 }
 
-/** Whether a picture over the scene still waits. */
+/** Whether a large picture over the scene still waits. */
 export const usePicturesWait = (): boolean =>
   useSyncExternalStore((fn) => (ears.add(fn), () => void ears.delete(fn)), () => waits, () => false);
