@@ -2,6 +2,7 @@
 import { BAYS, DRILLED, NOTES, WORDS } from './words.mjs'
 import { ACTS, AGAIN, BY_ACT, FIGHTS, MATCHES, TRADES } from './road.mjs'
 import { B, canLoad, CARDS, FOES, IN, PARTS, ROWS, RULES, W, armorAt, berth, bodyOf, canFire, canPull, canRing, canWheel, cell, cellsOf, clone, costs, count, course, drawn, end, farOf, fid, fire, fromMass, fullSide, gripped, grid, inMass, inRubble, inWake, lay, lineOf, listen, marksOf, newFight, plain, platesOf, pull, quick, reload, ring, shuffle, smallOf, twice, canTwice, wheel } from './core.mjs'
+import { rule } from './ends/index.mjs'
 import { fallsOf } from './foes.mjs'
 import { carried } from './left.mjs'
 import { most } from './later.mjs'
@@ -134,12 +135,13 @@ export function refuses(s, id) {
   }
   return told(s, list)
 }
+const SIDE = { [-1]: 'port', 1: 'starboard' }
 export function legal(s) {
   if (s.waits && !s.chair && !s.over) return [{ key: 'his', kind: 'his', text: 'They give their orders' }]
   const keys = [{ key: 'end', kind: 'end', text: 'End turn' }]
   if (s.over) return keys
-  if (canWheel(s)) keys.push({ key: 'wheel:-1', kind: 'helm', text: `Swing to port${quick(s, -1) ? ' now' : ''}`, brief: 'port', to: { wheel: -1 } }, { key: 'wheel:1', kind: 'helm', text: `Swing to starboard${quick(s, 1) ? ' now' : ''}`, brief: 'starboard', to: { wheel: 1 } }) // near the mass the wheel answers at once
-  if (canPull(s)) keys.push({ key: 'tugs:-1', kind: 'helm', text: 'Swing to port now', brief: 'port now', part: 'bowTugs', hot: 'Q', to: { wheel: -1 } }, { key: 'tugs:1', kind: 'helm', text: 'Swing to starboard now', brief: 'starboard now', part: 'bowTugs', hot: 'E', to: { wheel: 1 } })
+  for (const by of [-1, 1]) if (canWheel(s, by)) keys.push({ key: `wheel:${by}`, kind: 'helm', text: `Swing to ${SIDE[by]}${quick(s, by) ? ' now' : ''}`, brief: SIDE[by], to: { wheel: by } }) // near the mass the wheel answers at once
+  for (const by of [-1, 1]) if (canPull(s, by)) keys.push({ key: `tugs:${by}`, kind: 'helm', text: `Swing to ${SIDE[by]} now`, brief: `${SIDE[by]} now`, part: 'bowTugs', hot: by < 0 ? 'Q' : 'E', to: { wheel: by } })
   for (const by of [1, -1]) if (canRing(s, by)) keys.push({ key: `ring:${by}`, kind: 'helm', part: 'telegraph', hot: by > 0 ? 'W' : 'S', text: `${by > 0 ? 'Faster' : 'Slower'}: ${s.speed + by} ahead`, brief: `${by > 0 ? 'Faster' : 'Slower'} ${s.speed + by}` })
   if (canFire(s)) keys.push({ key: 'fire', kind: 'fire', text: 'Fire', hot: 'F' })
   for (let b = 0; b < 6; b++) if (canLoad(s, b)) keys.push({ key: `load:${b}`, kind: 'load', bay: b, text: `Load the ${NAMES[s.guns[b]]}`, to: { own: outer(s, b) }, undo: `${NAMES[s.guns[b]]} loaded, ${BAYS[b]}` })
@@ -349,7 +351,7 @@ function draws(after) {
 /** Him, as anybody sees him who sits across from him: his hand and his sealed swing are not in here. */
 function himOf(s, a) {
   const t = turned(s), { captain: c } = s, at = lies(s, a), ways = over(s) ? [] : cone(s, at), hidden = sealed(s), spent = s.him.crew - s.him.orders - (hidden ? 1 : 0)
-  return { ...greatOf(t, a, s), cone: ways, also: over(s) ? [] : also(s, at), sealed: ways.length > 1, name: c.name, easy: !!c.easy, great: c.great /* which ship he has: ../her/captains.js */, form: c.form ?? 1 /* 2: met an act later than his own */, heir: !!c.heir /* he has the ship she lost last */, later: c.later ? { parts: c.later.parts.slice(), from: c.later.from, in: c.later.from - s.turn, told: c.later.from - s.turn <= RULES.told } : null /* what he has from that turn on. told: so near that it stands at his ship */, temper: c.temper, cards: t.hand.length || (s.him.held ?? 0), deck: c.deck.slice(), piles: { draw: t.deck.length, spent: t.pile.length }, spent, crew: s.him.crew, gone: t.gone.slice(), out: [out(t), mayOut(t)] }
+  return { ...greatOf(t, a, s), cone: ways, also: over(s) ? [] : also(s, at), sealed: ways.length > 1, name: c.name, easy: !!c.easy, great: c.great /* which ship he has: ../her/captains.js */, form: c.form ?? 1 /* 2: met an act later than his own */, heir: !!c.heir /* he has the ship she lost last */, end: c.end ? { id: c.end, ...rule(s).tells?.(s) } : null /* the rule nobody else has: ends/index.mjs */, later: c.later ? { parts: c.later.parts.slice(), from: c.later.from, in: c.later.from - s.turn, told: c.later.from - s.turn <= RULES.told } : null /* what he has from that turn on. told: so near that it stands at his ship */, temper: c.temper, cards: t.hand.length || (s.him.held ?? 0), deck: c.deck.slice(), piles: { draw: t.deck.length, spent: t.pile.length }, spent, crew: s.him.crew, gone: t.gone.slice(), out: [out(t), mayOut(t)] }
 }
 /** What the next turn can take of her hull: { sure, most, by }. sure: what comes as things stand. most: all that he could bring with what is out and loaded; by: who brings it, [{ id, n }], his guns as `guns`. null while he orders, and with no captain there. (The lead, 2026-12-23: "Nobody may know what he will do, but everybody can see what he can do.") */
 function laterOf(s, a) {

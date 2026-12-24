@@ -27,9 +27,12 @@ declare module "*/run/road.mjs" {
   export type Fight = { readonly [k: string]: unknown };
   export type Key = { readonly key: string; readonly kind: string; readonly text?: string };
   export type Happened = { readonly t: string; readonly [k: string]: unknown };
+  export type Door = { readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly hull: number; readonly steel: number; readonly left: readonly string[] };
   export type Road = {
     /** lost: the ship of the run that was lost last */ start(seed: number, hard: Hard, lost?: Ship | null): Run;
+    /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door, before?: Ship): Run;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
+    /** who holds the end of an act in this run, of the act she is in or of another */ holds(s: Run, act?: number): string;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
     migrate(s: Run): Run | null;
@@ -52,6 +55,11 @@ declare module "*/run/road.mjs" {
   export function fresh(was: string, is: string): readonly (readonly [string, 1 | 0 | -1])[];
 }
 
+declare module "*/run/doors.mjs" {
+  import type { Door } from "*/run/road.mjs";
+  export const DOORS: readonly (readonly Door[])[];
+}
+
 declare module "*/shadow/rules.mjs" {
   import type { Fight, Hard, Rarity } from "*/run/road.mjs";
   export const NAMES: Readonly<Record<string, string>>;
@@ -60,7 +68,7 @@ declare module "*/shadow/rules.mjs" {
   export const VOYAGE: { readonly deck: readonly string[] } | undefined;
   /** Who comes in a fight: [after which turn, who, ...]. */
   export const FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
-  export const ROAD: { readonly acts: readonly { readonly captains: readonly string[] }[]; readonly trades: readonly string[]; /** who comes in another form where he is met an act later than his own: his id, and the id of that form */ readonly again: Readonly<Record<string, string>>; /** who stands at an end only in a run that was begun with a lost ship */ readonly heirs: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; /** the act a card or a part first comes in, 1 to 3 */ readonly from: Readonly<Record<string, number>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
+  export const ROAD: { readonly acts: readonly { readonly captains: readonly string[]; readonly end: readonly string[]; /** the short fights: those of the first stop, and those of each kind */ readonly first: readonly string[]; readonly kinds: readonly (readonly string[])[] }[]; readonly trades: readonly string[]; /** who comes in another form where he is met an act later than his own: his id, and the id of that form */ readonly again: Readonly<Record<string, string>>; /** who stands at an end only in a run that was begun with a lost ship */ readonly heirs: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, Rarity]>>; /** the act a card or a part first comes in, 1 to 3 */ readonly from: Readonly<Record<string, number>>; readonly drilled: Readonly<Record<string, string>>; readonly parts: Readonly<Record<string, string>>; readonly ways: readonly string[]; readonly lineups: readonly { readonly id: string; readonly name: string }[] };
   export function start(seed: number, fight: string, hard: Hard, more?: object): Fight;
   /** The same fight from the other chair; and what whoever sits in a chair may know. */
   export function turned(s: Fight): Fight;

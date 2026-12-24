@@ -111,6 +111,17 @@ More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 t
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
 
+**The worst single turn** (letter 43 of the lead, 24 December: "who takes 8 or more in a turn that nothing on the turn before could have halved is a fault, whatever he costs on average"). Every captain and end on 20 real decks of his act, hull as she came to him. For each turn of 8 or more her turn before was played again with every swing, the Throttle, and each card of her hand, and he answered anew.
+
+| Worst turn | Who (turns of 8 or more in 20 matches) |
+|---|---|
+| 5 or less | Held Fire, Sealed, Sealed in act 2, Full Side in act 2, Twice Over: none |
+| 6 or 7 | Long Fuse, The Carrier, Close Escort, Boarder, Blind Side, Held Fire in act 2, Ambush in act 2: none |
+| 8 or 9 | Headlong 1, Ambush 1, Full Side 1, Interceptor 2, Long Range 1, In and Out 1, Spearhead 1, Interceptor in act 2 1, Dead Stop 2, One Pass 1, Headlong in act 2 2 |
+| 12 | Mine Belt 3, The Salvo 4, Long Fuse in act 2 1, Closing In 1, The Other One 3 |
+
+All but two of these 26 turns had an answer that left her 3 or more better off: in 15 a swing on the turn before, in 7 one card (a flight or a Guard Flight in the way, a Gun loaded), in 2 to lay nothing. Those stay: that is a captain one learns. The two without one were a ram by One Pass and by Headlong in act 2, and both had just laid **Full Burn+**: his ram goes on through all four spaces and takes 2 hull in each, past any armor, in the very turn he lays the card, and she can no longer swing out of it. On 100 matches each it was 2 and 1. Both have the plain card now. Headlong in act 2: turns of 8 or more 9 and now 2, he costs 2.3 as before. One Pass: 9 and now 5, 3.8 and now 3.3. None without an answer. So a captain who is to have Full Burn+ is looked at for this first.
+
 **What each costs her** (23 December, 12:13 UTC: 80 whole Hard runs of the strong player on the rules of now, 56 of 100 won; in brackets the 80 runs an hour before, 54 won, when Long Fuse had two strong torpedoes of each kind, Second Pass went by further off, Full Side had 14 hull and Long Range 10; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
 
 | Captain | His hull | Met | Costs | She is lost, of 100 | Turns |
