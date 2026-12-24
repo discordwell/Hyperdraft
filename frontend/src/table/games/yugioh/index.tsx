@@ -63,7 +63,8 @@ function lying(card: Card, id: string, board: DuelBoard): string[] {
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
   if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
-  else if (card.hidden) said.push('Once it has let an attack or a summon pass, you may guess what it answers.');
+  // lead, 2026-12-24 (polish-13): these words.
+  else if (card.hidden) said.push(`You may guess this card once you have attacked or summoned and it stayed down. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   return said;
 }
 
@@ -98,6 +99,22 @@ function about(card: Card, id: string, board: DuelBoard) {
   };
 }
 
+const PICKED: Record<string, string> = {
+  discard: 'throws away _', limit: 'throws away _', take: 'takes _', summon: 'summons _', destroy: 'destroys _', banish: 'banishes _', 'send back': 'sends back _', 'turn down': 'turns _ face-down',
+  tribute: 'gives up _', lay: 'lays _ face-down', grow: 'lets _ grow',
+};
+/** What becomes of the card that was picked, by what it was picked for. */
+function picked(step: Step<DuelBoard>, before: DuelBoard, name: (id: string | null) => string): string {
+  const what = (before.asks?.what ?? '').replace(/ \d+$/, ''), its = step.targets.map(name);
+  if (what === 'steal') return `takes ${step.label.replace(/^./, (c) => c.toLowerCase()).replace('their', step.by === 'you' ? 'their' : 'your')}`;
+  const [, verb, rest] = /^(Pay|Let|Take|Leave)( .+)$/.exec(step.label) ?? [];
+  if (verb && (what === 'pay' || what === 'take back')) return `${verb.toLowerCase()}s${rest}`;
+  if (!its.length) return 'chooses none';
+  if (what === 'banish both') return `banishes ${[before.asks!.card, ...step.targets].map((id) => name(id ?? null)).join(' and ')}`;
+  const lay = SIDES.some((s) => before[s].monsters.includes(step.targets[0]) || before[s].backs.includes(step.targets[0]));
+  return (PICKED[what === 'hero' ? (lay ? 'destroy' : 'take') : what] ?? 'chooses _').replace('_', () => its.join(' and '));
+}
+
 function tell(step: Step<DuelBoard>, before: DuelBoard): string {
   const name = (id: string | null | undefined) => {
     const c = id ? step.board.cards[id] ?? before.cards[id] : undefined, was = id ? before.cards[id] : undefined;
@@ -115,7 +132,7 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
     case 'flip': return `turns up ${name(step.source)}`;
     case 'turn': return `turns ${name(step.source)}`;
     case 'pass': return 'lets it happen';
-    case 'pick': return step.targets.length ? `chooses ${step.targets.map(name).join(' and ')}` : 'chooses none';
+    case 'pick': return picked(step, before, name);
     case 'guess': {
       const { said, right } = (step.beats.find((b) => (b as { what?: string }).what === 'guess') ?? {}) as { said?: string; right?: boolean };
       return `guesses that a face-down card answers ${said === 'neither' ? 'neither an attack nor a summon' : MOMENTS[said ?? '']?.words ?? 'something'}: ${right ? 'right' : 'wrong'}`;

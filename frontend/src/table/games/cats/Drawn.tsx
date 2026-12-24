@@ -142,7 +142,7 @@ const LINES: Record<string, [number, string]> = {
   '=': [54, 'M9 42H45M9 66H45'],
   '±': [58, 'M10 45H48M29 26V64M10 82H48'],
   '…': [66, 'M13 84V86M33 84V86M53 84V86'],
-  '~': [58, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
+  '~': [76, 'M9 58C14 44 24 44 30 51S44 60 50 45'],
 };
 
 /** A number in the painter's own hand, as high as `size` pixels. Read aloud as text. */

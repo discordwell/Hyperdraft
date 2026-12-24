@@ -33,3 +33,24 @@ it('lets a friend who is brought run all her way in before anything else begins,
     expect(brings + visits, `${by} ${side}`).toBeGreaterThan(lies); // she lies down after who brings her
   }
 });
+
+it('has who drives others off lie there before they run', () => {
+  for (const by of ['you', 'foe'] as const) for (const side of ['you', 'foe'] as const) {
+    const board = { phase: 'answer', cards: { kevin: { owner: side }, b: { owner: side } }, trick: { by, lead: 'kevin', winner: by } } as unknown as CatsBoard;
+    const beats = [{ kind: 'lies', cat: 'kevin', side, place: 'couch', set: {} }, { kind: 'moves', cat: 'b', sent_by: 'kevin', does: 'drives', side, place: 'couch', to_side: side, to_place: 'sunbeam', set: {} }];
+    const step = { source: null, targets: [], placement: null, undoes: null, beats: [] };
+    const steps = [{ ...step, n: 0, by: null, board }, { ...step, n: 1, by, kind: 'answer', board: { ...board, phase: 'lead', trick: null }, beats }] as unknown as Step<CatsBoard>[];
+    const told = tellingOf(steps, 1, { beat: beatOf, dies: () => false }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+    expect(told.beats[0] * PACE_MS, `${by} ${side}`).toBeGreaterThan(landsMs(told.inside[0].beat as CatBeat, board.trick, roomNow()));
+  }
+});
+
+it('names in the record who sent a cat away, and says of one that goes by itself that it goes', () => {
+  const board = { cards: { kevin: { name: 'Loud Kevin' }, crumpet: { name: 'Crumpet' } } } as unknown as CatsBoard, step = { by: 'you', board, beats: [] } as unknown as Step<CatsBoard>;
+  const says = (kind: string, more: object) => beatOf({ kind, cat: 'crumpet', side: 'you', place: 'couch', ...more }, board, step)?.says;
+  const drives = { sent_by: 'kevin', does: 'drives' }, runs = { to_side: 'you', to_place: 'sunbeam' };
+  expect(says('moves', { ...runs, ...drives })).toBe('Loud Kevin drives Crumpet to your sunbeam');
+  expect(says('leaves', drives)).toBe('Loud Kevin drives Crumpet away');
+  expect(says('moves', { ...runs, sent_by: 'crumpet', does: 'sends' })).toBe('Crumpet goes to your sunbeam');
+  expect(says('moves', runs)).toBe('Crumpet goes to your sunbeam'); // a match begun before they were named
+});

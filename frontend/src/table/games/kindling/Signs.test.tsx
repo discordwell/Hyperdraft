@@ -62,5 +62,5 @@ it('what else a move did is a sentence in the log, and never "lights 4 → 5"', 
   expect(lines(step('feed', { source: 'x', placement: 'mouth_a1', beats: [{ kind: 'feed', who: 'you', id: 'x', to: 'a1' }, { kind: 'light', id: 'a1', lights: ['ember'] }] }))).toEqual([]);
   const eaten = { ...cards, g: { name: 'Ghost of Twiglet', kind: 'ghost', art: '', text: '', haunt: { name: 'Glow', text: '' } } };
   expect(insideOf(step('feed', { source: 'g', placement: 'mouth_a1', beats: [{ kind: 'eat', who: 'you', id: 'g', to: 'a1' }] }), { ...board, cards: eaten } as never, game, page as unknown as Page).map((l) => l.says)).toEqual(['Sizzle has Glow now']);
-  expect(insideOf(step('grow', { source: 'a1', beats: [{ kind: 'eat', who: 'you', id: 'g', to: 'a1' }] }), { ...board, cards: eaten } as never, game, page as unknown as Page).map((l) => l.says)).toEqual(['Sizzle eats the ghost of Twiglet and has Glow now']);
+  expect(insideOf(step('grow', { source: 'a1', beats: [{ kind: 'eat', who: 'you', id: 'g', to: 'a1' }] }), { ...board, cards: eaten } as never, game, page as unknown as Page).map((l) => l.says)).toEqual(['Sizzle is fed the ghost of Twiglet and has Glow now']);
 });

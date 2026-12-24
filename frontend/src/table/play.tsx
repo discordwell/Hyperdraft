@@ -541,6 +541,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const { thing: t, place: p, row, meant } = at.dataset ?? {};
       if (t !== undefined && q.spots.has(thing(t))) return thing(t); // another thing right beside it is meant
       if (own) continue;
+      if (at.dataset?.openBoard !== undefined && q.spots.has(TABLE)) return TABLE; // marked so, it is meant for the board itself, close beside a place too
       if (p !== undefined && q.spots.has(`place:${p}`)) return `place:${p}`;
       if (row !== undefined) {
         const gap = gapAt(at, x);

@@ -835,6 +835,22 @@ COUNTED = {  # what is there beside the card, and what it then comes to
 
 
 @pytest.mark.parametrize("key", COUNTS)
+def test_a_match_can_be_won_while_a_card_that_counts_is_in_a_hand_or_a_hearth(key):
+    """The board of the match that had just ended asked what the card would do now, and "The match is over" was the answer: the table took
+    the killing blow for a fault of the game and refused it (from 80c4757eb9 on, found 2026-12-24)."""
+    for put in (hold, lay):
+        for seat in (0, 1):
+            game, me, foe = table()
+            put(game, seat, key)
+            striker = stand(game, me, "retainer")
+            game.core.sides[foe].life = 1
+            make(game, f"attack:{striker}:{game.core.sides[foe].hero_id}")
+            assert game.core.over
+            for reads in SEATS:
+                assert GAME.board(game, reads)["foe" if reads == SEATS[me] else "you"]["life"] <= 0
+
+
+@pytest.mark.parametrize("key", COUNTS)
 def test_what_a_card_comes_to_is_what_it_then_does(key):
     """Ember Blade showed 2 in the hand and lay there with 3 (a critic's match, 2026-12-23)."""
     game, me, foe = table("Mage", "Warrior")
