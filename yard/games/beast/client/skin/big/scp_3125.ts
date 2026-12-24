@@ -100,7 +100,7 @@ export const part: Build = kit => {
   red.root.position.z = 1.6;
   kit.face(frame as unknown as Piece);
   // It hangs over the floor: the room it is measured by has the floor in it.
-  room(kit.joint(kit.body), [-54, -58, 0], [54, 53, 0]);
+  room(kit.joint(kit.body), [-54, -62, 0], [54, 53, 0]);
   let clock = 0, turned = 0, rolls = 0, wound = 0, struck = 0, grips = 0, hurt = 0, hurts = 9, since = 9, running = 0, shut = 0, out = 0;
   kit.move((time, attack, hit) => {
     const dt = tick(time), still = time === 0, { flees, down, comes, goes } = mood;
@@ -127,7 +127,7 @@ export const part: Build = kit => {
     turned += dt * .13 * (1 - shut) * (1 - penned) * (1 - struck);
     rolls = running > .02 ? rolls + dt * 8.5 * running * (flees !== 0 ? Math.sign(flees) : -(Math.sign(goes) || -1)) : rolls - rolls * min(1, dt * 6);
     const heaves = shoves * (.5 + .5 * sin(time * 7.3)), breath = still ? .5 : .5 + .5 * sin(t * .95), quake = hurts < .3 && !still ? sin(time * 70) * (1 - hurts / .3) : 0;
-    f.root.position.set(8 * hurt - 24 * struck + 5 * wound - 3 * penned - 4 * heaves + 1.2 * quake, (still ? 0 : 1.6 * sin(t * .7)) - 17 * shut - 7 * penned * (1 - shut) + 3 * hurt - 3 * running, 0);
+    f.root.position.set(8 * hurt - 24 * struck + 5 * wound - 3 * penned - 4 * heaves + 1.2 * quake, (still ? 0 : 1.6 * sin(t * .7)) - 17 * shut - 7 * penned * (1 - shut) + 3 * hurt + 2 * running, 0);
     // Shut in, it lies on its back and is shut upwards, a hand round its own light.
     frame.quaternion.setFromEuler(TURNS.set(-.10 + .07 * sin(t * .5) - .16 * wound + .12 * struck + .25 * hurt - .92 * shut, -.30 + (still ? 0 : .16 * sin(t * .37)) - .72 * struck + .3 * wound + .5 * hurt * sin(time * 20) + .15 * shut, 0, 'YXZ'));
     frame.rotateZ(turned + rolls - .5 * grips * (1 - running) + .06 * quake);

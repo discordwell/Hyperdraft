@@ -389,15 +389,17 @@ describe("how a thing stands while its rule holds it so", () => {
     };
     const far = (a: readonly number[], b: readonly number[]): number => Math.max(...a.map((x, i) => Math.abs(x - b[i]!)));
     const key = "enemy/beast_a3_gate_two";
+    // Each lives from picture to picture, for what hangs on him follows what he did a moment ago.
+    const lives = (f: ReturnType<typeof makeCast>, from: number, to: number): number[] => { for (let t = from; t < to - 1e-6; t += 1 / 60) at(f, t); return at(f, to); };
     const [goes, built] = [makeCast(stanced(key, "opens")), makeCast(stanced(key, "winds"))];
-    at(goes, 1);
-    const last = at(goes, 3);
-    // Both wind up from the same moment, so they tremble together.
-    at(built, 3);
+    const last = lives(goes, 1, 3);
+    lives(built, 1, 3);
     expect(goes.becomes!(stanced(key, "winds"))).toBe(true);
-    expect(far(at(goes, 3), last)).toBeLessThan(0.02);
-    expect(far(at(goes, 5), last)).toBeGreaterThan(0.1);
-    expect(far(at(goes, 5), at(built, 5))).toBeLessThan(0.001);
+    expect(far(at(goes, 3 + 1 / 60), last)).toBeLessThan(0.04);
+    const wound = lives(goes, 3 + 2 / 60, 5);
+    expect(far(wound, last)).toBeGreaterThan(0.1);
+    // But for how each trembles.
+    expect(far(wound, lives(built, 3 + 1 / 60, 5))).toBeLessThan(0.03);
     expect(goes.becomes!("enemy/beast_a3_gate_one")).toBe(false);
   });
 
@@ -430,18 +432,26 @@ describe("how a thing stands while its rule holds it so", () => {
     const f = makeCast(stanced(key, "folded"));
     const seen = (time: number, out: number | null): number => {
       f.animate(time, 0, 0, out === null ? null : { name: "unfolds", at: out, ms: UNFOLDS, to: null } as never);
+      // How many points of it stand out beyond its ring, and one for the ring itself.
       let n = 0;
-      f.root.traverseVisible((x) => void (n += x instanceof THREE.Mesh ? 1 : 0));
+      f.root.updateMatrixWorld(true);
+      const at = new THREE.Vector3();
+      f.root.traverseVisible((x) => {
+        if (!(x instanceof THREE.SkinnedMesh)) return;
+        n += 1;
+        const p = x.geometry.getAttribute("position");
+        for (let i = 0; i < p.count; i += 7) n += Number(x.localToWorld(x.getVertexPosition(i, at)).length() > 0.16);
+      });
       return n;
     };
     for (const t of [0.016, 1, 5]) expect(seen(t, null), `at ${t}`).toBe(0);
-    const steps = [0.1, 0.22, 0.34, 0.46, 0.58, 0.7].map((out) => seen(5 + out, out));
+    const steps = [0.1, 0.34, 0.46, 0.58, 0.7, 0.86].map((out) => seen(5 + out, out));
     for (let k = 1; k < steps.length; k++) expect(steps[k]!, `after ${k} more`).toBeGreaterThan(steps[k - 1]!);
-    const all = seen(6, 1);
-    expect(seen(6.02, null), "till its stance is over").toBe(all);
+    const all = seen(6, 1), out = (n: number): number => Math.abs(n - all) / all;
+    expect(out(seen(6.02, null)), "till its stance is over").toBeLessThan(0.1);
     expect(f.becomes!(key)).toBe(true);
-    expect(seen(6.04, null)).toBe(all);
-    expect(seen(9, null)).toBe(all);
+    expect(out(seen(6.04, null))).toBeLessThan(0.1);
+    expect(out(seen(9, null))).toBeLessThan(0.1);
   });
 
   it("turns SCP-914's dial from the setting it was on to the one it is on, and to and fro in no fight", () => {

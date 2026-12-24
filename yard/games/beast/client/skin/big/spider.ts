@@ -115,7 +115,7 @@ const FALLS: Stands = [
 const OWN: readonly { readonly pace: number; readonly round: number; readonly strike: number; readonly taps: number; readonly high: number; readonly legs: Readonly<Partial<Record<0 | 1 | 2 | 3 | 4, Leg>>> }[] = [
   { pace: 1, round: 0, strike: 0, taps: 0, high: 0, legs: {} },
   // Low, a hand flat out over the floor in front of it.
-  { pace: 1.22, round: -.10, strike: 2, taps: 3, high: -21, legs: { 0: [-4 * D, 12, 70, 30, 57, 40, 32, 46, 12, 1.00, 0, 1], 1: [70 * D, 14, 68, 38, 62, 44, 34, 51, 12, 0.98, 0, 1], 2: [140 * D, 12, 68, 30, 60, 38, 33, 46, 12, 1.00, 0, 1], 3: [214 * D, 12, 68, 31, 61, 39, 33, 47, 12, 1.00, 0, 1], 4: [276 * D, 15, 57, 41, 62, 62, 42, 76, 27, .12, .05, 0] } },
+  { pace: 1.22, round: -.10, strike: 2, taps: 3, high: -21, legs: { 0: [-4 * D, 12, 70, 30, 57, 40, 32, 46, 12, 1.00, 0, 1], 1: [70 * D, 14, 68, 38, 62, 44, 34, 51, 12, 0.98, 0, 1], 2: [140 * D, 12, 68, 30, 60, 38, 33, 46, 12, 1.00, 0, 1], 3: [214 * D, 12, 68, 31, 61, 39, 33, 47, 12, 1.00, 0, 1], 4: [276 * D, 15, 57, 41, 64, 62, 46, 76, 32, .10, .05, 0] } },
   // Two hands up, as a mantis has them.
   { pace: .86, round: .12, strike: 1, taps: 1, high: 2, legs: { 3: [226 * D, 11, 86, 28, 62, 35, 33, 45, 12, 1.04, 0, 1], 0: [-52 * D, 13, 74, 28, 98, 41, 73, 50, 56, .7, .42, 0], 4: [278 * D, 13, 78, 27, 103, 46, 82, 55, 65, .62, .42, 0], 1: [44 * D, 13, 84, 29, 62, 33, 33, 41, 12, 1.02, 0, 1] } },
   // The hand straight up over it, hanging from its wrist.
@@ -216,7 +216,7 @@ export const spider: Build = kit => {
       const [coxa, thigh, shin, foot, bendA, bendB, bendC, bendW, slip] = leg.straight as THREE.Bone[], segs = [coxa!, thigh!, shin!, foot!];
       segs.forEach((b, k) => lay(b, leg.joints[k]!, leg.joints[k + 1]!, leg.side));
       // Its hand: where it points, and over the back of it.
-      const dip = mix(dips, .2 + .6 * step(8, 22, W.y) * dips, floor * step(14, 22, W.y));
+      const dip = mix(dips, .2 + .6 * step(8, 22, W.y) * dips, floor * step(13, 19, W.y));
       half.copy(leg.out).multiplyScalar(cos(dip)).addScaledVector(UP, -sin(dip)).add(W);
       lay(leg.hand, W, half, leg.side);
       [bendA!, bendB!, bendC!].forEach((b, k) => { b.position.copy(leg.joints[k + 1]!); b.quaternion.copy(segs[k]!.quaternion).slerp(segs[k + 1]!.quaternion, .5); });
@@ -235,8 +235,9 @@ export const spider: Build = kit => {
       leg.fingers.forEach(([root, two], k) => {
         const g = FINGERS[k]!, falls_ = Math.asin(clamp(cos(g.turn) * sin(dip), -1, 1)), high = max(.2, W.y + g.at[1] * HAND * sin(dip) - 1.05), needs = Math.asin(clamp(high / (g.long * HAND), -.3, .96));
         const flat = -(falls_ - needs) - .24, hooks = clamp(shut) * (k === 0 ? .5 : 1), wave = lifted && !still ? feels * .3 * sin(t * 3.1 - k * .8) : 0, spread = max(hurt, .8 * falls);
-        root.rotation.x = mix(mix(.06 + .85 * hooks, -.28, spread) + wave, flat, lies);
-        two.rotation.x = mix(mix(.30 + 1.15 * hooks, .06, spread) + wave * .8, .34, lies);
+        // A finger that hangs is stopped by the floor.
+        root.rotation.x = min(flat + .12 * (1 - lies), mix(mix(.06 + .85 * hooks, -.28, spread) + wave, flat, lies));
+        two.rotation.x = mix(mix(.30 + 1.15 * hooks, .06, spread) + wave * .8, .34, max(lies, 1 - step(12, 26, W.y)));
         root.rotation.z = g.turn * (1 - .45 * clamp(shut) * (1 - lies)) * (1 + .1 * spread);
       });
       // As the script ends its bones let go of one another, each its own way.
