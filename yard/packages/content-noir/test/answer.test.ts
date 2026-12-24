@@ -29,6 +29,13 @@ describe("an intent you can answer with a card", () => {
     expect(end(noir, t).run.hp - end(noir, s).run.hp).toBe(15);
   });
 
+  // Regression (2026-12-24): "Whenever you spend a card with a lens" was said of a card given him too, and nothing came of it.
+  it("is a spend for whatever you hold that waits for one", () => {
+    const deck = ["duck", "jab", "gumshoe", "duck", "snoop", ...Array<string>(6).fill("jab")];
+    const next = (relics: string[], card: number): number => enc(end(noir, answer(start(noir, { case: "last_call_at_the_gilded_bell", deck, relics }), 1, card))).piles.hand.length;
+    expect([next(["monocle"], 3), next(["monocle"], 1), next([], 3)]).toEqual([6, 5, 5]);
+  });
+
   it("is gone with the pitches: with every one used, no card is taken", () => {
     let t = s;
     for (const card of [1, 3, 4]) if (answers(t).includes(`answer:e1:${card}`)) t = edit(answer(t, 1, card), (x) => void (enc(x).enemies[0]!.intent = enc(s).enemies[0]!.intent));

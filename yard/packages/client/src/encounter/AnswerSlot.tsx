@@ -47,10 +47,13 @@ export function StopLater(props: { readonly stop: StopView; readonly uid: number
   );
 }
 
+/** What is said of a man stopped from a move: on its struck chips and on the filled slot. */
+export const stoppedTip = (who: string, later: boolean) => ({ page: "t:stop-move", title: "Stopped", line: `${who} does nothing ${later ? "next" : "this"} turn.` });
+
 /** The slot of a move he was stopped from a turn before he makes it, filled with what stopped him. */
 export function Stopped(props: { readonly stop: StopView; readonly who: string; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
-  const tip = useTip({ page: "t:stop-move", title: "Stopped", line: `${props.who} does nothing next turn.` }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip(stoppedTip(props.who, true), { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-stopped={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--spot)" } as object), ...box(u), background: "var(--spot)", color: "var(--on-spot)", border: "var(--stroke) solid var(--spot)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />

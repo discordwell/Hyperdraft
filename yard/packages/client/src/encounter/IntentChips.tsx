@@ -27,6 +27,7 @@ import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
 import { StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
+import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
@@ -43,7 +44,7 @@ import type { ScreenPlan } from "./plan.ts";
 import type { ComingMove } from "./band.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
-import { AnswerSlot, StopLater, Stopped } from "./AnswerSlot.tsx";
+import { AnswerSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
 import { answerFor } from "./answer.ts";
 import { dragOf } from "./drag.ts";
@@ -120,8 +121,8 @@ function Then(props: { readonly size: number }) {
   );
 }
 
-/** A chip of a move he is stopped from. */
-const strike = (c: Chip): Chip => ({ ...c, family: "none", nothing: true });
+/** A chip of a move he is stopped from: its words are the filled slot's (AnswerSlot.tsx `Stopped`), not what it would have done (a player, 2026-12-24). */
+const strike = (who: string, later: boolean) => (c: Chip): Chip => ({ ...c, family: "none", nothing: true, tip: stoppedTip(who, later) });
 
 /** What stops the move he shows for the turn after: the slot it goes in now, the same filled once he has it, or for one who is not here yet, what it will be. */
 function Later(props: { readonly m: EncounterModel; readonly uid: number | null; readonly move: IntentView; readonly u: number; readonly reduced: boolean }) {
@@ -142,7 +143,7 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
   return (
     <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
       <Then size={18 * u} />
-      {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike : (c) => c).map((c, i) => (
+      {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
       ))}
       <Later m={m} uid={uid} move={next} u={u} reduced={props.reduced} />
@@ -167,7 +168,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
-  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map(stopped ? strike : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   // One who only walks shows nothing for it, and yet the blow it brings him to.
   if (chips.length === 0 && ahead === null) return null;
@@ -183,6 +184,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       slot={slot}
       reduced={props.reduced}
       justIn={justIn}
+      stopped={stopped ? stoppedTip(who, justIn) : undefined}
       row={{
         "data-intent-of": uid,
         ...along(uid),
@@ -221,10 +223,10 @@ function bandRects(): DOMRect[] {
  * and the heart tag leaves it out (core's plan). Regression (trunk check A, 2026-12-07, defect 1): his chips were drawn
  * as this turn's hit, unmarked, beside a tag that left them out.
  */
-export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined; readonly justIn?: boolean | undefined; /** Said at the just-in mark in its own words' place, of one stopped before he acts. */ readonly stopped?: TipWords | undefined; readonly acts?: boolean | undefined; readonly tail?: ReactNode; /** What the tail is, so that the row is measured again when it changes. */ readonly tailKey?: string; /** Of somebody who is not here yet: under the case's file and the rule's slip, which are read first. */ readonly door?: boolean }) {
   const { m } = props;
   const justIn = props.justIn === true;
-  const chips = justIn ? nextTurnChips(props.chips) : props.chips;
+  const chips = justIn && props.stopped === undefined ? nextTurnChips(props.chips) : props.chips;
   const u = m.layout.u;
   const row = useRef<HTMLDivElement>(null);
   const over = `${props.slot.x},${props.slot.foot},${props.slot.w}`;
@@ -290,7 +292,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
       }}
     >
       <span ref={own} style={{ display: "inline-flex", alignItems: "flex-end", gap: GAP * u }}>
-        {justIn && <JustInMark u={u} reduced={props.reduced} presses={presses} />}
+        {justIn && <JustInMark u={u} tip={props.stopped ?? JUST_IN_TIP} reduced={props.reduced} presses={presses} />}
         {chips.map((c, i) => (
           <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />
         ))}
@@ -301,10 +303,10 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
 }
 
 /** Rule 54's mark at the head of a just-in row: the arrow of a move that is next turn's, with the words why on hover, focus and long-press. */
-function JustInMark(props: { readonly u: number; readonly reduced: boolean; readonly presses: boolean }) {
-  const tip = useTip(JUST_IN_TIP, { reduced: props.reduced, holderClicks: props.presses });
+function JustInMark(props: { readonly u: number; readonly tip: TipWords; readonly reduced: boolean; readonly presses: boolean }) {
+  const tip = useTip(props.tip, { reduced: props.reduced, holderClicks: props.presses });
   return (
-    <span {...tip} data-just-in-mark="true" role="img" aria-label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} style={{ display: "inline-flex", alignSelf: "center" }}>
+    <span {...tip} data-just-in-mark="true" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignSelf: "center" }}>
       <Then size={26 * props.u} />
     </span>
   );
