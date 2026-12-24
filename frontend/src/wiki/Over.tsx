@@ -13,12 +13,12 @@ import type { Step, Walk } from './trail';
 /** What lies on the page and has an entry, as the frame wants it. A thing that is drawn twice (a card held up out of the hand) is one. */
 function litOf(points: Pointed[], entries: Entries): LitThing[] {
   const things = new Map<string, LitThing & { parts: HTMLElement[][] }>();
-  for (const { el, wiki, name, hand } of points) {
+  for (const { el, id, wiki, name, hand } of points) {
     const to = placeOfAnchor(entries, wiki);
     if (!to || to.startsWith('/')) continue;
-    const had = things.get(el.dataset.thing ?? '');
+    const had = things.get(id);
     if (had) had.parts.push([el]);
-    else things.set(el.dataset.thing ?? String(things.size), {
+    else things.set(id, {
       to, kind: hand ? 'card' : 'thing', parts: [[el]], title: name, says: '', wears: el.textContent ?? '', ...(hand ? {} : { reads: numbersOn(el) }),
     });
   }
