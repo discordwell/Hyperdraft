@@ -68,7 +68,7 @@ export function byFlags(g: Game, c: CaseDef, flags: ReadonlySet<string>): string
 const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0, waits: null };
 
 /** What is read of a page to know its run's last fights: one with no `bosses` (a test's) is dealt the first of each act. */
-type Dealt = Pick<Observation, "run"> & { readonly bosses?: readonly string[] };
+type Dealt = { readonly run: { readonly act: number; readonly flags: readonly string[] }; readonly bosses?: readonly string[] };
 
 /** The run's last act, at whose end the Doorman stands. */
 export const lastActOf = (g: Game): number => Math.max(...g.content.acts.map((a) => a.act));

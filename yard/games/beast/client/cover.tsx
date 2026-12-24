@@ -284,7 +284,7 @@ export function Cover(props: ViewProps<Shape>) {
       {asks ? (
         <HowHardCard {...props} card={card} width={cardW} high={high} titleSize={titleSize} />
       ) : atGate !== null ? (
-        <GateCard way={atGate} paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
+        <GateCard at={atGate} paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" className="col" style={phone === null ? { ...card, minHeight: high + chalkRoom } : card}>
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>

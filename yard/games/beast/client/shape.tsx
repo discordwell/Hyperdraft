@@ -19,7 +19,7 @@
 // files the architect's report names and change this file only by asking for it in their report.
 
 import type { ReactNode } from "react";
-import type { Difficulty, EncounterView, EnemyView, Game, GameState, MapView, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EncounterView, EnemyView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -267,8 +267,6 @@ export type FallenIn = (runSeed: number, act: number, row: number, caseId: strin
 export type BeastObs = Observation & {
   /** Each act's last fight as the run was dealt it, by its case, in the acts' order (engine.tsx `bossesDealt`). */
   readonly bosses: readonly string[];
-  /** On a run's first page, whose act has no plan yet: the plan as it will be once the gift is taken. Absent on every other page. */
-  readonly mapAhead?: MapView;
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
@@ -1085,9 +1083,10 @@ export type Seam = { readonly ended: number; readonly began: number; readonly na
 /**
  * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
  * act, and its map as the run page drew it at the act's end, the rooms he went through `been: "taken"` (each a door he
- * shut and chalked) and the rooms walked past `been: "passed"`.
+ * shut and chalked) and the rooms walked past `been: "passed"`. `last`: the case its act ended on; absent on one kept
+ * before 2026-12-24, when every act had one.
  */
-export type KeptPlan = { readonly act: number; readonly map: MapFacts };
+export type KeptPlan = { readonly act: number; readonly map: MapFacts; readonly last?: string };
 
 /**
  * A past video: one finished run on this device (screens.json "Run history and compendium": "Past runs are his past

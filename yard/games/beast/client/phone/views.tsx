@@ -37,7 +37,7 @@ import { gameAt, ruthHeld } from "../acts.ts";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
 import { wonModel } from "../room-behind.tsx";
-import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells, planOver, planStands } from "../grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, SitePlan, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { HowHeComes, placeOnPlan } from "../how-he-comes.tsx";
 import type { Lit } from "../lights-up.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
@@ -86,7 +86,7 @@ export function barNeedsOf(o: BeastObs, unsaved = false): BarNeeds {
   const g = gameAt(o);
   const behind = behindCount(g, o);
   const owed = owedNow(o);
-  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: planStands(o), variant: (o.run.tuning?.name ?? null) !== null, unsaved };
+  return { fight: false, trophies: o.run.relics.length, behind: behind !== null, owed: owed !== null && owed.n > 0, ahead: aheadNow(o) > 0, cells: (o.block ?? []).length > 0, map: o.run.map !== undefined, variant: (o.run.tuning?.name ?? null) !== null, unsaved };
 }
 
 /** The corners on a phone between fights: health, prize money, the deck, and what the run holds now (phone/bar.tsx). */
@@ -898,9 +898,10 @@ export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /**
 
 /** The plan opened over any page on a phone, across the drawer, looked at: how far he is stands on it. */
 export function PhoneMapDrawer(props: { readonly model: Model; readonly size: { readonly w: number; readonly h: number } }) {
+  const layer = layerOf(props.model);
   const o = pageObs(props.model);
-  const map = planOver(o);
-  if (map === null || o === null) return null;
+  const map = layer.map;
+  if (map === undefined || o === null) return null;
   const w = drawerBodyW(props.size);
   const rows = rowsOf(map);
   const span = Math.max(w, rows * (TAP + 6));

@@ -13,22 +13,25 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, bossesOf, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import type { DesignBox, GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, ShellState } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
+import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { behindCount } from "../behind.ts";
-import { atAct, packRun, gameAt, gameOf } from "../acts.ts";
+import { behindCount, lastCaseOf } from "../behind.ts";
+import { atAct, endsOn, packRun, gameAt, gameOf } from "../acts.ts";
 import { GATE_ACT, SitePlan, bossOf, layerOf, mapGlyphs, planOf, queueOf } from "../grid.tsx";
 import { deskPlanGeometry, titleLines } from "../plan-lies.ts";
-import { PastPlan } from "../history.tsx";
+import { PastPlan, keepPlan, readPlan } from "../history.tsx";
 import { phonePlanGeometry } from "../phone/pages.tsx";
 import { READ } from "../skin.tsx";
 import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
@@ -68,9 +71,9 @@ function renderPage(state: GameState, w: number, h: number): string {
   const bare = JSON.parse(JSON.stringify(state)) as GameState;
   if (bare.run.map !== undefined) delete (bare.run.map as { scenes?: unknown }).scenes;
   store.loadFixture(bare as BeastState);
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, panel: null, inert: false }))));
 }
 
 /** A store with no run in it, for a part of the page drawn alone. */
@@ -159,6 +162,8 @@ const glyphOf = (markup: string, id: string): string | null => {
 
 describe("the plan on each of the three acts", () => {
   const start = packRun({ seed: 70_001, difficulty: "regular", variant: null });
+  // Act 1 ends on the first of its bosses here, whichever the seed deals.
+  endsOn(start.run, 1, game.content.acts[0].boss.fallback);
   const boards = [boardWithWays(start), boardWithWays(atAct(start, 2)), boardWithWays(atAct(start, 3, 2))] as const;
 
   it("draws every stop and path ahead on every act, each stop as its own kind with its kind's word, and each harder way's pay", () => {
@@ -232,7 +237,7 @@ describe("the plan on each of the three acts", () => {
         // Its title, a line or two of whole words, and the boss's drawing under it.
         expect(pageIn(renderPage(board, w, h)), `act ${act} at ${w}`).toMatchObject({ title: want[i], lines: titleLines(want[i]!), picture: "drawn" });
       }
-      expect(bossOf(gameOf(board), act)?.name, `act ${act}`).toBe(want[i]);
+      expect(bossOf(gameOf(board), lastCaseOf(gameOf(board), obsOf(board)))?.name, `act ${act}`).toBe(want[i]);
       // The same sheet, as a past video keeps it (history.tsx PastPlan).
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       const past = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: { act, map: planOf(obsOf(board))! }, result: "won", last: false, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }), game: gameOf(board) })));
@@ -240,6 +245,26 @@ describe("the plan on each of the three acts", () => {
     }
     expect(titleLines("The Grey Man")).toEqual(["The", "Grey Man"]);
     expect(titleLines("SCP-3125")).toEqual(["SCP-3125"]);
+  });
+
+  // 2026-12-24: Act 1 ends on one of two bosses, and its map says which from its first step on.
+  it("names on Act 1's map the boss its run was dealt, at the stop, on the page by the stair and on a past plan, and neither on the maps after it", () => {
+    for (const boss of bossesOf(game.content.acts[0])) {
+      const name = bossOf(game, game.content.cases[boss.fallback])!.name, other = bossesOf(game.content.acts[0]).filter((b) => b !== boss).map((b) => bossOf(game, game.content.cases[b.fallback])!.name);
+      const dealt = packRun({ seed: 70_001, difficulty: "regular", variant: null });
+      endsOn(dealt.run, 1, boss.fallback);
+      const s = boardWithWays(dealt), o = engine.observe(s), last = o.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+      const markup = renderPage(s, 1024, 768);
+      expect(markup).toContain(`data-boss-page="${name}"`);
+      expect(attrOf(tagsWith(markup, "data-stop", last.id)[0]!, "data-tip")).toContain(name);
+      const kept = readPlan(JSON.parse(JSON.stringify(keepPlan(o))))!;
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PastPlan, { plan: kept, result: "lost", last: true, geometry: deskPlanGeometry(12, { w: 1300, h: 700 }, { side: 4 }) })))).toContain(`data-boss-page="${name}"`);
+      const phone = renderPage(s, 844, 390);
+      expect(tagsWith(phone, "data-boss-page", name).map((t) => attrOf(t, "aria-label"))).toEqual([`Boss: ${name}`]);
+      for (const x of other) for (const page of [markup, phone]) expect(page, x).not.toContain(x);
+      for (const act of [2, 3] as const) for (const x of [name, ...other]) for (const [w, h] of [[1024, 768], [844, 390]] as const) expect(renderPage(atAct(s, act), w, h), `${x} on act ${act} at ${w}`).not.toContain(x);
+    }
   });
 
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px

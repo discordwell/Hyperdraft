@@ -3,15 +3,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import type { GameState, MapView } from "../../../../packages/core/src/index.ts";
+import type { GameState } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { DEALS } from "../../deals/index.ts";
@@ -23,7 +25,7 @@ import { CHAPTER_NARROW, DRESS } from "../dress.tsx";
 import { trophiesKept } from "../fight.tsx";
 import client from "../index.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
-import { CONTROL, DRAWER } from "../shape.tsx";
+import { CONTROL } from "../shape.tsx";
 import { framedOf, layoutFrom } from "../table.tsx";
 import { walker } from "./walker.ts";
 
@@ -110,7 +112,7 @@ describe("the four signs of the corner", () => {
       let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
       for (let i = 0; i < 600 && s.screen.screen !== "over"; i++) {
         const o = observe(game, s), { screen } = o;
-        const kind = screen.view === "reward" ? `reward ${screen.choice.choice}` : screen.view === "encounter" && screen.pending !== null ? "encounter, a choice" : screen.view;
+        const kind = screen.view === "reward" && screen.opening === true ? "first gift" : screen.view === "reward" ? `reward ${screen.choice.choice}` : screen.view === "encounter" && screen.pending !== null ? "encounter, a choice" : screen.view;
         if (!found.has(kind)) found.set(kind, s);
         const next = step(game, s, legalAction(game, s, bot.decide(o, publicModel(game, s)).key)!.action);
         if (!next.ok) throw new Error("refused");
@@ -120,51 +122,18 @@ describe("the four signs of the corner", () => {
     return found;
   };
 
-  /** What a plan is, whatever has been done on it. */
-  const ways = (m: MapView) => ({ stops: m.stops.map(({ id, kind, row, col }) => ({ id, kind, row, col })), paths: m.paths });
-
-  // Regression (2026-12-24, seen before it went out): on a run's first gift the act has no plan yet, and the map's sign was missing there.
-  it("open on the run's first gift the very plan the run then goes by, whichever gift is taken or none", () => {
-    for (const difficulty of ["regular", "hard"] as const)
-      for (let n = 1; n <= 8; n++) {
-        const s = client.engine.newRun({ seed: n, difficulty, variant: null }, client.engine.profiles.fresh), o = client.engine.observe(s), legal = client.engine.legal(o), { mapAhead } = o;
-        expect(legal.length).toBeGreaterThan(1);
-        for (const { key } of legal) {
-          const at = `${difficulty}, ${n}, ${key}`, r = client.engine.step(s, key);
-          if (!r.ok) throw new Error(r.reason);
-          const then = client.engine.observe(r.state);
-          expect(then.mapAhead, at).toBeUndefined();
-          expect(ways(mapAhead!), at).toEqual(ways(then.run.map!));
-        }
-      }
-  });
-
-  it("open that plan with every room of it on a desk and a phone", () => {
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.newRun("regular", { seed: 3, intro: false });
-    store.settleNow();
-    const { model } = store.getSnapshot(), View = client.views.drawers[DRAWER.map]!;
-    for (const b of [boxFor({ w: 1440, h: 900 }), boxFor({ w: 844, h: 390 }, "phone")]) {
-      if (!b.ok) throw new Error("no box");
-      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(View, { model, send: store.send, box: b.box }))));
-      expect(model.obs!.mapAhead!.stops.filter((s) => !html.includes(`data-stop="${s.id}"`)), b.box.form).toEqual([]);
-    }
-  });
-
   it("stand on every page of a run in one order: deck, map, wiki, menu", () => {
-    const met = new Map([...pages(), ["first gift", client.engine.newRun({ seed: 1, difficulty: "regular", variant: null }, client.engine.profiles.fresh)] as const]);
-    // The stage of a fight, which its page waits for in a browser, is none of this.
-    const { renderer: _, ...table } = client.stage, flat = { ...client, stage: table };
-    expect([...met.keys()]).toEqual(expect.arrayContaining(["board", "encounter", "encounter, a choice", "fence", "reward card", "reward eliteRelic", "reward bossRelic", "study"]));
+    const met = pages();
+    expect([...met.keys()]).toEqual(expect.arrayContaining(["first gift", "board", "encounter", "encounter, a choice", "fence", "reward card", "reward eliteRelic", "reward bossRelic", "study"]));
     const desk = boxFor({ w: 1440, h: 900 }), phone = boxFor({ w: 844, h: 390 }, "phone");
     if (!desk.ok || !phone.ok) throw new Error("no box");
     for (const [kind, s] of met)
       for (const { box } of [desk, phone]) {
-        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: flat, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+        const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
         store.setSettings({ speed: "instant" });
         store.loadFixture(s as BeastState);
         store.settleNow();
-        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+        const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }), hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box, panel: null, inert: false }))));
         // On a phone the tapes with the deck's count are its sign.
         const signs = [CONTROL.deck, CONTROL.map, "rules", "settings"].map((c) => html.indexOf(`data-control="${c}"`));
         expect(signs.every((x, i) => x > (signs[i - 1] ?? 0)), `${kind} on a ${box.form}: ${signs}`).toBe(true);

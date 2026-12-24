@@ -183,12 +183,14 @@ export function intentView(now: EncSim, f: Move): IntentView | null {
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
-  const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
-  const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
+  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be.
+  const nothing = f.nothing === "noEffect" && parts.some((p) => p.part === "hit" && p.counting === true) ? null : f.nothing;
+  const text = own ?? actionText({ game: f.at.game, combat: nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  const held = nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
   const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }) };
 }
 
 const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });

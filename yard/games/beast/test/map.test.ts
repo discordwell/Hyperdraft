@@ -14,7 +14,7 @@ import { leastChoice, strandedStops, unmetRules } from "../../../packages/lint/s
 import { story } from "../bible/story.ts";
 import type { ThingKey } from "../content/keys.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
-import { ACT_ONE } from "../content/act1/index.ts";
+import { ACT_ONE, SHUT_IN } from "../content/act1/index.ts";
 import { RUTH_HELD } from "../content/act2/index.ts";
 import { CASES, FLAGS, FOLLOWS, HARD, HOST, LOOSE, ONE_HAND, OWN_ROWS, PIECES, hidersOf, pieceCaseId } from "../content/fights.ts";
 import { game as pack } from "../content/index.ts";
@@ -316,7 +316,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
       return g === undefined ? [] : [g.won, g.kept];
     });
     expect(new Set(gate).size).toBe(2);
-    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...new Set(gate)].sort());
+    expect(FLAGS.map((f) => f.id).sort()).toEqual([...Object.values(LOOSE), RUTH_HELD, ...Object.values(SHUT_IN).map((x) => x!.flag), ...new Set(gate)].sort());
   });
 });
 
@@ -345,8 +345,8 @@ describe("the acts' cases", () => {
   });
 
   // 2026-12-23, the coordinator, on the owner's "There are a lot of words and they just mean nothing": "NO LINE BEFORE OR
-  // AFTER A FIGHT." A boss says his one line as he comes in, and a room one hand long its rule. The Doorman says his as he
-  // lets himself out and nothing before it (2026-12-23, as asked).
+  // AFTER A FIGHT." A boss says his one line as he comes in (Act 1's others say none), and a room one hand long its rule. The
+  // Doorman says his as he lets himself out and nothing before it (2026-12-23, as asked).
   it("take each name from the bible, and say nothing but a boss's one line and a one-hand room's rule", () => {
     const oneHand = new Set(ONE_HAND.flat());
     const said: string[] = [];
@@ -358,7 +358,7 @@ describe("the acts' cases", () => {
       expect(comes === undefined || comes === "queue" ? c.name : c.name.split(":")[0], p.key).toBe(title);
       expect(c.told, p.key).toBeUndefined();
       if (oneHand.has(c.id)) expect(c.opening, p.key).toEqual({ who: HOST, says: ONE_HAND_SAYS });
-      else if (p.kind === "boss" && comes === undefined) {
+      else if (p.kind === "boss" && comes === undefined && SHUT_IN[p.key] === undefined) {
         expect(c.opening?.who, p.key).toEqual({ by: "enemy", enemy: c.enemies[0]!.enemy });
         said.push(c.opening!.says);
       } else expect(c.opening, p.key).toBeNull();

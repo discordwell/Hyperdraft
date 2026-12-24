@@ -34,6 +34,7 @@ import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -1866,6 +1867,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       // With its reasons, the number is said as the whole of it ("in all"); several hits say their sum as the whole.
       const all = why === "" ? "" : " in all";
+      // One for each Loud card of the turn (SCP-939): what one costs stands there from none on, and the count goes up as he plays.
+      if (p.flags?.includes(EACH_LOUD) === true)
+        return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${p.hits === 0 ? "and you've played none" : p.hits === 1 ? "and you've played one" : `${p.hits * p.perHit} for the ${numberWord(p.hits)} you've played`}`)}${why === "" ? "" : ` ${why}`}` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {
