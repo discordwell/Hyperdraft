@@ -326,6 +326,8 @@ export type PoolOp =
   | { readonly op: "guardIfDigs"; readonly at: Where; readonly size: Size }
   /** 2026-12-22: while this stands, every card that digs digs `d` times D ore more, D at this thing's own tier (Prospector's Lamp). */
   | { readonly op: "digMore"; readonly d: number }
+  /** 2026-12-24: read from the hand, where its card stays (`CourseCardData.unlaid`): a card that digs does its own ops too, `n` times, so its hit lands beside its ore (Elbow Grease). Copies add. */
+  | { readonly op: "digHits"; readonly n: Whole }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
@@ -367,6 +369,10 @@ export type PoolOp =
   | { readonly op: "mend"; readonly size: Size }
   /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
+  /** 2026-12-24: the thing it is laid on (`CourseCardData.on`) fires `n` times this Work in place of once, and is thrown down after it (One Last Job). */
+  | { readonly op: "lastJob"; readonly n: Whole }
+  /** 2026-12-24: where the cards just left and just right of it are one card, whatever their tiers, both fire `n` times more, once a Work (Both Hands). */
+  | { readonly op: "pair"; readonly n: Whole }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
@@ -453,6 +459,10 @@ export type CourseCardData = {
   readonly edgesAs?: number;
   /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
   readonly comesBack?: true;
+  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block (One Last Job). Absent: on free blocks. Read by row.ts `takes`. */
+  readonly on?: "standing";
+  /** 2026-12-24: it is never laid, and does what it does from the hand (Elbow Grease). */
+  readonly unlaid?: true;
   /** 2026-12-22: it is the body of this foe, by its enemy id: a wall the foes break gets up as it (deals.ts, You Broke It, You Keep It). */
   readonly body?: string;
 };
@@ -939,6 +949,8 @@ export type HandCard = {
   readonly tier: Tier;
   readonly kind: CourseKind;
   readonly digs: number;
+  /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks. */
+  readonly on?: "standing";
 };
 
 /** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
@@ -946,6 +958,8 @@ export type RowView = {
   readonly len: number;
   /** Per block: a card may be laid there now (nothing built there, unless a flat wall and `wallFlat` is "open"; no rime). */
   readonly free: readonly boolean[];
+  /** Per block, by its first block: how many blocks the thing takes that has stood there since before this turn; 0 where none begins. Absent: nothing stands. What a card with `on` takes. */
+  readonly stands?: readonly number[];
   /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
   readonly face: number | null;
   readonly hand: readonly HandCard[];
@@ -1141,6 +1155,7 @@ export const COURSE_EVENTS = {
   wallHits: "a wall is about to hit a foe: the next hit on that foe is the wall's and not Wren's (n: what it hits for; about: the wall, its block and the foe)",
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
+  downed: "a thing that stood had gone as often as a One Last Job laid on it had it, and was thrown down (n: 1; about: the thing and the block it left)",
   widened: "the course gained blocks (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",

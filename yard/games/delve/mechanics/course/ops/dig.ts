@@ -31,7 +31,7 @@ import type { About, CourseCardData, CourseOp, CourseState, CourseTuning, Tier, 
 import { placeIndex } from "../../types.ts";
 import { timesWord, works } from "./counts.ts";
 import type { Family, FireCtx } from "./family.ts";
-import { is } from "./family.ts";
+import { is, stub } from "./family.ts";
 import { atPoint, keepsakeId } from "../keepsakes.ts";
 import { digAt, reachesSeam, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 
@@ -222,7 +222,7 @@ export function lodeTerm(c: CourseState, t: CourseTuning, data: (card: string) =
 /** Ore as the card says it ("3 ore"). */
 const ore = (n: number): string => `${n} ore`;
 
-export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain"> = {
+export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "seamAdd" | "digMore" | "oreExtra" | "oreAgain" | "digHits"> = {
   // S25, Follow the Vein: the next card digs as if it were on the face, and that ore is beyond the seam's own (`take`). A
   // card there that does not dig finds nothing.
   faceAt: {
@@ -316,6 +316,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     worth: () => 0,
     scales: () => [],
   },
+  digHits: stub("P-lode", "digHits", { n: is.whole }),
 };
 
 /**
