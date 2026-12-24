@@ -933,8 +933,12 @@ const mechanic: Mechanic<Fight & Json> = {
       lock(es, s);
     },
     afterDraw(es) {
-      const less = es.enc.enemies.reduce((n, e) => n + (traitOf(es, e, "pulls")?.energy ?? 0), 0);
-      if (less > 0) changeEnergy(es, -Math.min(less, es.enc.player.energy));
+      for (const e of es.enc.enemies) {
+        const less = Math.min(traitOf(es, e, "pulls")?.energy ?? 0, es.enc.player.energy);
+        if (less <= 0) continue;
+        emitMech(es, "foes", "ebbs", less, () => `${nameOf(es, e.enemy)} pulls ${less} energy out of your turn.`, { foe: e.uid });
+        changeEnergy(es, -less);
+      }
     },
     cardExhausted: unlocked,
     cardDrawn: unlocked,

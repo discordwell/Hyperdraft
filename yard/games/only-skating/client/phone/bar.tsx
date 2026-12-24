@@ -7,10 +7,10 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { DebtBoard, blessingState, blessingsByGod } from "../bar.tsx";
-import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../offer.tsx";
+import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../gods.ts";
 import type { Gods } from "../shape.tsx";
 import { ART, TERM, VALUE, godGlyph } from "../shape.tsx";
-import { usePhoneTermTip } from "./line.tsx";
+import { usePhoneTermTip } from "./term-tip.ts";
 
 /** The most board parts drawn one by one on a phone's bar; more are one count. */
 const PARTS_DRAWN = 2;

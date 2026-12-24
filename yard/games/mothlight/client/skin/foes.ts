@@ -20,12 +20,12 @@ import { deadLight, deadLightLit, keeper } from "./foes/deadlight.ts";
 import { deadweight } from "./foes/deadweight.ts";
 import { dial } from "./foes/dial.ts";
 import { droplet } from "./foes/droplet.ts";
-import { diamondRing, lastDark, totality } from "./foes/eclipse.ts";
+import { diamondRing, lastDark, lastEclipse, totality } from "./foes/eclipse.ts";
 import { effigy } from "./foes/effigy.ts";
 import { first } from "./foes/first.ts";
 import { gargoyle } from "./foes/gargoyle.ts";
 import { gloam } from "./foes/gloam.ts";
-import { heart } from "./foes/heart.ts";
+import { swallowed } from "./foes/swallowed.ts";
 import { heron } from "./foes/heron.ts";
 import { horse } from "./foes/horse.ts";
 import type { Build, Model } from "./foes/kit.ts";
@@ -59,7 +59,7 @@ type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly
 
 const BODIES: Readonly<Record<string, Made>> = {
   // A few of the first five names stand another way in a later act.
-  "2_gull": choirGull, "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl,
+  "2_gull": choirGull, "3_jelly": moonDrop, "3_gull": heron, "3_crab": blackPearl, "3_boss": lastEclipse,
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
   wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },
@@ -75,7 +75,7 @@ const BODIES: Readonly<Record<string, Made>> = {
   albatross: { build: albatross, inside: true },
   ring: diamondRing, total: totality, last: { build: lastDark, ragged: true },
   light: { build: deadLight, inside: true }, keeper: { build: keeper, inside: true }, lit: { build: deadLightLit, inside: true },
-  whale: { build: whale, inside: true }, rib: { build: rib, inside: true, place: "belly" }, heart: { build: heart, inside: true, place: "belly" },
+  whale: { build: whale, inside: true }, rib: { build: rib, inside: true, place: "belly" }, heart: { build: swallowed, inside: true, place: "belly" },
 };
 
 export function makeFoe(key: string): Model {

@@ -352,6 +352,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.keepBlock = false;
   s.printed = emptyBar();
   s.tricksThisTurn = 0;
+  delete s.flipsThisTurn;
   staleTurns(es, s);
   s.shuffled = false;
   s.windUps = 0;
@@ -419,8 +420,9 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   }
 }
 
-/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her. */
+/** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her, but for what she pays herself, and it pays for that once a turn: where health lost brings coin (Whiplash Claim), it would buy back more health than she pays for ever. */
 export function lineKeepsUp(es: EncSim, s: LineState): boolean {
+  if (s.bailed) return false;
   const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
   if (health <= 0) return false;
   gainGold(es, -es.run.gold);

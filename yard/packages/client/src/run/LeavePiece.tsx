@@ -13,7 +13,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Receipt } from "./Reward.tsx";
-import { RunScreen, symbolCounts } from "./parts.tsx";
+import { RunScreen, symbolCounts, useRoom } from "./parts.tsx";
 
 function Piece(props: { readonly piece: LeavingPieceView; readonly inDeck: number; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
   const { piece: p } = props;
@@ -47,12 +47,13 @@ function Piece(props: { readonly piece: LeavingPieceView; readonly inDeck: numbe
 
 export function LeavePiece(props: { readonly frame: Frame; readonly pieces: readonly LeavingPieceView[] }) {
   const snap = useSnap();
+  const room = useRoom(props.frame);
   const obs = snap.shown;
   if (obs === null) return null;
   const { act, deck, relics } = obs.run;
   const counts = symbolCounts(deck);
   return (
-    <RunScreen region="study" room={snap.room === null ? undefined : { art: snap.room, act }}>
+    <RunScreen region="study" room={room}>
       <div className="reward-grid" data-paid-work="leavePiece">
         <div className="reward-receipt">{snap.receipt !== null && <Receipt r={snap.receipt} act={act} relics={relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>

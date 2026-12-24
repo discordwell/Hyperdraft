@@ -132,8 +132,8 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
 
 /**
  * The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here.
- * Raised over its own place, its ground goes on under it, turned over at its foot. Regression (Last Train's shop, looked
- * at 2026-12-23): a flat band of the page's shade lay there.
+ * Raised over its own place, its ground goes on under it, turned over at its foot. Regression (a game's shop, looked at
+ * 2026-12-23): a flat band of the page's shade lay there.
  */
 function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
   return (

@@ -14,7 +14,7 @@ import { PartsContext, StoreContext } from "./app/context.tsx";
 import { START, doLeft, leftStills, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
-import { behind } from "./app/later.ts";
+import { behind, behindTitle } from "./app/later.ts";
 import { drawnEarly, keepStills, quiet } from "./art/coming.ts";
 import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
@@ -27,7 +27,7 @@ import { installHooks } from "./hooks/hooks.ts";
 import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
-import { BrowserClock } from "./stage/clock.ts";
+import { BrowserClock, tooSlowFor } from "./stage/clock.ts";
 import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { levelOf } from "./stage/level.ts";
 import { createReplayer } from "./stage/timeline.ts";
@@ -38,6 +38,7 @@ import { movesOf, watchHand } from "./ui/hand/moves.ts";
 import { sendHome, turnBackMs, undoneMs } from "./ui/hand/undone.ts";
 import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
+import { keepClicks } from "./ui/kept-click.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
 import { facesOnce, withPageFaces } from "./ui/fonts.ts";
@@ -45,6 +46,9 @@ import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
 import { wiki } from "./wiki/store.ts";
+
+/** How long the first page waits for its faces once the script is here, ms. */
+const FACES_MS = 4000;
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
@@ -102,7 +106,7 @@ const runlogUrl = ((): string | null => {
   const at = v === undefined ? "runlog" : v;
   return at === "" || at === "off" ? null : new URL(at, document.baseURI).toString();
 })();
-const runlog = hooks && !params.has("record")
+const runlog = game.opensOn !== undefined || (hooks && !params.has("record"))
   ? null
   : new RunLogBox({
       ns: game.ns,
@@ -189,12 +193,15 @@ keepRun(store, {
 });
 
 // One of the game's starts by the page's address (`?start=<name>`): the page opens on it, and on the title for a name the game has none by.
-const start = params.get("start");
+// A trial (`opensOn`) opens on its start until a real run is kept there; then the page opens on the title, which goes on with it.
+const start = params.get("start") ?? (store.getSnapshot().shell.save.kind === "none" ? game.opensOn : undefined) ?? null;
 if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(withPageFaces(document.fonts));
+const faces = store.skin.fonts.load(withPageFaces(document.fonts));
+// A player's page goes on without one that does not come: its words stand in another face, and are fitted again when it is there.
+const ready = hooks ? faces : Promise.race([faces, new Promise<void>((on) => setTimeout(on, FACES_MS))]);
 // Before the sound, which follows the page as the turn draws it.
 const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
@@ -203,23 +210,26 @@ const audio = installAudio(store, browserWorld(), windowPresses, pageShown, page
 // opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
 // Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
 // card or a trophy opened nothing: only the terms' pages are known without it.
-const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
-if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
+const stageFirst = stagePart(game.stage);
+const thenOthers: readonly Later<unknown>[] = [game.views.part ?? null, PANEL].filter((p) => p !== null);
+if (hooks) installHooks(store, clock, () => Promise.all([ready, named, stageFirst?.want(), ...thenOthers.map((p) => p.want())]).then(() => undefined), audio);
 
 /** ms after which a title he is still on has the rules fetched too: he may well open them next. */
 const TITLE_STOOD = 2000;
-/** Resolves once he is on neither the title nor the story a run opens with: their pictures are waited for no more. */
-const goneOn = (): Promise<void> =>
-  new Promise((on) => {
-    const look = () => {
-      const { screen, intro } = store.getSnapshot().shell;
-      if (screen === "title" || intro || store.passing) return;
-      stop();
-      on();
-    };
-    const stop = store.subscribe(look);
-    look();
-  });
+/**
+ * He has gone on from the title, and from the story a run opens with where it covers the page (game.ts `Intro.draw`):
+ * their pictures are waited for no more, and the stage is what he waits for now.
+ */
+const goneOn = new Promise<void>((on) => {
+  const look = () => {
+    const { screen, intro } = store.getSnapshot().shell;
+    if (screen === "title" || store.passing || (intro && game.words.intro?.draw !== undefined)) return;
+    stop();
+    on();
+  };
+  const stop = store.subscribe(look);
+  look();
+});
 
 if (newest !== null) {
   let at = "";
@@ -245,8 +255,9 @@ watchHand(root, {
   away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
 });
 watchNumbers(root, {
-  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt })),
+  counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
 });
+keepClicks();
 watchPressed(() => store.atWork());
 watchRefused({
   moves: () => !clock.frozen() && levelOf(store.getSnapshot().shell.settings.motion) !== "off",
@@ -282,8 +293,10 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   // Each on the page the one before brought: a turn would have left the old one standing, and the next press found nothing.
   if (run === null) doLeft(root, left, (press) => atOnce(() => flushSync(press)), focusQuietly);
   if (store.passing && !store.atWork()) store.stay();
-  void behind(parts, () => Promise.race([quiet(), goneOn()])).then(wantPages);
-  // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has stood a while.
+  void behindTitle(stageFirst, thenOthers, goneOn).then(wantPages);
+  // The rules, before they are asked for: as a pointer comes to a control that opens them, and on a title that has
+  // stood a while, once the stage is here: on a slow line the two would share it, and the stage is what a fight waits for.
+  const stageHere = behind(stageFirst === null ? [] : [stageFirst], () => Promise.race([quiet(), goneOn]));
   const near = (): void => {
     void PANEL.want();
     wantPages();
@@ -291,5 +304,5 @@ void Promise.all([ready, next() === null ? null : named]).then(() => {
   };
   const toRules = (e: Event): void => void (e.target instanceof Element && e.target.closest('[data-control="rules"]') !== null && near());
   for (const kind of ["pointerover", "focusin"]) addEventListener(kind, toRules, { passive: true });
-  void Promise.race([goneOn().then(() => false), new Promise<boolean>((ok) => setTimeout(ok, TITLE_STOOD, true))]).then((there) => there && near());
+  void Promise.race([goneOn.then(() => false), Promise.all([stageHere, new Promise((ok) => setTimeout(ok, TITLE_STOOD))]).then(() => true)]).then((there) => there && near());
 });

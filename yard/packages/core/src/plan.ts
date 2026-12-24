@@ -25,7 +25,7 @@ import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
 import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
-import { answerOf, answeringCards, answersTo, priced } from "./engine/answer.ts";
+import { answerOf, answeringCards, answersTo, earlyAnswerOf, earlyAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { tradeOf } from "./ops/trade.ts";
@@ -165,7 +165,7 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
 }
 
 /** A move as it is shown: whose, which, and the encounter its numbers are read in. */
-type Move = Pick<ActorForecast, "actor" | "intent" | "at" | "shown" | "nothing">;
+type Move = Pick<ActorForecast, "actor" | "intent" | "at" | "shown" | "nothing" | "answered">;
 
 /**
  * An intent as shown, its numbers read as the actor comes to act (rule 47):
@@ -188,7 +188,7 @@ export function intentView(now: EncSim, f: Move): IntentView | null {
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
   const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }) };
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
 }
 
 /** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
@@ -226,12 +226,12 @@ function secondView(now: EncSim, f: Move): SecondView | null {
   };
 }
 
-/** What stops the move this enemy means to make (engine/answer.ts), and whether you hold it. */
-export function answerView(now: EncSim, e: EnemyState): AnswerView | null {
-  const a = answerOf(now, e);
+/** What stops the move this enemy means to make (engine/answer.ts), or with `ahead` the one he shows for the turn after, and whether you hold it. */
+export function answerView(now: EncSim, e: EnemyState, ahead = false): AnswerView | null {
+  const a = ahead ? earlyAnswerOf(now, e) : answerOf(now, e);
   if (a === null) return null;
   const stop = stopView(a);
-  const given = { cards: answeringCards(now, a), open: answersTo(now, e).length > 0 };
+  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : answersTo)(now, e).length > 0 };
   return stop.symbol === null ? { ...stop, ...given, afford: now.run.gold >= stop.gold } : { ...stop, ...given };
 }
 

@@ -1,7 +1,7 @@
-// A card as small as a phone's page draws it (the cart, a fix, the deck). Its words are drawn only where they stand in it
-// whole; else what it gives, as icons, with "…" for the rest. A tap brings any of them up large, whole. A hand's cards are
-// drawn by their spines (fight.tsx): name, cost, picture and icons.
-// Regression (2026-12-22): the cart's Powerslide ended "empty the", and in the hand its whole face was "…".
+// A card on a phone's page narrower than a page's own. Its words are drawn only where they stand in it whole; else, as in a
+// phone's hand (../hand-slim.tsx), its picture, its cost with what else it takes, its name and what it gives, as icons. A
+// tap brings it up large, whole.
+// Regression (2026-12-22): the cart's Powerslide ended "empty the".
 
 import { useState } from "react";
 import type { CardProps } from "../../../../packages/shell/src/ui/card/Card.tsx";

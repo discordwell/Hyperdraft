@@ -36,7 +36,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "A bad hand",
-      text: "If you spend 2 cards and none of their symbols fits an open step, you still get 1 wild on the case. A bad hand always moves the case a little.",
+      text: "If you spend 2 cards and none of their symbols fits an open step, you still get 1 wild on the case.",
       rules: [29],
     },
     {

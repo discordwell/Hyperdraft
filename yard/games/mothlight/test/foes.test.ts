@@ -1036,11 +1036,11 @@ describe("the Whale, who swallows your cards", () => {
     const s = whale(["lens", "diver"], ["flash", ...FILL], ...FILL);
     foesOf(s)[0]!.hp = 5;
     const inside = play(s, "play:3:e1");
-    expect(names(inside)).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+    expect(names(inside)).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
     expect(page(inside).hand.slice(-2).map((c) => [c.name, c.cost])).toEqual([["Lens", 0], ["Dive", 0]]);
     expect(new Set(foes(inside).slice(0, 3).map((e) => e.intent!.name)).size).toBe(3);
     for (const e of foes(inside).slice(0, 3)) expect(plateOf(s)["returns"]).toContain(`One Rib opens with ${e.intent!.text}.`);
-    expect(plateOf(s)["returns"]).toContain(`The Heart opens with ${foes(inside)[3]!.intent!.text}.`);
+    expect(plateOf(s)["returns"]).toContain(`The Swallowed Eclipse opens with ${foes(inside)[3]!.intent!.text}.`);
     expect(cards(end(inside)).slice(0, 2)).toEqual(["Lens", "Dive"]);
   });
 
@@ -1070,7 +1070,7 @@ describe("the Whale, who swallows your cards", () => {
       expect(hps(s)[3]! - hps(play(s, `play:${uid(s, "Sparks")}:e5`))[3]!).toBe(6);
       for (const e of foesOf(s).slice(0, 3)) e.hp = 13;
       const bare = play(s, `play:${at}`);
-      expect(names(bare)).toEqual(["The Heart"]);
+      expect(names(bare)).toEqual(["The Swallowed Eclipse"]);
       expect(hps(s)[3]! - hps(bare)[0]!).toBe(13);
       expect(marks(bare)).toMatchObject({ caged: 0 });
       expect(hps(bare)[0]! - hps(play(bare, `play:${uid(bare, "Sparks")}:e5`))[0]!).toBe(9);

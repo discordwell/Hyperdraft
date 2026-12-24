@@ -6,11 +6,14 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { ONCE } from "../mechanics/things.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
+/** Them made ready to find. The shell's own are without a word that is the game's title, and so a card that begins with "Moult" had nothing said of it (2026-12-24). */
+export const RULES = compileTerms(terms);
 
 const cards = game.content.cards as Readonly<Record<string, CardDef>>;
 

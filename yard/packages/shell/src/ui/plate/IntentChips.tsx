@@ -45,6 +45,7 @@ function ChipNumber(props: { readonly chip: IntentChip }) {
   return (
     <span>
       {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
+      {c.plus === true && "+"}
       {c.n}
     </span>
   );
