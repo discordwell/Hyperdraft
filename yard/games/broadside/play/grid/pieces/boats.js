@@ -139,7 +139,9 @@ const DO = {
 /** the seconds from one mark that goes out to the next: they are all out soon after the last blow */
 const OUT = 0.085, outs = (p) => Math.min(OUT, 0.18 / Math.max(1, p.shown ?? 1))
 /** How many hits it takes and how many are left, as the rules have it: at rest its marks say that, and what was torn out of it stays torn out until it is mended */
-export function counts(p, { hull = 1, hullMax = 1, fuel = null, rests = false, load = 1 } = {}) { p.fuel = fuel; p.spent = !!p.it.charged && !load; p.rests = rests; p.lives = p.shown = hull; p.whole = hullMax; if (hull >= hullMax) p.bite = null; else p.bite ??= bite(p, Math.cos(p.seed), Math.sin(p.seed)); if (p.hull.lost) p.hull.lost = 0 }
+export function counts(p, { hull = 1, hullMax = 1, fuel = null, rests = false, eager = false, load = 1 } = {}) { p.fuel = fuel; p.eager = eager; p.spent = !!p.it.charged && !load; if (rests === 'told' && !p.rests) p.hears = clock + away(p) / 900; p.rests = rests; p.lives = p.shown = hull; p.whole = hullMax; if (hull >= hullMax) p.bite = null; else p.bite ??= bite(p, Math.cos(p.seed), Math.sin(p.seed)); if (p.hull.lost) p.hull.lost = 0 }
+/** Wait for It goes out from her, and one after the other they hear it: how far off she lies */
+const away = (p) => { const g = greats.find((g) => g.side !== p.side && !g.end); return g ? Math.min(700, Math.hypot(g.position.x - p.position.x, g.position.z - p.position.z)) : 0 }
 const bite = (p, x, z) => { const { long, wide } = p.it, d = Math.hypot(x * wide, z * long) || 1; return [x * wide / d * long * 0.42, z * long / d * wide * 0.42, Math.min(long, wide) * 0.2] }
 /** where the blow from there meets it: a hard point of light, and a few plates that go on past it */
 const met = (p, ux, uz) => { const r = Math.min(p.it.long, p.it.wide) * p.k * 0.4; prick(V(p.at0.x - ux * r, 7, p.at0.z - uz * r), p.it.light, 1.1) }
@@ -285,7 +287,7 @@ function gives(p) {
 }
 /** It has worked twice, and this turn it rests: its lights are low, and it hangs a little out of its line (the lead, 2026-12-23) */
 function hangs(p, dt) {
-  const k = p.tired = clamp((p.tired ?? 0) + (p.rests && !p.over ? dt : -dt * 2) / 0.9), e = smooth(0, 1, k); if (!e) return
+  const k = p.tired = clamp((p.tired ?? 0) + (p.rests && !p.over ? (clock < (p.hears ?? 0) ? 0 : dt) : -dt * 2) / 0.9), e = smooth(0, 1, k); if (!e) return
   p.sway.rotation.x += 0.34 * e; p.sway.rotation.z -= 0.13 * e; p.sway.rotation.y += 0.16 * e; p.sway.position.y = -3 * e
 }
 /** Whoever boards lies against the bay it lies beside, for as long as that is shut: its nose at the lid, and two arms round the frame, so that the door cannot run (the lead, 2026-12-23) */
@@ -306,6 +308,8 @@ function ruins(p, dt) {
   p.broken.visible = k > 0; for (const m of p.hull.children) if (m !== p.hull.through) m.visible = !k; if (!p.claw) for (const m of p.talons ?? []) m.visible = !k; if (!k) return
   p.broken.children.forEach((g, j) => { const r = (n) => rnd(j * 7 + 3, n + p.kind.length) - 0.5, far = j < 2 ? (j ? -1 : 1) * it.long * 0.13 : 0, m = g.mid; g.position.set(m.x * (1 + 0.12 * e) + (far + r(1) * 3) * e, m.y + r(2) * 3 * e, m.z * (1 + 0.25 * e) + (j < 2 ? (j ? -1 : 1) * it.wide * 0.12 : r(3) * 5) * e); g.rotation.set(r(4) * 0.8 * e, (j < 2 ? (j ? 1 : -1) * 0.2 : r(5) * 0.8) * e, r(6) * 0.4 * e); g.dress({ uDark: 0.55 }) })
 }
+/** Everything twice this turn (Wait for It): its engines burn where it stands, and it has not gone yet */
+const EAGER = 0.32
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
   const { it, k } = p, l = it.light, a0 = -p.rotation.y, on = p.far && dt > 0 ? ((p.position.x - p.far.x) * Math.cos(a0) + (p.position.z - p.far.z) * Math.sin(a0)) / dt : 0; (p.far ??= V()).copy(p.position); p.going = Math.max(p.act ? p.going : 0, on > 25 && on < 900 ? clamp(on / 110) : 0) // whoever is carried forward by the table, as a tug when it pushes, burns too
@@ -314,8 +318,8 @@ function lie(p, dt) {
   if (it.marks && p.ruin < 0.5) lights(p, dt)
   if (p.hull.through) p.hull.through.visible = !p.under && hidden(p.position)
   if (p.turret) { const she = greats.find((g) => g.side !== p.side), a = -p.rotation.y, to = she && !p.dark ? Math.atan2(she.position.z - p.position.z, she.position.x - p.position.x) : a + Math.PI / 2; p.aim ??= to; if (!p.act) p.aim += wrap(to - p.aim) * (1 - Math.exp(-dt * 1.6)); p.turret.rotation.y = a - p.aim }
-  if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [i, [X, Y, Z, h]] of p.hull.where.entries()) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.low ? p.hull.fire[i] : p.run, h) }
-  for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, Math.max(p.run, it.burns ?? 0))
+  if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [i, [X, Y, Z, h]] of p.hull.where.entries()) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.low ? p.hull.fire[i] : Math.max(p.run, p.eager ? EAGER : 0), h) }
+  for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, Math.max(p.run, (it.burns ?? 0) * (1 - (p.tired ?? 0)) /* a torpedo that waits has its engine out */, p.eager ? EAGER : 0))
   trail(p)
   if (!p.spent) for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - p.ruin) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
 }

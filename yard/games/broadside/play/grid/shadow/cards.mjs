@@ -42,6 +42,7 @@ export const CARDS = {
   jettison: { cost: 3, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps). It costs every order of a turn: throw everything, do nothing else. (For one order it came on top of a whole turn, half of the time in the turn that ended the match, and that the cards were lost for the fight cost nothing there: 12 of 15 whole runs with it were won, 8 of the same starts without it. With three it is 8 and 8, whether the cards are lost or not. 24 December 2026)
   call: { cost: 1, order: 'way' }, // she says which way he swings next, whenever that is, and where she is right he has no orders in that turn (duel.mjs, calls). For the turn after this one alone he had an order left for a swing in one turn of three, and it lay in the hand
   hitrun: { cost: 0, order: 'me' }, // her ships work at once and not when the turn ends, and then each can go its whole way once more (ships.mjs, raid)
+  wait: { cost: 1, order: 'me' }, // once a fight: whatever is small of theirs, their torpedoes and their guns do nothing this turn and stay where they are, and next turn all of that does everything twice (core.mjs, dawns; ships.mjs, stilled)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -86,6 +87,7 @@ up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no ord
 up('jettison', { every: 1 }) // out of every side of her at once, each card out of each. (With one order left to her, for two, it was the card for one order again: 12 of 15 runs)
 up('call', { more: 1 }) // and she has hers twice over
 up('hitrun', { gives: 1 }) // an order for every foe they break
+up('wait', { both: 1 }) // and hers does everything twice in that turn too
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side
 up('hold', { stays: 1 }) // and what fires then stays loaded

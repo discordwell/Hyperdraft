@@ -19,13 +19,15 @@ import { overboard } from '../board/overboard.js'
 import { loose } from '../board/loose.js'
 import { says } from '../board/called.js'
 import { raid } from '../board/raid.js'
+import { still } from '../board/still.js'
 import { balls } from '../board/ball.js'
 import { loot } from '../board/thief.js'
 import { seams, tore } from '../board/seams.js'
 import { INK } from '../pieces/palette.js'
+import { sheet } from '../board/letters.js'
 import CSS from './page.css?inline'
 
-document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }))
+sheet(CSS)
 const root = document.getElementById('table'), { cards, kinds } = WORDS
 const same = (a, b) => String(a) === String(b), short = (id) => (/[.]$/.test(cards[id].short ?? '') ? null : cards[id].short) ?? cards[id].name /* the name on a chip */, has = (cells, c) => cells.some((q) => same(q, c))
 let foes = new Map() // who stood on the board when the turn ended
@@ -149,7 +151,7 @@ function marks(t, future) {
   if (!future?.turns.length) { if (was && t.busy) { ice(t, was.rubble, was.me); for (const c of was.falls) band(t, c, 1); for (const c of was.bays) bay(t, was.me, c) } sc.doomed(new Set()); if (t.begins || !t.busy) for (const id of ['me', 'him']) sc.aims(id, []) /* hers begins, or it is over: they lie down again. While a turn plays they stay as they are */; if (t.begins) fires(t, v) /* its button is as high as it will be from the first */; return }
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0], dim = dims(turn, t.held ? null : t.focus)
-  if (now.him) captain(t, now.him, turn); says(t, now); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
+  if (now.him) captain(t, now.him, turn); says(t, now); still(t, rules, now); if (now.him?.end?.id === 'onecable') cable(t, now, turn)
   ahead(t, future); plan(t, future, idles(t, now), dim); crossed = [...struck, ...signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t), dim)]; const own = senders(t, turn); stopping(t, future, own); could(t); weighs(t, own, now, turn); thence(t); meets(t, now, turn); if (now.him) grapples(t, future, breaks(t), { me: !rules.gripped(t.state), him: !rules.gripped(t.state.him) })
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost })
   const leaves = (c) => leaving(c, turn)
@@ -474,7 +476,7 @@ function meets(t, now, turn) {
 const gripped = (t) => (t.seen.him && clawAt(t.seen)?.id) ?? null
 let broke = null; const breaks = (t) => { if (t.could) { if (broke?.could !== t.could) broke = { could: t.could, is: t.could.some((d) => coming(rules, d.keys.reduce((s, k) => rules.step(s, k).state, t.state), 1).turns[0].gone.some((e) => e.id === gripped(t) && e.why !== 'spent')) }; return broke.is }
   const uid = t.held ?? t.near ?? asked(t)?.id, q = comes(t).find((q) => q.id === gripped(t)); return !!q?.by.some((d) => !uid || mine(d, uid)) }
-const near = (t, uid) => comes(t).some((q) => q.by.some((d) => mine(d, uid)))
+const near = (t, uid) => /^(wait|hitrun)/.test(t.seen.hand?.find((c) => c.uid === uid)?.id ?? '') /* they mark whom they are about: still.js, raid.js */ || comes(t).some((q) => q.by.some((d) => mine(d, uid)))
 const takes = (t, key) => comes(t).flatMap((q) => q.by).find((d) => d.keys.length === 2 && d.keys[0] === key && !d.lost)?.keys[1].split(':')[1] ?? null
 const finds = (t) => new Set(comes(t).flatMap((q) => q.by.filter((d) => d.ship === t.held && !d.lost).map((d) => d.keys[0])))
 /** What each of hers could bring to each side of him this turn, all of it together: `brings` of the rules, read once for a state. */
