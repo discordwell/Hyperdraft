@@ -1,9 +1,11 @@
 // What the board knows of the fight's rules. The board tries things on what it was shown and draws what would come of it;
 // it never works out a rule of its own. Two make one of these: the fight itself (rules.ts) and the toy (bench/toy.ts).
 
+import type { Seating } from "../../fight/door.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Since } from "../../rules/fight-door.ts";
 import type { Plus } from "../../rules/plus.ts";
+export type { Seating };
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** It is only seen at what it is on, and takes hold of it next turn (`laid.ts`). */ readonly laid?: true; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
@@ -148,6 +150,10 @@ export interface Rules {
   readonly crates: { readonly n: number };
   /** All that a hand can stow now, each key with a cubicle that is free: what is in it is brought to one of them (asked for so, 2026-12-23). */
   stows?(f: Fight): readonly string[];
+  /** Every bay that something held may be set before, its own among them: what the words of her hands give for it there, and which caught ships would come loose (asked for so, 2026-12-24). */
+  seats?(f: Fight, id: string): readonly Seating[];
+  /** The bays that the words of a hand speak of. */
+  bays?(f: Fight, hand: string): readonly number[];
   /** The cubicle of everything that stands in her, by its number. */
   racks?(f: Fight): ReadonlyMap<string, number>;
   /** Whether a light goes out in the city if the turn ends as things are. */
