@@ -78,7 +78,6 @@ const IN: Record<PlaceName, string> = { couch: 'on', sunbeam: 'in', bowl: 'at' }
 /** What a cat did to those it had go, by the word of the log (`does`). */
 const DID: Record<string, string> = { drives: 'drove', takes: 'took' };
 
-type Named = (id: string | null | undefined) => string;
 /** Where a cat lies. */
 const lies = (board: CatsBoard, cat: string) => (['you', 'foe'] as const).flatMap((side) => PLACES.map((place) => ({ side, place }))).find(({ side, place }) => board[side][place].includes(cat));
 const at = (side: Who, place: PlaceName) => `${IN[place]} ${HOUSE[side]} ${place}`;
@@ -110,17 +109,17 @@ const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceNam
 };
 
 /** What a cat had to do with a round, said after its name: what happened through it, or what it does where it lies. Null where one does not see it. */
-function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: Named): string | null {
+function doing(cat: string, round: Round, card: (id: string) => CatCard | undefined, name: (id: string | null | undefined) => string): string | null {
   const { best, other, place, before, after, beats } = round, key = card(cat)?.key ?? '';
-  const sent = sentBy(cat, beats), [first] = sent, paid = beats.find((b) => b.kind === 'points' && b.cat === cat)?.points, itself = sent.length === 1 && first.cat === cat;
+  const sent = sentBy(cat, beats), [first] = sent, paid = beats.find((b) => b.kind === 'points' && b.cat === cat), itself = sent.length === 1 && first.cat === cat;
   const did = itself ? 'went' : `${DID[first?.does ?? ''] ?? 'sent'} ${sent.length > 1 ? `${sent.length} cats` : name(first?.cat)}`;
   if (key === 'pomf' && cat === best) return 'got a point for each cat there';
-  if (first?.kind === 'moves' && first.side !== first.to_side && first.place === first.to_place && !first.does?.startsWith('takes')) return `won, and traded the cats ${BOTH[first.place!]}`;
+  if (first?.kind === 'moves' && first.side !== first.to_side && first.place === first.to_place && first.does !== 'takes') return `won, and traded the cats ${BOTH[first.place!]}`;
   if (first?.kind === 'moves') return `${did} from ${HOUSE[first.side!]} ${first.place} to ${HOUSE[first.to_side!]} ${first.to_place}`;
-  if (first?.kind === 'leaves') return `${did} ${sent.length > 1 && first.place ? `off ${HOUSE[first.side!]} ${first.place}` : 'away'}${paid ? ` for ${paid} points` : ''}`;
+  if (first?.kind === 'leaves') return `${did} ${sent.length > 1 && first.place ? `off ${HOUSE[first.side!]} ${first.place}` : 'away'}${paid ? ` for ${paid.points} points` : ''}`;
   const back = beats.find((b) => b.kind === 'returns' && (key === 'phantom' ? b.cat === cat : key === 'pancake' && cat === best));
   if (back) return key === 'phantom' ? `went back to ${HOUSE[back.side!]} hand` : `woke ${name(back.cat)}`;
-  if (paid) return `got ${round.swing > 0 === (lies(after, cat)?.side === 'foe') || cat === best ? '' : `${THEM[round.swing > 0 ? 'you' : 'foe']} `}${paid} points`;
+  if (paid) return `got ${THEM[paid.side!]} ${paid.points} points`;
   const friend = beats.find((b) => b.kind === 'visits');
   if (key === 'bartholomew' && cat === best && friend) return `brought ${name(friend.cat)} along`;
   if (key === 'whiskers' && cat === best) return `${round.winner === 'you' ? 'you' : 'they'} picked the ${place}`;
@@ -134,7 +133,7 @@ function doing(cat: string, round: Round, card: (id: string) => CatCard | undefi
  * did or does, then a bowl that has not enough, then who won; and where none of them did it alone, who won and what brought most. */
 export function lineOf(round: Round, card: (id: string) => CatCard | undefined): string {
   const { place, winner, best, other, swing, before, after, beats, without } = round, way = Math.sign(swing), fav: Who = swing > 0 ? 'you' : 'foe', not = OTHER[fav];
-  const name: Named = (id) => (id && card(id)?.name) || 'somebody', beat = `${name(best)} beat ${name(other)}`, over = `${beat} for the ${place}`;
+  const name = (id: string | null | undefined) => (id && card(id)?.name) || 'somebody', beat = `${name(best)} beat ${name(other)}`, over = `${beat} for the ${place}`;
   if (!swing) return over;
 
   const cats = Object.entries(without.cats).map(([cat, n]) => ({ cat, left: n * way, does: doing(cat, round, card, name) })).filter((c) => c.does).sort((a, b) => a.left - b.left);

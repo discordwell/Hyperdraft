@@ -171,6 +171,7 @@
 .cats-as { display: inline-flex; align-items: center; vertical-align: -.42em; margin: 1px .3em 1px .1em; }
 .cats-as > :is(.cats-more, .cats-mouths) { position: static; --h: 60px; }
 .cats-as > .cats-mouths { --h: 44px; }
+.cats-as > .cats-rival { display: block; margin: 5px 3px 2px 0; }
 .cats-as > .cats-ticket { --h: 30px; animation: none; }
 .cats-as > .cats-ring { position: relative; display: block; width: 34px; height: 24px; border-radius: 5px; background: #6b4a35; } /* a piece of the floor: the ring is white */
 .cats-as > .cats-ring::before { inset: 0; }

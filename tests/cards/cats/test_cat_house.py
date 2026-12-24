@@ -434,12 +434,12 @@ def test_what_the_cats_bring_adds_up_to_the_score(seed):
     while h.phase != E.OVER:
         before = h.copy()
         h.events = []
-        E.play(h, rng.choice(E.legal(h)))
+        E.play(h, move := rng.choice(E.legal(h)))
         for side, seat in enumerate(("p1", "p2")):
             assert sum(_shares(h, side).values()) + h.bonus[side] == E.score(h, side)
             stands = {who: E.score(before, s) for who, s in (("you", side), ("foe", 1 - side))}
             shown = CATS_TABLE.board(before, seat)
-            for beat in (beats := CATS_TABLE.beats(before, h, None, seat)):
+            for beat in (beats := CATS_TABLE.beats(before, h, action(before, move), seat)):
                 for path, value in beat["set"].items():
                     at, _, key = path.rpartition(".")
                     (shown[at] if at else shown)[key] = value
@@ -450,6 +450,7 @@ def test_what_the_cats_bring_adds_up_to_the_score(seed):
                     assert shown[who]["score"] == shown["cards"][f"{who}_points"]["number"]
                     assert beat["kind"] in GOES or shown[who]["score"] == sum(shown[who]["points"].values()), "only while cats go somewhere it waits for the last of them"
             assert stands == {"you": E.score(h, side), "foe": E.score(h, 1 - side)}, "the beats lead to the board"
+            assert not beats or before.phase == E.LEAD or set(beats[0]["without"]) == {"cats", "sick"} | ({"won"} if before.phase == E.ANSWER else set())
             assert not turned_back(before, beats, side), "a score goes one way for as long as cats go somewhere"
             ends = CATS_TABLE.board(h, seat)
             assert all(shown[who][key] == ends[who][key] for who in stands for key in ("sick", "points", "bowl_each", "counts", *E.PLACES))

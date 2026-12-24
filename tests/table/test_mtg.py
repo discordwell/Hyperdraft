@@ -444,6 +444,35 @@ def test_a_search_with_one_kind_to_find_takes_it():
     assert {"Choose your Forest in the library", "Choose your Swamp in the library", "Take none"} <= set(moves(match))
 
 
+def test_each_part_of_a_spell_of_several_is_a_step_of_its_own():
+    """Reported 2026-12-24: five things in 0.9 s (Jeskai Revelation). Only the first step has words, and they say it all."""
+    you = {"board": ["Island"] * 5 + ["Mountain", "Plains"], "hand": ["Jeskai Revelation"], "library": ["Negate"] * 9}
+    foe = {"board": ["Llanowar Elves", "Grizzly Bears"]}
+    match = table(you, foe)
+    do(match, "Cast Jeskai Revelation on their Grizzly Bears and their Llanowar Elves")
+    steps = match.steps[2:]
+    assert [(s.kind, bool(s.label), len(s.beats)) for s in steps] == [("resolve", True, 0), ("part", False, 1), ("part", False, 1), ("part", False, 1)]
+    came = [[len(s.board["foe"]["creatures"]), len(s.board["you"]["creatures"]), s.board["you"]["hand_size"], s.board["you"]["life"]] for s in steps]
+    assert came == [[0, 0, 0, 20], [0, 2, 0, 20], [0, 2, 2, 20], [0, 2, 2, 24]], "what it is aimed at, two Monks, two cards, 4 life"
+    assert all(s.board["cards"][i]["name"] == "Jeskai Revelation" for s in steps for i in s.board["you"]["graveyard"])
+    assert [len(s.board["foe"]["graveyard"]) for s in steps] == [1] * 4, "whom it kills falls as it is struck"
+    assert steps[-1].board == match.board() | {"ask": steps[-1].board["ask"]}
+    match = table(you, foe | {"life": 4})
+    do(match, "Cast Jeskai Revelation on their Grizzly Bears and them")
+    assert [s.kind for s in match.steps[2:]] == ["resolve", "over"], "nothing goes on after the blow that wins"
+    match = table({"board": ["Plains", "Mountain"], "hand": ["Lightning Helix"]}, foe)
+    do(match, "Cast Lightning Helix on their Grizzly Bears")
+    assert [s.kind for s in match.steps[2:]] == ["resolve"], "two parts are one moment"
+
+
+def test_a_question_says_which_card_it_is_about():
+    """Reported 2026-12-24: the box asked where Promising Vein goes, and showed the Greenshell."""
+    match = table({"board": ["Forest"] * 6, "hand": ["Fecund Greenshell"], "library": ["Promising Vein"] * 8}, {})
+    do(match, "Cast Fecund Greenshell")
+    board = match.board()
+    assert board["cards"][board["ask"]["about"]]["name"] == "Promising Vein"
+
+
 def test_accumulate_wisdom_lets_you_choose():
     match = table({"board": ["Island"] * 2, "hand": ["Accumulate Wisdom"], "library": ["Forest", "Shock", "Plains", "Swamp"]}, {})
     do(match, "Cast Accumulate Wisdom")

@@ -32,7 +32,7 @@ class Cats(TableGame):
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "Couch Empire", "Greg's Diary"
+        return "Couch Empire", "Snack Rush"  # Greg lets whoever loses begin again: not what one meets first (25 of 40 first matches won, 23 against him; 2026-12-24)
 
     def printed(self) -> dict[str, Any]:
         return {**E._CATS, **{f"head of the house: {key}": head for key, head in E._HEADS.items()}}
@@ -190,7 +190,7 @@ class Cats(TableGame):
             cards[f"{who}_points"]["number"] = E.score(h, side)
             return {"head": {"key": head.key, "name": head.name, "text": E.plain(says)},
                     "hand": [show(c, side) for c in hand], "hand_size": len(h.hand[side]), "library": len(h.library[side]),
-                    "comes": _comes(h, side), **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
+                    "comes": _comes(h, side), "stays": _stays(h, side) if side == me else [], **{E.PLACES[p]: [show(c, side) for c in h.lie[side][p]] for p in range(3)},
                     "counts": {E.PLACES[p]: t[p] for p in range(3)},
                     "better": E.better(h, side), "couch_better": E.couch(h, side), "sun_each": E.sun_each(h, side),
                     "bowl_each": E.SICK_POINTS if E.sick(h, side) else E.BOWL_POINTS, "holds": E.holds(h, side),
@@ -497,6 +497,11 @@ def _says(h: E.House, side: int, me: int) -> list[tuple[str, str]]:
 def _comes(h: E.House, side: int) -> int:
     """How many cats of the side's basket still come to its hand."""
     return min(E.MORE, len(h.library[side])) if h.round <= E.HALF else 0
+
+
+def _stays(h: E.House, side: int) -> list[tuple[str, int]]:
+    """Who stays in the side's basket to the end, with its number, by the alphabet and not in the order they lie in it; nobody as long as cats still come out of it."""
+    return [] if _comes(h, side) else sorted((h.cats[c].key, h.cats[c].number) for c in h.library[side])
 
 
 def _basket(h: E.House, me: int) -> tuple[str, str]:
