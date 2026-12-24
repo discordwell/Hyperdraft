@@ -35,6 +35,7 @@
   .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { right: 6cqw; bottom: 6cqw; font-size: 17cqw; padding: 0 6cqw; }
 }
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
+.mx-face-paid { position: absolute; right: 3.4cqw; top: 2.6cqw; font-size: 11cqw; } .mx-face[data-size=large] .mx-face-paid { font-size: 9.4cqw; } .mx-face-paid.mx-changed .mx-pip { box-shadow: 0 0 0 2px var(--t-good); }
 /* In a hand on a phone the next card lies over the corner in which strength and toughness are printed: they stand at the left, where the card is free, and look as on the table. */
 @media (max-width: 700px), (max-height: 500px) { :is(.t-hand-card, .t-held-card) > .mx-face[data-size=hand] > .mx-face-pt { display: block; position: absolute; left: -1.5cqw; bottom: 2.5cqw; padding: .12em .2em .08em; border-radius: 0 .34em .34em 0; background: linear-gradient(#fffdf6, #f3e8d2); color: var(--mx-ink, #15110f); box-shadow: 0 0 0 2px var(--mx-ink, #15110f); font: 700 13cqw/1 var(--t-font); } }
 @media (max-height: 500px) { .t-hand-card > .mx-face[data-size=hand] > .mx-face-pt { top: 19cqw; bottom: auto; font-size: 8.6cqw; } } /* on its side the page ends in the middle of the card */

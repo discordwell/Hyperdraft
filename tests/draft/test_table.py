@@ -10,6 +10,7 @@ from src.ai.core.fork import fork
 from src.cards.cube import BENCH, CUBE
 from src.engine import draft_core as D
 from src.table.games import _draft_board as view
+from src.table.games._as_cast import as_cast
 from src.table.games.draft import GAME
 from tests.draft.scene import Scene
 
@@ -25,7 +26,7 @@ class Table:
             D.advance(g)
             D.apply(g, D.PASS)
             D.apply(g, ("attack", (scene.id(attacks),)))
-        self.game = DraftGame(g, (0,))
+        self.scene, self.game = scene, DraftGame(g, (0,))
 
     def moves(self) -> dict[str, Any]:
         return {a.id: a for a in HAND.legal(self.game, HAND.decision(self.game))}
@@ -475,3 +476,32 @@ def test_what_is_chosen_on_the_table_says_beforehand_whether_it_turns_up_a_card(
     assert len(asked) == 2 and {m.chance for m in asked} == {shows}
     t.do(asked[0].id)
     assert GAME.shows(before, t.game, SEATS[0], asked[0]) is shows
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24 in Magic: the X an answer hangs on, a kicker and a mode stood nowhere."""
+    def cast(name: str, *at: str, **how: Any) -> tuple[Table, dict[str, Any]]:
+        s = Scene(hand=[name], their_hand=["Mana Leak"], their_lands=2, mine=["Attended Knight"], theirs=["Vorstclaw"], colours="WRUBG", lands=15)
+        t = Table(s.cast(name, *at, **how))        # and they are asked whether they counter it
+        item = t.board["stack"][0]
+        assert item["text"] == t.board["cards"][item["card"]]["text"]
+        return t, t.board["cards"][item["card"]]
+
+    _, fire = cast("Banefire", "them", x=6)
+    assert (fire["cost"], fire["printed"]) == ("{6}{R}", "{X}{R}")
+    assert fire["text"] == "Banefire deals 6 damage to any target.\nThis spell can't be countered and the damage can't be prevented."
+    assert cast("Banefire", "them", x=3)[1]["text"] == "Banefire deals 3 damage to any target."
+    t, walker = cast("Hangarback Walker", x=2)
+    assert (walker["cost"], walker["power"], walker["toughness"]) == ("{4}", *t.scene.size("Hangarback Walker"))
+    for kick, n in ((False, 2), (True, 5)):
+        assert cast("Vicious Offering", "Vorstclaw", kick=kick)[1]["text"] == f"Target creature gets -{n}/-{n} until end of turn."
+    assert cast("Selesnya Charm", mode=2)[1]["text"] == "Create a 2/2 white Knight creature token with vigilance."
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    for name in CUBE:
+        card = D.card_named(name)
+        for paid in (True, False) if card.kicker is not None else ():
+            assert "kick" not in as_cast(card.text, None, paid).lower(), name
+        if card.cost.x:
+            assert "X" not in as_cast(card.text, 3).split("When")[0], name
