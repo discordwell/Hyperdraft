@@ -275,22 +275,34 @@ function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Ord
   for (const f of fs) if (guards.has(f.id)) into.set(f.id, { ...order(f, "g"), ...into.get(f.id), guards: guards.get(f.id)! });
 }
 
+/** Who of hers may stand before a strike under a plan. One that is gone before the strikes come, eaten or at the end of its last turn, stops nothing: it waits, and another stands there. */
+function staying(fl: Floor, plan: Plan): readonly Follower[] {
+  const stand = standingThen(fl.es, fl.s, [...plan.values()]);
+  return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false && !lastTurn(fl.es, fl.s, f));
+}
+const freeUnder = (fl: Floor, plan: Plan): readonly Follower[] => staying(fl, plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
+
+/** The plan with its guards as they are wanted. */
+function guardedPlan(floor: Floor, plan: Plan): Plan {
+  const fl = under(floor, plan);
+  const over = new Map(plan);
+  guardAsWanted(fl, freeUnder(fl, plan), over);
+  return over;
+}
+
+/** Everyone spread before the strikes a plan leaves, and nobody striking. */
+function everyoneGuards(floor: Floor, plan: Plan): Plan {
+  const all = new Map<number, Order>();
+  spread(under(floor, all), staying(under(floor, plan), all), all);
+  return all;
+}
+
 /** A plan's guards: none; all against the hunter's biggest strike; as they are wanted; and everyone spread, nobody striking. */
 function guardPlans(floor: Floor, plan: Plan): readonly Plan[] {
   const fl = under(floor, plan);
-  // One that is gone before the strikes come, eaten or at the end of its last turn, stops nothing: it waits, and another stands there.
-  const last = (at: Plan): readonly Follower[] => {
-    const stand = standingThen(fl.es, fl.s, [...at.values()]);
-    return [...fl.ready, ...fl.rest].filter((f) => stand?.has(f.id) !== false && !lastTurn(fl.es, fl.s, f));
-  };
-  const free = last(plan).filter((f) => !plan.has(f.id) || canStillGuard(fl.es, fl.s, f));
   const wall = new Map(plan);
-  spread(fl, free, wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
-  const over = new Map(plan);
-  guardAsWanted(fl, free, over);
-  const all = new Map<number, Order>();
-  spread(under(floor, all), last(all), all);
-  return [plan, wall, over, all];
+  spread(fl, freeUnder(fl, plan), wall, fl.strikes.filter((x) => typeof x.ref === "string").slice(0, 1));
+  return [plan, wall, guardedPlan(floor, plan), everyoneGuards(floor, plan)];
 }
 
 /** Her orders with the guards of one strike in the order they joined, as every plan of the game's puts them. */
@@ -324,8 +336,8 @@ function menuOf(es: EncSim): readonly string[] {
   if (stonesWait(s)) return [];
   const fl = readFloor(es, s);
   const plans = orderPlans(fl);
-  const guarded = plans.map((o) => guardPlans(fl, o)[2]!);
-  return legal(es, [...guarded, guardPlans(fl, plans[plans.length - 1]!)[3]!].map(asText(s)).concat(NONE).map((t) => withSpend(es, s, t)));
+  const guarded = plans.map((o) => guardedPlan(fl, o));
+  return legal(es, [...guarded, everyoneGuards(fl, plans[plans.length - 1]!)].map(asText(s)).concat(NONE).map((t) => withSpend(es, s, t)));
 }
 
 /** One more order, to any follower the payload leaves waiting; or a strike to guard beside the order of one that can. */

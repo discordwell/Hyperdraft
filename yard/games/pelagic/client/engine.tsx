@@ -487,6 +487,22 @@ const OWN: ReadonlySet<Action["t"]> = new Set([
   "mech",
 ]);
 
+/** What the page reads of each state. A state never changes, and one press asks for the same one several times over: the store, UNDO, the tests' played runs. */
+const seen = new WeakMap<PgState, PgObs>();
+function observed(s: PgState): PgObs {
+  const was = seen.get(s);
+  if (was !== undefined) return was;
+  const o = lookAt(s);
+  seen.set(s, o);
+  return o;
+}
+function lookAt(s: PgState): PgObs {
+  const o = observe(played(s.inner), s.inner);
+  const turn = turnOf(s.inner, s);
+  const { run } = s.inner;
+  return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: waysHere(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, unknownsMet: unknownsMet(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, away: fallRunOf(run).away === true, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
+}
+
 export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
   schema: SCHEMA * 100 + 3,
@@ -505,12 +521,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
   variantOf: (s) => s.inner.run.tuning ?? null,
-  observe: (s) => {
-    const o = observe(played(s.inner), s.inner);
-    const turn = turnOf(s.inner, s);
-    const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: waysHere(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, unknownsMet: unknownsMet(played(s.inner), run, fallRunOf(run)), won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, away: fallRunOf(run).away === true, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
-  },
+  observe: observed,
   legal: legalOf,
   step: stepOf,
   present: (s) => playerView(s.inner),
