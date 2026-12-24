@@ -161,11 +161,11 @@ describe("what the store counts", () => {
 });
 
 describe("the title", () => {
-  it("says his wins in a row and marks his last runs, newest first, each with a tooltip", () => {
+  it("says his wins in a row and marks his last runs, the newest at the right, each with a tooltip", () => {
     const { store } = page(holding(past("WWLWWW")));
     const markup = render(store);
     expect(said(markup, "streak")).toBe("3 in a row on Hard. Your best.");
-    expect(marks(markup)).toEqual(["won", "won", "won", "lost", "won", "won"]);
+    expect(marks(markup)).toEqual(["won", "won", "lost", "won", "won", "won"]);
     expect(tagsWith(markup, { "data-past-run": "lost", "data-tip": "Lost on Hard" })[0]).toContain("The foe beat you.");
   });
 

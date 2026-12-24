@@ -18,8 +18,14 @@ export const DIFFICULTIES: readonly Difficulty[] = ["regular", "hard"];
 /** One difficulty's count: wins in a row now, the most ever, the wins and the runs in all. */
 export type Streak = { readonly now: number; readonly best: number; readonly wins: number; readonly runs: number };
 
-/** What beat a run: its name as the game says it, and the foe's own id, which its picture goes by (ui/Foe.tsx); null for what is no foe. */
-export type Beater = { readonly name: string; readonly foe: string | null };
+/**
+ * What beat a run: its name as the game says it, and the foe's own id, which its picture goes by (ui/Foe.tsx); null for what is
+ * no foe. `says`: the game's own sentence, for what is not said to beat anybody ("They closed in."); absent: "<name> beat you."
+ */
+export type Beater = { readonly name: string; readonly foe: string | null; readonly says?: string };
+
+/** A lost run's end as a sentence. */
+export const beatSaid = (by: Beater): string => by.says ?? `${by.name} beat you.`;
 
 /**
  * What a game says of a run (game.ts `GameClient.runSaid`): `where` it stands, with its own preposition ("on day 4", "in act two"),
@@ -27,8 +33,8 @@ export type Beater = { readonly name: string; readonly foe: string | null };
  */
 export type RunSaid = { readonly where: string | null; readonly by: Beater | null };
 
-/** A run remembered. `at`: when it ended (ISO), or null; `left`: given up for a new one, which counts as lost. */
-export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly left?: true };
+/** A run remembered. `at`: when it ended (ISO), or null; `by`: what beat it, `says` with it as `Beater` has it; `left`: given up for a new one, which counts as lost; `run`: its name where it is kept (kept/shelf.ts). */
+export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly says?: string; readonly left?: true; readonly run?: string };
 
 export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /** Newest first, at most `PAST_RUNS`. */ readonly last: readonly PastRun[] };
 
@@ -92,7 +98,8 @@ function runOf(x: unknown): readonly PastRun[] {
   if (!isObj(x) || typeof x["won"] !== "boolean") return [];
   const difficulty = difficultyOf(x["difficulty"]);
   if (difficulty === null) return [];
-  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(x["left"] === true ? { left: true as const } : {}) }];
+  const run = textOf(x["run"]), says = textOf(x["says"]);
+  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(says === null ? {} : { says }), ...(x["left"] === true ? { left: true as const } : {}), ...(run === null ? {} : { run }) }];
 }
 
 /** The past as stored; nonsense reads as none. */
@@ -103,7 +110,7 @@ export function pastOf(raw: unknown): Past {
 }
 
 /**
- * The past of a browser from before it was kept: the index of its recorded runs (session/runlog.ts `HistoryRun`, oldest
+ * The past of a browser from before it was kept: the index of its recorded runs (kept/shelf.ts `KeptRun`, oldest
  * first), the won and the lost counted, the abandoned and the unfinished not.
  */
 export function pastFromIndex(index: unknown): Past {
@@ -111,7 +118,8 @@ export function pastFromIndex(index: unknown): Past {
   return index.reduce<Past>((past, x: unknown) => {
     const difficulty = isObj(x) ? difficultyOf(x["difficulty"]) : null;
     if (!isObj(x) || difficulty === null || (x["result"] !== "won" && x["result"] !== "lost")) return past;
-    return withRun(past, { won: x["result"] === "won", difficulty, at: textOf(x["endedAt"]), where: null, by: null }).past;
+    const run = textOf(x["runId"]);
+    return withRun(past, { won: x["result"] === "won", difficulty, at: textOf(x["endedAt"]), where: null, by: null, ...(run === null ? {} : { run }) }).past;
   }, NO_PAST);
 }
 
@@ -147,11 +155,21 @@ export function endLine(e: RunEnd): string | null {
   return e.best >= 2 ? `Best ${e.best} in a row ${on}.` : null;
 }
 
-/** A run of the last few, as its mark's tooltip says it: how it ended and on which difficulty; how far, and what beat it. */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+
+/** The day and the time a run ended, by the clock of the browser that asks: "24 December, 14:05", with its year where that is another. */
+export function whenOf(at: string | null, now: Date = new Date()): string | null {
+  const d = new Date(at ?? NaN);
+  if (Number.isNaN(d.getTime())) return null;
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() ? "" : ` ${d.getFullYear()}`}, ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** A run of the last few, as its mark's tooltip says it: when it ended; how and on which difficulty, how far, and what beat it. */
 export function pastRunWords(r: PastRun): { readonly title: string; readonly line: string } {
-  const title = `${r.won ? "Won" : r.left === true ? "Given up" : "Lost"} on ${DIFFICULTY_NAME[r.difficulty]}`;
-  if (r.won) return { title, line: "" };
-  return { title, line: [r.where === null ? null : `It ended ${r.where}.`, r.by === null ? null : `${r.by} beat you.`].filter((x) => x !== null).join(" ") };
+  const how = `${r.won ? "Won" : r.left === true ? "Given up" : "Lost"} on ${DIFFICULTY_NAME[r.difficulty]}`, when = whenOf(r.at);
+  const rest = r.won ? [] : [r.where === null ? null : `It ended ${r.where}.`, r.by === null ? null : beatSaid({ name: r.by, foe: null, ...(r.says === undefined ? {} : { says: r.says }) })];
+  return { title: when ?? how, line: [when === null ? null : `${how}.`, ...rest].filter((x) => x !== null).join(" ") };
 }
 
 /** A run a new one takes the place of: where it stands, its difficulty, and the wins in a row its loss ends (0: none, or it does not count). */
