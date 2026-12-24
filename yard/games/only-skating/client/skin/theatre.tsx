@@ -139,13 +139,13 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
     answers: true,
     animate(time, attack, hit, act, told) {
       let stance: Stance | null = null;
-      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard) : null;
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.pulled) : null;
       if (struck) hit = 0;
       if (!down || !struck) hurt = null;
       // A blow finds her however she was drawn last, and a second one before she is up finds her still down.
       if (down && struck) {
         hurt = { from: hurt && struck.ms >= hurt.ms ? hurt.from : last?.stance ?? ROLL, ms: struck.ms };
-        stance = betweenStances(hurt.from, down, clamp(.7+struck.ms/80));
+        stance = betweenStances(hurt.from, down, clamp((struck.on === undefined ? .7 : .5)+struck.ms/80));
         last = { stance, time };
       } else if (act) {
         if (act.began !== began) { began = act.began; from = last?.stance ?? ROLL; if (act.name === RIDES_ON) pushesOffAt(began); }

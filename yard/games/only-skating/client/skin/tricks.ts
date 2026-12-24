@@ -172,6 +172,10 @@ const forms = {
   load: [[-13, 29, 0], -.5, .1, [0, ROLLING, 0], 0, 0, [-44, 46, 4], [-9, 33, 17]],
   reach: [[-4, 51, 0], .04, .22, [-3, 18, 0], .42, 0, [-45, 61, -2], [37, 105, 12]],
   punch: [[-1, 48, 0], -.3, .5, [-2, 16, 0], .3, 0, [-42, 47, 10], [47, 76, 14]],
+  // What struck her still on her body: she is folded over it, her hips driven back, her head and both arms gone on towards it.
+  met: [[-14, 36, 0], -.74, .22, [-1, ROLLING, 0], -.05, 0, [4, 44, 19], [34, 40, 14]],
+  // Somebody has her by the jacket: her chest goes to him and her hips and both arms stay behind, the nose of the board pulled down.
+  held: [[-9, 37, 0], -.84, .3, [5, ROLLING, 0], -.07, 0, [-47, 62, -7], [-24, 78, 13]],
   // A blow in the chest: back over the back foot, the front one up with the nose of the board.
   struck: [[-25, 36, 0], .82, -.32, [10, ROLLING, 0], .46, -.1, [-66, 52, -10], [9, 92, 14]],
   // On her back on the stones, one arm flung out.
@@ -396,20 +400,36 @@ const REELS = { lands: .7, all: 60, holds: [90, 90], up: [320, 210] } as const;
 /** How far back over the stones it drives her, in her units, and how far a Block lets her be pushed and for how long. */
 const DRIVEN = { least: 5, more: 27 } as const, GIVES = { back: 6, up: 40, ms: 230 } as const;
 
+/** How soon she is folded over what lies on her, a share of the time it does; how much of that the lightest blow has; how far it pushes her, in her units; and how long the throw off it takes, ms. */
+const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
+
 /**
- * What a blow does to her, `ms` after it landed, `hard` from 0 to 1. It meets her in the chest: she goes back over her back
+ * What a blow does to her, `ms` after it landed, `hard` from 0 to 1. What struck her is on her for `on` ms first, where it
+ * is somebody's own hand or weapon: she folds over that, where she stands, and only then goes. It meets her in the chest: she goes back over her back
  * foot, the board tips up under the front one, one arm comes up before her and the other goes out behind, and her head goes
  * last, first down to her chest and then back. Null once she is up.
  */
-export function reels(ms: number, hard: number): Stance | null {
+export function reels(ms: number, hard: number, on = 0, pulled = false): Stance | null {
   const up = REELS.up[0]+REELS.up[1]*hard, holds = REELS.holds[0]+REELS.holds[1]*hard;
   if (ms >= up) return null;
-  const on = ms < holds ? mix(REELS.lands, 1, 1-(1-clamp(ms/REELS.all))**2) : 1-smooth((ms-holds)/(up-holds)), k = on*mix(.4, 1, hard);
-  const ride = copy(between(forms.roll, forms.struck, k));
+  if (pulled) {
+    // Stopped, and drawn after her own chest; then he lets go, and she sits back over her back foot and is up.
+    const had = clamp(ms/60), k = ms < on ? had*(2-had) : 1, free = past(ms, on, on+110), back = past(ms, on+80, up);
+    return { ...REST, ride: copy(between(between(forms.roll, forms.held, k), between(forms.struck, forms.roll, mix(.55, 1, back)), free)), at: [0, 0], look: (.8*k)*(1-free) };
+  }
+  const met = mix(MET.least, 1, hard), far = DRIVEN.least+DRIVEN.more*hard, struck = mix(.4, 1, hard);
+  if (ms < on) {
+    const k = met*(1-(1-clamp(ms/(on*MET.by)))**2);
+    return { ...REST, ride: copy(between(forms.roll, forms.met, k)), at: [-MET.back*k, 0], look: -1.4*k };
+  }
+  // Thrown off what lay on her, or struck on the frame it landed: then some of it is on her already.
+  const since = ms-on, full = on > 0 ? Math.max(holds, on+MET.throws) : holds, goes = (over: number) => 1-(1-clamp(since/over))**2;
+  const rises = 1-smooth((ms-full)/(up-full)), k = struck*(ms >= full ? rises : on > 0 ? goes(MET.throws) : mix(REELS.lands, 1, goes(REELS.all)));
+  const ride = copy(between(on > 0 && ms < full ? between(forms.roll, forms.met, met*(1-goes(MET.throws))) : forms.roll, forms.struck, k));
   // On its back wheels, for as far as it is tipped.
   ride[3][1] = ROLLING+21*Math.sin(Math.max(0, ride[4]));
-  const back = mix(REELS.lands, 1, 1-(1-clamp(ms/holds))**2)*(ms < holds ? 1 : 1-smooth((ms-holds)/(up-holds)));
-  return { ...REST, ride, at: [-(DRIVEN.least+DRIVEN.more*hard)*back, 0], look: k*(1.5*past(ms, 40, 130)-1.2*(1-past(ms, 20, 90))) };
+  const back = far*(ms >= full ? rises : on > 0 ? mix(MET.back*met/far, 1, goes(MET.throws)) : mix(REELS.lands, 1, goes(holds)));
+  return { ...REST, ride, at: [-back, 0], look: k*(1.5*past(since, 40, 130)-1.2*(1-past(since, 20, 90))) };
 }
 
 /** What a blow her Block stopped does to her: it is the board that takes it, and she gives a little behind it. */

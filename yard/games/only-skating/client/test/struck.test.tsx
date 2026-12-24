@@ -34,6 +34,20 @@ describe("a blow on her", () => {
     expect(heavy.board.y).toBeGreaterThan(light.board.y);
   });
 
+  it("lies on her first, where she stands, and she folds over it; then it throws her, and she is up as soon as ever", () => {
+    const rolls = joints(ROLL), ON = 90;
+    for (const hard of [LIGHT, HEAVY]) {
+      const met = joints(reels(ON - 20, hard, ON)), thrown = joints(reels(ON + 60, hard, ON));
+      expect(met.board.distanceTo(rolls.board)).toBeLessThan(0.05);
+      expect(met.head.y).toBeLessThan(rolls.head.y - 0.04);
+      expect(met.head.x - met.hips.x).toBeGreaterThan(rolls.head.x - rolls.hips.x + 0.04);
+      expect(thrown.head.x).toBeLessThan(met.head.x - 0.1);
+      expect(joints(reels(ON + 1, hard, ON)).head.distanceTo(joints(reels(ON - 1, hard, ON)).head)).toBeLessThan(0.03);
+    }
+    expect(reels(560, HEAVY, ON)).toBeNull();
+    expect(reels(400, LIGHT, ON)).toBeNull();
+  });
+
   it("is on her as it lands, and she is up again in half a second", () => {
     const rolls = joints(ROLL), lands = joints(reels(0, HEAVY));
     expect(lands.head.x).toBeLessThan(rolls.head.x - 0.1);
