@@ -1,6 +1,7 @@
 // What only the last ship of an act does, as it is heard (asked for so, 2026-12-23): each of them has events of its own, or does with the common ones what nobody else does. The voice
 // of the fight asks here first (voice.ts); what is said here is not said there again.
 
+import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { biteOf } from "../sound/bites.ts";
 import type { Case, Fruit } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
@@ -31,6 +32,8 @@ export type Great = {
   readonly says: (e: Ev) => boolean;
   /** Who stands over her now and waits to strike, if one of them does. */
   readonly waits: (f: Fight) => string | null;
+  /** This one lay on her as it came to its end, and it was not her hands that broke it. */
+  readonly onHer: (id: string) => boolean;
 };
 export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const nth = counter(), kinds = new Map<string, string>(), is = (id: string | null | undefined, kind: string): boolean => kinds.get(id ?? "") === kind;
@@ -64,11 +67,23 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   let out = 0, shut = -Infinity, waiting: string | null = null;
   const capstan = (e: Ev): boolean => {
     if (e.t === "hooked") { sound.hooked(); return true; }
+    // Its links are heard with the ship as it comes; and then its press, on nothing.
+    if (e.t === "tugs") return true;
+    if (e.t === "clacks") { sound.presses(4, { gain: -5 }); return true; }
     if (e.by != null && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
     if (e.t === "act" && e.act === "haul") { if (performance.now() - shut > 4000) sound.hauls(out); return true; }
     if (!is(e.id, "chain")) return false;
     if (e.t === "caught") sound.stands();
     return e.t === "caught" || e.t === "hurt" || e.t === "mend";
+  };
+
+  // The Glasshouse: what is hit is a pane, and it holds or it goes; the last one is its breaking (bosses.ts).
+  const glasshouse = (e: Ev): boolean => {
+    if (!is(e.id, "glasshouse")) return false;
+    if (e.t === "mend") { sound.heals(); return true; }
+    if (e.t !== "hurt" || (e.n ?? 0) <= 0 || e.left === undefined || e.left <= 0) return false;
+    if (paneLeft(e.left) === PANE) sound.goes(panes(e.left).filter((x) => x > 0).length, nth("goes")); else sound.creaks();
+    return true;
   };
 
   // The Muster: so many of them are there.
@@ -96,15 +111,18 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     return e.t === "hurt" && e.id === wall;
   };
 
-  // Sentence: in which turn it was about to fall, until it has; and when it was down on her.
-  let hangs: { readonly id: string; readonly turn: number } | null = null, down = -Infinity;
+  // Sentence: in which turn it was about to fall, until it has; when it was down on her; and that it has come to its end there, which its breaking itself does not tell.
+  let hangs: { readonly id: string; readonly turn: number } | null = null, down = -Infinity, ended: string | null = null;
   const sentence = (e: Ev): boolean => {
     switch (e.t) {
       case "sinks": sound.nears(e.n ?? 0); return true;
       case "sheds": sound.sheds(nth("sheds")); return true;
       case "falls": hangs = null; down = performance.now(); return false;
       case "break": if (e.id === hangs?.id) hangs = null; return false;
-      case "act": if (e.act !== "rises" || !is(e.by, HANGS)) return false; sound.lifts(); return true;
+      case "act":
+        if (!is(e.by, HANGS)) return false;
+        if (e.act === "ends") ended = e.by ?? null; else if (e.act === "rises") { sound.lifts(); return true; }
+        return false;
       // Its five blows are one, and what they break is broken in it.
       case "batter": case "block": case "blank": case "wound": return is(e.by, HANGS);
       case "gone": return performance.now() - down < ONEBLOW;
@@ -127,7 +145,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
     },
     says: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
-      return [orchard, capstan, muster, appeal, sentence].some((it) => it(e));
+      return [orchard, capstan, glasshouse, muster, appeal, sentence].some((it) => it(e));
     },
     waits: (f) => {
       // In the turn in which it falls all stands back until it is down. The board after that turn is told before the turn is played.
@@ -137,5 +155,6 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
       return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
     },
+    onHer: (id) => ended === id,
   };
 }

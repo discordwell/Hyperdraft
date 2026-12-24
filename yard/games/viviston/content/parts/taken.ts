@@ -436,24 +436,25 @@ export const bigLoudOne = part({
   },
 });
 
+/** Whom a Long Lance hits next on the way out; undefined: nobody is left to the right, or it is on its way back. */
+const onward = (c: C, id: string, done: readonly string[]): string | undefined => (c.thing(id) && new Set(done).size === done.length ? behind(c, done.at(-1) ?? null)?.id : undefined);
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { more: 7, less: 1 },
-  // One throw at the whole row, harder with each ship it goes through (asked for so, 2026-12-24).
-  text: "Can throw what it grabs at once, through every ship to the right, each {more} harder than the last.",
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 2, places: 1, n: {},
+  // The throw goes through the whole row and costs nothing, so that throwing pays; one place, for two weighed more than the throw; and a grip of 2, for the throw alone is worth more than a Palm (asked for so, 2026-12-24).
+  text: "Can throw what it grabs at once, through every ship to the right. It comes back whole to this hand.",
   job: "one throw through the whole row",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    pierces: (c, _a, n, id) => (c.thing(id) ? n.more : undefined),
-    fliesOn: (c, _a, _n, id, done) => (c.thing(id) ? behind(c, done.at(-1) ?? null)?.id : undefined) ?? null,
+    pierces: (c, _a, _n, id) => c.thing(id) !== undefined,
+    fliesOn: (c, _a, _n, id, done) => onward(c, id, done) ?? null,
+    comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
   },
   own: {
-    name: "Comes Round", grip: 7, text: "Then it comes back to this hand, {less} smaller for each ship.",
-    on: {
-      comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
-      threw: (c, a, n, t) => { const x = c.thing(t.id); if (x && c.held(a).includes(x.id)) c.grow(x, -n.less * t.hit.length, a.id); },
-    },
+    name: "Comes Round", grip: 3, text: "On its way back it hits every ship again.",
+    // With nobody left to the right it goes from the last one it hit back to the first.
+    on: { fliesOn: (c, _a, _n, id, done) => { const row = [...new Set(done)]; return onward(c, id, done) ?? (c.thing(id) ? row.toReversed()[done.length - row.length] : undefined) ?? null; } },
   },
-  metal: { name: "Gathers Wrecks", grip: 7, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
+  metal: { name: "Gathers Wrecks", grip: 3, text: "The throw takes each wreck along, and grows by its number.", on: { gathers: () => true } },
 });
 
 /** This shoots at the weakest foe, and stays. */
@@ -512,13 +513,26 @@ export const hatStand = part({
   },
 });
 
+/** How often this Overdrive has made its hand squeeze since it hangs on it. */
+const beats = (a: Hand): number => Number(a.memo["beats"] ?? 0);
 export const goodBoots = part({
-  id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, less: 1 },
-  // These very words, (asked for so, 2026-12-24). It wants hands that open: with none it is a weak hand.
-  text: "Put it on a hand that holds: that hand squeezes each time another hand lets go or throws.", gives: "hand",
-  job: "one hand squeezes in time with all the others",
-  // One that slips has not let go. The hand it drives may lose its own hold by a squeeze.
-  on: { otherLetGo: (c, a, n, b, l) => { if (l.why !== "slip") for (const h of others(c, a)) if (h.id !== b.id && c.held(a).includes(h.id)) for (let i = 0; i < n.x && h.on !== null; i++) c.squeeze(h); } },
+  id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, more: 3, less: 1 },
+  // These very words (asked for so, 2026-12-24). It wants hands that open, and many of them on one Overdrive: the first squeeze is by the grip of its hand, each further one harder than the one before.
+  text: "Put it on a hand that holds: that hand squeezes each time another hand lets go or throws, each time {more} harder.", gives: "hand",
+  job: "one hand squeezes in time with all the others, harder and harder",
+  now: { text: "The next squeeze is {next} harder.", n: (_c, a, n) => (a.on === null || beats(a) === 0 ? null : { next: n.more * beats(a) }) },
+  on: {
+    // One that slips has not let go. The hand it drives may lose its own hold by a squeeze.
+    otherLetGo: (c, a, n, b, l) => {
+      if (l.why === "slip") return;
+      for (const h of others(c, a)) if (h.id !== b.id && c.held(a).includes(h.id)) {
+        const harder = n.more * beats(a);
+        c.memo(a, "beats", beats(a) + 1);
+        for (let i = 0; i < n.x && h.on !== null; i++) c.squeeze(h, harder);
+      }
+    },
+    letGo: (c, a) => c.memo(a, "beats", 0),
+  },
   own: {
     name: "Full Burn", grip: 6, text: "Instead: that hand squeezes again and again, each time with {less} grip less, then slips.",
     on: {

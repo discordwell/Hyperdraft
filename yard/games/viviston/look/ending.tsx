@@ -27,6 +27,7 @@ import type { Props } from '../client/parts.tsx';
 import { Page, Tile, isPhone } from '../client/parts.tsx';
 import { passed } from '../client/road.ts';
 import { bledOf } from '../client/say.ts';
+import { Signed } from '../client/signed.tsx';
 import { met } from '../client/sound/heard.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { stopLine, stopName } from '../client/stop.ts';
@@ -124,7 +125,7 @@ function apart(seats: readonly (Seat | null)[], line: number): readonly (Seat | 
 function Held({ seat, pile, props, now }: { readonly seat: Seat; readonly pile: Pile; readonly props: Props; /** Where the thing is now. */ readonly now: () => Spot | null }) {
   const el = useRef<HTMLSpanElement>(null), { box: { scale, offset }, send } = props, { at: was, left, top, wide, high, name, mid, hangs, line } = seat;
   useEffect(() => { let frame = 0; const draw = (): void => { frame = requestAnimationFrame(draw); const at = now(); if (at !== null && el.current !== null) el.current.style.transform = `translate(${((at.x - offset.x) / scale - was.x).toFixed(1)}px, ${((at.y - offset.y) / scale - was.y).toFixed(1)}px)`; }; draw(); return () => cancelAnimationFrame(frame); }, [now, scale, offset, was.x, was.y]);
-  return <span ref={el} className="lk-loose" style={{ left, top, width: wide, height: high }}><Tile card={pile.card} send={send}><i /></Tile><b data-hangs={hangs || undefined} style={{ left: mid - left, top: line - top }}>{name}</b></span>;
+  return <span ref={el} className="lk-loose" style={{ left, top, width: wide, height: high }}><Tile card={pile.card} send={send}><i /></Tile><b data-hangs={hangs || undefined} style={{ left: mid - left, top: line - top }}><Signed>{name}</Signed></b></span>;
 }
 /** The outline of the hand and its thing, without the forearm: in dots of the picture, where the arm comes from the left. */
 const edges = new Map<Ends['c'], readonly At[]>();

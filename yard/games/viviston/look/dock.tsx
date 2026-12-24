@@ -17,6 +17,7 @@ import { Choice, Go, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
 import { usePoint } from '../client/point.ts';
 import { boxPaint, paintNumber } from '../client/racks.ts';
+import { Signed } from '../client/signed.tsx';
 import { Said } from '../client/steps/said.tsx';
 import { Named } from '../client/picked.tsx';
 import { PICKS, PORT, WHY } from '../client/words.ts';
@@ -80,7 +81,7 @@ function Hangs({ o, obs, high, skin, place, paid, away }: { readonly o: Offer; r
       {/* What was paid stays on the station beside the empty collar (asked for so, 2026-12-23). */}
       {up && (n > 0 || !gone) && <span className="lk-cost" data-n={gone ? 0 : n} data-paid={gone}>{n > 0 ? <Price n={n} top={top} has={gone ? n : obs.containers} racks={obs.racks.all} away={away} /> : <small>{PORT.home.wants(0)}</small>}</span>}
       {gone ? <small className="lk-why" data-why="done">{o.done}</small> : up && <>
-        <span className="lk-name"><b><Named {...o.does}>{o.name}</Named></b>{o.way != null && <i>{o.way}</i>}</span>
+        <span className="lk-name"><b><Named {...o.does}><Signed>{o.name}</Signed></Named></b>{o.way != null && <i>{o.way}</i>}</span>
         {/* That there are too few containers is seen: those she has not got are outlines. */}
         <span className="lk-says">{o.words}{why !== null && why !== 'containers' && <small className="lk-why" data-why={why}>{WHY[why]}</small>}</span>
       </>}

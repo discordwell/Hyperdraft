@@ -15,6 +15,7 @@ import { calm } from '../client/her-layer.tsx';
 import { Face } from '../client/marks.tsx';
 import { Named } from '../client/picked.tsx';
 import { boxPaint, paintNumber } from '../client/racks.ts';
+import { Signed } from '../client/signed.tsx';
 import { Said } from '../client/steps/said.tsx';
 import { ROOM } from '../client/words.ts';
 import { url } from './art.ts';
@@ -80,7 +81,7 @@ export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pic
   const { hand } = has.whole, heel = Math.min(heelOf(hand), hand.wrist.y - 60), s = Math.min((h - 6) / heel, (0.45 * w) / hand.w, (h * 1.4) / 620), high = (s * highOf(hand)) / 1.5;
   return { ...has, arm: 0, thing: { x: mid, y: foot - (heel - hand.pinch.y) * s - Math.max(0, hand.pinch.y * s - 0.57 * high), w: high, h: high } };
 }
-const Name = ({ one }: { readonly one: Item }): ReactNode => <>{nameIn(one)}{one.n > 1 && <small> ×{one.n}</small>}</>;
+const Name = ({ one }: { readonly one: Item }): ReactNode => <><Signed>{nameIn(one)}</Signed>{one.n > 1 && <small> ×{one.n}</small>}</>;
 /** What it does, and under that what this page says of it alone, or what somebody asks for. */
 function Says({ one, way = true }: { readonly one: Item; readonly way?: boolean }): ReactNode {
   const note = one.note !== undefined && <small data-good={one.good === true}>{one.note}</small>;
@@ -141,4 +142,4 @@ export function Place({ at, all, phone, children }: { readonly at: Area; readonl
   );
 }
 /** What is asked, in one line over all of them. */
-export const Title = ({ at, title, under }: { readonly at: Area; readonly title: string; readonly under?: ReactNode }) => <header className="lk-title" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}><h1>{title}</h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;
+export const Title = ({ at, title, under }: { readonly at: Area; readonly title: string; readonly under?: ReactNode }) => <header className="lk-title" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}><h1><Signed>{title}</Signed></h1>{under !== undefined && under !== '' && <p>{under}</p>}</header>;

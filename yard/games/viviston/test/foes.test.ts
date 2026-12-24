@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns you/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
+  graze: /burns you/i, shot: /strikes/i, mend: /mends|whole again/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -58,6 +58,12 @@ describe("a caught ship does nothing that its own line does not say aloud", () =
     expect(hull(at(true))).toBeLessThan(KINDS["bouncer"]!.hull);
     expect(hull(at(false))).toBe(KINDS["bouncer"]!.hull);
   });
+});
+
+// A Chain Stopper says that it never tires, and tired on these: the ship's number took the place of the hand's (2026-12-24).
+it.each(["fireship", "ram"])("%s: a hand on it tires by more, and one that never tires does not", (kind) => {
+  const s = end(board({ hand: ["palm:9", "coldHands:3"], foes: [kind], on: { a0: "f1", a1: "f1" }, blood: 200 }));
+  expect(["a0", "a1"].map((id) => s.arms.find((a) => a.id === id)?.grip)).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3]);
 });
 
 // Late in a fight every hand she had was too big for it, and nothing could end it (2026-12-22).

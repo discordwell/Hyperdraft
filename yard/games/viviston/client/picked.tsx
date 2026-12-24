@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import { Mark } from "./marks.tsx";
+import { Signed } from "./signed.tsx";
 
 /** Whether what this stands in is picked. */
 export const Picked = createContext(false);
@@ -32,7 +33,7 @@ export function Named({ does, deed, children }: { readonly does?: string; readon
     <span ref={own} className="hf-named" {...(picked ? { "data-picked": deed === undefined ? "name" : "deed" } : {})}>
       {picked && deed === undefined && <span ref={pill} className="hf-press"><Mark name="go" size={15} /></span>}
       <span className="hf-named-is">{children}</span>
-      {picked && deed !== undefined && <span ref={pill} className="hf-press"><span>{deed}</span><i>{does}</i><Mark name="go" size={15} /></span>}
+      {picked && deed !== undefined && <span ref={pill} className="hf-press"><span><Signed>{deed}</Signed></span><i>{does}</i><Mark name="go" size={15} /></span>}
     </span>
   );
 }

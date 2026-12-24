@@ -12,6 +12,7 @@ export type Stands = {
   /** How far bow and stern hang down on both sides of a hand, in radians. */ readonly buckled: number;
   /** How plainly its plates have burst there, 0 to 1. */ readonly burst: number;
   /** Its teeth run: how many have gone by, and how fast they are gone, 0 to 1. */ readonly runs?: { readonly teeth: number; readonly fast: number };
+  /** How far its drum has turned, in dots along its cable. */ readonly wound?: number;
   /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
@@ -59,7 +60,7 @@ function sagging(g: G, im: HTMLImageElement, s: Pick<Ship, 'sags'> & { readonly 
   for (let n = 0; n < N; n++) { const a = (from * n) / N, b = (from * (n + 1)) / N, top = by * sagAt(s, a), slant = (by * sagAt(s, b) - top) / (b - a); g.save(); g.transform(1, slant, 0, 1, 0, top - slant * a); g.drawImage(im, a, 0, b - a + 1.5, high, a, 0, b - a + 1.5, high); g.restore(); }
 }
 
-function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, sags: hung = 0 }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null, sags: hung = 0 }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -96,10 +97,14 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       const [hx, hy] = from(hangs?.at ?? eye); part(made.hull); loaded([at[0] + hx, at[1] + hy]); tool(); return;
     }
     case 'jaws': {
-      const [x, y] = made.hinge;
+      const [x, y] = made.hinge, { over } = made, turn = WIDE * open - (over?.parted ?? 0);
       // Dark between the jaws, and both of them open.
-      if (open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
-      part(made.body); for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * WIDE * open); g.translate(-x, -y); part(name); g.restore(); } return;
+      if (over === undefined && open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
+      const shut = over === undefined ? 0 : clamp(1 - open / 0.12);
+      part(made.body); if (shut < 1) for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * turn); g.translate(-x, -y); part(name); g.restore(); } if (over === undefined) return; const was = g.globalAlpha; part(over.src); if (shut > 0) { g.globalAlpha = was * shut; part(over.shut); g.globalAlpha = was; }
+      // One picture of its cable, moved along by less than a strand, goes over into the next one.
+      const on = (((wound % over.strand) + over.strand) % over.strand) / over.strand; if (on < 0.02 || on > 0.98) return;
+      g.save(); g.beginPath(); over.drum.forEach((p, i) => (i === 0 ? g.moveTo(...p) : g.lineTo(...p))); g.clip(); part(over.src, 0, on * over.strand); g.globalAlpha = was * on; part(over.src, 0, (on - 1) * over.strand); g.restore(); return;
     }
     case 'perches': {
       if (gone < 1) { part(made.rest); return; } const im = art(made.rest), bare = art(made.empty), { y, at } = made, x = at[Math.min(gone, at.length - 1)]!;
@@ -248,7 +253,7 @@ export function paintHalf(g: G, art: Art, s: Ship, torn: Torn, side: 'bow' | 'st
 /** One of the plates that fly off, its middle at 0,0. */
 export function paintPlate(g: G, art: Art, s: Ship, n: number, long: number): void { if (s.glass !== undefined) return splinter(g, art(SHEET), n, long); const [x, y, w, h] = PLATES[n % PLATES.length]!, k = long / w; g.drawImage(art('torn'), x, y, w, h, -long / 2, (-h * k) / 2, long, h * k); }
 /** Where the middle of what is left of it lies in the whole, and how long that is. */
-export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + 155, s.left.bowAt[1] + 216], w: 311 }; const from = Math.min(0, s.bow[0]); const to = s.left.x + (s.glass === undefined ? 0 : 0.45 * Math.max(0, ...s.left.hulls.map(([, one]) => one))); return { mid: [(from + to) / 2, s.mid[1]], w: (to - from) * 1.12 }; };
+export const leftOf = (s: Ship): { readonly mid: P; readonly w: number } => { if (typeof s.left === 'string') return { mid: s.mid, w: s.w }; if (isBeaten(s.left)) return { mid: [s.left.bowAt[0] + s.left.size[0] / 2, s.left.bowAt[1] + s.left.size[1] / 2], w: s.left.size[0] }; const from = Math.min(0, s.bow[0]); const to = s.left.x + (s.glass === undefined ? 0 : 0.45 * Math.max(0, ...s.left.hulls.map(([, one]) => one))); return { mid: [(from + to) / 2, s.mid[1]], w: (to - from) * 1.12 }; };
 /** What is left of it, its middle at 0,0 and `long` from end to end. */
 export function paintWreck(g: G, art: Art, s: Ship, long: number): void {
   g.save(); if (typeof s.left === 'string' || isBeaten(s.left)) { const im = art(typeof s.left === 'string' ? s.left : s.left.bow), k = long / im.width; g.scale(k, k); g.drawImage(im, -im.width / 2, -im.height / 2); } else { const { mid, w } = leftOf(s), k = long / w; g.scale(k, k); g.translate(-mid[0], -mid[1]); paintHalf(g, art, s, s.left, 'bow'); } g.restore();

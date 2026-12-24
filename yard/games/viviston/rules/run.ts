@@ -484,7 +484,7 @@ class Work {
       card.way = way;
     }
     s.tally.furthered++;
-    this.log.push({ e: "part", what: "furthered", uid: card.uid, id: card.id, level: 1, way });
+    this.log.push({ e: "part", what: "furthered", uid: card.uid, id: card.id, level: 1, way, ...(card.both === true ? { both: true as const } : {}) });
     this.tell({ what: "furthered", id: card.id, way });
     this.moment("furthered");
     this.say(ask.then);
@@ -507,7 +507,7 @@ class Work {
   away(card: CardInDeck, what: "home" | "overboard"): void {
     const { s } = this;
     s.deck = s.deck.filter((c) => c !== card);
-    this.log.push({ e: "part", what, uid: card.uid, id: card.id, level: card.level, way: card.way });
+    this.log.push({ e: "part", what, uid: card.uid, id: card.id, level: card.level, way: card.way, ...(card.both === true ? { both: true as const } : {}) });
     this.tell({ what, id: card.id });
   }
 

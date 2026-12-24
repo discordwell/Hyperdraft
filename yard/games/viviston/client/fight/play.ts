@@ -26,7 +26,9 @@ const ALONE = 0.3;
 /** A scratch is short: there is one for every ship, every turn. */
 /** What hangs on a great one falls loose as that breaks: so long after that the first of it opens, and one goes home so long after another (asked for so, 2026-12-24). */
 const LOOSE = 900, AFTER = 120;
-const ofItself = (e: Ev): number => (e.t === "hurt" && e.by === "hands" ? LANDS : e.t === "act" && e.act === "graze" ? 80 : /* words bring it in at once, a hand carries it */ e.t === "stow" && e.arm === undefined ? 0 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
+/** What comes back to the hand: slow enough to be followed from ship to ship (asked for so, 2026-12-24). */
+const BACK = (ships: number): number => 200 + 200 * ships;
+const ofItself = (e: Ev): number => (e.t === "back" ? BACK(e.n ?? 1) : e.t === "hurt" && e.by === "hands" ? LANDS : e.t === "act" && e.act === "graze" ? 80 : /* words bring it in at once, a hand carries it */ e.t === "stow" && e.arm === undefined ? 0 : e.t === "bleed" && e.rib == null ? 130 : (TAKES[e.t] ?? 0));
 /** The fight is won. Where the last ship broke in the same turn her opened hands have their time first. */
 const wins = (e: Ev, events: readonly Ev[]): number => (events.some((q) => q.t === "break") ? 1250 : homes(e.n ?? 0) - TAIL);
 /** What happens where nothing has to be watched: it is there at once. */
@@ -287,12 +289,13 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
   /** What it takes off the ship it hits. */
   const harm = (): number => { const hits = later.filter((q) => q.e.t === "hurt" && q.e.id === e.to); return (hits.find((q) => q.e.by === (e.t === "throw" ? id : e.arm)) ?? hits[0])?.e.n ?? 0; };
   switch (e.t) {
-    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e))); break;
+    case "throw": s.flings(id, e.to ?? "", takes / 1000, harm(), later.some((q) => netted(e, q.e)), later.some((q) => q.e.t === "back" && q.e.id === id)); break;
+    case "back": s.comesBack(id, takes / 1000); break;
     case "strike": if (s.her.rests === true && e.arm != null) s.flings(e.arm, e.to ?? "", takes / 1000, harm()); /* on trial her fist is drawn back and swung as what she throws is */ else lunge(e.arm, at(e.to ?? ""), 14); break;
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.
     case "grips": if (e.arm !== undefined && e.why !== "more") s.clenches(e.arm, takes / 1000); break;
-    case "gives": if (foe !== undefined) { foe.hull = Math.max(0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
+    case "gives": if (foe !== undefined) { foe.hull = Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = hull ?? e.left ?? foe.hull - n; s.counts(id, -n);
         // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
@@ -363,7 +366,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       }
       break;
     }
-    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; if (!s.sendsOut(id, e.by ?? "")) stands(from, id); break; }
+    case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt, by: e.by ?? null })); else thing.land = ribAt; if (!s.sendsOut(id, e.by ?? "")) stands(from, id); break; }
     case "loft": if (thing !== undefined && e.on !== undefined) { thing.land = e.on; thing.left = null; } break;
     case "land": { /* a missile is seen as it comes down: its blow needs no mark (asked for so, 2026-12-23) */ const hit = later.find((q) => HITS.has(q.e.t)); if (s.her.rests === true && hit !== undefined) seen.add(hit.e); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f));

@@ -148,6 +148,8 @@ export type Foe = {
 /** `was`: its largest since it opened. `by`: who made it, a foe's id or a hand's. */
 /** From here on a pull is no number, but says that no grip catches that ship. */
 export const NEVER = 90;
+/** The pull of a ship that another one guards (`guards`): out of reach of any grip there is, for as long as that lasts. */
+export const GUARDED = 10 * NEVER;
 
 export type Wound = { n: number; was: number; by: string | null; /** The kind of ship that opened it: what it bleeds is that one's doing, also once it is broken. */ of?: string };
 
@@ -294,8 +296,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
-  /** What it throws loses nothing by a ship while there is another behind it, and hits that one so much harder than the last. undefined: it is a throw as any other. */
-  pierces?(c: C, a: Hand, n: N, id: string): number | undefined;
+  /** true: what it throws loses nothing by a ship while it flies on to another. */
+  pierces?(c: C, a: Hand, n: N, id: string): boolean;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**
@@ -566,6 +568,8 @@ export type FoeOf<N> = {
   readonly n: N;
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
+  /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
+  readonly asks?: { readonly icon: "catch"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -584,6 +588,8 @@ export type FoeOf<N> = {
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
   readonly calls?: string;
+  /** What a missile of this ship is called, where it is none. */
+  readonly lobs?: string;
   /** Acts of its own, by the name `plan` gives them. */
   readonly does?: Readonly<Record<string, { readonly text: string; run(c: C, f: SeenFoe, n: N, act: Act): void }>>;
   readonly on?: FoeHooks<N>;
@@ -733,8 +739,8 @@ export interface C {
   rest(): void;
   /** It may act again this turn. */
   again(a: Hand): void;
-  /** It squeezes what it holds now. */
-  squeeze(a: Hand): void;
+  /** It squeezes what it holds now. `more`: so much harder than by its grip. */
+  squeeze(a: Hand, more?: number): void;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */
