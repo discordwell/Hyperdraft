@@ -14,7 +14,7 @@
 // in among them (screen look 2, defect 2). The case band is a wall: rather than
 // lie over what the case asks, the line slides down beside the one who says it.
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -22,7 +22,8 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { bottom, triangleMeetsRect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import type { Said } from "./said.ts";
-import { SILENCE, talk, turnsIn } from "./said.ts";
+import { SILENCE, talk, turnsIn, waits } from "./said.ts";
+import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { wiki } from "../shared/wiki/store.ts";
@@ -192,6 +193,64 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
 }
 
+/** How wide the hook's bubble may be, at u = 1: in four rows as any line is, in three, or in two, which on a phone stand under the heads and over the numbers. */
+const HOOK_W: readonly number[] = [MAX_W, 460, 620];
+/** A bubble as it comes out drawn at most `max` wide. */
+type Shape = { readonly max: number; readonly w: number; readonly h: number };
+/** How far a line that is put in a clear place keeps from what it must not touch, at u = 1. */
+const CLEAR = 8;
+/** How much further off, at u = 1, a place behind his back is than one before his face. */
+const BEHIND = 60;
+/** And one that is all over somebody's body than one over the bare picture. */
+const OVER = 300;
+
+/**
+ * Where the run's hook stands (hook.ts), a line twice as long as any other, said while everything a case opens on is up,
+ * its odd rule at its largest too: of the places clear of every text, sign, number, face and card, its tail as well, the
+ * one nearest to his mouth, in whichever of `shapes` comes nearest. Null where there is none. `keep`: what the page draws
+ * that it stands on none of. Regression (2026-12-24, seen on a phone at the Night Court): of the few places `bubblePlace`
+ * tries none was clear, and it lay on the rule.
+ */
+export function clearPlace(m: EncounterModel, shapes: readonly Shape[], keep: readonly Rect[]): (BubblePlace & Shape) | null {
+  const l = m.layout;
+  const u = l.u;
+  const head = speakerHead(m, { who: { by: "augie" } })!;
+  const wide = (r: Rect): Rect => ({ x: r.x - CLEAR * u, y: r.y - CLEAR * u, w: r.w + 2 * CLEAR * u, h: r.h + 2 * CLEAR * u });
+  const others = [...l.enemyFeet.map((f, i) => ({ x: f.x, top: f.y - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! })), ...m.extras.map((e) => ({ x: e.feet.x, top: e.box.y, h: e.box.h }))];
+  const faces = others.map((o) => faceBox(o.x, o.top, o.h));
+  const things = [...keep, ...l.chips.map((c) => chipBox(c, u)), ...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health]), l.runBar, l.hand];
+  const off = [...things.map(wide), ...faces, faceBox(head.x, head.top, head.h)];
+  const bodies = [...others, { x: head.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height }].map((o): Rect => ({ x: o.x - 0.2 * o.h, y: o.top, w: 0.4 * o.h, h: o.h }));
+  // His mouth, or the part of his face that is left under what hangs over it: on a phone the rule's slip may.
+  const mouth = (x: number): number => things.filter((r) => x > r.x && x < r.x + r.w && r.y <= head.top + 0.12 * head.h).reduce((y, r) => Math.max(y, r.y + r.h + 1), head.top + 0.12 * head.h);
+  const inside = (at: number, from: number, to: number): number => Math.max(from, Math.min(to, at));
+  /** The tail from a bubble at `x`, `y` to his face; null from under his chin. */
+  const tailAt = (x: number, y: number, { w, h }: Shape): NonNullable<BubblePlace["tail"]> | null => {
+    if (y + h <= head.top - GAP * u && x < head.x + 0.2 * head.h && x + w > head.x - 0.2 * head.h) return { side: "bottom", from: inside(head.x - x, TAIL * u, w - TAIL * u), to: { x: head.x - x, y: head.top + 0.04 * head.h - y } };
+    const side = x >= head.x + 0.2 * head.h ? "left" : x + w <= head.x - 0.2 * head.h ? "right" : null;
+    if (side === null) return null;
+    const tip = head.x + (side === "left" ? 0.1 : -0.1) * head.h;
+    return { side, from: inside(mouth(tip) - y, 12 * u, h - 12 * u), to: { x: tip - x, y: mouth(tip) - y } };
+  };
+  const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  let best: { readonly at: BubblePlace & Shape; readonly far: number } | null = null;
+  const step = 5 * u;
+  for (const s of shapes)
+    for (let y = 6 * u; y + s.h <= Math.min(l.playerPlate.y, l.hand.y); y += step)
+      for (let x = 8; x + s.w <= l.backdrop.w - 8; x += step) {
+        const tail = tailAt(x, y, s);
+        if (tail === null) continue;
+        const r = { x, y, w: s.w, h: s.h };
+        const foot = tail.side === "bottom" ? { x: tail.from, y: s.h } : { x: tail.side === "left" ? 0 : s.w, y: tail.from };
+        const far = Math.hypot(tail.to.x - foot.x, tail.to.y - foot.y) + (tail.side === "right" ? BEHIND * u : 0) + (OVER * u * bodies.reduce((n, b) => n + shared(r, b), 0)) / (s.w * s.h);
+        if ((best !== null && far >= best.far) || off.some((o) => overlaps(r, o))) continue;
+        const wedge = tailWedge(tail, s.w, s.h, u).map((q) => ({ x: x + q.x, y: y + q.y }));
+        if ([...things, ...faces].some((o) => triangleMeetsRect(wedge, o))) continue;
+        best = { at: { x, y, tail, ...s }, far };
+      }
+  return best?.at ?? null;
+}
+
 /** The tail's wedge in the bubble's frame: its foot's two corners on the bubble's edge and its point on the face. */
 export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
   const k = TAIL_W * u;
@@ -219,8 +278,9 @@ function measured(): Drawn {
   // covered Bridget's opening line).
   // The cards in play too, which stand under the band at the left where a voice speaks (voicePlace),
   // and the odd rule's slip under the band and the sign it folds into (Says.tsx), with what it is read beside: the
-  // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx).
-  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *");
+  // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
+  // name of somebody he meets for the first time.
+  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *, [data-name-under]");
   return { walls, blocks: drawnAt(ROWS, true) };
 }
 
@@ -271,13 +331,13 @@ function useOpenTime(): { readonly now: () => number; readonly passes: boolean }
   return { now: () => (lost.since ?? performance.now()) - lost.ms, passes: !covered };
 }
 
-/** The line whose turn it is, of those said since your last action. */
-function useTurns(said: readonly Said[]): Said | null {
+/** The line whose turn it is, of those said since your last action; none while `first`, somebody who speaks before them all, does. */
+function useTurns(said: readonly Said[], first: boolean): Said | null {
   const time = useOpenTime();
   const [now, setNow] = useState(time.now);
   const held = useRef(SILENCE);
   // Read as it is drawn, not in an effect: a line that goes with an action is gone in the same frame as what it did shows.
-  const t = (held.current = talk(held.current, said, Math.max(now, time.now())));
+  const t = (held.current = first ? waits(said) : talk(held.current, said, Math.max(now, time.now())));
   const left = time.passes ? turnsIn(t, time.now()) : null;
   useEffect(() => {
     if (left === null) return undefined;
@@ -287,30 +347,44 @@ function useTurns(said: readonly Said[]): Said | null {
   return t.on;
 }
 
+/** How large `e` comes out at each of these widths at the most. */
+function shapesOf(e: HTMLElement, widths: readonly number[]): readonly Shape[] {
+  const was = e.style.maxWidth;
+  const shapes = widths.map((max): Shape => {
+    e.style.maxWidth = `${max}px`;
+    return { max, w: e.offsetWidth, h: e.offsetHeight };
+  });
+  e.style.maxWidth = was;
+  return shapes;
+}
+
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
   const { m } = props;
-  const said = useTurns(snap.stage !== null ? snap.stage.said : m.enc.stage.line === null ? [] : [m.enc.stage.line]);
-  const line = said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) };
+  const hook = useHook();
+  const said = useTurns(snap.stage !== null ? snap.stage.said : m.enc.stage.line === null ? [] : [m.enc.stage.line], hook !== null);
+  const line = hook ?? (said === null ? null : { ...said, says: profileLine(said, snap.profile.deaths) });
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
+  const widest = (w: number): number => Math.min(w, m.layout.backdrop.w - 16);
   const key = `${line?.says ?? ""}@${u}`;
-  const [size, setSize] = useState<{ readonly key: string; readonly w: number; readonly h: number; readonly drawn: string } | null>(null);
+  const [size, setSize] = useState<{ readonly key: string; readonly w: number; readonly h: number; readonly drawn: string; readonly shapes: readonly Shape[] } | null>(null);
   useLayoutEffect(() => {
     const e = el.current;
     if (e === null) return;
     const whole = (r: Rect): Rect => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) });
     const now = measured();
     const drawn = JSON.stringify({ walls: now.walls.map(whole), blocks: now.blocks.map(whole) } satisfies Drawn);
-    if (size === null || size.key !== key || size.drawn !== drawn || Math.abs(size.w - e.offsetWidth) > 0.5 || Math.abs(size.h - e.offsetHeight) > 0.5) setSize({ key, w: e.offsetWidth, h: e.offsetHeight, drawn });
+    if (size === null || size.key !== key || size.drawn !== drawn || Math.abs(size.w - e.offsetWidth) > 0.5 || Math.abs(size.h - e.offsetHeight) > 0.5) setSize({ key, w: e.offsetWidth, h: e.offsetHeight, drawn, shapes: hook === null ? [] : size?.key === key ? size.shapes : shapesOf(e, HOOK_W.map((w) => widest(w * u))) });
   });
-  if (line === null) return null;
   const ready = size !== null && size.key === key;
   const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : m.enc.scene.intent;
   const drawn = ready ? (JSON.parse(size.drawn) as Drawn) : null;
-  const bw = ready ? size.w : MAX_W * u;
-  const bh = ready ? size.h : 64 * u;
-  const p = bubblePlace(m, line, bw, bh, scene !== null, drawn?.blocks, drawn?.walls);
+  // Looked for once for all the page draws, and not again at each picture of the deal.
+  const clear = useMemo(() => (hook === null || drawn === null ? null : clearPlace(m, size!.shapes, [...drawn.walls, ...drawn.blocks])), [hook, size?.key, size?.drawn]);
+  if (line === null) return null;
+  const { w: bw, h: bh } = clear ?? (ready ? size : { w: MAX_W * u, h: 64 * u });
+  const p = clear ?? bubblePlace(m, line, bw, bh, scene !== null, drawn?.blocks, drawn?.walls);
   const t = p.tail;
   // The tail: a wedge from its foot on the bubble's edge to the point on the speaker's face.
   const wedge = t === null ? null : tailWedge(t, bw, bh, u);
@@ -318,13 +392,14 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
     <div
       ref={el}
       data-line="true"
+      data-region={hook === null ? undefined : "hook"}
       data-words="line"
       data-speaker={line.who.by === "augie" ? "augie" : line.who.by === "person" ? line.who.person : line.who.enemy}
       data-tail-to={t === null ? undefined : `${Math.round(p.x + t.to.x)},${Math.round(p.y + t.to.y)}`}
       className="enc-say"
       role="note"
       aria-label={`${line.name}: ${line.says}`}
-      style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: Math.min(MAX_W * u, m.layout.backdrop.w - 16), fontSize: 18 * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: ready ? "visible" : "hidden" }}
+      style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: clear?.max ?? widest(MAX_W * u), fontSize: 18 * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: ready ? "visible" : "hidden" }}
     >
       {wedge !== null && (
         <svg aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
