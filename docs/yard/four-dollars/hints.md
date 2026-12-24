@@ -4,71 +4,71 @@
 
 - Each turn you have 3 energy and draw 5 cards. Play cards for energy, then spend up to 2 of the others on the case for the symbols at their foot.
 - A card is played or spent, not both, unless it says Both. So every turn you choose which cards hit and block, and which work on the case.
-- The case closes the moment its last step is full, whoever is still standing. An ordinary case also closes when everybody is beaten, but as long as there are more men to come, an empty room brings them in at once.
-- A boss case, and most elite cases, want their man beaten as well. Fill the steps beside him: they send his men home, stop one of his moves or leave him Exposed.
-- Everybody shows what he will do next, and the number by your heart is the health you lose if you end the turn now. Some also show a symbol or a price: spend that on them, and they don't do it.
-- What makes it hard: your Block is gone when your next turn starts, the cards you don't use are thrown away, and more men come in after a few turns.
+- The case closes the moment its last step is full, whoever is still standing. Most ordinary cases also close when everybody is beaten, but as long as there are more men to come, an empty room brings them in at once.
+- Most boss and elite cases want their man beaten as well. The other steps help you there: they send his men home, stop one of his moves or leave him Exposed.
+- Everybody shows what he will do next, and the heart at the end of your health bar is the health you lose if you end the turn now. Some also show a symbol or a price: spend that on them, and they don't do it.
+- What makes it hard: your Block is gone when your next turn starts, the cards left in your hand are discarded, and more men come in after a few turns.
 - A run is three acts of 12 days. Each day you follow one lead, or take the day off to rest, study or shop, and on day 12 you meet the boss.
 - Your health carries over from case to case, and closing one gives little of it back. If it runs out, the run is over.
 
 ## Ways to win
 
-- **More cards on the case**: spend three or more cards a turn and close the case before most of the blows land. You nearly always have cards left over and too few you may spend, so one more spent a turn ends a case sooner, and one more drawn does not. Built on: Skeleton Key, Blank Check, Big Score, Snap Judgment.
+- **More cards on the case**: spend three or more cards a turn and close the case before most of the blows land. You nearly always have cards left over and too few you may spend, so one more spent a turn ends a case sooner, and one more drawn hardly does. Blank Check gives every enemy 1 Grit and is weak against a boss. Built on: Skeleton Key, Blank Check, Big Score, Snap Judgment.
 - **A Hunch every turn**: spend four different symbols in one turn, or three with Mind Palace. It gives you a wild for the case, and with The Big Picture it also hits everybody. The Dirt on Him leaves them Exposed. Police Gazette gives you a Hunch as the case starts, and hits everybody on each one. Built on: Mind Palace, The Big Picture, The Dirt on Him, Police Gazette.
-- **Paired cards**: a card you draw is Paired when it shares a symbol with the card on its left. With Connections each one hits everybody as you draw it, and Master Plan makes every card you draw Paired, so drawing is your attack. Built on: Connections, Master Plan, On the Payroll, Lamp Pin.
+- **Paired cards**: a card you draw is Paired when it shares a symbol with the card on its left. With Connections each one hits everybody as you draw it, and Master Plan makes every card you draw Paired, so drawing is your attack. Lamp Pin draws two more, but takes away one spend a turn and your Hunches, so take it only with Connections. Built on: Connections, Master Plan, On the Payroll, Lamp Pin.
 - **Grit**: gain Grit every turn, and every hit grows for the rest of the case. An upgraded Jab goes back to your hand, so each energy left is one more of those hits, and Hothead hits everybody each time you gain Grit. Built on: Bad Temper, Hothead, Range Finder, Jab.
 
 ## What beginners get wrong
 
-- Ending the turn with cards you could have spent. The rest of your hand is thrown away, so spend as many as you may, unless the room makes you pay for it.
+- Ending the turn with cards you could have spent. The rest of your hand is discarded anyway, so spend as many as you may, unless the case's rule makes you pay for it.
 - Waiting several turns for a Hunch. The four different symbols must all be spent in the same turn, and a wild is not one of them.
 - Spending nothing because no card fits. Spend two cards that fit no open step, and you get a wild on the case.
-- Blocking on turn 1. Nobody hits you until turn 2, and that Block is gone by then. Play your Habits and work on the case instead.
+- Blocking on turn 1. In nearly every case nothing hits you until turn 2, and that Block is gone by then. Play your Habits and work on the case instead.
 - Hitting a man who already has his Block up. Many swing one turn and take cover the next: hit them on the turn they show the Block, before they have it.
-- Beating the last man in the room too early. The next ones come in at once, so look first whether you can finish the steps instead.
-- Taking a third drink because the first two did no harm. If you start a turn with 3 Drunk your Attacks may miss, and from 4 your cards may lose their symbols. Stop at two, or drink on the turn that closes the case.
+- Beating the last man in the room too early. If more men are to come, they come in at once, though they don't swing that same turn. So look first whether you can finish the steps instead.
+- Taking a third drink because the first two did no harm. If you start a turn with 3 Drunk your Attacks may miss, and from 4 your cards may lose their symbols. Stop at 2 Drunk, or drink on the turn that closes the case.
 - Studying only your new cards. Upgrade Jab, Rough Up, Case File and Gumshoe first: you draw them most, and each becomes a much better card.
 - Fighting a boss and leaving his other steps. Damage you do him early counts, but in most of these cases his men, his worst move or a second life stay until the steps are full.
-- Closing a case on Hard and forgetting the last blow. In Acts 2 and 3, whoever showed a blow in an ordinary case still lands it, so Block or beat him on that turn too.
+- Closing a case on Hard and forgetting the last blow. In Acts 2 and 3, in most ordinary cases, whoever showed a blow still lands it, so Block or beat him on that turn too.
 
 ## Against each foe
 
-- **Sewer Rat** (`sewer_rat`): He has 5 health, so any Jab beats him, and a card that hits everybody clears the lot. Don't let them pile up.
+- **Sewer Rat** (`sewer_rat`): He has very little health, so a card that hits everybody clears the lot. Don't let them pile up.
 - **Pickpocket** (`pickpocket`): Hit him on the turn he shows Duck Away. A turn later he has Block in front of him.
 - **Mugger** (`mugger`): Beat him first. He gains 2 Grit with every swing, so each one hurts more than the last.
 - **Goon** (`goon`): He never takes cover, so beat him early. After a Grab you are Exposed and a Punch always follows: keep your Block for that turn.
-- **Nightbird** (`nightbird`): Fill “June's story” first, for until then you can't hit her. Then one or two hits beat her before she whistles for another man.
+- **Nightbird** (`nightbird`): Fill “June's story” first, for until then you can't hit her. Then one or two hits beat her, and no more men come at her whistle.
 - **Mack** (`mack`): Hit him on the turn he shows Hang Back. A turn later he stands behind 8 Block with the Razor out.
 - **Jungle Buzzard** (`jungle_buzzard`): Don't bother to beat him: fill “Not a cop”, and he and the Pickpockets walk off.
-- **The New Man** (`the_new_man`): Give each of his three friends a lips card and hit none of them. With all three sitting he comes clean, and that fills 5 of the case.
+- **The New Man** (`the_new_man`): Spend a lips card on each of the three others by the fire, and hit none of them. With all three sitting he comes clean, and that fills 5 of the case.
 - **The Road Kid** (`the_road_kid`): Spend a lips card on him before you ever hit him, and he sits out the fight.
 - **The Partner** (`the_new_mans_partner`): Give him a cup too: a lips card, before you hit him. Once hit he takes none, and swings harder.
 - **The Bindle Stiff** (`the_bindle_stiff`): He hits hardest of the three, so give him the first lips card, and he sits down for good.
 - **Yard Bull** (`yard_bull`): Hit him on the turn he raises the lantern. The turn after, he has 8 Block and the Club comes: Block it or Shake him.
 - **Bull on the Take** (`bull_on_the_take`): Pay him $8 on the turn he shows the Club, and he doesn't swing.
 - **The Wagon Cop** (`wagon_cop`): He starts with the Club, so the first $8 goes to him. On the turn he shows the lantern, hit him.
-- **Ragpicker** (`ragpicker`): He never takes cover, so beat him before he shows Rags, which puts a Bruise in your deck.
-- **The Butler** (`butler`): He never hits you. Spend a key on him each time he reaches for the bell, and no Goon comes.
-- **The Runner** (`runner`): He never hits you. Beat him in the first turns, before his boxes are full and the Ragman is warned.
+- **Ragpicker** (`ragpicker`): He never takes cover. Beat him at the latest on the turn he shows Rags, which puts a Bruise in your deck.
+- **The Butler** (`butler`): He never hits you. Spend a key on him each time he reaches for the bell, and no Goon comes. Beating him early stops the bell for good.
+- **The Runner** (`runner`): He never hits you. Beat him in the first turns, before his boxes are full and the Ragman is warned. Then close the case by its steps: beating everybody warns the Ragman too.
 - **Big Sal** (`big_sal`): Hit him every turn, even with a small card. Left alone he takes 10 Block and 4 Grit.
 - **The Peacoat** (`peacoat`): Block both of his swings completely. Each one that gets through gives him 1 Grit.
 - **The Professor** (`professor`): Beat the Pickpockets first. While one of them stands he takes only half of every hit.
 - **The Ragman** (`ragman`): Fill “Read out their debts”. Every Debtor goes home, and he can no longer Collect.
-- **Debtor** (`debtor`): Beat him before the Ragman shows Collect, which hits you once for each Debtor standing.
+- **Debtor** (`debtor`): Beat him at the latest on the turn the Ragman shows Collect, which hits you once for each Debtor standing.
 - **Major Farrell** (`major_farrell`): End your turn with as few cards in hand as you can. He hits 3 harder for each one you hold.
 - **Mr. Plumb** (`mr_plumb`): Decide on turn 1 who is to be left, and hit only the other. Plumb left alone pays a card, and he owes you one.
 - **Mr. Osgood** (`mr_osgood`): Hit only Plumb if you want Osgood's money: left alone he pays $30 to $40, but no card.
 - **Victor** (`victor`): Block the Paw, and take no Block into the Hug, which hits for 6 and twice your Block. After the Hug he is Exposed: hit him then.
 - **Arne Skog** (`arne_skog`): Block stays here, yours and his. Build yours up early, and close the case by its steps instead of hitting through his.
 - **Duchess** (`duchess`): Never hit her: she bites the bull for you. Spend 3 lips on “Talk to her”, and she lets you spend in peace.
-- **Gate Bull** (`gate_bull`): Leave him to Duchess. As long as she stands she bites him every time he reaches, and you only have to Block the Club.
+- **Gate Bull** (`gate_bull`): Leave him to Duchess. As long as she stands she bites him every time he reaches, and after “Talk to her” you only have to Block the Club.
 - **Big Pat** (`big_pat`): Fill “Ask Ma about the girl” first. Both his brothers go to bed, and you have him alone.
 - **Little Pat** (`little_pat`): Beat him, and “Ask Ma about the girl” is done without a symbol. But never hit him on a turn that shows Supper.
 - **Francis** (`francis_mulcahy`): Beat him first. He goes before his brothers and leaves you Exposed for their blows.
 - **Ray** (`ray_dolan`): Hit both brothers in the same turn. The one you leave out gains 3 Grit.
 - **Roy** (`roy_dolan`): Bring him down level with Ray, and beat both in one turn. The last one standing swings twice.
 - **Fingers** (`fingers_farrow`): Play your dearest card and leave him a cheap one: he takes the dearest in your hand as the turn ends. “Turn out his pockets” gets them all back, free.
-- **Kid Donnelly** (`kid_donnelly`): Hold back in round 2, so that he still stands on turn 3. He is Exposed then, and that is the turn to beat him.
+- **Kid Donnelly** (`kid_donnelly`): Don't beat him before turn 3. He is Exposed then, and that is the turn to do it.
 - **The Great Magnus** (`great_magnus`): Get ready first and hit him once: Grit on you, Exposed on him, then your biggest single hit.
 - **Skeets Marsh** (`skeets_marsh`): Bring him to 8 health or less and stop. Then beat his pal, so that he is alone when your turn ends.
 - **Visitor** (`visitor`): Play more cards in a turn than there are visitors, and they stand still. Beat one of them, and fewer cards are enough.
@@ -78,19 +78,19 @@
 - **The Butcher** (`the_butcher`): Beat him only when the pot is big enough for you. With one of the two down it stops growing.
 - **Sawyer** (`sawyer`): Fill “Take the saw” first and play no Attacks. Each Attack shakes the pole as much as one of these men does.
 - **Lester** (`lester`): Leave him at the wheel. Talk him round with lips or books: with him beaten the car hits everybody for 18 every turn.
-- **Stitch** (`stitch`): Get your Block up, then fill “Grab the wheel”. It does 18 to him and to everybody else in the car.
-- **Deaf Lou** (`deaf_lou`): One “Grab the wheel” leaves him 10 health. Beat him after it, not before.
+- **Stitch** (`stitch`): Get your Block up, then fill “Grab the wheel”. It hits everybody in the car for 18, him and you too.
+- **Deaf Lou** (`deaf_lou`): Fill “Grab the wheel” before you hit him. It takes 18 off him, and off everybody else in the car.
 - **Mrs. Abernathy** (`mrs_abernathy`): Never hit her. Any card spent on one of the men hands him the glass, and her hatchet goes to him.
 - **The Doorman** (`the_doorman`): Hand him the glass every turn. The hatchet does the work, and with him down “Past the doorman” is filled.
 - **Stumpy Regan** (`stumpy_regan`): He swings even with the glass in his hand, so beat him yourself and keep the glass for the Doorman.
 - **Cable Street Tough** (`cable_street_tough`): Bring the front man down to a few health, then use your biggest hit. What is left over goes on into the man behind.
 - **Cable Street Heavy** (`cable_street_heavy`): Beat the men in front of you quickly. The front man hits 2 harder for each man behind him.
 - **Tiny Roarke** (`tiny_roarke`): He is the slowest to beat. While he stands in front, block him and spend on “The gate behind you” and “Over the tracks”.
-- **Pops Wetzel** (`pops_wetzel`): Look at the top of your draw pile. If a Torn Page lies there, draw it this turn, for he burns that card as the turn ends.
-- **Gil Haskett** (`gil_haskett`): Don't fight him. Block his blows and spend on “Put it together”, for every turn another card of your draw pile burns.
+- **Pops Wetzel** (`pops_wetzel`): He never hits you: he burns the top card of your draw pile as the turn ends. If a Torn Page lies there, draw it this turn. Beat him, and the burning stops.
+- **Gil Haskett** (`gil_haskett`): Don't fight him. Block his blows and spend on “Put it together” before Pops has burned the pages.
 - **Nowak Cousin** (`nowak_cousin`): Give each cousin a small hit every turn. He puts the thing down and swings instead, and your pay stays in the flat.
 - **Marshal Odom** (`marshal_odom`): Fill “Read the marshal his own order” and leave him standing. That ends the case, and what is still inside is yours.
-- **Captain Royce** (`captain_royce`): Sign It only when his 20 would land with nothing in front of it. Every Signed Statement stays in your deck and makes a step of the last boss ask more.
+- **Captain Royce** (`captain_royce`): Sign It only when his blow would land with nothing in front of it. Every Signed Statement stays in your deck and makes a step of the last boss ask more.
 - **Patrolman** (`royces_patrolman`): Fill “The captain's drawer” first, and he goes home.
 - **Gravedigger** (`gravedigger`): Don't hit him. He only digs until you do, and then he swings the Shovel at you.
 - **Bootlegger** (`bootlegger`): Hit him on the turn he shows Stack Crates. A turn later he has 8 Block and more Grit.
@@ -103,7 +103,7 @@
 - **Deep Shift** (`deep_shift`): Beat him before The Hum, which gives them all Grit and Shakes you. In Down Number Nine, though, each one standing at the close is worth 2 max health.
 - **Pale Crawler** (`pale_crawler_act2`): Hit him on the turn he shows Sinks into the Coal. After that he has 12 Block and bites again.
 - **Diver** (`diver`): Don't waste your hits on him. Fill “Get the men out”, and the Divers leave.
-- **Bookkeeper** (`bookkeeper`): Don't wait: 18 health is quickly gone, and a turn later a Bootlegger is sent for. A book stops the Ledger Swat.
+- **Bookkeeper** (`bookkeeper`): Beat him early: he has little health, and he sends for a Bootlegger. A book stops the Ledger Swat.
 - **The Dock Boss** (`dock_boss`): Spend a boot on him when he shows Stacks Them on Top. Otherwise the open step asks 2 more.
 - **The Dry Squad Sergeant** (`raid_sergeant`): Spend a lips card on him when he goes to strike out Rosa's story, and a key when he goes for the cuffs.
 - **The Man at the Switch** (`man_at_the_switch`): Spend a boot on him when he goes for the light. That saves you the blow and everything already on the step.
@@ -114,19 +114,19 @@
 - **The Numbers Man** (`the_numbers_man`): Hit him in the first turns. You get $4 for each 10 damage, up to $40, and he leaves on turn 4.
 - **Man with a Bag** (`man_with_a_bag`): Fill “Find the right bag” before you beat any of them. Beat the wrong man, and the one with the money walks off.
 - **Mayor Hale** (`mayor_hale_special`): Empty the room before his Speech: it hits harder for everybody standing there. Keep a book for Strikes It from the Record.
-- **Bandsman** (`bandsman`): Beat him on turn 1. He has only 14 health, and each clap mends Hale 8.
+- **Bandsman** (`bandsman`): Beat him first. He has only 14 health, and each clap mends Hale 8.
 - **Committee Lady** (`committee_lady`): Beat her together with the Bandsman. A card that hits everybody does it best.
 - **Well-Wisher** (`well_wisher`): Fill “The paymaster's book, into his own microphone”. Whoever is clapping leaves, and nobody else gets on.
 - **Tax Clerk** (`tax_clerk`): Leave him aboard. He hits for little, and whoever takes his place hits much harder.
 - **Alderman Fitch** (`alderman_fitch`): Beat him. “What Fitch is carrying” then asks 2 less.
 - **Honest Abe Zucker** (`honest_abe_zucker`): Leave him alone, for he never hits you. Spend on the five voters early, while the dead have few votes.
 - **Repeater** (`repeater`): Beat him, and all his votes are gone. He votes once more every turn he stands.
-- **Miss Vera Toole** (`miss_vera_toole`): You can't hit her. Pay her once, on the turn you would be one symbol short. Each time after that costs $5 more.
+- **Miss Vera Toole** (`miss_vera_toole`): You can't hit her. Pay her only on a turn when her next answer fills her last box and you can't close the case yet. Each payment costs $5 more than the last.
 - **Lonnie Pike** (`lonnie_pike`): Shake him before you hit him, or your hits land on Agnes. A lips card stops the blows that show one.
 - **Agnes Bloor** (`agnes_bloor`): Fill “Her way out”, and she runs. Until then play nothing that hits everybody: it hits her too.
 - **Mr. Pope** (`mr_pope`): Take his Company Credit twice and then stop. With 3 owed he hits you for 24. “The big book” ends it for good.
 - **Clerk** (`axe_handle_clerk`): He swings every turn and never takes cover. Use the energy from Company Credit to beat him early.
-- **Halfhand Rusk** (`halfhand_rusk`): Throw his Lit Sticks back at him. Three of them beat him, and with him down no more come.
+- **Halfhand Rusk** (`halfhand_rusk`): Throw his Lit Sticks back at him, and never end a turn with one in your hand. With him beaten no more come.
 - **Hale, 1889** (`hale_1889`): Beat him with hits and spend on the next man's step meanwhile, for the next one takes half from hits.
 - **Hale, 1909** (`hale_1909`): If you beat the first with hits, fill “The Third” for this one. He takes only half from your hits.
 - **Hale, 1929** (`hale_1929`): If you filled the last man's step, beat this one with hits: his own step asks 4 more.
@@ -136,16 +136,16 @@
 - **Deep Shift** (`ore_car_man`): You can't hit him. Spend lips and books on “Call them by name”: every 2, and one of them stops pushing.
 - **Bootlegger** (`breakwater_bootlegger`): Leave him alone. A hit on him turns the light on you, and that is not worth it for his small blows.
 - **Torpedo** (`breakwater_torpedo`): He can't shoot while the light is on him. Spend a lens on “Hold the lamp”, and it stays there and off you.
-- **Captain Nye** (`captain_nye`): He turns the lamp. Save your biggest hit for the turn the light is on him.
+- **Captain Nye** (`captain_nye`): He turns the lamp. Save your biggest hit for the turn the light is on him. With him beaten nobody turns it.
 - **Cyril Voss** (`cyril_voss`): Spend two kinds of symbol one turn and the other three the next, since last turn's are dead. A key stops him when he pulls your plug.
-- **Bouncer** (`the_owls_doorman`): Knock with the cards that show most symbols, for each symbol is a try. Every wrong one makes him hit 2 harder.
+- **Bouncer** (`the_owls_doorman`): Knock with cards that show different symbols, for each symbol is a try, but every wrong one makes him hit 2 harder. Beating him counts as a knock too.
 - **Counselor Rooke** (`alden_rooke`): Spend cards with a single symbol, both of the same kind. They count twice, and he hits harder for each different one.
 - **Deputy** (`court_deputy`): Block him and go on answering. When Rooke's questions are answered the case is over, with him still standing.
 - **Jimmy Zelenko** (`jimmy_zelenko`): He is on your side. Put a weak card on the box each turn: every try that falls short leaves one more pin up for the good hand.
-- **Perley Hoyt** (`perley_hoyt`): You can't hit him. Spend a lips card on him when he lifts his nightstick, and then he goes on his rounds.
+- **Perley Hoyt** (`perley_hoyt`): You can't hit him. Spend a lips card on him when he lifts his nightstick, and that blow doesn't come.
 - **Precinct Dick** (`roxy_dick`): Draw nothing extra. He can't see you until your draw pile is down to the number over his head.
 - **Torpedo** (`roxy_torpedo`): Beat the one whose number comes up next. Until he sees you he does nothing.
-- **Diver** (`pier_diver`): Put a good part of your 10 energy into beating the first one. Going down costs none, because spending cards is free.
+- **Diver** (`pier_diver`): Beating him pays nothing. Go down by spending cards, which costs no energy, and keep your 10 energy for Block and for the men in your way.
 - **The Family Doctor** (`family_doctor`): Don't hit him. One hit on any of them gets all five on their feet for that turn.
 - **Cousin Pieter** (`voorhees_cousin_1`): Leave him in his chair and be done before turn 5. From then on they are all on their feet.
 - **Mrs. Voorhees** (`mrs_voorhees`): Leave her sitting. Put everything on “The glass” and “The alibi” while nobody swings.
@@ -154,7 +154,7 @@
 - **Striker** (`striker`): He is on your side, and the case pays more if he is still standing. “Stop the truck” helps him most.
 - **Special** (`special`): Don't hit him, or he comes for you. Left alone he fights the striker across from him.
 - **Captain Strake** (`captain_strake`): He always swings at you, so be nearly done when he rides in. Block him, and spend on the last step.
-- **Judge Birdsall** (`judge_birdsall`): Drink his Good Scotch until you have 5 or 6 Drunk, for he asks 1 less for each. Then fill the step before the bottle is empty.
+- **Judge Birdsall** (`judge_birdsall`): Drink his Good Scotch, for he asks 1 less for each Drunk you have. Fill the step before the bottle is empty.
 - **Nephew Clyde** (`judges_nephew_1`): Beat him while you are still sober. He hits 2 harder for each Drunk you have.
 - **Nephew Orrin** (`judges_nephew_2`): He is back on his feet after one turn, so beat him just before the turn you drink most.
 - **Gate Guard** (`gate_guard`): Spend a lips card on him, and he neither swings nor takes a loaf.
@@ -165,7 +165,7 @@
 - **Lamplighter** (`lamplighter`): Block all of Chalk Your Palm. Only if it gets through does a Chalked Palm go into your deck.
 - **Masked Guest** (`masked_guest`): He never hits you, he only rings for a Lamplighter. Leave one Lamplighter standing, and nobody comes.
 - **Usher** (`usher`): His blows grow by 1 Grit nearly every turn. Beat him when you can close the case in the next two turns, before he gets up again.
-- **Chorister** (`chorister`): Beat them early, or fill “Stop the singing”. Hold the Note gives everybody Grit.
+- **Chorister** (`chorister`): Beat them early: Hold the Note gives everybody Grit. “Stop the singing” ends that, but from then on they only swing.
 - **Dead Man** (`hollow_man`): Don't try to beat him, he has far too much health. Spend lips on “Say his name”, and use the turns he just stands there.
 - **Passenger** (`cart_passenger`): Beat him while the driver is up: he goes back on the cart, and you get $10.
 - **Faceless Guest** (`guest_from_below`): Fill any step, and he goes back into the dark.
@@ -175,10 +175,10 @@
 - **Ashworth's Reflection** (`ashworths_reflection`): Keep it from coming. It steps out when Ashworth has filled his 3 boxes, and a chant in your kit stops him filling them.
 - **The New Man** (`man_at_the_fire`): Fill any step, and he goes back into the dark. Until then spend a lips card on him when he answers for Tuesday.
 - **Graves** (`graves`): Fill “Break it”. The Faceless Guests go, and he can't ring for another.
-- **Honoria Vail** (`vail`): Fill “Stop the singing” early. Crescendo hits three times, so every Grit the voices give her counts three times.
+- **Honoria Vail** (`vail`): Crescendo hits three times, so every Grit the voices give her counts three times. Beat the Choristers or fill “Stop the singing”, and they give her no more.
 - **The County Recorder** (`penhallow`): Block Enter It in the Book completely, or a Chalked Palm lies on top of your draw pile. “Compare the signatures” ends that move.
 - **Alderman Ashworth** (`ashworth`): Spend a lips card on him when he goes to shut a window, or fill “Open the windows” that turn. Don't wait: the house hits harder every turn.
-- **Janos Sabo** (`janos_sabo`): Don't hit him, for what lands on one lands on both. Block, and spend on the two questions.
+- **Janos Sabo** (`janos_sabo`): Don't hit him, for what lands on one lands on both. Block, and spend on the two steps.
 - **The Wrong One** (`the_wrong_one`): Save your big turn for him. He swings hard every turn and never takes cover.
 - **Lt. Strand** (`lt_strand`): Play no Attacks, and put at least one symbol on “Tell him” every turn. Then he never closes a cuff.
 - **Masked Guest** (`guest_on_the_stairs`): Block and Shake them. An Attack on one of them closes a cuff as well.
@@ -191,26 +191,26 @@
 - **The Conductor** (`the_conductor`): Spend a key on him when he shows Tickets, Please. That is the hardest of his three blows.
 - **Nell Pacek** (`nell_asleep`): Fill her step with boots before you hurt Ashworth much. Every 70 you do him, the next sleeper gets up and swings at you.
 - **Doc Hennessy** (`doc_asleep`): Fill his step with lenses, and he walks down. It takes 70 from Ashworth as well.
-- **Rosa Quill** (`rosa_asleep`): Fill her step with lips before Ashworth's hurt comes out of her. The next one he will use has a red tab.
+- **Rosa Quill** (`rosa_asleep`): Fill her step with lips. Ashworth uses them up in this order: Nell, Doc, Rosa, Old Tuesday, Ida.
 - **Old Tuesday** (`tuesday_asleep`): Fill his step with keys before he gets up. Once he is on his feet for Ashworth, you can't name him any more.
 - **Ida Pruitt** (`ida_asleep`): Fill her step with books. A book in your kit starts it at 1.
 - **Matron Edda Pruce** (`matron_pruce`): Play no more than three cards a turn and spend others. A key stops Lights Out.
 - **Sleeper** (`ward_sleeper`): Don't hit him, and don't play a fourth card. Fill “The linen room”, and all of the sleepers leave.
 - **Valentine Orr** (`valentine_orr`): Look at the top card of your draw pile before you end the turn. On red it should cost nothing, on black as much as possible.
-- **The Other Mr. Sloane** (`the_other_sloane`): Look at the top cards of your draw pile before you end the turn. Draw your big hit yourself, or scry and leave him weak ones.
+- **The Other Mr. Sloane** (`the_other_sloane`): Look at the top cards of your draw pile before you end the turn, for he plays them at you. Draw your big hit yourself, or have Block ready for it.
 - **Ezra Lott** (`ezra_lott`): Fill “Read the writ” first. You get your relics back, and he ties no more tags.
 - **Mover** (`the_bailiffs_mover`): Fill “Whose name is on it”, and the Movers leave.
 - **Dedrick Loom** (`dedrick_loom`): Exhaust as little as you can, or only what you want to play again. Every card that comes back makes him hit 3 harder.
 - **Sorter** (`night_sorter`): Don't chase him, for he gets up again. Block him and work on the steps.
 - **Mannequin** (`window_dummy`): Wait with your lens until one is about to reach you. A lens holds one of them still, a scry holds them all.
 - **The One in the Doorway** (`dummy_in_the_door`): Spend a lens on it on every turn it stands in the doorway. Otherwise the open step asks 2 more.
-- **The Man in the Glass** (`man_in_the_glass`): Don't hit him before turn 3 ends, when you change places: what you leave him is what you get. Hit him after that.
+- **The Man in the Glass** (`man_in_the_glass`): Don't hit him before turn 3 ends, when you change places: what you leave him is what you get. Hit him after that, and be done before turn 6 ends, when you change again.
 - **Orderly** (`orderly`): Don't stop to beat them, they get up again. Work on the steps, and give blood only for the last few symbols.
 - **Man in Gray** (`man_in_gray`): Don't try to beat him slowly: every third turn he has all his health back. Only the case keeps what you did, so spend.
 - **The Man on the Lid** (`man_on_the_lid`): Beat him with the cards you can spare. Every card he took falls back into your hand, free.
 - **Hired Mourner** (`hired_mourner`): Spend the symbol over his head on him, and your card comes back to your hand, free. Start with the one who would stand up next.
-- **Mrs. Van Alst** (`mrs_van_alst`): Spend your dearest cards on the lot, for a card pays what it costs. Beat her before she raises you.
-- **Mr. Thorne** (`mr_thorne`): Beat him on a turn he is about to raise you. A bidder who is down bids nothing.
+- **Mrs. Van Alst** (`mrs_van_alst`): Spend your dearest cards on the lot, for a card pays what it costs. She and Mr. Thorne raise it three times in all, and then nobody bids.
+- **Mr. Thorne** (`mr_thorne`): While the lot is open, one of the two bids and the other swings. So Block one blow a turn and spend the rest; once it is sold, both swing.
 - **Buckled Shoes** (`buckled_shoes`): Judge Amory is under this towel. Leave it on, for while he is up your lips count for nothing.
 - **Hobnailed Boots** (`hobnailed_boots`): Commissioner Haig is under this towel. Leave it on, or he whistles for a Flatfoot.
 - **Crocodile Shoes** (`crocodile_shoes`): Mr. Lindauer is under this towel. Leave it on and spend the card elsewhere.
@@ -227,7 +227,7 @@
 - **Caspar Lund** (`caspar_lund`): Let him pour, his drink is energy. On a turn you hit anybody he gives both men Block, so make it a big hit or none.
 - **The Man at the Gate** (`the_man_at_the_gate`): Block early and pay later: his blow grows every turn, his price only when you pay. Or play your dearest card first and give him a cheap one.
 - **Old Tuesday** (`old_tuesday`): Your Block covers him, not you. When it runs short, hit a Lamplighter, and that one swings at you instead.
-- **Lamplighter** (`lamplighter_after_tuesday`): Give each of them a small hit every turn. A man you have hit swings at you and not at Tuesday.
+- **Lamplighter** (`lamplighter_after_tuesday`): Hit only the ones your Block can't cover. A man you have hit swings at you and not at Tuesday, and your Block doesn't cover you.
 - **Somebody's Brother** (`somebodys_brother`): Don't beat him unless you must. His kid brother walks in where he stood.
 - **Somebody's Cousin** (`somebodys_cousin`): Buy him a drink: $10 for each man puts 1 on “Buy the house a round”.
 - **Somebody's Friend** (`somebodys_friend`): Spend lips and keys on “Buy the house a round”, and the case is over without beating anybody.
