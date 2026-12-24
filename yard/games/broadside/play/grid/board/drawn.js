@@ -35,7 +35,7 @@ export const DRAWN = {
   stops: p('a', 'M3 2H9V30H3Z') + p('b', 'M12 16L22 6V12H30V20H22V26Z'),
   leaves: p('b', 'M2 2H15V7H7V25H15V30H2Z') + p('a', 'M10 12H19V5L31 16L19 27V20H10Z'),
   comes: p('b', 'M2 2H12V7H7V25H12V30H2Z') + p('a', 'M31 12H22V5L10 16L22 27V20H31Z'),
-  beaten: p('a', 'M2 9H12V23H2ZM14.500 3H18.500V29H14.500Z') + p('b', 'M21 10H25L23 15H21ZM26 14L31 16L25 21H21V18Z'),
+  beaten: at(0, -2, p('a', 'M0 6H5.500V14H0ZM8 6H13.500V14H8Z') + p('b', 'M0 14H5.500V22H0ZM8 14H13.500V22H8Z')) + at(0.5, 5, p('a', 'M16 6H21.500V14H16ZM24 6L32 14H24Z') + p('b', 'M16 14H21.500V22H16ZM24 14H32L24 22Z'), ' rotate(20 22 14)'), // the hull of the first sign, broken in two, and its front goes down (the lead, 2026-12-24: "it reads as nothing")
   idle: `<path class="b" fill-rule="evenodd" d="M16 2A14 14 0 1 1 15.990 2ZM16 6A10 10 0 1 0 16.010 6Z"/>` + at(11, 16, DART('a', 0.68)),
   rock: p('a', 'M3 18L9 6L20 3L16 14Z') + p('b', 'M20 3L29 11L27 23L15 30L5 26L3 18L16 14Z'),
   push: at(1, 16, DART('b', 0.8)) + p('a', 'M17 5H23V27H17ZM25 11L31 16L25 21Z'),
