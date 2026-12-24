@@ -161,7 +161,7 @@ describe("what the page shows before a play is what the play does", () => {
     const marked = (tier: number): readonly number[] => picksOn(t.cage, pickOf(o, { card: kindId("last_one"), tier } as never));
     const better = legalActions(game, s).find((x) => x.action.t === "play" && s.run.deck[x.action.card]!.tier === 1 && s.run.deck[x.action.card]!.card === kindId("last_one"))!;
     const ran = step(game, s, better.action);
-    // A Hall Moth flies in behind whatever runs in, by its own rule (mechanics/cage/foes/moth.ts), and no mark is the card's on it.
+    // A D-Class flies in behind whatever runs in, by its own rule (mechanics/cage/foes/moth.ts), and no mark is the card's on it.
     expect(marked(1)).toEqual(ran.ok ? cageState(ran.state).inCage.slice(0, 2) : null);
     expect([marked(1).length, marked(0)]).toEqual([2, marked(1).slice(0, 1)]);
   });

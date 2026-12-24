@@ -29,6 +29,8 @@ import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
+import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
+import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -41,7 +43,7 @@ import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
-import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, whyReason } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -98,7 +100,7 @@ function press(s: BeastState, key: string): BeastState {
 /** Plays the hand card of that kind, on the thing given. */
 const play = (s: BeastState, k: KindKey, on: number | null = null): BeastState => press(s, on === null ? `play:${cardIn(s, k)}` : `play:${cardIn(s, k)}:e${on}`);
 
-/** A big thing and two small: SCP-173 and two hall moths, against the worked example's deck (synthesis 11), the starter and four finds. */
+/** A big thing and two small: SCP-173 and two D-Class, against the worked example's deck (synthesis 11), the starter and four finds. */
 const EXAMPLE_DECK: readonly KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
 const example = (): BeastState => fightOf("room_173", EXAMPLE_DECK, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up"]);
 
@@ -202,7 +204,7 @@ describe("the fight's layout", () => {
     }
   });
 
-  // Regression (a fresh player, 2026-12-23, After Hours): with two Night Guards in the cage the Clerk stood outside it, behind
+  // Regression (a fresh player, 2026-12-23, After Hours): with two Site Security in the cage Law's Left Hand stood outside it, behind
   // the open gate.
   it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
     const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
@@ -258,11 +260,11 @@ describe("the fight's layout", () => {
     const m: Model = { ...r.model, obs, shown: obs };
     // The resize sweep's step: the window's edge dragged 20 px a frame. A piece may move 1 px and 1.2 px a pixel of it.
     const STEP = 20;
-    // Down to 1100 wide: narrower, the boss's row changes how it is shared in one step, whoever lies on the floor (shares.ts `sharesOf`).
+    // Regression (2026-12-24): narrower than 1100 the row changed how it is shared in one step (shares.ts `sharesOf`).
     for (const h of [900, 768]) {
       let last: ReadonlyMap<string, number> | null = null;
       let laid = 0;
-      for (let w = 1800; w >= 1100; w -= STEP) {
+      for (let w = 1800; w >= 1000; w -= STEP) {
         const l = fightLayout(DRESS, m, boxAt(w, h, true))!;
         laid += l.fallen.length;
         const now = new Map([...l.fallen, ...l.things].map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
@@ -613,7 +615,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): a won fight's cells paid the square of
   // their heads, and the pay and its reason were in the page's live region alone.
   it("draws on the reward page what a door on two paid as the fight closed: two times two, and the prize money", () => {
-    let s = fightOf("mirror", STARTER, ["surprise", "surprise", "surprise", "surprise", "put_up_bars"]);
+    let s = fightOf("wheels", STARTER, ["surprise", "surprise", "surprise", "surprise", "put_up_bars"]);
     const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
     expect(ms.length).toBe(2);
     for (let i = 0; i < 4 && !ms.every((u) => cageOf(engine.observe(s))!.things.find((x) => x.uid === u)?.inCage === true); i++) {
@@ -642,7 +644,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
   // of the cage to their homes and the page cut to the reward, with no door seen.
   it("on the door that wins the fight, stands its things shut in the cage they were in, its gate drawn to", () => {
-    // The Tenant: a Hall Moth alone, frightened into the cage.
+    // The Tenant: a D-Class alone, frightened into the cage.
     let s = fightOf("tenant", STARTER, ["surprise", "surprise", "put_up_bars", "duck", "duck"]);
     const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
     expect(ms.length).toBe(1);
@@ -1028,7 +1030,7 @@ describe("a thing that holds a prize", () => {
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
     expect(boss.tip).toMatch(/loses his next move\. That move still adds \d+ to his hits\./);
-    expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
+    expect(lost(thingId("moth")).tip).toBe("He holds a prize, so he loses his next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
 });
@@ -1162,10 +1164,20 @@ describe("a card's face on the cage", () => {
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
-    expect(deadLine({ type: "skill", why: REFUSED.lockEmpty() }).line).toBe(REFUSED.lockEmpty());
-    expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
-    // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
-    expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
+    // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
+    // the page): it said "Nothing is loose to aim it at right now" with two things loose.
+    const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+      "The Head of the Table takes one thing at a time: play a card you don't aim first.",
+      "The cage is empty: there is nothing to shut in a cell of its own.",
+      "No loose thing is halfway to breaking.",
+      "Nobody is in the cage to swap places with.",
+      "No card you played this turn is in your discard pile.",
+      "Something keeps every loose thing from walking in.",
+      "The cheapest here asks 12 prize money, and you have 8.",
+    ]);
+    // The wiki is still asked with the engine's own words.
+    expect(whyReason({ type: "skill", why: NOTHING_BACK })).toBe(NOTHING_BACK);
     // Junk says that it can't be played and no more: that it does nothing is its own words' (2026-12-23).
     expect(deadLine({ type: "junk", why: null })).toEqual({ never: true, line: "This card can't be played." });
   });
@@ -1240,11 +1252,11 @@ describe("a thing's hover", () => {
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
   });
 
-  // Regression (2026-12-22): the Drain Hands' hover told of two ways they open in other fights, four lines of its twelve, and
+  // Regression (2026-12-22): the Fox Shield' hover told of two ways they open in other fights, four lines of its twelve, and
   // at 1024 by 768 it lay over the cage's prices.
   it("says what this fight has it open with, once, and nothing of how it opens in others", () => {
     const g = gameAt(null);
-    // One that makes its order's own first move twice (the Fence Walker's) can't be told apart by the move it makes.
+    // One that makes its order's own first move twice (SCP-3008-2's) can't be told apart by the move it makes.
     const inOrder = (enemy: EnemyId, id: ActionId | undefined): boolean => { const { then } = g.content.enemies[enemy]!.pattern; return id !== undefined && then.kind === "cycle" && then.order.includes(id); };
     const slots = Object.values(g.content.cases).flatMap((c) => c.enemies).filter((s) => (s.opensWith ?? []).length > 0 && !inOrder(s.enemy, s.opensWith![0]));
     expect(slots.length).toBeGreaterThan(0);

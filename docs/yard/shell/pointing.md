@@ -52,6 +52,7 @@ the wiki" (LN537).
 - **A press made while the page turns**, on the page that goes, is a press of the page that comes, once that stands there: a
   quick player's second press (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
   two quick ones, or where it came down on another control of the page that goes. `settleMs` holds for it as for any press.
+  UNDO takes one there whatever turned the page and whatever the next one begins with, if it can take that back.
 - **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
   browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second

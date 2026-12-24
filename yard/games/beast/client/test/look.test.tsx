@@ -216,7 +216,7 @@ describe("the finals", () => {
   });
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
-  // the drain hands, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
+  // the Fox Shield, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
   // picture the art tables name is on disk, but for what they list for the 3D redo alone (the fallen, LN193; and since
   // G1, 2026-12-17, the three stand-in things and the Counting Man's contact frame: art/tables.ts `REDO_ONLY`).
   it("keeps on disk every final the art tables name: each figure's poses and each panel", () => {
@@ -272,7 +272,10 @@ describe("the figures", () => {
   it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
     expect(figureScale("hero")).toBe(1);
     expect(figureScale(look.figureArt("beast_counting"))).toBeGreaterThan(0.9);
-    expect(figureScale(look.figureArt("beast_moth"))).toBeLessThan(0.7);
+    // A grown man, and the smallest of them on his belly (2026-12-24).
+    expect(figureScale(look.figureArt("beast_moth"))).toBeGreaterThan(0.8);
+    expect(figureScale(look.figureArt("beast_moth"))).toBeLessThan(1);
+    expect(figureScale(look.figureArt("beast_a3_crawler"))).toBeLessThan(0.5);
     for (const id of THINGS) expect(figureScale(look.figureArt(id)), id).toBeGreaterThan(0.3);
   });
 
@@ -473,7 +476,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);
     expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
     expect(stage.poses(DIRECTOR)).toEqual(["idle", "attack", "hit", "defeat"]);
-    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_guard")));
+    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_moth")));
     expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
     expect(ROLE_ART["boss-3"]).toBe(SMUDGE);
     // Neither stands up in the 3D cast as the stand-in, the cast's fallback for a key it does not know.

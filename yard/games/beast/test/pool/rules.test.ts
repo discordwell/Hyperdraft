@@ -114,7 +114,7 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
   });
 
   // TT-0.2 (a built defect): panic's sentence named noise alone, where a scare bigger than the nerve left panics too.
-  it("TT-0.2: a scare of 12 on a Hall Moth of nerve 8 leaves panic 4, which the panic count's sentence names", () => {
+  it("TT-0.2: a scare of 12 on a D-Class of nerve 8 leaves panic 4, which the panic count's sentence names", () => {
     const r = fakeRoom([{ nerve: 8, push: 4, hit: 4 }]);
     applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
     applyCardEv(r.s, r.port, "scare", 12, 1, r.ctx);

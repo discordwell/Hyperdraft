@@ -184,7 +184,7 @@ const FALLEN_POSES = ["idle", "defeat"] as const;
 export function figureScale(key: string): number {
   // Act 3's things the style painted before the pool named them stand at the art tables' heights, as the acts' other
   // things do (`STYLE_ART`, `FIGURE_LOOK`). Regression (the cast-3d looker, 2026-12-20): at their paintings' heights,
-  // a tenth under the tables', the Thing from the Bottom, the biggest and oldest thing, stood under the moths beside it.
+  // a tenth under the tables', SCP-2662, the biggest and oldest thing, stood under the moths beside it.
   const table = STYLE_HEIGHT[key];
   if (table !== undefined) return table;
   const id = finalOf(key);
@@ -260,7 +260,7 @@ function fallen(role: FallenRole): Drawing {
 
 /** Each fallen role's inks: its coat or jumpsuit, its trousers, and the one thing by it (packet "Character colours"). */
 const FALLEN_INKS: Readonly<Record<FallenRole, { readonly main: string; readonly second: string; readonly accent: string }>> = {
-  dclass: { main: PALETTE.sage, second: PALETTE.sage, accent: PALETTE.paper },
+  dclass: { main: PALETTE.lemon, second: PALETTE.lemon, accent: PALETTE.paper },
   scientist: { main: PALETTE.paper, second: PALETTE.door, accent: PALETTE.cream },
   soldier: { main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.steel },
 };
@@ -350,34 +350,34 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   [SMUDGE.slice("enemy/".length)]: 1.4,
   // The side door on Hard, as tall as side-door.ts stands it over whoever waits there.
   [SIDE_DOOR.slice("enemy/".length)]: 1.2,
-  beast_third_chair: 0.7,
-  beast_shoes: 0.28,
-  beast_shoes_up: 0.28,
-  beast_tapper: 0.7,
-  beast_gold: 0.45,
-  beast_twin: 0.95,
-  beast_old_wing: 0.95,
-  beast_a2_security: 0.72,
-  beast_a2_clerk: 0.6,
-  beast_a2_typewriter: 0.35,
-  beast_a2_lab_rat: 0.3,
-  beast_a2_specimen: 0.3,
-  beast_a2_masked: 0.82,
-  beast_a2_head: 0.8,
-  beast_a2_vents: 0.9,
-  beast_a2_white: 0.85,
-  beast_a2_quiet: 0.6,
+  beast_captain: 0.955,
+  beast_third_chair: 0.96,
+  beast_shoes: 0.8,
+  beast_tapper: 0.86,
+  beast_gold: 0.93,
+  beast_twin: 1.05,
+  beast_old_wing: 1.22,
+  beast_a2_security: 1.03,
+  beast_a2_clerk: 0.7,
+  beast_a2_typewriter: 0.91,
+  beast_a2_lab_rat: 0.91,
+  beast_a2_specimen: 0.98,
+  beast_a2_masked: 0.98,
+  beast_a2_head: 0.98,
+  beast_a2_vents: 0.95,
+  beast_a2_white: 0.5,
+  beast_a2_quiet: 1.12,
   beast_a2_copy: 0.95,
-  beast_a3_crawler: 0.3,
-  beast_a3_big_moth: 0.88,
-  beast_a3_storm_arm: 0.9,
-  beast_a3_gate_guard: 0.72,
-  beast_a3_extra_dog: 0.6,
-  beast_a3_extra_dog_up: 0.6,
-  beast_a3_pole: 1.1,
+  beast_a3_crawler: 0.4,
+  beast_a3_big_moth: 0.95,
+  beast_a3_storm_arm: 0.91,
+  beast_a3_gate_guard: 1.15,
+  beast_a3_extra_dog: 0.74,
+  beast_a3_extra_dog_up: 0.74,
+  beast_a3_pole: 1.0,
   // The figure pass (2026-12-21): the bosses, the famous SCPs and SCP-3125's things, which stood at one size (0.7) before.
   beast_grey: 1.0,
-  beast_scp_173: 0.72,
+  beast_scp_173: 0.98,
   beast_scp_096: 0.92,
   beast_scp_1048: 0.5,
   beast_bear: 0.34,
@@ -388,8 +388,8 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   // The first of them: each it lays half of itself into stands smaller (table.tsx `HALVED`).
   beast_a2_scp_3199: 1.1,
   beast_a2_scp_914: 1.14,
-  beast_a2_scp_049: 0.94,
-  beast_a2_patient: 0.72,
+  beast_a2_scp_049: 1.12,
+  beast_a2_patient: 0.92,
   beast_a2_scp_106: 0.76,
   beast_a3_scp_079: 0.91,
   beast_a3_scp_035: 0.95,
@@ -1080,8 +1080,12 @@ export function roomOf(caseId: string): string | null {
  */
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
 
-/** The Doorman and the style's three Act 3 figures take their heights from the art tables, including the Doorman's door. */
-const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.74 };
+/** The Doorman, the style's three Act 3 figures and Act 1's first people take their heights from here and not from their old paintings, the Doorman's door included. */
+const STYLE_HEIGHT: Readonly<Record<string, number>> = {
+  [PORTER]: 1.09, "enemy/kennel_dog": 0.55, "enemy/fence_walker": 1.28, "enemy/runner": 1.3,
+  // Act 1's people (2026-12-24): a man's height beside his, with what he carries over his head: a pole, or a shield.
+  "enemy/beast_moth": 0.85, "enemy/beast_chair": 0.88, "enemy/beast_guard": 1.09, "enemy/beast_hands": 0.89, "enemy/beast_rats": 0.62,
+};
 
 export const look: Look = {
   figureArt: (enemy) => {

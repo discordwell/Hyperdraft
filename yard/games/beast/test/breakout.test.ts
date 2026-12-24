@@ -42,7 +42,7 @@ const bars = (f: Fight): number => (sim(f).enc.mech![CAGE] as unknown as CageSta
 const block = (f: Fight): number => sim(f).enc.player.block;
 
 describe("the breakout", () => {
-  // Four Lab Specimens: the first runs in, pushing 8 against 7 bars, and the cage bursts. It gets out Cornered, and its
+  // Four Maz Hatters: the first runs in, pushing 8 against 7 bars, and the cage bursts. It gets out Cornered, and its
   // Nip, 4, breaks 4 of the 7 bars; the three loose ones' Nips, 3 each, break none and reach him.
   it("breaks a bar for each point of a hit of what got out, leaves the bars past it up, and lets loose things' hits through", () => {
     const f = fight(pieceCaseId({ key: "a2_lab" }), [["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"], ["BigBars", "carry_set"], ["Bars", "put_up_bars"], ["SurpriseC", "surprise"], ["BarsB", "put_up_bars"], ["BarsC", "put_up_bars"], ["Duck", "duck"], ["DuckB", "duck"]], { S1: 1, S2: 2, S3: 3, S4: 4 });
@@ -60,7 +60,7 @@ describe("the breakout", () => {
     expect(70 - f.state.run.hp).toBe(plan.afterBlock);
   });
 
-  // The Tenant: Hold Still puts up 4 bars and Duck is 5 Block; the moth bursts out and its Cornered Batter, 6, breaks the 4
+  // The Tenant: Hold Still puts up 4 bars and Duck is 5 Block; the moth bursts out and its Cornered Shove, 6, breaks the 4
   // bars, and the 2 left of it land on his Block.
   it("sends what the bars could not take to his Block", () => {
     const f = fight(pieceCaseId({ key: "tenant" }), [["Still", "hold_still"], ["Duck", "duck"], ["SurpriseA", "surprise"], ["SurpriseB", "surprise"], ["Hello", "hello"]], { Moth: 1 });
@@ -94,7 +94,7 @@ describe("the breakout", () => {
     play(f, "Bars");
     expect(bars(f)).toBe(9);
     const hp = f.state.run.hp;
-    // The Cornered one's Bite and Hold On, 3 twice, and the three others' 2 twice: all of it reaches him, and every bar stays up.
+    // The Cornered one's Scrub, Scrub, 3 twice, and the three others' 2 twice: all of it reaches him, and every bar stays up.
     expect(press(f)).toEqual([]);
     expect(hp - f.state.run.hp).toBe(18);
     expect(bars(f)).toBe(9);

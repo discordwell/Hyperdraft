@@ -201,7 +201,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
     const eyes = thingAt(s, 0);
     const after = play(s, uid, eyes).state;
-    // One moth in the cage pushes 4.
+    // One D-Class in the cage pushes 4.
     expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([(4 * num("peer_pressure", t, "scareByPush")) / 100 + loud("peer_pressure", t), {}]);
   },
   never_seen: (t) => {
@@ -428,7 +428,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const after = play(s, uids[0]!, eyes).state;
     expect([cageIn(after).louder, cageIn(after).ear]).toEqual([2 + t, eyes]);
-    // It hears each Loud three times over, or four on the better face, and the moth none; Fright on every loose thing is no Loud (T5 r9).
+    // It hears each Loud three times over, or four on the better face, and the D-Class none; Fright on every loose thing is no Loud (T5 r9).
     const said = play(after, uids[1]!).state;
     expect([moved(after, said, eyes), moved(after, said, moth)]).toEqual([(3 + t) * loud("hello", 0) + num("hello", 0, "scareLoose"), num("hello", 0, "scareLoose")]);
   },

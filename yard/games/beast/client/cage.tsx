@@ -101,7 +101,7 @@ const says = (id: CageCountId): string => COUNT_SAYS[id] ?? "";
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const bars = (n: number): string => (n === 1 ? "bar" : "bars");
 
-/** "Hall Moth 1", "Hall Moth 1 and the Office Chair", "Hall Moth 1, Hall Moth 2 and the Office Chair". */
+/** "D-Class 1", "D-Class 1 and the Researcher", "D-Class 1, D-Class 2 and the Researcher". */
 export function namesOf(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
 }
@@ -441,7 +441,7 @@ const pairSays = (x: CageThing): string =>
 export function pushOfLine(x: CageThing): string {
   const past = x.pushed ?? [];
   const own = x.push - x.panic - past.reduce((a, p) => a + p.n, 0);
-  // Each part of the sum by its name. Regression (a first-time player, 2026-12-22): under Found Footage a Lab Rat's own 5
+  // Each part of the sum by its name. Regression (a first-time player, 2026-12-22): under Found Footage a Forget-Me-Not's own 5
   // and the trophy's 2 were said as "7 of its own", beside a page that says it pushes 5.
   const less = past.flatMap((p) => (p.n >= 0 ? [] : [`${-p.n} less by ${p.by}`]));
   const parts = [`${own} of its own`, ...(x.panic > 0 ? [`${x.panic} extra for the Fright past ${x.nerve}`] : []), ...past.flatMap((p) => (p.n <= 0 ? [] : [p.by === null ? `${p.n} by its own rule` : `${p.n} from ${p.by}`])), ...less];
@@ -500,8 +500,8 @@ export const shutInSays = (x: Pick<CageThing, "inCage">): TipWords => ({ title: 
 
 /**
  * What the things' rules do as the card held is played on this thing, for the hover the pointer is on then. Regression
- * (2026-12-22, looked at on the page): an Office Chair said "Exact break" with 14 of the card's Fright rolling on, and
- * Left Shoes in the air said only "Click to play it".
+ * (2026-12-22, looked at on the page): an Researcher said "Exact break" with 14 of the card's Fright rolling on, and
+ * SCP-966 in the air said only "Click to play it".
  */
 export function aimSays(turn: CageTurn | null, pv: PlayPreview | null, uid: number, card: (uid: number) => string): { readonly misses: boolean; readonly line: string } {
   const here = (s: FoeSign): boolean => (s.to !== undefined ? s.to.includes(uid) : s.foe === uid || ("thing" in s.on && s.on.thing === uid));
@@ -579,7 +579,7 @@ export function picksOn(cage: CageView, by: CardPick | null): readonly number[] 
  */
 export function playNow(cage: CageView | null, pick: CardPick | null, preview: PlayPreview | null): string | null {
   if (cage !== null && pick === "brawl" && picksOn(cage, pick).length === 0) return cageLine("build:noBrawl", cage.things.filter((x) => x.inCage).length);
-  // The Night Guard shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
+  // The Site Security shuts the door on them as the card is done, or they walk straight out of it (2026-12-23).
   const out = preview?.does.filter((s) => s.kind === "walksOut") ?? [];
   if (out.length > 0) return `The door is ${out[0]!.n} ${out[0]!.n === 1 ? "bar" : "bars"} short, so ${numberWord(out.length)} of them ${out.length === 1 ? "walks" : "walk"} straight out.`;
   if (preview?.does.some((s) => s.kind === "shutsDoor") === true) return `It gets ${numberWord(preview.shutsIn.length)} of them shut in at once.`;
@@ -664,7 +664,7 @@ function previewSays(x: CageThing, pv: ThingPreview["preview"], calming: boolean
   if (runsIn && pv.fright === x.nerve && pv.panic === 0) {
     return { mark: "exact", title: "Exact break", line: `It breaks at exactly ${pv.fright} Fright and runs into your cage with no extra push.` };
   }
-  // It goes in on another's heels, short of its own nerve (Hall Moth, 2026-12-22).
+  // It goes in on another's heels, short of its own nerve (D-Class, 2026-12-22).
   if (runsIn && pv.fright < x.nerve) return { mark: "runs", title: "Runs in too", line: `It follows anything that runs in, however little Fright it has. It brings no extra push, and pushes on the bars with ${pv.push}.` };
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
@@ -1108,7 +1108,7 @@ export function heldOffLine(door: Pick<CageView["door"], "holdOff" | "keepsNobod
 /**
  * Each thing an end shuts in or lets out leaves where it is (page.ts `Says`), on the end's own key: the sweep holds it to
  * the step. One that walks in as the turn ends and gets out of the burst it meets is loose before and after. Regression
- * (2026-12-22): the Thing in the Wall was said to leave the cage it was not in.
+ * (2026-12-22): SCP-650 was said to leave the cage it was not in.
  */
 export function endClaims(o: EndOffer): readonly Says[] {
   return [...o.caught, ...o.out].map((uid) => ({ what: o.out.includes(uid) && o.walksIn.includes(uid) ? "stays" : "leaves", of: WHERE.thing(uid), n: null, on: [o.key] }));

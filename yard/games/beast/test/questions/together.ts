@@ -2,9 +2,9 @@
 // (test/helpers/proof.ts says how one is written). The numbers an answer says are read from the pack as it reads them
 // (`says`, `faceOf`), and the rest are the fight's own.
 //
-// Rooms: The Thing with a Thousand Eyes and a Hall Moth (`EYES`: nerve 29 and 8, push 11 and 4), one Hall Moth (`MOTH`),
-// three that fly in together (`MOTHS`), The Same Thing twice (`PAIR`: nerve 18, push 7), The Thing in the Wall (`WALL`:
-// nerve 36), two Office Chairs (`CHAIRS`: nerve 8, push 3), SCP-096 and two Night Guards (`SOBBING`: 34 and 14).
+// Rooms: The Thing with a Thousand Eyes and a D-Class (`EYES`: nerve 29 and 8, push 11 and 4), one D-Class (`MOTH`),
+// three that run in together (`MOTHS`), SCP-303 twice (`PAIR`: nerve 18, push 7), SCP-650 (`WALL`:
+// nerve 36), two Researchers (`CHAIRS`: nerve 8, push 3), SCP-096 and two Site Security (`SOBBING`: 34 and 14).
 
 import { expect } from "vitest";
 import type { Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../../../../packages/core/src/index.ts";
@@ -40,7 +40,7 @@ const SOBBING = inRoom("room_096", { Sob: 1, G1: 2, G2: 3 });
 const held = (...ks: TrophyKey[]): Partial<ExampleSetup> => ({ relics: ks.map(trophyId) });
 
 const hitOf = (m: { readonly hit: number; readonly times: number }): number => m.hit * m.times;
-/** The moves of The Thing with a Thousand Eyes and of the Hall Moth, as they hit. */
+/** The moves of The Thing with a Thousand Eyes and of the D-Class, as they hit. */
 const STARE = hitOf(THINGS.eyes.moves[0]!);
 const [BATTER, DIVE] = THINGS.moth.moves.map(hitOf) as [number, number];
 /** The two moves of The Thing in Gold: one hit, and two in one move. */
@@ -131,7 +131,7 @@ export const PROOFS: Proofs = {
   },
   "wall-loose": {
     says: "yes",
-    shows: "A moth in the cage and the Thousand Eyes loose: after Wall of Sound, Hype Man's Loud 3 frightens the Eyes 3, leaves the moth's push at 4 and puts up 3 bars. Played before Wall of Sound it makes the moth push 7, and puts up none.",
+    shows: "A D-Class in the cage and the Thousand Eyes loose: after Wall of Sound, Hype Man's Loud 3 frightens the Eyes 3, leaves the D-Class's push at 4 and puts up 3 bars. Played before Wall of Sound it makes the D-Class push 7, and puts up none.",
     plays: [
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Sound", "wall_of_sound"), card("Man", "hype_man"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Sound"), now(bars(0), ...fright(8, 8)), ...plays("Man"), now(bars(3), ...fright(8 + 3), ...thing(1, { panic: 0, push: 4, inCage: true }))] },
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Man", "hype_man"), card("Sound", "wall_of_sound"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Man", "Sound"), now(bars(0), ...fright(8 + 3), ...thing(1, { panic: 3, push: 7, inCage: true }))] },
@@ -216,7 +216,7 @@ export const PROOFS: Proofs = {
   // ---- a thing's own hit ----------------------------------------------------------------------------------------------
   "boo-counts": {
     says: "fact",
-    shows: "Behind 5 Block, The Thing in Gold is about to hit once for 5 and is frightened 5, and a turn later twice for 3 and is frightened 6. A Night Guard who winds up is frightened by nothing.",
+    shows: "Behind 5 Block, SCP-738 is about to hit once for 5 and is frightened 5, and a turn later twice for 3 and is frightened 6. A Site Security who winds up is frightened by nothing.",
     plays: [
       { setup: inRoom("wish", { Hands: 1, Gold: 2 })([card("Boo1", "boo"), ...rest(4), card("Boo2", "boo"), ...rest(4, "More")]), script: [...plays("Rest1", "Boo1>Gold"), now(...fright(0, GRIP)), end(), ...plays("More1", "Boo2>Gold"), now(...fright(0, GRIP + TOUCH))] },
       { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Boo", "boo"), ...rest(4)]), script: [...plays("Boo>G1"), now(...fright(0, 0))] },
@@ -224,7 +224,7 @@ export const PROOFS: Proofs = {
   },
   "box-noise": {
     says: "yes",
-    shows: "With nothing played, the Eyes and the moth hit. After Cardboard Box they don't, and don't with Chills on them. After Hype Man's noise, before the box or after it, both hit.",
+    shows: "With nothing played, the Eyes and the D-Class hit. After Cardboard Box they don't, and don't with Chills on them. After Hype Man's noise, before the box or after it, both hit.",
     plays: ([[[], true], [["Box"], false], [["Cold", "Box"], false], [["Box", "Man"], true], [["Man", "Box"], true]] as const).map(([cards, hits]) => ({
       setup: EYES([card("Box", "cardboard_box"), card("Man", "hype_man"), card("Cold", "cold_spot"), ...rest(3)]),
       script: [...plays(...cards), end(), now(hp(HP - (hits ? STARE + BATTER : 0)))],
@@ -286,7 +286,7 @@ export const PROOFS: Proofs = {
   },
   "wasted-which-door": {
     says: "fact",
-    shows: "No Bar Wasted's 5 bars against a push of 5 all stay up as the moth is shut in, and against a push of 4 none does. Played a turn before the door they stay up too, and against a push of 6, held for 2 health.",
+    shows: "No Bar Wasted's 5 bars against a push of 5 all stay up as the D-Class is shut in, and against a push of 4 none does. Played a turn before the door they stay up too, and against a push of 6, held for 2 health.",
     plays: [
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Soft", "turn_it_up"), card("Five", "measure"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Soft", "Five"), now(seen("push", 5), bars(5)), end(), now(board("Eyes"), seen("cells", 1), bars(5))] },
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Five", "measure"), ...rest(3)]), script: [...plays("Hello1", "Hello2", "Five"), now(seen("push", 4), bars(5)), end(), now(board("Eyes"), bars(0))] },
@@ -296,7 +296,7 @@ export const PROOFS: Proofs = {
   },
   "force-held": {
     says: "yes",
-    shows: "A moth pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for nothing after Brace Yourself, whose 6 Block stays. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
+    shows: "A D-Class pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for nothing after Brace Yourself, whose 6 Block stays. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
     plays: [
       { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)]), script: [...plays("Hello1", "Hello2"), now(seen("push", 4), bars(0)), ...plays("Force"), now(board("Eyes"), hp(HP - 4 / says("final_round", "holdNow")), block(0))] },
       { setup: EYES([card("Brace", "brace"), card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(2)]), script: [...plays("Brace", "Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP), block(6))] },
@@ -607,7 +607,7 @@ export const PROOFS: Proofs = {
   },
   "shelves-where": {
     says: "yes",
-    shows: "Of three Ducks, one is played, one is in the hand and a better one in the draw pile. Picking the one in the hand uses all three up, for 4 Block each. With the moth shut in, all three are in the deck.",
+    shows: "Of three Ducks, one is played, one is in the hand and a better one in the draw pile. Picking the one in the hand uses all three up, for 4 Block each. With the D-Class shut in, all three are in the deck.",
     plays: [
       {
         setup: MOTH([card("Duck1", "duck"), card("Duck2", "duck"), card("Shelves", "clear_shelves"), card("Take1", "double_take"), card("Take2", "double_take"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars"), card("Duck3", "duck", true), card("Take3", "double_take")]),

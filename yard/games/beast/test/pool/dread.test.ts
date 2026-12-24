@@ -573,7 +573,7 @@ describe("P-dread: words and worth", () => {
 
   it("every event the family tells has a line", () => {
     for (const ev of ["creeped", "bedtime", "doll", "glow", "ticked", "cashed", "halved", "none", "quiet"]) {
-      expect(cageLine(`dread:${ev}`, 3, ["Hall Moth 1"]), ev).toMatch(/^[A-Z].*\.$/);
+      expect(cageLine(`dread:${ev}`, 3, ["D-Class 1"]), ev).toMatch(/^[A-Z].*\.$/);
       expect(cageLine(`dread:${ev}`, 3), ev).toMatch(/^[A-Z].*\.$/);
     }
   });

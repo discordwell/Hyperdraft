@@ -64,7 +64,7 @@ export const risenBlowOf = (way: GateWay): Pick<GateData, "blow"> => (RISEN_BLOW
 /**
  * How much more nerve a thing has on Hard, in hundredths, before core's tenth more for the big ones. 2026-12-23: the
  * strongest test player took all the nerve of an ordinary room of the Yard on the turn it stood there, so no blow of its
- * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. The Thing up the Flagpole is counted in
+ * was ever met. None here is met in the rooms Act 2 starts with, or in One to One. SCP-076-2 is counted in
  * cards (mechanics/cage/foes/pole.ts), and stays as it is. So does the One from
  * the Vents, who took 52 health from the strongest with half again and a guard at its door. SCP-3199 halves three times, and
  * has 240 with core's tenth.

@@ -182,7 +182,7 @@ describe("P-build: the Build's rules, played", () => {
     expect([takes, r.s.bars]).toEqual([4, 4]);
   });
 
-  it("Brace Yourself is nothing to the Thing in the Old Wing, which only bars hold", () => {
+  it("Brace Yourself is nothing to SCP-4975, which only bars hold", () => {
     const f = foeFight([{ key: "old_wing", in: true }, "monitor"], ["brace"]);
     const door = (x: typeof f) => endForecast(read(x.s, x.game))!.short;
     expect(door(playIn(f, 0))).toBe(door(f));
@@ -319,8 +319,8 @@ describe("P-build: the words", () => {
 
   it("each event the family tells has a line", () => {
     const evs = ["build:exact", "build:noneTaken", "build:braced", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:brawl", "build:noBrawl", "build:releasedNear"];
-    expect(evs.filter((ev) => cageLine(ev, 1, ["Hall Moth 2"]) === null)).toEqual([]);
-    expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage, halfway to breaking.");
+    expect(evs.filter((ev) => cageLine(ev, 1, ["D-Class 2"]) === null)).toEqual([]);
+    expect(cageLine("build:released", 1, ["D-Class 2"])).toBe("D-Class 2 goes back out of the cage, halfway to breaking.");
   });
 
   it("the scalers grow with the counts they read: Cage Match the push in the cage, Barricade and Brace Yourself your Block, Deluxe Cage the cards that put up bars", () => {
