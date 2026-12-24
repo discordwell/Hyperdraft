@@ -1,5 +1,5 @@
 {
-  "seed": 35,
+  "seed": 37,
   "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Choose Miraidon ex to fight first, and it stands in front.", "do": { "kind": "pick", "card": "Miraidon ex", "at": "active" }, "or": [{ "kind": "pick", "at": "active" }] },
