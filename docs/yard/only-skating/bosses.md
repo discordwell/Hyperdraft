@@ -267,26 +267,27 @@ pots in four turns, hotter ones than now, and him in the fifth, 19 health.
 Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
 
 ## 2b. The Prizefighter (`a2-ring`): built
-> **The more you have hurt him, the harder he hits: 1 more for each 50 health.**
+> **The more you have hurt him, the harder he hits: 1 more for each 70 health.**
 
 Act 2's second boss: a run meets him or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where his blow's
 numbers are (`PUNCH`); his health is in `content/act2.ts`.
-- **On the stage, before a card:** a huge man alone, bent over, his taped fists hanging at his knees, in a ring roped off
-  with chains beside the crater she rides the rim of. The Levy stand behind the chains with money on it.
-- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 50 health he has lost. That
+- **On the stage, before a card:** a huge old man alone, bent over, his taped fists hanging at his knees, in a dish of
+  earth on four chains beside the crater she rides the rim of. The Levy stand behind the ropes with money on it. The ring
+  is a painting (`bg.ring`, `client/skin/painted.ts`), he is a figure drawn in code in his painting's colours.
+- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 70 health he has lost. That
   landing counts. Block stops it, and no turn that goes by makes it more. He never gets health back.
 - **What she sees as she plays:** over his head the blow as it is now, and on LAND, large, the one that comes back if she
   lands this, live with every card, or that he falls. RIDE ON has today's blow and the closing in, as in every fight.
 - **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
   His size on the page is how much is off him.
-- **It is no reason not to land.** 100 off him is 2 more in his blow for the rest of the fight, less than one trick's Block.
+- **It is no reason not to land.** 100 off him is 1 or 2 more in his blow for the rest of the fight, less than one trick's Block.
   Small landings behind Block win: slower, and each turn asks for a little more Block than the last. What costs her is a
   middling landing with no Block left after it.
 - **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** whether this is the landing that
   fells him, or one ride more is worth 8 and the closing in.
-- **A turn-1 kill** is a line of 2,400 on turn 1.
+- **A turn-1 kill** is a line of 3,400 on turn 1.
 - **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
-- **On Regular:** 1,560 health, 4 and 1 more for each 60.
+- **On Regular:** 2,210 health, 4 and 1 more for each 90.
 
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**

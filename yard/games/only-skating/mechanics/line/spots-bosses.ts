@@ -119,7 +119,7 @@ const strikeOf = ({ es, now }: SpotAt): number => (es.enc.turn < CLOCK.from ? 0 
  * His one blow a turn, on Regular and on Hard: what it is while he is whole, and how much health taken off him is 1 more
  * in it. Hers to set: no turn that goes by makes it more, only what she has landed (docs/yard/only-skating/bosses.md).
  */
-export const PUNCH = { whole: [4, 8], each: [60, 50] } as const;
+export const PUNCH = { whole: [4, 8], each: [90, 70] } as const;
 const fighterOf = ({ es }: Pick<SpotAt, "es">): EnemyInFight | null => {
   const uid = kindOf(es, "prizefighter")[0];
   return uid === undefined ? null : enemyByUid(es, uid as EnemyUid);
@@ -301,7 +301,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "fists",
     sign: (h, at) => {
       const he = at === null ? null : fighterOf(at);
-      return figure(at === null || he === null ? PUNCH.whole[+h]! : punch(at, he), [{ does: "harder" }]);
+      return figure(at === null || he === null ? PUNCH.whole[+h]! : punch(at, he));
     },
     pays: [],
     place: true,
