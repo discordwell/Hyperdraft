@@ -60,8 +60,8 @@ const LIES = 0.3, LIES_AIMED = 0.5;
 /** What a card costs is thrown away before it strikes. */
 const PRICE = 0.25;
 
-/** A card burns out of a hand. */
-const BURNS = 1.05;
+/** A card burns out of a hand: seen for 0.8 s, whoever's it is (`BEAT` in pace.ts). */
+const BURNS = { you: 1.5, foe: 1.05 };
 
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
 /** What the log says of it: none of these is gone but for good, and where it lies now can be opened. */
@@ -129,7 +129,7 @@ export function taken(all: readonly Happened[], at: number, board: DuelBoard, wa
 }
 
 /** Those by which something happens, and those after which nothing is its doing any more. */
-const DOES = ['works', 'use', 'land'], ELSE = ['clash', 'attack', 'play', 'answer', 'turn_begins'];
+const DOES = ['works', 'use', 'aim', 'land'], ELSE = ['clash', 'attack', 'play', 'answer', 'turn_begins'];
 /** The great one by whose power this comes about, the last thing told: what it takes goes in its own element (Shards.tsx). */
 export function causeOf(told: readonly Happened[], cards: Readonly<Record<string, Card>>): Card | undefined {
   for (let i = told.length - 2; i >= 0 && !ELSE.includes(told[i].what); i--) {
@@ -231,7 +231,7 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
     case 'discard': {
       const cause = causeOf(all.slice(0, at + 1), after.cards), paid = all.slice(at).some((o) => o.what === 'works');
       if (cause?.attribute === 'FIRE') { // it is seen to burn, out of the hand; yours lies there until it has
-        return show({ ...(who === 'foe' ? { 'foe.hand_size': board.foe.hand_size - 1 } : {}), [`cards.${id}`]: after.cards[id!] }, { burns: true, down: true, lasts: BURNS, says: `${after.cards[id!]?.name ?? 'A card'} burns` });
+        return show({ ...(who === 'foe' ? { 'foe.hand_size': board.foe.hand_size - 1 } : {}), [`cards.${id}`]: after.cards[id!] }, { burns: true, down: true, lasts: BURNS[who], says: `${after.cards[id!]?.name ?? 'A card'} burns` });
       }
       if (!paid || !after[who].grave.includes(id!)) return null;
       return show({ ...(who === 'you' ? { 'you.hand': board.you.hand.filter((c) => c !== id) } : {}), [`${who}.hand_size`]: board[who].hand_size - 1, [`${who}.grave`]: [...board[who].grave, id], [`cards.${id}`]: after.cards[id!] }, { lasts: PRICE, says: null });

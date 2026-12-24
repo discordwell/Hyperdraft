@@ -69,8 +69,11 @@ export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block, car
   if (still() || !into || !foot) return;
   const much = rank(card);
   erupts(card.attribute, foot, much);
-  dust(foot, 1.5);
-  dust({ ...foot, w: foot.w * 1.5 }, 0.9, 50);
+  if (card.attribute === 'WATER') dust(foot, 0.5); // the frost is to be seen
+  else {
+    dust(foot, 1.5);
+    dust({ ...foot, w: foot.w * 1.5 }, 0.9, 50);
+  }
   for (const way of [1, -1]) chips(foot.x + way * foot.w * 0.4, foot.y, [way, -0.15], 0.6, FLOOR);
   jolt([0, 1], 13 * much);
   // Whatever else stands there is thrown up, the nearest highest and first.

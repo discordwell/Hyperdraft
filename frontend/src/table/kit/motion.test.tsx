@@ -15,7 +15,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('the first hand', () => {
   const HAND = ['a', 'b', 'c', 'd', 'e'];
   /** A table with a hand and a deck at 900; `ways`: what was set moving, `said`: what was heard. */
-  function table({ first = HAND, itself = false, begins = true } = {}) {
+  function table({ first = HAND, itself = false as boolean | number, begins = true } = {}) {
     const things = new Map<string, HTMLElement>(), ways: { id: string; from: unknown; delay: number; ends: number; finish: () => void }[] = [], deals: boolean[] = [];
     const board = (hand: string[]) => ({ turn: 0, you: { hand, deck: 9 }, foe: {}, cards: Object.fromEntries(HAND.concat('f', 'g', 'h', 'i', 'j').map((id) => [id, { name: id }])) }) as unknown as Board;
     const place = (key: string, left: number) => (el: HTMLElement | null) => {
@@ -87,6 +87,21 @@ describe('the first hand', () => {
       expect([ways, deals, said]).toEqual([[], [], []]);
       view.unmount();
     }
+  });
+
+  /** Yu-Gi-Oh!, 2026-12-24: their first card came down while one's own hand was still being dealt. */
+  it('is waited for where its game deals it itself and says how long that takes, unless somebody has seen enough', () => {
+    for (const enough of [false, true]) {
+      const { view, page, ways, deals, waits } = table({ itself: 1300 });
+      view.rerender(page(false));
+      vi.advanceTimersByTime(enough ? 200 : 1290);
+      expect([waits(), ways, deals]).toEqual([false, [], [true]]);
+      if (enough) document.dispatchEvent(new Event('pointerdown'));
+      else vi.advanceTimersByTime(20);
+      expect(deals).toEqual([true, false]);
+      view.unmount();
+    }
+    expect(table({ itself: 1300, begins: false }).deals).toEqual([]);
   });
 
   it('another one asked for before the first turn is dealt as the first was', () => {

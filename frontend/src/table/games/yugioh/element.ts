@@ -16,23 +16,22 @@ type Draw = (to: CanvasRenderingContext2D, ms: number) => void;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Drawn frame by frame for `ms`, `wide` by `high` px about the middle of its foot at (x, y): under the stones (`dust`) or over them (`chips`). */
-function paints(where: 'dust' | 'chips', x: number, y: number, wide: number, high: number, ms: number, draw: Draw, delay = 0): void {
+/** Drawn frame by frame for `ms`, `wide` by `high` px about the middle of its foot at (x, y): under the stones (`dust`) or over them (`chips`).
+ *  `dense`: dots to a px; what is soft needs fewer. */
+function paints(where: 'dust' | 'chips', x: number, y: number, wide: number, high: number, ms: number, draw: Draw, dense = 1): void {
   const into = still() ? null : document.querySelector<HTMLElement>(`.yg-grit[data-of=${where}]`), on = document.createElement('canvas'), to = into && on.getContext('2d');
   if (!into || !to) return;
-  Object.assign(on, { className: 'yg-paints', width: Math.round(wide), height: Math.round(high) });
-  Object.assign(on.style, { left: `${x - wide / 2}px`, top: `${y - high}px` });
+  Object.assign(on, { className: 'yg-paints', width: Math.round(wide * dense), height: Math.round(high * dense) });
+  Object.assign(on.style, { left: `${x - wide / 2}px`, top: `${y - high}px`, width: `${wide}px`, height: `${high}px` });
   into.append(on);
-  const began = performance.now() + delay;
+  const began = performance.now();
   const go = () => {
     const now = performance.now() - began;
     if (now > ms || !on.isConnected) return on.remove();
-    if (now >= 0) {
-      to.setTransform(1, 0, 0, 1, 0, 0);
-      to.clearRect(0, 0, on.width, on.height);
-      to.setTransform(1, 0, 0, 1, on.width / 2, on.height);
-      draw(to, now);
-    }
+    to.setTransform(1, 0, 0, 1, 0, 0);
+    to.clearRect(0, 0, on.width, on.height);
+    to.setTransform(dense, 0, 0, dense, on.width / 2, on.height);
+    draw(to, now);
     requestAnimationFrame(go);
   };
   requestAnimationFrame(go);
@@ -53,37 +52,62 @@ function ball(name: string, stops: readonly (readonly [number, string])[]): HTML
   sprites.set(name, made);
   return made;
 }
-const flameBall = () => ball('flame', [[0, 'rgb(255 246 200)'], [0.22, 'rgb(255 206 84 / .98)'], [0.46, 'rgb(255 132 24 / .86)'], [0.72, 'rgb(214 44 8 / .42)'], [1, 'rgb(150 10 0 / 0)']]);
+const glowBall = () => ball('glow', [[0, 'rgb(255 190 80 / .8)'], [0.5, 'rgb(255 110 20 / .4)'], [1, 'rgb(200 40 0 / 0)']]);
 const smokeBall = () => ball('smoke', [[0, 'rgb(20 8 40 / .92)'], [0.5, 'rgb(38 16 74 / .7)'], [0.78, 'rgb(98 48 170 / .28)'], [1, 'rgb(120 60 200 / 0)']]);
 const violetBall = () => ball('violet', [[0, 'rgb(248 236 255)'], [0.3, 'rgb(190 130 255 / .9)'], [1, 'rgb(110 40 220 / 0)']]);
 
-/** Tongues of fire all along an edge `w` wide and `h` deep, that go up as high as `up`. */
-export function flames({ x, y, w, h }: Spot, up: number, ms: number, many: number, round: boolean, delay = 0): void {
-  const tongues = Array.from({ length: many }, () => {
-    const a = Math.random() * Math.PI * 2, r = round ? between(0.72, 1.12) : Math.random();
-    return { x: Math.cos(a) * r * w * 0.56, y: Math.sin(a) * r * h * 0.5, born: Math.random() ** 1.4 * ms * 0.52, lives: between(0.34, 0.6) * ms * 0.9, size: between(0.16, 0.34) * w, goes: between(0.45, 1) * up, sways: between(-1, 1) };
+/** One tongue of fire, from its foot at (x, y): `lean` is how far its tip has blown aside. */
+function tongue(to: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, lean: number): void {
+  to.moveTo(x - w * 0.5, y);
+  to.bezierCurveTo(x - w * 0.66, y - h * 0.36, x - w * 0.02 + lean * 0.2, y - h * 0.52, x + lean, y - h);
+  to.bezierCurveTo(x + w * 0.16 + lean * 0.6, y - h * 0.62, x + w * 0.7, y - h * 0.38, x + w * 0.5, y);
+  to.quadraticCurveTo(x, y + w * 0.4, x - w * 0.5, y);
+  to.closePath();
+}
+/** From its skin to its heart: how much of the tongue, and in what colour. */
+const HEAT = [[1, 'rgb(190 28 4 / .82)'], [0.78, '#f4560c'], [0.54, '#ff9d1f'], [0.3, '#ffe27a'], [0.14, '#fffbe2']] as const;
+
+/** Fire all along an edge `w` wide and `h` deep, whose tongues go up as high as `up`. `climbs`: how far it eats its way up meanwhile, over what burns;
+ *  without that it stands in a ring about it, and behind the stone. */
+export function flames({ x, y, w, h }: Spot, up: number, ms: number, many: number, climbs = 0): void {
+  const round = !climbs;
+  const tongues = Array.from({ length: many }, (_, i) => {
+    const a = ((i + Math.random()) / many) * Math.PI * 2, r = round ? between(0.86, 1.12) : between(-1, 1);
+    return {
+      x: round ? Math.cos(a) * r * w * 0.6 : r * w * 0.5, y: round ? Math.sin(a) * r * h * 0.56 : between(-0.5, 0.5) * h, born: Math.random() ** 1.5 * ms * 0.46, lives: between(0.36, 0.54) * ms,
+      wide: (round ? between(0.16, 0.3) : between(0.24, 0.42)) * w, high: between(0.5, 1) * up, sways: between(-1, 1), beat: between(0.012, 0.022),
+    };
   }).sort((p, q) => p.y - q.y);
-  const sparks = Array.from({ length: Math.round(many * 0.5) }, () => ({ x: between(-0.6, 0.6) * w, y: between(-0.4, 0.4) * h, born: Math.random() * ms * 0.4, lives: between(0.4, 0.6) * ms, goes: between(0.9, 1.9) * up, sways: between(-0.5, 0.5) * w }));
-  const wide = w * 2.6, high = up * 2.1 + h * 1.4, foot = h * 0.9;
-  paints('chips', x, y + foot, wide, high, ms, (to, now) => {
-    const fire = flameBall();
-    for (const f of tongues) {
-      const t = (now - f.born) / f.lives;
-      if (t <= 0 || t >= 1) continue;
-      const s = f.size * (t < 0.25 ? 0.45 + t * 2.2 : 1 - (t - 0.25) * 1.12), px = f.x + Math.sin(t * 5 + f.sways * 6) * f.size * 0.3 * t, py = f.y - foot - f.goes * t ** 0.8;
-      to.globalAlpha = t < 0.12 ? t * 8 : Math.min(1, (1 - t) * 1.9);
-      to.drawImage(fire, px - s / 2, py - s * 1.1, s, s * 1.75);
+  const sparks = Array.from({ length: Math.round(many * 0.7) }, () => ({ x: between(-0.6, 0.6) * w, y: between(-0.4, 0.4) * h, born: Math.random() * ms * 0.4, lives: between(0.4, 0.6) * ms, goes: between(0.9, 1.7) * up, sways: between(-0.5, 0.5) * w }));
+  const wide = w * 2.4, high = up * 1.5 + h * 1.6 + climbs, foot = h * 0.9, on = round ? 'dust' : 'chips';
+  paints(on, x, y + foot, wide, high, ms, (to, now) => {
+    const over = foot + climbs * clamp(now / (ms * 0.72)), lit = clamp(now / 90) * clamp((ms - now) / (ms * 0.4)), glow = glowBall(), gw = w * (round ? 2.3 : 1.5), gh = (h + up) * 1.1;
+    to.globalAlpha = lit * 0.85;
+    to.drawImage(glow, -gw / 2, -over - gh * 0.62, gw, gh);
+    to.globalAlpha = 1;
+    for (const [part, colour] of HEAT) {
+      to.beginPath();
+      for (const f of tongues) {
+        const t = (now - f.born) / f.lives;
+        if (t <= 0 || t >= 1) continue;
+        const grown = t < 0.28 ? Math.sin((t / 0.28) * Math.PI * 0.5) : 1 - ((t - 0.28) / 0.72) ** 1.6, licks = 0.86 + 0.14 * Math.sin(now * f.beat * 1.7 + f.sways * 9), high = f.high * grown * licks * (0.35 + part * 0.65), wide = f.wide * (0.45 + grown * 0.55) * part;
+        if (high > 2) tongue(to, f.x, f.y - over - f.high * 0.18 * t, wide, high, (Math.sin(now * f.beat + f.sways * 6) * 0.42 + f.sways * 0.2) * f.wide * (0.4 + part * 0.6));
+      }
+      to.fillStyle = colour;
+      to.fill();
     }
+  }, 0.6);
+  paints('chips', x, y + foot, wide, up * 2.2 + h * 1.4, ms, (to, now) => {
     for (const f of sparks) {
       const t = (now - f.born) / f.lives;
       if (t <= 0 || t >= 1) continue;
       to.globalAlpha = 1 - t;
       to.fillStyle = t < 0.4 ? '#fff0b0' : '#ff9a2e';
-      const s = (1 - t) * Math.max(2, w * 0.022);
+      const s = (1 - t) * Math.max(2.5, w * 0.026);
       to.fillRect(f.x + Math.sin(t * 7 + f.sways) * w * 0.06 + f.sways * t, f.y - foot - f.goes * t, s, s * 1.6);
     }
     to.globalAlpha = 1;
-  }, delay);
+  });
 }
 
 /** Ice shoots over the floor, needle by needle, stands for a moment and is gone. */
@@ -182,7 +206,7 @@ function halo({ x, y, w }: Spot, colour: string, ms: number): void {
 /** What comes out of the floor where one of them has landed. `much`: 1 for the greatest. */
 export function erupts(attribute: string | undefined, foot: Spot, much: number): void {
   switch (attribute) {
-    case 'FIRE': return flames(foot, foot.w * (0.55 + much * 0.35), 950, 62, true);
+    case 'FIRE': return flames(foot, foot.h * (0.75 + much * 0.35), 1050, 46);
     case 'WATER': return frost(foot, 1350);
     case 'WIND': return whirl(foot, foot.w * 1.55, foot.w * 1.05, 1050, 74);
     case 'DARK': return shadow(foot, 1150);
@@ -212,12 +236,12 @@ function noise(): Float32Array {
 }
 
 /** `whole`, a picture `on` which is drawn, burns away from its foot up in `ms`: it glows and blackens along an edge that eats on. */
-export function burns(on: HTMLCanvasElement, whole: CanvasImageSource, ms: number, delay = 0): void {
+export function burns(on: HTMLCanvasElement, whole: CanvasImageSource, ms: number): void {
   const to = on.getContext('2d'), mask = document.createElement('canvas'), rim = document.createElement('canvas');
   for (const c of [mask, rim]) c.width = c.height = GRID;
   const cut = mask.getContext('2d'), lit = rim.getContext('2d');
   if (!to || !cut || !lit) return;
-  const left = cut.createImageData(GRID, GRID), edge = lit.createImageData(GRID, GRID), n = noise(), began = performance.now() + delay, { width: w, height: h } = on;
+  const left = cut.createImageData(GRID, GRID), edge = lit.createImageData(GRID, GRID), n = noise(), began = performance.now(), { width: w, height: h } = on;
   const go = () => {
     const t = clamp((performance.now() - began) / ms), eaten = t * 1.75 - 0.1;
     for (let i = 0; i < n.length; i++) {
