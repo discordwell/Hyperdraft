@@ -41,8 +41,8 @@ describe("the Capstan", () => {
     const s = letGo(4), held = { ...s, arms: s.arms.map((a, i) => ({ ...a, on: i < 2 ? "f2" : a.on })) };
     expect(s.blood - end(held).blood).toBeLessThan(press(s)[0]!); expect(chain(end(held)).hull).toBe(1);
   });
-  it("is won with the ship gone, whatever is left of the chain", () => {
-    const s = at([9, 9], { foes: [{ kind: "capstan", hull: 5 }, "chain"], on: { a0: "f2", a1: "f2" } });
-    expect(end(s).over).toBe("won");
+  it("is won with the ship gone, and the chain goes with it out of our hands", () => {
+    const s = at([9, 9], { foes: [{ kind: "capstan", hull: 5 }, "chain"], on: { a0: "f2", a1: "f2" } }), after = end(s);
+    expect([after.over, after.foes, after.arms.some((a) => a.on === "f2")]).toEqual(["won", [], false]);
   });
 });

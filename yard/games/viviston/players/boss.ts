@@ -1,7 +1,8 @@
 // One boss alone, against the runs that come to it: the ordinary player goes to the last stop of its act, and whoever is asked for fights it there.
 //
-//   node players/boss.ts --boss capstan [--runs 40] [--seed 1] [--who TWO] [--taste looks|known] [--difficulty hard] [--seconds 100] [--show 1] [--try '{...}'] [--never hold|throw] [--hull 50]
+//   node players/boss.ts --boss capstan [--runs 40] [--seed 1] [--who TWO] [--taste looks|known|none] [--difficulty hard] [--seconds 100] [--show 1] [--try '{...}'] [--never hold|throw] [--set '{"capstan.hull":50,"chain.pull":5}']
 //
+// `--taste none` adds no part on its way there: it is met with the first hands alone.
 // `--never` is the same fights with one way of playing them forbidden, so that one sees which of them the boss is: no hand takes hold of what is his, or nothing is thrown at him and nobody hits him.
 // `--show` tells one fight turn by turn. `--try` is that of run.ts.
 
@@ -12,6 +13,7 @@ import type { FoeHooks, State } from "../fight/types.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
+import { addsNone } from "./first.ts";
 import { pilot } from "./run.ts";
 import { tryOut } from "./try.ts";
 
@@ -23,14 +25,15 @@ if (GROUPS[boss]?.rank !== "boss" || act === undefined) throw new Error(`"${boss
 const until = Date.now() + 1000 * Number(arg("seconds", "100"));
 
 const door = book.door as unknown as Door;
-const never = arg("never", ""), VERBS: Readonly<Record<string, readonly string[]>> = { hold: ["grab"], throw: ["throw", "strike"] }, kind = door.known.foes.get(boss) as { hull: number; hooks: { forbids?: NonNullable<FoeHooks["forbids"]> } };
+const never = arg("never", ""), VERBS: Readonly<Record<string, readonly string[]>> = { hold: ["grab"], throw: ["throw", "strike"] }, kind = door.known.foes.get(boss) as { hooks: { forbids?: NonNullable<FoeHooks["forbids"]> } };
 if (never !== "" && VERBS[never] === undefined) throw new Error("--never hold, or --never throw");
-if (arg("hull", "") !== "") kind.hull = Number(arg("hull", ""));
+// What `--try` cannot reach, for the engine reads it once.
+for (const [path, n] of Object.entries(JSON.parse(arg("set", "{}")) as Record<string, number>)) { const [id = "", field = ""] = path.split("."), of = door.known.foes.get(id) as Record<string, number> | undefined; if (of?.[field] === undefined) throw new Error(`--set: there is no ${path}`); of[field] = n; }
 if (never !== "") { const was = kind.hooks.forbids; kind.hooks.forbids = (c, f, n, act) => (VERBS[never]!.includes(act.verb) && c.s.foes.some((x) => x.id === act.on)) || was?.(c, f, n, act) === true; }
 const all: { won: boolean; turns: number; from: number; to: number }[] = [];
 let lostBefore = 0;
 for (let seed = first; seed < first + runs && Date.now() < until; seed++) {
-  const go = pilot({ ...HABITS, taste: arg("taste", "looks") as "looks" | "known" }, "QUICK", seed), strikes = fighter(who, seed);
+  const taste = arg("taste", "looks"), habits = { ...HABITS, taste: taste === "looks" ? "looks" : "known" } as const, by = pilot(habits, "QUICK", seed), go = (x: RunState): string => (taste !== "none" || (x.asks.length === 0 && (x.place.at === "fight" || x.place.at === "chart")) ? by(x) : addsNone(x, habits)), strikes = fighter(who, seed);
   let s: RunState = run.newRun({ seed, difficulty: arg("difficulty", "hard") as Difficulty });
   s = { ...s, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "boss" && s.act === act ? { ...x, group: boss } : x)) } };
   while (run.ended(s) === null && s.act <= act && !(s.place.at === "fight" && s.place.rank === "boss" && s.act === act)) {
