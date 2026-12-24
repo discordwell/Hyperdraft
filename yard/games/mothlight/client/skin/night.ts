@@ -83,7 +83,8 @@ const HEAVEN = /* glsl */ `
   vec3 moonTint() { return mix(moonColor, vec3(1., .07, .05), blood); }
   vec3 heaven(vec2 d) {
     float e = max(d.y, 0.);
-    float open = shine * (1. - .93 * cover);
+    // A bite out of it takes no light yet.
+    float open = shine * (1. - .93 * cover * smoothstep(0., .45, cover));
     vec3 c = mix(haze * (.35 + .65 * open), upper * (.55 + .45 * open), smoothstep(0., .13, e));
     c = mix(c, zenith, smoothstep(.09, .4, e));
     // The whole moon covered takes the sky with it: what is left is the lantern's.
@@ -510,7 +511,7 @@ export function makeNight(act: number, beacons: number) {
 
     const { lamp, beam, fog, turn, windows } = f.beacon;
     const live = 1 - f.dark;
-    const seen = (1 - 0.94 * cover) * live;
+    const seen = (1 - 0.94 * cover * THREE.MathUtils.smoothstep(cover, 0, 0.45)) * live;
     moonlight.intensity = 2.5 * night.shine * seen;
     moonlight.color.set(night.moon).lerp(new THREE.Color("#ff2a20"), f.blood * 0.8);
     skylight.intensity = (0.32 + 0.6 * seen + lamp * 0.5) * (1 - 0.8 * f.dark);

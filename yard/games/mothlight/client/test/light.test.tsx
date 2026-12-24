@@ -75,10 +75,11 @@ it("has the act's beacon nearer with every stop toward it, at its foot by the ke
   expect(eclipseOf(3, 1, 1)).toBeLessThan(eclipseOf(3, 2, 1));
 });
 
-it("covers the moon in Act 3 alone, and wholly only before its keeper", () => {
-  for (const tier of [0, 1, 2]) expect([eclipseOf(1, tier), eclipseOf(2, tier)]).toEqual([0, 0]);
-  expect(eclipseOf(3, 0)).toBeGreaterThan(0);
-  expect(eclipseOf(3, 1)).toBeLessThan(1);
+it("has the Eclipse on the moon from the first stop, further on with each, and wholly only in the last fight", () => {
+  const seen = [1, 2, 3].flatMap((act) => [0, 0.5, 1].map((near) => eclipseOf(act, 0, near)));
+  expect(seen[0]).toBeGreaterThan(0);
+  for (let i = 1; i < seen.length; i++) expect(seen[i]!).toBeGreaterThan(seen[i - 1]!);
+  expect(Math.max(...seen, eclipseOf(1, 2), eclipseOf(2, 2), eclipseOf(3, 1))).toBeLessThan(1);
   expect(eclipseOf(3, 2)).toBe(1);
 });
 
