@@ -618,12 +618,14 @@ export class Stage {
   private readonly slabs = new Blocks();
   private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
   /** What is said of it stands on the stone: its hull, which is its blow, as large as the wall lets it be; and under that with what it strikes and in how many turns. */
-  private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null): void {
-    const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.phone ? 18 : Math.max(18, 0.62 * 43 * k), left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), dots = until(f), blow = f.acts.find((a) => a.t === "shot");
+  private slab(t: CanvasRenderingContext2D, f: Foe, end: Fight | null, falls: number): void {
+    const v = this.view as Fight, { rules } = this.o, k = this.small(f) * this.z, { x, y } = this.mark(f), px = this.phone ? 18 : Math.max(18, 0.62 * 43 * k), /* in the turn it falls, that is what is left of it; a cross stands there only if nothing of it comes down */ left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? falls), dots = until(f), blow = f.acts.find((a) => a.t === "shot");
     // What the act in the hand makes of it is said beside it, and moves nothing.
     write(t, f.hull, x, y, 43 * k); if (!this.busy && left !== f.hull) this.then(t, left > 0 ? `→${left}` : "✕", f.hull, left, false, x + this.after(f), y, (left > 0 ? 30 : 36) * k, C.good, "left", left > 0 ? "serif" : "sans");
-    this.puts(t, f, [{ icon: this.strikesWith(f), ...(dots > 0 ? { dots } : { n: `×${f.acts.filter((a) => a.t === "shot").length}` }), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
+    this.puts(t, f, [{ icon: this.strikesWith(f), ...(dots > 0 ? { dots } : {}), color: "#ffc9bd", says: rules.means(v, f, "blow", blow) }], { x, y: y + 0.95 * 43 * k }, "center", px);
   }
+  /** So much of it comes down on her as this turn ends, or on one bay of hers, whatever is held there. */
+  private weighs(f: Foe, end: Tried, rib?: number | string | null): number { return end.events.reduce((n, e) => n + ((goesIn(e) || e.t === "block" || e.t === "blank") && e.by === f.id && (rib === undefined || e.rib === rib) ? (e.n ?? 0) : 0), 0); }
   private get page(): Page { return { w: this.w, bar: this.bar, k: this.phone ? this.w / 1728 : this.k }; }
   private inWall(v: Fight, at: Map<string, Spot>, only: (f: Foe) => boolean): void {
     if (walled(v)) for (const f of [...v.foes, ...lateFoes(v)]) { const p = at.get(f.id), q = moved(f) || !only(f) || this.drags(f.id) ? null : berth(f, this.page); if (p !== undefined && q !== null) at.set(f.id, { x: q.x, y: f.kind === HAS_WALL || lateSlot(f.id) !== null ? q.y : p.y }); }
@@ -2195,7 +2197,7 @@ export class Stage {
             this.afar.add(id); numbers.push({ id, text: `${a.n}`, ...this.later(f, a), at: off, to: { x: off.x, y: off.y + 9 }, color: C.bone, alpha: dimmed(f.id) ? 0.35 : 0.85, px: 25, by: f.id });
             return;
           }
-          const rib = this.aim(f, a), n = /* what this turn takes off Sentence falls no more */ f.kind === HANGS && end !== null ? end.events.reduce((sum, e) => sum + ((goesIn(e) || e.t === "block" || e.t === "blank") && e.by === f.id && e.rib === a.rib ? (e.n ?? 0) : 0), 0) : now?.acts[i]?.t === a.t ? (now.acts[i]?.n ?? a.n) : a.n;
+          const rib = this.aim(f, a), n = /* what this turn takes off Sentence falls no more */ f.kind === HANGS && end !== null ? this.weighs(f, end, a.rib) : now?.acts[i]?.t === a.t ? (now.acts[i]?.n ?? a.n) : a.n;
           if (rib === undefined || a.n === undefined || n === undefined) return;
           const waits = (a.in ?? 0) > 0;
           if (rib === null) {
@@ -2269,7 +2271,7 @@ export class Stage {
       t.restore();
     }
     this.sign(t, v, then, seen, end, busy ? null : rules.next(then), eye);
-    for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1);
+    for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1, end !== null && f.kind === HANGS ? this.weighs(f, end) : 0);
     moorings(g, v, eye, quiet);
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.light(t, this.w, this.h, this.now);
@@ -2488,7 +2490,7 @@ export class Stage {
   private jitter(id: string): Spot { const q = this.pos.get(id); return q === undefined || q.shake === 0 || this.o.calm ? { x: 0, y: 0 } : { x: Math.sin(this.now * 91) * 9 * q.shake * this.k, y: Math.cos(this.now * 77) * 5 * q.shake * this.k }; }
   /** The plain ship stands in for the painted one until that is there, and is as large: the Harrow was a quarter of itself for a whole turn on a slow machine (2026-12-23). */
   private plain(kind: string): number { return (this.hulls?.long?.(kind) ?? PLAIN) / PLAIN; }
-  private foe(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, f: Foe, end: Fight | null, alpha: number): void {
+  private foe(g: CanvasRenderingContext2D, t: CanvasRenderingContext2D, f: Foe, end: Fight | null, alpha: number, falls = 0): void {
     const { rules } = this.o, v = this.felt(this.view as Fight), p = this.p(f.id), j = this.jitter(f.id), q = this.pos.get(f.id), r = this.radius(f.id), z = this.z, caught = rules.caught(v, f), pull = rules.pull(v, f), grip = rules.gripOn(v, f.id), free = this.busy ? undefined : rules.next(this.outlook?.then ?? v)?.free.get(f.id);
     // What the act in the air does to the grip on it: a hand that goes over to another ship changes two of them at once.
     const then = this.busy || this.grab === null ? undefined : this.outlook?.then, after = then === undefined ? undefined : foeOf(then, f.id), will = then === undefined || after === undefined ? grip : rules.gripOn(then, f.id), freed = caught && then !== undefined && after !== undefined && !rules.caught(then, after);
@@ -2529,7 +2531,7 @@ export class Stage {
       else { const from = x - (whole - 0.8 * px) / 2; if (said !== "") write(t, said, from, at.y, px, color, "left"); write(t, word, from + count + gap, at.y, small, color, "left", "sans", 600); }
     }
     }
-    if (f.kind === HANGS) { this.slab(t, f, end); return void t.restore(); }
+    if (f.kind === HANGS) { this.slab(t, f, end, falls); return void t.restore(); }
     const left = end === null ? f.hull : (foeOf(end, f.id)?.hull ?? 0), { x, y } = this.mark(f), k = this.small(f) * z;
     write(t, f.hull, x + j.x, y, 43 * k);
     // What it loses is green in the hand and after it: it was the pale red of our own losses once it was held (asked for so, 2026-12-23).
