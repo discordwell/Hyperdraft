@@ -361,6 +361,18 @@ describe("every page of a run on a phone", () => {
     }
   });
 
+  // Regression (2026-12-24): how often Lord Alabaster gets up lay across his shins, and his first line across the first piece of his collection.
+  it("has Lord Alabaster's own signs before his feet, and his first line under what hangs over it", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), box = phoneBox(w, h), l = phoneLayoutFor(store.getSnapshot().model as never, box)!, lord = l.foes.at(-1)!, at = `${k} at ${w}x${h}`;
+      const right = Number(new RegExp(`data-status-row="e${lord.uid}" style="[^"]*?right:calc\\(50% \\+ (-?\\d+)px\\)`).exec(html)?.[1]);
+      expect(lord.plate.x + lord.plate.w / 2 - right, at).toBeLessThanOrEqual(lord.feet.x - lord.height / 5);
+      const labels = [...html.matchAll(/data-hung-is="up" style="[^"]*?top:([\d.]+)px/g)].map((m) => Number(m[1]) + 18);
+      expect(labels, at).toHaveLength(k === "a3-collection" ? 4 : 0);
+      expect(Number(/data-spoken="" style="[^"]*?top:([\d.]+)px/.exec(html)![1]) + besideHer(l, box).y, at).toBeGreaterThanOrEqual(Math.max(0, ...labels));
+    }
+  });
+
   // Regression (2026-12-23): two Styles in play lay over the heat on Suet's pot and the button that tips it.
   it("hangs the Styles in play clear of the number on Suet's pot, on every phone", () => {
     const styles = ["muscle_memory", "ambidextrous"];

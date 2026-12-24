@@ -1267,7 +1267,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         // them, who else walks in through him, sets out as he does: a blow's own way home (`RETURN_MS`) is over by then.
         const lies = held + fallsIn(e.target.uid as number, at), walks = goes.some((b) => b.beat === "defeat" && b.own === undefined) && nextWalksIn(cue);
         const next = slowed(goes) ? { next: lies } : walks ? { next: Math.max(held + GOES_DOWN.fall, lies - RETURN_MS) } : {};
-        return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...goes];
+        // The Two Brothers' plank creaks over as one of them is lighter for it.
+        const tips: readonly Beat[] = keyAt(at) === "a2-plank" && e.amount > e.absorbed ? [{ beat: "sound", sound: "foe.breech", rate: 0.52, gain: -5, after: held + 60 }] : [];
+        return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];

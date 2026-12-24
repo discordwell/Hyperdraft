@@ -11,6 +11,7 @@ import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
 import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
 import { given } from "../skin/given.ts";
+import { goldenHand } from "../skin/golden.ts";
 import { slam, trickFor } from "../skin/plays.ts";
 import { ROLL, type Stance, comesIn, stanceOf, under, worn } from "../skin/tricks.ts";
 import { KINDS } from "../shape.tsx";
@@ -205,6 +206,14 @@ describe("Scuff in the body out of her file", () => {
       const cloth = Array.from({ length: hers.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => limb.test(holderOf(hers, i))).map((i) => cornerOf(hers, i, new T.Vector3()));
       for (const piece of skins.filter((s) => s.name === name)) for (let i = 0; i < piece.geometry.getAttribute("position").count; i += 40) if (holderOf(piece, i) !== "body") expect(Math.min(...cloth.map((c) => q.copy(c).distanceTo(cornerOf(piece, i, p)))), name).toBeLessThan(over * unit);
     }
+  });
+
+  // Regression (2026-12-24): the golden hand's skins were taken for hers, and no fight with the god of spins' or grinds' mark on her had a stage.
+  it("has what a god changes on her put on her own skins, and on none of the golden hand that stands with her", () => {
+    const { root } = her(), golden = goldenHand().root, count = (): number => { let n = 0; golden.traverse(() => void n++); return n; }, was = count();
+    root.add(golden);
+    given(root, KINDS);
+    expect(count()).toBe(was);
   });
 
   // The owner's side, 24 December 2026 (ADDENDUM-424): a cut lengthwise on an arm reads as somebody who has hurt herself.
