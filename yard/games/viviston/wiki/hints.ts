@@ -56,7 +56,7 @@ const HELPS: Readonly<Record<string, string>> = {
   monitor: "Don't put all your hands on it first, for others hit harder. But don't leave it to the end: it puts out lights even while it's caught.",
   oyster: "Take hold of it as it opens, and keep a hand on it: then it stays open and can be hurt. Don't leave it for last.",
   hospital: "Leave it alone and break the others. You needn't break it, and hands on it do more elsewhere.",
-  blockship: "Put {hands:word} hands on it in your first turn, and it's gone as that turn ends. Until then only throws reach the others.",
+  blockship: "Put {hands:word} hands on it in your first turn, and it's gone as that turn ends. Until then you can only hit the others or throw at them.",
   ram: "Go at the others first. It strikes only every {turns:nth} turn: have it caught as that turn ends, and spend no hands on catching it before.",
   duellist: "Go at the others first. It lets one hand near it a turn, so use a strong one, and once only its own kind are left, they leave.",
   lighter: "Don't leave it for last, for it lifts a container every turn. Break it, and you get them all back.",

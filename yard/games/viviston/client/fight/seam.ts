@@ -38,7 +38,7 @@ export type Next = { readonly hands: readonly [number, number]; readonly full: b
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
 /** For how long a hand is no use. */
 export const outFor = (a: Hand): string => ((a.out ?? 0) > 1 ? `no use for ${a.out} turns` : "no use this turn");
-/** A ship out of reach. `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
+/** A ship no hand can grab now. Hits and throws may get there all the same, and only where they do not is it "out of reach". `says`: the few words under its name. `why`: the sentence, with whom it waits for by name; `by`: who that is. */
 export type Reach = { readonly says: string; readonly why: string; readonly by: string | null };
 
 /** An icon, its number, and what it says when it is pointed at. `dots`: in so many turns. `of`: the kind that comes. */

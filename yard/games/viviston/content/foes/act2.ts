@@ -80,7 +80,7 @@ export const pigeon = foe({
 /** What can't be thrown at? */
 export const bouncer = foe({
   act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Sends back whatever you throw at it, until it's caught.",
+  text: "Strikes {bays:word} bays side by side. Sends back the containers, wrecks and missiles you throw at it, until it's caught.",
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
 });

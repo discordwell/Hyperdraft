@@ -12,9 +12,9 @@ const ribOf = (id: string): number => Number(id.slice(1));
 /** Her other hands that hold something and can squeeze it. */
 const others = (c: C, a: Hand): readonly Hand[] => c.s.arms.filter((b) => b.id !== a.id && b.on !== null && b.stuck === null && b.out <= 0);
 const onFoe = (c: C, a: Hand): boolean => c.held(a).some((id) => c.foe(id) !== undefined);
-/** The foe that stands after a place in their row, round to the first. */
-const following = (c: C, slot: number, not: readonly string[]): SeenFoe | undefined => {
-  const row = c.s.foes.filter((f) => !not.includes(f.id)).sort((p, q) => p.slot - q.slot);
+/** Of these foes the one that stands after a place in their row, round to the first. */
+const following = (c: C, slot: number, among: (f: SeenFoe) => boolean): SeenFoe | undefined => {
+  const row = c.s.foes.filter(among).sort((p, q) => p.slot - q.slot);
   return row.find((f) => f.slot > slot) ?? row[0];
 };
 /** The next ship to the right of this one that a throw can reach. */
@@ -102,7 +102,7 @@ export const dogLead = part({
 export const coatHooks = part({
   id: "coatHooks", name: "Hauling Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
   // The price is a place with nobody in it: a slip by itself costs nothing, for a fresh hand comes (asked for so, 2026-12-23).
-  text: "A ship it holds is caught, whatever its pull, and does not strike. This hand slips as each turn ends, and one new hand fewer comes.",
+  text: "Catches any ship that can be caught, whatever its pull. It slips as each turn ends, and one new hand fewer comes.",
   job: "one sure catch for one turn",
   on: {
     catches: () => true,
@@ -119,7 +119,7 @@ export const coatHooks = part({
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
-        const f = c.foe(l.id) && c.nextFoe(l.id);
+        const f = c.foe(l.id) && c.nextFoe(l.id, (g) => c.lets(g.id, a));
         if (l.why !== "slip" || !f) return;
         c.memo(a, "hung", c.s.turn);
         c.refresh(a);
@@ -221,7 +221,7 @@ export const bootScraper = part({
           c.hurt(f, x, a);
           if (c.foe(f.id) !== undefined) return;
           x -= hull;
-          const next = following(c, slot, []);
+          const next = following(c, slot, (g) => c.inReach(g));
           f = next !== undefined && done.includes(next.id) ? undefined : next;
         }
       },
@@ -357,14 +357,14 @@ export const coldHands = part({
       grab: (c, a, _n, id) => noted(c, a, id),
       // The foe broke in this hand and its wreck is here: the wreck drifts, the hand is on the next.
       broke: (c, a, _n, what) => {
-        const f = following(c, Number(a.memo["slot"] ?? -1), []);
+        const f = following(c, Number(a.memo["slot"] ?? -1), (g) => c.lets(g.id, a));
         if (what.kind !== "foe" || what.wreck === null || a.on !== what.wreck || !f) return;
         c.swap(a, what.wreck, f.id);
         again(c, a);
         noted(c, a, f.id);
       },
       letGo: (c, a, _n, l) => {
-        const f = following(c, Number(a.memo["slot"] ?? -1), []);
+        const f = following(c, Number(a.memo["slot"] ?? -1), (g) => c.lets(g.id, a));
         if (!f || a.on !== null || (l.why !== "gone" && l.why !== "throw")) return;
         again(c, a);
         c.give(a, f.id);
@@ -491,11 +491,11 @@ export const niceGun = part({
 
 export const hatStand = part({
   id: "hatStand", name: "Perch", family: "taken", rarity: "uncommon", looks: "mast", grip: 5, places: 1, n: { free: 0 },
-  text: "Put it on a hand that holds something: that hand takes no place, and does not tire.", gives: "hand",
+  text: "Put it on a hand that holds something: that hand takes no place, and this one tires instead.", gives: "hand",
   job: "more hands than you have room for",
   on: { placesOther: (c, a, n, p, b) => (c.held(a).includes(b.id) ? n.free : p) },
   own: {
-    name: "Long Perch", grip: 6, text: "Nor does any hand further down that chain.",
+    name: "Long Perch", grip: 6, text: "No hand further down that chain takes a place.",
     on: {
       placesOther: (c, a, n, p, b) => {
         let row = c.held(a);

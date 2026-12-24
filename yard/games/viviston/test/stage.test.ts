@@ -469,7 +469,7 @@ test("a hand that cannot take hold of a ship is not thrown at it from its middle
   draw(); done = []; noted = null;
   const from = at("a1"), to = at("f2"); stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); draw(); stage.up(to); draw();
   expect(done).toEqual([]);
-  expect(noted).toMatch(/^No hand gets past the Barrier/);
+  expect(noted).toMatch(/^No hand can grab it while the Barrier is there/);
   stage.dispose();
 });
 
@@ -555,6 +555,19 @@ test("while something is dragged every mark stays where it was when the drag beg
       for (const key of keys(K, s)) { const m = moveOf(key); if (m === null || m.who !== who || m.to === null) continue; const to = stage.spot(m); if (to === null) continue; stage.move({ ...to }); draw(); for (const [id, at] of marks()) if (was.has(id)) expect(`${id} ${at}`, `${w}x${h}, seed ${seed}, ${key}`).toBe(`${id} ${was.get(id)}`); }
       stage.cancel(); stage.move(from); draw();
     }
+    stage.dispose();
+  }
+});
+
+test("a hand that does something as it takes hold is on what it took while that plays", async () => {
+  // It went back under her, the number fell off the ship by itself, and only then was the hand there (seen on film, 2026-12-24).
+  for (const [foes, key] of [[["capstan", "chain"], "grab:a0:f2"], [["bailiff"], "grab:a0:f1"]] as const) {
+    const stage = up(), before = board({ hand: ["greatArm+metal", "palm"], foes: [...foes] }), done = step(K, before, key), at = (s: object): Fight => s as unknown as Fight, to = key.split(":")[2]!; let t = 0;
+    stage.show({ see: at(before), next: at(before), played: null, clock: () => null, legal: new Set(keys(K, before, true)) }); await opens(stage); frame?.(16);
+    stage.show({ see: at(before), next: at(done.state), played: { n: 1, key, events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
+    for (let i = 2; i < 6; i++) { t += 16; frame?.(i * 16); }
+    expect(stage.busy, key).toBe(true);
+    expect((stage as unknown as { view: Fight }).view.arms[0]?.on, key).toBe(to);
     stage.dispose();
   }
 });
@@ -1549,13 +1562,14 @@ test("a ship out of reach has a broken ring without a number, and says so and un
     [["bailiff", { kind: "tagalong", pull: 11 }], {}, "f2", "Out of reach until the Snatcher is caught."],
     [[{ kind: "bailiff", pull: 3 }, "tagalong"], { a0: "f1" }, null, null],
     [["properDistance", "cable"], {}, "f1", "Out of reach until the Tether is hauled in."],
-    [["blockship", "monitor"], {}, "f2", "No hand gets past the Barrier, but a throw does."],
+    [["blockship", "monitor"], {}, "f2", "No hand can grab it while the Barrier is there, but a throw hits it."],
+    [["capstan", "chain"], {}, "f1", "No hand can grab it. Take hold of its chain."],
   ] as const) {
     const s = board({ hand: ["palm:4", "palm", "palm"], foes: [...foes], on, turn: 2 }), f = s as unknown as Fight, stage = phone ? up(844, 390, true) : up(), seen = stage as unknown as { p(id: string): Spot; legalFor(id: string): readonly Move[] };
     await lies(stage, s);
     const said = written.map((q) => q.s), id = far ?? "f2", ship = f.foes.find((x) => x.id === id)!, name = `${rules.who(ship.kind)}, phone ${phone}`;
     expect(rules.reach(f, ship)?.why ?? null, name).toBe(why);
-    expect(said.some((q) => q === "out of reach" || q === (phone ? "only a throw" : "only a throw gets there")), name).toBe(far !== null);
+    expect(said.some((q) => q === "out of reach" || q === "can't be grabbed"), name).toBe(far !== null);
     expect(said.includes(String(rules.pull(f, ship))), name).toBe(far === null);
     expect(clashes(), name).toEqual([]);
     if (why !== null) {

@@ -475,9 +475,9 @@ export class Fight implements C {
   strongest(not?: string): Foe | undefined {
     return this.s.foes.reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && q.hull <= p.hull) ? p : q), undefined);
   }
-  nextFoe(id: string): Foe | undefined {
+  nextFoe(id: string, among: (f: SeenFoe) => boolean = () => true): Foe | undefined {
     const at = this.foe(id)?.slot ?? -1;
-    const rest = this.s.foes.filter((f) => f.id !== id).sort((a, b) => a.slot - b.slot);
+    const rest = this.s.foes.filter((f) => f.id !== id && among(f)).sort((a, b) => a.slot - b.slot);
     return rest.find((f) => f.slot > at) ?? rest[0];
   }
   emptyHands(): readonly Arm[] {
@@ -553,7 +553,7 @@ export class Fight implements C {
     if (x.rib !== null && !this.mayStand(id, x.rib)) x.rib = null;
   }
   swap(a: Hand, from: string, to: string): void {
-    if (!this.inPlay(a) || !holds(a, from) || !this.there(to)) return;
+    if (!this.inPlay(a) || !holds(a, from) || !this.there(to) || !this.lets(to, a)) return;
     this.trade(a as Arm, from, to);
     this.settle(from);
     this.ev.push({ t: "give", arm: a.id, to });
@@ -631,9 +631,18 @@ export class Fight implements C {
     return true;
   }
   give(a: Hand, id: string): void {
+    if (this.lets(id, a)) this.puts(a, id);
+  }
+  /** The same, for whoever lays out a board: nobody is asked. */
+  puts(a: Hand, id: string): void {
     if (!this.inPlay(a) || holds(a, id) || a.id === id || !this.there(id)) return;
     this.attach(a as Arm, id);
     this.ev.push({ t: "give", arm: a.id, to: id });
+  }
+  /** Where a ship says that no hand gets hold of it, or of another, no part's words bring one there either: its line has no exception (a player met one, 2026-12-24). */
+  lets(id: string, a: Hand): boolean {
+    const f = this.foe(id);
+    return f === undefined || !this.s.foes.some((g) => { const k = this.kind(g); return k.hooks.canGrab?.(this, g, k.n, f, a) === false; });
   }
   /** Whether an id is something a hand could be on. */
   private there(id: string): boolean {
@@ -1604,11 +1613,7 @@ export class Fight implements C {
       if (r === false) return false;
       if (r === true) ok = true;
     }
-    if (ok && f) for (const g of this.s.foes) {
-      const k = this.kind(g);
-      if (k.hooks.canGrab?.(this, g, k.n, f, a) === false) return false;
-    }
-    return ok;
+    return ok && this.lets(id, a);
   }
   inReach(f: SeenFoe): boolean {
     for (const g of this.s.foes) {

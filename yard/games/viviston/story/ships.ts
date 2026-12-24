@@ -26,7 +26,7 @@ export const SHIPS = {
   greaser: {
     name: "Slick", act: 1,
     looks: "Low, flat and round, and its whole rim is one saw. Its own shield runs round it like oil.",
-    does: "Slides out of every hand as the turn ends. Squeezing does half; a throw or a hit does all.",
+    does: "Slides out of our hands as the turn ends. Squeezing does half; a throw or a hit does all.",
     asks: "What can't be held?",
     parts: ["fishSlice", "goodBoots", "wrongWayUp"],
   },
@@ -47,7 +47,7 @@ export const SHIPS = {
   bumboat: {
     name: "Catcher", act: 1,
     looks: "Two outriggers with a net of steel cable between them, and no weapon.",
-    does: "Keeps whatever we throw at anybody else, until it's caught. It never strikes.",
+    does: "Keeps the containers, wrecks and missiles we throw at anybody else, until it's caught. It never strikes.",
     asks: "What isn't worth killing?",
     parts: ["umbrella", "hatStand", "teaUrn"],
   },
@@ -163,7 +163,7 @@ export const SHIPS = {
   blockship: {
     name: "Barrier", act: 3,
     looks: "A wall across our way, as thick as it is high.",
-    does: "No hand gets past it, but a throw does. It takes three hands at once to haul it away, or we can leave it.",
+    does: "While it's there, no hand can grab another ship. It takes three hands at once to haul it away, or we can leave it.",
     asks: "Do you shift it or work round it?",
     parts: ["somebodysAnchor", "paperweight", "halfABridge"],
   },
