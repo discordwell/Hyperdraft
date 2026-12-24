@@ -17,7 +17,7 @@ export const REACHES: Readonly<Partial<Record<string, Span>>> = {
   rails_bailiff: { left: 0.26, right: 0.5 },
   attendant: { left: 0.19, right: 0.1 },
   crater_attendant: { left: 0.2, right: 0.11 },
-  deep_attendant: { left: 0.19, right: 0.11 },
+  deep_attendant: { left: 0.19, right: 0.1 },
   mummer: { left: 0.35, right: 0.34 },
   oathless: { left: 0.39, right: 0.37 },
   framer: { left: 0.44, right: 0.48 },
