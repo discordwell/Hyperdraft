@@ -232,23 +232,25 @@ function clear(t) {
   const { px, poly, UP } = t.scene, hulls = [t.seen.me, t.seen.him].filter(Boolean).map((g) => { const pts = g.cells.flatMap((c) => poly(c).flatMap((q) => [px(q, 0), px(q, UP)])), [u, v] = [0, 1].map((i) => pts.map((p) => p[i])); return { left: Math.min(...u), right: Math.max(...u), top: Math.min(...v), bottom: Math.max(...v) } }) // what he does stands on neither of them
   const all = [...t.root.querySelectorAll('.tag:not(.fly)')].filter((e) => e.style.visibility !== 'hidden' && !e.matches('.quiet:not([data-rim])') && (e.textContent.trim() || e.querySelector('.ic') /* a sign without a number is one as well: "way blocked" lay on her Fighters, that blocked it (act 2 by hand, 2026-12-23) */)).sort((a, b) => rank(a) - rank(b)), boxes = all.map(whole), moves = []
   /** The nearest free place for this box, not farther off than `far`: { x, y, bad: how much of it still lies on something }. */
-  const seek = (r, far, more = []) => { const there = more.length ? [...stand, ...more] : stand
+  const seek = (r, far, more = [], only = null, cost = (x, y) => Math.hypot(x, y)) => { const there = only ?? (more.length ? [...stand, ...more] : stand)
     const wide = r.right - r.left, high = r.bottom - r.top, rail = 3, inside = ([x, y]) => [Math.max(room.left - r.left, Math.min(room.right - r.right, x)), Math.max(room.top - r.top, Math.min(room.bottom - r.bottom, y))]
     let [x, y] = inside([0, 0]), open = [], best = null; const been = new Set()
     for (let n = 0; n < 60; n++) {
       const on = there.filter((q) => Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x) > rail && Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y) > rail), bad = on.reduce((k, q) => k + (Math.min(q.right, r.right + x) - Math.max(q.left, r.left + x)) * (Math.min(q.bottom, r.bottom + y) - Math.max(q.top, r.top + y)), 0) / (wide * high)
       if (!best || bad < best.bad - 0.05) best = { bad, x, y }; if (!on.length) break; const q = on[0]
       for (const to of [[x, q.top - r.bottom - 1], [x, q.bottom - r.top + 1], [q.left - r.right - 1, y], [q.right - r.left + 1, y]].map(inside)) { const k = to.map(Math.round).join(); if (!been.has(k) && Math.hypot(...to) < far) { been.add(k); open.push(to) } }
-      if (!open.length) break; open.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); [x, y] = open.shift()
+      if (!open.length) break; open.sort((a, b) => cost(...a) - cost(...b)); [x, y] = open.shift()
     } return best
   }
   const small = bodies(t.seen).filter((q) => q.id !== 'me' && q.id !== 'him').map((q) => t.scene.framed(q.id)).filter(Boolean).concat([...t.glass.svg.querySelectorAll('[data-key^=gone],[data-key^=clamp],[data-key^=dry]')].map((e) => plain(e.getBoundingClientRect()))) // and no number and no button on a ship or on a cross (the lead, 2026-12-23, letter 42: "no sign covers a ship")
   // The button that is pointed at stays under the pointer, and all else gives way to it. (A stranger, 2026-12-23: the ×2 "slid from under my pointer, the press did nothing, I ended the turn: no win". What it showed took its place.)
   const button = (e) => e.querySelector('button[data-key]'), shut = [...t.glass.svg.querySelectorAll('[data-key^=shield]')].map((e) => plain(e.getBoundingClientRect())), mid = (e) => { const b = button(e).getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2] }, on = all.findIndex((e) => button(e)?.dataset.key === t.over), at = on >= 0 && stood?.state === t.state && stood.at.get(t.over)
   if (at) { const [e] = all.splice(on, 1), [r] = boxes.splice(on, 1), [x, y] = mid(e).map((v, i) => at[i] - v); moves.push([e, x, y]); stand.push({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y }) }
+  const me = t.seen.me, along = me.at && me.facing ? ((a, b) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return [x / d, y / d] })(px(t.scene.flat(me.at)), px(t.scene.flat([me.at[0] + me.facing[0], me.at[1] + me.facing[1]]))) : [1, 0], hers = (x, y) => Math.hypot((x * along[0] + y * along[1]) * 0.6, (y * along[0] - x * along[1]) * 1.6) // a hollow number on her gives way along her, and does not come to stand at her other side
+  const numbers = [] // the solid ones give way to nothing but each other: two bays that lie across from one another were both hit, and one number stood on the other
   boxes.forEach((r, i) => {
-    if (r.right < r.left) return; if (firm(all[i])) return void stand.push(r); const best = seek(r, all[i].matches('.next') ? (phone ? 60 : 90) : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [])
-    if (best.x || best.y) moves.push([all[i], best.x, best.y]); stand.push({ left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y })
+    if (r.right < r.left) return; const solid = firm(all[i]), best = solid ? seek(r, phone ? 60 : 90, [], numbers) : seek(r, all[i].matches('.next') ? (phone ? 60 : 90) : phone ? 110 : 170, all[i].classList.contains('line') ? [...hulls, ...shut] : all[i].matches('.less,.work,.able,.then,.stuck') ? small : [], null, all[i].matches('.next') ? hers : undefined)
+    if (best.x || best.y) moves.push([all[i], best.x, best.y]); const at = { left: r.left + best.x, right: r.right + best.x, top: r.top + best.y, bottom: r.bottom + best.y }; stand.push(at); if (solid) numbers.push(at)
   })
   for (const [e, x, y] of moves) { e.style.left = `${x.toFixed(0)}px`; e.style.top = `${y.toFixed(0)}px` }
   if (on < 0) stood = { state: t.state, at: new Map(all.filter(button).map((e) => [button(e).dataset.key, mid(e)])) }
