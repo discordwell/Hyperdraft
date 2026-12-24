@@ -324,15 +324,15 @@ export const oldAI: Build = kit => {
   const tick = clock(), gait = new Gait(), bends = LIMBS.map((limb, n) => new Bend(limbs[n]!, limb)), hips = LIMBS.map(({ hip }) => hip.clone().sub(HEAP)), hip = V(), ankle = V(), out = V(), lag = V(), hand = V();
   const nods = new Spring(), swings = new Spring(), shows = [new Spring(), new Spring(), new Spring()] as const;
   /** Which of its three moves it stands ready for, and whether that blow has landed. */
-  let which = 1, landed = false, seen = 0;
+  let which = 1, seen = 0;
   const thrust = new Thrust();
   const RIGHT = V(cos(TURN), 0, -sin(TURN));
   kit.move((time, attack, hit) => {
     const dt = tick(time), { mood } = kit, down = max(mood.down, kit.stands('penned', time)), own = max(0, mood.own), runs = max(0, mood.flees), leaps = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000);
     const blow = min(1.1, max(0, attack)) * (1 - shoves), ready = [kit.stands('braced', time), kit.stands('braced_2', time), kit.stands('braced_3', time)] as const;
-    if (blow < .04) { landed = false; const n = ready.findIndex(r => r > .3); if (n >= 0) which = n + 1; }
-    if (blow > .9) landed = true;
-    const slams = which === 3, goes = slams ? 0 : blow, rears = slams ? (landed ? 0 : step(0, .5, blow) * (1 - step(.62, .96, blow))) + ready[2] * .72 : 0, falls = slams ? (landed ? step(.1, .9, blow) : step(.62, .96, blow)) : 0;
+    if (blow < .04) { const n = ready.findIndex(r => r > .3); if (n >= 0) which = n + 1; }
+    // Its hardest is no arm: up on its hind legs with both front ones over its head, and down with them.
+    const drawn = thrust.landed ? 0 : step(0, .1, blow), out_ = thrust.at(blow, dt), slams = which === 3, goes = slams ? 0 : out_, drops = dt === 0 || thrust.gone > .5 ? 1 : step(.07, .16, thrust.gone), falls = slams ? out_ * drops : 0, rears = slams ? max(ready[2] * .72, drawn, thrust.landed ? 1 - drops : 0) * (1 - falls) : 0;
     const shakes = own * sin(time * 71) + .5 * hit * sin(time * 63), wakes = 1 - sleeps;
     // The floor goes by under it as the stage takes it over there, and as it runs.
     const pace = mood.goes * HIGH - 330 * runs + 260 * leaps;
@@ -380,7 +380,7 @@ export const oldAI: Build = kit => {
     hand.lerp(out.set(-58 + 4 * sin(time * .8), 66 + 15 * sin(time * .55) + 1.2 * sin(time * 11) * max(0, sin(time * .55)), 58), feels);
     hand.lerp(out.set(-40, 48, 46), runs); hand.lerp(out.set(-68, 27, 46), sleeps); hand.lerp(out.set(-66 + 5 * shakes, 112, 30), own); hand.lerp(out.set(-60, 74, 62), shoves);
     // Back a little, and out along the shortest way.
-    const winds = thrust.landed ? 0 : step(0, .22, blow) * (1 - step(.2, .5, blow)) * (slams ? 0 : 1), out_ = thrust.at(step(.3, .95, blow), blow, dt), far = slams ? 0 : out_;
+    const winds = slams ? 0 : drawn * (1 - out_), far = goes;
     hand.lerp(out.set(-34, 78, 26), winds * .7);
     hand.lerp(out.set(-172, 58, 78), far);
     hand.x += 9 * hit; hand.y += 6 * hit + 4 * shakes;

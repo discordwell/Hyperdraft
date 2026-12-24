@@ -44,19 +44,22 @@ function laid(bone: THREE.Bone, { x, y, z }: Vec, long: number): void {
 }
 
 /**
- * What goes out to him and comes back: the stage has a blow at its height for a picture or two, and between two of them hardly at all, so
- * that whatever went by that alone was home again as the hit was seen (filmed, 2026-12-24). It stays out for a moment after each that lands.
+ * What goes out to him and comes back. The stage tells a blow by a number that is at two thirds as the first of several sets out, at two
+ * fifths as it lands, and under that till the next (packages/shell/src/cinema/stage.tsx; read off the page, 2026-12-24): whatever went by
+ * that alone was home again as the hit was seen. So it is out from a third on, and stays out for a moment after.
  */
 export class Thrust {
-  /** Whether this blow has landed, till the next one draws back. */
+  /** Whether this blow is out or has been, till the next one draws back. */
   landed = false;
+  /** Seconds since it set out: some 170 ms before it lands. */
+  gone = 0;
   private since = 9;
-  /** How far out it is, once a picture: `far` by the blow alone, `blow` how far that is. */
-  at(far: number, blow: number, dt: number): number {
-    this.since += dt;
-    if (blow > .9 && !this.landed) { this.landed = true; this.since = 0; }
-    if (blow < .35) this.landed = false;
-    const u = min(1, max(0, (this.since - .16) / .26));
-    return max(far, 1 - u * u * (3 - 2 * u));
+  /** How far out it is, once a picture, `blow` what the stage says of it. */
+  at(blow: number, dt: number): number {
+    this.gone += dt;
+    if (blow > .4) { if (!this.landed) this.gone = 0; this.landed = true; this.since = 0; } else this.since += dt;
+    if (blow < .08) this.landed = false;
+    const ease = (u: number): number => { const k = min(1, max(0, u)); return k * k * (3 - 2 * k); };
+    return max(ease((blow - .12) / .38) * Number(blow > .4 || !this.landed), 1 - ease((this.since - .2) / .24));
   }
 }

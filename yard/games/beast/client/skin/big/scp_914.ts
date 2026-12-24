@@ -359,7 +359,7 @@ export const clockworks: Build = kit => {
     // The ram: back a hand's breadth, and out through the side; for the finer work the saw is on it.
     const saws = kit.stands('braced', time), ready = max(saws, kit.stands('braced_2', time));
     if (blow < .04) { cuts = saws > .1 || kit.wears('fine', time) + kit.wears('veryFine', time) > .4; }
-    const winds = thrust.landed ? 0 : step(0, .2, blow) * (1 - step(.2, .4, blow)), far = thrust.at(step(.28, .95, blow), blow, dt);
+    const winds = thrust.landed ? 0 : step(0, .1, blow) * (1 - step(.1, .25, blow)), far = thrust.at(blow, dt);
     // Before it strikes the ram stands out of the side by a hand's breadth, and trembles.
     ram.position.x = -60 + 3.5 * winds - 92 * far - 9 * ready * (1 - far) - .35 * ready * sin(time * 53) - 6 * push - .5 * abs(knock);
     blade.position.x = ram.position.x - 5 + (cuts ? 0 : 8); blade.scale.setScalar(cuts ? min(1, .001 + max(far * 3, saws)) : .001);

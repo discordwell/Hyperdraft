@@ -117,7 +117,7 @@ export const sculpture: Build = kit => {
   it.upright(kit);
   kit.face(head as unknown as Piece, 0);
   kit.move((time, attack, hit) => {
-    const looked = kit.stands('watched', time) > 0, shut = kit.wears('shut', time) > 0, grabs = attack > .54, n = shut ? 3 : floor((time + 1.9) / 2.7) % 4, [turn, lean, tilt, reach, across] = grabs ? [-.62, .30, -.10, 1.5, -8] as const : looked ? [-.36, .12, -.08, .55, -4] as const : WAYS[n]!;
+    const looked = kit.stands('watched', time) > 0, shut = kit.wears('shut', time) > 0, grabs = attack > .36, n = shut ? 3 : floor((time + 1.9) / 2.7) % 4, [turn, lean, tilt, reach, across] = grabs ? [-.62, .30, -.10, 1.5, -8] as const : looked ? [-.36, .12, -.08, .55, -4] as const : WAYS[n]!;
     kit.body.rotation.y = turn;
     it.root.position.x = across;
     trunk.rotation.set(lean, 0, -.04 * (n % 2));
