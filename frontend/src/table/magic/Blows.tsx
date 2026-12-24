@@ -6,6 +6,7 @@ import { heavyOf } from '../kit/carry';
 import { copyOf, still, type Lands } from '../kit/motion';
 import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
+import { BOLT, bolt, glowOf, isLightning, shakes } from './bolt';
 import { clockOf, isLast, useFallen } from './clock';
 import { DRAWS, reach } from './reach';
 import { flares, gives, jolts, stepsBack, weigh } from './felt';
@@ -169,8 +170,9 @@ export function Blows() {
     const by = does === 'burn' && top.targets.length > 1 && /creature you control\b.*\bdeals damage equal to its power to/is.test((top.card && card(top.card)?.text) || '') ? top.targets[0] : null;
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
     const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
-    const out = coming ? exiledOf(board, coming.board, top.text) : null;
-    if (first) say(does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (does === 'kill' ? 70 : does === 'seize' ? 110 : 0)) / 1000, pan: pan(first.x) });
+    const out = coming ? exiledOf(board, coming.board, top.text) : null, spell = top.card ? card(top.card) : undefined, lit = does === 'burn' && !by && isLightning(spell), ends = !!coming && (coming.board.you.life <= 0 || coming.board.foe.life <= 0);
+    if (first) say(lit ? 'bolt' : does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (lit ? BOLT.finds : does === 'kill' ? 70 : does === 'seize' ? 110 : 0)) / 1000, pan: pan(first.x) });
+    if (ends && first && does === 'burn') say('breaks', { after: lands / 1000, pan: pan(first.x) }); // the blow that ends the match, whoever strikes it
     if (still() || !first) return;
     let strikes: Animation | null = null;
     const gone: Animation[] = [];
@@ -199,17 +201,20 @@ export function Blows() {
     for (const t of hits) {
       const at = lay(t)!, body = el(`thing:${t}`)?.querySelector<HTMLElement>('.mx-unit-in, .mx-life');
       if (does === 'grow') body?.animate([{ transform: 'none' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'none' }], { duration: 420, delay: lands - 40, easing: 'ease-out', composite: 'add' });
-      else flares(body, lands - 30, lands + 40, 1.8);
+      else flares(body, lands - 30, lands + (lit ? BOLT.stands : 40), lit ? 2.3 : 1.8);
       if (blink) {
         const goes = { duration: beatMs - lands, delay: lands, fill: 'forwards' as const };
         for (const a of [el(`thing:${t}`)?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], goes), body?.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'translateY(-12px) scale(1.12, 1.04)', offset: 0.35, easing: 'ease-in' }, { transform: 'translateY(-70px) scale(.18, 1.3)' }], goes)]) if (a) gone.push(a);
       }
-      if (does === 'burn') gives(body, dx, dy, 3, { after: lands, turn: 0.6 });
-      if (does === 'burn' && !card(t)) startles(el(`thing:${t}`), dx, 3, lands, false);
-      const colours = does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : does === 'grow' ? ['#f2b632', '#fff6e2', '#3c9a5a'] : ['#fff6e2', '#1fa3b4', '#14243c'];
+      if (lit) shakes(body, lands);
+      else if (does === 'burn') gives(body, dx, dy, 3, { after: lands, turn: 0.6 });
+      if (does === 'burn' && !card(t)) startles(el(`thing:${t}`), dx, 3, lands, ends);
+      const colours = lit ? [glowOf(spell), '#fff6e2'] : does === 'burn' ? ['#d5302c', '#f2b632', '#fff6e2'] : does === 'grow' ? ['#f2b632', '#fff6e2', '#3c9a5a'] : ['#fff6e2', '#1fa3b4', '#14243c'];
       bits.current?.add(burst(scrap, { x: at.x, y: at.y, ...(does === 'grow' ? { dx: 0, dy: -1, wide: 1.6 } : from && { dx, dy }), n: 12, speed: 420, colours, after: lands - 10 }));
     }
-    if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
+    if (does === 'burn' && ends) jolts(lying(), dx, dy, 12, lands, false);
+    if (lit && from) bits.current?.add(bolt({ from: item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
+    else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

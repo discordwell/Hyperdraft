@@ -5,6 +5,7 @@
  * (`origin/main:yard/games/last-train/audio`).
  */
 import type { MagicBoard } from '../../magic';
+import { crack } from '../../magic/crack';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
 import { creak, drone, embers, flame, glass, knock, MODES, note, paper, shatter, struck, thud, wood } from '../../audio/stuff';
@@ -213,6 +214,10 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1200, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.04, 0.45, 14, 0.6);
     china(s, 0.03, 0.2, 0.3);
+  }),
+  bolt: v(1100, -1, (s) => { // lightning in the window, and every glass in the car
+    crack(s);
+    china(s, 0.07, 0.5, 0.8);
   }),
   kill: v(460, -5, (s) => { // a knife goes into the table
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 2600, to: 4800, q: 2, attack: 0.03, peak: 0.6 });
