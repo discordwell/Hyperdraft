@@ -730,7 +730,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.opens === undefined ? "" : `<br><span>${esc(s.opens)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
     )
     .join("");
   const enemyIds = [...new Set(caseSlots(d).map((s) => s.enemy))];

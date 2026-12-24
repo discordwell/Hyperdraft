@@ -411,7 +411,13 @@ export type MeterState = {
 };
 
 /** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
-export type BeatState = { readonly steps: StepState[]; /** Any one of them closes it (BeatDef `any`). */ readonly any?: true };
+export type BeatState = {
+  readonly steps: StepState[];
+  /** Any one of them closes it (BeatDef `any`). */
+  readonly any?: true;
+  /** It has yet to open, which it does as a turn starts (BeatDef `nextTurn`); gone once it has. */
+  nextTurn?: true;
+};
 
 /** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
