@@ -1,5 +1,6 @@
 /** The two pictures of the introduction, and the pictures of the game's door. */
 import { useEffect, useRef } from 'react';
+import { useCovered } from '../../../turning';
 import { say } from '../../audio';
 import type { Deck } from '../../types';
 import { Painting } from '../../kit';
@@ -32,9 +33,12 @@ export function BreakScreen() {
   );
 }
 
+const SAINT = art('core/the-concrete-saint');
+if (typeof window !== 'undefined' && !/^\/play\//.test(window.location.pathname)) paintingAhead(SAINT, 1280); // on the way to the door: she stands there with its first picture
+
 /** The saint is of concrete and never moves. Now and then the light goes for a moment, and then she stands nearer (2026-12-24). When a match is asked for, the curtain closes. */
 export function DoorPicture({ going = false }: { going?: boolean }) {
-  const went = useRef(false);
+  const went = useRef(false), covered = useCovered(); // the light goes for the first time before the eyes of whoever has come, and not behind the page before
   useHouseAhead();
   useEffect(() => {
     const timer = setTimeout(sewFore, 900); // after what the page needs itself
@@ -47,8 +51,8 @@ export function DoorPicture({ going = false }: { going?: boolean }) {
     went.current = going;
   }, [going]);
   return (
-    <div className="scp-front">
-      <Painting art={art('core/the-concrete-saint')} width={1280} focus="50% 30%" />
+    <div className="scp-front" data-seen={covered ? undefined : ''}>
+      <Painting art={SAINT} width={1280} focus="50% 30%" />
       <i className="scp-front-l"><Cloth power={1.3} folds={6} seed={1} small={160} /></i><i className="scp-front-r"><Cloth power={1.1} folds={6} seed={4} small={160} /></i>
       <i className="scp-front-top"><Cloth power={1.25} folds={15} seed={2} small={260} /></i>
     </div>
