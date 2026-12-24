@@ -66,6 +66,8 @@ class Knot {
   querySelectorAll() { return []; }
   focus() {}
   scrollIntoView() {}
+  /** A canvas nothing is painted on. */
+  getContext() { return null; }
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   matches(what: string): boolean {

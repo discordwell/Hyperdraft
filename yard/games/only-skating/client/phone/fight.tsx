@@ -50,6 +50,7 @@ import { cardSeen, goesRound, choiceWords, endsOn, nothingDone, overHead, FEED_L
 import { OwesMark, PartPops, popsAt } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
+import { CarriedCard } from "../carried.tsx";
 import { LiftFlight } from "../lifted.tsx";
 import { SignAnswers, goesOut } from "../answers.tsx";
 import { LetOff, saidThen } from "../let-off.tsx";
@@ -515,6 +516,7 @@ export function PhoneFight(props: Props) {
       {!lineHeld && pointed !== undefined && <WillHit layout={l} wide={box.size.w} unit={PHONE_UNIT} end={pointed} />}
       <PayFlight paid={m.paid ?? null} phone />
       <LiftFlight lifted={m.lifted ?? null} at={(uid) => chestIn(l, uid)} phone />
+      <CarriedCard taken={m.taken ?? null} layout={l} />
       <SignAnswers draws={m.draws ?? null} />
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />

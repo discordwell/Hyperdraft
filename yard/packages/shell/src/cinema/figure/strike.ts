@@ -618,20 +618,26 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   }
 
   /** His pose at a moment of a blow, and how much of it is not how he stands. */
-  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0 }: Swing, { blow: next, far, copies }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
+  function poseAt(blow: Blow, { at, left, held = 0, went = 0, gone = 0, off = 0, till }: Swing, { blow: next, far, copies }: Ready): { readonly pose: Pose; readonly on: number; readonly slid?: number } {
     const keeps = blow.waits?.keeps === true, rest = keeps ? blow.waits!.pose : restsBy(blow.drawn);
-    if (at <= 0.5) {
-      const k = 1 - (1 - at * 2) ** 2;
+    const drawnBack = (): { readonly pose: Pose; readonly on: number } => {
+      const k = 1 - (1 - Math.min(1, at * 2)) ** 2;
       if (far === 0 && !copies) return { pose: between(rest, blow.drawn, () => k), on: k };
       const waits = nearTo(standsReady({ blow: next, far }), blow.drawn), stands = (copies?.adds ?? []).reduce((p, [by, much]) => sunk(p, by, much), waits), to = copies?.other;
       const from = to ? between(stands, { ...stands, other: { ...to.to, at: nearest(stands.other.at, to.to.at) } }, () => to.far) : stands;
       return { pose: between(from, blow.drawn, () => k), on: lerp(Math.max(far, to?.far ?? 0), 1, k) };
-    }
+    };
+    // How far round to whom he strikes: from when he is drawn back, or from before that, so that the one goes over into the other.
+    const u = blow.begins === undefined || till === undefined ? Math.max(0, at * 2 - 1) : Math.max(0, 1 - till / blow.begins);
+    if (u === 0) return drawnBack();
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, sinks = blow.shakes === true ? shaken(held) : blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
+    const sinks = blow.shakes === true ? shaken(held) : blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
     const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, to = stays(lifted(blow, lands, lifts.get(blow) ?? 0));
-    if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
+    if (left >= 1) {
+      const from = at < 0.5 ? drawnBack() : { pose: blow.drawn, on: 1 };
+      return { pose: between(from.pose, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: Math.max(from.on, soft(u)), slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
+    }
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));
     // He takes the foot up to set it back under him.
     return { pose: { ...home, front: { ...home.front, up: home.front.up + 0.05 * Math.sin(Math.PI * part(g, ...GATHERS.front)) } }, on: keeps ? 1 : soft(left), slid: (blow.slides ?? 0) * soft(left) };
