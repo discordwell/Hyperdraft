@@ -80,8 +80,8 @@ export const PARTS = {
   catapult: { bay: 0 }, // what is laid on that bay leaves at once, and no gun lies there
   ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. (Until 23 December her bow began with 2 armor, not 4. That cost 3.4 hull a match, and she rammed less with the part than without. The lead: "a part for ramming that keeps her from ramming is a part against its own plan.")
   magazine: { hits: 2, turns: 1 }, // on every torpedo of hers: so much more to a hit, and so many turns more (as Torpedo+, and with it two)
-  bowTugs: { cost: 1 }, // once a fight the wheel answers this turn, for so many orders
-  telegraph: { slow: 1, fast: 4 }, // once a turn a space more or less, for no order
+  bowTugs: { cost: 0 }, // once a fight the wheel answers this turn, for so many orders (one until 23 December: 0.3 hull a match on decks of act 1 and early act 2, 0.5 for none, 96 matches each; letter 42 of the lead)
+  telegraph: { slow: 1, fast: 4, from: 2 }, // once a turn a space more or less, for no order. from: in a small deck it saves her nothing, in a gun deck 1.2 to 1.4 (the lead, letter 45, 24 December 2026); Held Fire gives his own in act 1
   crew: {}, // a hit shuts no bay of hers and breaks nothing that lies in it, and a ship sent home goes out again that turn for no order. (Until 23 December what lay in a hit bay was lost: 0.5 hull a match on the decks of act 1 and early act 2, and 0.85 with this, 96 matches each. Letter 42 of the lead: "something it does in every match and not only when a bay was hit")
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
   gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)

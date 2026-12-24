@@ -6,13 +6,15 @@
 import type { AskPage } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { fight, run } from "../content/run.ts";
+import { LIES } from "../play/grid/board/foot.js";
+import { drawn, ICONS } from "../play/grid/board/icons.js";
 import { FOES, RULES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
 import { captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
 import { terms } from "./terms.ts";
 
-export type Shelf = "turn" | "words" | "cards" | "parts" | "captains" | "foes" | "stops" | "signals";
+export type Shelf = "turn" | "words" | "cards" | "parts" | "captains" | "foes" | "stops" | "signals" | "signs";
 export type Page = AskPage & { readonly shelf: Shelf; /** The heading it stands under on its shelf. */ readonly under?: string; readonly lines: readonly string[] };
 
 const { ROAD } = fight;
@@ -29,7 +31,7 @@ const cardPage = (id: string): Page => {
   const better = run.REFITTED[id];
   const [kind, how] = ROAD.cards[id] ?? [];
   return page({
-    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind === undefined ? "In your way" : ROAD.trades[kind]!,
+    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind !== undefined ? ROAD.trades[kind]! : id === "jammed" ? "In your way" : "Only captains have it",
     lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
   });
 };
@@ -40,14 +42,26 @@ const captainPage = (id: string, act: number): Page => {
   return page({ id: captainId(id), kind: "foe", title: c.name, shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);
 };
 
+/** The captains of an act, him at its end with them. */
+const captainsOf = (act: number): readonly string[] => [...run.act(act).captains, ...run.act(act).end];
+/** What a captain lays and no stop offers: his page leads to it all the same. */
+const HIS = [...new Set(ACTS.flatMap((_, act) => captainsOf(act).flatMap((id) => run.captain(id).deck.map(run.plain))))].filter((id) => id !== "jammed" && ROAD.cards[id] === undefined);
+
+/** Every sign that stands beside a number, from the table the game itself draws and explains them by, and the places a card is laid. */
+export const SIGNS: readonly { readonly id: string; readonly name: string; readonly says: string }[] = [
+  ...Object.entries(ICONS).map(([id, { name, says }]) => ({ id, name, says })),
+  ...Object.entries(LIES).map(([id, [name, says]]) => ({ id, name, says: says("so many") })),
+].filter((q, i, all) => drawn(q.id) !== "" && all.findIndex((p) => p.id === q.id) === i);
+
 /** Every page, in the order it stands on its shelf. */
 export const PAGES: readonly Page[] = [
   page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", lines: WORDS.turn }),
+  page({ id: "u:signs", kind: "rule", title: "Signs", shelf: "signs", lines: SIGNS.map((q) => `${q.name}: ${q.says}`) }),
   page({ id: "u:match", kind: "rule", title: "Against a captain", shelf: "turn", lines: WORDS.match }),
   ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
-  ...[...Object.keys(ROAD.cards), "jammed"].map(cardPage),
+  ...[...Object.keys(ROAD.cards), "jammed", ...HIS].map(cardPage),
   ...Object.entries(run.PARTS).map(partPage),
-  ...ACTS.flatMap((_, act) => [...run.act(act).captains, ...run.act(act).end].map((id) => captainPage(id, act))),
+  ...ACTS.flatMap((_, act) => captainsOf(act).map((id) => captainPage(id, act))),
   ...Object.entries(FOES).map(foePage),
   ...plan.stops.map((s) => page({ id: `u:stop-${s.id}`, kind: "rule", title: s.name, shelf: "stops", lines: [...(s.gives ?? []), ...(s.id === "yard" ? [`Sells up to ${YARD.parts} parts: ${YARD.price.small} steel for a small one, ${YARD.price.great} for a great one.`] : [])] })),
   page({ id: "u:hard", kind: "rule", title: "On Hard", shelf: "stops", lines: plan.hard ?? [] }),

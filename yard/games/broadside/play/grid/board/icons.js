@@ -7,7 +7,7 @@ import { DRAWN } from './drawn.js'
 export const ICONS = {
   // her, and what she has
   hull: { name: 'Hull', says: 'What she can lose, and a captain too. At 0 the ship breaks up.' },
-  steel: { name: 'Steel', says: 'What she pays with. It is cut out of wrecks.' },
+  steel: { name: 'Steel', says: 'What she pays with: at a foundry one steel mends one hull. It is cut out of wrecks.' },
   hour: { name: 'Hours', says: 'Each thing that is done at Cover takes one.' },
   turn: { name: 'Turn', says: 'This turn, and the last one. Each notch is one.' },
   order: { name: 'Orders', says: 'What she can still do this turn. A card costs the dots that stand on it. A swing costs one, and so does Fire.' },
@@ -42,6 +42,7 @@ export const ICONS = {
   strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
   build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.' },
   jammed: { name: 'Jammed', says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
+  lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.' },
   tailed: { name: 'Followed', says: 'The next fight begins with one more of them, already behind her.' },
   unseen: { name: 'Not seen yet', says: 'What it is one sees when one is there.' },
   left: { name: 'Stays there', says: 'It is not taken, and she goes on without it.' },
