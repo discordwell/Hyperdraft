@@ -13,7 +13,7 @@ import { MORNING, type Mine, TURN_MINUTES, book, game } from "../../content/inde
 import { floorOf } from "../../content/says.ts";
 import { words } from "../../content/words.ts";
 import { BOX, BUMP, ENDS, type End, type Ev, type Fight, LOWEST, OWN, PLACES, PLAYS, START, type Shown, TIRE, health, lit, own, people } from "../../fight/beam.ts";
-import { CARDS } from "../../fight/cards.ts";
+import { CARDS, KEPT } from "../../fight/cards.ts";
 import { BREATH, comesTo, door, makes, whyNot } from "../../fight/door.ts";
 import { CAGE, GROUPS, KINDS, LATER, TRIPS } from "../../fight/foes.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
@@ -39,7 +39,7 @@ const slides = (f: Fight, key: string) => seen(f, key).flatMap((ev) => (ev.t ===
 const weighed = (f: Fight) => seen(f, "end").find((ev): ev is Extract<Ev, { t: "weigh" }> => ev.t === "weigh")!;
 const face = (id: string, v: string, field: string, level = 0): number => Number((words.face(id, level).does as readonly Readonly<Record<string, unknown>>[]).find((u) => u["v"] === v)![field]);
 /** Every key a deck can hold that can be played. */
-const KEYS = Object.keys(CARDS).filter((id) => CARDS[id]!.cost !== null);
+const KEYS = KEPT.filter((id) => CARDS[id]!.cost !== null);
 /** What an answer says, to hold a number in it against the rules. */
 const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
 
@@ -293,8 +293,8 @@ export const PROOFS: Proofs = {
     const lose = (g: Fight): readonly boolean[] => ((then) => ["sitter", "aunt"].map((id) => wants(then)[id]! < wants(g)[id]!))(down(g, 0, 3));
     expect([lose(before), lose(after)]).toEqual([[true, true], [false, false]]);
   }),
-  "heave-and-the-weight": proof("fact", "His end six down with Heave: none of the six has to be lifted, and what sits at his end breaks a rung all the same. Without the key the six come on top.", () => {
-    const f = on([["sitter", 0, 900], ["widow", 1, 900]], "heave"), low = weighed(down(f, 0, 6)), heaved = weighed(down(act(f, "play:c1"), 0, 6));
+  "heave-and-the-weight": proof("fact", "His end six down with Heave at it: none of the six has to be lifted, and what sits at his end breaks a rung all the same. Without the key the six come on top.", () => {
+    const f = on([["sitter", 0, 900], ["widow", 1, 900]], "heave"), low = weighed(down(f, 0, 6)), heaved = weighed(down(act(f, "play:c1@e0"), 0, 6));
     expect([low.up[0], heaved.up[0], low.heavy[0] - heaved.heavy[0]]).toEqual([6, 0, 6]);
     expect(heaved.heavy[0]).toBe(OWN + KINDS["sitter"]!.weight + KINDS["widow"]!.weight);
     expect(heaved.short[0]).toBe(heaved.heavy[0] - CARRIES[0]);
@@ -303,7 +303,7 @@ export const PROOFS: Proofs = {
   "what-rock-counts": proof("fact", "Each key there is, put into a deck beside Get On Then: those the answer names make it 6 more and no other does, and Get On Then by itself nothing. And the slide is that much longer.", () => {
     const deck = (...ids: readonly string[]) => ["rock", "geton", ...ids].map((id) => ({ id, level: 0 })), base = comesTo("rock", 0, deck())!, each = face("rock", "fro", "each"), said = answer("what-rock-counts");
     expect([base, comesTo("rock", 0, [{ id: "rock", level: 0 }])]).toEqual([face("rock", "fro", "n"), base]);
-    for (const id of Object.keys(CARDS)) expect([id, comesTo("rock", 0, deck(id))! - base]).toEqual([id, said.includes(words.name(id)) && id !== "rock" ? each : 0]);
+    for (const id of KEPT) expect([id, comesTo("rock", 0, deck(id))! - base]).toEqual([id, said.includes(words.name(id)) && id !== "rock" ? each : 0]);
     expect(said).toContain(`each one you take adds ${each} places.`);
     const far = (...ids: readonly string[]): number => slides(act(on([["sitter", 4, 900]], "rock", "geton", ...ids), "play:c1"), "lift:1=5")[0]!.counts;
     expect([far(), far("foot"), far("foot", "brace")]).toEqual([5 + base, 5 + base + each, 5 + base + each]);

@@ -136,7 +136,7 @@ function climbed(s: RunState<Mine>, floors: number): readonly string[] {
   return path.map((x) => x.id);
 }
 /** What a run that came so far had with it (12-24): keys of three ways, and what stood on the lid. */
-const BROUGHT = { keys: ["rock", "seesaw+", "andup", "play", "hum+", "encore", "second", "upstairs", "straps"], things: ["cage", "webbing", "bowl"], health: 13 } as const;
+const BROUGHT = { keys: ["rock", "seesaw+", "otherside", "play", "hum+", "encore", "second", "upstairs", "straps"], things: ["cage", "webbing", "bowl"], health: 13 } as const;
 /**
  * Everybody who can be met by his group's name in the page's address, `?start=step` or `?start=lift`: the map with that one floor to go to, on Hard. For looking and trying: it is no run
  * of the player's, and nothing of it is kept.

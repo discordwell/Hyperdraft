@@ -39,6 +39,10 @@ export const glyphs: GlyphSet = {
   climbsout: { svg: line("M2 15h5M17 15h5M4 15v6h16v-6M12 17V5M7.5 9.5L12 5l4.5 4.5"), title: "Climbs out of the piano" },
   bestseat: { svg: line("M2 19h3.2M7.4 19h3M13.6 19h3M18.8 19H22M8 15.5h8M12 3v3.4M4.6 6.2l2 2.4M19.4 6.2l-2 2.4") + fill("M9 11.4a3 3 0 0 1 6 0v3H9Z"), title: "The best seat" },
   heft: { svg: line("M3 21L9 9l5 2M9 9l4 7-1 5M21 3v18") + fill("M9.4 2.6a2.6 2.6 0 1 0 .01 0Z") + line("M14.5 6.5H19M16.8 4L19.3 6.5 16.8 9"), title: "His back in the pull" },
+  // After You, Make Yourself Useful, Other Side, Please: a sign over a head with now in it, somebody with a load on his arms, and down here and up over there.
+  nowdoes: { svg: line("M4 3h16v11h-6l-2 3.4-2-3.4H4Z") + fill("M12.8 4.4L8.6 9.4h2.8l-1 3.6 4.6-5.2h-3Z") + fill("M12 18.6a1.7 1.7 0 1 0 .01 0Z"), title: "Does it now" },
+  carries: { svg: line("M2 3.5h20M7 21.5l3.4-6h3.2l3.4 6M7.4 4v4.6l2.8 3.4M16.6 4v4.6L13.8 12M12 12v3") + fill("M12 5.4a2.7 2.7 0 1 0 .01 0Z"), title: "Stays there and carries" },
+  walksround: { svg: line("M2 7h20M4.6 10.5v5a4 4 0 0 0 4 4h6.8a4 4 0 0 0 4-4V11M15.8 14.4l3.6-3.8 3.4 3.8"), title: "Gets on at the other end" },
   still: { svg: line("M8 3h8l5 5v8l-5 5H8l-5-5V8zM8 12h8"), title: "Does nothing" },
   quiet: { svg: line("M9 18V5l10-2v12M9 18a2.5 2.5 0 1 1-.1-.1M3 3l18 18"), title: "Quiet" },
   notes: { svg: line("M6 19V8l6-1.5v11M6 19a2 2 0 1 1-.1-.1M12 17.5a2 2 0 1 1-.1-.1M17 12V4M14 7l3-3 3 3"), title: "Music, and more each time" },

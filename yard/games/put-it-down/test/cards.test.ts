@@ -179,9 +179,9 @@ describe("sitting together", () => {
 });
 
 describe("a steep fall", () => {
-  test("Heave and Hoist take an end up again for nothing, and Let It Hang its first 2 rungs", () => {
-    const low = (key: string, e: End): number => lowBy(act(with1(key, [["sitter", 4]]), `lift:${e}=1`), e);
-    expect([low("heave", 0), low("heave", 1), low("hoist", 1), low("drop", 0), low("drop", 1)]).toEqual([0, 6, 0, 4, 4]);
+  test("Heave takes the end up again for nothing that was chosen, and Let It Hang the first 2 rungs of either", () => {
+    const low = (key: string, e: End, aim = ""): number => lowBy(act(with1(key, [["sitter", 4]], aim), `lift:${e}=1`), e);
+    expect([low("heave", 0, "@e0"), low("heave", 1, "@e0"), low("heave", 0, "@e1"), low("heave", 1, "@e1"), low("drop", 0), low("drop", 1)]).toEqual([0, 6, 6, 0, 4, 4]);
   });
   test("Boo and Near Enough: he slides where he would have held on", () => {
     expect(wants(act(landing([7, 7], [["night", 4, 90]]), "lift:1=5"))).toEqual({ night: 90 });

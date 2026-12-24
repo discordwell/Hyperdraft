@@ -47,6 +47,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   middle: "In the Middle", play: "Play Something", hum: "Hum Along", encore: "Encore", guilt: "Look What You Did", quiet: "Lullaby", three: "On Three", drop: "Let It Hang", ease: "Ease It Down", lend: "Give Me a Hand",
   seesaw: "Seesaw", wax: "Floor Wax", again: "And Again", shake: "Give It a Shake", counter: "Counterweight", through: "Coming Through", prop: "Crate Under It", straps: "Double Straps",
   inyougo: "In You Go", bestseat: "Best Seat in the House", yourback: "Put Your Back into It",
+  afteryou: "After You", useful: "Make Yourself Useful", otherside: "Other Side, Please",
   gotit: "I've Got It", tune: "Keep Playing", aswere: "As We Were", allgot: "All You've Got", myback: "Never Mind My Back",
   longway: "Mind Your Heads", rock: "To and Fro", round: "Round Again", near: "Near Enough", second: "Just for a Second", worn: "Already Scratched",
   grip: "New Grip", stuck: "Stuck Key",

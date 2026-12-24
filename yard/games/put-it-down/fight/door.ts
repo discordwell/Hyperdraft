@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
@@ -40,8 +40,8 @@ function drawCards(f: Fight, n: number): void {
 
 /** What he and she can spend on keys in a turn. */
 export const BREATH = [2, 2] as const;
-const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, hit: 0, slick: 0, seat: 0 };
-const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0, back: 0 };
+const NO_STAY: Readonly<Record<Stay, number>> = { far: 0, fro: 0, straps: 0, round: 0, tune: 0, hit: 0, slick: 0, seat: 0, across: 0 };
+const NO_JUST: Readonly<Record<Just, number>> = { soft: 0, quiet: 0, one: 0, again: 0, soap: 0, door: 0, down: 0, crash: 0, full0: 0, full1: 0, back: 0, useful: 0, sweat: 0 };
 /** A fight that was saved before one of these was there: it goes on where it stood (../client/engine.ts `migrateSave`). */
 export const upToDate = (f: Fight): Fight => ({ ...f, stay: { ...NO_STAY, ...f.stay }, just: { ...NO_JUST, ...f.just } });
 /** The strength of a new turn, and nothing left over from the last one. */
@@ -86,11 +86,19 @@ const pushed = (f: Fight, w: Body): Body | null => {
     one = next;
   }
 };
-/** Whom a card can be played at: whoever is on it, and for a push whoever it would send somewhere. */
+/** Whom a card can be played at: whoever is on it, for a push whoever it would send somewhere, and for one that lets them do now what they mean to whoever would do anything. */
 const targets = (f: Fight, uid: string): Body[] => {
+  if (faceOf(f, uid).does.some((u) => u.v === "now")) return people(f).filter((w) => canNow(f, w));
   const push = faceOf(f, uid).does.some((u) => u.v === "push");
   return people(f).filter((w) => w.place >= 0 && (!push || pushed(f, w) !== null));
 };
+
+/** Any number of them, and at least one: AFTER YOU, tuned. */
+const manyOf = (f: Fight, uid: string): boolean => (faceOf(f, uid).does as readonly { readonly many?: boolean }[]).some((u) => u.many === true);
+/** The ends a key can be played at: her end hangs over the cage, where it is under it, and is never taken up; and what holds at an end already is not played there again. */
+const endsFor = (f: Fight, uid: string): readonly End[] => (faceOf(f, uid).does.some((u) => u.v === "full") ? ENDS.filter((e) => (e === 0 ? f.just.full0 : f.just.full1) === 0 && (e === 0 || f.cage === undefined)) : ENDS);
+/** Every choice of any number of these, and of one at least. */
+const choices = (uids: readonly string[]): string[] => uids.reduce<string[]>((all, uid) => [...all, uid, ...all.map((c) => `${c}+${uid}`)], []);
 
 /** What a key brings about, by its words: a second throw, a crate, music, a broken rung. */
 export const makes = (id: string, level: number): readonly Count[] => {
@@ -156,6 +164,8 @@ export const inHand = (f: Fight, ...verbs: readonly string[]): boolean => f.hand
 export function idle(f: Fight, uid: string): string | null {
   const does = faceOf(f, uid).does as readonly { readonly v: string; readonly n: number }[];
   const nobody = (): string | null => (onIt(f).some((w) => !isThing(w)) ? null : "Nobody is on it.");
+  if (does.some((u) => u.v === "now") && targets(f, uid).length === 0) return people(f).some((w) => w.plan?.do === "on" && w.hung !== true) && slope(f) !== 0 ? "Nobody gets on while it slopes, and nobody else has anything to do." : "Nobody would do anything.";
+  if (does.some((u) => u.v === "full") && endsFor(f, uid).length === 0) return "It holds already.";
   // One more tip, a crate or a key drawn is worth something by itself.
   if (does.some((u) => ["more", "crate", "draw"].includes(u.v))) return null;
   for (const u of does) {
@@ -165,7 +175,8 @@ export function idle(f: Fight, uid: string): string | null {
       mirror: () => (onIt(f).length > 0 ? null : "Nobody is on it."),
       crack: () => (health(f) > 1 ? null : "It is the last rung."),
       inside: () => (people(f).some((w) => w.place === MID) ? null : "Nobody has the middle seat."),
-      seat: () => (f.stay.seat < u.n ? null : "It holds already."), slick: () => (f.stay.slick === 0 ? null : "It holds already."),
+      seat: () => (f.stay.seat < u.n ? null : "It holds already."), slick: () => (f.stay.slick === 0 ? null : "It holds already."), across: () => (f.stay.across < u.n ? null : "It holds already."),
+      useful: () => (f.just.useful === 0 || f.just.sweat < u.n ? null : "It holds already."),
     };
     const why = whys[u.v]?.() ?? null;
     if (why !== null) return why;
@@ -182,7 +193,7 @@ export function whyNot(f: Fight, uid: string): string | null {
   return idle(f, uid);
 }
 
-/** `aim`: the one it is played at, or the end. */
+/** `aim`: the one it is played at or several of them, or the end. */
 function play(f: Fight, uid: string, aim: string | null, log: Log): void {
   const { id } = cardOf(f, uid);
   const cost = costNow(f, uid)!;
@@ -224,26 +235,31 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     just: (what, n) => void (f.just[what] += n),
     draw: (n) => drawCards(f, n),
     tips: (n) => (levels(f, log), void (f.tips += n)),
+    full: (e) => void (f.just[at(e) === 0 ? "full0" : "full1"] += 1),
+    now: () => doNow(f, aim?.split("+") ?? [], log),
+    useful: (n) => void ((f.just.useful = 1), (f.just.sweat = Math.max(f.just.sweat, n))),
+    across: (n) => across(f, n, log),
   };
   // With the last square lit, or the last one gone, the rest of the key is not played any more.
   for (const [what, does] of Object.entries(hands) as [keyof Piano, (...x: never[]) => void][]) Object.assign(hands, { [what]: (...x: never[]) => (over(f) === null ? does(...x) : undefined) });
   words.run(hands as Parameters<typeof words.run>[0], faceOf(f, uid).does);
   // Its hammer strikes whoever sat in the piano before it was played.
   if (over(f) === null) strike(f, sat, log);
+  if (over(f) === null) comeOver(f, log);
 }
 
-/** An act's key read back: an end to a height, or a card and whom it is played at, or at which end (`e0`, `e1`). */
+/** An act's key read back: an end to a height, or a card and whom it is played at (`c1`, or several of them, `c1+c3`), or at which end (`e0`, `e1`). */
 export const readKey = (key: string): { readonly end: End; readonly to: number } | { readonly uid: string; readonly aim: string | null } | null => {
   const [, e, to] = /^lift:([01])=(\d+)$/.exec(key) ?? [];
   if (e !== undefined) return { end: Number(e) as End, to: Number(to) };
-  const [, uid, aim] = /^play:([^@]+)(?:@(\w+))?$/.exec(key) ?? [];
+  const [, uid, aim] = /^play:([^@]+)(?:@([\w+]+))?$/.exec(key) ?? [];
   return uid === undefined ? null : { uid, aim: aim ?? null };
 };
 
 /** What the cake is worth to the test players as long as it stands: two rungs. */
 const CAKE = 14;
 /** What one of each that holds for the whole fight is worth to the test players, in points of health; of what counts, for each it counts and the next two. */
-const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4, seat: 6 };
+const EACH: Readonly<Record<Stay, number>> = { far: 2, fro: 1.6, straps: 5, round: 5, tune: 0.9, hit: 0.3, slick: 4, seat: 6, across: 4 };
 /** How many keys more he reckons with, for whoever sits among the strings when a turn begins. */
 const KEYS_MORE = 4;
 /** What somebody still wants, as the test players see it: less what the keys of a turn will take off him in the piano. */
@@ -314,7 +330,8 @@ export const door: FightDoor<Fight> = {
       if (whyNot(f, uid) !== null) return [];
       const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: `${words.name(cardOf(f, uid).id)}${"+".repeat(cardOf(f, uid).level)}` });
       const at = aimsAt(f, uid);
-      return at === "foe" ? targets(f, uid).map((w) => a(`play:${uid}@${w.uid}`)) : at === "place" ? ENDS.map((e) => a(`play:${uid}@e${e}`)) : [a(`play:${uid}`)];
+      const whom = at === "foe" ? targets(f, uid).map((w) => w.uid) : [];
+      return at === "foe" ? (manyOf(f, uid) ? choices(whom) : whom).map((w) => a(`play:${uid}@${w}`)) : at === "place" ? endsFor(f, uid).map((e) => a(`play:${uid}@e${e}`)) : [a(`play:${uid}`)];
     });
     return [...plays, ...lifts, END];
   },

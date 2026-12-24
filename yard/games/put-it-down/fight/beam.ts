@@ -56,6 +56,10 @@ export type Body = {
    * and takes `each` more off him than the one before, of which there were `struck`.
    */
   inside?: Inside;
+  /** He fell off and has not got on again since. */
+  fell?: true;
+  /** While a turn ends: he stands under the end at his side and carries it (MAKE YOURSELF USEFUL). */
+  helps?: true;
 };
 export type Inside = { readonly turns: number; readonly struck: number; readonly each: number };
 /**
@@ -78,15 +82,17 @@ export type Count = "swing" | "crate" | "music" | "rung";
  * What holds for the whole fight. `far`, `fro`: every slide counts so many places more.
  * `tune`: what the end of a turn takes off everybody on it. `hit`: what a crate takes more.
  * one that has fallen. `seat`: every slide that begins on the middle seat or right beside it counts four times: how far from it the first seat is that does not. `slick`: nobody holds on at any slope. `worn`: both carry so much more, and as much again for each rung a key broke.
+ * `across`: whoever fell off gets on again at the other end; with 2 as soon as it is level.
  */
-export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick" | "seat";
+export type Stay = "far" | "fro" | "straps" | "round" | "tune" | "hit" | "slick" | "seat" | "across";
 /**
  * What holds for this turn alone. `soft`: of what nobody carries only every second breaks a rung. `quiet`: nobody who is on it does anything when it ends. `one`: what he
  * carries with carries her end too. `again`: how many places more every slide after the first of the turn counts, whoever slides and whatever made him. `soap`: every slide counts so many more.
  * `door`: so many who fall off get on again at the other end. `down`: so many rungs an end hangs low for nothing. `crash`: so much more a crate takes.
  * `full0`, `full1`: his end, or hers, is taken up again for nothing. `back`: he carries nothing, and each strength of his makes every slide count so many places more.
+ * `useful`: whoever is on the floor when it ends stays there and carries as much as he weighs, and wants it `sweat` less.
  */
-export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1" | "back";
+export type Just = "soft" | "quiet" | "one" | "again" | "soap" | "door" | "down" | "crash" | "full0" | "full1" | "back" | "useful" | "sweat";
 export type Waits = { readonly id: string; readonly want: number; readonly side: End };
 export type Fight = {
   readonly dice: Dice;
@@ -143,6 +149,8 @@ export type Ev =
   | { readonly t: "in"; readonly uid: string }
   /** A key of ours strikes whoever sits in it, the `nth` one that does. */
   | { readonly t: "strike"; readonly uid: string; readonly nth: number; readonly lost: Readonly<Record<string, number>> }
+  /** They go under the end each is at, and carry so much there; with nothing to carry they let go of it again. */
+  | { readonly t: "helps"; readonly uids: readonly string[]; readonly carries: readonly [number, number] }
   /** `last`: with them the floor is won. */
   | { readonly t: "go"; readonly uids: readonly string[]; readonly last?: true }
   | { readonly t: "weigh"; readonly heavy: readonly [number, number]; /** How much of it is the way an end has to be taken up again. */ readonly up: readonly [number, number]; readonly held: readonly [number, number]; readonly short: readonly [number, number] }
@@ -298,9 +306,12 @@ export const strengthOf = (f: Pick<Fight, "stay" | "arms" | "hold">, e: End): nu
 export const SEAT = 4;
 export const timesFrom = (f: Pick<Fight, "stay">, place: number): number => (Math.abs(place - MID) < f.stay.seat ? SEAT : 1);
 
+/** OTHER SIDE, PLEASE holds, and he fell off: he walks round. Whoever has got out of the lift did not fall. */
+const goesRound = (f: Fight, w: Body): boolean => f.stay.across > 0 && w.fell === true;
 /** Who fell off, and what he does about it when the turn ends: the caretaker hangs from that end and pulls, the boy runs round to the other one, and the rest get on where they fell. */
 const comesBack = (f: Fight, w: Body): Plan => {
   const { way } = kindOf(w);
+  if (goesRound(f, w)) return { do: "on", end: other(w.side) };
   return way === "tug" && people(f).length > 1 ? { do: "tug" } : { do: "on", end: way === "jump" ? other(w.side) : w.side };
 };
 /**
@@ -342,6 +353,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
       const hits = under(f, end, w.uid);
       if (hits !== undefined) lose(hits, fell + (isThing(w) ? hitsMore(f) : 0), lost);
       if (!isThing(w)) {
+        w.fell = true;
         lose(w, off(fell), lost);
         if (f.just.door > 0) f.just.door--, (w.side = other(end));
         w.plan = comesBack(f, w);
@@ -410,6 +422,7 @@ function getsOn(w: Body, place: number): void {
   if (w.place < 0) w.weight = kindOf(w).weight;
   w.place = place;
   delete w.hung;
+  if (place >= 0) delete w.fell;
 }
 /** Everybody on the floor gets on where he stands, from left to right, and what he meant to do is spent. How many did. */
 export function mount(f: Fight, log: Log): number {
@@ -485,6 +498,39 @@ export function crack(f: Fight, log: Log): void {
   say(f, log, { t: "crack" });
 }
 
+/** From now on whoever fell off gets on again at the other end, those too who lie there now; with 2 as soon as it is level (`comeOver`). */
+export function across(f: Fight, n: number, log: Log): void {
+  f.stay.across = Math.max(f.stay.across, n);
+  for (const w of people(f)) if (w.fell === true && w.hung !== true) w.plan = comesBack(f, w);
+  say(f, log, { t: "stay" });
+}
+/** It is level, by a key, by hand or because a turn begins: whoever fell is on it again at the other end at once, if the key that holds is a tuned one, and what he meant to do is spent. */
+export function comeOver(f: Fight, log: Log): void {
+  if (f.stay.across < 2 || !isLevel(f)) return;
+  for (const w of people(f)) {
+    const p = goesRound(f, w) && w.hung !== true ? free(f, other(w.side)) : -1;
+    if (p < 0) continue;
+    getsOn(w, p);
+    w.plan = null;
+    say(f, log, { t: "act", uid: w.uid, does: "on", far: PLACES, now: true });
+  }
+}
+/** Whoever is on the floor when the turn ends stays there and carries: not who hangs from an end, and no crate. */
+export const helpers = (f: Fight): Body[] => (f.just.useful > 0 ? people(f).filter((w) => onFloor(w) && w.hung !== true) : []);
+/** What they carry at each end. */
+export const helpOf = (f: Fight): [number, number] => ENDS.map((e) => helpers(f).reduce((n, w) => n + (w.side === e ? w.weight : 0), 0)) as [number, number];
+/** Whether he would do anything if he did now what his sign says: tried with the very thing that does it. Nobody gets on where it slopes. */
+export function canNow(f: Fight, w: Body): boolean {
+  if (w.plan === null || isThing(w) || w.inside !== undefined || w.hung === true || (w.plan.do === "on" && !isLevel(f))) return false;
+  const then = clone(f), load: [number, number] = [0, 0], lies_ = (g: Fight): string => JSON.stringify(g.who.map((x) => [x.uid, x.place, x.side, x.weight, x.want, x.hung]));
+  act(then, then.who.find((x) => x.uid === w.uid)!, load, null);
+  return load[0] + load[1] > 0 || lies_(then) !== lies_(f);
+}
+/** These do now what their signs say, one after the other as when a turn ends, and nothing more when it does. A weight that is thrown on for a turn is thrown on for nothing. */
+export function doNow(f: Fight, uids: readonly string[], log: Log): void {
+  for (const w of [...f.who]) if (uids.includes(w.uid) && f.who.includes(w)) act(f, w, [0, 0], log, true), (w.plan = null);
+}
+
 // ---------------------------------------------------------------------------
 // The people's part of a turn.
 
@@ -503,7 +549,7 @@ export function plan(f: Fight, anew = false): void {
       continue;
     }
     if (!anew) w.n++;
-    if (w.place < 0) w.plan = w.hung ? comesBack(f, w) : { do: "on", end: w.side };
+    if (w.place < 0) w.plan = w.hung || w.fell ? comesBack(f, w) : { do: "on", end: w.side };
     else if (way === "put") w.plan = { do: "put" };
     else if (way === "tug" && people(f).length > 1) w.plan = { do: "tug" };
     else if (way === "rope") w.plan = null;
@@ -515,10 +561,10 @@ export function plan(f: Fight, anew = false): void {
   }
 }
 
-function act(f: Fight, w: Body, load: [number, number], log: Log): void {
+function act(f: Fight, w: Body, load: [number, number], log: Log, now = false): void {
   const p = w.plan;
   if (p === null) return;
-  const stood = w.place, end = towards(w);
+  const stood = w.place, end = towards(w), round = p.do === "on" && p.end !== w.side;
   switch (p.do) {
     case "on":
       getsOn(w, free(f, p.end));
@@ -535,6 +581,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       w.side = end!;
       w.place = -1;
       w.hung = true;
+      delete w.fell;
       break;
     case "put":
       put(f, end!, null);
@@ -559,7 +606,7 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       if (e !== null) load[e] += 2;
     }
   }
-  say(f, log, { t: "act", uid: w.uid, does: p.do === "tug" ? "hang" : p.do, far: stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood) });
+  say(f, log, { t: "act", uid: w.uid, does: p.do === "tug" ? "hang" : p.do, far: round ? PLACES : stood < 0 || w.place < 0 ? 0 : Math.abs(w.place - stood), ...(now ? { now } : {}) });
 }
 
 /** The lift's own part of a turn's end: it is back with its next people, or one more gets out of it. */
@@ -590,7 +637,7 @@ function getsOut(f: Fight, log: Log): void {
 function someoneUp(f: Fight, log: Log): void {
   if (f.cage === undefined || people(f).some((w) => w.place >= 0 || w.hung)) return;
   if (people(f).every((w) => w.inside !== undefined)) getsOut(f, log);
-  for (const w of people(f)) if (w.inside === undefined) w.plan = { do: "on", end: w.side }, act(f, w, [0, 0], log);
+  for (const w of people(f)) if (w.inside === undefined) w.plan = { do: "on", end: goesRound(f, w) ? other(w.side) : w.side }, act(f, w, [0, 0], log);
 }
 /** The cage's own part of a turn's end: every so many turns one more gets out. */
 function cageActs(f: Fight, log: Log): void {
@@ -670,6 +717,7 @@ export function pull(f: Fight, low: End, to: number, log: Log): boolean {
   if (f.cage !== undefined && f.cage.lit + lights(f) >= CAGE.squares) return levels(f, log), true;
   if (lies(f) === was) {
     f.made.swing -= swings;
+    comeOver(f, log);
     return false;
   }
   f.thrown = true;
@@ -681,7 +729,11 @@ export function turnOver(f: Fight, log: Log): void {
   const still = isLevel(f) && f.thrown !== true;
   ending(f, log);
   if (over(f) !== null) return;
+  const below = f.who.filter((w) => w.helps === true);
+  for (const w of below) delete w.helps;
+  if (below.length > 0) say(f, log, { t: "helps", uids: below.map((w) => w.uid), carries: [0, 0] });
   someoneUp(f, log);
+  comeOver(f, log);
   // The water in the goldfish bowl stands still: not after a throw, though a key has taken that end up again.
   if (f.rules["bowl"]! > 0 && still) {
     for (const e of ENDS) f.owe[e] -= f.rules["bowl"]!;
@@ -693,10 +745,15 @@ function ending(f: Fight, log: Log): void {
   const up: [number, number] = [lowBy(f, 0), lowBy(f, 1)];
   levels(f, log);
   if (over(f) !== null) return;
-  const load: [number, number] = [0, 0];
+  const load: [number, number] = [0, 0], below = helpers(f), helped = helpOf(f);
+  for (const w of below) w.helps = true;
+  if (below.length > 0) say(f, log, { t: "helps", uids: below.map((w) => w.uid), carries: helped });
+  // Whoever goes home by it has carried all the same, and the next one gets on this turn.
+  if (below.length > 0 && f.just.sweat > 0) tell(f, below, f.just.sweat, log);
+  if (over(f) !== null) return;
   if (f.just.quiet > 0) for (const w of people(f)) if (w.place >= 0) w.plan = null;
   for (const w of inIt(f)) w.inside = { ...w.inside!, turns: w.inside!.turns - 1 };
-  for (const w of [...f.who]) if (f.who.includes(w)) act(f, w, load, log);
+  for (const w of [...f.who]) if (f.who.includes(w) && !below.includes(w)) act(f, w, load, log);
   // Whoever has come round to her end stands in the lift now.
   ride(f, log);
   if (over(f) !== null) return;
@@ -706,7 +763,7 @@ function ending(f: Fight, log: Log): void {
   if (over(f) !== null) return;
   const stands = loadOf(f);
   const heavy: [number, number] = [stands[0] + load[0] + up[0], stands[1] + load[1] + up[1]];
-  const held: [number, number] = [heldBy(f, 0), heldBy(f, 1)];
+  const held: [number, number] = [heldBy(f, 0) + helped[0], heldBy(f, 1) + helped[1]];
   const short: [number, number] = [0, 0];
   const from: [number, number] = [...f.h];
   for (const e of ENDS) {

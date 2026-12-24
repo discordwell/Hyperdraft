@@ -91,6 +91,7 @@ const DRAWN_BY: Readonly<Record<keyof typeof FIGHT_VERBS, string>> = {
   carry: "hold", spend: "lend", burst: "burst", one: "one", straps: "straps", full: "up", letgo: "drop", soft: "soft", crack: "crack", worn: "worn",
   more: "again", again: "again", fro: "rock", soap: "far", shut: "shut", door: "round", mount: "mount", sing: "middle", back: "runs", mirror: "swap", rewind: "back",
   inside: "inside", seat: "bestseat", heft: "heft",
+  now: "nowdoes", useful: "carries", across: "walksround",
   chorus: "note", quiet: "quiet", tune: "notes", draw: "draw",
 };
 /** A card's: the first thing it does, on the ground of its build. */

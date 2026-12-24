@@ -7,7 +7,7 @@ import { engine } from "../../client/engine.ts";
 import { book } from "../../content/index.ts";
 import { words } from "../../content/words.ts";
 import { type End, type Fight, BOX, CLINGS, MID, PLACES, PLAYS, START, heldBy, loadOf, lowBy } from "../../fight/beam.ts";
-import { CARDS } from "../../fight/cards.ts";
+import { KEPT } from "../../fight/cards.ts";
 import { BREATH, comesTo, costNow, door, nowOf, whyNot } from "../../fight/door.ts";
 import { KINDS } from "../../fight/foes.ts";
 import { DECK, HAND, QUESTIONS, lidNum, num } from "../../wiki/questions.ts";
@@ -74,7 +74,7 @@ export const PROOFS: Proofs = {
     },
   },
   "swing-after-swap": {
-    says: "no", shows: "thrown to her end, then Seesaw: the same end again is no swing, the other end is one; Over to You alone counts nothing",
+    says: "no", shows: "thrown to her end, then Seesaw: the same end again is no swing, the other end is one; everybody over once more counts nothing",
     run: () => {
       const f = table([["sitter", 4, LOTS], ["widow", 3, LOTS]], ["seesaw", "overto", "seasick"]), once = press(f, pull(HERS, 4), "play:c1");
       expect(once.made.swing).toBe(0);
@@ -163,7 +163,7 @@ export const PROOFS: Proofs = {
   "geton-before-after": {
     says: "yes", shows: "Get On Then and then two throws; a throw, Get On Then and a second one: two throws each time, and only the second time is the man who fell on it again",
     run: () => {
-      for (const key of ["geton", "andup"]) {
+      for (const key of ["geton"]) {
         const f = table([["sitter", 4, LOTS], ["night", 1, LOTS]], [key]), key1 = "play:c1", first = press(f, key1), thrown = press(f, pull(HERS, 3)), after = press(thrown, key1);
         expect([first.tips, f.who.map((w) => w.place), first.who.map((w) => w.place)]).toEqual([2, [4, 1], [4, 1]]);
         const then = press(first, pull(HERS, 3));
@@ -190,12 +190,12 @@ export const PROOFS: Proofs = {
     },
   },
   "seesaw-order": {
-    says: "yes", shows: "thrown off her end, the widow still on it: Seesaw has him at his end and her moved over; Over to You leaves him on the floor",
+    says: "yes", shows: "thrown off her end, the widow still on it: Seesaw has him at his end and her moved over; Get On Then has him at hers again",
     run: () => {
-      const f = table([["sitter", 7, LOTS], ["widow", 2, LOTS]], ["seesaw", "overto", "geton"]), fell = press(f, pull(HERS, 2));
+      const f = table([["sitter", 7, LOTS], ["widow", 2, LOTS]], ["seesaw", "geton"]), fell = press(f, pull(HERS, 2));
       expect([place(fell, "sitter"), place(fell, "widow")]).toEqual([-1, 2]);
       const at = (key: string): readonly (number | undefined)[] => ((g) => [place(g, "sitter"), place(g, "widow")])(press(fell, key));
-      expect([at("play:c1"), at("play:c2"), at("play:c3")]).toEqual([[0, 6], [-1, 6], [PLACES - 1, 2]]);
+      expect([at("play:c1"), at("play:c2")]).toEqual([[0, 6], [PLACES - 1, 2]]);
     },
   },
   "aswere-not-back": {
@@ -223,9 +223,9 @@ export const PROOFS: Proofs = {
     run: () => {
       const n = (...keys: readonly string[]): number => comesTo("longway", 0, ["longway", ...keys].map((id) => ({ id, level: 0 })))!;
       expect([n(), n("toolbox"), book.starter.filter((id) => n("toolbox", id) > n("toolbox"))]).toEqual([HEADS.once, HEADS.once, ["toolbox"]]);
-      const said = answer("prop-counts"), more = Object.keys(CARDS).filter((id) => n("toolbox", id) > n("toolbox"));
+      const said = answer("prop-counts"), more = KEPT.filter((id) => n("toolbox", id) > n("toolbox"));
       expect(more).toContain("prop");
-      expect(more).toEqual(Object.keys(CARDS).filter((id) => said.includes(words.name(id))));
+      expect(more).toEqual(KEPT.filter((id) => said.includes(words.name(id))));
       for (const id of more) expect(n("toolbox", id) - n("toolbox")).toBe(HEADS.each);
       const hit = (...keys: readonly string[]): number => ((f) => off(f, press(f, "play:c1", pull(HERS, 1)), "night"))(table([["night", 4, LOTS], ["crate", 3]], ["longway", "toolbox", ...keys]));
       expect([hit("brace"), hit("prop")]).toEqual([1 + BOX + HEADS.once, 1 + BOX + HEADS.once + HEADS.each]);
@@ -251,9 +251,9 @@ export const PROOFS: Proofs = {
     },
   },
   "round-same-turn": {
-    says: "yes", shows: "the crate rolls through the sleeper and off her end; And Up has it on at his end, and it rolls through him again. With Just for a Second it is not on it, and gets on as the turn ends",
+    says: "yes", shows: "the crate rolls through the sleeper and off her end; Get On Then has it on at his end, and it rolls through him again. With Just for a Second it is not on it, and gets on as the turn ends",
     run: () => {
-      const f = press(table([["night", 4, LOTS]], ["round", "andup", "second"], { hold: [30, 30] }), "play:c1@e0"), once = press(f, pull(HERS, 1));
+      const f = press(table([["night", 4, LOTS]], ["round", "geton", "second"], { hold: [30, 30] }), "play:c1@e0"), once = press(f, pull(HERS, 1));
       expect([placesOf(once, "crate"), off(f, once, "night")]).toEqual([[-1], 4 + BOX]);
       const up = press(once, "play:c2"), twice = press(up, pull(HERS, 1));
       expect([placesOf(up, "crate"), off(up, twice, "night")]).toEqual([[0], 4 + BOX]);
@@ -261,7 +261,7 @@ export const PROOFS: Proofs = {
       expect([not.tips, placesOf(not, "crate"), off(not, press(not, pull(HERS, 1)), "night")]).toEqual([1, [-1], 0]);
       expect(placesOf(press(once, "end"), "crate")).toEqual([0]);
       // Without Round Again it is gone.
-      const plain = press(table([["night", 4, LOTS]], ["toolbox", "andup"]), "play:c1@e0", pull(HERS, 1), "play:c2");
+      const plain = press(table([["night", 4, LOTS]], ["toolbox", "geton"]), "play:c1@e0", pull(HERS, 1), "play:c2");
       expect(placesOf(plain, "crate")).toEqual([]);
     },
   },
@@ -303,7 +303,7 @@ export const PROOFS: Proofs = {
     says: "no", shows: "each of the four that count the deck, with two more keys of its way in the hand, on the pile, and played already: the same number each time, and less where they are not in the deck",
     run: () => {
       expect(DECK).toEqual(["rock", "longway", "tune", "worn"]);
-      const two = { rock: ["geton", "andup"], longway: ["toolbox", "upstairs"], tune: ["hum", "encore"], worn: ["myback", "second"] } as const, what = { rock: "fro", longway: "hit", tune: "tune", worn: "straps" } as const;
+      const two = { rock: ["geton", "foot"], longway: ["toolbox", "upstairs"], tune: ["hum", "encore"], worn: ["myback", "second"] } as const, what = { rock: "fro", longway: "hit", tune: "tune", worn: "straps" } as const;
       for (const id of ["rock", "longway", "tune", "worn"] as const) {
         const f = table([["sitter", 4, LOTS]], [id, ...two[id]]), pays = (g: Fight): number => press(g, "play:c1").stay[what[id]];
         const hand = pays(f), none = pays(table([["sitter", 4, LOTS]], [id, "brace", "brace"]));
@@ -413,7 +413,7 @@ export const PROOFS: Proofs = {
     },
   },
   "stays-twice": {
-    says: "yes", shows: "each From now on key played once and twice: twice as much, but for Near Enough and Best Seat in the House, which hold already and lie grey, and Round Again, where two crates come back and not one",
+    says: "yes", shows: "each From now on key played once and twice: twice as much, but for Near Enough, Best Seat in the House and Other Side, Please, which hold already and lie grey, and Round Again, where two crates come back and not one",
     run: () => {
       const f = table([["sitter", 4, LOTS]], ["straps", "straps", "rock", "rock"]), n = num("straps", "straps"), both = (g: Fight): readonly number[] => [heldBy(g, HIS), heldBy(g, HERS)];
       const [one, two] = [press(f, "play:c1"), press(f, "play:c1", "play:c2")], base = both(f);
@@ -424,8 +424,8 @@ export const PROOFS: Proofs = {
       for (const by of [1, 3, 5]) {
         expect(after(by, "play:c1")).not.toEqual(after(by));
       }
-      const seat = table([["sitter", 4, LOTS]], ["bestseat", "bestseat"]);
-      for (const g of [near, seat]) expect(whyNot(press(g, "play:c1"), "c2")).toBe("It holds already.");
+      const seat = table([["sitter", 4, LOTS]], ["bestseat", "bestseat"]), across = table([["sitter", 4, LOTS]], ["otherside", "otherside"]);
+      for (const g of [near, seat, across]) expect(whyNot(press(g, "play:c1"), "c2")).toBe("It holds already.");
       // Each crate that rolls off is on it again once, at the other end, whether the key was played once or twice.
       const again = table([["night", 4, LOTS]], ["round", "round"], { hold: [60, 60] }), back = (...keys: readonly string[]): readonly number[] => placesOf(press(again, ...keys, pull(HERS, 1), "end"), "crate");
       expect([back("play:c1@e0"), back("play:c1@e0", "play:c2@e0")]).toEqual([[0], [0, 1]]);
@@ -483,13 +483,13 @@ export const PROOFS: Proofs = {
   },
   // ---- the people ------------------------------------------------------------------------------------------------------
   "geton-keeper": {
-    says: "yes", shows: "the caretaker hangs from her end: Get On Then, And Up and Seesaw have him on the lid, and he is still on it when the turn has ended; untouched he hangs on",
+    says: "yes", shows: "the caretaker hangs from her end: Get On Then and Seesaw have him on the lid, and he is still on it when the turn has ended; untouched he hangs on",
     run: () => {
-      const hangs = ((g: Fight): Fight => ({ ...g, hand: ["c1", "c2", "c3"], draw: [], gone: [], breath: [9, 9], hold: [30, 30] }))(press(table([["keeper", 7, LOTS], ["sitter", 1, LOTS]], ["geton", "andup", "seesaw"], { hold: [30, 30] }), "end"));
+      const hangs = ((g: Fight): Fight => ({ ...g, hand: ["c1", "c2"], draw: [], gone: [], breath: [9, 9], hold: [30, 30] }))(press(table([["keeper", 7, LOTS], ["sitter", 1, LOTS]], ["geton", "seesaw"], { hold: [30, 30] }), "end"));
       const him = (g: Fight): readonly unknown[] => ((w) => [w.place, w.hung === true])(g.who.find((w) => w.id === "keeper")!);
       expect([him(hangs), him(press(hangs, "end"))]).toEqual([[-1, true], [-1, true]]);
-      expect(["play:c1", "play:c2", "play:c3"].map((key) => him(press(hangs, key)))).toEqual([[PLACES - 1, false], [PLACES - 1, false], [0, false]]);
-      for (const key of ["play:c1", "play:c2", "play:c3"]) expect(him(press(hangs, key, "end"))[1]).toBe(false);
+      expect(["play:c1", "play:c2"].map((key) => him(press(hangs, key)))).toEqual([[PLACES - 1, false], [0, false]]);
+      for (const key of ["play:c1", "play:c2"]) expect(him(press(hangs, key, "end"))[1]).toBe(false);
     },
   },
   "widow-no-music": {

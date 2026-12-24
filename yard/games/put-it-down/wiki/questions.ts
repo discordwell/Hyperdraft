@@ -17,7 +17,7 @@ import { EVENTS } from "../content/events.ts";
 import { TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
-import { CARDS } from "../fight/cards.ts";
+import { KEPT } from "../fight/cards.ts";
 import { BREATH, comesTo, makes, wants } from "../fight/door.ts";
 import { CAGE, KINDS, MOST, RISES, TRIPS } from "../fight/foes.ts";
 
@@ -49,12 +49,12 @@ const places = (n: number): string => (n === 1 ? "1 place" : `${n} places`);
 const listed = (xs: readonly string[]): string => `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`;
 /** The keys that do this: the one a run begins with first, then all the others but `last`. */
 const keysThat = (what: Count, first: string, last?: string): string => {
-  const ids = Object.keys(CARDS).filter((id) => makes(id, 0).includes(what));
+  const ids = KEPT.filter((id) => makes(id, 0).includes(what));
   if (!ids.includes(first)) throw new Error(`wiki/questions.ts: ${first} is none of the keys with ${what}`);
   return listed([first, ...ids.filter((id) => id !== first && id !== last)].map(name));
 };
 /** The keys that count the whole deck. */
-export const DECK = Object.keys(CARDS).filter((id) => comesTo(id, 0, []) !== null);
+export const DECK = KEPT.filter((id) => comesTo(id, 0, []) !== null);
 
 const SHOVE = { far: num("shove", "push"), each: num("shove", "push", "push"), tuned: num("shove", "push", "push", 1) }, WAX = num("wax", "soap"), PLAY = num("play", "chorus"), SIT = 3;
 const HUM = num("hum", "chorus"), ENCORE = { once: num("encore", "chorus"), each: num("encore", "chorus", "each") }, BEATS = 1 + lidNum("cage");
@@ -125,7 +125,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hits-at-zero", q: "If his number gets to 0 in the middle of a slide, does he still hit the next one?", a: "Yes. He goes home only when the whole throw is over. Until then he slides on, and whoever he runs into or falls on loses just as much.", also: ["does he vanish as soon as he is at 0", "is what is too much on him wasted", "does somebody who is going home still knock the others off", "when exactly does he go home", "does the slide stop when his number is 0"] },
   ],
   "t:swing": [
-    { id: "swing-after-swap", q: `Does ${name("overto")} count as a swing?`, a: "No. A swing is a throw to the other end than the last one. Who changed ends in between doesn't matter.", also: ["is it a swing if I throw to the same end after Seesaw", "why did Seasick not go up", "does changing ends count for Seasick"] },
+    { id: "swing-after-swap", q: `Does ${name("seesaw")} count as a swing by itself?`, a: "No. A swing is a throw to the other end than the last one. Who changed ends in between doesn't matter.", also: ["is it a swing if I throw to the same end after Seesaw", "why did Seasick not go up", "does changing ends count for Seasick"] },
   ],
   "t:crate": [
     { id: "where-a-crate-goes", q: "Where on the piano does my crate go?", a: `You choose his end or hers, and it goes on the first free place there. If somebody sits right at that end, the crate lands in front of him, on the side towards the middle seat, and takes ${BUMP} off him.`, also: ["where on the piano can I put a crate", "can I put the box right beside somebody", "why does my crate not stand at the end I chose", "why did my crate land in the middle", "where does my crate go when somebody already stands at that end", "does the crate go behind him or in front of him"] },
@@ -140,7 +140,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:stays": [
     { id: "stays-again", q: "Is a From now on key gone for good once I have played it?", a: "No. It holds until this fight is over, and lies on no pile till then. In the next fight it is in your first hand again, and you play it again.", also: ["where did my To and Fro go after I played it", "do I have to play my From now on cards again in the next fight", "does Keep Playing still work on the next floor", "why is my card not in the discard pile", "do the keys that stay last for the whole run"] },
     { id: "stays-unplayed", q: "What happens to a From now on key if I don't play it in the first turn?", a: "It goes on the discard pile with the rest of your hand. Later in the fight you draw it again like any other key.", also: ["do I lose Double Straps if I end the turn with it in my hand", "will To and Fro come back if I don't play it", "does a From now on key stay in my hand"] },
-    { id: "stays-twice", q: "Do two of the same From now on key add up?", a: `Yes. With two ${name("straps")} he and she carry ${2 * num("straps", "straps")} more each, and a second ${name("rock")} adds its places again. But a second ${name("near")} or ${name("bestseat")} can't be played while the first one holds, and a second ${name("round")} only brings one more crate.`, also: ["if I copy a From now on key, do the two add up", "do two Double Straps stack", "does a second To and Fro do anything", "does a second Near Enough do anything"] },
+    { id: "stays-twice", q: "Do two of the same From now on key add up?", a: `Yes. With two ${name("straps")} he and she carry ${2 * num("straps", "straps")} more each, and a second ${name("rock")} adds its places again. But a second ${name("near")}, ${name("bestseat")} or ${name("otherside")} can't be played while the first one holds, and a second ${name("round")} only brings one more crate.`, also: ["if I copy a From now on key, do the two add up", "do two Double Straps stack", "does a second To and Fro do anything", "does a second Near Enough do anything"] },
     { id: "tune-whole-deck", q: `Does a key have to be in my hand to count for ${name("tune")}?`, a: `No. ${listed(DECK.map(name))} count your whole deck, also the keys you haven't drawn yet and those you have played.`, also: ["do cards still in the draw pile count for To and Fro", "does Mind Your Heads count cards I haven't drawn", "do played cards still count for Already Scratched"] },
   ],
   "t:tune": [
@@ -168,7 +168,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "foot-crates", q: `Does ${name("foot")} hold crates on too?`, a: `Yes. Nothing falls off her end this turn, so a crate rolls to her end and stays there. It weighs ${weighs("crate")} there when the turn ends.`, also: ["why did my crate stay on her end", "do crates fall off with Foot Against It"] },
   ],
   "c:heave": [
-    { id: "heave-and-the-weight", q: `${name("heave")} takes his end up for nothing. Why did a rung still break there?`, a: `${name("heave")} pays only for the rungs his end hangs low. He still has to carry the piano and whoever sits at his end, and what is too much for him breaks rungs.`, also: ["does Heave pay for the weight too", "I played Heave and still lost hearts", "does Heave work on her end"] },
+    { id: "heave-and-the-weight", q: `${name("heave")} takes an end up for nothing. Why did a rung still break there?`, a: `${name("heave")} pays only for the rungs the end hangs low. The piano and whoever sits at that end still have to be carried, and what is too much for him or her breaks rungs.`, also: ["does Heave pay for the weight too", "I played Heave and still lost hearts", "does Heave work on her end"] },
   ],
   "c:rock": [
     { id: "what-rock-counts", q: `Which keys make ${name("rock")} count more?`, a: `Those that let you throw once more: ${keysThat("swing", "geton")}. The first of them adds nothing, and you start with ${name("geton")}, so each one you take adds ${num("rock", "fro", "each")} places.`, also: ["I have Get On Then, so why does To and Fro still say only 2 places", "does To and Fro need me to throw both ways", "what is a key that lets me throw once more", "what does after the first mean on To and Fro", "does To and Fro go up every time I throw them back"] },
@@ -177,7 +177,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "again-first", q: `What counts as the first slide for ${name("again")}?`, a: `Whatever slides first in the turn: a crate, somebody you shove, or the first one in a throw. Every slide after it counts ${places(num("again", "again"))} more, also in the same throw.`, also: ["does a crate count as the first slide", "does Shove set off And Again", "does And Again work with only one throw"] },
   ],
   "c:seesaw": [
-    { id: "seesaw-order", q: `Does ${name("seesaw")} turn round the ones who fell off too?`, a: `Yes. They get on first, and then everybody changes ends, so whoever fell off her end sits at his. ${name("overto")} leaves those on the floor where they are.`, also: ["do they change ends before or after they get on", "does Over to You move people on the floor", "where do they stand after Seesaw"] },
+    { id: "seesaw-order", q: `Does ${name("seesaw")} turn round the ones who fell off too?`, a: `Yes. They get on first, and then everybody changes ends, so whoever fell off her end sits at his.`, also: ["do they change ends before or after they get on", "where do they stand after Seesaw"] },
   ],
   "c:aswere": [
     { id: "aswere-not-back", q: `Does ${name("aswere")} bring back a crate that fell, or somebody who went home?`, a: "No. It only puts those who are still here back where they stood when the turn began. Nobody gets back what was taken off his number.", also: ["do they get their numbers back with As We Were", "does As We Were undo the whole turn", "is somebody I sent home back after As We Were"] },
@@ -187,7 +187,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "heads-any-crate", q: `Does ${name("longway")} work on crates that aren't mine?`, a: `Yes. Any crate that rolls into somebody takes that much more, also one from the aunt or the ${name("truck")}. ${name("through")} works on theirs too.`, also: ["do the aunt's crates hit harder with Mind Your Heads", "does Mind Your Heads help the Hand Truck", "does Coming Through work on the aunt's crates"] },
   ],
   "c:round": [
-    { id: "round-same-turn", q: `With ${name("round")}, can I use the same crate twice in one turn?`, a: `Yes, with a key like ${name("andup")}: it has the crate get on at the other end at once, and you can throw again. Without one the crate gets on when the turn ends.`, also: ["when does the crate come back with Round Again", "does And Up bring the crate back", "is the crate back this turn or next turn"] },
+    { id: "round-same-turn", q: `With ${name("round")}, can I use the same crate twice in one turn?`, a: `Yes, with a key like ${name("geton")}: it has the crate get on at the other end at once, and you can throw again. Without one the crate gets on when the turn ends.`, also: ["when does the crate come back with Round Again", "does Get On Then bring the crate back", "is the crate back this turn or next turn"] },
   ],
   "c:play": [
     { id: "play-off-each", q: `Does ${name("play")} take the whole number off each of them?`, a: `Yes. With ${SIT} on the lid each of them loses ${SIT} times ${PLAY}, which is ${SIT * PLAY}, wherever they are on it. Crates and people on the floor don't count.`, also: ["is Play Something split between them", "do they have to be In the Middle for Play Something", "who counts as sitting", "do crates count for Play Something", "why did the one on the floor lose nothing"] },
@@ -246,7 +246,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "widow-no-music", q: `Does the widow's playing count as music for ${name("encore")}?`, a: `No. ${name("encore")} counts only the music your own keys make.`, also: ["is it music when the widow plays", "does the old lady's playing help Keep Playing", "does Encore go up when the widow plays"] },
   ],
   "e:keeper": [
-    { id: "geton-keeper", q: `Does ${name("geton")} get the caretaker off the end he hangs from?`, a: `Yes. ${name("andup")} and ${name("seesaw")} do it too. He is on the lid again, and doesn't go back to hanging when this turn ends.`, also: ["how do I get the caretaker back up without pulling", "does And Up work on somebody who hangs", "does Seesaw pull the caretaker up"] },
+    { id: "geton-keeper", q: `Does ${name("geton")} get the caretaker off the end he hangs from?`, a: `Yes. ${name("seesaw")} does it too. He is on the lid again, and doesn't go back to hanging when this turn ends.`, also: ["how do I get the caretaker back up without pulling", "does Get On Then work on somebody who hangs", "does Seesaw pull the caretaker up"] },
     { id: "keeper-carried", q: `Does ${name("brace")} help against the caretaker's pull?`, a: `Yes. When he hangs from an end he weighs ${weighs("keeper") + 1} there and not ${weighs("keeper")}, and strength carries that like any weight: ${name("brace")} at his end, ${name("grip")} at hers.`, also: ["can I just hold the caretaker with more strength", "does carrying more help while he hangs on the end", "does block help against the caretaker", "is his pulling the same as weight"] },
   ],
   "e:sailor": [
@@ -259,7 +259,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the lift --------------------------------------------------------------------------------------------------------------------------------------
   "e:lift": [
     { id: "lift-not-beaten", q: "I send everybody home and the lift still isn't beaten. Why?", a: `That wins nothing there, and others get out in their place. In ${GROUP_NAMES["lift"]} the lift has to go down ${TRIPS.length} times, with a weight of ${listed(TRIPS.map((t) => String(t.takes)))} in it. In ${GROUP_NAMES["step"]} it has to take her end up ${CAGE.squares} rungs in all.`, also: ["how do I beat the first boss", "does it help to send people home at the lift", "do I win the lift fight by getting everyone to 0", "why does another one get out when I send one home", "where is the boss's health"] },
-    { id: "lift-stays", q: "Do they stay in the lift if it isn't full yet?", a: "No. When the turn ends those who fell in get on again, and their squares go out.", also: ["do the squares stay lit until next turn", "can I fill the lift over two turns", "why did they come out of the lift again", "do I have to fill the lift all at once"] },
+    { id: "lift-stays", q: "Do they stay in the lift if it isn't full yet?", a: `No. When the turn ends those who fell in get on again, and their squares go out. Only ${name("useful")} keeps them in it for a turn more.`, also: ["do the squares stay lit until next turn", "can I fill the lift over two turns", "why did they come out of the lift again", "do I have to fill the lift all at once"] },
     { id: "lift-heavy", q: "How do I fill the lift when nobody is heavy enough?", a: `The man with his lunch weighs ${weighs("sitter") + 2} after eating for two turns, and each crate that falls in lights a square too. Or wait: whoever gets out next stands in the lift for a turn first and lights his squares there.`, also: ["I'm always a few squares short at the lift", "how do I get more weight into the lift", "do crates count in the lift", "does the lunch man count for more when he has eaten"] },
     { id: "lift-at-nothing", q: "If somebody hits 0 as he falls into the lift, does he still light his squares?", a: "Yes, until that throw is over. If all the squares are lit by then, the lift goes down. If not, he goes home and his squares go out.", also: ["does a man who goes home count for the lift", "it showed a house, do his squares go out", "can I fill the lift with people who are at 0"] },
     { id: "lift-which", q: "Why was the lift different this time?", a: `There are two of them, ${GROUP_NAMES["lift"]} and ${GROUP_NAMES["step"]}. A run has one or the other from its beginning, and the map doesn't say which.`, also: ["which lift will I get", "are there two bosses", "can I see before floor 13 which lift it is"] },

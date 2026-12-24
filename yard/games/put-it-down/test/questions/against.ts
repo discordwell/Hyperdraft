@@ -132,7 +132,7 @@ export const PROOFS: Proofs = {
       expect([crates(still), crates(ended(still))]).toEqual([0, 1]);
       const off = act(f, "lift:1=5");
       expect([places(off, "aunt"), crates(ended(off)), crates(ended(act(act(f, "play:c1"), "lift:1=5")))]).toEqual([[-1], 1, 1]);
-      for (const key of ["geton", "andup", "seesaw"]) {
+      for (const key of ["geton", "seesaw"]) {
         const thrown = act(landing([7, 7], [["aunt", 6, 300], ["sailor", 3, 300]], [key]), "lift:1=5"), up = act({ ...thrown, breath: [9, 9] }, "play:c1");
         expect([key, places(thrown, "aunt"), places(up, "aunt")[0]! >= 0, crates(ended(up)), crates(ended(ended(up)))]).toEqual([key, [-1], true, 0, 1]);
         // Thrown off once more she brings one.
@@ -300,11 +300,13 @@ export const PROOFS: Proofs = {
     },
   },
   "lift-stays": {
-    says: "no", shows: "a man, an aunt and the boy fall in and light their squares; after the turn they are on the lid, and no square is lit",
+    says: "no", shows: "a man, an aunt and the boy fall in and light their squares; after the turn they are on the lid, and no square is lit; with Make Yourself Useful they are still in it, and what they lit is lit",
     run() {
-      const f = lifted([["sitter", 7, 300], ["aunt", 6, 300], ["night", 2, 300]]), g = act(f, "lift:1=5"), then = ended(g);
+      const f = lifted([["sitter", 7, 300], ["aunt", 6, 300], ["night", 2, 300]], 0, ["useful"]), g = act(f, "lift:1=5"), then = ended(g);
       expect([lit(f), lit(g), signOf(g)]).toEqual([0, KINDS["sitter"]!.weight + KINDS["aunt"]!.weight, TRIPS[0]!.takes]);
       expect([lit(then), then.lift!.gone, places(then, "sitter")[0]! >= 0, places(then, "aunt")[0]! >= 0]).toEqual([0, 0, true, true]);
+      const stay = ended(act({ ...g, breath: [9, 9] }, "play:c1"));
+      expect([lit(stay), places(stay, "sitter"), places(stay, "aunt")]).toEqual([lit(g), [-1], [-1]]);
       const boy = act(lifted([["boy", 7, 300], ["boy", 6, 300]]), "lift:1=5");
       expect([lit(boy), lit(ended(boy))]).toEqual([2 * KINDS["boy"]!.weight, 0]);
     },
