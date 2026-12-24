@@ -3523,6 +3523,7 @@ export class Stage {
     if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
     // At home, too, it says what it is worth now, unless it is a whole container: a dented one was thrown for less than was thought (asked for so, 2026-12-24).
     if (stowed && this.going === null && this.trial && (q.kind !== "crate" || q.n !== this.o.rules.crates.n)) { const lies = (where === null ? null : this.o.her.place(where)) ?? p; t.save(); t.globalAlpha = Math.max(0.5, alpha) * this.plainly(q.id); write(t, q.n, lies.x, lies.y, Math.max(this.phone ? 13 : 17, 22 * z)); t.restore(); }
+    if (stowed && this.going === null && this.iconic && this.keepers.has(q.id)) { const lies: Spot & { readonly wide?: number; readonly high?: number } = (where === null ? null : this.o.her.place(where)) ?? p; /* on the corner of its cubicle, clear of its number: a phone's cubicle is hardly larger than a face */ const out = this.phone ? 4 : 0; this.unkept(t, q.id, { x: lies.x + (lies.wide ?? 56 * z) / 2 + out, y: lies.y - (lies.high ?? 62 * z) / 2 - out }, false); }
     /* on the bent hull nothing is written yet */ const torn = this.bringing.has(q.id) ? Math.min(1, 3 * this.bringing.part(q.id, this.now)) : 1; if (stowed || this.going !== null || torn === 0) return;
     t.save(); t.globalAlpha = Math.max(0.5, alpha) * this.plainly(q.id) * torn;
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);
@@ -3531,7 +3532,7 @@ export class Stage {
     // It can be thrown while an arm still brings it; that is said in words when it is there.
     // That it can be thrown at once is told by the light round its edge.
     if (this.iconic && held && !quick) this.unkept(t, q.id, { x: p.x + j.x, y: p.y + j.y + 58 * z }, goes);
-    const says = this.iconic ? null : quick ? (this.givers.holds(q.id) ? null : "ready to throw") : goes ? "comes loose this turn" : held && this.unpaid.has(q.id) ? "not paid" : null;
+    const says = this.iconic ? null : quick ? (this.givers.holds(q.id) ? null : "ready to throw") : goes ? "comes loose this turn" : held && (this.unpaid.has(q.id) || this.keepers.has(q.id)) ? "not paid" : null;
     if (says !== null) {
       // The bar says one container fewer: this is the one (2026-12-22; its words were asked for so by the lead).
       if (goes && this.trial) {
@@ -3677,9 +3678,13 @@ export class Stage {
   }
   /** What is in her hand and will not be hers all the same: it comes loose as this turn ends, or the price of somebody aboard leaves it out (asked for so, 2026-12-23). */
   private unkept(t: CanvasRenderingContext2D, id: string, at: Spot, goes: boolean): void {
-    if (this.unpaid.has(id)) this.puts(t, { id }, [{ icon: "box", n: 0, color: "#ffb3a5", says: "Pays nothing if the fight ends with this turn." }], at);
+    const who = this.keepers.get(id);
+    if (who !== undefined) this.puts(t, { id }, [this.facedBy(who)], at);
+    else if (this.unpaid.has(id)) this.puts(t, { id }, [{ icon: "box", n: 0, color: "#ffb3a5", says: "Pays nothing if the fight ends with this turn." }], at);
     else if (goes) this.puts(t, { id }, [{ icon: "loose", color: "#ffb3a5", says: "Comes loose as this turn ends." }], at);
   }
+  /** The face of whoever keeps it, a little larger than an icon. */
+  private facedBy(who: string): Token & { readonly says: string } { return { face: who, size: 1.5, says: `${this.o.rules.who(who)} keeps it if the fight ends with this turn.` }; }
   /** What a container off her back is worth where it will stand, and what is left of it as the turn ends: neither could be seen before it was let go of (asked for so, 2026-12-23). */
   private comes(t: CanvasRenderingContext2D, id: string, place: Spot): void {
     const at = this.seen(place, this.figures(this.view as Fight)), z = this.z, n = thingOf(this.outlook?.then ?? (this.view as Fight), id)?.n ?? 0, end = this.outlook?.end, left = end == null ? n : (thingOf(end.state, id)?.n ?? 0);
@@ -3687,7 +3692,7 @@ export class Stage {
     const { foes } = this.view as Fight, names = [...this.titles(foes), ...(this.phone ? foes.flatMap((f) => this.numbers(f)) : [])], y = at.y + ([0, 12, 24, -12, -24, 36, 48, ...(this.phone ? [60, 72, -36, -48, 84] : [])].find((dy) => names.every((q) => Math.abs(q.y - at.y - dy * z) > 25 * z || Math.abs(q.x - at.x) > 76 * z)) ?? 0) * z;
     t.save(); t.setLineDash([]); t.globalAlpha = 1; write(t, n, at.x - (left === n ? 0 : 16 * z), y, 34 * z); if (left !== n) this.then(t, left > 0 ? `→${left}` : "✕", n, left, true, at.x + 6 * z, y, 26 * z, left > n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
     if (this.iconic) this.unkept(t, id, { x: at.x, y: y + 34 * z }, left === n && this.leaves.has(id));
-    const says = this.iconic ? null : this.unpaid.has(id) ? "not paid" : left === n && this.leaves.has(id) ? "comes loose this turn" : null;
+    const says = this.iconic ? null : this.unpaid.has(id) || this.keepers.has(id) ? "not paid" : left === n && this.leaves.has(id) ? "comes loose this turn" : null;
     if (says !== null) { const px = fine(this.phone, z); this.changed(0, 1, () => plated(t, says, at.x, y + 30 * z, px, WARN, "center", "sans"), () => write(t, says, at.x, y + 30 * z, px, "#ffb3a5", "center", "sans")); }
     t.restore();
   }
@@ -4190,16 +4195,21 @@ export class Stage {
   private lies: Fight | null = null;
   /** What she holds then that is not paid all the same. */
   private unpaid: ReadonlySet<string> = new Set();
+  /** What somebody aboard keeps of it, and who: it has their face, in a hand or in a cubicle (reported 2026-12-24: a prison ship that came alone paid nothing, twice, and nothing had said so). */
+  private keepers: ReadonlyMap<string, string> = new Map();
   /** What is hers now and will not be when the turn ends, though nothing uses it up: Pim lets go of it, or something takes it. */
   private leaves: ReadonlySet<string> = new Set();
   /** Of what is hers if the fight ends now that which the bar does not say, for its row of containers says those: each as its picture and its number, over her blood, where no ship ever is (asked for so, 2026-12-23). */
   private held(t: CanvasRenderingContext2D, v: Fight, at: Fight, won: boolean): void {
     const z = this.z, all = new Map<string, { readonly q: Thing; n: number }>();
     for (const id of this.o.rules.keeps(at)) { const q = thingOf(at, id) ?? thingOf(v, id); if (q === undefined || q.kind === "crate") continue; const key = `${q.kind} ${q.of ?? ""}`, had = all.get(key), n = this.o.rules.pays(at, id); if (had === undefined) all.set(key, { q, n }); else had.n += n; }
+    // A ship that breaks with this turn is no wreck yet: whose it will be is said here, and there is still time for another.
+    for (const id of this.keepers.keys()) { const q = thingOf(at, id); if (q?.kind === "wreck" && thingOf(v, id) === undefined) all.set(id, { q, n: 0 }); }
     [...all.values()].slice(0, 3).forEach(({ q, n }, i) => {
       const { x, y } = this.heldAt(i), im = q.kind !== "wreck" || this.hulls === null ? null : piece(q.of ?? "picket", q.id);
       t.save(); t.translate(x, y); if (won) { t.shadowColor = C.lamp; t.shadowBlur = 18 * z; } if (q.kind === "plate") plate(t, 20 * z); else if (q.kind === "shell") this.shell(t, 40 * z, false, q); else if (im !== null) t.drawImage(im, -34 * z, -28 * z, 68 * z, 56 * z); else wreck(t, q.of ?? "pike", 20 * z); t.restore();
-      write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: "Yours if the fight ends with this turn." });
+      const who = n === 0 ? this.keepers.get(q.id) : undefined, its = who === undefined ? null : this.facedBy(who);
+      if (its === null) write(t, n, x + 36 * z, y, 26 * z, C.chalk, "left"); else lay(t, [its], { x: x + 36 * z, y }, this.iconPx(), "left"); this.icons.push({ x: x - 34 * z, y: y - 28 * z, w: 90 * z, h: 56 * z, /* a ship that breaks this turn is no wreck yet */ id: thingOf(v, q.id) === undefined ? "d" : q.id, title: this.o.rules.tell(at, q.id)?.title ?? "", says: its?.says ?? "Yours if the fight ends with this turn." });
     });
   }
   private heldAt(i: number): Spot { const z = this.z; return this.phone ? { x: 34 + 92 * z * i, y: /* clear of the blood she will have */ this.h - 134 } : { x: (66 + 104 * i) * z, y: this.h - 250 * z }; }
@@ -4207,8 +4217,9 @@ export class Stage {
     if (end !== null) {
       this.lies = this.o.rules.paid(then);
       const pays = new Set(this.o.rules.keeps(this.lies));
-      this.unpaid = new Set(end.things.flatMap((q) => ((q.kind === "crate" || q.kind === "wreck") && !pays.has(q.id) && thingOf(v, q.id) !== undefined && handsOn(end, q.id).length > 0 ? [q.id] : [])));
-      this.leaves = new Set(end.over !== null ? [] : this.o.rules.keeps(then).filter((id) => !pays.has(id) && !this.unpaid.has(id) && thingOf(then, id)?.home === null && (thingOf(end, id)?.n ?? 1) > 0));
+      this.keepers = this.o.rules.kept(this.lies);
+      this.unpaid = new Set(end.things.flatMap((q) => ((q.kind === "crate" || q.kind === "wreck") && !pays.has(q.id) && !this.keepers.has(q.id) && thingOf(v, q.id) !== undefined && handsOn(end, q.id).length > 0 ? [q.id] : [])));
+      this.leaves = new Set(end.over !== null ? [] : this.o.rules.keeps(then).filter((id) => !pays.has(id) && !this.unpaid.has(id) && !this.keepers.has(id) && thingOf(then, id)?.home === null && (thingOf(end, id)?.n ?? 1) > 0));
     }
     if (leads()) return;
     const z = this.z, won = end?.over === "won", at = v.over !== null || this.lies === null ? v : this.lies, y = this.bar + 24 * z;

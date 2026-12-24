@@ -16,7 +16,7 @@ import { known, learnt } from "../client/fight/teach.ts";
 import { Wreck } from "../client/fight/wreck.tsx";
 import { lettersIn } from "../client/fit.ts";
 import { her } from "../client/her-layer.tsx";
-import { Mark } from "../client/marks.tsx";
+import { Face, Mark } from "../client/marks.tsx";
 import type { AskOf, Props } from "../client/parts.tsx";
 import { Exchange, Page, isPhone } from "../client/parts.tsx";
 import { pace } from "../client/move/pace.ts";
@@ -67,14 +67,16 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const { box, model, send, page, obs } = props, phone = isPhone(box), k = box.scale, arms = Math.min(obs.arms.length, STANDS);
   // The one the player has brought up; else the first that is still to be dealt with.
   const [chosen, choose] = useState<number | null>(null), says = useFirst(), [near, nears] = useState<string | null>(null), took = useRef<Took | null>(null);
+  /** All she holds: behind those that pay stand the ones that somebody aboard keeps, in their hand or cubicle with that face, and nothing can be done with them (reported 2026-12-24). */
+  const every = useMemo((): readonly Shown[] => [...page.wrecks, ...(page.kept ?? []).map((w) => ({ ...w, parts: [], fate: null }))], [page.wrecks, page.kept]), keeps = every.flatMap((w, i) => (w.by === undefined ? [] : [i]));
   const open = page.wrecks.flatMap((w, i) => (w.fate === null ? [i] : [])), shown = chosen !== null && open.includes(chosen) ? chosen : (open[0] ?? -1);
   const hold = { all: obs.racks.all, parts: obs.racks.parts, containers: obs.containers }, was = useRef<Berths | null>(null), /** The cubicle that a wreck was let go of over, by its place on the page: there its container stands (asked for so, 2026-12-24). */ wish = useRef<Readonly<Record<number, number>>>({});
-  const wrecks = page.wrecks.map((w, i) => (w.fate === "strip" && wish.current[i] !== undefined ? { ...w, at: wish.current[i] } : w)), berths = berthsBy(hold, wrecks, was.current), some = wrecks.some((w) => w.at !== undefined);
+  const wrecks = every.map((w, i) => (w.fate === "strip" && wish.current[i] !== undefined ? { ...w, at: wish.current[i] } : w)), berths = berthsBy(hold, wrecks, was.current), some = wrecks.some((w) => w.at !== undefined);
   useEffect(() => { was.current = berths; }); useStands(some ? berths : null);
   /** The cubicle a wreck stands in as long as it is not its turn, and the one that was up before this one. */
-  const inHer = page.wrecks.map((w) => cubicleOf(hold, w, berths)), last = useRef({ now: shown, before: -1 }); if (last.current.now !== shown) last.current = { now: shown, before: last.current.now };
-  const stowed = open.filter((i) => i !== shown && inHer[i] !== null), waits = open.filter((i) => i !== shown && inHer[i] === null);
-  const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, page.wrecks, shown, waits, arms, more), phone), [box, page.wrecks, shown, waits.join(), arms]);
+  const inHer = every.map((w) => cubicleOf(hold, w, berths)), last = useRef({ now: shown, before: -1 }); if (last.current.now !== shown) last.current = { now: shown, before: last.current.now };
+  const aside = [...open.filter((i) => i !== shown), ...keeps], stowed = aside.filter((i) => inHer[i] !== null), waits = aside.filter((i) => inHer[i] === null);
+  const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, every, shown, waits, arms, more), phone), [box, every, shown, waits.join(), arms]);
   /** It comes out of its cubicle, and goes back into it, as large as it stands there. */
   const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at, t.foe); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
   const hands = [...up, ...waiting].map((t) => (t.card === null && inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(hands.flatMap(picturesOf));
@@ -125,9 +127,9 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   useEffect(() => { for (const c of page.wrecks.flatMap((w) => w.parts)) { const own = partIn(c.id); if (own !== null) void brings(own); } }, [page.wrecks]);
   /** What she eats goes to her mouth, what is left of a wreck away; a part that she builds in has a way of its own (`move/arrive.tsx`). */
   const leaves = (id: string): { readonly to: (Spot & { readonly s?: number }) | null } | null => {
-    const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":"), i = Number(mine), at = page.wrecks[i]?.at;
+    const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":"), i = Number(mine), at = every[i]?.at;
     // The turn of another has come, and it is put back.
-    if (find === "wreck" && stowed.includes(i)) { const p = inCubicle(at!, page.wrecks[i]!.foe); return p === null ? null : { to: { x: p.x, y: p.y, s: 0.8 } }; }
+    if (find === "wreck" && stowed.includes(i)) { const p = inCubicle(at!, every[i]!.foe); return p === null ? null : { to: { x: p.x, y: p.y, s: 0.8 } }; }
     if (mine !== wreck || (verb === "graft" && find === card)) return null;
     return { to: verb === "eat" ? (onHer()?.mouth ?? null) : /* what is left of it is a container there */ verb === "strip" && took.current?.to != null ? inCubicle(took.current.to, null) : null };
   };
@@ -162,8 +164,8 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
             </span>
           ))}
         </section>
-        {waiting.map((t) => <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>)}
-        {stowed.map((i) => <Stowed key={`in${i}`} at={inHer[i]!} foe={page.wrecks[i]!.foe} n={i} says={{ title: nameOf(page.wrecks[i]!.foe), line: WRECKS.worth(page.eat, page.feasts || page.strip.open ? page.strip.n : null, page.feasts) }} box={box} off={now !== null} back={last.current.before === i} onPress={() => { if (now !== null) back(); choose(i); }} />)}
+        {waiting.map((t) => { const by = every[t.wreck]?.by; return by !== undefined ? <span key={t.id} className="hf-waits" data-end={t.end} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties}><Find t={t} held={false} /><Theirs foe={t.foe} by={by} size={phone ? 22 : 34} /></span> : <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>; })}
+        {stowed.map((i) => <Stowed key={`in${i}`} at={inHer[i]!} foe={every[i]!.foe} n={i} by={every[i]!.by} says={{ title: nameOf(every[i]!.foe), line: every[i]!.by !== undefined ? WRECKS.kept(nameOf(every[i]!.by)) : WRECKS.worth(page.eat, page.feasts || page.strip.open ? page.strip.n : null, page.feasts) }} box={box} off={now !== null} back={last.current.before === i} onPress={() => { if (now !== null) back(); choose(i); }} />)}
         {looked !== null && <Lit all={opens(looked)} up={now !== null} box={box} />}
         <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} says={{
           ribs: page.graft.overboard ? <small><Exchange obs={obs} room={page.graft} /></small> : null,
@@ -177,6 +179,11 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
       </div>
     </Page>
   );
+}
+type Shown = AskOf<"wrecks">["wrecks"][number] & { readonly by?: string };
+/** The name of a wreck and the face of whoever keeps it, where the others have what they are good for. */
+function Theirs({ foe, by, size }: { readonly foe: string; readonly by: string; readonly size: number }) {
+  return <span className="hf-called" {...useTip({ title: nameOf(foe), line: WRECKS.kept(nameOf(by)) })}><b>{nameOf(foe)}</b><Face id={by} size={size} /></span>;
 }
 /** What a wreck is good for: so much blood, or, where she `both` eats and strips, and so many containers. */
 function Worth({ foe, named, blood, containers, both, open, small }: { readonly foe: string; /** Its name is over it and is one target with it: else a finger on the name takes the nearest number, which may be the next wreck's. */ readonly named: boolean; readonly blood: number; readonly containers: number; readonly both: boolean; /** She has a rack for them. */ readonly open: boolean; readonly small: boolean }) {

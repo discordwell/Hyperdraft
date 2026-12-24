@@ -9,7 +9,7 @@ import { asked, backIn, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable,
 import { comingBy } from "./returns.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
-import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Coming, ComesBack, Deal, Difficulty, Fate, Goods, Held, Passed, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
+import type { Act, Ask, Begin, Came, CardInDeck, CardOffer, Coming, ComesBack, Deal, Difficulty, Fate, Goods, Held, KeptWreck, Passed, Place, Prisoner, Rank, Refused, Rules, RunState, Stepped, Stop, Tally, Thing, Use, Way } from "./types.ts";
 
 /** Why something cannot be done now. */
 export type No =
@@ -44,6 +44,8 @@ export type Pay = {
   readonly strip: number;
   /** Eating it strips it as well. */
   readonly feasts: boolean;
+  /** Somebody aboard keeps the smallest wreck of the fight. `all`: there is only that one, and nothing pays. Null: each one pays. */
+  readonly kept: { readonly by: string; readonly all: boolean } | null;
   /** Who is locked up in there and will ask to come aboard, or what lies there instead; null: nothing. */
   readonly person: Prisoner | null;
   /** Another arm. */
@@ -104,6 +106,8 @@ export type Page =
       readonly group: string;
       /** `graft:<i>:<card>`, `eat:<i>`, `strip:<i>`, for each wreck whose `fate` is null. */
       readonly wrecks: readonly { readonly foe: string; readonly parts: readonly CardOffer[]; readonly fate: Fate | null; /** The cubicle it was stowed in; none: a hand holds it. */ readonly at?: number }[];
+      /** What she holds besides, and somebody aboard keeps: it is there, and nothing can be done with it. */
+      readonly kept?: readonly KeptWreck[];
       readonly graft: Room;
       /** Blood it would give now, exactly. */
       readonly eat: number;
@@ -123,7 +127,7 @@ export type Page =
   | { readonly ask: "home"; readonly back: boolean; /** It is away for so many days, and not gone. */ readonly days?: number; /** It is used up for this part. */ readonly into?: string; /** Containers it costs. */ readonly price: number; readonly cards: readonly { readonly uid: string; readonly frees: boolean; readonly gives: string }[]; /** Who comes back because of it. */ readonly brings: readonly Coming[] }
   /** `feed`: what eating a container here would give and leave; null when it would give nothing. */
   | { readonly at: "chart"; readonly feed: { readonly n: number; readonly containers: number; readonly days: number; readonly after: { readonly lights: number; readonly blood: number; readonly harder: number } } | null }
-  | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown; /** Her acts that can still be taken back, each by itself. */ readonly since?: Since<unknown> }
+  | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown; /** Her acts that can still be taken back, each by itself. */ readonly since?: Since<unknown>; /** Only the end of the turn is left of it: what comes then. */ readonly next?: Ask["ask"] | Place["at"] }
   | { readonly at: "port"; readonly deals: readonly ({ readonly key: string; readonly who: string; /** What it costs now. */ readonly price: number; readonly goods: Goods; readonly done: boolean; /** For blood: how much of it she would get now, exactly. */ readonly gets: number } & Can)[]; readonly home: Can & { /** Containers it costs now, and what the one after it will. */ readonly price: number; readonly next: number } }
   | {
       readonly at: "quiet";
@@ -245,12 +249,18 @@ function seenStops(book: Book, s: RunState): SeenStop[] {
       days: j?.days ?? 0, way: j?.way ?? [], open, halts: j?.halts ?? null,
       after: then,
       foes: foesOf(book, x.group), ...(x.group === null ? {} : backIn(book, s, book.groups[x.group])),
-      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
+      pays: rank === null || last ? null : { shows: book.numbers.shows[rank] + rules.shown, eat: eatOf(book, s), strip: rules.strip, feasts: rules.feasts > 0, kept: keptOf(book, s, x.group), person: x.group === null ? null : prisoner(book, s, rank, x.group), arm: rank === "boss" },
       meets: open && rank !== null && x.group !== null ? meetingOf(book, s, rank, x.group, { ...then, day: s.day + (j?.days ?? 0) }) : null,
       told: toldOf(s, rules, x),
       returns: s.returns.find((r) => r.stop === x.id)?.id ?? null,
     };
   });
+}
+
+/** What somebody aboard keeps of what a fight with this group pays. */
+function keptOf(book: Book, s: RunState, group: string | null): Pay["kept"] {
+  const it = book.keeps(s.people.map((p) => p.id), s.deck), wrecks = (book.groups[group ?? ""]?.foes ?? []).map((id) => book.foes[id]?.wrecks ?? 1);
+  return it === null ? null : { by: it.by, all: !it.two && !wrecks.includes("more") && wrecks.filter((n) => n === 1).length === 1 };
 }
 
 /** Who waits at a stop, and which of them is there only from a later turn on. */
@@ -324,8 +334,10 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
       const n = fedBy(book, s), { containers, days } = numbers.feed, then = after(book, s, days);
       return { at: "chart", feed: n === 0 ? null : { n, containers: s.containers - containers, days, after: { ...then, blood: then.blood + n } } };
     }
-    case "fight":
-      return { at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight), ...(place.since === undefined ? {} : { since: { from: book.door.see(place.since.from), acts: place.since.acts } }) };
+    case "fight": {
+      const r = book.door.won(place.fight) ? press("f:end") : null;
+      return { ...(r?.ok === true ? { next: r.state.asks[0]?.ask ?? r.state.place.at } : {}), at: "fight", rank: place.rank, group: place.group, fight: book.door.see(place.fight), ...(place.since === undefined ? {} : { since: { from: book.door.see(place.since.from), acts: place.since.acts } }) };
+    }
     case "port":
       return {
         at: "port",

@@ -85,6 +85,8 @@ export interface Rules {
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */
   keeps(f: Fight): readonly string[];
+  /** What somebody aboard keeps of a fight that is over and paid, and who. */
+  kept(f: Fight): ReadonlyMap<string, string>;
   /** The fight as it is paid if it is over when this turn ends, as things lie. */
   paid(f: Fight): Fight;
   /** How often such a thing is paid: a wreck in The Shy One twice, a bundle for each in it. */
@@ -168,6 +170,8 @@ export interface Rules {
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
   over(f: Fight): "take" | "in" | "lost" | null;
+  /** Whether anything in her hands, or a wreck in a cubicle, is hers if it ends now. */
+  takes(f: Fight): boolean;
 }
 
 /** `light`: what the way out has to do with: hands that can do it, or `slot<hand>`, the place where a hand lets go. */
