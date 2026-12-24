@@ -16,6 +16,7 @@ import { AIR, CARRIED, SETTLE_MS } from "./carry.ts";
 import type { DragBack, DragState } from "./drag.ts";
 import { BACK_MS, dragOf, drawnRect } from "./drag.ts";
 import type { Held } from "./places.ts";
+import { bribeTakes } from "./answer.ts";
 import { stopsHim } from "./places.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
@@ -64,7 +65,7 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
     return { x: feet.x, y: feet.y - tall * 0.5, k: Math.max(LIES.least, Math.min(LIES.most, (tall * LIES.onHim) / high)) };
   }
   if (stopsHim(h.zone)) {
-    const his = `[data-answer-of="${h.target}"]${h.zone === "ahead" ? "[data-answer-later]" : ":not([data-answer-later])"}`;
+    const his = `[data-answer-of="${h.target}"]${h.zone === "ahead" ? "[data-answer-later]" : ":not([data-answer-later])"}${bribeTakes(m, h.target!, h.uid) ? "[data-answer-bribe]" : ":not([data-answer-bribe])"}`;
     // Clear of the move it stops, which is seen struck out, though the box stands over it.
     const [box, move] = [drawnAt(his), drawnAt(`[data-intent-of]:has(${his})`)];
     return under(box === null || move === null ? box : { ...box, h: Math.max(box.h, move.y + move.h - box.y) });

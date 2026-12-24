@@ -153,8 +153,9 @@ export class Session {
   private steps: Step[] = [];
   /** What he went back over, the next first: the way forward again, until he does something else. */
   private ahead: Ahead[] = [];
-  /** Where on the page he stood as he first went back. */
+  /** Where on the page he stood as he first went back, and the run's day then: the last step may have ended the one it was taken on. */
   private newest: Place | null = null;
+  private newestDay = 0;
   /** The way back of a run opened again, while it is being done over from the run's start (`recall`). */
   private behind: Generator<void, { readonly steps: readonly Step[]; readonly folds: readonly TallyState[] } | null> | null = null;
   /** How many steps of a run on HARD `behind` will bring: a save written before it has, says so again. */
@@ -642,12 +643,12 @@ export class Session {
     return this.free && this.steps.length + this.ahead.length + (this.behind === null ? 0 : 1) > 0;
   }
 
-  /** The way he came since the act's last boss and went back over, a journal's line for each step of it; he stands before the one numbered `at`. */
+  /** The way he came since the act's last boss and went back over, a journal's line for each step of it, and the `day` it has come to; he stands before the step numbered `at`. */
   way(): { readonly steps: readonly JournalEntry[]; readonly at: number; readonly day: number; readonly begins: "run" | "boss" | "save" } | null {
     if (!this.free) return null;
     this.recall();
     const from = this.steps[0]?.journal ?? this.journal.length;
-    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, day: this.state.run.day, begins: from === 0 ? "run" : this.cut };
+    return { steps: [...this.journal.slice(from), ...this.ahead.map((x) => x.entry)], at: this.steps.length, day: this.ahead.length === 0 ? this.state.run.day : this.newestDay, begins: from === 0 ? "run" : this.cut };
   }
 
   /** Goes to where he stood before the step of the way numbered `at`, back or forward again. */
@@ -670,7 +671,10 @@ export class Session {
     const was = back[0];
     if (was === undefined) return false;
     for (const _ of back) this.recorder?.undo();
-    if (this.ahead.length === 0) this.newest = here;
+    if (this.ahead.length === 0) {
+      this.newest = here;
+      this.newestDay = this.state.run.day;
+    }
     const over = this.state.screen.screen === "over";
     // The step he lost by is his to take again: nothing goes forward into the run's end.
     const again = back.flatMap((x, i): Ahead[] => (over && i === back.length - 1 ? [] : [{ key: x.key, press: x.press, place: x.place, entry: this.journal[x.journal]! }]));

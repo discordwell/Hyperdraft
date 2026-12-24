@@ -24,8 +24,8 @@ import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
-import { answerOf, answeringCards, answersTo, earlyAnswerOf, earlyAnswersTo, priced } from "./engine/answer.ts";
+import type { AnswerView, BribeView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, bribesLeft, bribingCards, earlyAnswerOf, earlyAnswersTo, ownAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { hisCards } from "./ops/playsYours.ts";
@@ -34,6 +34,7 @@ import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from 
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
+import { spendLimit } from "./engine/turn.ts";
 import { aboutToPlay, actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
@@ -245,12 +246,20 @@ function secondView(now: EncSim, f: Move): SecondView | null {
   };
 }
 
+/** What any card spent on this enemy does by the `bribe` rule (engine/answer.ts); null when he cannot be held so now. */
+export function bribeView(now: EncSim, e: EnemyState): BribeView | null {
+  const left = bribesLeft(now, e);
+  if (left === 0) return null;
+  const cards = bribingCards(now, e);
+  return { left, cards, open: cards.length > 0 && spendLimit(now) > 0 };
+}
+
 /** What stops the move this enemy means to make (engine/answer.ts), or with `ahead` the one he shows for the turn after, and whether you hold it. */
 export function answerView(now: EncSim, e: EnemyState, ahead = false): AnswerView | null {
   const a = ahead ? earlyAnswerOf(now, e) : answerOf(now, e);
   if (a === null) return null;
   const stop = stopView(a);
-  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : answersTo)(now, e).length > 0 };
+  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : ownAnswersTo)(now, e).length > 0 };
   return stop.symbol === null ? { ...stop, ...given, afford: now.run.gold >= stop.gold } : { ...stop, ...given };
 }
 

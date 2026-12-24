@@ -762,6 +762,8 @@ export type EncounterState = {
   pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
+  /** How often you have spent a card on each to hold him, by the `bribe` rule. Absent: nobody. */
+  bribed?: Readonly<Record<EnemyUid, number>>;
   /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
   spent?: number;
   /** Shuffles so far, for the shuffle roll key. */

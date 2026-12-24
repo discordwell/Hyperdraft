@@ -12,7 +12,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Store } from "../shared/app/store.ts";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
-import { answerKey, answerTakes, answersHim } from "./answer.ts";
+import { answerKey, answerTakes, answersHim, bribeTakes } from "./answer.ts";
 import { askedFirst, askedOf } from "./asked.ts";
 import { stepsOf } from "./beats.ts";
 import { dragOf } from "./drag.ts";
@@ -43,6 +43,8 @@ export const ROOM = "room";
 export const SLOT = "slot";
 export const manAt = (uid: number): string => `man:${uid}`;
 export const boxAt = (uid: number, ahead: boolean): string => `box:${uid}${ahead ? ":ahead" : ""}`;
+/** The box beside his own that takes any card (answer.ts `bribeFor`). */
+export const bribeAt = (uid: number): string => `box:${uid}:bribe`;
 export const stepAt = (key: string): string => `step:${key}`;
 
 /** The staged spend as END TURN sends it. */
@@ -103,7 +105,9 @@ function* now(store: Store, m: EncounterModel, uid: CardUid): Generator<readonly
   const s = store.currentSession();
   const fillsOn = (step: StepKey | null): boolean => [...eventsOf(s?.previewPlay(nowKey(uid, step))?.events ?? [])].some(({ e }) => e.e === "stepFilled" && (step === null || e.step === step));
   yield [SLOT, { goes: { zone: "now", target: null }, strong: fillsOn(null) }];
-  for (const man of asked.to ?? []) for (const at of [boxAt(man, false), manAt(man)]) yield [at, { goes: { zone: "now", target: man }, strong: false }];
+  // One it only pays off (answer.ts `bribeFor`) has it in that box of his.
+  const paid = (man: number): boolean => m.enc.enemies.find((e) => e.uid === man)?.bribe?.cards.includes(uid) === true;
+  for (const man of asked.to ?? []) for (const at of [paid(man) ? bribeAt(man) : boxAt(man, false), manAt(man)]) yield [at, { goes: { zone: "now", target: man }, strong: false }];
   for (const step of asked.on) yield [stepAt(step), { goes: { zone: "now", target: null, step }, strong: fillsOn(step) }];
 }
 
@@ -127,6 +131,8 @@ function* answers(store: Store, m: EncounterModel, uid: CardUid): Generator<read
       yield [boxAt(e.uid, ahead), spot];
       if (answersHim(m, e.uid, uid, ahead)) yield [manAt(e.uid), spot];
     }
+    // Any card would do, so he himself never takes one for it: let go on him it plays, as it does with nobody to pay.
+    if (bribeTakes(m, e.uid, uid) && store.currentSession()?.isLegal(answerKey(e.uid, uid)) === true) yield [bribeAt(e.uid), { goes: { zone: "answer", target: e.uid }, strong: e.intent?.parts.some((p) => p.part === "hit") === true }];
   }
 }
 
