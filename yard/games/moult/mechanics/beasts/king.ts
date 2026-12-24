@@ -406,7 +406,7 @@ export const KING: Table<KingRule> = {
   // came to her by itself as it opened broke nothing; in: this turn nobody may sit there in armour. That one is broken by
   // ending the turn, so the forecast works it out, and a forecast is never told what a seed will say: it is settled as the turn starts.
   orders: {
-    words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards are on you at once: ${r.guards}, and ${r.more} more each time.` },
+    words: { name: "Gives orders", says: (r) => `It gives an order each turn. Break it and the guards hit you there and then, in your own turn: ${r.guards}, and ${r.more} more each time.` },
     live: true,
     put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
     lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),

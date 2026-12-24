@@ -6,7 +6,7 @@
 // never fetched ahead.
 
 import type { Condition } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, relicsOffered } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
@@ -73,13 +73,6 @@ const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === nu
 
 /** The pictures of these cards, each once. */
 export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
-
-/** The pictures of what a won fight's page offers. */
-export const offeredOn = (o: SkateObs): readonly string[] => {
-  const s = o.screen;
-  if (s.view !== "reward") return [];
-  return s.choice.choice === "card" ? picturesOf(s.choice.options) : relicsOffered(s.choice).map((r) => art.picture(ART.part(String(r.relic)))).filter((url): url is string => url !== null);
-};
 
 /** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
 export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);

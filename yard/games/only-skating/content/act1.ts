@@ -144,8 +144,8 @@ const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
   // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
-  first: move("Cannon", "gun", hit(6), men(4)),
-  shot: move("Cannon", "gun", hit(6), men(MEN)),
+  first: move("Cannon", "gun", hit(3), men(4)),
+  shot: move("Cannon", "gun", hit(3), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */

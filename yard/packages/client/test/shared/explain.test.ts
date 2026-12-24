@@ -13,6 +13,8 @@ import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../.
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
+import { noir } from "@yard/content-noir";
+import { cardTerms, wordRead } from "../../src/shared/wiki/terms.ts";
 import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
 
@@ -173,6 +175,17 @@ describe("a held explanation", () => {
     expect(tips.chain()).toHaveLength(0);
   });
 
+  // Regression (a stranger, 2026-12-24): a click on a sign holds its words; the next thing he pressed must not cost a press.
+  it("lets a mouse's press go on to a card of the hand, which it lifts, and to another sign, whose words it holds", () => {
+    for (const next of ["[data-hand-uid]", "[data-tip]"]) {
+      const { tips, doc } = page();
+      const other = el();
+      tips.hold(held(tips, "Hunch"), "mouse");
+      expect(press(doc, (sel) => (sel === next ? other : null), "mouse").defaultPrevented, next).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+    }
+  });
+
   // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
   it("closes a paper of the office on a press outside, which goes on to what it lands on; on the paper itself it only closes", () => {
     for (const by of ["mouse", "touch"]) {
@@ -272,8 +285,8 @@ describe("an offered card's explanation", () => {
     const { store } = s1();
     const deck = [printedCard("jab")!];
     const card = printedCard("duck")!;
-    const learnt = newOn(card, deck);
-    expect(newOn(card, [...deck, card])).toBeNull();
+    const learnt = newOn(card, deck, []);
+    expect(newOn(card, [...deck, card], [])).toBeNull();
     const draw = (only: readonly string[] | null, on: boolean) => {
       pageTips.show(pageTips.id(), { ...cardWords(card), only }, el(), on);
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
@@ -283,6 +296,16 @@ describe("an offered card's explanation", () => {
     expect(draw(null, false)).not.toContain("data-definitions");
     expect(draw(learnt, false)).not.toContain(`>${card.name}<`);
     expect(draw(null, true)).toContain("data-definitions");
+  });
+});
+
+describe("a word met while choosing", () => {
+  // Regression (a stranger, 2026-12-24): three offers in a row said "Paired:", and none said what that is: he had taken the first of them.
+  it("is explained on every card that says it until its meaning has stood before him, though his deck says it already", () => {
+    const paired = Object.keys(noir.content.cards).map((id) => printedCard(id)!).find((c) => c.text.includes("Paired:"))!;
+    expect(newOn(paired, [], [])).toContain("paired");
+    expect(newOn(paired, [paired], [])).toContain("paired");
+    expect(newOn(paired, [paired], cardTerms(paired).map((t) => wordRead(t.id)))).toBeNull();
   });
 });
 

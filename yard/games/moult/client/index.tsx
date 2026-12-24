@@ -24,6 +24,7 @@ import { hardLine } from "./hard.ts";
 import { startOf, withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
+import { Worker } from "./audio/thread.ts";
 import { GIVE } from "./stage/Give.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";

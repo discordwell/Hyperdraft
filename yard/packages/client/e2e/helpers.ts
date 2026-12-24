@@ -9,6 +9,8 @@ export type Hooks = {
   load(spec: unknown, opts?: { save?: boolean }): Promise<void>;
   observation(): Observation;
   setSpeed(s: "normal" | "fast" | "instant"): void;
+  /** How large the words stand (Settings' TEXT). */
+  setText(text: "normal" | "large" | "largest"): void;
   settle(): Promise<void>;
   /** Whether nothing is moving and what stands on the page takes a press. */
   idle(): boolean;

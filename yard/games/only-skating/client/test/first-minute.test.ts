@@ -48,15 +48,6 @@ it.each([["on the page before the script", ""], ["on the title, as the tutorial'
   for (const later of ["attendant", "all of "]) expect(at(list, later), later).toBe(Infinity);
 });
 
-it("a won fight stays until the cards its page offers are here", async () => {
-  vi.doMock("../laid.tsx", () => ({ pageNeeds: () => null }));
-  const { needs } = await import("../first.ts"), { picturesOf } = await import("../next.ts");
-  const options = ["hang_on", "mixtape"].map((card) => ({ card }));
-  await needs("reward", { run: { act: 1 }, screen: { view: "reward", choice: { choice: "card", options } } } as unknown as Parameters<typeof needs>[1]);
-  expect(asked).toEqual(picturesOf(options));
-  vi.doUnmock("../laid.tsx");
-});
-
 it("under the story the fight is not drawn, whose page asks for its cards, before the bodies in it are here", async () => {
   const seen: [string, boolean][] = [];
   const { Theatre } = await import("../skin/site.tsx");

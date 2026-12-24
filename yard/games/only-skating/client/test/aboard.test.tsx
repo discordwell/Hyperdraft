@@ -39,7 +39,7 @@ async function wagon(): Promise<{ readonly cast: Cast; readonly him: Cast; reado
   rig.root.position.y = -box.min.y / high;
   const him = stand(await file, { height: rider.tall, ground: 0, turn: -33, falls, goes, strikes });
   const cast = aboard({ ...rig, root: under } as Cast, him, { ground: 0, high: rider.tall, falls, goes: TURNS_OVER });
-  return { cast, him, under, at: (time, { told: does, end, hit = 0 } = {}) => (cast.animate(time, 0, hit, end === undefined ? null : { name: DIE, at: end }, does === undefined ? null : told(does)), settle(under)) };
+  return { cast, him, under, at: (time, { told: does, end, hit = 0 } = {}) => (cast.animate(time, 0, hit, end === undefined ? null : { name: DIE, began: 0, at: end, to: null, blows: { landed: 0, of: 0, next: 0 } }, does === undefined ? null : told(does)), settle(under)) };
 }
 const pointsOf = (cast: Cast, is: (part: string) => boolean): readonly Vector3[] => meshesOf(cast.root).flatMap((mesh) => Array.from({ length: Math.ceil(mesh.geometry.getAttribute("position").count / 3) }, (_, i) => i * 3).filter((i) => is(isWeapon(mesh) ? "weapon" : holderOf(mesh, i))).map((i) => cornerOf(mesh, i, new Vector3())));
 const middle = (of: readonly Vector3[]): Vector3 => of.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(of.length);

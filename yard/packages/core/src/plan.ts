@@ -24,8 +24,8 @@ import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
-import { answerOf, answeringCards, answersTo, earlyAnswerOf, earlyAnswersTo, priced } from "./engine/answer.ts";
+import type { AnswerView, BribeView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, bribesLeft, bribingCards, earlyAnswerOf, earlyAnswersTo, ownAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { hisCards } from "./ops/playsYours.ts";
@@ -34,6 +34,7 @@ import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from 
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
+import { spendLimit } from "./engine/turn.ts";
 import { aboutToPlay, actionDef, effectiveAction, intentHidden } from "./engine/intents.ts";
 import { cloneState } from "./engine/clone.ts";
 import { addEnemy } from "./engine/encounter.ts";
@@ -65,6 +66,8 @@ export type SymbolPool = { readonly symbols: readonly Sym[]; readonly wilds: num
 export type SpendLanding = {
   /** Each step the spend reaches, in the order symbols first land on it, the optional step marked (rules 27, 33, 42, 183). */
   readonly steps: readonly StepLanding[];
+  /** How many symbols of the cards put on a step by hand, and of the wilds these made, lie on that very step, or are tried there and nobody knows yet. */
+  readonly own: number;
   /** The steps it fills, in order: those it places on, and a Defeat step already true as its beat opens (rule 35). */
   readonly filled: readonly { readonly step: StepKey; readonly optional: boolean }[];
   /** Rule 26: Hunch's wilds. */
@@ -243,12 +246,20 @@ function secondView(now: EncSim, f: Move): SecondView | null {
   };
 }
 
+/** What any card spent on this enemy does by the `bribe` rule (engine/answer.ts); null when he cannot be held so now. */
+export function bribeView(now: EncSim, e: EnemyState): BribeView | null {
+  const left = bribesLeft(now, e);
+  if (left === 0) return null;
+  const cards = bribingCards(now, e);
+  return { left, cards, open: cards.length > 0 && spendLimit(now) > 0 };
+}
+
 /** What stops the move this enemy means to make (engine/answer.ts), or with `ahead` the one he shows for the turn after, and whether you hold it. */
 export function answerView(now: EncSim, e: EnemyState, ahead = false): AnswerView | null {
   const a = ahead ? earlyAnswerOf(now, e) : answerOf(now, e);
   if (a === null) return null;
   const stop = stopView(a);
-  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : answersTo)(now, e).length > 0 };
+  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : ownAnswersTo)(now, e).length > 0 };
   return stop.symbol === null ? { ...stop, ...given, afford: now.run.gold >= stop.gold } : { ...stop, ...given };
 }
 
@@ -385,6 +396,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   if (payload !== payloadsOf(game).none(es) && legalAction(game, state, `endTurn:${payload}`) === null) return null;
   const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: StepKey; optional: boolean }[] = [];
+  let own = 0;
   let hunch = 0;
   let floor = 0;
   let floorPlaced = 0;
@@ -402,14 +414,17 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
       if (e.e === "mech" && tradeOf(e) !== null) trades.push(e);
       if (enemyTurn) return;
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
-      if (isFoundOut(e)) certain = false;
-      else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
+      if (isFoundOut(e)) {
+        certain = false;
+        own += e.n;
+      } else if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
         if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
         if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
         s.adds += e.n;
         s.after = e.after;
+        own += e.own ?? 0;
       } else if (e.e === "stepFilled") filled.push({ step: e.step, optional: e.optional });
       else if (e.e === "hunch") hunch += e.wilds;
       else if (e.e === "floor") {
@@ -429,7 +444,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   const { actors, unknown } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), ...(fc.betters === null ? {} : { betters: fc.betters }), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), ...(fc.betters === null ? {} : { betters: fc.betters }), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

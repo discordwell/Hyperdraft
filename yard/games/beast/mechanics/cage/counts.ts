@@ -152,7 +152,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) setPanic(stateOf(s), e, n);
       },
       // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
-      // Scare 12 on a Hall Moth of nerve 8).
+      // Scare 12 on a D-Class of nerve 8).
       says: "Fright past what it breaks at: a scare bigger than it needed, or noise once it has broken. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
       // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
@@ -203,7 +203,7 @@ export function cageCounts(): readonly CountDef[] {
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       // A3 r2 (TT-9): Trending draws with it, and Teleprompter, a trophy, reads it.
       says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
-      // Spent only by The Big Reveal and Cool Down. Taken away, Worth the Hype, The Big Reveal and Star Power frighten less.
+      // Spent only by The Big Reveal, Cool Down and Premiere Night. Taken away, Worth the Hype and Star Power frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },

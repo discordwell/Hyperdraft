@@ -6,7 +6,7 @@
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
 // beat is open; a Defeat is a man on the floor with its enemy's face; a filled step is
-// stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
+// stamped; the fist is lit once beating those who stand closes the case (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
@@ -20,6 +20,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import { pageOfRoom } from "../shared/wiki/pages.ts";
 import type { Laid } from "./laid.ts";
 import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -85,10 +86,10 @@ export type Band = {
    * fill, and the glyph of what a full meter does.
    */
   readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
-  /** Rule 181, ruling 5: null until the last wave is in. */
   /**
-   * The way through by fighting. `sets`: passing the case by it puts these in the casebook (IfClearedView.text), drawn as the
-   * clue under the fist. `waits`: somebody is still to come, so it is not open yet and stands barred.
+   * The way through by fighting (rule 181); null in a case that has none. `sets`: passing the case by it puts these in the
+   * casebook (IfClearedView.text), drawn as the clue under the fist. `waits`: beating those who stand now closes nothing, so
+   * it stands barred.
    */
   readonly fist: { readonly waits: boolean; readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
   readonly tip: TipWords;
@@ -106,13 +107,13 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** How many symbols lie on a step once the card in hand is played where it is held (targeting.ts `putOn`): penciled in as a spend's are. */
+  readonly put?: ReadonlyMap<StepKey, number>;
   /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
   readonly meterNext?: number | null;
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
-  /** An ordinary case, which closes once everybody in it is beaten (rule 181). */
-  readonly fights?: boolean;
   /** What lies on the man himself as the page shows it (laid.ts); left out, as the observation has it. */
   readonly laid?: Laid | null;
 };
@@ -293,6 +294,33 @@ function tileLabel(s: StepView, state: TileState, placed: number, meanings: Read
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
 }
 
+/** Why the way through by fighting is shut now (core's `fightWaits`). */
+const FIST_WAITS: Readonly<Record<NonNullable<EncounterView["fightWaits"]>, string>> = {
+  comes: "Somebody is still to come. Once they're all in, you can close the case by beating everybody.",
+  untouchable: "Somebody here can't be hit, so beating the others doesn't close the case.",
+  rises: "Somebody here gets up again, so beating everybody doesn't close the case.",
+};
+
+/**
+ * The way through by fighting, in an ordinary case there from first to last: lit where beating
+ * everybody who stands now closes the case, else struck, and its words say why. Regressions: with no fist beside the steps
+ * a case was read as one that cannot be won by fighting (a first half hour, 2026-12-23); and the struck fist went without a
+ * word in Down in the Third as the bell rang for his round, the very turn beating him closed the case (a stranger, 2026-12-24).
+ */
+function fistOf(enc: EncounterView): Band["fist"] {
+  const f = enc.fightThrough;
+  if (f !== null) {
+    // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
+    // says so (break-bleed lost 30 HP to the Roofs without a word on any screen). The words build's cold look (2026-12-09):
+    // "In the casebook: The Ragman was warned." read as a penalty for winning, so it says the flag comes of closing it this way.
+    const sets = clearedFlags(enc.ifCleared);
+    // Where it closes as its last step fills, it pays as a step's case does.
+    const extra = sets.length > 0 ? ` Closing it by fighting: ${sets.map(sentence).join(" ")}` : enc.ifCleared?.then === "cracked" ? "" : " Nothing extra for it.";
+    return { waits: false, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes.${extra}` } };
+  }
+  return enc.fightWaits === undefined ? null : { waits: true, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: FIST_WAITS[enc.fightWaits] } };
+}
+
 /** The case band of one snapshot. */
 export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   // Progress as presented: a replay stamps steps as their symbols land, not ahead of them.
@@ -310,8 +338,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const state: TileState = filled || beatState === "done" ? "done" : beatState;
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
-      const w = ways(s.goals, placed, after, laid);
-      const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const played = inp.put?.get(s.key);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid);
+      const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
       const found = filled && !over && !lost ? foundIn(enc.case.id, s.key) : null;
@@ -347,7 +376,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       ? null
       : (() => {
           const after = afterOf(inp.preview, o.key, true);
-          const w = ways(o.goals, o.placed, after);
+          const played = inp.put?.get(o.key);
+          const w = ways(o.goals, o.placed, played === undefined ? after : Math.max(played, after ?? 0));
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const found = o.filled ? foundIn(enc.case.id, o.key) : null;
@@ -400,20 +430,11 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { page: "t:rival", title: `${m.name} · ${filled} of ${m.size}`, line: `If it fills: ${result}${stops}${next > 0 ? ` It fills ${next} more if you end your turn now.` : ""}` } };
         })();
 
-  const f = enc.fightThrough;
-  // act1-tuned (gameplay-client-asks.md): fighting Sorkin's room through warns the Ragman and changes the boss; the fist
-  // says so (break-bleed lost 30 HP to the Roofs without a word on any screen).
-  const sets = clearedFlags(enc.ifCleared);
-  // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
-  // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
-  // While somebody is still to come it stands there barred. Regression (a player's first half hour, 2026-12-23): with no
-  // fist beside the steps a case was read as one that cannot be won by fighting.
-  const waits = f === null && inp.fights === true && enc.ifCleared?.then === "next";
-  const fist = waits ? { waits, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: "Somebody is still to come. Once they're all in, you can close the case by beating everybody." } } : f === null ? null : { waits, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
+  const fist = fistOf(enc);
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: pageOfRoom(enc.case.id) ?? "t:case", title: name, line: sentence(summary) } };
 }
 
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */

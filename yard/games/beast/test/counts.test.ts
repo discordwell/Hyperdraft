@@ -203,10 +203,10 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
-    // Hype: Trending raises it; The Big Reveal spends it.
-    const hype = handOf(edit(fightOf("moths", [...STARTER_DECK, "turn_it_up", "big_reveal"]), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
+    // Hype: Trending raises it; Cool Down spends it.
+    const hype = handOf(edit(fightOf("moths", [...STARTER_DECK, "turn_it_up", "cool_down"]), (_es, c) => void (c.hype = 4)), ["turn_it_up", "cool_down"]);
     expect(count(play(hype, inHand(hype, "turn_it_up")[0]!).state, "hype")).toBeGreaterThan(4);
-    expect(count(play(hype, inHand(hype, "big_reveal")[0]!).state, "hype")).toBe(0);
+    expect(count(play(hype, inHand(hype, "cool_down")[0]!).state, "hype")).toBe(0);
     // Cornered: a burst at the turn's end raises it.
     const burst = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     expect(on(endTurn(burst, "press").state, "cornered", 0)).toBe(1);
@@ -239,7 +239,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     };
     const playOf = (s: GameState, k: KindKey, at?: number): GameState => play(s, inHand(s, k)[0]!, at === undefined ? null : thingAt(s, at)).state;
     // A moth alone and a big thing beside two moths, each with the starter and every card a source needs.
-    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "big_reveal", "air_horn", "lights_out", "creepy_mask", "head_count"];
+    const deck: readonly Entry[] = [...STARTER_DECK, "rattle", "turn_it_up", "cool_down", "air_horn", "lights_out", "creepy_mask", "head_count"];
     const moth = handOf(fightOf("moth", deck), ["surprise", "duck"]);
     step1("fright", "card", moth, playOf(moth, "surprise", 0), 0);
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
@@ -271,9 +271,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("bars", "turn", bars, endTurn(bars, "press").state);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     step1("bars", "turn", door, endTurn(door, "press").state);
-    const hype = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
+    const hype = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.hype = 4)), ["turn_it_up", "cool_down"]);
     step1("hype", "card", hype, playOf(hype, "turn_it_up"));
-    step1("hype", "card", hype, playOf(hype, "big_reveal"));
+    step1("hype", "card", hype, playOf(hype, "cool_down"));
     // Hype over a door, a burst and two turns' ends with no card played.
     const held = edit(hype, (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 10)));
     step1("hype", "turn", held, endTurn(held, "press").state);
@@ -338,7 +338,7 @@ describe("the counts reading reads a choice a card's play pauses for as that car
     const seeds = [1, 2], runs = { difficulty: "hard", fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] } as const;
     const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds, steps: 40, ...runs });
     const used = r.counts.find((c) => c.key === "cage.used")!;
-    // A thing may take a card as the turn ends (a Clerk, SCP-914's Rough): the turn raised it in those fights alone.
+    // A thing may take a card as the turn ends (Law's Left Hand, SCP-914's Rough): the turn raised it in those fights alone.
     const taken = new Set<number>();
     let fight = 0;
     const said = countRefs(pack).find((c) => c.key === "cage.used")!;

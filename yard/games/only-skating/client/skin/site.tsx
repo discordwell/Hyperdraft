@@ -10,6 +10,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Later, Now } from "../../../../packages/shell/src/app/later.ts";
 import { behind, later, useLater } from "../../../../packages/shell/src/app/later.ts";
+import { LONGEST_MS } from "../../../../packages/shell/src/app/whole.ts";
 import { slowLine } from "../../../../packages/shell/src/art/line.ts";
 import { ownStage, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
@@ -92,10 +93,10 @@ const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
 /**
- * How long the page before a fight stands for what is in it, ms, from the press on: a slow line brings a body in ten seconds and more, and
- * nobody looks at a page that long. By then the fight opens, and whoever's body is not here comes into it as it comes (skin/theatre.tsx `makeCast`).
+ * How long a fight's place waits for the bodies in it, ms, from the press on: just less than the page before it stands (the shell's app/whole.ts). A slow
+ * line brings a body in ten seconds and more: by then the fight opens, and whoever's body is not here comes into it as it comes (skin/theatre.tsx `makeCast`).
  */
-const BODIES_MS = 6000;
+const BODIES_MS = LONGEST_MS - 100;
 /** Done once these bodies are here, and `BODIES_MS` after it is asked for at the latest. One after another, hers first: side by side on a slow line, none would be here before the last is. */
 const soonHere = async (all: readonly BodyId[]): Promise<true> => {
   await Promise.race([wantBodiesSoon(all), new Promise((r) => setTimeout(r, BODIES_MS))]);

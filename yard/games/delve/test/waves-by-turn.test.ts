@@ -1,6 +1,7 @@
 // The second waves that come by a set turn whether the first has fallen or not (as asked, 2026-12-22): Stone Hounds,
 // Miner, Hound and Mender and Shell and Eel. A strong row felled the first wave and then met the second alone, so the three rooms
-// cost 3 to 9 health on Hard. Nobody strikes before the player has had a whole turn with the blow in sight.
+// cost 3 to 9 health on Hard. Nobody strikes before the player has had a whole turn with the blow in sight. The fights here
+// are Hard's, where the Hound and the Mender are there by turn two (as asked, 2026-12-24).
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
@@ -14,7 +15,7 @@ import { bareTurn, opening } from "./helpers/first-turn.ts";
 
 const ROOMS = [
   [304, "Stone Hounds", 2, ["Stone Hound"]],
-  [301, "Miner, Hound and Mender", 3, ["Stone Hound", "Mender"]],
+  [301, "Miner, Hound and Mender", 2, ["Stone Hound", "Mender"]],
   [12, "Shell and Eel", 3, ["Lake Eel"]],
 ] as const;
 
