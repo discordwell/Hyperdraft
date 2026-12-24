@@ -1,0 +1,88 @@
+[
+ {
+  "out": "../in/look/calf.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A young sperm whale, a calf, no more than five metres long, a real animal and no machine: wrinkled slate-grey skin, a round blunt head that is too large for it, a small dark calm eye, the narrow lower jaw a little open. It wears a suit made for it: soft, white, thick like a quilt, close at its belly and in folds behind its flippers, with one clear round hood over the whole head and two soft shoes over the flukes; at one flank a flat pack. Seen from above and a little from behind, whole, swimming steeply down to the lower right: the head is lower right and nearest to us, the body bends back in one soft curve to the upper left. It has pushed its hood open at the front and stretches its bare snout forward, as a calf does that looks for milk. At its tail hangs its keeper, a small person in a plain sand-coloured work suit and a round helmet, both arms round the root of the tail, pulled out flat behind it like a flag in the wind; the keeper is no longer than one fluke is wide. Behind the keeper, let go, turns a feeding bottle as large as the keeper is, full. Tender and a little funny, never sweet. No water, no bubbles, no blood, no second animal.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg"
+  ]
+ },
+ {
+  "out": "../in/look/nest-ship.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left, cold; next to no light comes from inside. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A nest ship of the Bitaxi, of the same people as the ships of the second and the third reference: a long light keel of pale ivory ceramic, hollow as bird's bone, and over it one single long gallery of glass between thin slanting spars, blunt and round at both ends, with no lance, no blade and no weapon anywhere on it, and one small engine that is out. Seen from a little below and from the front, three-quarter, whole: the bow is near and large at the lower left, the stern far at the upper right. There is no garden in it. The glass is frozen over from inside, white ferns of ice from every spar inward, and only the middles of the panes are still clear. Behind them stand eggs in three rows, one above the other, about thirty, each as tall as a person, slate-blue with fine pale specks, each in a shallow ivory cup. Between the eggs three grown Bitaxi, tall narrow upright bird people in blue wraps with long necks, small in the picture, lean with outspread arms against the eggs to warm them; one has laid its head on an egg. A last faint warm glow in the middle pane only. Quiet and urgent. No feathers on the ship, no face on its bow, no green.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/rookery.png",
+   "../in/look/winter-garden.png"
+  ]
+ },
+ {
+  "out": "../in/look/army-surgeon.png",
+  "size": "1536x1024",
+  "prompt": "Layered cut paper: a figure built by a master of paper-cutting out of forty or fifty sheets of matt, heavy, coloured paper that lie one over the other, each edge cut clean with a scalpel, each layer throwing a small soft shadow on the next, a little uneven as real paper is. Few colours: three olives, one bone white, one dark brown for the skin, and one clear red that is used only twice. Cut out along the outline of the figure, on a fully transparent background with clean real alpha, no paper behind it, no frame, no lettering, no numbers. An army surgeon of the far future who has done this for three years without a day off, seen exactly from behind, whole, floating without weight: a broad, short, strong man in a long olive coat whose hem stands out round him like a bell, boots off the ground, sleeves rolled up over the elbow. Both arms are stretched out level to the left and to the right as wide as they go, and both hands are laid flat, palms outward and fingers up, as if he stood in a narrow passage and pressed against both walls. His head is turned to the left, so that one sees his face in profile: grey hair cut short, one eye narrowed, measuring. On his back, across the coat, a flat case of tools: a saw, two clamps, a curved blade, a roll of bone-white tape; the tape has come loose and winds once through the air. The red is on the band on his arm and on the edge of the saw. No blood, no hands but his own two, no needle and thread, no helmet, no mask.",
+  "transparent": true,
+  "refs": []
+ },
+ {
+  "out": "../in/look/dummy.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A dummy of the ship of the second reference, as large as she is and seen exactly as she is there, from the side, her head at the right: the same outline of a sperm whale, the same broad strip from tail to head, two rows of openings along it, short folded arms on her back. But all of it is one single skin of thin whale's hide blown up with gas, and there is not enough gas in it: the back sags between its posts, the tail hangs down empty like a glove, the whole near flank is pressed in flat, long soft folds run from the head to the tail, and the arms on her back are limp sleeves with flat fingers. The openings and the containers in them are only painted on, flat, in the wrong perspective, and so is the eye. The hide is pale and cold, grey-rose, with a little frost on the folds. Low on the belly stands one large round filler neck with an open cap. Sorry and funny. No people, no seams with thread, no patches, no glow.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "refs/her-body.webp"
+  ]
+ },
+ {
+  "out": "../in/look/dummy-warm.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the dummy of the second reference, the same size, in the same place, seen from the same side, and nothing on it moved but the skin: now it has been pumped full of warm blood. It is as tight as a drum: every fold has gone, the back stands up between its posts, the tail is spread, the arms on its back stand up stiff and round, all fingers apart. The hide has the full rose and plum of a living ship, and a deep warm red light shines through it wherever it is thin: along the belly, in the arms, round the painted openings. The openings, the containers and the eye are still only painted on, stretched a little. The filler neck low on the belly is shut with its cap, and one red drop hangs from it. No people, no flames, no real eye.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/dummy.png"
+  ]
+ },
+ {
+  "out": "../in/look/pod.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left, and an even, plain, pale light inside. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A small pod of the far future, plain and worn, bone white and grey, not much larger than the people in it: a rounded box of clean plates with one single broad window that takes up nearly its whole front, a flat hatch in its right side that stands open, one small nozzle under it. Seen exactly from the front, level, whole, a little turned round its own middle like a picture that hangs crooked. Behind the window are six seats in two rows of three, one row above the other, and five of them are taken by people who have been waiting for a long time and are all looking at us: in the upper row a very tall one with the knees at the ears, an old one asleep with an open mouth, a broad one with four arms who holds a sleeping child on each knee; in the lower row somebody small with thick russet fur who eats out of a tin, and a thin one with a folded blanket who has taken their feet off the seat beside them. That seat, lower row, right, next to the open hatch, is empty, and its belts float up out of it. Nobody smiles, nobody is sad. The pod is large in the picture. No flames, no stars, no lettering on it.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg"
+  ]
+ },
+ {
+  "out": "../in/look/box-asleep.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. One single light: a warm rose glow from inside the container, everything outside it nearly dark. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One single cargo container of exactly the build of the second reference, olive green, its long side towards us, exactly from the front. The whole long side is folded down and hangs open under it, so that one sees all of the inside, as in a doll's house. In there somebody has lived for a long time: a narrow bunk along the back wall, a net with a cup and a comb in it, a row of empty ration tins put neatly one in another, a suit on a hook. At the head of the bunk, on the wall, hangs a heater that has been grown and not built: a round pouch of whale's hide, as large as a pillow, with a thick vein that comes in through the roof, and it still glows rose, but it is almost flat. Somebody sleeps in the bunk with the face to the wall, only a long back under three blankets, a tuft of dark hair and one bare foot that sticks out. Nothing says who it is. Very quiet. No blood, no face, no second person.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/box-knocked.png"
+  ]
+ },
+ {
+  "out": "../in/look/box-full.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left, hard and clear, from outside. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. The container of the second reference, the same size, in the same place, its long side folded down in the same way, but there is nobody in it and there never was: it is full from the floor to the roof, without a gap as wide as a finger, with sealed blocks of feedstock, each as large as a pillow, pale gold, cream and rose, wrapped in clear film, laid like bricks, every one whole, every one with a small round seal that is still green. In the second row from above one block has slid out by a hand's breadth. A little dry frost in the corners. Rich and orderly, like a full larder. No lettering, no people, no bunk, no heater.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/box-asleep.png"
+  ]
+ },
+ {
+  "out": "../in/look/loot.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering, no numbers. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A heap of stolen things, as it was pulled together by one great hand in the dark, in one lump that hangs together without anything holding it, broader than high, its lower side round as if it lay in a palm: three freight containers of the build of the second reference, one ochre, one blue, one white, wedged against each other at three angles; between them a whole ship's door with its frame and a piece of the wall still on it; a captain's chair with its foot torn out of a deck; a long camouflage plate in olive, slate and bone white with a row of short notches cut into its edge; an ivory spar, light as bird's bone; a round clock with four hands and no numbers; and on top, quite unhurt, a tray with somebody's supper under a clear cover, a spoon beside it. Every thing whole and to be known at once. Funny because it is painted quite earnestly. No hand, no people, no gold, no jewels, no weapons.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/box-knocked.png"
+  ]
+ }
+]

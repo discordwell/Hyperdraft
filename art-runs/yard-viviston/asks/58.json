@@ -1,0 +1,32 @@
+[
+ {
+  "out": "../in/look/capstan.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A great winch ship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, laid edge over edge in large patches, engines at the right end, cold and dark, no flame, everything it does is done at its left end. No blade, no teeth, no point, no saw, no claws, no hands, no guns, no windows, no lights. In its left third lies its drum: a huge winch drum across the ship, as wide as the hull is high, wound close and even with grey steel cable as thick as a tree. In front of the drum, at the very left, stands a press: two long, flat, heavy jaws of bare iron, one above and one below, as long as a third of the ship, open like a vice, their inner faces quite flat and plain. Between them lies nothing: the chain it pulls with is drawn by the game and runs in between the jaws to the drum. Seen from its left side and a little from the front, so that one sees into the open press. It fills the width of the picture.",
+  "transparent": true,
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/harrow.png"
+  ]
+ },
+ {
+  "out": "../in/look/capstan-strikes.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: the two jaws are shut on each other over their whole length, and where they meet their edges are bent outwards by the weight.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/capstan.png"
+  ],
+  "transparent": true
+ },
+ {
+  "out": "../in/look/capstan-broken.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: it is beaten. The drum is torn out of its bearings and hangs askew, its cable runs off it in three wide loose loops; the upper jaw is snapped off behind the root and floats beside it; the hull is open at the back, plates bent outwards, dark inside. No fire, no smoke.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/capstan.png"
+  ],
+  "transparent": true
+ }
+]
