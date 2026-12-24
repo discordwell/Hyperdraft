@@ -605,9 +605,11 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         <Slot cart={l.cart} h={size.h} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
-      {/* The crusher stands before the rock she is on. */}
+      {/* The crusher stands before the rock she is on, so all of the stall is on her layer and after her. Regression (a phone's
+          pages looked through by finger, 2026-12-24): she had a layer of her own and it none, and the rock hid the crusher
+          and its price from everybody who played on a phone. */}
       <OnHerRock model={props.model} box={props.box} />
-      <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
+      <div data-stall="" inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0, zIndex: 1 }}>
         <UnderCart cart={l.cart} h={size.h} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />

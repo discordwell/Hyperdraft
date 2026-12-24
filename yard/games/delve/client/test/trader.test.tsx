@@ -865,3 +865,12 @@ describe("her shop stays open until the player leaves (ADDENDUM-15 item 3)", () 
     leftOpen(starters(after));
   });
 });
+
+// Regression (a phone's pages looked through by finger, 2026-12-24): the rock she stands on had come over the crusher, so on
+// a phone nobody saw that a card could be taken out there, nor its price.
+it("draws the crusher before the rock she stands on, on a phone", () => {
+  const page = onPhone(storeOf(withGold(frame(FRAME.trader), 200))), layer = (attr: string): number => Number(/z-index:(\d+)/.exec(new RegExp(`<div[^>]*${attr}[^>]*>`).exec(page)![0])?.[1] ?? 0);
+  expect(page.indexOf('data-removal="open"')).toBeGreaterThan(page.indexOf('data-stall=""'));
+  expect(page.indexOf('data-stall=""')).toBeGreaterThan(page.indexOf('data-region="herself"'));
+  expect(layer('data-stall=""')).toBeGreaterThanOrEqual(layer('data-region="herself"'));
+});
