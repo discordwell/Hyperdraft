@@ -363,7 +363,7 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = null as never;
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = { screen: { screen: "encounter" } } as never;
     expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
     expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
     expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
