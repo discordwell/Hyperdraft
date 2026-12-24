@@ -48,10 +48,19 @@ export interface Risk {
   /** A dark shape lies in the way as well: it may be worse. */
   open: boolean;
   back?: number;
+  /** It is what mine does by firing back. */
+  ours?: true;
+}
+
+/** The torpedo hits this boat of mine whatever I do, and nobody else can step in: that she fires back costs no hull, and one press on her does it. */
+export function firesBack(shot: Shot | null): string | null {
+  const [id, ...more] = Object.keys(shot?.guards ?? {});
+  return shot?.seen && id === shot.to && !more.length && shot.guards[id]!.takes === shot.damage ? id : null;
 }
 
 /** What is not sure yet: of a shot of mine, what each of their boats that may guard would take and give back, and the worst
- * that then comes to my boat and to those behind the guard; of one of theirs, the same of my own boats. */
+ * that then comes to my boat and to those behind the guard; of one of theirs, the same of my own boats, and of the one that fired where mine can
+ * only fire back. */
 export function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefined, shot: Shot | null, aim: string | null): Map<string, Risk> {
   const may = new Map<string, Risk>();
   const guards = Object.entries(shot?.guards ?? mark?.guards ?? {});
@@ -60,6 +69,8 @@ export function risks(board: DepthsBoard, held: Held | null, mark: Aim | undefin
   for (const [id, answer] of guards) {
     if (answer) may.set(id, { left: answer.hull_left[id] ?? board.cards[id]?.left ?? 0, back: answer.back, open: false });
   }
+  const back = firesBack(shot), left = back === null ? undefined : shot!.guards[back]!.hull_left[shot!.from];
+  if (left !== undefined) may.set(shot!.from, { left, open: false, ours: true });
   if (mark && held) {
     for (const [, answer] of guards) {
       for (const [id, left] of Object.entries(answer?.hull_left ?? {})) {
