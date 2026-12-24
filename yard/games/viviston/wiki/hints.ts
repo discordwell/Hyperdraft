@@ -54,8 +54,8 @@ export const hints: Hints = {
       lines: ["Grow your Palms into Paired ones: each has more grip for every other Palm you have.", "Send none of them home. All on one ship, they catch nearly any, and they are at their best against prison ships and great ships."],
     },
     {
-      name: "Throw at everybody", cards: ["bigLoudOne", "letterbox", "sling"],
-      lines: ["A Stoop throws in the turn it grabs. Grown into Breaks Up, its throw hits every ship, and far harder.", "Give it containers and wrecks. Best of all, a Shutter Trap grown into All Shutters grabs all blows of a ship for it to throw."],
+      name: "Throw at everybody", cards: ["bigLoudOne", "sling", "longNose"],
+      lines: ["A Stoop throws in the turn it grabs, and lands harder for every other throw of that turn. Grown into Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],

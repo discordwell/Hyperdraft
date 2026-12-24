@@ -46,6 +46,7 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
+    else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
   }
   return { flies, along };
 }
@@ -291,6 +292,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "drink": case "heal": s.returns(n); v.blood = Math.min(v.max, v.blood + n); break;
+    case "home": s.comesHome(id, n); break;
     case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
