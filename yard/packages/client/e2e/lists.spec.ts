@@ -4,6 +4,9 @@
 //
 // Regression (the owner, 2026-12-23: "seeing the list of cards (e.g. when to upgrade) just doesn't work very well"):
 // Study shrank its cards till all of them fitted, and the card pointed at came up over its neighbours.
+//
+// On a phone, which has no room beside a list, the cards are as readable and as whole: regression (a finger's look,
+// 2026-12-24), their words were 12 to 14 px, and between the page's head and its foot no card was whole at once.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -86,4 +89,51 @@ test("a list of cards is read at once, and the one pointed at stands large besid
   expect(first).toMatchObject({ faces: 1, over: 0, shows: "it" });
   expect(second).toEqual(first);
   expect(errors).toEqual([]);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+  /** How many of a list's cards stand whole in its room, as it is and after a scroll to its second row. */
+  const whole = (page: Page, card: string) =>
+    page.locator(card).evaluateAll((all) => {
+      let room = all[0]!.parentElement!;
+      while (!/auto|scroll/.test(getComputedStyle(room).overflowY)) room = room.parentElement!;
+      const count = () => all.filter((c) => { const [q, r] = [c.querySelector("[data-card]")!.getBoundingClientRect(), room.getBoundingClientRect()]; return q.top >= r.top - 1 && q.bottom <= r.bottom + 1 && q.bottom <= innerHeight && q.left >= r.left - 1 && q.right <= r.right + 1; }).length;
+      const rows = [...new Set(all.map((c) => Math.round(c.getBoundingClientRect().top)))].sort((a, b) => a - b);
+      const at = [count()];
+      if (all.length >= 6) {
+        room.scrollTop += rows[1]! - rows[0]!;
+        at.push(count());
+        room.scrollTop = 0;
+      }
+      return at;
+    });
+
+  for (const [example, name, does] of [
+    ["study", "study", "upgrade"],
+    ["the-fence", "fence", "removeCard"],
+  ] as const)
+    test(`the cards of ${name === "study" ? "Study and the deck" : "the shop's take-out"} are read at once, three whole ones in sight`, async ({ page }) => {
+      const errors = watchErrors(page);
+      await page.goto("index.html?hooks=1");
+      await hooks(page, (y) => y.ready());
+      await hooks(page, (y) => y.setSpeed("instant"));
+      let found = false;
+      for (let at = 0; at < 80 && !found; at++) {
+        await page.evaluate(([example, at]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example, at }), [example, at] as const);
+        found = await page.evaluate(([name, does]) => { const o = (window as unknown as { __yard: { observation(): { screen: { view: string }; legal: readonly { action: { t: string } }[] } } }).__yard.observation(); return o.screen.view === name && o.legal.some((l) => l.action.t === does); }, [name, does] as const);
+      }
+      expect(found).toBe(true);
+      await waitIdle(page);
+      const lists = name === "study" ? [".study-grid .study-slot", "[data-region=drawer-deck] .drawer-cards > *"] : [".remove-grid > *"];
+      if (name === "fence") await page.locator(".ware-remove").click();
+      for (const list of lists) {
+        if (list.includes("drawer")) await page.keyboard.press("k");
+        await expect(page.locator(list).first()).toBeVisible();
+        await page.waitForTimeout(300);
+        expect(await faults(page, list), list).toEqual([]);
+        for (const n of await whole(page, list)) expect(n, `whole cards of ${list}`).toBeGreaterThanOrEqual(3);
+      }
+      expect(errors).toEqual([]);
+    });
 });

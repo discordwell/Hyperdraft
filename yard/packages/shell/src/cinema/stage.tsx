@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
 import { stageGaveUp } from "./available.ts";
+import { type Easel, keptEasel } from "./easel.ts";
 import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
 import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
@@ -45,18 +46,20 @@ const ROW = .25;
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
 
 export function makeStage(style:Cinema) {
+  const easels = keptEasel(style);
   return function CinemaStage(props:StageProps) {
   const latest = useRef(props);
   latest.current = props;
-  const canvas = useRef<HTMLCanvasElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
+  // Who was alive in the quiet picture it drew last (`StageScene.quiet`): with the next one in another place, they stand there.
+  const alive = useRef<readonly string[]>([]);
   const {rect,backdrop} = props.scene;
   useLayoutEffect(() => {
-    const surface = canvas.current;
-    if (failed || !surface) return;
+    const frame = whole.current;
+    if (failed || !frame) return;
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
@@ -72,9 +75,18 @@ export function makeStage(style:Cinema) {
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
-    let scene:ReturnType<typeof world>;
-    try { scene = world(surface,style,backdrop); }
-    catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
+    director.there = alive.current;
+    driver.stands = latest.current.stands?.() === true;
+    let scene:ReturnType<typeof world>, on:Easel;
+    try {
+      on = easels.take();
+      Object.assign(on.canvas.dataset,{cinema:"fight",coast:backdrop});
+      // For the check of the picture's size (gfx/resize.ts): the most a game asks for under this place's lamp.
+      const {widest} = litAt(style,backdrop) ?? {};
+      if (widest === undefined) delete on.canvas.dataset["widest"]; else on.canvas.dataset["widest"] = String(widest);
+      frame.prepend(on.canvas);
+      scene = world(on,style,backdrop);
+    } catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
     // How far each is out of the row, -1 all of the way behind it to 1 all of the way before it, and when that was so.
@@ -103,7 +115,8 @@ export function makeStage(style:Cinema) {
     function landedAt({who,took}:Rig):Vector3|null {
       if (took === null || took.by === null) return null;
       let at = landed.get(took);
-      if (at === undefined) landed.set(took,at = scene.metAt(took.by,who));
+      // What was sent over is on whom it was sent to, however near to that one its sender's own blow ends.
+      if (at === undefined) landed.set(took,at = director.fx.some(fx => fx.kind === "sent" && fx.who === took.by && fx.to === who) ? null : scene.metAt(took.by,who));
       return at;
     }
     /** Whether better stands ready for one by now (scene.tsx `Cast.stale`) and he is between two movements of his own, or `starts` one now. */
@@ -133,6 +146,7 @@ export function makeStage(style:Cinema) {
       const stamp = driver.time.now();
       renew(stamp);
       const {quiet} = current.scene;
+      alive.current = quiet?.alive ?? [];
       since = quiet === undefined ? null : since ?? stamp;
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
       const time = idle ? held/1000 : 0;
@@ -227,9 +241,9 @@ export function makeStage(style:Cinema) {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
       director.ground = current.scene.ground ?? null;
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
-      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
-      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
+      // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears,current.jump ?? null);
+      if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
@@ -242,7 +256,7 @@ export function makeStage(style:Cinema) {
     // The painted stage takes over only where the graphics the browser took stay away. Regression (the kit, 2026-12-22):
     // one loss put the painted stage in this one's place for the rest of the run, though the browser had given the
     // graphics back within the second.
-    const graphics = graphicsOf(surface,clock,drawn);
+    const graphics = graphicsOf(on.canvas,clock,drawn);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
     replay.setPlaced(() => {
@@ -256,7 +270,7 @@ export function makeStage(style:Cinema) {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,strays:who => director.strays(who,driver.time.now())});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now())} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -282,12 +296,12 @@ export function makeStage(style:Cinema) {
       told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
+      easels.back(on,latest.current.form === "phone",scene.own());
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears,props.jump]);
   if (failed) return <StandardStage {...props} />;
   return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
-    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} data-widest={litAt(style,backdrop)?.widest} style={{display:"block",width:"100%",height:"100%"}} />
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;

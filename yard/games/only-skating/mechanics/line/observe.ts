@@ -36,6 +36,7 @@ import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
 import { evenShare } from "./data.ts";
+import { takesBlock } from "./arrives.ts";
 import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -277,14 +278,17 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   const comes = slots.length === 0 ? null : spotComes(es, s);
+  const swing = slots.length === 0 ? 0 : own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length;
+  const does = slots.length === 0 ? null : arrivesHere(es, s, landing);
   return {
     next: lotOf(es, i),
     nextThen: es.enc.waves.flatMap((w, k) => (k > i && i >= 0 && w.came === 0 ? [lotOf(es, k)] : [])),
     nextHits: slots.length === 0 || comes !== null || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
-    nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
+    nextSwing: swing,
     nextSays: own === null || own.says === "" ? null : own.says,
     nextNoHit: own?.noHit === true && own.n > 0,
-    nextDoes: slots.length === 0 ? null : arrivesHere(es, s, landing),
+    // Her Block meets his hit first: he takes what that leaves.
+    nextDoes: does?.does === "collect" && own?.noHit !== true ? takesBlock(Math.max(0, does.n - swing)) : does,
     nextComes: comes,
   };
 }

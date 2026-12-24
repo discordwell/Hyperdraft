@@ -128,7 +128,57 @@ const paper = (lit: boolean) => drawn((p) => {
   );
 });
 
-export const lanternArt: Readonly<Record<string, (lit: boolean) => string>> = { moth_jar: jar, moth_flint: flint, moth_coal: coals, moth_storm: storm, moth_dark: shuttered, moth_paper: paper };
+/** Red Lantern: a ship's port light, a broad drum of red glass behind three brass bars. */
+const port = (lit: boolean) => drawn((p) => {
+  const glass = slab(44, 72, 112, 74, 6), red = lit ? stuff.ruby : stuff.rubyOut;
+  return (
+    (lit ? p.glow(100, 108, 100, fires.coal.edge, 0.8) : "") +
+    handle(p, brass, 34, 50, 4) +
+    p.solid(glass, red, { lit: 3, shade: 12 }) +
+    (lit ? p.inside(glass, p.glow(100, 110, 50, fires.coal.body, 1) + p.glow(100, 112, 26, fires.warm.heart, 1)) : "") +
+    p.inside(glass, p.line("M44 88H156M44 104H156M44 120H156M44 136H156", red.dark, 3.5, 0.6) + p.line("M44 85H156M44 101H156M44 117H156M44 133H156", red.light, 2, 0.6)) +
+    p.fill(slab(52, 78, 9, 58, 4), rim, 0.42) +
+    p.bar("M72 74V146M128 74V146", brass, 7) +
+    p.solid("M34 74C40 54 62 46 78 44H122C138 46 160 54 166 74Z", brass, { shade: 9 }) + p.solid(slab(84, 32, 32, 15, 5), brass) +
+    p.solid(slab(32, 142, 136, 16, 5), brass, { shade: 6 }) + p.solid(slab(48, 156, 104, 14, 4), brass, { shade: 6 }) + p.solid(slab(38, 168, 124, 18, 6), wood)
+  );
+});
+
+/** Turning Lamp: the light of a lighthouse made small, a lens that goes round on a clock's works, with the key in its side. */
+const turning = (lit: boolean) => drawn((p) => {
+  const lens = "M100 38C126 46 140 72 140 92C140 112 126 132 100 140C74 132 60 112 60 92C60 72 74 46 100 38Z", eye = oval(100, 90, 21);
+  return (
+    (lit ? p.glow(100, 90, 92, fires.warm.light, 0.6) + p.inside("M100 84L200 48V126L100 98ZM100 84L0 54V120L100 98Z", p.glow(100, 90, 104, fires.warm.light, 1) + p.glow(100, 90, 90, fires.warm.heart, 1)) : "") +
+    p.fill(lens, hole, 0.55) +
+    p.solid(lens, lit ? { light: fires.warm.heart, base: fires.warm.light, dark: fires.warm.edge } : { light: rim, base: stuff.glass, dark: slate.base }, { lit: 3, shade: 9 }) +
+    p.inside(lens, p.line("M58 58Q100 44 142 58M56 74Q100 62 144 74M56 108Q100 120 144 108M58 124Q100 138 142 124", lit ? fires.warm.edge : slate.dark, 4, 0.55)) +
+    p.solid(oval(100, 90, 28), brass, { lit: 2, shade: 5 }) + p.fill(eye, lit ? fires.warm.body : hole) + (lit ? p.inside(eye, p.glow(100, 90, 24, fires.warm.heart, 1) + p.fill(oval(100, 90, 9), fires.warm.heart)) : p.inside(eye, p.glass(eye, { fill: 0.2 }))) +
+    p.bar("M62 54V136M138 54V136", brass, 7) +
+    p.solid("M66 44C72 26 86 20 100 14C114 20 128 26 134 44Z", brass) + p.fill(oval(100, 11, 6), brass.light) +
+    p.solid(slab(54, 132, 92, 13, 5), brass, { shade: 5 }) +
+    p.solid("M62 144H138L150 186H50Z", wood, { shade: 12 }) +
+    p.solid(oval(100, 165, 14), brass, { lit: 2, shade: 4 }) + p.fill(oval(100, 165, 9), sheet.base) + p.line("M100 165V159M100 165L104 168", hole, 3) +
+    p.bar("M144 164H162", brass, 6) + p.solid(oval(168, 157, 8, 7) + oval(168, 171, 8, 7), brass, { lit: 2, shade: 3 })
+  );
+});
+
+/** Bullseye Lantern: a watchman's, all tin but for one thick round lens that sends the light one way. */
+const bullseye = (lit: boolean) => drawn((p) => {
+  const eye = oval(86, 116, 40);
+  return (
+    (lit ? p.inside("M70 78L0 34V198L70 154Z", p.glow(80, 116, 88, fires.warm.light, 1) + p.glow(80, 116, 80, fires.warm.heart, 1)) + p.glow(86, 116, 84, fires.warm.light, 0.7) : "") +
+    p.bar("M144 88C176 88 176 152 144 152", sea, 9) +
+    handle(p, brass, 24, 46, 2) +
+    p.solid("M62 66H146V176H62Z", sea, { shade: 14 }) +
+    p.solid("M54 70L76 48H132L154 70Z", sea) + p.solid(slab(84, 32, 40, 18, 5), sea) + p.fill(oval(94, 41, 3) + oval(104, 41, 3) + oval(114, 41, 3), lit ? fires.warm.body : hole) +
+    p.solid(slab(54, 172, 100, 14, 5), sea) +
+    p.solid(oval(86, 116, 51), brass, { lit: 3, shade: 7 }) + p.fill(eye, lit ? fires.warm.body : hole) +
+    p.inside(eye, (lit ? p.glow(86, 116, 44, fires.warm.heart, 1) + p.fill(oval(86, 116, 17), fires.warm.heart) : p.glow(74, 104, 40, stuff.glass, 0.5)) + p.line(oval(86, 116, 30) + oval(86, 116, 19), lit ? fires.warm.edge : rim, 3, lit ? 0.6 : 0.4)) +
+    p.fill("M60 100Q66 86 80 81Q70 92 66 108Z", rim, 0.7)
+  );
+});
+
+export const lanternArt: Readonly<Record<string, (lit: boolean) => string>> = { moth_jar: jar, moth_flint: flint, moth_coal: coals, moth_storm: storm, moth_dark: shuttered, moth_paper: paper, moth_port: port, moth_turning: turning, moth_bullseye: bullseye };
 export const plainLantern = plain;
 /** What each burns. */
-export const lanternFire: Readonly<Record<string, Fire>> = { moth_jar: "warm", moth_flint: "cold", moth_coal: "coal", moth_storm: "warm", moth_dark: "blue", moth_paper: "warm" };
+export const lanternFire: Readonly<Record<string, Fire>> = { moth_jar: "warm", moth_flint: "cold", moth_coal: "coal", moth_storm: "warm", moth_dark: "blue", moth_paper: "warm", moth_port: "coal", moth_turning: "warm", moth_bullseye: "warm" };

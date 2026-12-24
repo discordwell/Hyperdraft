@@ -9,15 +9,15 @@ import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { endTurn, fightOf, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, standing, unhurt } from "../../test/helpers/spots.ts";
+import type { Diary } from "../diary.ts";
+import { placeOf, wonOf } from "../diary.ts";
 import { engine } from "../engine.tsx";
 import { NEW_ROAD, roadAfter } from "../hindsight.ts";
-import type { Local } from "../shape.tsx";
-import { placeOf, slice, wonOf } from "../slice.tsx";
 
 const seen = (s: GameState) => engine.observe(s) as unknown as Parameters<typeof wonOf>[0]["before"];
 /** What the pages after a run of her presses say was paid: by the place, and by the fight. */
-function pages(s: GameState, keys: readonly string[]): { readonly state: GameState; readonly place: Local["place"]; readonly won: number | null } {
-  let at = { state: s, place: null as Local["place"], won: null as number | null };
+function pages(s: GameState, keys: readonly string[]): { readonly state: GameState; readonly place: Diary["place"]; readonly won: number | null } {
+  let at = { state: s, place: null as Diary["place"], won: null as number | null };
   for (const key of keys) {
     const out = key.startsWith("endTurn:") ? endTurn(game, at.state, key.slice("endTurn:".length)) : step(game, at.state, legalActions(game, at.state).find((l) => l.key === (key as ActionKey))!.action, { events: true }) as unknown as ReturnType<typeof endTurn>;
     const took = { before: seen(at.state), after: seen(out.state), shown: out.events as never };
@@ -59,12 +59,9 @@ const pagesFrom = (was: ReturnType<typeof pages>, s: GameState, key: (s: GameSta
   return { state: out.state, place: placeOf(took, was), won: wonOf(took, was) };
 };
 
-it("survives a reload, and the map keeps the stop where it came off", () => {
-  const place = { place: "The Flyover", pays: [{ pays: "coin" as const, n: 30 }], here: null, cards: 0 };
+it("is kept by the map at the stop where it came off, on its act's page alone", () => {
   const map = (at: string) => ({ screen: { view: "encounter", enemies: [] }, run: { act: 2, hp: 1, maxHp: 1, gold: 0, map: { at, next: [], stops: [] } } }) as never;
   const road = roadAfter({ key: "land", before: map("s3"), after: map("s3"), came: true }, NEW_ROAD);
   expect(road.came).toEqual(["s3"]);
-  const back = slice.kept!.read(JSON.parse(JSON.stringify(slice.kept!.write({ ...slice.init(), place, road }))));
-  expect([back!.place, back!.road?.came]).toEqual([place, ["s3"]]);
   expect(roadAfter({ key: "x", before: { ...(map("t1") as object), run: { act: 3, hp: 1, maxHp: 1, gold: 0 } } as never, after: map("t1") }, road).came, "another act's page").toEqual([]);
 });

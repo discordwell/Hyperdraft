@@ -1,5 +1,5 @@
 // A finger held on a card of the hand reads it: standing still it opens the card's explanation, as a hold on anything
-// does (Tip.tsx), and sliding along the row it reads each card it passes large. Going up out of the row it takes the card
+// does (Tip.tsx), or the game's own look at the card, until it lifts; and sliding along the row it reads each card it passes large. Going up out of the row it takes the card
 // it read last along the row with it, as a drag, or the card it held if it went straight out. A finger that moves before
 // the hold is the drag's or the row's (ui/drag.ts), unless the hand has it read at once (`atOnce`).
 
@@ -55,6 +55,8 @@ export function rowAt<T extends { readonly top: number; readonly bottom: number 
 export type FingerRead = {
   readonly event: PointerEvent;
   readonly uid: number;
+  /** The hold itself reads the card, in a look of the game's own, and opens no explanation. */
+  readonly onHold?: boolean;
   /** The card a finger there is over, in the row it is in, or null. */
   readonly under: (clientX: number, clientY: number) => number | null;
   /** The row's top and foot on the window. */
@@ -90,6 +92,9 @@ export function readByFinger(o: FingerRead): void {
     // No drag starts from this press any more.
     cancelDrags();
     held = true;
+    if (o.onHold !== true) return;
+    tips.lifted(id);
+    show(o.uid);
   };
   const letGo = whenHeld(o.event.timeStamp, READ_MS, hold);
   const far = (e: PointerEvent): number => Math.hypot(e.clientX - from.x, e.clientY - from.y);

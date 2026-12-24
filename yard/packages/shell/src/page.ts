@@ -41,6 +41,12 @@ export const ATTR = {
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
+  /**
+   * The edge of a button that is no box, for the lines the page draws round one (theme/css.ts): `round` on a round button,
+   * whose lines are round; `own` on one that answers the pointer in its own way, where none is drawn for it; `here` on the
+   * thing in a button that is what one sees of it, a shell, a coin: none for the pointer, and the keys' goes round that thing.
+   */
+  outline: "data-outline",
   /** A thing that answers a pointer over it, whether or not it takes a press, by a figure's id: it is heard (audio/touch.ts), and the figure looks at it (cinema/stage.tsx). */
   points: "data-points",
   /** A card: its uid and the zone it is drawn in (the game's word: `hand`, `bench:2`, `reward`). */
@@ -50,7 +56,11 @@ export const ATTR = {
   zone: "data-zone",
   /** A card dragged: the copy under the pointer. A drop target, by the game's name for it. */
   dragGhost: "data-drag-ghost",
+  /** The arrow of a card that is aimed from its place, by the card's uid: there is no copy under the pointer then. `data-holds` on it: it is over a place that takes the card (ui/AimLayer.tsx). */
+  arrow: "data-arrow",
   drop: "data-drop",
+  /** On a drop target that goes by the pointer ("pointer"), and not by the middle of what is held over it (ui/drag.ts). */
+  dropBy: "data-drop-by",
   /** Dims cards on purpose during a choice: what stands under it is not covered. */
   veil: "data-veil",
   /** A number shown, by the field of `ShellHooks.facts().truth` it shows: its text's first whole number is the value. */

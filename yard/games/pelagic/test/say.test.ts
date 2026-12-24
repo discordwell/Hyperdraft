@@ -76,3 +76,12 @@ describe("a typed act", () => {
     expect(act("Squid 3 acts")).toHaveProperty("refused");
   });
 });
+
+// The owner, 2026-12-24: "cards should show if they have an upgrade or not. Little + next to the card title!"
+describe("the + of a practised card", () => {
+  const plus: TypedAt = { ...at, view: { ...(view as object), followers: [{ id: 1, name: "Bosun+", guests: [] }, { id: 2, name: "Whisk", guests: [] }] } as unknown as Json };
+
+  it.each([["on Bosun+ 1", "f1"], ["on Bosun 1", "f1"], ["on bosun", "f1"], ["on Bosun+ and Whisk", "f1.f2"], ["on Bosun + Whisk", "f1.f2"], ["on Whisk 2+Bosun+", "f2.f1"]])("%s", (typed, how) => {
+    expect(readPlay(typed, 5 as CardUid, plus)).toEqual({ target: null, how });
+  });
+});

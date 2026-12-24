@@ -28,6 +28,7 @@ import type { InputKind } from "../app/input.ts";
 import { inputKind } from "../app/input.ts";
 import { looked, peekLook, tipLook } from "../app/looks.ts";
 import { swallowReleaseClick } from "./click.ts";
+import { padMeant } from "./TapPad.tsx";
 
 /**
  * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
@@ -64,11 +65,10 @@ export type TipWords = {
    * Absent, that press does nothing else.
    */
   readonly through?: boolean;
-  /**
-   * Opens below its anchor when there is room, for an anchor whose neighbour above is the choice beside it: HARD's tip
-   * above it covered REGULAR at 1024, where a pointer resting from the title's NEW RUN opened it (the 4d look).
-   */
-  readonly below?: boolean;
+  /** Read before a run, at leisure: larger letters, and each row of `line` stands on its own (what Hard does). */
+  readonly large?: boolean;
+  /** For one of a column of choices, which this selector finds: opens level with its anchor at the side of them all, over none (HARD's lay over REGULAR, the 4d look, and over TUTORIAL, 2026-12-24). */
+  readonly side?: string;
 };
 
 /**
@@ -256,6 +256,8 @@ export class Tips {
     // Capture, on the window: the mouse's boundary events for a move (the anchors' enters) come before its move, and a
     // finger's move, release and loss are heard here first, whatever under it stops them. The keys are heard before the
     // page's (App.tsx).
+    // The first to hear a finger come down hands it to the part it means (TapPad.tsx), and nobody hears it twice.
+    win.addEventListener("pointerdown", (e) => this.aimed(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointermove", (e) => this.moved(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerdown", (e) => this.pressed(e as globalThis.PointerEvent), { capture: true, passive: true });
     win.addEventListener("pointerup", (e) => this.released(e as globalThis.PointerEvent), { capture: true, passive: true });
@@ -521,6 +523,16 @@ export class Tips {
   }
 
   // ---- a finger -----------------------------------------------------------------------------------------------------
+
+  /** A finger between two small parts whose pads lie over one another is on the nearer. */
+  private aimed(e: globalThis.PointerEvent): void {
+    if (e.pointerType === "mouse") return;
+    const layer = `[role="dialog"], [data-drawer], ${EXPLANATION}`;
+    const pad = padMeant(elementOf(e.target), e.clientX, e.clientY, (a, b) => a.closest(ACTING_PART) === b.closest(ACTING_PART) && a.closest(layer) === b.closest(layer));
+    if (pad === null) return;
+    e.stopImmediatePropagation();
+    pad.dispatchEvent(new PointerEvent(e.type, e));
+  }
 
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the

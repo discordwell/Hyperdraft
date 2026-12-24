@@ -63,7 +63,7 @@ describe("the Standing Stones", () => {
   });
 
   it("say so", () => {
-    expect(turn(["pick"]).said).toEqual(["Standing Stone goes to the back of the ring."]);
+    expect(turn(["pick"]).said).toEqual(["Leaning Stone goes to the back of the ring."]);
     expect(saysOf("delve_ringstone", false)).toBe("A stone you strike goes to the back of the ring. The next one faces you.");
     // His page says more than his sign does, in its own sentences.
     expect(ruleOf("delve_ringstone").length).toBeGreaterThan(1);

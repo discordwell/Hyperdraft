@@ -1,6 +1,7 @@
 // The slack line of lights over every page of a run (../string.tsx) and Pip's boat in the corner under it (../boat.tsx):
 // the rope, the quay's timber, the hull, and how all of it is lit. Drawn once and moved, never drawn anew.
 
+import { backUrl } from "./turn-board.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { drawn } from "../relic-art/kit.ts";
 import { aboard, pipsLantern } from "../relic-art/aboard.ts";
@@ -48,7 +49,7 @@ export const HULL_PAST = 14;
  */
 export function hullSvg(w: number, h: number, boards: readonly { readonly y: number; readonly h: number }[], stern: boolean): string {
   return kept(`hull ${w} ${h} ${boards.map((b) => `${b.y}+${b.h}`).join()} ${stern}`, () => {
-    const mid = w / 2, bow = stern ? Math.min(h * 0.8, w * 0.86) : w * 0.86, wide = mid - 4, k = w / 130, P = HULL_PAST;
+    const mid = w / 2, bow = Math.min(stern ? h * 0.8 : h, w * 0.86), wide = mid - 4, k = w / 130, P = HULL_PAST;
     const side = (inset: number, from: number) => {
       const foot = stern ? h - 7 - inset : h + 30;
       const half = (y: number) => Math.max(0, wide - inset) * beam((y - from) / (bow - from)) * (stern ? 1 - 0.1 * Math.max(0, (y - bow) / (h - bow)) ** 2 : 1);
@@ -84,7 +85,8 @@ const CSS = `
 /* Over the open sea a card that is up can be played on: a press on the Rules, a relic or a pile is theirs, and it played the card (filmed 2026-12-23). */
 .string { position: absolute; left: 0; right: 0; top: 0; z-index: calc(var(--z-live) + 2); pointer-events: none; color: var(--paper); font-size: 17px; }
 :is(.string-lamp, .string-pip, .string-relics, .string-deal, .string-quay button) { pointer-events: auto; }
-.string button { position: absolute; top: 0; margin: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none; min-width: 0; min-height: 0; display: block; }
+[data-region="corner"] { pointer-events: none; }
+:is(.string, .string-quay) button { position: absolute; top: 0; margin: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none; min-width: 0; min-height: 0; display: block; }
 .string-rope { position: absolute; left: 0; top: 0; overflow: visible; }
 /* The sky darkens a little behind the line, so the lamps read over the moon as over the night. */
 .string-sky { position: absolute; left: -400px; right: -400px; top: -40px; height: 128px; background: linear-gradient(180deg, rgba(${NIGHT}, 0.62) 40px, rgba(${NIGHT}, 0.34) 78px, transparent); }
@@ -96,6 +98,8 @@ const CSS = `
 .lamp-flare { width: 540%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, #fffdf0, rgba(255, 244, 206, 0.95) 17%, rgba(255, 220, 142, 0.62) 28%, rgba(${LAMP}, 0.24) 54%, transparent); }
 .string-lamp:hover .lamp-light, .string-lamp:focus-visible .lamp-light { background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(${LAMP}, 0.62) 30%, rgba(${LAMP}, 0.2) 62%, transparent); }
 .string-lamp:focus-visible { outline: none; }
+.lamp-says { position: absolute; left: 50%; translate: -50%; opacity: 0; font-size: 24px; line-height: 1; white-space: nowrap; color: rgb(${LAMP}); text-shadow: 0 1px 2px rgba(${NIGHT}, 0.95), 0 0 4px rgba(${NIGHT}, 0.95), 0 0 8px rgba(${NIGHT}, 0.9); pointer-events: none; }
+[data-form="phone"] .lamp-says { font-size: 17px; }
 /* A hook with nothing on it yet: a bulb of dark glass. */
 .string-bulb { position: absolute; }
 .string-bulb::before { content: ""; position: absolute; left: calc(50% - 3.5px); top: 0; width: 7px; height: 9px; border-radius: 45% 45% 50% 50%; background: radial-gradient(circle at 34% 30%, rgba(${MOON}, 0.75) 0 12%, rgba(38, 60, 98, 0.95) 34%, rgba(16, 28, 56, 0.95)); box-shadow: 0 -2px 0 -1px #6b5a48; }
@@ -106,12 +110,20 @@ const CSS = `
 .string-pip > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pip-shine { background: radial-gradient(closest-side, rgba(255, 246, 214, 0.9), rgba(${LAMP}, 0.5) 24%, rgba(${LAMP}, 0.16) 55%, transparent); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.string-quay { position: absolute; top: 0; right: 0; }
+.string-quay { position: relative; color: var(--paper); font-size: 17px; }
 .string-quay > img, .string-quay > svg { position: absolute; overflow: visible; pointer-events: none; }
 .string-quay button img { position: absolute; left: 50%; translate: -50%; transition: scale 140ms ease-out; transform-origin: 50% 100%; }
 .string-quay button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
 .string-quay button:is(:hover, :focus-visible)::before { opacity: 1; }
 .string-quay button:is(:hover, :focus-visible) img { scale: 1.1; }
+/* What was done at a stop, taken back: a sign hung under the quay's end, on every page between two fights. */
+.string-quay [data-control="undo"] { background: url("${backUrl()}") center / 100% 100% no-repeat !important; color: #fff6e2; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.8); transition: filter 140ms; }
+.string-quay [data-control="undo"]::before { display: none; }
+.string-quay [data-control="undo"]:is(:hover, :focus-visible) { filter: brightness(1.3); }
+/* How many cards the deck has, on its picture: the one number on the quay. */
+.quay-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 20px; line-height: 1; color: #fff6dc; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 6px rgba(10, 6, 16, 0.8); }
+[data-form="phone"] .quay-n { font-size: 15px; }
+.string-quay button:is([aria-pressed="true"], [aria-expanded="true"])::before { opacity: 1; }
 .string-deal { position: absolute; }
 .string-unsaved { position: absolute; padding: 4px 12px; border-radius: 6px; background: #efe2c6; color: #14284a; font-size: 16px; white-space: nowrap; }
 
@@ -141,7 +153,7 @@ button.boat-thing:is(:hover, :focus-visible) { color: rgb(${LAMP}) !important; }
   .boat[data-rides] > img, .boat[data-rides] .boat-thing > * { animation: boat-rides 6.4s ease-in-out infinite; }
 }
 @keyframes boat-rides { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
-[data-region="run-bar"][data-comes], [data-region="boat"][data-comes] { animation: page-dark 300ms ease-out both; }
+:is([data-region="run-bar"], [data-region="boat"], [data-region="corner"])[data-comes] { animation: page-dark 300ms ease-out both; }
 /* In the first lesson nothing is owned yet (the shell hides the line above). */
 body:has([data-region="lesson"]) [data-region="boat"] { visibility: hidden; }
 `;

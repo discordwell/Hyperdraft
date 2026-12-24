@@ -1,5 +1,5 @@
-// The run's pages on a phone (the YARD kit, delve stage 2, 2026-12-19), each as phone/pages.tsx lays it out: the run
-// bar 48 tall across the top, the page's own parts at the left, and a column at the right holding the forge, what a
+// The run's pages on a phone (the YARD kit, delve stage 2, 2026-12-19), each as phone/pages.tsx lays it out inside her
+// frame: she and the page's own parts at the left, and a column at the right holding the forge, what a
 // fight gave and the ways on (Skip, Leave). The run page draws the act's map across (phone/map.tsx); the reward and the
 // trader draw their cards at the room's read face; at the trader's, Wren's pack stands in the column, a tab a card, each
 // dragged onto one of hers (2026-12-22).
@@ -21,26 +21,28 @@ import { Named, heldBy, namedIn, readsFirst, takeWords } from "../named.tsx";
 import { whyMore } from "../things.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
-import { TopBar, kitDoes } from "../bar.tsx";
+import { kitDoes } from "../bar.tsx";
 import { OFFERS } from "../card.tsx";
 import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
-import { HOUSE_W, HillPicture, phonePlaces } from "../hillmap.tsx";
+import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
+import { KingSign } from "../king-sign.tsx";
+import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { Bunkhouse, RoadsideStall } from "../skin/theatre.tsx";
 import { UnderCart } from "../stall-life.tsx";
 import { GOES, Morning, rises } from "../nightfall.tsx";
-import { FireOut, Forged, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
+import { FireOut, Forged, LIST_SAYS, NightKept, NightPick, NightsOpen, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, roomsOn, sleptWords, SpentFace, spentCard } from "../bunk.tsx";
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import { changes } from "../found.tsx";
 import { useCutFoot } from "../listed.tsx";
 import { KIT_RING } from "../skin.tsx";
 import { BOARD, stoneOn } from "../blocks.ts";
 import type { Stall } from "../stall.tsx";
-import { Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
+import { Caption, Crusher, DARK, OPEN_REMOVAL, OWN_UID, PackStrip, StallTakeOut, TradeWare, packKinds, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { dearAttrs } from "../no.ts";
 import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
@@ -48,8 +50,9 @@ import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
-import { ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
-import { dugOre } from "../won.tsx";
+import { NO_SLAB } from "../shelves.ts";
+import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
+import { inParting, oreWon } from "../won.tsx";
 import { Leftover, choiceLine } from "../views.tsx";
 import { DigPage } from "../dig.tsx";
 import { GO_ON } from "../../mechanics/course/events.ts";
@@ -58,16 +61,16 @@ import { Given } from "../gave.tsx";
 import { EventPlace } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
 import { Forge } from "../forge.tsx";
-import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
-import type { ForgeTile, Stock } from "../views.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CardForGold, WarePrice, forgeLists, healedWords, leftOver, oreGains, pageLegal, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import type { ForgeTile, OnPage, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
-import { TAB_GHOST } from "./hand.tsx";
-import { BELT, FRAMED, insideFrame, wholeOf } from "../frame/asked.ts";
-import { Herself, NARROW, hersIn, narrowIn } from "../frame/herself.tsx";
-import { BAR_H, SIDE, TAP } from "./rect.tsx";
+import { NARROW, PAST, overBelt, phoneRoom } from "../frame/room.ts";
+import { Frame } from "../frame/frame.tsx";
+import { Herself, besideHer, hersIn, narrowIn, onMap } from "../frame/herself.tsx";
+import { SIDE, TAP } from "./rect.tsx";
 import type { EventNeeds, WareAt } from "./pages.tsx";
-import { CHOICE, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_GAP } from "./pages.tsx";
+import { CHOICE, besideOffer, choiceH, KEEPSAKE_PIC, NIGHT_CHOICE, PAIRS_LINES_PX, phoneEventLayout, phoneNightLayout, phoneNightRooms, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, STRIP_GAP, COL_W, WON_SILL, wonGround, PACK_GAP } from "./pages.tsx";
 import { acrossCentres, PhoneMap } from "./map.tsx";
 
 type Props = ViewProps<Shape>;
@@ -78,34 +81,24 @@ const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.nam
 /** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
 const SLAB: CSSProperties = { ...BOARD, boxSizing: "border-box" };
 
-/** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */
-function PhonePage(props: Props & { readonly region: string; readonly children: ReactNode }) {
-  if (FRAMED) {
-    const whole = wholeOf(props.box.size, BAR_H);
-    return (
-      <>
-        <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", left: 0, top: -BAR_H, width: whole.w, height: props.box.size.h }}>
-          {props.children}
-        </div>
-        <TopBar model={props.model} send={props.send} rect={{ x: 0, y: whole.h - BELT.phone, w: whole.w, h: BELT.phone }} />
-      </>
-    );
-  }
-  return (
-    <>
-      <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
-        {props.children}
-      </div>
-      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w: props.box.size.w, h: BAR_H }} />
-    </>
-  );
+/** She at a phone page's left where she stands in a fight, on a rock of the act's with her plate on its face; `her`: how else she is there. */
+function OnHerRock(props: Pick<Props, "model" | "box"> & { readonly her?: NonNullable<OnPage> }) {
+  const { model, box, her = {} } = props, hers = narrowIn(box), act = pageObs(model)?.inner.run.act ?? 1;
+  return <Herself model={model} hers={hers} place={her.plateOnly === true ? undefined : { act, deep: phoneRoom(box.size).h - hers.feet.y + 6 }} phone {...her} />;
 }
 
-/** The box a phone's page lays itself out in: inside her frame (frame/asked.ts), or the whole of its own. */
-export const pageBox = (size: Size): Size => (FRAMED ? insideFrame(size, BAR_H) : size);
-/** A page as it stands inside her frame, or as it is. */
-export function inFrame(View: (props: Props) => ReactNode): (props: Props) => ReactNode {
-  return FRAMED ? (props) => <View {...props} box={{ ...props.box, size: pageBox(props.box.size) }} /> : View;
+/** A page on a phone, its parts each at its own rect in the room her frame leaves (../frame/room.ts `phoneRoom`): she at its left, and her frame round it. `her`: null where the page draws her itself. */
+function PhonePage(props: Props & { readonly region: string; readonly her?: OnPage; readonly children: ReactNode }) {
+  const { model, her = {} } = props, { size } = props.box;
+  return (
+    <>
+      <div data-region={props.region} {...stoneOn(model)} data-form-page="phone" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: overBelt(size, "phone").h }}>
+        {props.children}
+        {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
+      </div>
+      <Frame model={model} send={props.send} size={size} />
+    </>
+  );
 }
 
 /** Each leftover action at its rect, named as the engine names it. */
@@ -130,8 +123,8 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
   const list = useCutFoot();
   if (props.r === null) return null;
   return (
-    <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
+    <div ref={list} data-phone-forge="" style={{ ...at(props.r), boxSizing: "border-box", ...NO_SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
+      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} />
     </div>
   );
 }
@@ -149,14 +142,18 @@ function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: De
 }
 const SLAB_STONE: CSSProperties = { borderRadius: "var(--radius-card)", boxShadow: "3px 3px 0 var(--game-ink-slate-light)" };
 
-/** The place's name on its slab over the map; what the digging is for, its words. */
-function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
-  const place = PLACE_NAMES[placeOfAct(props.o.inner.run.act)];
+/** How high the plank with the place's name is: a finger has all of its row. */
+const PLANK_H = 32;
+/** The place's name on its plank over the map; what the digging is for, its words. */
+function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect; readonly rock: Rock }) {
+  const { r, rock } = props, place = PLACE_NAMES[placeOfAct(rock.act)], cell = useHillCell(rock.room.h, "phone");
   const tip = useTip({ title: place, line: RUN_LINE }, { acts: false, focusable: false });
   return (
-    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(props.r), ...SLAB, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2, padding: "0 10px", whiteSpace: "nowrap", overflow: "hidden" }}>
-      {place}
-      <DarkHere o={props.o.inner} px={13} />
+    <div {...tip} data-run-line={RUN_LINE} className="display" style={{ ...at(r), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, lineHeight: 1.2 }}>
+      <Plank act={rock.act} high={PLANK_H} top={r.y + (r.h - PLANK_H) / 2} ground={rock.places.top} cell={cell} style={{ gap: 8, padding: "0 18px" }}>
+        {place}
+        <DarkHere o={props.o.inner} px={20} />
+      </Plank>
     </div>
   );
 }
@@ -164,51 +161,38 @@ function PlaceHead(props: { readonly o: DelveObs; readonly r: Rect }) {
 /** A laid-out page `dx` further right. */
 const movedBy = <L extends Laid & { readonly map?: Rect }>(l: L, dx: number): L => (dx === 0 ? l : { ...l, ...(l.map === undefined ? {} : { map: { ...l.map, x: l.map.x + dx } }), parts: l.parts.map((p) => ({ ...p, r: { ...p.r, x: p.r.x + dx } })) });
 
-/** She at a phone page's left where she stands in a fight, on a rock of the act's, over a page laid out under the strip's height. */
-function HereToo(props: { readonly model: Model; readonly o: DelveObs; readonly size: Size; readonly deep?: number }) {
-  const h = narrowIn({ size: wholeOf(props.size, BAR_H) }), feet = h.feet.y + BAR_H;
-  return <Herself model={props.model} feet={{ x: h.feet.x, y: feet }} plate={{ ...h.plate, y: h.plate.y + BAR_H }} h={h.height} place={{ act: props.o.inner.run.act, deep: props.deep ?? props.size.h - feet + 6 }} phone />;
-}
-
-/** The run page's layout on a phone, `m`'s map across it, its rooms where the page has them under `top` of it; null without a map. */
-function runLaid(m: Model, size: Size) {
+/** The run page's layout on a phone, `m`'s map across it past her plate, and where its rooms stand; null without a map. */
+function runLaid(m: Model, box: Pick<Props["box"], "size" | "form">) {
   const { layer: { map }, stops, tiles, rest } = runParts(m);
   if (map === undefined) return null;
   const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
   const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
   const widest = Math.max(1, ...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
-  // With her frame she stands at the left where she stands in a fight, and the map past her plate.
-  const whole = FRAMED ? wholeOf(size, BAR_H) : size, hers = FRAMED ? hersIn({ size: whole, form: "phone" }) : null, past = hers === null ? 0 : hers.plate.x + hers.plate.w - 4;
-  const l = movedBy(phoneRunLayout({ ...size, w: size.w - past }, { tiles: tiles.length, leftover: rest.length, rows, widest }), past);
+  // She stands at the left and the map past her plate.
+  const { hers, past } = onMap(box);
+  const l = movedBy(phoneRunLayout(phoneRoom(box.size, past), { tiles: forgeLists(tiles, m.raised) ? tiles.length : 0, leftover: rest.length, rows, widest }), past);
   const head = rectOf(l, "place")!, clear = head.x + head.w + 16;
-  const placesFrom = (top: number) => {
-    const box = { ...l.map, y: l.map.y - top };
-    return phonePlaces(map, box, acrossCentres(map, box), clear + HOUSE_W > box.x + box.w ? null : clear);
-  };
-  return { map, stops, tiles, rest, l, head, hers, w: whole.w, placesFrom };
+  return { map, stops, tiles, rest, l, head, hers, places: phonePlaces(map, l.map, acrossCentres(map, l.map), clear + HOUSE_W > l.map.x + l.map.w ? null : clear) };
 }
 
-/** What the run page's rock is drawn from on a phone (hillmap.tsx), the page's box (`pageBox`) `size`: the rooms under the bar. */
+/** What the run page's rock is drawn from on a phone (hillmap.tsx), its box `size`; null without a map. */
 export function phoneRock(m: Model, size: Size): Rock | null {
-  const o = pageObs(m), laid = runLaid(m, size);
-  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.placesFrom(BAR_H), room: { w: laid.w, h: size.h - BAR_H }, form: "phone" };
+  const o = pageObs(m), laid = runLaid(m, { size, form: "phone" });
+  return o === null || laid === null ? null : { map: laid.map, open: laid.stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: laid.places, room: overBelt(size, "phone"), form: "phone" };
 }
 
 /** The run page on a phone: the act's rock cut open under it all (hillmap.tsx), the place's name, the act's map across, the forge in the column. */
 export function PhoneRun(props: Props) {
   const m = props.model;
-  const o = pageObs(m), size = props.box.size;
-  const laid = runLaid(m, size), rock = phoneRock(m, size), walk = useWalk(m.walk);
+  const o = pageObs(m), laid = runLaid(m, props.box), rock = phoneRock(m, props.box.size), walk = useWalk(m.walk);
   if (o === null || laid === null || rock === null) return <PhonePage {...props} region="run">{null}</PhonePage>;
-  const { map, stops, tiles, rest, l, head, hers, placesFrom } = laid;
+  const { map, stops, tiles, rest, l, head, hers, places } = laid;
   return (
-    <PhonePage {...props} region="run">
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: rock.room.w, height: rock.room.h }}>
-        <HillPicture {...rock} walk={walk} />
-      </div>
-      {hers !== null && <Herself model={m} feet={{ ...hers.feet, y: hers.feet.y + BAR_H }} plate={{ ...hers.plate, y: hers.plate.y + BAR_H }} h={hers.height} place={{ act: o.inner.run.act, top: 50 + BAR_H }} phone />}
-      <PlaceHead o={o} r={head} />
-      <PhoneMap map={map} open={stops} places={placesFrom(0)} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} />
+    <PhonePage {...props} region="run" her={{ hers, place: { act: o.inner.run.act, top: 50 } }}>
+      <HillPicture {...rock} walk={walk} />
+      <PlaceHead o={o} r={head} rock={rock} />
+      <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
+      {o.king !== undefined && <KingSign comes={o.king} size={props.box.size} phone />}
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -231,10 +215,10 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   const cut = useCutFoot();
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
-      <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {held === null ? LIST_LINE : pickWords(held).title}
-      </h2>
+    <div data-region="night-list" style={{ ...at({ ...list, x: list.x + PAST }), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
+      <div style={{ ...placed("heading"), display: "flex", alignItems: "center" }}>
+        <PlankSign name="forge" says={LIST_SAYS} />
+      </div>
       <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: phoneBack(held !== null) })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
@@ -264,20 +248,16 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
 /** The room between two rects that stand side by side, as tall as the first. */
 const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
 
-/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
+/** The card a night was spent on, on its slab: as the forge made it, or crossed out for the fire (bunk.tsx `NightDone`). */
 function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid; readonly style: CSSProperties }) {
   const { spent, o } = props;
   const done = rectOf(props.l, "done")!;
   const card = shift(rectOf(props.l, "done card")!, done);
-  const uid = spent.card.uid as unknown as number;
   return (
     <div data-night-done={spent.on} style={{ ...at(done), ...SLAB, border: "none", boxShadow: "inset 0 0 0 var(--stroke) var(--ink)", ...props.style }}>
       <div style={at(card)}>
         <SpentFace spent={spent} o={o} size={card} />
       </div>
-      <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        {spentWords(spent.on, spent.card, spent.n)}
-      </p>
     </div>
   );
 }
@@ -288,25 +268,26 @@ export function PhoneRest(props: Props) {
   const o = pageObs(m);
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
-  const size = props.box.size;
+  const narrow = phoneRoom(props.box.size, PAST);
   const spent = spentCard(m, o);
-  const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
-  const under: Size = { w: size.w, h: size.h - BAR_H };
-  const rooms = phoneNightRooms(size);
-  const first = { ...rooms, y: rooms.y - BAR_H };
+  const listed = forgeLists(tiles, m.raised) ? tiles.length : 0;
+  const l = movedBy(phoneRestLayout(narrow, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: listed, leftover: rest.length }), PAST);
+  const under = overBelt(props.box.size, "phone"), rooms = phoneNightRooms(narrow), first = { ...rooms, x: rooms.x + PAST };
   const passes = m.passes ?? null;
   const place = placeOfAct(o.inner.run.act);
   const comes = (k: number): CSSProperties => (passes === null ? {} : nights !== null ? GOES : rises(k));
-  const done = rectOf(phoneRestLayout(size, { spent: true, ways: 1, tiles: tiles.length, leftover: rest.length }), "done card")!;
+  const done = rectOf(movedBy(phoneRestLayout(narrow, { spent: true, ways: 1, tiles: listed, leftover: rest.length }), PAST), "done card")!;
+  // Nobody stands there while the night passes.
+  const her = passes === null ? {} : { plateOnly: true };
   const bunk = (
-    <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+    <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
       {nights === null ? (
         <>
           <Bunkhouse place={place} rooms={roomsOn(under, first)} day />
           <Morning on={passes} place={place} rooms={roomsOn(under, first)} />
         </>
       ) : (
-        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y - BAR_H, w: done.w }} px={{ title: `${NIGHT_CHOICE.title}px`, line: `${NIGHT_CHOICE.line}px` }} send={props.send} />
+        <NightsOpen nights={nights} model={m} o={o} page={under} rooms={first} lands={{ x: done.x, y: done.y, w: done.w }} px={`${NIGHT_CHOICE.title}px`} send={props.send} />
       )}
     </div>
   );
@@ -321,28 +302,25 @@ export function PhoneRest(props: Props) {
     const work = m.night ?? null;
     const picks = work === null ? [] : nights.cards[work];
     return (
-      <PhonePage {...props} region="rest">
+      <PhonePage {...props} region="rest" her={her}>
         <div inert={picks.length > 0} aria-hidden={picks.length > 0 ? true : undefined} style={{ position: "absolute", inset: 0 }}>
           {bunk}
-          <h2 className="display" style={{ ...at(rectOf(l, "line")!), ...SLAB, margin: 0, fontSize: NIGHT_CHOICE.head.px, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", ...comes(0) }}>
-            {NIGHT_LINE}
-          </h2>
           {beside}
         </div>
-        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
-        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} kept={nights.kept} picked={m.nightPick ?? null} o={o} size={narrow} send={props.send} />}
+        {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} send={props.send} />}
       </PhonePage>
     );
   }
   const slept = rectOf(l, "slept");
   const on = rectOf(l, "ways on")!;
   return (
-    <PhonePage {...props} region="rest">
+    <PhonePage {...props} region="rest" her={her}>
       {bunk}
       {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} style={passes === "sit" ? {} : comes(0)} />}
       {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center", ...comes(0) }}>
-          <Gain glyph="house" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
+          <Gain glyph="health" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
         </div>
       )}
       {layer.map !== undefined && (
@@ -400,23 +378,20 @@ export function PhoneKitTaken(props: { readonly flag: string }) {
 export function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
-  const { cards, relics, skip, leave, forge, dig, tiles, rest } = rewardParts(m);
+  const { cards, relics, skip, leave, dig, tiles, rest } = rewardParts(m);
   const skips = skipWords(o, relics.length);
   const skipTip = useTip(skips.card);
   const leaveTip = useTip(skips.relics);
   if (o === null) return <PhonePage {...props} region="reward">{null}</PhonePage>;
-  const size = props.box.size;
+  const size = phoneRoom(props.box.size), page = overBelt(props.box.size, "phone");
   const next = o.next ?? null;
   const kind = rewardKind(o.inner);
   const healed = kind === "fight" ? (m.healed ?? 0) : 0;
-  const paid = kind === "fight" ? (o.paid ?? null) : null;
   const gained = kind === "fight" ? (m.gained ?? null) : null;
-  const dug = dugOre(gained, paid);
   const gains: ReactNode[] = [
     ...(healed > 0 ? [<Gain key="healed" glyph="health" n={healed} size={20} font="16px" says={{ title: "Health", line: healedWords(healed, o.inner.run.maxHp, o.heals) }} attrs={{ "data-healed": String(healed) }} />] : []),
     ...(gained !== null && gained.gold > 0 ? [<Gain key="gold" glyph="gold" n={gained.gold} size={20} font="16px" says={{ title: "Gold", line: wonGoldWords(gained.gold) }} attrs={{ "data-won-gold": String(gained.gold) }} />] : []),
-    ...dug.map((x) => <Gain key={`dug-${x.metal}`} glyph="ore" n={x.n} size={20} font="16px" metal={x.metal} says={{ title: "Ore", line: dugWords(x.n, x.metal) }} attrs={{ "data-dug": String(x.n), "data-dug-metal": String(x.metal) }} />),
-    ...(paid !== null ? [<Gain key="paid" glyph="ore" n={paid.n} size={20} font="16px" metal={paid.metal} says={{ title: "Ore", line: paidWords(paid.says) }} attrs={{ "data-paid": "", "data-pay": String(paid.n) }} />] : []),
+    ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
     ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} />] : []),
   ];
@@ -425,11 +400,10 @@ export function PhoneReward(props: Props) {
   const ways = skip ?? leave;
   const relicText = relics.reduce((a, r) => Math.max(a, `${r.name} — ${r.text}`.length), 0);
   const pairs = cards.some((c) => c.partner !== null);
-  // The first morning's pairs take the forge's room while no raise is open to her, as the desk's opening does.
-  const forged = kind === "fight" ? forge.length > 0 || m.raised !== null : pairs ? forge.length > 0 : kind !== "opening" || tiles.length > 0;
-  // With her frame she stands at the left, and the page past her plate; a row of four has no room for her there.
-  const beside = FRAMED && cards.length < 4 && !pairs, past = beside ? NARROW + 12 : 0;
-  const l = movedBy(phoneRewardLayout({ ...size, w: size.w - past }, { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);
+  const forged = forgeLists(tiles, m.raised);
+  // She stands at the left of what the opening offers; a row of four, of pairs, or of three on a short phone has only room for her plate over it.
+  const beside = kind === "opening" && !pairs && besideOffer(props.box.size, cards.length, relics.length), past = beside ? PAST : 0;
+  const l = movedBy(phoneRewardLayout(phoneRoom(props.box.size, past), { kind, cards: cards.length, relics: relics.length, gains: gains.length, waits: waits !== undefined, digOn: o.face !== undefined, corner: !beside, next: next !== null, skip: ways !== null, tiles: forged ? tiles.length : 0, leftover: rest.length, relicChars: relicText, openingChars: OPENING_STORY.length + 1 + OPENING_RULE.length, pairs }), past);
   // The first morning's row (pages.tsx `morningLayout`): the heading, the next fight and the two lines share its height.
   const morning = pairs && rectOf(l, "skip")?.y === rectOf(l, "heading")?.y;
   const heading = kind === "opening" ? rewardHeading(o.inner) : null;
@@ -441,15 +415,15 @@ export function PhoneReward(props: Props) {
     return w === null || offer === null ? null : { x: offer.x, y: w.y, w: offer.w, h: w.h };
   };
   return (
-    <PhonePage {...props} region="reward">
+    <PhonePage {...props} region="reward" her={won ? null : beside ? {} : { hers: { ...narrowIn(props.box), plate: rectOf(l, "health")! }, plateOnly: true }}>
       {won && (
-        <div data-behind="" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, isolation: "isolate", pointerEvents: "none" }}>
-          <WonPlace model={m} size={size} bar={BAR_H} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(size, BAR_H, fellOn(m), { offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(size), sill: WON_SILL })} />
+        <div data-behind="" style={{ position: "absolute", left: 0, top: 0, width: page.w, height: page.h, isolation: "isolate", pointerEvents: "none" }}>
+          <WonPlace model={m} size={page} face={o.face} strikes={null} offers={cards.length > 0 ? "cards" : relics.length > 0 ? "relics" : ""} places={wonPhone(page, fellOn(m), { plate: rectOf(l, "health")!, offers: cards.length > 0 ? cards.map((_, i) => offerAt(i)) : relics.flatMap((_, i) => row(i) ?? []), way: rectOf(l, "skip"), pit: rectOf(l, "dig on"), forge: rectOf(l, "forge"), ground: wonGround(size), sill: WON_SILL })} />
         </div>
       )}
+      {won && <HerPlate r={rectOf(l, "health")!} hp={o.inner.run.hp} most={o.inner.run.maxHp} healed={healed} gives={inParting(m)} phone />}
       {won && <RoomOpens stays />}
       <Taken model={props.model} />
-      {beside && <HereToo model={m} o={o} size={size} />}
       {heading !== null && (
         <h2 data-reward-of="opening" className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: pairs || next !== null ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
@@ -560,14 +534,14 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
         )}
       </ActionButton>
       <span style={{ ...at(props.price), display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <WarePrice price={r.price} stock={stock} claims={costs} />
+        <WarePrice price={r.price} stock={stock} claims={costs} says={{ title: r.name, line: stockLine(stock, r.price, props.gold, "keepsake") }} />
       </span>
     </>
   );
 }
 
-/** The caption of the two for gold on a phone, the desk's, over the first of them and no wider, since the shelf shows one of the two before the other. */
-export const OWN_CAPTION = "Only at a stall";
+/** The card lifted off a strip of the pack at the stall, drawn over the finger. */
+const LIFTED = { w: 88, h: 123 } as const;
 
 /**
  * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
@@ -583,13 +557,14 @@ export function PhoneTrader(props: Props) {
 
 function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { o, s } = props;
-  const t = useTrading(props, s, o.inner, BAR_H);
+  const t = useTrading(props, s, o.inner);
   const held = t.inHand;
   const came = useCame(s);
   // The card lifted is drawn over the finger, so the ware is seen under it.
-  const lift = useLift(props, s, o.inner, (at) => ({ x: at.x - TAB_GHOST.w / 2, y: at.y - TAB_GHOST.h - 30, ...TAB_GHOST }));
+  const lift = useLift(props, s, o.inner, (at) => ({ x: at.x - LIFTED.w / 2, y: at.y - LIFTED.h - 30, ...LIFTED }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = phoneTraderLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, line: t.line ?? "", leftover: s.rest.length });
+  const size = phoneRoom(props.box.size), page = overBelt(props.box.size, "phone");
+  const l = phoneTraderLayout(size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, line: t.line ?? "", leftover: s.rest.length });
   const shop = rectOf(l, "shop")!;
   const pack = rectOf(l, "pack")!;
   const line = rectOf(l, "line"), list = useCutFoot();
@@ -600,22 +575,21 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const opened = props.model.removing === true && s.removal === "open";
   const under = opened || t.open;
   return (
-    <PhonePage {...props} region="fence">
+    <PhonePage {...props} region="fence" her={null}>
       <WaresComeUp />
-      <div style={{ position: "absolute", left: 0, top: BAR_H, width: FRAMED ? wholeOf(props.box.size, BAR_H).w : props.box.size.w, height: props.box.size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: page.w, height: size.h, overflow: "hidden", isolation: "isolate" }}>
         <RoadsideStall place={placeOfAct(o.inner.run.act)} cart={l.cart} />
-        <Slot cart={l.cart} h={props.box.size.h - BAR_H} />
+        <Slot cart={l.cart} h={size.h} />
       </div>
       <HandedOver paid={props.model.paid ?? null} o={o} />
-      {FRAMED && <HereToo model={props.model} o={o} size={props.box.size} />}
+      {/* The crusher stands before the rock she is on. */}
+      <OnHerRock model={props.model} box={props.box} />
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
-        <UnderCart cart={l.cart} h={props.box.size.h - BAR_H} />
+        <UnderCart cart={l.cart} h={size.h} />
         <div data-shelves="" {...OFFERS} style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
           {l.caption !== null && (
-            <span data-own-caption="" style={{ ...at(shift(l.caption, shop)), fontSize: 12, lineHeight: `${l.caption.h}px`, whiteSpace: "nowrap", ...ON_TAG, padding: "0 8px", boxSizing: "border-box" }}>
-              {OWN_CAPTION}
-            </span>
+            <Caption of="own" high={l.caption.h} style={{ position: "absolute", left: l.caption.x - shop.x, top: l.caption.y - shop.y }} />
           )}
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} data-zone="shop" style={placed(wares.first[i]!)}>
@@ -660,7 +634,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
         )}
         <Ways l={l} keys={s.rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       </div>
-      {opened && <StallTakeOut s={s} o={o} top={BAR_H} first={props.model.removes ?? null} send={props.send} />}
+      {opened && <StallTakeOut s={s} o={o} first={props.model.removes ?? null} send={props.send} />}
       {t.pair}
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceOf(c.card, uid, o.inner).face))(s.pack.find((x) => x.uid === uid))} />
     </PhonePage>
@@ -710,7 +684,7 @@ export function PhoneEvent(props: Props) {
   if (o === null || ev === undefined) return <PhonePage {...props} region="event">{null}</PhonePage>;
   if (ev.dig !== undefined)
     return (
-      <PhonePage {...props} region="event">
+      <PhonePage {...props} region="event" her={{ hers: hersIn(props.box), plateOnly: true }}>
         <DigPage {...props} ev={ev} v={ev.dig} act={o.inner.run.act} />
       </PhonePage>
     );
@@ -723,11 +697,11 @@ export function PhoneEvent(props: Props) {
   const healed = props.model.healed ?? 0;
   const stop = stopOf(ev.id);
   if (stop !== null) {
-    const under: Size = { w: props.box.size.w, h: props.box.size.h - BAR_H };
+    const under = overBelt(props.box.size, "phone");
     return (
       <PhonePage {...props} region="event">
-        <div style={{ position: "absolute", left: 0, top: BAR_H, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
-          <EventPlace stop={stop} ev={ev} o={o} healed={healed} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} form="phone" keyOf={keyOf} on={on}>
+        <div style={{ position: "absolute", left: 0, top: 0, width: under.w, height: under.h, overflow: "hidden", isolation: "isolate" }}>
+          <EventPlace stop={stop} ev={ev} o={o} healed={healed} dug={props.model.dug ?? null} paid={props.model.paid ?? null} page={under} free={besideHer(props.box)} form="phone" keyOf={keyOf} on={on}>
             {rest.length > 0 && (
               <div style={{ position: "absolute", left: SIDE, top: 6 }}>
                 <Leftover legal={rest} />
@@ -738,7 +712,7 @@ export function PhoneEvent(props: Props) {
       </PhonePage>
     );
   }
-  const l = phoneEventLayout(props.box.size, { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length });
+  const l = movedBy(phoneEventLayout(phoneRoom(props.box.size, PAST), { choices: ev.choices.map((c) => ({ label: c.label, line: phoneChoiceLine(c) })), chose: ev.chose !== null, ...gaveNeeds(ev.gave, healed), text, leftover: rest.length }), PAST);
   const pic = rectOf(l, "picture")!;
   const room = rectOf(l, "choices");
   const go = rectOf(l, "go on");

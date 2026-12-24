@@ -2,6 +2,7 @@
 // fault (played through by thumb at 844 by 390, 2026-12-24).
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentType } from "react";
 import { expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -20,6 +21,7 @@ import { NOTHING } from "../line.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import { PHONE_PAGES } from "../phone/pages.tsx";
 import type { Shape } from "../shape.tsx";
+import { SHEET } from "../sheet.ts";
 import { pinnedOf, plateOf, plateScale } from "../signs.tsx";
 
 const phone = boxFor({ w: 844, h: 390 }, "phone");
@@ -48,6 +50,14 @@ it("a tap on what lies over the stage plays the card that is up, and nothing whi
   await none.point("data-sign");
   await none.click();
   expect(done).toEqual(["play:9"]);
+});
+
+// A thumb beside SKIP, with a card up over the stage, ended the whole lesson (2026-12-24): SKIP stood where the card is played.
+it("the lesson's words on a phone take no press while a card is up, and SKIP does not stand under the button that goes on", () => {
+  const says = (selector: string) => SHEET.split("\n").find((x) => x.startsWith(`${selector} {`))?.slice(selector.length);
+  const box = `[data-region="lesson"][data-form="phone"]`;
+  expect(says(`body:has([data-peek-of]) ${box}`)).toContain("pointer-events: none");
+  expect(says(`${box}[data-good] [data-is="skip"]`)).toContain("display: none");
 });
 
 it("the first tap on a card a fight pays raises it, and only the second takes it", async () => {
@@ -94,4 +104,19 @@ it("a plate of signs stays on its own card, however many it lays", () => {
   expect(plateOf(eight).map((x) => [x.kinds.length, x.n])).toEqual([[4, 2]]);
   expect(plateScale(60, 120)).toBe(1);
   for (const wide of [120, 160, 240]) expect(wide * plateScale(wide, 120)).toBeLessThan(120);
+});
+
+// Regression (2026-12-24, 844 by 390): Wheels stood on the Shop's last shelf, under the fold, so nobody saw whose shop it is, nor that she was glad of what they bought.
+it("Wheels stands in her shop beside the shelves that scroll, and not on one of them", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.loadFixture(client.frames.scripted().find((f) => f.id === "shop")!.save as Shape["state"]);
+  store.settleNow();
+  const at = createElement(PHONE_PAGES.fence as ComponentType<ViewProps<Shape>>, { box, model: store.getSnapshot().model, send: () => undefined });
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, at)));
+  const from = html.search(/<div data-region="fence"[^>]*overflow-y:auto/);
+  let deep = 0, to = from;
+  for (const tag of html.slice(from).matchAll(/<(\/?)div\b/g)) if ((deep += tag[1] === "" ? 1 : -1) === 0) { to = from + tag.index; break; }
+  const shelves = html.slice(from, to), her = html.search(/data-wheels="shop"/);
+  expect([from > 0, shelves.includes("data-zone="), her > 0]).toEqual([true, true, true]);
+  expect(her > to || her < from).toBe(true);
 });

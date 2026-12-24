@@ -10,7 +10,7 @@
 // - nothing dealt is drawn before it is dealt (M21, M31); the coin and the debts as the engine has them (M38, M39, M45, M46);
 // - undo only after a play that revealed nothing (M03), and a fight's first play taken back with its opening scene left
 //   gone through;
-// - the opening stash drawn at home, its plate and its two people (found 2).
+// - the opening stash handed to her by Wheels herself (found 2).
 //
 // From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/seen.test.tsx
@@ -41,7 +41,7 @@ import { DebtCount } from "../bar.tsx";
 import client from "../index.tsx";
 import { landingAt, landings } from "../line.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
+import { CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
 import { REACHES } from "../reaches.ts";
 import { figureId } from "../standins.tsx";
@@ -246,7 +246,7 @@ describe("the debts' count on the kerb", () => {
   it("counts the debts she owes", () => {
     const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [], shut: null })), letGo: 0, seen: [], line: null }) as never;
     const store = storeOf(troopers()) as unknown as Store<GameShape>;
-    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
+    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), h: 20 })));
     expect(drawn(0)).toBe("");
     for (const n of [1, 3]) expect(drawn(n)).toContain(`data-value-of="${VALUE.debts}">${n}<`);
   });
@@ -363,10 +363,10 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never;
-    expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
-    expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
-    expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = { screen: { screen: "encounter" } } as never;
+    expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
+    expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
+    expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
   });
 
   // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
@@ -406,20 +406,17 @@ it.each(["home", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheel
 });
 
 describe("the opening stash", () => {
-  // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
-  it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
+  // Found 2: the page was a flat panel, with Wheels drawn by no view.
+  it("is handed to her by Wheels, on the wall every gift hangs on, and she stands by no other reward", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
-    const home = page(save("stash"));
-    expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
-    const arts = tagsWith(home, "data-art").map((t) => t.value);
-    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
-    expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    expect(arts).toContain("person/wheels/home");
-    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("person/")).map((t) => t.value);
+    const gift = page(save("stash"));
+    expect(tagsWith(gift, "data-region").map((t) => t.value)).toContain("reward-wall");
+    expect(tagsWith(gift, "data-art").map((t) => t.value)).toContain("person/wheels/home");
+    const people = tagsWith(gift, "data-art-status").filter((t) => t.tag.includes("person/")).map((t) => t.value);
     expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
-    expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
+    expect(tagsWith(page(save("reward")), "data-art").map((t) => t.value)).not.toContain("person/wheels/home");
   });
 });
 

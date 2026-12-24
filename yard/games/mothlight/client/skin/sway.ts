@@ -89,10 +89,23 @@ export function strikes(heft: number, lands: readonly number[], hold: number, fa
         // Between two of its blows it draws back from the one it has struck, and in again.
         const i = max(0, lands.findLastIndex((t) => t <= ms)), next = lands[i + 1], from = lands[i]! + min(40, hold);
         const v = next === undefined ? 0 : sin(PI * part(ms, from, next) ** 1.6);
-        return { ahead: far - (0.16 + 0.2 * min(1, far)) * v, up: 0.05 * v, lean: (0.1 + 0.16 * heft) * (1 - 1.5 * v), wide: 1 - 0.06 * (1 - v), tall: 1 + 0.03 * (1 - v), under: 0, blow: 1 - 0.8 * v };
+        // As far as it drew back for the first, or two blows are one swing (from film, 2026-12-24).
+        return { ahead: far - (0.24 + 0.2 * min(1, far)) * v, up: 0.05 * v, lean: mix(0.1 + 0.16 * heft, -(0.08 + 0.2 * heft), v), wide: 1 - 0.06 * (1 - v), tall: 1 + 0.03 * (1 - v), under: 0, blow: 1 - (1.3 + 0.3 * heft) * v };
       }
       const u = soft(part(ms, back, home));
       return { ahead: far * (1 - u), up: over * sin(PI * u), lean: (0.1 + 0.16 * heft) * (1 - u) - 0.12 * min(1, far) * sin(PI * u), wide: 1, tall: 1, under: 0, blow: 1 - u };
+    },
+  };
+}
+
+/** One of whose own something goes off by itself, `lands` ms on its way: a beat of the wings that sends it. Laid over whatever else it does. */
+export function sends(lands: number): Move {
+  const ms = lands + 240;
+  return {
+    ms,
+    at(at) {
+      const up = out(part(at, 0, 0.4 * lands)), go = into(part(at, 0.4 * lands, lands)), rest = 1 - soft(part(at, lands, ms));
+      return { ahead: 0.05 * (2 * go - up) * rest, up: 0.05 * up * rest, lean: (0.18 * go - 0.09 * up) * rest, wide: 1 + (0.14 * go - 0.07 * up) * rest, tall: 1 + (0.05 * up - 0.06 * go) * rest, under: 0, blow: (go > 0 ? mix(-0.4, 0.7, go) : -0.4 * up) * rest };
     },
   };
 }

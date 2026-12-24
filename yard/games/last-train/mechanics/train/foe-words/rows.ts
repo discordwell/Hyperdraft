@@ -9,7 +9,7 @@ import type { WordHit } from "../../../../../packages/core/src/index.ts";
 import type { FoeCar, FoeData, FoeView, TrainCtx, TrainEnemyEv } from "../../types.ts";
 
 /** A word without the carriage it names. */
-export type FoeWord = Exclude<TrainEnemyEv, `${string}:${string}`> | "board" | "light" | "freeze";
+export type FoeWord = Exclude<TrainEnemyEv, `${string}:${string}`> | "board" | "hook" | "light" | "freeze";
 
 /** A word as it is said: its number, the foe that says it (none for a word said by no one), and the carriage it names, for one that names any. */
 export type Said = { readonly n: number; readonly by: number | null; readonly car: FoeCar | null };
@@ -31,5 +31,7 @@ export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town">;
 export type FoeTraitRow = {
   /** Its rule, a whole sentence or two. `nameOf`: another foe's name, for one it brings or becomes. */
   readonly says: (data: FoeData, nameOf: (foe: string) => string) => string;
+  /** What its wiki page says of it after that, where its badge has no room. */
+  readonly more?: string;
 };
 

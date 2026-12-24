@@ -16,19 +16,20 @@ const ON = {
   phone: { x: 21, w: 88, y: 50, f: 29, high: 34, under: 68, line: 28, tape: { x: 4, right: 8, y: 58, h: 17 } },
 } as const;
 /** How wide a word is in the display face, of its size. */
-const wideOf = (word: string): number => [...word.toUpperCase()].reduce((all, x) => all + (x === "I" || x === " " ? 0.22 : x === "W" ? 0.62 : x === "M" ? 0.54 : 0.45), 0);
+export const wideOf = (word: string): number => [...word.toUpperCase()].reduce((all, x) => all + (x === "I" || x === " " ? 0.22 : x === "W" ? 0.62 : x === "M" ? 0.54 : 0.45), 0);
 
 /** How much of the page's right end the tail takes, in design px. */
 export const tailW = (box: Parameters<typeof unitOf>[0]): number => { const t = TAIL[box.form ?? "desk"]; return Math.round((t.w + t.right) * unitOf(box)); };
 /** How high it stands over the page's foot. */
 export const tailH = (box: Parameters<typeof unitOf>[0]): number => { const t = TAIL[box.form ?? "desk"]; return Math.round((t.h + t.foot) * unitOf(box)); };
 
-/** The tail as a page's way on: the one control in it is the whole of the tail (sheet.ts). `foot`: how far under what it is drawn in the page ends. */
-export function Tail(props: { readonly children: ReactNode; readonly foot?: number }) {
+/** The tail as a page's way on: the one control in it is the whole of the tail (sheet.ts). `foot`: how far under what it is drawn in the page ends; `over`: what is painted on it that is no part of the control. */
+export function Tail(props: { readonly children: ReactNode; readonly foot?: number; readonly over?: ReactNode }) {
   const box = useDesignBox(), form = useForm(), t = TAIL[form], k = box === null ? 1 : unitOf(box);
   return (
     <div data-region="tail" style={{ position: "absolute", right: t.right * k, bottom: t.foot * k - (props.foot ?? 0), width: t.w * k, height: t.h * k, zIndex: 3, ...unit(k), ["--tail" as string]: useThing("tail") }}>
       {props.children}
+      {props.over !== undefined && <span style={{ position: "absolute", inset: 0, pointerEvents: "none" }} data-tail-over="">{props.over}</span>}
     </div>
   );
 }

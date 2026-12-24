@@ -22,11 +22,12 @@ describe("a page that states a limit", () => {
     [T.seam, /digs where it lies|[Aa]ll the ore that is left/],
     [T.face, /of any ore/],
     [T.face, /digs where it lies|[Aa]ll the ore that is left/],
-    [T.metal, /past the metal of the ore you pay/],
-    [T.forge, /past the metal of the ore you pay|next raise costs no ore/],
+    [T.metal, /past the level your ore stops at/],
+    [T.forge, /past the level your ore stops at|next raise costs no ore/],
     [T.reach, /behind your walls|No hit passes/],
     [T.work, /left in your hand stay/],
-    ["u:run.healing", /\b[Hh]eals? (?:\d+|last turn)/],
+    // What heals a wall says "left heals", and is the walls' page.
+    ["u:run.healing", /(?<!\bleft )\b[Hh]eals? (?:\d+|last turn)/],
   ] as const)("%s names what its words %s", (term, re) => {
     const names = saying(re);
     expect(names.length).toBeGreaterThan(0);
@@ -35,12 +36,15 @@ describe("a page that states a limit", () => {
 });
 
 describe("a foe the wiki hides until asked", () => {
-  it("is named by no term's page", () => {
+  // Regression (2026-12-23): the question of how a foe picks its next move named one of the last act.
+  it("is named by no term's page, nor by a question on an open page", () => {
     const shown = new Set(Object.values(game.content.enemies).filter((d) => !spoilerFoe(game, d)).map((d) => d.name));
     const hidden = Object.values(game.content.enemies).filter((d) => spoilerFoe(game, d) && !shown.has(d.name)).map((d) => d.name);
     expect(hidden.length).toBeGreaterThan(0);
     // A wager's page says each wager's own name and face, as the new-run page lays them out, whoever they name.
     const wagers = new Set(dealsOf(game).map((d) => `${d.name}: ${d.face}`));
-    for (const t of terms.terms) for (const n of hidden) expect([t.short, ...t.page.filter((l) => !wagers.has(l))].join("\n"), `${t.id} names ${n}`).not.toMatch(new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u"));
+    const says = (n: string): RegExp => new RegExp(`(?<![\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u");
+    for (const [page, qs] of Object.entries(terms.questions ?? {})) for (const x of qs) for (const n of hidden) expect(`${x.q} ${x.a}`, `${page} names ${n}`).not.toMatch(says(n));
+    for (const t of terms.terms) for (const n of hidden) expect([t.short, ...t.page.filter((l) => !wagers.has(l))].join("\n"), `${t.id} names ${n}`).not.toMatch(says(n));
   });
 });

@@ -124,7 +124,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       const low = told?.mood?.['low'] ?? 0, sinks = time > then ? (time-then)/SINKS : 1;
       then = time; sunk += Math.max(-sinks, Math.min(sinks, low-sunk));
       const rides = sunk > 0 ? worn(time, sunk) : ROLL;
-      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.pulled) : null;
+      const struck = told?.struck ?? null, down = struck && !struck.held && !act ? reels(struck.ms, struck.hard, struck.on, struck.shaken ? 'shaken' : struck.pulled ? 'pulled' : undefined) : null;
       if (struck) hit = 0;
       if (!down || !struck) hurt = null;
       // A blow finds her however she was drawn last, and a second one before she is up finds her still down.

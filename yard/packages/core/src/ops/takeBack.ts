@@ -6,7 +6,7 @@
 
 import type { EncSim, OpModule, TextCtx } from "../rules.ts";
 import type { CardUid } from "../ids.ts";
-import { defOf } from "../engine/lookup.ts";
+import { cardSaid } from "../engine/label.ts";
 import { makePaired } from "../engine/pairs.ts";
 import { toHandOrDiscard, zoneOf } from "../engine/zones.ts";
 import { andList } from "../text/grammar.ts";
@@ -40,6 +40,6 @@ export const takeBack: OpModule<"takeBack"> = {
 function namesNow(tc: TextCtx): readonly string[] | null {
   if (tc.inHand !== true || tc.combat === null || tc.combat.countsUnknown === true) return null;
   const es = tc.combat.es;
-  const names = coming(es).map((uid) => defOf(es.game, es.run, uid).name);
+  const names = coming(es).map((uid) => cardSaid(es.game, es.run, uid));
   return names.length === 0 ? null : names;
 }

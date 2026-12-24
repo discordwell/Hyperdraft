@@ -290,9 +290,9 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **No turn-1 kill** but for a deck that lands in the middle of its turn, again and again.
 - **To make it harder or easier:** `POT.more` and `POT.swing` for a deck that is only just big enough; how many `pots` for one
   that is far too big, since nothing else asks it anything.
-  `POT.more` doesn't tell decks apart: at 150 for 70 on Hard seven starting decks lost 21.1 health for 9.6 (one of them 71, the
-  middle one 14 for 8) and eight chosen decks 18.2 for 11.8, in as many turns, and nobody fell (2026-12-24). At his door both land
-  about the same, a pot a turn.
+  `POT.more` at 150 for 70 on Hard is worth about one win in twenty: the first ten cards as they stand at his door (four of them
+  Fixed, seven kits, two shuffles) lose 36.2 health for 20.1 and fall 4 times in 14 for once; eight chosen decks lose 18.2 for
+  11.8 and none falls (2026-12-24). So the pots stay as they are.
 
 **Why it isn't the plan.** The plan was one pot that doubled, 150, 300, 600, 1,200, with half her landing on each of them and
 the heat on top, and him beside it at 2,200 health. By numbers it was right (2.9 turns, 11 health). On the page it was one
@@ -447,6 +447,11 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **On Regular:** 65 in 100 of his health, half the blow and half the sand.
 - **To make it harder or easier:** `DEEP.sand` is what a deck with a hundred Block a turn feels, `DEEP.blow` what one with
   little of it does. `DEEP.hp` makes him longer for a middling deck and is not noticed by a strong one.
+- **Counted** on Hard before fourteen decks the strongest test player had brought to Act 3's last fight (44 health in the
+  middle): 17 health and 3.7 turns, eight of them over on turn 3. Two were lost, that came in with 10 and 17 health. On
+  Regular ten of the same decks: 9 health and 3.6 turns, and the one with 10 health lost. Another test player, who is always
+  in a hurry, met him on Hard with thirteen of the decks: 28 health and 2.8 turns, nobody through for nothing, the one with 17
+  health lost.
 - **Tried first:**
   - The step she stood on as the turn began for his blow, and the one after it for her landing, so that the first ride cost
     no more than a landing did. Then riding once was right with every deck, and no sentence was true of both.

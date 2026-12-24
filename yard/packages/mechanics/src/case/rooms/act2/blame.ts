@@ -5,7 +5,7 @@
 
 import type { ActionId, EncSim, EnemyId, EnemyUid, StatusStacks } from "@yard/core";
 import { emitMech, enemyByUid, showMove } from "@yard/core";
-import { keep, roomOf } from "../rule.ts";
+import { keep, roomOf, saysLeft } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 import { sidesOf, swingOf } from "./two-sides.ts";
 
@@ -78,10 +78,7 @@ export const blameRule: RoomRule<Chapel | null> = {
   value: (_es, s) => (chapelOf(s).war ? AT_IT : 0),
   observe: (es, s) => {
     const [now, { says }] = [chapelOf(s), dataOf(es)];
-    return now.war ? { short: "They're at each other's throats", sign: { off: true } } : now.said >= says ? { short: "They all think it was you", sign: { n: 0 } } : { left: { n: says - now.said, of: says } };
+    return now.war ? { short: "They're at each other's throats", sign: { off: true } } : now.said >= says ? { short: "They all think it was you", sign: { n: 0 } } : { left: { n: says - now.said, of: says, says: `Cousin Otto has to say it was you ${says - now.said === 1 ? "once" : `${says - now.said} times`} more` } };
   },
-  narrate: (now) => {
-    const n = (now as { readonly left?: { readonly n: number } }).left?.n;
-    return n === undefined ? [] : [`Cousin Otto has to say it was you ${n === 1 ? "once" : `${n} times`} more.`];
-  },
+  narrate: saysLeft,
 };

@@ -129,4 +129,15 @@ export const wall: Readonly<Record<string, Picture>> = {
       p.fill("M-6 22C40-2 104-6 150 8L154-6H-6Z", c.top) + p.solid("M-6 22C40-2 104-6 154 9V3C104-13 40-9-6 14Z", c.ink, { rim: c.haze, from: [0, 1.4] }) + p.glow(112, 24, 34, c.warm, 1) + p.fill("M107 30V22C107 16 117 16 117 22V30Z", c.warm) + p.fill("M109.500 30V23C109.500 19 114.500 19 114.500 23V30Z", c.hot) +
       p.fill(billow("-6 100 -6 92 6 90 14 93 28 88 40 91 48 88 64 93 78 89 86 92 104 87 118 92 128 89 142 86 154 90 168 92 178 90 192 93 206 91 206 100"), c.hot) + p.fill("M-4 97C40 93 80 100 120 96S180 94 204 97V104H-4Z", c.low) + p.line("M170 24l5 3 6-4M178 38l4 2 5-3", c.ink, 1.8);
   },
+  keelhaul: (p) => {
+    const { c } = p;
+    // They sit as they do on a keel: thick at the forefoot, over and beside each other, open at the top, and every lip sharp.
+    const crust = [[-23, 51, 0.8, 196], [-11, 54, 0.9, 192], [0, 57, 0.7, 188], [12, 59, 1, 196], [25, 61, 0.7, 186], [37, 63, 1.1, 192], [50, 66, 0.8, 184], [61, 68, 1.2, 196], [73, 70, 0.8, 186], [96, 75, 1, 196], [108, 78, 1.5, 188], [124, 81, 1.9, 172], [138, 74, 1.7, 140], [150, 62, 1.3, 122], [158, 49, 1.6, 114], [164, 34, 1, 106], [168, 20, 1.2, 102], [115, 67, 0.8, 180], [134, 62, 0.9, 146], [50, 57, 0.6, 192]] as const;
+    const each = (shape: string) => crust.map(([x, y, s, turn]) => { const a = (turn * Math.PI) / 180; return shape.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, u: string, v: string) => `${(x + (+u * Math.cos(a) - +v * Math.sin(a)) * s).toFixed(1)} ${(y + (+u * Math.sin(a) + +v * Math.cos(a)) * s).toFixed(1)}`); }).join("");
+    const keel = "M-30 45C30 64 90 73 128 77C158 56 166 24 168 -6";
+    return p.sky(100, [0, c.low], [0.6, c.low], [1, c.sky]) + p.glow(204, 4, 120, c.haze, 0.9) + p.fill("M96 104L150 40L176 26L200 6V60L150 104Z", c.haze, 0.16) +
+      p.at(20, -20, p.line("M108 78L206 18", c.body, 4) + p.fill("M164-6H190C186 30 164 62 128 77Z", c.deep) +
+      p.fill("M-30-6H168C166 24 158 56 128 77C90 73 30 64-30 45Z", p.lin(150, 60, 30, 0, [0, c.body], [1, c.ink])) + p.line("M161 2C120 8 60 2-30-8M158 18C120 26 60 17-30 4M153 34C120 42 60 33-30 17M143 50C116 58 60 49-30 31", c.ink, 2.2) + p.line(keel, c.ink, 13) +
+      p.fill(each("M-9 2Q-5 -2 -4 -8L-2 -6L0 -11L2 -6.5L4 -9Q5 -2 9 2Z"), c.hot) + p.line(each("M-3 -4.5L-4.6 0M0.4 -1.5L0.5 1M3.4 -5L5 -0.5"), c.own, 1.4) + p.fill(each("M-2.4 -5.5L0 -8L2.6 -5.5L0 -3.5Z"), c.ink) + rope(p, "M44-6L82 73", 6.4, c.rim, c.sea) + p.line("M78 66L70 76M84 70L88 82M81 72L79 84", c.rim, 1.4)) + p.specks([[186, 62, 2.2], [178, 74, 1.5], [192, 48, 1.5], [188, 84, 1.8], [40, 66, 1.6], [34, 78, 1.2]], c.rim, 0.7);
+  },
 };

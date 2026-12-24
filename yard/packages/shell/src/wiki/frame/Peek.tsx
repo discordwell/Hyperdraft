@@ -1,0 +1,288 @@
+// The short answer beside a thing one points at, and one more from any word in it.
+//
+// The owner's Mac, 2026-12-24, of the design the owner had seen: "one points at a thing and its answer stands beside it, or
+// simply types."
+
+import type { ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
+import type { AnyEntry, FoeEntry, FightRow, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
+import { bare } from "../../../../wiki/src/entries.ts";
+import type { Size } from "../../layout/screens.ts";
+import type { LitThing } from "../lit-thing.ts";
+import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, useShut } from "./bits.tsx";
+import type { Wiki } from "./made.ts";
+import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";
+import type { LitPage } from "./state.ts";
+import { useFrame } from "./state.ts";
+
+/** A box in the frame's own px. */
+export type Near = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type PeekOf = { readonly to: string; readonly near: Near; readonly thing: LitThing | null };
+
+const GAP = 12, EDGE = 8;
+/** From this size on a thing has its answer beside it; a smaller one, a word or a sign, has it underneath. */
+const LARGE = { w: 120, h: 60 } as const;
+
+/** Where a box of this size stands so that it hides what it explains only where there is no other place. */
+export function besides(near: Near, size: Size, room: Size): { readonly x: number; readonly y: number } {
+  const across = (x: number): number => Math.max(EDGE, Math.min(room.w - size.w - EDGE, x));
+  const down = (y: number): number => Math.max(EDGE, Math.min(room.h - size.h - EDGE, y));
+  const mid = across(near.x + (near.w - size.w) / 2);
+  const over = near.y - size.h - GAP, under = near.y + near.h + GAP;
+  if (near.w > LARGE.w && near.h > LARGE.h) {
+    const y = down(near.y + (near.h - size.h) / 2);
+    const right = near.x + near.w + GAP, left = near.x - GAP - size.w;
+    if (right + size.w <= room.w - EDGE) return { x: right, y };
+    if (left >= EDGE) return { x: left, y };
+    return { x: mid, y: over >= EDGE ? over : down(under) };
+  }
+  return { x: mid, y: under + size.h <= room.h - EDGE ? under : Math.max(EDGE, over) };
+}
+
+/** Lays its box beside `near` once its size is known, before it is seen. */
+export function useBeside(near: Near) {
+  const { box } = useFrame();
+  const el = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const e = el.current!;
+    const at = besides(near, { w: e.offsetWidth, h: e.offsetHeight }, box);
+    e.style.left = `${at.x}px`;
+    e.style.top = `${at.y}px`;
+  });
+  return el;
+}
+
+/** What a sign says, one sentence, at the sign. */
+export function Said(props: { readonly text: string; readonly near: Near }) {
+  const el = useBeside(props.near);
+  return (
+    <div ref={el} className="wk-say" role="status">
+      {props.text}
+    </div>
+  );
+}
+
+export function Peek(props: { readonly of: PeekOf; readonly level: number; readonly lit: LitPage }) {
+  const el = useBeside(props.of.near);
+  return (
+    <div ref={el} className="wk-peek" data-wk-peek={props.level}>
+      <Short to={props.of.to} thing={props.of.thing} lit={props.lit} />
+    </div>
+  );
+}
+
+const signNames = (signs: readonly { readonly sign: string }[]): string => signs.map((s) => s.sign).join(" ");
+
+/**
+ * The turns a foe's short answer shows: from the one the fight has come to, where its row in the fight is known, else the
+ * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn, and that turn is always what
+ * stands over the foe (`over`), whatever its book says. Of two of a kind that go by two orders, and of a fight that can
+ * open in several ways, it is the row whose turn is what stands there; where none is, what comes after it is not known.
+ */
+export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean } {
+  const here = fight === null ? undefined : w.fights.get(fight.id);
+  const rowsIn = (rows: readonly FightRow[]): readonly FightRow[] => rows.filter((r) => r.foe === f.id);
+  if (here !== undefined && fight !== null) {
+    const ways = openings(here).flatMap(rowsIn).map((r) => courseOf(r, hard).turns.slice(Math.max(0, fight.turn - (r.from ?? 1))).slice(0, 4)).filter((t) => t.length > 0);
+    const fits = over === null ? ways : ways.filter((t) => signNames(t[0]!.signs) === signNames(over));
+    const [one, other] = new Map(fits.map((t) => [JSON.stringify(t), t])).values();
+    if (one !== undefined && other === undefined) return { turns: over === null || over.length === 0 ? one : [{ ...one[0]!, signs: over }, ...one.slice(1)], now: true };
+  }
+  if (over !== null && over.length > 0) return { turns: [{ signs: over }], now: true };
+  const row = (here === undefined ? undefined : rowsIn(here.rows)[0]) ?? rowsIn(w.fights.get(f.fights[0] ?? "")?.rows ?? [])[0] ?? f.alone;
+  return { turns: row === undefined ? [] : courseOf(row, hard).turns.slice(0, 4), now: false };
+}
+const WHEN = ["Now", "Next", "Then", "Then"] as const;
+
+/** What a thing on the page says of itself just now, where the wiki's own words do not say it already. */
+export function nowSaid(thing: LitThing | null, own: string): string | null {
+  const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const lines = (thing?.says ?? "").split("\n").map((l) => l.trim()).filter((l) => l !== "" && !/^(drag|tap|press|click|hold|pull)\b/i.test(l) && !plain(own).includes(plain(l)));
+  return lines.length === 0 ? null : lines.join("\n");
+}
+
+const Go = (props: { readonly to: string }) => (
+  <To to={props.to} className="wk-go">
+    All about it
+  </To>
+);
+
+/** The few words an entry is told in: beside a thing, and at the right of what was found. */
+export function Short(props: { readonly to: string; readonly thing: LitThing | null; readonly lit: LitPage; readonly go?: boolean }): ReactNode {
+  const { w } = useFrame();
+  const shut = useShut();
+  const x = w.at.get(props.to);
+  if (x === undefined) return null;
+  const go = props.go === false ? null : <Go to={props.to} />;
+  const hidden = shut(x);
+  if (hidden !== null)
+    return (
+      <>
+        <h4>{props.thing?.title || "Still ahead"}</h4>
+        <p>{hidden === "act" ? `Still ahead, in Act ${x.it.waits?.act}.` : "You have not met it yet."}</p>
+        {go}
+      </>
+    );
+  return (
+    <>
+      <Told x={x} thing={props.thing} lit={props.lit} />
+      {go}
+    </>
+  );
+}
+
+function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; readonly lit: LitPage }): ReactNode {
+  const { w, hard, form, draw } = useFrame();
+  const { x, thing } = props;
+  switch (x.kind) {
+    case "t": {
+      const says = x.it.plain ?? bare(x.it.short);
+      const now = nowSaid(thing, [x.it.name, says, bare(x.it.short), ...(x.it.exact ?? []).map(bare)].join(" "));
+      return (
+        <>
+          <h4>
+            {x.it.sign !== undefined && <Gl name={x.it.sign} size={26} />}
+            {cap(x.it.name)}
+          </h4>
+          <p>
+            <Plain text={says} />
+          </p>
+          {now !== null && <p className="wk-now">{now.split("\n")[0]}</p>}
+        </>
+      );
+    }
+    case "e": {
+      const over = thing?.who === undefined ? null : props.lit.over(thing.who);
+      const { turns, now } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
+      return (
+        <>
+          <h4>
+            {x.it.name}
+            <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} health</small>
+          </h4>
+          {turns.length > 0 && (
+            <ol className="wk-few">
+              {turns.map((t, i) => (
+                <li key={i} {...(i === 0 ? { className: "wk-now" } : {})}>
+                  <em>{now ? WHEN[i] : i + 1}</em>
+                  <span className="wk-signs">
+                    <TurnSigns turn={t} />
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p>
+            <Plain text={x.it.rule} />
+          </p>
+          {x.it.hint !== undefined && <Door text={x.it.hint} />}
+        </>
+      );
+    }
+    case "c": {
+      // What is a whole card on the page is read there: beside it stands what it becomes. What lies as a small thing is shown whole.
+      const has = thing?.face?.tier ?? (thing?.face?.upgraded === true ? 1 : 0), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
+      const whole = thing?.kind === "card", next = whole && has + 1 < tiers;
+      const width = CARD_W[form].peek;
+      const says = whole || thing === null ? null : nowSaid(thing, x.it.tiers.flatMap((t) => t.text.map((s) => bare(s.text))).join(" "));
+      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && !everywhere(w, t.id)).slice(0, 3);
+      return (
+        <>
+          {(next || !whole) && (
+            <>
+              {next && (
+                <h4>
+                  {x.it.name}
+                  <small>{w.e.say.upgraded ?? "Upgraded"}</small>
+                </h4>
+              )}
+              <div className="wk-pk-card" style={{ width, height: Math.round(width / draw.shape) }}>
+                <Face id={x.it.id} tier={Math.min(next ? has + 1 : has, tiers - 1)} w={width} />
+              </div>
+            </>
+          )}
+          {whole && !next && <h4>{x.it.name}</h4>}
+          {says !== null && <p className="wk-now">{says}</p>}
+          {words.length > 0 && (
+            <dl>
+              {words.map((t) => (
+                <Fragment key={t.id}>
+                  <dt>
+                    {t.sign !== undefined && <Gl name={t.sign} size={22} />}
+                    {cap(t.name)}
+                  </dt>
+                  <dd>
+                    <Plain text={t.plain!} />
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </>
+      );
+    }
+    case "r":
+      return (
+        <div className="wk-pk-side">
+          <Pic pic={picOf(w, x.to)} w={84} h={84} />
+          <div>
+            <h4>{x.it.name}</h4>
+            <p>
+              <Txt text={x.it.text} />
+            </p>
+          </div>
+        </div>
+      );
+    case "s": {
+      const word = x.it.word === undefined ? null : entry(w, "t", x.it.word);
+      return (
+        <>
+          <h4>
+            {x.it.pic?.startsWith("glyph:") === true && <Gl name={x.it.pic.slice(6)} size={26} />}
+            {x.it.name}
+          </h4>
+          <p>
+            <Plain text={x.it.line} />
+          </p>
+          {word?.plain !== undefined && word.plain !== x.it.line && (
+            <p>
+              <Plain text={word.plain} />
+            </p>
+          )}
+        </>
+      );
+    }
+    case "v":
+      return (
+        <>
+          <h4>{x.it.name}</h4>
+          {x.it.text !== undefined && (
+            <p>
+              <Txt text={x.it.text} />
+            </p>
+          )}
+          {(x.it.ways ?? []).length > 0 && <p>{x.it.ways!.map((way) => way.name).join(" · ")}</p>}
+        </>
+      );
+    case "d":
+      return (
+        <>
+          <h4>{x.it.name}</h4>
+          <p>
+            <Plain text={x.it.line} />
+          </p>
+        </>
+      );
+    case "u":
+      return (
+        <>
+          <h4>{x.it.name}</h4>
+          {x.it.text[0] !== undefined && (
+            <p>
+              <Txt text={x.it.text[0]} />
+            </p>
+          )}
+        </>
+      );
+  }
+}

@@ -18,8 +18,9 @@
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
 import type { HandMoves } from "../../ui/hand/way.ts";
+import { turnedBack } from "../../ui/hand/way.ts";
 import { CROSSES, HOME_MS } from "../timing.ts";
-import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
+import type { NumberLook, NumberOf, NumberSaid, StampLook } from "./numbers.ts";
 
 /** A pose of a flying card at one moment of the replay. */
 export type Key = { readonly t: number; readonly r: Rect };
@@ -30,7 +31,8 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `turns`: it sets out face down and is turned up on its way. `free`: no replay's, or its replay was cut
+   * short by the next one: its times are the page's clock's.
    */
   | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly turns?: true; readonly free?: true }
   /**
@@ -42,8 +44,8 @@ export type Item =
    * the page is still `page`.
    */
   | { readonly kind: "pop"; readonly id: string; readonly of: NumberOf; readonly who: FigureId; readonly n: number; readonly at: Point; readonly room: number | null; readonly from: number; readonly until: number; readonly still: boolean; readonly force: number; readonly own?: { readonly r: Rect; readonly pace: number; readonly page: string | null }; readonly free?: true }
-  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. */
-  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number }
+  /** A status's mark. `comes`: where it crosses over from, there `lands` after `from`. `own`: a game draws it (numbers.ts `StampLook`), `pace` ms of the clock to one at Normal. */
+  | { readonly kind: "stamp"; readonly id: string; readonly glyph: string; readonly at: Rect; readonly comes: Point | null; readonly lands: number; readonly from: number; readonly until: number; readonly own?: { readonly who: FigureId; readonly delta: number; readonly pace: number } }
   /** One piece of what crosses over from one figure to another, and is gone there. */
   | { readonly kind: "piece"; readonly id: string; readonly glyph: string; readonly at: Point; readonly to: Point; readonly from: number; readonly until: number };
 
@@ -220,6 +222,8 @@ export type EffectsOptions = {
   /** A game's own numbers (`GameClient.numbers`), and the page drawn now, which one that outlives its replay stands on. */
   readonly numbers?: Pick<NumberLook, "stands" | "place" | "then">;
   readonly page?: () => string | null;
+  /** A game's own picture of a status gained (`GameClient.stamps`). */
+  readonly stamps?: Pick<StampLook, "stands">;
 };
 
 /** The effects of one page: what flies and pops now, laid from the beats the replay delivers. */
@@ -235,6 +239,7 @@ export class Effects {
   private readonly waits: HandMoves["waits"];
   private readonly numbers: EffectsOptions["numbers"];
   private readonly page: () => string | null;
+  private readonly stamps: EffectsOptions["stamps"];
   private items: Item[] = [];
   /** The replay's clock and the page's as they were last read together: a number goes on from there by the page's. */
   private read: { readonly t: number; readonly clock: number } | null = null;
@@ -257,6 +262,7 @@ export class Effects {
     this.waits = opts.waits ?? "there";
     this.numbers = opts.numbers;
     this.page = opts.page ?? (() => null);
+    this.stamps = opts.stamps;
     this.off = replay.subscribe((d) => this.onCue(d));
     const { plays } = opts;
     // Only a card seen in the hand flies out of it.
@@ -299,7 +305,7 @@ export class Effects {
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
   flying(uid: number): boolean {
-    return this.active().some((it) => it.kind === "card" && it.uid === uid && it.free !== true);
+    return this.active().some((it) => it.kind === "card" && it.uid === uid && (it.free !== true || it.lands !== null));
   }
 
   /**
@@ -333,6 +339,44 @@ export class Effects {
     this.bump();
   }
 
+  /**
+   * The page goes back to where a turn began (`draw` puts it there): the cards of the hand it leaves go into the pile they
+   * were drawn from, and those the turn began with come out of the one they had gone to, within `ms` of the page's clock.
+   * A card in both hands stays in the hand.
+   */
+  handTurns(draw: () => void, ms: number): void {
+    if (this.level() === "off" || ms <= 0) return draw();
+    const seen = (): ReadonlyMap<number, { readonly r: Rect; readonly clone: Element | null }> =>
+      new Map(this.drawn("hand").flatMap((uid) => {
+        const r = this.locate(cardIn(uid, "hand"));
+        return r === null ? [] : [[uid, { r, clone: this.capture(cardIn(uid, "hand")) }] as const];
+      }));
+    const had = seen();
+    const drawPile = this.locate(zoneOf("draw"));
+    draw();
+    const has = seen();
+    const discard = this.locate(zoneOf("discard"));
+    const leave = [...had].filter(([uid]) => !has.has(uid));
+    const come = [...has].filter(([uid]) => !had.has(uid));
+    const at = turnedBack(ms, leave.length, come.length);
+    const now = this.clock.now();
+    // With no pile on the page a card goes down out of the hand, and comes up into it.
+    const pileAt = (r: Rect, pile: Rect | null): Rect => (pile === null ? { ...r, y: r.y + r.h } : landIn(r, pile));
+    const card = (uid: number, clone: Element | null, size: Rect, keys: readonly Key[], goes: number, lands: string | null): Item => ({ kind: "card", id: this.id("card"), uid, keys, clone, size, goes, lands, wait: null, until: goes + at.flies, free: true, ...(lands === null && drawPile === null ? { fades: goes } : {}) });
+    this.items.push(
+      ...leave.map(([uid, { r, clone }], i) => {
+        const goes = now + at.leave[i]!;
+        return card(uid, clone, r, [{ t: now, r }, { t: goes, r }, { t: goes + at.flies, r: pileAt(r, drawPile) }], goes, null);
+      }),
+      ...come.map(([uid, { r, clone }], i) => {
+        const goes = now + at.come[i]!;
+        return card(uid, clone, r, [{ t: goes, r: pileAt(r, discard) }, { t: goes + at.flies, r }], goes, cardIn(uid, "hand"));
+      }),
+    );
+    this.loop();
+    this.bump();
+  }
+
   /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
   clear(): void {
     if (this.items.length === 0) return;
@@ -358,10 +402,10 @@ export class Effects {
    * since (the next card drawn makes the row close up) turns to where it is now, from where it is seen.
    */
   private resolve(): void {
-    const now = this.now();
     const factor = this.replay.progress()?.factor ?? 1;
     this.items = this.items.map((it) => {
       if (it.kind !== "card") return it;
+      const now = this.timeOf(it);
       if (it.wait !== null) {
         const w = it.wait;
         const to = this.locate(w.at);
@@ -412,7 +456,8 @@ export class Effects {
       this.standOn(this.read);
       this.read = null;
       this.replayId = d.replay;
-      this.items = this.freed();
+      // A hand on its way back is there as the next step begins.
+      this.items = this.freed().filter((it) => it.kind !== "card" || it.lands === null);
     }
     if (d.snap) {
       if (this.items.length > 0) {
@@ -552,6 +597,8 @@ export class Effects {
         const plate = body ?? this.locate(attrIs(ATTR.numbersOf, b.who)) ?? this.locate(attrIs(ATTR.plateOf, b.who)) ?? this.locate(attrIs(ATTR.cardZone, b.who));
         if (plate === null) return;
         const blocked = b.beat === "hit" && b.blocked && b.amount > 0;
+        // A blow that takes nothing away (a carriage hooked off a train) has no number to show.
+        if (b.beat === "hit" && b.amount === 0 && !b.blocked) return;
         const n = b.beat === "hit" && b.blocked && !blocked ? 0 : b.amount;
         // At off the mark stands for its cue, as long as its number takes to read: the next on the same plate takes
         // its place, never over it (ask T7-off-pace).
@@ -577,6 +624,11 @@ export class Effects {
       }
       case "status": {
         if (b.delta <= 0 || this.level() === "off") return;
+        if (this.stamps !== undefined) {
+          const pace = this.factor();
+          this.items.push({ kind: "stamp", id: this.id("stamp"), glyph: b.glyph, at: { x: 0, y: 0, w: 0, h: 0 }, comes: null, lands: 0, from: t0, until: t0 + this.stamps.stands * pace, own: { who: b.who, delta: b.delta, pace } });
+          return;
+        }
         // Over the figure where its numbers are: one that has just run off left its plate where it was. A mark a game puts
         // off the page hides the numbers alone.
         const born = this.locate(attrIs(ATTR.numbersOf, b.who));
@@ -587,7 +639,7 @@ export class Effects {
           const to = this.bodyOf(b.who);
           if (by === null || to === null) return;
           for (let i = 0; i < b.pieces; i++) {
-            const from = t0 + CROSSES.apart * i * factor;
+            const from = t0 + ((b.after ?? 0) + CROSSES.apart * i) * factor;
             this.items.push({ kind: "piece", id: this.id("piece"), glyph: b.glyph, at: by, to, from, until: from + CROSSES.piece * factor });
           }
           return;
