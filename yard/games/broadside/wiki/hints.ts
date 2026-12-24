@@ -51,9 +51,10 @@ export const hints: Hints = {
         "Let Corvettes and torpedoes do most of the damage, for guns alone do not beat him.",
         "Sealed, Spearhead and One Pass are hard for it, and Dead Stop is easy.", // plans: Sealed 4.9 (2.9), Spearhead 5.3 (2.6), One Pass 5.8 (3.7), Dead Stop 1.9, where its act costs it 4.7
       ] },
-    { name: "The ram", cards: ["ahead", "grapple"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
+    { name: "The ram", cards: ["ahead", "grapple", "call"], relics: ["ram", "telegraph", "bowTugs"], // rules: ram. pairs. plans: she rams him in one match of five
       lines: [
         "Hold him with a Grapple, turn her bow to him and go into him with Full Burn, and with the Ram it costs her nothing.",
+        "He swings toward the side you lie on more often than not, so name that one with Called It. A swing that a Grapple holds back you can see, and then you are sure.", // COUNTS 24 Dec 20:30: 65 of 100, 77 when she lies beside him. rules: calls, gripped
         "She gets to it in few fights, so carry Corvettes and torpedoes for the others.",
         "Closing In and Twice Over are hard for it, and Spearhead and The Salvo are easy.", // plans: Closing In 6.4 (4.8), Twice Over 5.1 (3.4), Spearhead 1.6 (3.5), The Salvo 2.0 (4.5)
       ] },

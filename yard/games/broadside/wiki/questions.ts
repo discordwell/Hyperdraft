@@ -262,6 +262,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "held-captain", q: "If I Grapple him, can he still swing and shoot?", a: `He can shoot, but he cannot swing. A swing he has ordered waits until the ${card("grapple")} is gone, and his guns, torpedoes and small ships work as always.`, also: ["does Grapple stop his guns", "what can he do while he is held", "does being held stop everything"] },
     { id: "grapple-after-grapple", q: "Can I keep him held for the whole fight with one Grapple after another?", a: `No. You cannot lay a second ${card("grapple")} on him while the first one hangs there, and a new one holds only from the next turn. So one turn in ${word(num("grapple", "turns") + 1)} he is free.`, also: ["can I grapple him forever", "can I play a second Grapple while the first still holds", "can I stunlock a captain"] },
   ],
+  "c:call": [
+    { id: "called-ships", q: "If I am right with Called It, does he do nothing at all that turn?", a: `No. His ships that are out go on, for they cost him no order, and so do torpedoes on their way. But he lays no card, loads no gun and does not fire.`, also: ["do his ships still strike after Called It", "what does no orders mean for the captain", "is he safe to pass when Called It was right"] },
+    { id: "called-how-long", q: "What happens to Called It if he does not swing next turn?", a: `It stands until he does, however long that is. A second ${card("call")} takes the place of the first, so you can still change sides. A swing with his ${part("bowTugs")} counts too, and takes what orders he has left.`, also: ["how long does Called It last", "what if he goes straight on after Called It", "can I change the side I named", "can I play two Called It"] },
+  ],
   "c:ahead": [
     { id: "sudden-way", q: "If I play Full Burn or Swing Now, can foes still get out of my way?", a: "Small foes can: they see it at once and choose again where they go. A captain's ships cannot choose again, for he gives his orders before you give yours.", also: ["do foes dodge when I speed up", "can I surprise a foe and crush it", "do they see Swing Now coming"] },
   ],

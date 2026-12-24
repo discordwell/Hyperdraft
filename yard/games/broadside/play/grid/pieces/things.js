@@ -75,6 +75,16 @@ const claw = (g) => {
 }
 
 // ---------------------------------------------------------------- the pictures
+/** he from above and behind, as much of him as a picture of his way needs: bow to +x */
+const himAbove = (g) => {
+  hue(g, INK.himToo).prism([[-104, -25], [62, -25], [100, -11], [100, 11], [62, 25], [-104, 25]], -9, 11, { bev: 1.4 }); hue(g, INK.him).prism([[-96, -13], [58, -13], [86, -5], [86, 5], [58, 13], [-96, 13]], 2, 11, { bev: 1.2 }); hue(g, INK.foe).box(-40, 13, 0, 46, 7, 12, { bev: 1 })
+  for (const x of [-66, -16, 34]) g.sides((s) => { hue(g, INK.lamp, KIND.lamp).box(x, 2.3, s * 20, 26, 0.6, 7, { bev: 0 }); hue(g, INK.foe).box(x - 16, 2, s * 20, 4, 5, 9, { bev: 0.5 }) }); for (const z of [-15, 0, 15]) hue(g, INK.himToo).box(-112, -6, z, 16, 11, 10, { bev: 1 })
+}
+/** the outline of a place ahead of him that he can go to; named: with him in it already */
+const outline = (named) => (g) => {
+  const [a, b, w, d] = [80, 224, 36, named ? 8 : 5]; hue(g, named ? INK.lamp : INK.himEdge, named ? KIND.lamp : undefined); for (const z of [-w, w]) g.box((a + b) / 2, -12, z, b - a + d, 1.5, d, { bev: 0 }); for (const x of [a, b]) g.box(x, -12, 0, d, 1.5, 2 * w + d, { bev: 0 })
+  if (named) g.prism([[a + 14, -w + 13], [b - 44, -w + 13], [b - 14, -7], [b - 14, 7], [b - 44, w - 13], [a + 14, w - 13]], -12, 1.5, { bev: 0 })
+}
 /** Every thing by itself, in one plain view: so it hangs on the claw over a wreck and stands where she has stopped (../board/alongside.js, places.js), and so it is on its card where that has no picture of its own below. id: [from where it is looked at: round it and up, in degrees, f(a)]. a.steel(shape, where), a.ship(name, where), a.her(where): put it there; a.flame, a.burst, a.line: what shines */
 export const PLAIN = {
   // ---- what can be bolted on: the very shape that stands on her then (../her/fit.js)
@@ -105,6 +115,8 @@ export const PLAIN = {
   seam: [180, 40, (a) => { a.steel(rent); a.ship('torpedoOurs', { at: [6, 34, 6], turn: [0, 0.35, -1.05], k: 1.7 }); a.flame([-4, 53, 10], [-24, 92, 17], 6); a.ship('tug', { his: true, at: [60, 18, 40], turn: 2.5, k: 1.3 }); a.burst([-46, -2, -4], 16) }, { perspective: true, fov: 42, eye: [0, 130, 90], target: [4, 10, 4] }],
   // from below: her dark flank comes down like a ceiling, a row of engines burns along its far edge, and three small ones of his have nowhere left to go
   hitrun: [90, 20, (a) => { a.ship('gunboat', { his: true, at: [-54, -2, 4], turn: 0.7, k: 2.6 }); for (const [x, y, z, s] of [[-46, 9, 8, 34], [-62, 5, -8, 24], [-40, 1, 20, 15]]) a.burst([x, y, z], s); for (const [x, y, z, q] of [[34, 4, 13, 0.05], [18, 9, -9, -0.05], [2, 1, 26, 0.12], [-6, 13, -26, -0.1]]) a.ship('fighter', { at: [x, y, z], turn: q, k: 1.6, run: 1 }) }, { perspective: true, fov: 40, eye: [78, 30, 6], target: [-8, 1, 1] }],
+  // three ways lie open before him, and one of them is filled in with him before he has gone it
+  call: [90, 40, (a) => { const q = -0.45, [c, s] = [Math.cos(q), Math.sin(q)]; a.steel(himAbove, { turn: q }); for (const z of [-15, 0, 15]) { const p = (x) => [c * x - s * z, 0, s * x + c * z]; a.flame(p(-120), p(-178), 7) } for (const k of [-1, 0, 1]) a.steel(outline(k === 1), { turn: k * 0.98 }) }, { perspective: true, fov: 42, eye: [-200, 280, 200], target: [62, 0, 6] }],
   side: [90, 10, (a) => { a.her(); a.steel(belly, { turn: [PI, 0, 0] }); for (const x of [-150, -106, -62, -18, 26, 70, 114]) a.flame([x, -20, -54], [x, -34, -170], 9); for (const [name, x, y, z, turn, k] of [['gunboat', -70, -64, 26, 0.9, 2.2], ['corvette', 10, -72, 50, -0.4, 2.1], ['gunboat', 84, -60, 20, 2.6, 2.2]]) a.ship(name, { his: true, at: [x, y, z], turn, k, run: 0.8 }) }, { perspective: true, fov: 54, eye: [20, -150, 130], target: [0, -20, -10] }],
   hold: [42, 26, (a) => { a.steel(turret(2, 4.2, 12, 30)); for (const z of [-6.5, 6.5]) a.burst([28.4, 7, z], 8) }],
   // ---- what stays when he is beaten: the crew of his yard, and it mends her

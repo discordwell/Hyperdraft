@@ -9,6 +9,7 @@ const K = (id) => CARDS[id], hurts = (id) => !!(K(id).hits || K(id).boards || K(
 const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun: torpedo, hold: gun, roll: gun, tender: (id) => K(id).ship && !K(id).fly }
 /** What he does not carry, whoever left it, and why. */
 export const NOT = {
+  call: 'he gives his orders first and in the open: she would see it and swing the other way',
   loose: 'what his guns can do next turn (later.mjs) is reckoned with those that lie in his bays',
   ball: 'he has Bow Thrusters: it would sweep in the turn in which he orders the swing, and nobody could get out of its way',
   side: 'where he can lie next turn is drawn from his cards (duel.mjs, also), and a ship that goes sideways is not in it yet',

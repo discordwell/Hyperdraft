@@ -57,6 +57,8 @@ function posture(M, a, b, T) {
 }
 /** A Wrecking Ball hangs at the bow of a: does b lie where a swing would bring it, to one side or the other? What it takes then is seen when the swing is played; this is for the turns before, and says where to lie. */
 const swept = (M, a, b, id) => [-1, 1].some((by) => M.sweeps(a, by, M.CARDS[id]).some(([x, y]) => M.on(b, x, y)))
+/** He swings to h: what comes of a side that she has named, Called It (../shadow/duel.mjs, calls). */
+const named = (M, s, h) => { const { call } = s; if (!h || s.over || !call || call.right !== undefined) return; const right = call.by === h; s.call = { by: call.by, right }; if (right) { M.him(s).orders = 0; if (call.more) s.orders += s.crew } }
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
@@ -70,6 +72,7 @@ export function worth(M, s, T) {
   if (s.tube?.what === 'ball') v += T.bite * 0.6 // it is there for every swing to come
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   if (T.press) v += T.press * threat(M, mine, s, h)
+  if (s.call && s.call.right === undefined) v += T.care * (s.call.more ? 0.7 : 0.4) // it stands until he swings, and is right about one time of two
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
   let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (s.tube?.what === 'ball' && swept(M, me, you, s.tube.card) ? T.bite * 1.6 : 0) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
@@ -136,7 +139,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     const mine = SWINGS.filter((w) => M.maySwing(p.mid, w)), A = [], now = (s, w) => (M.atOnce(s, w) ? w : 0), other = M.turned(p.mid) // near the mass a swing is part of this turn
     const ends = new Map(), ended = (w, h) => { const a = now(p.mid, w), b = now(other, h), k = `${w ? 1 : 0}${h ? 1 : 0}${a}${b}`; if (!ends.has(k)) { const c = M.clone(p.mid); if (a) c.helm = { by: a, in: 1 }; if (b) M.him(c).helm = { by: b, in: 1 }; if (first) { M.swap(c); quick(M, c, h ? 1 : 0); M.swap(c) } M.end(c); stats.ends++; ends.set(k, c) } return ends.get(k) }
     const theirs = SWINGS.filter((h) => M.maySwing(other, h))
-    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); row.push(on(c, far - 1)); yield } A.push(row) }
+    for (const w of mine) { const row = []; for (const h of theirs) { const c = M.clone(ended(w, h)); if (!c.over) M.swung(c, now(p.mid, w) ? 0 : w, now(other, h) ? 0 : h); if (!now(other, h)) named(M, c, h); row.push(on(c, far - 1)); yield } A.push(row) }
     return { mine, A }
   }
   /** Played on by the quick hand of both, whoever orders first first; at more than one turn the swings of that turn are weighed as well. */
@@ -144,10 +147,11 @@ export function* thinking(M, s, T, how = HARD, first = true) {
     if (c.over || !far) return worth(M, c, T)
     const d = M.clone(c), theirs1 = () => { M.swap(d); quick(M, d); M.swap(d) }; if (first) { quick(M, d); theirs1() } else { theirs1(); quick(M, d) }
     M.end(d, far === 1); stats.ends++; if (far === 1 || d.over) return worth(M, d, T)
-    const mine = SWINGS.filter((w) => !d.helm || !w), theirs = SWINGS.filter((h) => !M.him(d).helm || !h), rows = mine.map((w) => theirs.map((h) => { const e = M.clone(d); M.swung(e, w, h); return on(e, 1) }))
+    const mine = SWINGS.filter((w) => !d.helm || !w), theirs = SWINGS.filter((h) => !M.him(d).helm || !h), rows = mine.map((w) => theirs.map((h) => { const e = M.clone(d); M.swung(e, w, h); named(M, e, h); return on(e, 1) }))
     return Math.max(...rows.map((r) => 0.5 * Math.min(...r) + (0.5 * r.reduce((a, b) => a + b, 0)) / r.length))
   }
   const list = all.sort((a, b) => b.b - a.b).slice(0, how.plans); if (!list.includes(start)) list.push(start)
+  for (const p of list.slice(0, 4)) for (const c of p.mid.hand) if (M.plain(c.id) === 'call') for (const keys of M.lays(p.mid, c)) { const q = more(p, keys); if (q) list.push(weigh(q)) } // Called It: which side it is to be only the rows below say
   const judge = function* (p, far) { const t = yield* table(p, far); if (T.nerve) t.A = t.A.map((r) => r.map((x) => x + (r[0] - x) * T.nerve)); const g = odds(t.A); Object.assign(p, t, { odds: g, v: 0.8 * g.v + 0.2 * p.b + p.keys.length * T.does }) }
   for (const p of list) yield* judge(p, Math.min(2, how.far))
   list.sort((a, b) => b.v - a.v)
