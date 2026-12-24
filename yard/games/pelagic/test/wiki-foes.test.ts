@@ -215,7 +215,8 @@ describe("a hunter's page", () => {
       const w = new Water({ hunt: key, first: "set", ...lasting(key) });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
       for (let turn = 2; turn <= 9; turn++) {
-        w.state.run.hp = w.state.run.maxHp;
+        // Nobody guards her here, and Carmine at the whale has struck her down before his pack comes: she lasts whatever is dealt.
+        w.state.run.hp = w.state.run.maxHp = 999;
         // By who they are: Carmine eats one of his own a turn.
         const uids = (): number[] => w.es.enc.enemies.slice(1).map((e) => Number(e.uid));
         const before = uids();

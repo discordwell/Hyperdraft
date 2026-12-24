@@ -1,10 +1,10 @@
-# Mothlight: the build whose first rooms grow through Act 1 (498e2284c6, out since 23:25 UTC on 23 December 2026), read by 23:59 UTC
+# Mothlight: the live build with seven new cards (eaae7a7f69), read by 03:20 UTC on 24 December 2026
 
-- **A strong human who keeps the lantern lit wins about one run in three on Hard.** A new test player that does so won 7 of 20, so 18 to 57 in 100. By the bolder way, with fewer ordinary rooms and more hard ones, it won 5 of the same 20.
-- **Take the light when it comes, but do not wait for it.** The same player, made to hold back the last blow until it has 1 energy left, comes to the first beacon with 4 lights instead of 2. It pays for them with a little health in every fight and won 2 runs where the other won 6, on the same 18 starts. That is a hint and not yet proof. So the choice between the light and the health is a real one.
-- **The first act's rooms no longer fall over in one turn.** With the lantern kept, 3 of 77 ordinary fights there ended on turn 1. They last just under three turns and take about 3 health.
-- **Nobody dies in Act 1.** All 58 runs came through it, even those that waited for the light.
-- **What ends runs:** Act 2's and Act 3's ordinary rooms, four each in 20 runs, and Act 2's beacon, three: The Organ Loft, The Two Choirs and The Bell Tower once each. Act 3's rooms take about 10 health each.
-- **The six new hard rooms** were read on the build before this one. Gulls' Roost has been made harder since; it takes 9 health where it took 6.
-- **What to change first:** nothing in the rules of the light. If Hard is to bite sooner, the place is late in Act 1: its beacon takes 11 health and has ended no run.
-- How: 58 whole runs on Hard on this build, all opened with Twin Flint: 20, 20 and 18 from the same starts. The player sees only what a player sees. Regular was not played.
+- **A strong human who keeps the lantern lit wins about one run in three on Hard.** Our test player that does so won 5 of 20, and 7 of the same 20 before the new cards came. That difference is chance.
+- **No kind of deck wins by itself.** Made to take the Brine's cards first, the same player won 1 of 20. The decks that win are mixed.
+- **Of the seven new cards Keelhaul is the one to take.** It is good in any deck. Cold Current is worth a look when foes bleed already.
+- **The other five are for one kind of deck each, and thin even there.** St. Elmo's Fire was offered 21 times and never taken.
+- **Nobody dies early.** Act 1 ended one of the forty runs. Of the 34 lost, Act 3's hard rooms ended thirteen, its ordinary ones eight and Act 2's ordinary ones seven.
+- **Take the light when it comes, but do not wait for it.** Holding back the last blow until 1 energy is left brings more lights and costs a little health in every fight; on the build before last that won fewer runs.
+- **What to change first:** St. Elmo's Fire should do something in the moment it burns.
+- How: forty whole runs on Hard, twice from the same twenty starts, all opened with Twin Flint. The player sees only what a player sees and rates cards by the health they save in the game's own trial fights. Regular was not played.

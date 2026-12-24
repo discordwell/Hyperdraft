@@ -985,10 +985,14 @@ function KinAnchor(props: AnchorProps & { readonly kin: Kin; readonly name: (id:
   return <FoeAnchor fig={x.fig} uid={x.uid} name={x.name} page={THING.foe(x.foe.enemy as string)} line={kinSaid(x, b, props.name)} box={props.box} pin={props.pin} k={u.k} naming={props.naming} />;
 }
 
+/**
+ * The hunter pointed at says its own rule, as its plate does; what it strikes for stands on its strikes. Regression (a
+ * stranger, 2026-12-24): "At Gloves I pointed at the shark himself and never at the box, so I thought there was no help."
+ */
 function HunterAnchor(props: AnchorProps) {
   const { board: b, measure: u } = props;
   const h = b.hunter!;
-  return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={hunterSaid(b, termShort(TERM.hunter))} box={props.box} pin={props.pin} k={u.k} naming={props.naming} />;
+  return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={h.own === null ? hunterSaid(b, termShort(TERM.hunter)) : ruleSaid(h.own, b)} box={props.box} pin={props.pin} k={u.k} naming={props.naming} />;
 }
 
 /**

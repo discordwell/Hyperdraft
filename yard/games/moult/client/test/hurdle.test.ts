@@ -15,7 +15,7 @@ const rooms = fights(1);
 describe.each([["desk", 1440, 900], ["desk", 1728, 934], ["phone", 740, 360], ["phone", 844, 390]] as const)("on a %s of %i px", (form, w, h) => {
   const at = boxFor({ w, h }, form, client.fillsWindow);
   if (!at.ok) throw new Error("no box");
-  it.each(rooms.map((r) => [r.id, r] as const))("%s", (_, { seen }) => {
+  it.each(rooms.map((r) => [r.id, r] as const))("%s", (id, { seen }) => {
     const stood = seen.map((o) => {
       const enc = encounterOf(o)!, l = layoutOf(at.box, enc, enc.enemies), her = l.figures.find((f) => f.id === HERO)!, pic = miniatureOn(l.stage, l.floor - l.stage.y), is = hurdleIn(l, viewOf(enc), enc.block);
       expect(is !== null, "it stands as long as it halves").toBe(viewOf(enc)!.halved && enc.block === 0);
@@ -26,6 +26,7 @@ describe.each([["desk", 1440, 900], ["desk", 1728, 934], ["phone", 740, 360], ["
       expect(is.y + is.h, "on the ground, over what is written").toBeLessThanOrEqual(l.floor);
       return true;
     });
-    expect(stood[0]).toBe(true);
+    // The Porter has it on his back, with everything else of hers.
+    expect(stood[0]).toBe(id !== "a2_porter");
   });
 });
