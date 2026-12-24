@@ -62,7 +62,7 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
  * the card's own press, over a wrapped name on a narrow shop face, and under the hand's band where no finger reached it.
  *
  * The pointer has the whole square, and only the drawing is cut to the triangle: a card that rises as the mouse comes on
- * it takes the diamond up from under the mouse, by 18 px in Last Train's shop, and the mouse is still on the square then.
+ * it takes the diamond up from under the mouse, by 18 px in one game's shop, and the mouse is still on the square then.
  */
 export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly words?: boolean }) {
   const m = marked(props.rarity);

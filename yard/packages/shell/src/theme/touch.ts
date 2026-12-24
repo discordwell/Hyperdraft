@@ -13,6 +13,7 @@
 // in the browser's blue.
 
 import { INPUT_ATTR, inputKind } from "../app/input.ts";
+import { ATTR } from "../page.ts";
 
 /** The media query of a page a finger can touch: the overscroll rule's (`TOUCH_CSS`) and the pinch's (`installTouchPage`). */
 export const FINGER_MEDIA = "(any-pointer: coarse)";
@@ -26,7 +27,7 @@ export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-hi
 :root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }
 ${FIELD} { -webkit-touch-callout: default; }
-@media (hover: hover) { button:hover:not(:disabled) { outline: 2px solid var(--focus); } }
+@media (hover: hover) { button:hover:not(:disabled, [${ATTR.outline}="own"], :has([${ATTR.outline}="here"])) { outline: 2px solid var(--focus); } }
 @media (hover: hover) { button:hover:has([data-flying]) { outline: none; } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */

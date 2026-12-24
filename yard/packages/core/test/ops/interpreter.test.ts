@@ -168,7 +168,7 @@ describe("amounts (section 8)", () => {
     expect(evalAmount(es, amount, cardCtx(2))).toBe(4);
   });
 
-  it("rule 16: Theory counts the hand without the card being played, which has left it", () => {
+  it("rule 16: Hit Him with Everything counts the hand without the card being played, which has left it", () => {
     const es = makeEs({ deck: ["jab", "snoop"] });
     es.enc.piles.hand = [{ uid: cardUid(2), paired: false }];
     es.enc.piles.resolving = cardUid(1);

@@ -6,8 +6,8 @@
 // deck; then what the run holds now: the trophies (one chip: the first one's picture and "+N"; a tap lists them all with
 // their words), the hard rooms walked past, a forfeit owed, who is watching (a tap says all three counts of
 // his channel), the run's deal, and that the browser keeps no save. At its right the battery, which is his health; before
-// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. How far he is stands on the map
-// itself: it has no room here.
+// it the settings, the rules, the map and UNDO, and between fights his cells. How far he is stands on the map itself: it
+// has no room here.
 // The right side stands at fixed places (`rightCorner`), so the fight's layout knows where UNDO is. The fight's piles
 // stand by the hand they feed (phone/fight.tsx).
 
@@ -34,7 +34,7 @@ export const BAR_ITEM = {
   subscribed: 50,
   variant: TAP,
   unsaved: 104,
-  undo: 56,
+  undo: TAP,
   cells: 56,
   map: TAP,
   rules: TAP,
@@ -46,7 +46,7 @@ export const BAR_GAP = 4;
 
 /** What stands there at the moment. */
 export type BarNeeds = {
-  /** A fight's (UNDO), or a page's between fights (his cells, a forfeit owed). */
+  /** A fight's, or a page's between fights (his cells, a forfeit owed). */
   readonly fight: boolean;
   readonly trophies: number;
   /** Hard rooms walked past, a forfeit owed, his cells: drawn only while there are some. */
@@ -54,6 +54,8 @@ export type BarNeeds = {
   readonly owed: boolean;
   /** Bars a won dare puts up in the next fight. Absent: none. */
   readonly cells: boolean;
+  /** Between fights: UNDO stands (the shell's `undoStands`). Absent: it does not. */
+  readonly undo?: boolean;
   readonly map: boolean;
   /** The run's variant's mark (the shell's `VariantMark`). */
   readonly variant: boolean;
@@ -64,8 +66,8 @@ export type BarNeeds = {
 /**
  * What gives way, in order, while the row is wider than the picture: who subscribed and the likes, which the watchers' own
  * words say then; REC's word (its light stays); who is watching, which changes nothing in a run; the deal's mark; the hard
- * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; last, on
- * the narrowest, that the browser keeps no save.
+ * rooms walked past (the map marks each); a forfeit owed, which the next fight says as it opens; and last that the browser
+ * keeps no save.
  */
 export const FOLDS = ["subscribed", "likes", "rec", "watching", "variant", "behind", "owed", "unsaved"] as const;
 export type Fold = (typeof FOLDS)[number];
@@ -76,8 +78,8 @@ const item = (name: Name, kind: PartKind = "explain"): Item => ({ name, kind });
 /** The width a row of things takes with its gaps. */
 const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + BAR_ITEM[x.name] + BAR_GAP, 0);
 
-/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds; `first` is UNDO's or the cells' place. */
-export function rightCorner(w: number): { readonly first: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
+/** Where each thing of the right side stands in a picture `w` wide, whatever the left holds. */
+export function rightCorner(w: number): { readonly cells: Rect; readonly undo: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
   let x = w - SIDE;
   const next = (width: number): Rect => {
     x -= width;
@@ -85,8 +87,8 @@ export function rightCorner(w: number): { readonly first: Rect; readonly map: Re
     x -= BAR_GAP;
     return r;
   };
-  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP);
-  return { first: next(BAR_ITEM.undo), map, rules, settings, health };
+  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP), undo = next(BAR_ITEM.undo);
+  return { cells: next(BAR_ITEM.cells), undo, map, rules, settings, health };
 }
 
 /** The left side's things after `folds`, from the corner on. */
@@ -110,13 +112,20 @@ function leftOf(need: BarNeeds, folds: ReadonlySet<Fold>): readonly Item[] {
 /** The row along the top edge, folded (`FOLDS`) until it stands inside the picture; `folds` names what gave way. */
 export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: readonly Fold[] } {
   const right = rightCorner(size.w);
-  const first = need.fight || need.cells;
-  const room = (first ? right.first : need.map ? right.map : right.rules).x - BAR_GAP - SIDE;
   const made = new Set<Fold>();
-  for (const f of FOLDS) {
-    if (span(leftOf(need, made)) <= room) break;
-    made.add(f);
-  }
+  const room = (before: Rect): boolean => span(leftOf(need, made)) <= before.x - BAR_GAP - SIDE;
+  const fold = (before: Rect): boolean => {
+    made.clear();
+    for (const f of FOLDS) {
+      if (room(before)) break;
+      made.add(f);
+    }
+    return room(before);
+  };
+  // Whether UNDO stands or not changes nothing else in the row (as asked, 2026-12-24). His cells have a place of their own
+  // before it, for which the rest folds; where not even that is room enough they stand in UNDO's while it does not.
+  const cells = !need.fight && need.cells, own = cells && fold(right.cells) && !(need.unsaved === true && made.has("unsaved"));
+  if (!own) fold(right.undo);
   const parts: Part[] = [part("bar", "area", { x: 0, y: 0, w: size.w, h: BAR_H })];
   const stand = (name: string, kind: PartKind, r: Rect): void => void parts.push(part(name, kind, r, { in: "bar", ...(kind === "picture" ? {} : { px: 13 }) }));
   let x = SIDE;
@@ -124,7 +133,9 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
     stand(it.name === "bag" ? "deck" : it.name === "light" ? "rec" : it.name, it.kind, { x, y: 0, w: BAR_ITEM[it.name], h: BAR_H });
     x += BAR_ITEM[it.name] + BAR_GAP;
   }
-  if (first) stand(need.fight ? "undo" : "cells", need.fight ? "control" : "explain", right.first);
+  const undo = need.fight || need.undo === true;
+  if (own || (cells && !undo)) stand("cells", "explain", own ? right.cells : right.undo);
+  if (undo) stand("undo", "control", right.undo);
   if (need.map) stand("map", "control", right.map);
   stand("rules", "control", right.rules);
   stand("settings", "control", right.settings);

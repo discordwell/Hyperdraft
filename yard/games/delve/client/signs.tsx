@@ -231,18 +231,27 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
   opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
-  // On the card that wakes him: what each blow of his gains for good.
+  // On the card that wakes him: what his Claw gains for good.
   wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
-  // After a blow of his; digging in in place of one is his move, over his head (`digsIn`, fight.tsx).
-  beds: { as: "tag", glyph: "asleep", title: "Digs in again", rank: 40 },
+  // In his rule's place under his feet, with the count this Work makes of it (rule-signs.ts `ruleSoon`).
+  stirs: { as: "tag", glyph: "noise", title: "Hears your noise", rank: 62 },
+  // After his blow: beside it over his head (table.tsx `dozesHead`), and under his feet where the dark hides that.
+  beds: { as: "tag", glyph: "asleep", title: "Then digs in", rank: 40 },
   // His turns over his back say it.
   up: { as: "ground", glyph: "got-up", title: "Up again", rank: 3 },
+  // His head says before the press that he comes and for how much; the block is as it was.
+  tunnels: { as: "ground", glyph: "reach", title: "Comes up here", rank: 2 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
   // The King in gold (2026-12-24): what the card takes off his number. The number he has then is on his breastplate (gold.tsx), and what is hung on him is seen there.
   chips: { as: "tag", glyph: "gold-off", title: "Off his number", rank: 70, good: true, blow: true },
   // The part of its hit that is lost at a notch, struck through (2026-12-24, as asked).
   closes: { as: "tag", glyph: "gold-on", title: "He closes", rank: 50 },
+  // The Geode (2026-12-24, as asked: a hit on the shut stone "shows its harm struck through in rose, as everywhere, and beside
+  // it the ore it knocks out"), and the card that has the last ore out: "she sees WHERE in her row it opens".
+  knocks: { as: "tag", glyph: "ore-out", title: "Knocks ore out", rank: 70, good: true, blow: true },
+  empties: { as: "tag", glyph: "stone-open", title: "It opens here", rank: 72, good: true },
+  fills: { as: "ground", glyph: "ore", title: "It is full again", rank: 12 },
   patched: { as: "ground", glyph: "gold-on", title: "His plates are back", rank: 12 },
   gilds: { as: "ground", glyph: "gold-on", title: "Hangs plates on", rank: 11 },
 };
@@ -275,7 +284,7 @@ export type SignsOn = {
  * What is said once for all of it, by what each counts for: a foe's calls, so that a horn's number is always a count (as
  * asked, 2026-12-23), and what the hits of one card take off the King's number.
  */
-const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0, closes: (s) => s.n ?? 0 };
+const COUNTED: { readonly [K in SignKind]?: (s: Sign) => number } = { calls: () => 1, chips: (s) => s.off ?? 0, closes: (s) => s.n ?? 0, knocks: (s) => s.n ?? 1 };
 const counted = (signs: readonly Sign[]): readonly Sign[] =>
   signs.flatMap((s, i) => {
     const count = COUNTED[s.kind];
@@ -359,6 +368,7 @@ const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
 const COUNT_WORDS: { readonly [K in SignKind]?: (foe: string, n: number) => string | undefined } = {
   calls: (foe, n) => (n > 1 ? `${foe} calls ${n} more in.` : undefined),
   chips: (foe, n) => `Takes ${n} off ${foe}'s number.`,
+  knocks: (foe, n) => `Does ${foe} no harm while it is shut, and knocks ${n} ore out of it.`,
   closes: (foe, n) => `${foe} closes at a notch: ${n} of it is lost.`,
 };
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
@@ -389,7 +399,7 @@ export function tagWidth(sign: Sign, phone: boolean, k: number, says?: string): 
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" || s.kind === "chips" ? `−${s.n}` : s.kind === "opens" || s.kind === "wakes" ? `+${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" || s.kind === "chips" || s.kind === "knocks" ? `−${s.n}` : s.kind === "opens" || s.kind === "wakes" ? `+${s.n}` : s.n);
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];
@@ -420,7 +430,7 @@ export function SignTag(props: { readonly sign: Sign; readonly tip?: TipProps | 
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...(s.glyph === "noise" ? ({ "--noise-ink": "currentColor" } as CSSProperties) : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span style={props.struck === true || sign.kind === "closes" ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>

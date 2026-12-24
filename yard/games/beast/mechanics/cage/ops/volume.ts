@@ -159,8 +159,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "stack":
       return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "1½ times the" : timesOf(k, "as many")} bars`;
     case "loudUp":
-      // Synthesis 10, the authors' words.
-      return `this turn, cards after this one get Loud +${num}`;
+      // Exact wording asked for, 2026-12-24.
+      return `this turn, every card after this one gets Loud +${num}, quiet ones too`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
       return "after its noise, calm the cage";
@@ -177,7 +177,7 @@ function line(ev: string, n: number): string | null {
     case "volume:noNoise":
       return "You have made no noise this turn yet.";
     case "volume:loudUp":
-      return `This turn, cards after this one get Loud +${n}.`;
+      return `This turn, every card after this one gets Loud +${n}, quiet ones too.`;
     case "volume:lifted":
       return `Turn It Up: this card is Loud ${n} more.`;
     case "volume:stack":

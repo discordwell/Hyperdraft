@@ -44,14 +44,17 @@ export type HandItem = { readonly uid: number; readonly tier: number; readonly w
 const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
 
 const FIRST_NUMBER = 1.3;
+/** How far over the inside of a tab's edge its lowest letter ends: the stone it stands in (hand.tsx `HandFeet`) covers 2.5 px of that on most phones. */
+const OVER_STONE = 4;
 /**
  * How large the first thing a card does stands on a tab with `room` px across and `high` left under its name, and how far
- * over the tab's edge its line ends. Its number is 1.3 times its letters, and so is the room its line has under them: a word
- * alone stands as much higher. Regression (2026-12-24): the foot of the g of a Lampstone's "Light" lay on the edge.
+ * over the tab's edge its line ends: clear of the stone before it. Its number is 1.3 times its letters, and so is the room its line has under them: a word
+ * alone stands as much higher. Regression (2026-12-24): the foot of the g of a Lampstone's "Light" lay on the edge, and
+ * then, over it, on the stone.
  */
 export function firstStands(first: string, room: number, high: number): { readonly px: number; readonly foot: number } {
   const px = Math.min(high * 0.9, room / firstEms(first, FIRST_NUMBER)), held = HANGS.held * (/\d/.test(first) ? FIRST_NUMBER : 1);
-  return { px, foot: TAB_PAD_Y - 1 + (HANGS.most - held) * px };
+  return { px, foot: OVER_STONE + (HANGS.most - held) * px };
 }
 
 /**

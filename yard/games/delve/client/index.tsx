@@ -21,6 +21,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -32,10 +33,12 @@ import { TURN_CSS, turn } from "./turns.ts";
 import { ANSWERS_CSS } from "./answers.ts";
 import { NO_CSS, watchNo } from "./no.ts";
 import { blockCss } from "./blocks.ts";
-import { goesOn, runSaid, views } from "./views.tsx";
+import { goesOn, runSaid, stood, views } from "./views.tsx";
+import { HARD_SAYS } from "../content/second.ts";
 import { hardLine } from "./hard.ts";
 import { GUIDE_CSS, cardFace, cardPicture, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -77,7 +80,7 @@ export const words: GameWords = {
     Guard: GUARD_LINE,
     level: "Most cards' numbers grow with their level.",
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
-    // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
+    // right, and Lamp Cairn, Standing Stone, Twin Cairn and Heaped Cairn count as a Cairn and lift nothing there. The card
     // named Cairn says its lift on its own face.
     Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the blocks. A card that says Cairn is one for them, and does only what its own words say. You find them among the rewards.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
@@ -104,7 +107,7 @@ export const words: GameWords = {
     // only where it counts fewer than every edge.
     // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
     // Swing and a dozen more hit and are no tool.
-    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    tool: `A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Temper and Anvil lift tools.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 
@@ -129,9 +132,9 @@ export default defineGame<Shape>({
   id,
   ns: namespaceOf(id),
   // The game's terms (the YARD kit's design 2.1; wiki/terms.ts, the lane's registry): every sentence drawn marks them.
-  words: { ...words, terms, hard: hardLine(game) },
+  words: { ...words, terms, hard: hardLine(game), starts: { hard: HARD_SAYS } },
   // The in-game wiki's parts, each card's upgrades and the first fight's guide (client/wiki.tsx).
-  wiki: { cardFace, cardPicture, why },
+  wiki: { cardFace, cardPicture, meant: meantBy, why },
   upgradesOf: (face, m) => upgradesOf(face, m),
   tutorial,
   boards,
@@ -144,6 +147,7 @@ export default defineGame<Shape>({
   // every pose, at the title and again after every press (2026-12-23: a quarter of a second of the title standing still).
   nextPictures: () => [],
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,
@@ -159,6 +163,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
+  // The chassis's observation inside its own: the shell reads off it where each page of the way back stands.
+  sort: { observation: (o) => o.inner },
   // Its hand goes aside for a raised card by itself (hand.tsx).
   handMoves: { way: 0 },
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
@@ -170,6 +176,7 @@ export default defineGame<Shape>({
   turn,
   runSaid,
   goesOn,
+  stood,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent, early: true },
 });

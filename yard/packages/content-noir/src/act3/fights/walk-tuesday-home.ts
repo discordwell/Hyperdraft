@@ -22,7 +22,7 @@ const swings = until("hit", turns, action("swings_at_the_old_man", "Swings at th
 const people: readonly EnemyDef[] = [
   {
     id: HIM, name: "Old Tuesday", named: true, acts: [3], role: "hostage", hp: 40, untouchable: true, healthShows: true, triggers: [],
-    traits: [{ id: "beside_you", name: "Beside you", says: "Your Block covers him, not you. If he goes down, they take him, and nobody pays." }],
+    traits: [{ id: "beside_you", name: "You cover him", says: "Your Block covers him, not you. If he goes down, they take him, and nobody pays." }],
     pattern: cycle([], [action("keeps_walking", "Keeps Walking", [])]),
   },
   { id: MAN, name: "Lamplighter", acts: [3], role: "hitter", hp: 58, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [swings]), turns) },

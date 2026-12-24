@@ -119,8 +119,8 @@ export const drawnAt = (s: Pick<Stand, "place" | "seen">): number => {
 
 /**
  * A hand card's box. A card a small window draws smaller is laid out at its full size and scaled down, so its name and its
- * numbers fit as they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Swing Through" and "Read the
- * Grain" were cut and "Lampstone" broke inside the word). `rise`: how far it stands up in its place.
+ * numbers fit as they do on a card at full size (T7 r2 fixer, 2026-12-09: drawn 84 px wide, "Once More" and "Staircase"
+ * were cut and "Lampstone" broke inside the word). `rise`: how far it stands up in its place.
  */
 export function handCardBox(s: Stand, at: { readonly z: number; readonly raised: boolean; readonly rise: number; readonly order: number | null }): CSSProperties {
   const { place, by } = s, full = handFull(place);
@@ -318,6 +318,14 @@ export function keptHand(anew: () => void): KeptHand {
   };
 }
 
+/**
+ * The card a mouse's press at `x` along the hand means, where it came to this card's face: the one whose place it is in, though
+ * another may still be on its way over it. Asked of the row as it stands now. Regression (2026-12-24): it was the card read as
+ * the page was last drawn, so where a quick move and a press came together on a busy page the card read before was lifted: a
+ * Pick 336 px away for the Mattock pressed.
+ */
+export const pressedAt = (kept: KeptRow<Rect>, uid: number, x: number): number => (kept.on === null ? uid : (kept.under(x) ?? uid));
+
 /** The hand's cards in their row, and the ground at their feet. `aim`: the card picked up. */
 export function HandRow(props: { readonly l: FightLayout; readonly ground: Ground; readonly o: Observation; readonly items: readonly HandItem[]; /** Of the whole hand (`handBlocks`). */ readonly blocks: number; readonly aim: number | null; readonly onDown: ((uid: number, e: PointerEvent<HTMLElement>, card: Rect) => void) | undefined; readonly onPick: (uid: number) => void }) {
   const { l, items } = props;
@@ -353,8 +361,12 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
   const reads = useMemo(() => handReads(l, dealt.current.blocks), [l.hand.w, l.card.w, l.card.h, dealt.current.blocks]);
   const needs = useMemo(() => items.map((c, i) => raisedWidth(c.faced.face, row.spots[i]!, i === up, reads)), [items, row.spots, up, reads]);
   const stands = handStands(row.spots, up, l.hand.w, under === null ? undefined : (kept.x ?? undefined), up === null ? 0 : needs[up]!);
-  /** The card a press means: of a mouse the one whose place it is in, though another may still be on its way over it. */
-  const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" && under !== null ? uids[under]! : uid);
+  /** Where across the hand an event of the pointer is. */
+  const across = (e: PointerEvent<HTMLElement>): number => designPoint(e.clientX, e.clientY).x - designRect(root.current).x;
+  /** The card the last press meant: a click the shell makes for one (click.ts `clickFor`) says no pointer of its own. */
+  const last = useRef<number | null>(null);
+  /** The card a press means (`pressedAt`); of a finger the one it is on. */
+  const meant = (e: PointerEvent<HTMLElement>, uid: number): number => (e.nativeEvent.pointerType === "mouse" ? pressedAt(kept, uid, across(e)) : e.type === "click" && e.detail > 0 && e.nativeEvent.pointerType === undefined ? (last.current ?? uid) : uid);
   return (
     <>
       <div
@@ -363,8 +375,8 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
         onPointerMove={(e) => {
           // What a card opens over the page is drawn elsewhere, though its moves are told here.
           if (e.pointerType !== "mouse" || drags || !moved(e) || !e.currentTarget.contains(e.target as Node)) return;
-          const x = designPoint(e.clientX, e.clientY).x - designRect(e.currentTarget).x, i = placeAt(row.spots, x + (row.off ?? 0));
-          tell(() => (i === null ? kept.left() : kept.reads(row.uids[i]!, x)));
+          const x = across(e), { spots, uids, off = 0 } = kept.now, i = placeAt(spots, x + off);
+          tell(() => (i === null ? kept.left() : kept.reads(uids[i]!, x)));
           read.current = kept.on;
         }}
         onPointerLeave={(e) => {
@@ -392,7 +404,7 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
             raised={i === up}
             aimed={props.aim === c.uid}
             onDown={props.onDown === undefined ? undefined : (e, uid) => {
-              const is = meant(e, uid);
+              const is = (last.current = meant(e, uid));
               props.onDown!(is, e, designRect(root.current?.querySelector(`[data-hand-card="${is}"]`) ?? e.currentTarget));
             }}
             onPick={(e, uid) => props.onPick(meant(e, uid))}

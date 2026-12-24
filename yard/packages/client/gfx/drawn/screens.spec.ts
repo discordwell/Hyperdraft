@@ -1,5 +1,5 @@
 // The client's own screens, which no save holds (the frames pass draws every screen a save does): the title at first
-// launch and NEW RUN, held to their words (screen R4's RUN_TARGETS, run-words.spec's title and new-run counts), and the
+// launch, held to its words (screen R4's RUN_TARGETS, run-words.spec's title count), and the
 // settings and credits drawers, each in both skins (skins.spec's "every screen in skin A and B"), photographed into
 // gfx/out/shots/drawn/ with every check the frames pass makes that applies.
 
@@ -12,10 +12,9 @@ import { watchErrors } from "../../e2e/helpers.ts";
 
 const OUT = new URL("../out/shots/drawn/", import.meta.url).pathname;
 
-/** Each screen, and whether its words are the title's and NEW RUN's to count (a drawer's are not); `query` adds to the address. */
+/** Each screen, and whether its words are the title's to count (a drawer's are not); `query` adds to the address. */
 const SCREENS: readonly { readonly name: string; readonly go: (p: Page) => Promise<void>; readonly words: boolean; readonly query?: string }[] = [
   { name: "title", go: async () => {}, words: true },
-  { name: "new-run", go: (p) => p.locator("[data-control=new-run]").click(), words: true },
   { name: "settings", go: (p) => p.locator("[data-control=settings]").click(), words: false },
   { name: "credits", go: (p) => p.locator("[data-control=credits]").click(), words: false },
 ];
@@ -25,7 +24,7 @@ for (const look of ["B", "A"] as const)
     { width: 1440, height: 900 },
     { width: 1024, height: 768 },
   ])
-    test(`the title, NEW RUN and the drawers in skin ${look} at ${size.width} by ${size.height}`, async ({ page }) => {
+    test(`the title and the drawers in skin ${look} at ${size.width} by ${size.height}`, async ({ page }) => {
       const errors = watchErrors(page);
       await page.setViewportSize(size);
       mkdirSync(OUT, { recursive: true });

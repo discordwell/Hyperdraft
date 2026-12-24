@@ -1,21 +1,26 @@
 // SCP-2317 in the open cage (2026-12-24, asked for so; mechanics/cage/foes/scp_2317.ts): it stands up out of it, further
 // with every chain that comes off, and what holds it are the chains between its crown and the cage's top rail, each with
-// a lock on the rail. The next to come off has the only pink lock, and on it what its push grows by. Its push stands on
+// a lock on the rail. The next to come off has the only pink lock, and under it what its push grows by. Its push stands on
 // the cage's plate, where every door's does.
 //
-// It stands where the cage does and nowhere in the row (table.tsx `rosterOf`), so all of it is drawn here. The body is a
-// dark cut-out until its figure is painted; the shape and the measures are the sketch's, in a desk's pixels from the
-// middle of the rail.
+// It stands where the cage does and nowhere in the row (table.tsx `rosterOf`). Its figure is the stage's (skin/scp_2317.ts;
+// `huge` says how it stands), its chains over the rail too. What is fixed to the cage is drawn here, over the bars: the
+// locks, what is slack of the chains, and its fingers round the posts. Where the page has no 3D the body is a dark
+// cut-out. The measures are the sketch's, in a desk's pixels from the middle of the rail.
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
+import type { Rect, StageFigure } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/cage/words.ts";
-import { useMoves } from "./door.tsx";
+import { STANDS, useMoves } from "./door.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { CageThing, CageView, Model } from "./shape.tsx";
 import { CAGE_BODY } from "./shares.ts";
+import { CRUMB, HIGH, SPRUNG, type Chains2317 } from "./skin/chains-now.ts";
+import { HUGE_HAND, HUGE_ONE } from "./skin/names.ts";
 import { PALETTE } from "./skin/palette.ts";
+import { trophies } from "./skin/site.tsx";
 
 export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; /** What it does this moment of a replay (`CageTold.heaves`). */ readonly heaves?: { readonly does: "pushes" | "hits"; readonly at: number }; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
 
@@ -42,23 +47,34 @@ export function chainedSays(x: Chained): TipWords {
 /** Wide of the cage's body in the sketch, and how far it stands over the rail with none of its chains off, one, two and so on. */
 const BODY = 250, RISES = [93, 121, 151, 180, 209, 237, 264, 291] as const;
 /** What stands on its crown, over it. */
-const TOPS = 42;
-/** Chain and lock by the place from the left at which each comes off: the outer ones first. */
-const ORDER = [0, 6, 1, 5, 2, 4, 3] as const;
+const TOPS = 52;
+/** How far it stands over the rail of a cage that is as high as the Doorman in it, its head bowed: its look, and its mouth, are still over it (asked for so, 2026-12-24). */
+const BOWED = 166;
 const APART = 30;
 const WIDE = 170;
 
 type Stood = { readonly k: number; readonly x: number; readonly y: number; readonly rise: number };
-/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as `top` lets it. */
-function stoodAt(cage: Rect, top: number, off: number): Stood {
+/** Where it stands: the middle of the cage's rail, how large, and how far up in its own pixels, as far as `top` lets it, and somebody `beside` it in there. */
+function stoodAt(cage: Rect, top: number, off: number, beside: boolean): Stood {
   const k = (cage.w * CAGE_BODY) / BODY;
-  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - top) / k - TOPS) };
+  return { k, x: cage.x + (cage.w * CAGE_BODY) / 2, y: cage.y, rise: Math.min(RISES[Math.min(off, RISES.length - 1)]!, (cage.y - top) / k - TOPS, beside ? BOWED : Infinity) };
 }
 
 /** The box of all that is seen of it, the cage's inside with it. */
-export function chainedBox(cage: Rect, top: number, x: Chained): Rect {
-  const s = stoodAt(cage, top, x.foe.chains.off), high = (s.rise + TOPS) * s.k;
+export function chainedBox(cage: Rect, top: number, x: Chained, beside: boolean): Rect {
+  const s = stoodAt(cage, top, x.foe.chains.off, beside), high = (s.rise + TOPS) * s.k;
   return { x: s.x - 153 * s.k, y: s.y - high, w: 306 * s.k, h: high + cage.h };
+}
+
+/** Its figures on the stage, whose own place on the page is `at`, and how they stand: it, and the hand it hits with, which has its feet under all the stage shows. */
+export function huge(x: Chained, cage: Rect, top: number, is: { readonly strains: boolean; readonly beside: boolean }, at: Rect): { readonly it: StageFigure; readonly hand: StageFigure; readonly chains: Chains2317 } {
+  const { off, of } = x.foe.chains, { k, x: mid, y, rise } = stoodAt(cage, top, off, is.beside), under = at.y + at.h + 2 * CRUMB * k;
+  const one = (id: string, art: string, foot: number, height: number): StageFigure => ({ id, art, faces: "left", feet: { x: mid - at.x, y: foot - at.y }, height: height * k, weight: "heavy", kind: "bystander", dark: false });
+  return {
+    it: one("huge", HUGE_ONE, cage.y + cage.h, HIGH),
+    hand: one("huge:hand", HUGE_HAND, under, CRUMB),
+    chains: { off, of, rise, deep: cage.h / k, low: (under - y) / k, strains: is.strains, bows: is.beside && RISES[off]! > BOWED, heaves: x.heaves?.does ?? null, goes: x.goes === true },
+  };
 }
 
 /** A closed line through points, or an open one. */
@@ -86,7 +102,7 @@ export const RISE_MS = 620;
  */
 export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; readonly strains: boolean; readonly beside: boolean }) {
   const { cage, top, x } = props, moves = useMoves();
-  const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off), rise = x.goes === true ? -BODY : stands;
+  const { k, x: mid, y, rise: stands } = stoodAt(cage, top, x.foe.chains.off, props.beside), rise = x.goes === true ? -BODY : stands;
   const up = RISES.at(-1)! + TOPS + 20, down = cage.h / k - 6;
   const [over, round] = [useId(), useId()];
   const goes = moves ? { transition: `transform ${RISE_MS}ms cubic-bezier(.3, 1.5, .5, 1)` } : {};
@@ -139,16 +155,48 @@ function Chain(props: { readonly at: number; readonly up: number }) {
   );
 }
 
-/** A lock on the rail: shut and pale, the next one pink, and one that is off dark with its shackle up. */
-function Lock(props: { readonly at: number; readonly is: "on" | "next" | "off" }) {
-  const { at, is } = props;
+type LockIs = "on" | "next" | "off";
+/** A lock on the rail where the page has no 3D: shut and pale, the next one pink, and one that is off dark with its shackle up. */
+function Lock(props: { readonly is: LockIs }) {
+  const { is } = props;
   return (
-    <g data-lock={is}>
-      <path d={is === "off" ? `M${at - 5} -9v-3a5 5 0 0 1 10 0` : `M${at - 5} -2v-4a5 5 0 0 1 10 0v4`} fill="none" stroke={DARK} strokeWidth={3} strokeLinecap="round" />
-      <rect x={at - 9} y={-3} width={18} height={20} rx={3} fill={is === "next" ? PALETTE.pink : is === "on" ? PALE : FAINT} stroke={DARK} strokeWidth={is === "off" ? 1.5 : 3} />
-    </g>
+    <>
+      <path d={is === "off" ? "M-5 -12v-3a5 5 0 0 1 10 0" : "M-5 -8v-6a5 5 0 0 1 10 0v6"} fill="none" stroke={DARK} strokeWidth={3} strokeLinecap="round" />
+      <rect x={-12.5} y={-10} width={25} height={21} rx={3} fill={is === "next" ? PALETTE.pink : is === "on" ? PALE : FAINT} stroke={DARK} strokeWidth={is === "off" ? 1.5 : 3} />
+    </>
   );
 }
+
+/** The pictures of what is fixed to the cage (skin/chain_things.ts): each a square this wide in its own measure, its middle so far over where it is put. */
+export const PICTURES = {
+  "chain/lock": { side: 64.4, over: 12.6 },
+  "chain/next": { side: 64.4, over: 12.6 },
+  "chain/open": { side: 79.8, over: 20.1 },
+  "chain/loop": { side: 108.2, over: -1.1 },
+  "chain/left": { side: 74.7, over: 0 },
+  "chain/right": { side: 74.7, over: 0 },
+} as const;
+const LOCKS = { on: "chain/lock", next: "chain/next", off: "chain/open" } as const satisfies Readonly<Record<LockIs, keyof typeof PICTURES>>;
+
+/** One of them, `big` times its own measure, at a point of the page. Its place is kept empty until it is there. */
+function Fixed(props: { readonly thing: keyof typeof PICTURES; readonly big: number; readonly x: number; readonly y: number }) {
+  const { thing, big } = props, still = useStill(trophies, thing), { side, over } = PICTURES[thing], w = side * big;
+  if (still === "none" || still === "waiting") return null;
+  return <img alt="" draggable={false} src={still.url} style={{ position: "absolute", left: props.x - w / 2, top: props.y - over * big - w / 2, width: w, height: w, maxWidth: "none" }} />;
+}
+
+/** How far the open cage's bars are bent (door.tsx `CageBars`): `tight`, too few for what is in it; `burst`, they gave. */
+export const cageBow = (tight: boolean, burst: boolean): number => (burst ? STANDS.burst : tight ? STANDS.tight : STANDS.whole).bow;
+
+/** How far under the rail's top a lock has its middle, how wide its body is, and how wide the picture's is. */
+const LOCK_AT = 22, LOCK_W = 26, LOCK_DRAWN = 44;
+/**
+ * A lock whose chain is off hangs loose from the rail: lower by its open shackle, and turned a little the way that is open,
+ * so none lies on the next (asked for so with its paler body, 2026-12-24): those still shut are counted at one look.
+ */
+const LOOSE = { lower: 8.9, turned: [10, 14, 8, 12, 9, 15, 11] } as const;
+/** Where its fingers are on the posts: how far from the middle, and under the rail. */
+const GRIPS = { x: 107.5, y: 97 } as const;
 
 /** How long a chain that has come off falls. */
 const FALLS_MS = 760;
@@ -167,37 +215,83 @@ function useFallen(off: number): number {
   return fell;
 }
 
-/** Its chains, over the cage's bars, and on the next lock what its push grows by as that comes off. */
-export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number }) {
-  const { cage, top, x } = props, moves = useMoves();
+/**
+ * What holds it, fixed to the cage and over its bars: a lock on the rail for each chain, shut, and open and loose once that
+ * is off; under the next one, the only pink, what its push grows by; a loop of each chain, as much as is slack of it until its turn
+ * comes; and its fingers round the posts, but for the hand it is hitting with. `bow`: how far the bars are bent
+ * (door.tsx). With no 3D the chains over the rail are here too.
+ */
+export function Chains(props: { readonly x: Chained; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
+  const { cage, top, x, theatre, bow } = props, moves = useMoves();
   const { off, of, each } = x.foe.chains;
-  const { k, x: mid, y, rise } = stoodAt(cage, top, off);
+  const { k, x: mid, y, rise } = stoodAt(cage, top, off, props.beside);
   const fell = useFallen(off);
-  const spot = (i: number): number => (ORDER[i]! - 3) * APART;
+  const spot = (i: number): number => (SPRUNG[i]! - 3) * APART;
   const up = RISES.at(-1)! + 20, down = 60;
   const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${each} harder.` }, { focusable: false });
-  const px = Math.max(13, 16 * props.u), wide = px * 1.9, high = px * 1.35;
+  const px = Math.max(13, 16 * props.u), big = (LOCK_W * k) / LOCK_DRAWN;
+  const isOf = (i: number): LockIs => (i < off ? "off" : i === off ? "next" : "on");
+  // The rail goes up in its middle as the bars bend, and the posts go out (skin/cage.ts).
+  const railAt = (i: number): number => y - bow * cage.h * 0.4 * (0.25 - (spot(i) / BODY) ** 2), out = bow * 0.13 * BODY;
+  const lockY = (i: number): number => railAt(i) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
+  // The number under the next lock, as wide as its figures: at an end of the rail it goes no further out than the lock does.
+  const sign = { w: px * 1.6, h: px * 1.2 }, signX = Math.max(-1, Math.min(1, spot(off) / (3 * APART))) * Math.max(0, (sign.w - LOCK_W * k) / 2);
+  const bends = moves ? { transition: "transform 220ms" } : {};
   return (
     <>
-      <svg data-chains={String(of - off)} aria-hidden="true" width={2 * WIDE * k} height={(up + down) * k} viewBox={`${-WIDE} ${-up} ${2 * WIDE} ${up + down}`} style={{ position: "absolute", left: mid - WIDE * k, top: y - up * k, overflow: "visible", zIndex: 1, pointerEvents: "none" }}>
-        <g fill="none">
-          {Array.from({ length: of }, (_, i) => i).slice(off).map((i) => <Chain key={i} at={spot(i)} up={rise - 3} />)}
-          {moves && fell > 0 && <g style={{ animation: `beast-chain-falls ${FALLS_MS}ms ease-in both` }}>{Array.from({ length: fell }, (_, i) => off - 1 - i).map((i) => <Chain key={i} at={spot(i)} up={rise - 40} />)}</g>}
-        </g>
-        {Array.from({ length: of }, (_, i) => i).map((i) => <Lock key={i} at={spot(i)} is={i < off ? "off" : i === off ? "next" : "on"} />)}
-      </svg>
+      {!theatre && (
+        <svg aria-hidden="true" width={2 * WIDE * k} height={(up + down) * k} viewBox={`${-WIDE} ${-up} ${2 * WIDE} ${up + down}`} style={{ position: "absolute", left: mid - WIDE * k, top: y - up * k, overflow: "visible", zIndex: 1, pointerEvents: "none" }}>
+          <g fill="none">
+            {Array.from({ length: of }, (_, i) => i).slice(off).map((i) => <Chain key={i} at={spot(i)} up={rise - 3} />)}
+            {moves && fell > 0 && <g style={{ animation: `beast-chain-falls ${FALLS_MS}ms ease-in both` }}>{Array.from({ length: fell }, (_, i) => off - 1 - i).map((i) => <Chain key={i} at={spot(i)} up={rise - 40} />)}</g>}
+          </g>
+        </svg>
+      )}
+      <div data-chains={String(of - off)} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, zIndex: 1, pointerEvents: "none" }}>
+        <style>{HOLDS_CSS}</style>
+        {theatre && Array.from({ length: of }, (_, i) => i).slice(off + 1).map((i) => {
+          const slack = ((RISES[i]! - RISES[off]!) / 2) * k, w = PICTURES["chain/loop"].side * k;
+          return (
+            <div key={`loop-${i}`} style={{ position: "absolute", left: mid + spot(i) * k - w / 2, top: lockY(i), width: w, height: slack + 6 * k, overflow: "hidden", ...(moves ? { transition: `height ${RISE_MS}ms` } : {}) }}>
+              <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: 54 * k }}>
+                <Fixed thing="chain/loop" big={k} x={w / 2} y={0} />
+              </div>
+            </div>
+          );
+        })}
+        {theatre && ([["chain/left", -1], ["chain/right", 1]] as const).map(([thing, side]) => (
+          <div key={thing} data-grip={thing.slice(6)} style={{ position: "absolute", left: mid + side * GRIPS.x * k, top: y + GRIPS.y * k, transform: `translateX(${side * out * k}px)`, ...bends, opacity: side < 0 && x.heaves?.does === "hits" ? 0 : 1 }}>
+            <div style={moves ? { animation: `beast-grips 200ms ${RISE_MS}ms both` } : {}}>
+              <Fixed thing={thing} big={k} x={0} y={0} />
+            </div>
+          </div>
+        ))}
+        {Array.from({ length: of }, (_, i) => i).map((i) => {
+          const is = isOf(i), just = i >= off - fell && i < off;
+          return (
+            <div key={i} data-lock={is} style={{ position: "absolute", left: mid + spot(i) * k, top: lockY(i), transformOrigin: `0 ${-(LOCK_AT + LOOSE.lower) * k}px`, transform: `rotate(${is === "off" ? LOOSE.turned[i]! : 0}deg)`, ...(moves ? { transition: "top 220ms, transform 220ms" } : {}) }}>
+              <div style={{ transformOrigin: `0 ${-LOCK_AT * k}px`, ...(just && moves ? { animation: `beast-lock-springs ${FALLS_MS}ms both` } : {}) }}>
+                {theatre ? <Fixed thing={LOCKS[is]} big={big} x={0} y={0} /> : <svg width={2} height={2} viewBox="0 0 2 2" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}><g transform={`scale(${(LOCK_W * k) / 25})`}><Lock is={is} /></g></svg>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
       {off < of && (
-        <span {...tip} data-next-chain={String(each)} role="img" aria-label={`The next chain: ${x.name} pushes ${each} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - wide / 2, top: y + 7 * k - high / 2, width: wide, height: high, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 4, border: `2px solid ${DARK}`, boxSizing: "border-box", background: PALETTE.pink, color: PALE, fontSize: px, lineHeight: 1, zIndex: "var(--z-live)" }}>
+        <span {...tip} data-next-chain={String(each)} role="img" aria-label={`The next chain: ${x.name} pushes ${each} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - signX - sign.w / 2, top: lockY(off) + 12 * k, width: sign.w, height: sign.h, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 3, background: PALETTE.pink, color: PALE, fontSize: px, lineHeight: 1, letterSpacing: "-0.04em", zIndex: "var(--z-live)" }}>
           +{each}
         </span>
       )}
     </>
   );
 }
+/** A lock jumps open as its chain comes off, and its fingers take hold once it is up. */
+const HOLDS_CSS = `@keyframes beast-lock-springs { 0% { transform: rotate(0deg) scale(1.25); } 18% { transform: rotate(24deg) scale(1.12); } 40% { transform: rotate(-15deg); } 62% { transform: rotate(8deg); } 82% { transform: rotate(-3deg); } 100% { transform: none; } }
+@keyframes beast-grips { from { opacity: 0; transform: scale(.7); } }`;
 
 /** Where all of it is pointed at, but for the cage under it, which says the same (fight.tsx `OpenCage`). */
-export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly top: number }) {
-  const box = chainedBox(props.cage, props.top, props.x);
+export function ChainedSpot(props: { readonly x: Chained; readonly cage: Rect; readonly top: number; readonly beside: boolean }) {
+  const box = chainedBox(props.cage, props.top, props.x, props.beside);
   const tip = useSaid(chainedSays(props.x), { focusable: false });
   return <div {...tip} data-chained={String(props.x.uid)} role="img" aria-label={props.x.name} style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: props.cage.y - box.y, zIndex: 1 }} />;
 }

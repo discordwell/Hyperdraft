@@ -126,7 +126,7 @@ describe("the Beast's acts", () => {
     const { plays } = inFight(HERO) as { plays?: (name: string) => boolean | "goes" };
     expect(CARDS.map((id) => plays?.(id)).every((x) => x === "goes")).toBe(true);
     // Nor does a thing play one: its own acts are its rule's (foe-acts.ts).
-    const { plays: thing } = inFight("enemy/beast_moth");
+    const { plays: thing } = inFight("enemy/beast_moth") as { plays?: (name: string) => boolean | "goes" };
     expect([plays?.("attack"), plays?.("play"), ...["attack", "play", ...CARDS].map((x) => thing?.(x))].filter((x) => x !== false)).toEqual([]);
   });
 

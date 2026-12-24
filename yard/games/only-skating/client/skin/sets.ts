@@ -15,7 +15,11 @@ export const drawn = (id: SpotId): boolean => fileOf(id) !== undefined;
 /** Fetches a spot's set. A spot whose file is not written yet has none, and stands in its country's. */
 export async function fetchSet(id: SpotId): Promise<{ readonly set: SpotSet | null }> {
   const file = fileOf(id);
-  if (file !== undefined && !here.has(id)) here.set(id, (await file()).default);
+  if (file !== undefined && !here.has(id)) {
+    const set = (await file()).default;
+    await set.fetch?.(id);
+    here.set(id, set);
+  }
   return { set: here.get(id) ?? null };
 }
 

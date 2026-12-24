@@ -150,7 +150,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "jitter":
       return `${who} takes ${num} more Fright when aimed at`;
     case "jitterLoose":
-      return `loose things take ${num} more Fright when aimed at`;
+      // Exact wording asked for, 2026-12-24.
+      return `this fight, loose things take ${num} more Fright when aimed at`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
       return "make every loose thing Starstruck";

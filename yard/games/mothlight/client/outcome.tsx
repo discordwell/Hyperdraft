@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { useRef } from "react";
 import type { EncounterView, GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
+import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
@@ -15,7 +16,7 @@ import { turnEndOf } from "./turn-end.ts";
 
 /** What the play gives beside its blows: Block, health back, a status, each by its glyph. */
 type Gets = readonly { readonly glyph: string; readonly n: number }[];
-/** `lost` is null for a foe the play does not strike; `block` what it is left with, where that is not what it has. */
+/** `lost` is null for a foe the play does not strike, and more than the health left where a blow is; `block` what it is left with, where that is not what it has. */
 type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets };
 
 export type Outcome = {
@@ -41,6 +42,9 @@ export function readFrom<T extends object>(obs: T, state: GameState): T {
 export const stateOf = (obs: object): GameState | undefined => states.get(obs);
 
 const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
+/** What of a blow gets past Block: the number that flies off whoever it lands on (beats.tsx), though less health is left. */
+export const throughOf = (e: Extract<GameEvent, { e: "hit" }>): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
+
 const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
 /** What a play leads to, as far as you can know it: nothing after a card you have not seen comes up is counted. */
@@ -51,6 +55,9 @@ export function outcomeOf(obs: object | null, key: string | null): Outcome | nul
   if (!mine.has(key)) mine.set(key, tried(state, key));
   return mine.get(key)!;
 }
+
+/** What a play at this foe does to it, before it is held over any: nothing, where another takes the blow for it. */
+export const aloneOn = (play: Outcome | null, uid: number): Taken | undefined => play?.foes[uid] ?? (play !== null && Object.keys(play.foes).length > 0 ? { lost: 0, falls: false, block: null, gets: [] } : undefined);
 
 /** What these plays all give and cost you alike; null where they differ. */
 export const sameFor = (all: readonly (Outcome | null)[]): Pick<Outcome, "you" | "gets"> | null => {
@@ -70,12 +77,18 @@ function tried(state: GameState, key: string): Outcome | null {
   const end = events.findIndex(unseen);
   const foes: Record<number, { lost: number | null; falls: boolean; block: number | null; gets: Map<string, number> }> = {};
   const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null, gets: new Map() });
-  let you = 0;
+  let you = 0, struck: number | null = null;
   const mine = new Map<string, number>(), add = (to: Map<string, number>, glyph: string, n: number) => to.set(glyph, (to.get(glyph) ?? 0) + n);
   for (const e of end < 0 ? events : events.slice(0, end)) {
-    if (e.e === "hit" && e.target.unit === "enemy") on(e.target.uid).lost ??= 0;
+    if (e.e === "hit" && e.target.unit === "enemy") {
+      const through = throughOf(e), foe = on(e.target.uid);
+      foe.lost = (foe.lost ?? 0) + through;
+      struck = through > 0 ? e.target.uid : null;
+    }
     if (e.e === "hp" && e.delta < 0) {
       if (e.unit.unit === "player") you -= e.delta;
+      // The health a blow takes is said by the blow itself.
+      else if (e.cause === "damage" && struck === e.unit.uid) struck = null;
       else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
     if (e.e === "hp" && e.delta > 0 && e.unit.unit === "player") add(mine, "health", e.delta);
@@ -124,13 +137,21 @@ function leftBy(state: GameState): Outcome["won"] {
   return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
-/** What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to Pip with a plus). */
-export function Loss({ at, over = 0, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number } & Partial<Taken>) {
+/** How large what a play would do to one is, about: a line of numbers. */
+const SAID = { w: 120, h: 33 } as const;
+
+/**
+ * What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to
+ * Pip with a plus). While the arrow of an aimed card is on that one it stands beside the arrow's point.
+ */
+export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number; /** How wide the page is, while the arrow is on this one. */ readonly arrow?: number | null; /** A card is carried over the page: what it would do is said over it, not under it. */ readonly carried?: boolean } & Partial<Taken>) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useBesideArrow(ref, arrow !== null, { size: SAID, wide: arrow ?? 0 });
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
   const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
   if (words === "" && left === null && gets.length === 0) return null;
   return (
-    <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
+    <span ref={ref} data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over - SAID.h / 2, transform: "translate(-50%, -50%)", zIndex: carried ? "calc(var(--z-flight) + 1)" : "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
       {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}

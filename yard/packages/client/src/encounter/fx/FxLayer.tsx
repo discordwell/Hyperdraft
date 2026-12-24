@@ -7,7 +7,7 @@ import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, LOSS, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
+import { DISC, LOSS, ease, fxOf, poseAt, shieldAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -69,9 +69,22 @@ function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t:
   const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
   return (
     <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
-      {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))" }} />}
+      {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: RIM }} />}
       {/* Positioned, or the shield, which its filter lifts, is drawn over its own number. */}
       <span style={{ gridArea: "1 / 1", position: "relative" }}>{it.n}</span>
+    </span>
+  );
+}
+
+const RIM = "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))";
+
+/** Block on its way to the one it covers, its number on it. */
+function Shield(props: { readonly it: Extract<Item, { kind: "shield" }>; readonly t: number }) {
+  const { at, size } = shieldAt(props.it, props.t);
+  return (
+    <span data-fx="shield" data-shield={props.it.n} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`, display: "inline-grid", placeItems: "center", fontSize: size * 0.66, lineHeight: 1, color: "var(--on-chip-self)", ...({ "--cut": "var(--chip-self)" } as object) }}>
+      <Sym name="shield" size={size} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: RIM }} />
+      <span style={{ gridArea: "1 / 1", position: "relative" }}>{props.it.n}</span>
     </span>
   );
 }
@@ -105,6 +118,7 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
         if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
+        if (it.kind === "shield") return <Shield key={it.id} it={it} t={t} />;
         if (it.kind === "loss") return <Loss key={it.id} it={it} t={t - it.from} still={fx.stands()} />;
         const f = (t - it.from) / Math.max(1, it.until - it.from);
         if (it.kind === "stamp") {

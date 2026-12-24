@@ -109,7 +109,7 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     const s = fightOf("tor", ["brace", "brace"]);
     const c = { ...courseIn(s), dug: 3, loose: 1, extra: 2 } as CourseState;
     expect(course.run!.close(read(s), c as never, { ore: { 2: 1 }, free: 1 } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
-    // Keld's Commission fired in the fight: one raise more, once.
+    // Keld's Favour fired in the fight: one raise more, once.
     expect(course.run!.close(read(s), { ...c, freeRaise: true } as never, { ore: { 2: 1 } } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
   });
 
@@ -131,7 +131,7 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     expect([rise("tor", 2, { 2: 9 }), rise("salttor", 3, { 4: 6 })?.[2]]).toEqual([null, 4]);
   });
 
-  it("forgeFree (Keld's Commission): a raise owed costs no ore, reaches no higher than the act's own metal, and is spent once", () => {
+  it("forgeFree (Keld's Favour): a raise owed costs no ore, reaches no higher than the act's own metal, and is spent once", () => {
     const s = cloneState(fightOf("tor", ["pick", ["brace", 2]]));
     const [pick, brace] = [deckOf(s, "pick")[0]!, deckOf(s, "brace")[0]!];
     const owed = withFree({ ore: {} }, 1);
@@ -195,7 +195,7 @@ describe("P-rules: a foe's hit on the walls (S16, S19)", () => {
     expect([health(false), health(true)]).toEqual([4, 7]);
   });
 
-  it("S16 bites (Gate Hurdle): the foe whose hit a wall takes gains the wall's status, and none when the wall takes nothing", () => {
+  it("S16 bites (Swinging Gate): the foe whose hit a wall takes gains the wall's status, and none when the wall takes nothing", () => {
     const g = wallWith({ bites: { status: "blinded", stacks: { m: 0, plus: 1 } } });
     const blinded = (s: ReturnType<typeof hitOn>) => (read(s, g).enc.enemies[0]!.statuses as Readonly<Record<string, number>>)["shaken"] ?? 0;
     expect(blinded(hitOn(g, 3))).toBe(1);
@@ -214,7 +214,7 @@ describe("P-rules: the rules say what the Work does (L52)", () => {
   it("course.temper-row and course.fold-strike say whether two copies add, as the tuning has it (caps 4 and 5)", () => {
     const text = (id: string) => course.rules.find((r) => r.id === id)!.text;
     expect(text("course.temper-row")).toContain(COURSE_TUNING.temperCopies === "add" ? "their lifts add up" : "Two Tempers do not add up");
-    expect(text("course.fold-strike")).toContain(COURSE_TUNING.foldCopies === "add" ? "adds up, and each rings" : "Two Folds do not add up");
+    expect(text("course.fold-strike")).toContain(COURSE_TUNING.foldCopies === "add" ? "adds up, and each rings" : "Two Ring Walls do not add up");
   });
 });
 
@@ -279,7 +279,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     expect([reach(false), reach(true)]).toEqual([10, 7]);
   });
 
-  it("S40 (Sand the Blocks): its mark, under which no foe's frost freezes a block (foe-thaw.test.ts), is spent as Wren's turn starts", () => {
+  it("S40 (Salt the Ice): its mark, under which no foe's frost freezes a block (foe-thaw.test.ts), is spent as Wren's turn starts", () => {
     const s = fightOf("thaw", ["brace", "brace"]);
     const next = edit(s, (es, c) => {
       (c as CourseState & { row?: object }).row = { salted: true };

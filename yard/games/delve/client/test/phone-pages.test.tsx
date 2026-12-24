@@ -37,8 +37,9 @@ import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
+import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
+import { lampAt } from "../work-lamp.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
@@ -59,7 +60,6 @@ import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
-import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
 import { figureAspect, look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
@@ -249,7 +249,7 @@ describe("the fight on a phone", () => {
   });
 
   // Regression (2026-12-23, by finger): the card over the finger was 80 px tall whatever it said, and the last line of a
-  // long one, Spalling Hammer's, was cut in half.
+  // long one, Cracking Hammer's, was cut in half.
   it("draws the card over a finger with all its words, as tall as they are", () => {
     const first = firstFight(), uid = firstCard(first), face = faceOfCard(first, uid);
     drags.set({ uid, from: "hand", x: 400, y: 280, grab: { x: 70, y: 110 }, w: SMALL.held, h: 80, over: "block:1", on: null });
@@ -262,7 +262,7 @@ describe("the fight on a phone", () => {
     } finally {
       drags.set(null);
     }
-    const hammer = Object.keys(game.content.cards).map(cardFace).find((f) => f?.title === "Spalling Hammer")!;
+    const hammer = Object.keys(game.content.cards).map(cardFace).find((f) => f?.title === "Cracking Hammer")!;
     expect(smallTall(hammer, SMALL.held)).toBeGreaterThan(80);
   });
 
@@ -587,7 +587,7 @@ describe("the words for the hand that plays", () => {
     expect(mouse).toContain("Drag a card here to lay it.");
     // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
     // turn, in a finger's words; the desk's for a mouse.
-    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input, again: false });
+    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input });
     expect(tutorial[0]!.when!(seen("touch"))).toBe(true);
     expect(tutorial[0]!.says(seen("touch"))).toBe(LAY_HINT_TOUCH);
     expect(tutorial[0]!.says(seen("mouse"))).toBe(HINTS.lay.words);
@@ -709,12 +709,12 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // The forge offers every card (2026-12-22): a card that lifts the next one says in the same sheet how much more.
-  it("shows a Cairn and a Swing Through as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
+  it("shows a Cairn and a Once More as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
     const s = frame(FRAME.forgeAll);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, i < 2 ? { ...c, card: kindId(i === 0 ? "cairn" : "swing"), tier: 1 } : c]));
     const with2: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } };
-    const raises = forgeRaises(client.engine.observe(with2)).filter((r) => r.card.name === "Cairn" || r.card.name === "Swing Through");
-    expect(raises.map((r) => r.card.name).sort()).toEqual(["Cairn", "Swing Through"]);
+    const raises = forgeRaises(client.engine.observe(with2)).filter((r) => r.card.name === "Cairn" || r.card.name === "Once More");
+    expect(raises.map((r) => r.card.name).sort()).toEqual(["Cairn", "Once More"]);
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
@@ -1049,25 +1049,16 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
 // ---- delve-merge: the title's style by form --------------------------------------------------------------------------
 
 describe("the title's style by form (delve-merge)", () => {
-  // Regression: the phone's rules were written into the desk's style, and the desk's title markup was no longer the
-  // lane's; on a phone a hover never lights a button a finger tapped.
-  it("keeps the desk's style the lane's, and gives a phone its own", () => {
-    expect(mineStyle).not.toContain('[data-form="phone"]');
-    expect(mineStyle).not.toContain("@media");
-    // Every button but a wager laid out, which is a slab of its own (deals.tsx).
-    expect(mineStyle).toContain(".mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{");
-    expect(minePhoneStyle).not.toContain(".mine-title button:not([data-deal]):hover,");
-    expect(minePhoneStyle).toContain("@media (hover:hover){.mine-title button:not([data-deal]):hover{");
-    expect(minePhoneStyle).toContain('[data-form="phone"] .mine-title h1{font-size:32px');
+  // Regression: on a phone a hover lit a button a finger had tapped, and left it lit.
+  it("lights a button under a pointer on a desk alone", () => {
     const title = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const at = (box: ReturnType<typeof phoneBox>) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: title as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-    const phone = at(phoneBox({ w: 844, h: 390 }));
-    expect(phone).toContain("@media (hover:hover)");
     const d = boxFor({ w: 1440, h: 900 });
     if (!d.ok) throw new Error("no desk box");
-    const desk = at(d.box);
-    expect(desk).not.toContain("@media (hover:hover)");
-    expect(desk).not.toContain('[data-form="phone"]');
+    expect(at(d.box)).toMatch(/\.mine-title [^{}]*:hover/);
+    const phone = at(phoneBox({ w: 844, h: 390 }));
+    expect(phone).toContain('data-control="new-regular"');
+    expect(phone).not.toMatch(/\.mine-title [^{}]*:hover/);
   });
 });
 
@@ -1261,4 +1252,36 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
     }
   });
+});
+
+// Regression (as asked, 2026-12-24): on the page after a fight the pack stood 6 px higher than in it, over the last digit of
+// the "26 → 28" that Dig on makes of him who waits, and it jumped as the page changed.
+describe("her pack at the belt's end on a phone", () => {
+  it("is as high on every page as in a fight, and Dig on with his health stands over it", () => {
+    for (const s of PHONES) {
+      const page = (id: string) => onPhone(frame(id), s).markup, packIn = (markup: string) => boxOf(tagsWith(markup, { "data-control": CONTROL.pack })[0]!).h;
+      const won = page(FRAME.rewardWaits), high = packIn(page("fight"));
+      expect([packIn(won), packIn(page(FRAME.bossWay)), packIn(page(FRAME.trader))], at(s)).toEqual([high, high, high]);
+      const press = won.indexOf("data-dig-on="), dig = boxOf(won.slice(won.lastIndexOf("<span", press), press));
+      expect(dig.y + dig.h, at(s)).toBeLessThanOrEqual(s.h - high);
+    }
+  });
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): the lamp on Work stood on the last digit of what the turn leaves
+// the last of three foes.
+it("stands the lamp on Work clear of every foe's plate", () => {
+  for (const s of PHONES) for (const id of ["hall-menders", "fell-woken"]) {
+    const { model, box } = onPhone(frame(id), s), l = layoutOfModel(model, box)!, lamp = lampAt(l.work.y - l.course.y, true);
+    expect(lamp.side).toBe("right");
+    for (const f of l.figures) expect(f.plate.x + f.plate.w, `${at(s)} ${id} ${f.id}`).toBeLessThanOrEqual(l.work.x + l.work.w - lamp.in - lamp.w);
+  }
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): at 667 by 331 her plate lay on the first wager's rule.
+it("keeps her plate off the wagers a win on Hard lays out, where no room is left beside them", () => {
+  const { markup } = onPhone(frame("ending-won-deals"), { w: 667, h: 331 }, "mouse", (store) => store.openDeals(true));
+  expect(markup).toContain('data-control="deal-');
+  expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
+  expect(markup).not.toContain('data-region="herself"');
 });

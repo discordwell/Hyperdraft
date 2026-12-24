@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid } from "@yard/core";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
@@ -73,6 +73,10 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
 /** The words the step is told in: the later screen's, else the earlier's. */
 const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf(after.words === undefined ? before : after).words;
 
+/** A card's name at the tier it came at, told from a copy of its kind on a screen: one "+" more for each tier over that copy's. */
+const atTier = (face: Observation["run"]["deck"][number], tier: number): string =>
+  face.tier === tier ? cardLabel(face) : face.tierMark.word !== null ? face.name : cardLabel({ name: face.name, tierMark: { word: null, plus: Math.max(0, face.tierMark.plus + tier - face.tier) } });
+
 /**
  * The names the step's own events give what neither screen shows (asks last-train T5-lead-id, T5-cinder-name): a lead the
  * day went straight to (its `leadGone` carries its title, where its arrival carries only its id), and a card made and gone
@@ -89,7 +93,7 @@ function learned(events: readonly GameEvent[], before: Observation, after: Obser
     else if (e.e === "cardGained") {
       const face = faces.get(e.def);
       const words = defOf(content?.cards, e.def)?.name ?? e.def.replace(/_/g, " ");
-      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : face.tier === e.tier ? cardLabel(face) : face.name);
+      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : atTier(face, e.tier));
     }
   }
   return { leads, cards };
@@ -725,7 +729,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A gain of nothing is not told (ask beast T4-money-words: a fight that pays no gold said "+0 gold" every time; the
         // maintainer's ruling 20: words that say something happened when nothing did are a lie). The money by the
         // game's word (Words.money).
-        if (e.delta !== 0) lines.push(`${e.delta > 0 ? "+" : ""}${sumSaid(w, e.delta)}, ${e.after} in all.`);
+        if (e.delta !== 0) lines.push(`${e.delta > 0 ? "+" : "-"}${sumSaid(w, Math.abs(e.delta))}, ${sumShort(w, e.after)} in all.`);
         break;
       case "flag": {
         // Players saw only the flag's id (tier 2 pilot 1, missing information 4).

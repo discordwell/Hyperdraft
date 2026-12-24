@@ -16,7 +16,6 @@ import type { Rules, Turn } from "../src/fight.ts";
 import { keysOf, markOf, packOf, startOf, turnsOf } from "../src/fight.ts";
 import { answer, lookBack } from "../src/look.ts";
 import { ownTurn, playFrom, taken } from "../src/play.ts";
-import type { Words } from "../src/words.ts";
 import { leftOf } from "../src/words.ts";
 
 /** The blunder: a card kept in the hand, or one played or laid elsewhere than it was. */
@@ -24,7 +23,7 @@ export type Blunder = "kept" | "elsewhere";
 /** `step`: the key the blunder is in, by its place in the turn as it should have been. */
 export type Planted<G extends GameShape> = { readonly fight: FightKept<G>; readonly turn: Turn<G>; readonly card: string; readonly step: number };
 
-export function lostOnPurpose<G extends GameShape>(r: Rules<G>, words: Words = {}) {
+export function lostOnPurpose<G extends GameShape>(r: Rules<G>) {
   const step = (s: StateOf<G>, key: ActionKey): StateOf<G> => {
     const x = r.engine.step(s, key);
     if (!x.ok) throw new Error(`${key}: ${x.reason}`);
@@ -37,7 +36,7 @@ export function lostOnPurpose<G extends GameShape>(r: Rules<G>, words: Words = {
   async function told(fight: FightKept<G>): Promise<readonly Told[]> {
     const turns = turnsOf(r, fight) ?? [], all: Told[] = [];
     let ms = 0;
-    await lookBack(r, fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
+    await lookBack(r, fight, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(r, turns, job))) });
     return all;
   }
 

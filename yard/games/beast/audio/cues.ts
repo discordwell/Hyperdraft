@@ -48,6 +48,8 @@ export const SOUNDS = [
   "chain.falls",
   // SCP-1471: a step as the room gives it back, the same step close by, it right behind him, and its blow
   "follows.room", "follows.step", "follows.behind", "follows.strikes",
+  // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
+  "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
   "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them

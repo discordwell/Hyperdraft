@@ -33,10 +33,10 @@ function playOut(s: GameState, uid: number, target: number | null, game = noir) 
 }
 
 describe("hand card numbers", () => {
-  it("Theory counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
+  it("Hit Him with Everything counts the other cards' symbols, not its own book: it shows 4 hits and deals 4, on the observation and the text screen", () => {
     const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
     expect(textOf(s, 1)).toBe("Deal 4 damage 4 times (once, and again for each different symbol among the other cards in your hand).");
-    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 4 damage 4 times (once,");
+    expect(renderObservation(observe(noir, s))).toContain("Hit Him with Everything #1 (1) [boot, book]: Deal 4 damage 4 times (once,");
     expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4, 4, 4]);
   });
 

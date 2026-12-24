@@ -408,8 +408,8 @@ const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What level each ore takes, where most cards dig it. */
 const DIG_LEVELS = `Most cards must be at a high enough level to dig: ${digNeeds(COURSE_TUNING)}.`;
 /** What digs any ore, and what covers a seam: on the seam's page and on the last block's. */
-const ANY_LEVEL = "Auger on the last block, and Hammer and Gad on any block, dig any ore at any level.";
-const COVERED = "While a thing stands on the last block, only Follow the Vein, laid with a card that digs next to it, or Hammer and Gad digs the seam. A Cairn is no trouble while you carry Mossy Cairn.";
+const ANY_LEVEL = "Deep Drill on the last block, and Strip the Seam on any block, dig any ore at any level.";
+const COVERED = "While a thing stands on the last block, only Follow the Vein, laid with a card that digs next to it, or Strip the Seam digs the seam. A Cairn is no trouble while you carry Mossy Cairn.";
 /** What each kind of won fight pays, from the economy. */
 const PAYS = ((g: typeof game.content.economy.gold) => `A Fight pays ${goldText(g.normal)} gold, a Hard fight ${goldText(g.elite)} and a boss ${goldText(g.boss)}. The last boss pays none.`)(game.content.economy.gold);
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
@@ -491,6 +491,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:delve_adder": ["adder"],
   "e:delve_badger": ["badger"],
   "e:delve_toad": ["toad"],
+  "e:delve_geode": ["geode"],
   "e:delve_dam": ["the mother"],
   "e:delve_gnawer": ["gnawer"],
   "e:delve_eel": ["eel"],
@@ -511,7 +512,7 @@ const RULE_TITLES: Readonly<Record<string, string>> = {
   "course.wall-flat": "A wall that breaks",
   "course.spike": "Spikes",
   "course.count": "Cards that count",
-  "course.fold-strike": "Raise the Fold",
+  "course.fold-strike": "Ring Wall",
   "course.temper-row": "Temper",
   "course.guard-first": "Guard, then walls",
   "course.behind": "From behind",
@@ -564,7 +565,7 @@ export const terms: GameTerms = {
       page: [
         "Everything built activates too, the thing built in this Work included.",
         "A card activates at its level, raised by every level it gained to its left in this Work.",
-        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside or a Salt Pouch keeps them.",
+        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside or a Deep Pocket keeps them.",
         "Bright as Day activates cards that hit from your hand after the Work. Each holds no block, so nothing is next to it, and no foe snaps at it.",
       ],
       rules: ["course.work-order", "course.tier", "course.hand-stays", "course.hand-fires"],
@@ -581,7 +582,7 @@ export const terms: GameTerms = {
         "A thing that stands keeps its block for the fight.",
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
-        "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
+        "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
       ],
       rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.stone", "course.frozen"],
     }),
@@ -622,7 +623,7 @@ export const terms: GameTerms = {
       short: "The kind of ore a seam holds: bluesilver, lake-iron or roots-metal. A harder one takes a higher level to dig, and raises a card higher.",
       page: [
         DIG_LEVELS,
-        "To dig a seam too hard for your cards, lay Auger on the last block or Hammer and Gad on any block: both dig any ore at any level.",
+        "To dig a seam too hard for your cards, lay Deep Drill on the last block or Strip the Seam on any block: both dig any ore at any level.",
         `${upFirst(oreRaises(COURSE_TUNING))}. With Keld's Old Apron a raise can go past that, at twice the price.`,
       ],
       rules: ["course.face", "course.forge"],
@@ -706,7 +707,7 @@ export const terms: GameTerms = {
       name: "tool",
       kind: "term",
       forms: ["tools?"],
-      short: "A card that is a hand tool and hits, like a Pick, a Chisel or a Sledge. Some cards lift your tools or count them.",
+      short: "A card that is a hand tool and hits, like a Pick, a Chisel or a Sledgehammer. Some cards lift your tools or count them.",
       page: [
         `The tools are ${listed(TOOLS)}.`,
         "Temper, the Anvil and some other cards lift or repeat the tools to their right, and say so.",
@@ -737,7 +738,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["stands? up again"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
-      page: ["Raise the Fold does this too. It stands up with only the health it gains then, and until then no card counts it."],
+      page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],
     }),
     // What a card says in a word or two, and the rule under the word (2026-12-23, as asked: a card's words are short).
@@ -747,7 +748,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Hits with cards beside it"],
       short: "When a card laid beside this wall hits a foe, the wall hits the front foe too, for all its health. Then it loses half its health.",
-      page: ["Turf Wall and Gate Hurdle do this. Each hits once each time that card activates, however many foes the card hits."],
+      page: ["Turf Wall and Swinging Gate do this. Each hits once each time that card activates, however many foes the card hits."],
       rules: [],
     }),
     row({
@@ -769,9 +770,9 @@ export const terms: GameTerms = {
       forms: ["beside walls", "left of a wall"],
       short: "Each turn, a card laid just left of a wall heals it. One laid just right has that wall hit the front foe, and the wall loses nothing. Both grow with your other walls.",
       page: [
-        "This lasts while Raise the Fold stands. A card between two walls does both.",
+        "This lasts while Ring Wall stands. A card between two walls does both.",
         "The number is 3 times as big with two other walls standing, 6 times with three and 10 times with four.",
-        "Raise the Fold is a wall for this too, and never counts itself.",
+        "Ring Wall is a wall for this too, and never counts itself.",
       ],
       rules: ["course.fold-strike"],
     }),
@@ -790,7 +791,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["kinds? of card"],
       short: "The kinds are Cairn, wall, light, tool, and any card that gives Cracks. Each counts once, laid this turn or standing.",
-      page: ["Tinker's Kit counts them."],
+      page: ["Bit of Everything counts them."],
       rules: [],
     }),
     row({
@@ -809,7 +810,7 @@ export const terms: GameTerms = {
       forms: ["[Tt]hrow down", "[Tt]hrown down", "[Tt]hrow(?= the wall)", "(?<=Cairns )fall"],
       short: "A thing thrown down goes to the discard pile, and its block is free. A wall a Rebuild throws hits for its health.",
       page: [
-        "Topple throws down the walls to its left, and leaves Raise the Fold standing. Landslide throws down every Cairn on the blocks.",
+        "Topple throws down the walls to its left, and leaves Ring Wall standing. Landslide throws down every Cairn on the blocks.",
         "A Rebuild throws the wall just left of it at the front foe each turn. That wall comes back to your hand next turn, a level higher for the rest of the fight.",
         "Some foes throw things down too. Their pages say when.",
       ],
@@ -955,7 +956,7 @@ export const terms: GameTerms = {
       page: [
         "The Thaw freezes the blocks you strike it from.",
         "A block where something stands does not freeze, and the last free block never does.",
-        "Sand the Blocks thaws every block, and none freezes before your next Work.",
+        "Salt the Ice thaws every block, and none freezes before your next Work.",
       ],
       rules: ["course.frozen"],
     }),
@@ -1039,7 +1040,7 @@ export const terms: GameTerms = {
       short: "After each fight won, the forge raises cards one level at a time while the ore lasts.",
       page: [
         `A level costs 3 bluesilver, 4 lake-iron or 6 roots-metal ore. ${upFirst(oreRaises(COURSE_TUNING))}.`,
-        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
+        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Favour, laid in a fight, makes the next raise cost no ore.",
         `A night at a Rest can raise one card for no ore, ${REST_RAISES}.`,
         "Keld's Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
         "A card that has the same numbers at every level can't be raised, at the forge or at a Rest.",

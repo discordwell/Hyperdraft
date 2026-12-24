@@ -108,7 +108,7 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** With a foe's signs, what it owes her in the Crossed Ledger: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
+/** With a foe's signs, what it owes her in the Hit List: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
 export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: true; /** What his debt asks is drawn there first (asks.tsx): it hangs under that, at its far end, as a crowd's next foe has his signs on that row. */ readonly under?: boolean }) {
   const phone = props.phone === true;
   const n = props.line.owes.find((x) => x.foe === props.foe)?.n ?? 0;

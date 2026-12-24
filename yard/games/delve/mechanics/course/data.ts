@@ -78,7 +78,7 @@ function parseOp(v: Json, where: string, out: string[]): void {
   if (fields === undefined) return void out.push(`${where} is an op the course does not know: ${name}`);
   strays(v, ["op", ...Object.keys(fields)], `${where} (${name})`, out);
   for (const [k, ok] of Object.entries(fields)) {
-    // A3 r1: a field that is a list of ops (Pay Dirt's `then`) is parsed as ops.
+    // A3 r1: a field that is a list of ops (Throw Ore's `then`) is parsed as ops.
     if (ok(v[k]) && k === "then" && Array.isArray(v[k])) (v[k] as Json[]).forEach((o, i) => parseOp(o, `${where}.then[${i}]`, out));
     if (ok(v[k])) continue;
     // A word that points left is the rule this check exists for (2.4): name it as such.
@@ -125,7 +125,7 @@ export function parseCardData(v: Json | undefined, where = "mech.course"): { rea
     if (!isObj(spike)) out.push(`${where}: a spike with no ring: every spike carries its bill`);
     else {
       strays(spike, ["grows", "ring"], `${where}.spike`, out);
-      // Round 5: a spike grows (Light the Room, Struck Lode) or counts (Raise the Fold, Temper), never both, never neither.
+      // Round 5: a spike grows (Light the Room, Struck Lode) or counts (Ring Wall, Temper), never both, never neither.
       // A3 r1: an op that reads any count but its own number counts (Light the Room's `tierPer` by the lights set).
       const counts = Array.isArray(ops) && ops.some((o) => isObj(o) && (o["op"] === "foldMend" || o["op"] === "edgeTier" || (typeof o["count"] === "string" && o["count"] !== "own")));
       if (!(isInt(spike["grows"]) && spike["grows"] >= 0)) out.push(`${where}.spike.grows is not a whole number from 0`);

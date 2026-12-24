@@ -285,7 +285,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(card.slice(card.indexOf("data-scene-lines="))).toMatch(new RegExp(`^[^]*?data-caption[^>]*>[^]*?>${WON_WORDS}<`));
     expect(card.split(WON_WORDS).length - 1).toBe(1);
     expect(card).toMatch(new RegExp(`data-tip="${AGAIN_WORDS.won}"[^>]*data-control="again"[^>]*>${AGAIN_WORDS.won}, on Regular<`));
-    expect(card).toContain('data-control="choose-run"');
+    expect(card).toContain('data-control="new-hard"');
     expect(card).toContain(`data-tip="${ENDING_TIPS.title.title}" data-tip-line="${ENDING_TIPS.title.line}"`);
     expect(card).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(card).not.toContain('data-control="ending-continue"');

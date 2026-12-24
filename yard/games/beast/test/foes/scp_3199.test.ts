@@ -4,13 +4,15 @@
 import { describe, expect, it } from "vitest";
 import type { EnemyUid } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
-import { HALVES, PECK } from "../../mechanics/cage/foes/scp_3199.ts";
+import { HALVES, PECKS } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { edit, frighten, putIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const NERVE = 176, PUSH = 32, MOST = 2 ** HALVES;
+/** What it pecks for whole or at a half, at a quarter and at an eighth. */
+const [WHOLE, , QUARTER, EIGHTH] = PECKS;
 /** The row front to back, each by what it breaks at, the Fright on it, its push, and whether it is an egg. */
 const row = (f: FoeFight): readonly { readonly breaks: number; readonly fright: number; readonly push: number; readonly egg: boolean }[] =>
   read(f.s, f.game).enc.enemies.map((e) => {
@@ -52,21 +54,25 @@ describe("SCP-3199", () => {
     expect(row(after(1, { key: "scp_3199", fright: NERVE - 1 })).map((x) => x.breaks - x.fright)).toEqual([1, 1]);
   });
 
-  it("pecks once for each that has hatched, and an egg pecks nobody", () => {
+  // Asked for (2026-12-24): "THE BIGGER IT IS, THE HARDER IT PECKS", so a deck that ends it early has met it too.
+  it("pecks once for each that has hatched, softer the smaller they are, and an egg pecks nobody", () => {
+    expect(PECKS).toEqual([8, 8, 6, 3]);
     let f = foeFight(["scp_3199"], [], { hp: 200 });
     const lost = [1, 2, 3, 4, 5, 6].map(() => {
       const turn = asShown(f);
       f = again(turn.after);
       return turn.lost;
     });
-    expect(lost).toEqual([1, 1, 2, 4, MOST, MOST].map((n) => n * PECK));
+    expect(lost).toEqual([8, 8, 12, 12, 24, 24]);
   });
 
   it("says over each what it does next", () => {
-    expect([moveOf(after(0), 0), moveOf(after(1), 1)]).toEqual([`Peck and Lay: ${PECK} damage and lays an egg, with half of itself in it`, "Hatch and Lay: hatches and lays an egg, with half of itself in it"]);
-    expect([0, 7].map((i) => moveOf(after(3), i))).toEqual([`Peck ${PECK}`, "Hatch: hatches"]);
+    const lays = "lays an egg, with half of itself in it";
+    expect([moveOf(after(0), 0), moveOf(after(1), 0), moveOf(after(1), 1)]).toEqual([`Peck and Lay: ${WHOLE} damage and ${lays}`, `Peck and Lay: ${WHOLE} damage and ${lays}`, `Hatch and Lay: hatches and ${lays}`]);
+    expect([0, 1, 2].map((i) => moveOf(after(2), i))).toEqual([...[0, 1].map(() => `Soft Peck and Lay: ${QUARTER} damage and ${lays}`), `Hatch and Lay: hatches and ${lays}`]);
+    expect([0, 7].map((i) => moveOf(after(3), i))).toEqual([`Little Peck ${EIGHTH}`, "Hatch: hatches"]);
     const { screen } = observe(after(4).game, after(4).s);
-    expect(screen.view === "encounter" && new Set(screen.enemies.map((e) => e.intent!.text))).toEqual(new Set([`Peck ${PECK}`]));
+    expect(screen.view === "encounter" && new Set(screen.enemies.map((e) => e.intent!.text))).toEqual(new Set([`Little Peck ${EIGHTH}`]));
   });
 
   it("neither pecks nor lays in a turn it has lost its move, and an egg then hatches a turn later", () => {
@@ -75,7 +81,7 @@ describe("SCP-3199", () => {
     const two = after(1, "scp_3199", [], { pile: Array.from({ length: 10 }, (): Entry => "prize") });
     const hand = read(two.s, two.game).enc.piles.hand.map((c) => c.uid);
     const kept = asShown(playIn({ ...two, hand }, 0, 1));
-    expect(kept.lost).toBe(PECK);
+    expect(kept.lost).toBe(WHOLE);
     expect(row(kept.after).map((x) => [x.breaks, x.egg])).toEqual([[NERVE / 4, false], [NERVE / 2, true], [NERVE / 4, true]]);
   });
 
@@ -98,7 +104,7 @@ describe("SCP-3199", () => {
   it("halves as evenly on Hard, where it breaks at 240 and pushes 40, and pecks harder there from turn two on", () => {
     const hard = [0, 1, 2, 3, 4].map((t) => after(t, "scp_3199", [], { hard: true, room: "a2_boss_3199" }));
     for (const f of hard) expect(new Set(row(f).map((x) => [x.breaks, x.push].join(" "))), `${row(f).length}`).toEqual(new Set([`${240 / row(f).length} ${40 / row(f).length}`]));
-    expect(hard.map((f) => asShown(f).lost)).toEqual([PECK, ...[1, 2, 4, MOST].map((n) => n * (PECK + 2))]);
+    expect(hard.map((f) => asShown(f).lost)).toEqual([8, 10, 16, 20, 40]);
   });
 
   it("says of an egg what it does next", () => {

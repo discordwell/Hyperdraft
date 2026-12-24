@@ -11,12 +11,12 @@ import type { ActionKey, StateOf } from "../../../../packages/shell/src/engine.t
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import client from "../index.tsx";
-import { rules, words } from "../lookback.worker.ts";
+import { rules } from "../lookback.worker.ts";
 import type { Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
 const { engine } = rules;
-const on = lostOnPurpose(rules, words);
+const on = lostOnPurpose(rules);
 
 /** Act 1's fights, the first deck with a wall more, by the health she comes with and the shuffle. */
 function* fights(ways: readonly (readonly [hp: number, seed: number])[] = [[20, 82], [26, 82], [26, 81], [32, 81], [20, 80], [32, 80]]): Generator<StateOf<Shape>> {
@@ -54,7 +54,7 @@ describe("a lost fight looked back at", () => {
   });
 });
 
-it("the Work is told by its button", () => expect(words.step!(KEY.work, "")!.did).toBe("pressed WORK"));
+it("the Work is told by its button", () => expect(rules.engine.did!(null as never, KEY.work)!.did).toBe("pressed WORK"));
 it("a run lost before an update can still be asked about after it", () => {
   const fight = lostBeforeAnUpdate(client, (keys) => keys.find((k) => /^work/.test(k)));
   expect(fight).toMatchObject({ lost: true, whole: true });

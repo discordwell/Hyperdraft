@@ -2,12 +2,12 @@
 // for "a tooltip on everything", and with Work's tooltip removed every client test passed, while no screen check reads
 // whether a control has one). Each scripted frame is loaded as the graphics loop loads it (packages/shell/src/hooks
 // hooks.ts `loadSave`, `place`) and drawn at every size of the grid, as the client template's test draws it: the page,
-// the shell's own title and new-run pages, the run's introduction, a panel over the page and an open drawer, the
+// the title and the wagers' page, the run's introduction, a panel over the page and an open drawer, the
 // shell's settings among them. A control is what the facts walker takes for one (packages/shell/gfx/facts.ts `CONTROL`,
 // less the bare `[tabindex]` that a tooltip's own anchor carries), and it anchors a tooltip when it, an element around it,
 // or the one element filling it carries `data-tip` with words (page.ts ATTR.tip): a hover there opens it.
 //
-// G2 (2026-12-12, LN158): the shell's title and new-run pages carry tooltips now (harness HU-c), so this test reads them
+// G2 (2026-12-12, LN158): the title and the wagers' page carry tooltips now (harness HU-c), so this test reads them
 // too, where it left them to the harness's check before (ask T7-tip-every-control). The gate over the recorded pages is
 // `screen.tip-every-control`. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/tips.test.tsx
@@ -150,13 +150,13 @@ describe("every control delve draws", () => {
     expect([...new Set(drawn.untipped)]).toEqual([]);
   });
 
-  // LN158: the shell's own pages are read with the game's: the title, its settings, the new-run page, and the settings
+  // LN158: the shell's own pages are read with the game's: the title, its settings, the wagers' page, and the settings
   // drawer over the run page (the pause). Block world has no introduction (the owner's ask, 2026-12-13, through Codex).
-  it("reads the shell's own title, settings and new-run pages and the pause", () => {
+  it("reads the title, its settings, the wagers' page and the pause", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
-    for (const id of ["title", "title-settings", "new-run"]) expect([...ids], id).toContain(id);
+    for (const id of ["title", "title-settings", "new-run-deals"]) expect([...ids], id).toContain(id);
     expect([...ids].filter((id) => id.startsWith("intro"))).toEqual([]);
-    for (const id of ["title", "title-settings", "new-run", FRAME.pause]) expect(drawn.controls.get(id), id).toBeGreaterThan(0);
+    for (const id of ["title", "title-settings", "new-run-deals", FRAME.pause]) expect(drawn.controls.get(id), id).toBeGreaterThan(0);
   });
 
   it("reads the frames that hold the controls a player touches most: Work, a lay, a lift, the reward's take and skip, the forge, a way on and the ending", () => {

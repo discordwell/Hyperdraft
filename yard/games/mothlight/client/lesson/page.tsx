@@ -1,14 +1,12 @@
 // The lesson on the game's own pages (waters.ts has its positions, the shell's lesson/ leads through them and has the box
-// its words stand in). It is the title's Tutorial, and Settings has it in the middle of a run. Between one water and the next it is dark but for the flame in Pip's
+// its words stand in). It is the game's Tutorial: the title opens it, and Settings. Between one water and the next it is dark but for the flame in Pip's
 // lantern. A move that went wrong puts that out, and it is struck again over the same water: there is nothing to press.
 
 import type { ComponentType, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
-import type { GameShape, ViewProps, Views } from "../../../../packages/shell/src/game.ts";
-import { lessonKey, lessonLeft } from "../../../../packages/shell/src/lesson/play.ts";
+import type { ViewProps, Views } from "../../../../packages/shell/src/game.ts";
 import type { Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import { windowIn } from "../phone/edges.ts";
@@ -20,16 +18,6 @@ type Props = ViewProps<Shape>;
 
 /** How long what a wrong move came to is seen before the lantern goes out over it, in ms; a press on the water does not wait for that. */
 const STANDS_MS = 1200;
-
-/** A run begun without the lesson: the shell lays it over the first fight of somebody new, and the title is where it is asked for (the owner, 2026-12-24: it does not open by itself). */
-export function passLesson(store: Store<GameShape>): void {
-  if (lessonLeft(store)) return;
-  try {
-    store.deviceStore()?.setItem(lessonKey(store.game.ns), "passed");
-  } catch {
-    // A device that keeps nothing.
-  }
-}
 
 /** What stands on a water beside the fight itself: how the words look, and the dark. */
 function Led({ box, model }: Props): ReactNode {
@@ -90,11 +78,5 @@ const onReward = (Reward: ComponentType<Props>) => (props: Props): ReactNode => 
   return <Reward {...props} />;
 };
 
-/** A lost turn that "Show me" lays on the page (the shell's lookback/show.ts) ends here: who stands there is seen, and the page's own buttons wait with the run. */
-const onEnding = (Ending: ComponentType<Props>) => (props: Props): ReactNode => {
-  useSnap();
-  return useStore().lesson() === null ? <Ending {...props} /> : <><Shore box={props.box} model={props.model} region="water" open left={null} /><Led {...props} /></>;
-};
-
 /** The game's pages with the lesson in them. */
-export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward), ending: onEnding(v.ending!) });
+export const withLesson = (v: Views<Shape>): Views<Shape> => ({ ...v, fight: onFight(v.fight), reward: onReward(v.reward) });

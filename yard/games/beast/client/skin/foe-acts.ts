@@ -46,8 +46,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
     ms: 860, aim: "him",
     at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
   },
-  // SCP-1471 draws itself up right behind him and comes down on him with both arms.
-  strikes: { ms: 720, aim: "him", at: (t, to) => ({ across: short(to, 0.5, 0) * trip(t, 60, L, L + 80, 720), tall: 1 + 0.16 * swell(t, 0, 160, L), tip: 0.34 * trip(t, 150, L, L + 90, 620), attack: trip(t, 150, L, L + 90, 640) }) },
+  // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
+  strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
   // SCP-3199 squats, shakes, and is up again beside its egg; and an egg jumps as what is in it comes out.
   lays: { ms: 620, aim: "none", at: (t) => ({ tall: 1 - 0.26 * trip(t, 0, 200, L + 40, 560) + 0.1 * swell(t, L + 60, 480, 620), wide: 1 + 0.16 * trip(t, 0, 200, L + 40, 560), across: 0.02 * sin(t / 11) * trip(t, 80, 160, L, 420), tip: -0.08 * trip(t, 0, 200, L + 40, 560) }) },
   hatches: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 220, 0.1) + leap(t, 230, 420, 0.07), tall: 1 + 0.2 * swell(t, 160, L, 520), wide: 1 - 0.08 * swell(t, 160, L, 520), tip: 0.09 * sin(t / 20) * trip(t, 0, 80, 200, 340) }) },
@@ -197,6 +197,8 @@ const runsOff: FoeAct = {
  */
 export const LEAPS = "leaps";
 const OVER = 0.3, ARC = 0.34, REACHES = 0.72;
+/** How long after its last blow it is on its feet again where it stood, in ms: the stage takes it home over the blow's window and a walk of that way (packages/shell/src/stage/director.ts `act`), which is 1010 at a desk and 910 on a phone. */
+export const LEAPT_HOME = 950;
 const leapsAt: FoeAct = {
   ms: 1000, aim: "him",
   at: (t, to, blows = { landed: 0, of: 1, next: 0 }) => {
@@ -319,7 +321,7 @@ export const STANCES = {
   // SCP-2006 in the cage: it sits with its knees at its chin, the sheet pulled tight round it (scp_2006.ts's).
   huddles: ofItsBody,
 
-  // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  // SCP-1471 right behind him, its shoulders and his further apart on a phone: nothing of it moves but its two hands, onto his (scp_1471.ts's).
   lays: ofItsBody, lays_by: ofItsBody,
 
   // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.

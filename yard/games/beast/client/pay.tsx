@@ -57,7 +57,7 @@ const PRICE = { falls: 460, lies: 330 };
  * The open cage's tag, on `rect`, the cage's own box. `tight`: the door would burst the cage, and it hangs by a corner;
  * `burst`: it has, and as the bars give, the price the tag stood at comes off it and falls to the floor (2026-12-22).
  */
-export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight?: boolean; readonly burst?: boolean; /** A card is held: its prices are what he weighs, and every tooltip stands clear of them. */ readonly clear?: boolean; /** Somebody lies in the cage with nobody in front of him: a phone's tag stands on the rail, or it would hide him. */ readonly over?: boolean }) {
+export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight?: boolean; readonly burst?: boolean; /** A card is held: its prices are what he weighs, and every tooltip stands clear of them. */ readonly clear?: boolean; /** Somebody lies in the cage with nobody in front of him: a phone's tag stands on the rail, or it would hide him. */ readonly over?: boolean; /** SCP-2317's locks are on the rail (`tagAt`). */ readonly gate?: boolean }) {
   const { pays, rect, burst = false } = props;
   const store = useStore();
   const moves = useMoves();
@@ -103,7 +103,7 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
   const shown = falls === "hangs" ? was : { pays, rect };
   return (
     <>
-      <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} clear={props.clear === true} over={phone && props.over === true} />
+      <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} clear={props.clear === true} over={phone && props.over === true} gate={props.gate === true} />
       {lost !== undefined && (
         <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.x + was.rect.w * 0.52, top: was.rect.y + was.rect.h * 0.2, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", ...SLIP_LIT, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
           <Glyph name="prize" size={phone ? 12 : 18} />
@@ -120,8 +120,12 @@ const TILT = -7;
 /** How far over the cage's top a phone's tag starts where it stands on the rail: its own height, less what it lays over the rail. */
 const OVER = 17;
 
-/** The middle of the tag's upper edge on the cage. */
-const tagAt = (r: Rect, phone: boolean, over: boolean): { readonly left: number; readonly top: number } => ({ left: r.x + r.w * 0.42, top: over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1) });
+/**
+ * The middle of the tag's upper edge on the cage. `gate`: it hangs on the open gate, for the rail has SCP-2317's locks on it
+ * (asked for so, 2026-12-24).
+ */
+const tagAt = (r: Rect, phone: boolean, over: boolean, gate: boolean): { readonly left: number; readonly top: number } =>
+  gate ? { left: r.x + r.w * 0.92, top: r.y + r.h * 0.05 } : { left: r.x + r.w * 0.42, top: over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1) };
 /** The tag's height, as its letters, its rungs' frames and its paper make it. */
 const TAG_H = { phone: 23, desk: 35 };
 
@@ -141,13 +145,13 @@ const bonusTip = (step: Step): { readonly title: string; readonly line: string }
  * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won, gone once it can no
  * longer be had. `won`: the fight is won and has paid it.
  */
-export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly clear?: boolean }) {
+export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly gate?: boolean; readonly clear?: boolean }) {
   const phone = useForm() === "phone";
   const step: Step = props.won ? { ...props.step, now: "met" } : props.step;
   const words = bonusTip(step);
   const tip = useTip(words, { focusable: false });
   if (!bonusShown(step, props.won)) return null;
-  const { left, top } = tagAt(props.rect, phone, phone && props.over === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
+  const { left, top } = tagAt(props.rect, phone, phone && props.over === true, props.gate === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
   const lit = step.now !== "open", size = phone ? 12 : 17;
   return (
     <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}) }}>
@@ -163,7 +167,7 @@ export function BonusSign(props: { readonly step: Step; readonly won: boolean; r
  * cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
  * for You held over the last thing loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
  */
-function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean; readonly over: boolean }) {
+function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean; readonly over: boolean; readonly gate: boolean }) {
   const phone = useForm() === "phone";
   const { at, rungs: now } = props.pays;
   const words = payTip(props.pays);
@@ -177,7 +181,7 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
   const r = props.rect;
   // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
-  const place: CSSProperties = { ...tagAt(r, phone, props.over), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
+  const place: CSSProperties = { ...tagAt(r, phone, props.over, props.gate), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
     <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "4px 4px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
       <Strip small={phone} />

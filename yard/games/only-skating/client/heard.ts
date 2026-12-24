@@ -15,13 +15,14 @@ import { game } from "../content/index.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import type { GlyphName, Kind, Shape, SkateObs } from "./shape.tsx";
-import { FIG, ZONE, mechOf } from "./shape.tsx";
+import { FIG, ZONE, foeAt, mechOf } from "./shape.tsx";
 import { FIVES, isFive, type Trick } from "./skin/tricks.ts";
+import { fallsFor, hasLegs, wornBy } from "./bodies.ts";
 import { PACE } from "./pace.ts";
 import { HOLDS } from "./turns.ts";
 import { breathOf } from "./playback.ts";
 import { SLAM_LANDS, trickFor } from "./skin/plays.ts";
-import { BOOT, DIE, LEAVES } from "./skin/below/names.ts";
+import { BOOT, DIE, LEAVES, goesOver } from "./skin/below/names.ts";
 import { THROWN } from "./blows.ts";
 import { crowdSound, debtSound } from "./sounds.ts";
 
@@ -162,7 +163,7 @@ function poseAsks(poses: readonly BeatOf<"pose">[], at: At, strikes: boolean, fo
   for (const p of poses) {
     if (p.pose.startsWith("line/")) continue;
     // A boss who goes over by himself is heard as he goes (`defeatAsks`).
-    if (p.pose === DIE && foeAt(at, p.who) === "pay_wagon") out.push({ sound: "boss.falls", dip: GONE });
+    if (p.pose === DIE && goesOver(foeAt(at, p.who))) out.push({ sound: "boss.falls", dip: GONE });
     if (p.pose.startsWith("slam")) {
       // She is up for the breath before it.
       const breath = breathOf(line.length), from = (p.after ?? 0) + breath, wind = (p.ms === undefined ? lands - (p.after ?? 0) : p.ms * SLAM_LANDS) - breath, rise = RISES.find(([, ms]) => ms <= wind * pace + 30) ?? RISES[2];
@@ -192,11 +193,6 @@ const SIZE: Readonly<Record<Weight, 1 | 2 | 3 | 4>> = { small: 1, medium: 2, hea
 /** How much of a blow on her it is, 1 to 3, against the health she has in all. */
 export const hurtOf = (amount: number, most: number): 1 | 2 | 3 => (amount >= Math.max(16, most * 0.24) ? 3 : amount >= Math.max(7, most * 0.1) ? 2 : 1);
 
-/** The foes of the fight, by what each is. */
-const foeAt = (at: At, who: string): string | undefined => {
-  const screen = (at.before ?? at.obs)?.screen;
-  return screen?.view === "encounter" ? screen.enemies.find((e) => FIG.foe(e.uid) === who)?.enemy : undefined;
-};
 
 /** What each shoots with, and what is heard before it: a rifle and its bolt; the Pay Wagon's gun; the Cook's fire. */
 function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
@@ -209,14 +205,26 @@ function shotAsks(b: BeatOf<"attack">, at: At): readonly Ask[] {
 /** A swing of a size, at its loudest as the cue it is laid on ends: with the blow, however far he has to come for it. */
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 
+/**
+ * The Mummer's boards meeting on her: the tail of a board struck on stone, as hers is, and flatter, for it is wood on wood.
+ * On a line that rides, the two are twice as big, and heard once more off the walls.
+ */
+const CLAPS: Readonly<Record<string, readonly Ask[]>> = {
+  club: [{ sound: "board.pop", rate: 0.9, gain: 3 }],
+  cue: [{ sound: "board.pop", rate: 0.7, gain: 5 }],
+  cueRiding: [{ sound: "board.pop", rate: 0.55, gain: 9 }, { sound: "board.pop", rate: 0.7, gain: 5, after: 24 }, { sound: "board.pop", rate: 0.62, gain: -6, after: 190 }],
+};
+
 /** One comes for her: his boots, and what he swings, at its loudest as it lands; or he shoots, and it is heard as it leaves. */
 function comesAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly Ask[] {
   if (b.swing === "shot" && b.hits > 0) return shotAsks(b, at);
   const size = SIZE[b.weight];
   // One who does not strike only moves.
   if (b.hits === 0) return [{ sound: `foe.comes.${size}`, gain: -3 }];
-  // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it.
-  return [...(b.there === true || (b.with === BOOT && b.swing === "sweep") ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
+  // His boots as he sets out, and none where he stands beside her since the blow before, or never leaves his place for it, nor
+  // where he goes on legs of his own: then he is heard at each foot he sets down, by the picture (skin/figures.ts).
+  const walks = b.there === true || (b.with === BOOT && b.swing === "sweep") || (at.level !== "off" && hasLegs(foeAt(at, b.who) ?? ""));
+  return [...(walks ? [] : [{ sound: `foe.comes.${size}`, ...((b.raises ?? 0) > 0 ? { after: b.raises! } : {}) } satisfies Ask]), ...(at.level === "off" ? [] : [swingAsk(size)])];
 }
 
 type EventCue = Extract<Cue<GameEvent>, { readonly t: "event" }>;
@@ -228,8 +236,8 @@ function attackAt(base: CueTable<Shape>, cue: EventCue, at: At): BeatOf<"attack"
   return base.beats({ t: "block", block: cue.within[i]!, edge: "start", within: cue.within.slice(0, i) } as Cue<GameEvent>, at).find((b): b is BeatOf<"attack"> => b.beat === "attack") ?? null;
 }
 
-/** She is on the stones, and then the run is heard to be over, on across the turn of the page. */
-const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 190 }, { sound: "run.lost", after: after + 500, dip: GONE }];
+/** She is on the stones (beats.ts `ENDS_HER`: its body meets them 220 into the sound), and then the run is heard to be over, on across the turn of the page. */
+const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 325 }, { sound: "run.lost", after: after + 635, dip: GONE }];
 
 /** Whether this blow leaves her nothing: her health is told right after it. */
 function endsHer(cue: EventCue): boolean {
@@ -237,24 +245,37 @@ function endsHer(cue: EventCue): boolean {
   return next !== undefined && "e" in next && next.e === "hp" && next.after <= 0;
 }
 
+/** How much deeper a blow on her is heard for each debt she owes the gods, from one who has sworn to collect them (his trait: 3 more for each). */
+const SWORN = { who: "oathless", deeper: 0.07, most: 4 } as const;
+const deepOf = (who: string | undefined, at: At): Pick<Ask, "rate"> => {
+  const owed = who === SWORN.who ? Math.min(SWORN.most, (at.before ?? at.obs)?.gods.owed.length ?? 0) : 0;
+  return owed === 0 ? {} : { rate: 1 - SWORN.deeper * owed };
+};
+
 function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At): readonly Ask[] {
   const after = b.after === undefined ? {} : { after: b.after };
   // What a fall costs her is heard in the fall (`poseAsks`).
   if (b.who === HERO && cue.event.e === "mech") return [];
   if (b.who === HERO) {
     const e = cue.event.e === "hit" ? cue.event : null, most = (at.before ?? at.obs)?.run.maxHp ?? 60;
-    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }];
+    const by = attackAt(base, cue, at), claps = by !== null && foeAt(at, by.who) === "mummer" ? (CLAPS[by.with ?? "club"] ?? []).map((ask): Ask => ({ ...ask, after: (b.after ?? 0) + (ask.after ?? 0) })) : [];
+    // It has bitten, and the plates on its back rattle for the others.
+    const rattles: readonly Ask[] = by?.swing === "bite" && by.with === "order" ? [{ sound: "foe.rattles", after: (b.after ?? 0) + 130 }] : [];
+    if (b.blocked) return [{ sound: `her.block.${hurtOf(e?.amount ?? b.amount, most)}`, dip: 3, ...after }, ...claps, ...rattles];
     const size = hurtOf(b.amount, most);
     // However little it is, the one that ends her is the hardest there is; and then she is down.
-    if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
+    if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...claps, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
     return [
-      { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...after },
+      { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...(by === null ? {} : deepOf(foeAt(at, by.who), at)), ...after },
       ...((e?.absorbed ?? 0) > 0 ? [{ sound: `her.block.${hurtOf(e!.absorbed, most)}`, gain: -5, ...after } satisfies Ask] : []),
-      ...(attackAt(base, cue, at)?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
+      ...claps,
+      ...(by?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
+      ...rattles,
     ];
   }
-  const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : [];
-  if (b.force === undefined) return b.blocked ? block : [{ sound: "her.strike", ...after }];
+  const { plate } = wornBy(foeAt(at, b.who) ?? "");
+  const block: readonly Ask[] = b.blocked ? [{ sound: "foe.block", ...after }] : plate === undefined ? [] : [{ sound: plate, ...after }];
+  if (b.force === undefined) return b.blocked ? block : [{ sound: "her.strike", ...after }, ...block];
   const size = sizeOf(b.force), row = Math.min(4, struckBefore(cue)), last = cue.event.e === "hit" && cue.event.target.unit === "enemy" && fellsLast(cue, cue.event.target.uid, at);
   // One that goes on to the next is a step higher each time; the last blow of a fight takes the music with it.
   return [{ sound: `land.hit.${size}`, dip: last ? GONE : DIPS[size], ...(row === 0 ? {} : { rate: 1 + 0.06 * row }), ...(b.blocked ? { gain: -4 } : {}), ...after }, ...block, ...(last ? hushed((b.after ?? 0) + DIPPED, 1000) : [])];
@@ -283,10 +304,10 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
   return hit !== undefined && "e" in hit && base.beats({ ...cue, event: hit }, at).some((b) => b.beat === "defeat" && b.who === who);
 }
 
-/** From the end of a blow's stop until he lies on the stones, ms (docs/yard/only-skating/polish.md, Fight 1). */
-const LIES = 320;
-/** When in each fall his body meets them (audio/patches.ts). */
-const BODY = { falls: 245, last: 310 } as const;
+/** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
+const BODY = { falls: 245, last: 310, worn: 190 } as const;
+/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; and his quill comes down across him 260 after he has. */
+const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.quill": BODY.worn };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -295,17 +316,19 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // One that goes over to lie there and get up again is the cue table's own (`case.floor`).
   if (b.how === "down" && hit === undefined) return [];
   // A Bailiff who is paid walks: his boots, one for each step he goes (skin/theatre.tsx `GOES`).
-  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }] : [{ sound: "foe.runs" }];
+  if (b.how === "flee") return at.level !== "off" && b.by?.pose === LEAVES ? (hasLegs(foeAt(at, b.who) ?? "") ? [] : [{ sound: "foe.runs", after: Math.round(b.by.ms * 0.18), rate: 0.7 }]) : [b.by === undefined ? { sound: "foe.runs" } : { sound: "foe.runs", rate: 1.3, gain: -3 }];
   if (hit === undefined && liesAlready(base, cue, b.who, at)) return [];
   const uid = cue.event.e === "defeated" ? cue.event.enemy : cue.event.e === "hit" && cue.event.target.unit === "enemy" ? cue.event.target.uid : null;
   const last = uid !== null && fellsLast(cue, uid, at);
   // In the blow's own cue he goes over once its stop is done, slower where the replay goes slower; else he falls here and now.
   const slow = beats.findLast((x): x is BeatOf<"pace"> => x.beat === "pace")?.rate ?? 1;
-  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + LIES) / slow - body)));
-  // The Pay Wagon has gone over by now, and was heard (`poseAsks`).
-  if (b.weight === "boss" && at.level !== "off" && foeAt(at, b.who) === "pay_wagon") return [];
-  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }];
-  return last ? [{ sound: "foe.last", after: lies(BODY.last), dip: GONE }] : [{ sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }];
+  const lies = (body: number): number => (hit === undefined ? 0 : Math.max(0, Math.round(((hit.after ?? 0) + windowPause(hit.amount, hit.by, hit.force) + fallsFor(foeAt(at, b.who) ?? "")) / slow - body)));
+  // What goes over where it stands is down by now, and was heard (`poseAsks`).
+  if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
+  const worn = wornBy(foeAt(at, b.who) ?? "").lies;
+  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: lies(LAST_OF[worn]) } satisfies Ask])];
+  const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
+  return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }
 
 // ---- what is put on somebody ------------------------------------------------------------------------------------------------
@@ -368,11 +391,12 @@ function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";
 
-/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in. */
+/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once. */
 function bossIn(caseId: string, at: At): readonly Ask[] {
   if (!isBoss(caseId)) return [];
-  const screen = at.obs?.screen, wagon = screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === "pay_wagon");
-  return [wagon ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
+  const screen = at.obs?.screen, is = (who: string): boolean => screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === who);
+  if (is("town_clock")) return [{ sound: "clock.strikes", after: 420, dip: 9 }];
+  return [is("pay_wagon") ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
 /** Her way over the map: a push, and then her wheels until she stops in the ring. */

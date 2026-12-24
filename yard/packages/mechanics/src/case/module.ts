@@ -14,7 +14,7 @@ import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
 import { heardBy } from "./rooms/index.ts";
 import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf } from "./rooms/rule.ts";
-import type { CaseRoom, RuleSign, Says } from "./rooms/rule.ts";
+import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -140,9 +140,10 @@ const shortNow = (now: Json | undefined): string | null => {
  * health is a symbol, and what the rule itself says of its sign (`now.sign`).
  */
 function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
-  const { left, sign } = (now ?? {}) as { readonly left?: { readonly n: number }; readonly sign?: Partial<RuleSign> };
+  const { left, sign, line } = (now ?? {}) as { readonly left?: Left; readonly sign?: Partial<RuleSign>; readonly line?: string };
+  const news = shortNow(now);
   const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
-  return { ...says, short: shortNow(now) ?? says.short, sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+  return { ...says, line: line ?? says.line, short: news ?? says.short, ...(news === null ? {} : { news: true as const }), ...(left === undefined || sign?.off === true ? {} : { count: left.says }), sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
 }
 
 function caseView(es: EncSim): CaseView | null {
@@ -192,6 +193,7 @@ export const caseModule: Mechanic = {
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
   keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
+  blockAsItOpens: true,
   foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
   foes: {
@@ -262,6 +264,7 @@ export const caseModule: Mechanic = {
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+    now: (es, s, ev, n) => ruleOf(es)?.hears?.[ev]?.now?.(es, s, n) ?? n,
   },
   // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
   scales: () => [],

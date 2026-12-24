@@ -6,7 +6,7 @@
 //
 // A point is a place in the course where a number passes through the keepsakes the run holds. The part that owns the
 // file the point is in calls `atPoint` there (`POINTS` says what each number is, and `CALLERS` where it is read). What core
-// can carry acts through core's own passives (content/keepsakes/core.ts: Hobnail Boots, Heavy Pack's draw, Sun-Stone's
+// can carry acts through core's own passives (content/keepsakes/core.ts: Rooster, Heavy Pack's draw, Sun-Stone's
 // Rise, Every Colour of Stone among them), so no point repeats it.
 //
 // Which keepsakes are held is read from what the point has at hand: the fight (`es`, its run's relics), the run between
@@ -40,7 +40,7 @@ import { levels, sizes } from "./who.ts";
 
 /**
  * 2026-12-23: a keepsake is good by itself in most decks, and what it does with one certain card or kind comes on top.
- * Those that did nothing without their partner have a small use of their own, worth about what Hobnail Boots are.
+ * Those that did nothing without their partner have a small use of their own, worth about what Rooster are.
  *
  * Every number a keepsake uses, by its key (content/pool/skeleton.ts `KEEPSAKE_POOL`): the course reads them at its
  * points, core reads the passives content/keepsakes/ builds from them, and each keepsake's words are built from them (and
@@ -63,7 +63,7 @@ export const KEEP = {
   // Read by the course at its points.
   // 2026-12-22: as much as Ravenous adds to a hit, so with a Hard Hat the caves' dark adds nothing.
   hardhat: { less: 3, every: 1 },
-  // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Sand the Blocks's to answer.
+  // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Salt the Ice's to answer.
   saltpouch: { cards: 1 },
   strap: { loose: 1 },
   oresack: { ore: 1, quiet: 2 },
@@ -151,12 +151,12 @@ export type KeepsakePoint =
 /** What each point's number is, and what `atPoint` gives back for it. */
 export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   fightStart:
-    "as a fight opens, with the course laid out (es and c): n is the course's length, given back longer (Stone Annex). With es it also sets what stands with no card (a Cairn on block 1 for Cairn-Builder's Mallet, a Drystone Wall on the first free block for Shepherd's Crook, a Lampstone beside the course for Ever-Lit Stone: S24, each a card made for the fight) and lights the fight (Sun-Stone)",
-  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Plumb Line on block 1; Mason's Plumb beside a wall, `byWall`; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Keld's Stamp on a Pick)",
+    "as a fight opens, with the course laid out (es and c): n is the course's length, given back longer (Stone Annex). With es it also sets what stands with no card (a Cairn on block 1 for Cairn-Builder's Mallet, a Drystone Wall on the first free block for Ready-Made Wall, a Lampstone beside the course for Ever-Lit Stone: S24, each a card made for the fight) and lights the fight (Sun-Stone)",
+  workStart: "as a Work starts, for block `block` (-1 beside the course), `data` the card firing there: n is the tiers it gains this Work, given back with the keepsakes' (Stepping Stone on block 1; Mason's Ladder beside a wall, `byWall`; Echo Stone a tier for each mark, from `es` or `port`; Tinker's Box a tier for each different status on the front foe; Night's Bargain; Heavy Hammer on an edge; Keld's Stamp on a Pick)",
   fires: "as a Work starts, for block `block`: n is the times it fires (one, and its extra fires), given back with more (Double Hook: block 1 once more)",
-  workEnd: "a Work is done, read in the course's turn end with es, c and `row` the cards laid: n is 0, given back as the rings the keepsakes made, each heard (Ever-Lit Stone, Double Hook and Frost Wedge every Work; the Mallet's Cairn while it stands; Stone Annex when the Work built a new thing; Splitting Wedges when a Cracks card was laid; Mason's Plumb once more for each Fold standing)",
+  workEnd: "a Work is done, read in the course's turn end with es, c and `row` the cards laid: n is 0, given back as the rings the keepsakes made, each heard (Ever-Lit Stone, Double Hook and Frost Wedge every Work; the Mallet's Cairn while it stands; Stone Annex when the Work built a new thing; Splitting Wedges when a Cracks card was laid; Mason's Ladder once more for each Fold standing)",
   turnStart: "as Wren's turn starts, with es: n is 0, given back as the health the foes lost (Splitting Wedges: every foe with Cracks loses its Cracks in health now, which atPoint does; Frost Wedge: every foe with Cracks gains half its Cracks again first)",
-  firstHand: "a fight's first turn: n is the cards drawn, given back unchanged (Hobnail Boots draws its card through core's encounterStart, content/keepsakes/core.ts)",
+  firstHand: "a fight's first turn: n is the cards drawn, given back unchanged (Rooster draws its card through core's encounterStart, content/keepsakes/core.ts)",
   draw: "each turn: n is the cards drawn, given back unchanged (Heavy Pack's two cards are core's drawPerTurn, which the course's draw already adds)",
   dig: "a card's dig on the face: n is the ore it dug, given back as the ore shaken loose beside it (Pick Strap: 1 for a dig of any ore), which the dig adds as ore beyond the seam's own",
   digs: "a card's digs on the face, `card` the card: n is its digs (a Pick's 1), given back as its digs (Keld's Stamp: a Pick's 0)",
@@ -166,15 +166,15 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   past: "a raise at the forge past the metal of the ore paid (with es, or `run`): n is 0 (refused), given back as the times the price it costs (Keld's Old Apron: 2), 0 still refused",
   bench: "Keld's bench: n is the cards it makes a visit, given back unchanged (the bench is core's prize stop: Keld's Tongs and Keld's Good Stone wait on it, content/keepsakes/index.ts WAITING)",
   snap: "a snap: n is what it deals, given back as what it deals (Leather Apron: less)",
-  stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Salt Pouch: 1)",
+  stay: "a Work is done and the fight goes on: n is 0, given back as how many of the first cards left in the hand stay there for next turn (Deep Pocket: 1)",
   foeSize: "a foe's attack as it lands now: n is each hit's number before Rise and the rest, less from any foe and least of all from one in the dark (Hard Hat), on the first turn (Pocket Mirror) and for an attack that reaches past walls (Leather Apron)",
   hit: "a card's hit on a foe, with es and c: n is what it deals before the foe's statuses, given back with more (Stonemason's Gloves: 1, and 1 for each Cairn standing)",
   reveal: "a foe whose move is hidden, with es: n is 0, given back 1 when it shows (Pocket Mirror: on each fight's first turn)",
   status: "a status put on a foe: n is 0, given back unchanged (Every Colour of Stone is core's statusApplied trigger, content/keepsakes/core.ts)",
   face: "the thing on the last block, `data` its course data: n is 1 when it covers the face, given back 0 when the face stays open (Mossy Cairn: a Cairn)",
-  foldFrom: "Raise the Fold's count, `data` its course data: n is the wall it pays from (its op's `from`, 2), given back as the wall it pays from (Mason's Plumb: the first)",
-  count: "a count read: n is the count, given back unchanged (Dovetail Gauge is in the walls' data, `keptData`; Mason's Plumb reads `foldFrom`, Stonemason's Gloves `hit`)",
-  temper: "an edge a Temper lifts this Work: n is the times it fires, given back with more (Bellows Chain: once more, and each fire more rings through `port`)",
+  foldFrom: "Ring Wall's count, `data` its course data: n is the wall it pays from (its op's `from`, 2), given back as the wall it pays from (Mason's Ladder: the first)",
+  count: "a count read: n is the count, given back unchanged (Cairn Mortar is in the walls' data, `keptData`; Mason's Ladder reads `foldFrom`, Stonemason's Gloves `hit`)",
+  temper: "an edge a Temper lifts this Work: n is the times it fires, given back with more (Two-Headed Hammer: once more, and each fire more rings through `port`)",
 };
 
 /**
@@ -213,7 +213,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
 /**
  * The Work's rules with the keepsakes the run holds, where the rules are made from the fight (course/index.ts turnEnd,
  * forecast.ts): the Work reads the fight only through its port and its rules, so a keepsake it reads comes with them.
- * A thing's course data comes through the keepsakes too (point `foldFrom`: under Mason's Plumb a standing Fold counts
+ * A thing's course data comes through the keepsakes too (point `foldFrom`: under Mason's Ladder a standing Fold counts
  * from the first wall). The contract's `WorkRules` names no `held` yet: the integrator joins it (types.ts), and until
  * then the field rides on the rules unnamed and `heldInWork` reads it.
  */
@@ -223,8 +223,8 @@ export function withHeld(r: WorkRules, held: readonly string[]): WorkRules & { r
 
 /**
  * A card's course data as the keepsakes held change it, `card` its id: a Fold's count from the wall `foldFrom` gives
- * (Mason's Plumb); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig); a wall that is no Cairn by
- * its own words counts as one too (Dovetail Gauge, 2026-12-22), for every reader of the Cairns (ops/counts.ts
+ * (Mason's Ladder); a card that digs digs as `digs` leaves it (Keld's Stamp's Picks: no dig); a wall that is no Cairn by
+ * its own words counts as one too (Cairn Mortar, 2026-12-22), for every reader of the Cairns (ops/counts.ts
  * `feedWeight`), and every wall is built with half again its health (2026-12-23).
  */
 export function keptData(held: readonly string[], d: CourseCardData, card?: string): CourseCardData {
@@ -275,8 +275,8 @@ function byWall(x: WorkCtx, block: number): boolean {
 /**
  * The points `workStart`, `fires` and `temper` for every block of a Work, as it starts: each block's tiers and extra
  * fires from the keepsakes held, into the Work's own scratch (`gain`, `extra`), which the Work adds to each fire as it
- * adds a Chisel's tier or a Swing Through's fire. An edge laid to the right of a Temper that lifts it this Work passes
- * `temper` (Bellows Chain), the Temper's lift read as the Work reads it (standing.ts `temperTiers`, edges.ts
+ * adds a Chisel's tier or a Once More's fire. An edge laid to the right of a Temper that lifts it this Work passes
+ * `temper` (Two-Headed Hammer), the Temper's lift read as the Work reads it (standing.ts `temperTiers`, edges.ts
  * `countedEdges`); under it the first edge laid fires once more with no Temper too, and rings nothing (2026-12-23). work.ts calls it once, after it lays the row out (CALLERS).
  */
 export function atWorkStart(x: WorkCtx): void {
@@ -444,7 +444,7 @@ const isPick = (card: string | undefined): boolean => card === PICK;
  * The tiers the keepsakes held fire a card at above its own wherever it is laid: point `workStart` asked about no block,
  * so a face in the hand, an offer's and the forge's say the tier and the numbers the Work fires at. `now`: the fight and
  * its course, for the keepsakes that read them (Echo Stone, Tinker's Box); with none, only what holds in every fight.
- * What one block alone adds (Plumb Line, on block 1) is the preview's, on that block.
+ * What one block alone adds (Stepping Stone, on block 1) is the preview's, on that block.
  *
  * Regression (a fresh player, 2026-12-22): this knew Keld's Stamp alone (L52, LN449), so under Night's Bargain a card in
  * the hand said its old tier and numbers, and the same card laid said the next tier's (client/test/hand-is-laid.test.tsx).
@@ -686,7 +686,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   masongloves: `Your hits do ${KEEP.masongloves.hits} more. Each Cairn standing adds ${KEEP.masongloves.rise} more.`,
   oldapron: `The forge can raise a card past the level your ore stops at, at ${halves(2 * KEEP.oldapron.times)} the price.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Raise the Fold grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
+  masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Ring Wall grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. What your noise wakes comes ${sizes(NOISE_TUNING.sackLevels)} bigger.`,
   bargain: `Every card gains ${levels(KEEP.bargain.tiers)}. What your noise wakes comes ${sizes(NOISE_TUNING.bargainLevels)} bigger.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.

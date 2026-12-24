@@ -452,7 +452,7 @@ describe("the first fight's guide", () => {
     store.setSettings({ speed: "instant" });
     store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
     let at = 0;
-    const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as Seen["obs"], page: "encounter" as never, step: store.lastStep() as Seen["step"], input, again: false });
+    const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as Seen["obs"], page: "encounter" as never, step: store.lastStep() as Seen["step"], input });
     const act = (is: (a: Action) => boolean) => store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => is(l.action as Action))!.key });
     return {
       pick: (i: number) => store.send({ kind: "local", msg: { t: "aim", card: hand[i]!.uid as unknown as number } }),

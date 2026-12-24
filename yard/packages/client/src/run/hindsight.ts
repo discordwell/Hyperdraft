@@ -8,6 +8,7 @@ import type { JournalEntry } from "../shared/session/journal.ts";
 import { reveals } from "../shared/session/undo.ts";
 import { runAccount } from "./account.ts";
 import { said } from "./again.ts";
+import { cardName } from "../shared/ui/card/words.ts";
 
 /** The fight as the press that lost it found it, and that press. */
 export type LastPress = { readonly state: GameState; readonly action: Action };
@@ -41,7 +42,7 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   const ended = parseSpendPayload(last.action.payload);
   if (ended === null) return null;
   const { spend, optionalFirst, sent } = ended;
-  const nameOf = (uid: number): string => view.hand.find((c) => c.uid === uid)?.name ?? "";
+  const nameOf = (uid: number): string => view.hand.filter((c) => c.uid === uid).map(cardName)[0] ?? "";
   const plays = legalActions(game, last.state).map((l) => l.action).filter((a) => a.t === "play");
   let stands: string | null = null;
   const consider = (uid: number, fate: Fate | undefined): boolean => {
@@ -50,13 +51,13 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   };
   for (const c of view.hand) {
     const others = spend.filter((u) => u !== c.uid);
-    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst, sent))?.fate)) return { card: c.name, closes: true };
+    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst, sent))?.fate)) return { card: cardName(c), closes: true };
     for (const p of plays) {
       if (p.card !== c.uid) continue;
       const played = after(game, last.state, p);
       if (played === null || toldHim(played.events)) continue;
       const fate = played.fate === "stands" ? after(game, played.state, spendAction(others, optionalFirst, sent))?.fate : played.fate;
-      if (consider(c.uid, fate)) return { card: c.name, closes: true };
+      if (consider(c.uid, fate)) return { card: cardName(c), closes: true };
     }
   }
   return stands === null ? null : { card: stands, closes: false };

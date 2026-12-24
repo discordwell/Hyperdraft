@@ -34,6 +34,8 @@ export type GasOn = {
   readonly later: number;
   /** The blocks it lay over when it last went off in the turn being replayed. */
   readonly went: readonly number[];
+  /** The toad is felled, and what lies there hits nobody any more. */
+  readonly felled: boolean;
 };
 
 /** The gas as the page shows it: the row as laid while she lays it, and while its turn is replayed as far as that has come. */
@@ -48,8 +50,10 @@ export function gasOn(m: Pick<Model, "obs" | "shown" | "view">): GasOn | null {
   const burns = before.flatMap((s) => (s.kind === "burns" ? onBlock(s) : []));
   const lies = gasNow(f, did), spreads = will.find((s) => s.kind === "spreads");
   const gone = goes === undefined && lies.length === 0, next = spreads === undefined ? undefined : onBlock(spreads)[0];
+  const now = m.view?.inner.encounter, he = now?.enemies.find((e) => (e.uid as unknown as number) === f.uid);
   return {
     foe: f.uid,
+    felled: now != null && (he?.hp ?? 0) <= 0,
     lies,
     burns,
     next: next === undefined || (lies.includes(next) && !burns.includes(next)) ? null : next,
@@ -103,7 +107,10 @@ function Cloud(props: { readonly r: Rect; readonly cell: number; readonly from: 
 }
 
 const GAS_CSS = `@keyframes delve-gas-comes{from{transform:translateX(28%) scaleX(.5);opacity:0}}
-@keyframes delve-gas-bursts{0%{opacity:1;transform:scale(.9)}35%{opacity:.9;transform:scale(1.12)}100%{opacity:0;transform:scale(1.2)}}`;
+@keyframes delve-gas-bursts{0%{opacity:1;transform:scale(.9)}35%{opacity:.9;transform:scale(1.12)}100%{opacity:0;transform:scale(1.2)}}
+@keyframes delve-gas-lifts{from{opacity:1;transform:none}}`;
+/** The toad is down: what lies over her blocks goes up off them, as the last of it goes out of him (skin/toad-falls.ts). */
+const LIFTS: CSSProperties = { opacity: 0, transform: "translateY(-46px)", animation: "delve-gas-lifts calc(var(--t-slow) * 3.4) ease-in" };
 
 /** The gas over her blocks, behind the cards laid on them; and, as it goes off in a replay, the blast. */
 export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the card that sets it off. */ readonly lit: { readonly at: number; readonly width: number } | null; /** The blocks something stands on. */ readonly full: ReadonlySet<number>; readonly course: CourseBox; readonly phone: boolean }) {
@@ -120,8 +127,8 @@ export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the 
   return (
     <>
       <style>{GAS_CSS}</style>
-      {gas.lies.map((b) => tile(b, false, (x) => gas.lies.includes(x)))}
-      {gas.next !== null && tile(gas.next, true, () => false)}
+      <div data-gas-lifts={gas.felled ? "" : undefined} style={gas.felled ? LIFTS : undefined}>{gas.lies.map((b) => tile(b, false, (x) => gas.lies.includes(x)))}</div>
+      {gas.next !== null && !gas.felled && tile(gas.next, true, () => false)}
       {/* The card that sets it off, aglow all round. */}
       {lit !== null && <span data-gas="lit" data-over={lit.at} aria-hidden="true" style={{ ...place(cellAt(course, lit.at, lit.width)), borderRadius: 6, pointerEvents: "none", boxShadow: `0 0 0 ${phone ? 2 : 4}px ${INK.flame}, 0 0 ${phone ? 9 : 22}px ${phone ? 5 : 11}px ${INK.amber}` }} />}
       {gas.went.map((b) => (

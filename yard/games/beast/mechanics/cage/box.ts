@@ -27,6 +27,15 @@ export function usedUp(es: EncSim): readonly CardUid[] {
   return back.length === 0 ? es.enc.piles.exhausted : es.enc.piles.exhausted.filter((uid) => !back.includes(uid));
 }
 
+/** The cage's words that count the cards used up this fight. */
+export const READS_USED: ReadonlySet<string> = new Set(["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "blockByUsed"]);
+
+/** How many cards of his hand the choice the fight waits on may still use up; 0 while it waits on none. */
+export function mayUse(es: EncSim): number {
+  const choice = es.enc.pending?.choice;
+  return choice?.choice === "exhaustFromHand" && choice.by === undefined ? Math.min(choice.remaining, es.enc.piles.hand.length) : 0;
+}
+
 /** A card of his hand goes in the box. */
 export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
   box.push(uid);

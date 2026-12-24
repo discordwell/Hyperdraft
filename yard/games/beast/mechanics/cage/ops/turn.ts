@@ -262,7 +262,7 @@ const at: Points = {
 const barsNoun = (n: number): string => (n === 1 ? "bar" : "bars");
 const PLAYED = "for each card played this turn, this one too";
 const DRAWN = "for each extra card drawn this turn";
-const NEXT = "as your next turn starts";
+const NEXT = "as your next turn starts", NEXT_TURN = "next turn";
 const LEFT = "at turn's end, each card in hand gives ";
 /** What Wait For It pays for a card held back, both in one clause. */
 const bothLeft = (hype: string, block: string): string => `${hype} and ${block.replace(LEFT, "")}`;
@@ -316,15 +316,17 @@ const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readon
   scareByTurns: { floor: "scare", each: "for each turn before this one" },
   scareFirst: { floor: "scare", each: "if no card has frightened it this turn" },
   scareByDrawn: { floor: "scare", each: DRAWN },
-  barsNext: { floor: "bars", each: NEXT },
 };
 
 function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said): string | null {
   const more = MORE[ev];
   if (more !== undefined) return last.ev === more.floor ? `${last.text}, +${q(() => "")} ${more.each}` : null;
   switch (`${last.ev} ${ev}`) {
+    // Exact wording asked for, 2026-12-24: "Put up 6 bars now, and 6 next turn.", "... and 6 on each of your next 2 turns."
+    case "bars barsNext":
+      return `${last.text} now, and ${q(() => "")} ${NEXT_TURN}`;
     case "barsNext barsAfter":
-      return last.text.replace(NEXT, "as each of your next 2 turns starts");
+      return last.text.replace(NEXT_TURN, "on each of your next 2 turns");
     case "blockByPlays barsByPlays":
       return `${last.text.replace(` ${PLAYED}`, "")} and ${q(barsNoun)} ${PLAYED}`;
     case "trade drawTraded":

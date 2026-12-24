@@ -7,7 +7,7 @@ import type { Ask } from "./cues.ts";
 import type { SoundName } from "./table.ts";
 
 /** Controls whose press turns a page or lays something over it: that is heard already (audio.ts `page`, `over`). An action's key has a colon in it. */
-const TURNS = /:|^(continue|regular|hard|tutorial|lesson-|back|to-title|credits|go-on|give|again|open-|scene-|intro-|out-|take|pick)/;
+const TURNS = /:|^(continue|new-|lesson|back|to-title|credits|go-on|give|again|open-|scene-|intro-|out-|take|pick)/;
 /** Controls that lay a drawer over the page or take it off. The shell tells nobody of a drawer (audio/install.ts `overOf`), so it is heard here. */
 const LAYS = /^(deck|relics|map|rules|settings|drawer-close)$/;
 

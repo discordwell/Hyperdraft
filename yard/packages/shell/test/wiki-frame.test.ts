@@ -1,0 +1,231 @@
+// The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
+// lit on a page and as what, and where the page itself stands meanwhile.
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
+import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { few, listWide } from "../src/wiki/frame/bits.tsx";
+import { madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
+import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
+import { costOf } from "../src/wiki/frame/pages/cards.tsx";
+import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
+import { ENTRIES } from "../src/wiki/entries.ts";
+import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
+import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
+import { stoodBack } from "../src/wiki/room.ts";
+
+const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
+const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+describe("the names on the lit page", () => {
+  const room = { w: 1400, h: 800 };
+
+  it("stand under a foe, and on the seam over its plate where a card of the hand lies there", () => {
+    const foe = { w: 120, h: 22, of: box(600, 300, 240, 260), seam: 500, foe: true };
+    expect(namesAt([foe], [], room)).toEqual([{ x: 660, y: 562 }]);
+    const card = box(560, 555, 208, 200);
+    expect(namesAt([foe], [card], room)).toEqual([{ x: 660, y: 477 }]);
+  });
+
+  it("never stand on each other where there is another place", () => {
+    const names = [300, 360].map((x) => ({ w: 130, h: 22, of: box(x, 300, 100, 80), foe: false }));
+    const [one, other] = namesAt(names, [], room).map((p, i) => ({ ...p, w: names[i]!.w, h: names[i]!.h }));
+    expect(meets(one!, other!)).toBe(false);
+  });
+
+  // Regression (2026-12-24, Last Train): a foe's name lay over the first small sign on the edge of its plate.
+  it("stand beside a sign on the plate's edge, and still at the foe", () => {
+    const [at] = namesAt([{ w: 160, h: 26, of: box(600, 300, 240, 260), seam: 500, foe: true }], [box(560, 555, 208, 200), box(612, 484, 30, 30), box(560, 250, 320, 44)], room);
+    expect(at).toEqual({ x: 644, y: 473 });
+  });
+
+  // Regression (2026-12-24, Last Train on a phone): the plates stand in a row under the figures and not each under its own.
+  it("stand each at its own small figure, off the plates and off each other", () => {
+    const figures = [box(335, 200, 47, 47), box(427, 200, 47, 47), box(513, 200, 84, 47)], plates = [205, 337, 470].map((x) => box(x, 250, 128, 21)), size = [{ w: 95, h: 17 }, { w: 95, h: 17 }, { w: 125, h: 17 }];
+    const at = namesAt(figures.map((of, i) => ({ ...size[i]!, of, foe: true })), plates, room).map((p, i) => ({ ...p, ...size[i]! }));
+    at.forEach((a, i) => {
+      expect(Math.abs(a.x + a.w / 2 - (figures[i]!.x + figures[i]!.w / 2))).toBeLessThan(12);
+      expect([...plates, ...at.filter((b) => b !== a)].some((b) => meets(a, b))).toBe(false);
+    });
+  });
+
+  it("stay on the page", () => {
+    expect(namesAt([{ w: 200, h: 22, of: box(-20, 770, 60, 60), foe: true }], [], room)).toEqual([{ x: 0, y: 746 }]);
+  });
+
+  it("are written on what does not say it itself, and once", () => {
+    const thing = (kind: "foe" | "thing" | "card" | "sign", wears = "") => ({ to: "x:1", kind, wears });
+    expect(tagOf(thing("thing"), "Locomotive", false, undefined)).toBe("Locomotive");
+    expect(tagOf(thing("thing"), "Locomotive", true, undefined)).toBeNull();
+    expect(tagOf(thing("foe"), "Heeler", true, undefined)).toBeNull();
+    expect(tagOf(thing("thing", "END TURN 3"), "End turn", false, undefined)).toBeNull();
+    expect(tagOf(thing("thing", "Remove a card 75"), "Shop", false, undefined)).toBeNull();
+    expect(tagOf(thing("thing", "75 / 80"), "Health", false, undefined)).toBe("Health");
+    expect(tagOf(thing("foe", "In the way 39"), "Heeler", false, undefined)).toBe("Heeler");
+    expect(tagOf(thing("card"), "Brace", false, undefined)).toBeNull();
+    expect(tagOf(thing("sign"), "Block", false, undefined)).toBeNull();
+    expect(tagOf(thing("thing"), "Heat", false, ["x:1"])).toBeNull();
+  });
+
+  // Regression (2026-12-24, Last Train on a phone): a foe's plate stands apart from its figure there, and each of three foes was named twice.
+  it("name each of two foes of a kind, and a foe once whose plate stands apart from it", () => {
+    const things = [{ who: "e2" }, { who: "e3" }, { who: "e2" }, {}, {}].map((t) => ({ to: "e:model", kind: "foe" as const, ...t }));
+    expect(new Set(things.map(namedAs)).size).toBe(4);
+    expect(namedAs(things[0]!, 0)).toBe(namedAs(things[2]!, 2));
+    expect(namedAs({ to: "t:carriage", kind: "thing" }, 0)).toBe(namedAs({ to: "t:carriage", kind: "thing" }, 1));
+  });
+
+  it("are gone through by the keys as one reads", () => {
+    expect(readingOrder([box(500, 400, 50, 50), null, box(10, 12, 50, 50), box(300, 20, 50, 50), box(20, 410, 50, 50)])).toEqual([2, 3, 4, 0]);
+  });
+});
+
+describe("an answer beside a thing", () => {
+  const room = { w: 1400, h: 800 }, size = { w: 300, h: 240 };
+  it("stands at the side of what is large and under what is small, and hides neither", () => {
+    expect(besides(box(400, 200, 240, 260), size, room)).toEqual({ x: 652, y: 210 });
+    expect(besides(box(1100, 200, 240, 260), size, room)).toEqual({ x: 788, y: 210 });
+    expect(besides(box(400, 100, 60, 24), size, room)).toEqual({ x: 280, y: 136 });
+    expect(besides(box(400, 700, 60, 24), size, room)).toEqual({ x: 280, y: 448 });
+  });
+
+  it("says what the page says of a thing now, where the wiki's own words do not, and never how it is pressed", () => {
+    const thing = (says: string) => ({ to: "t:x", kind: "thing" as const, parts: [], title: "", wears: "", says });
+    expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");
+    expect(nowSaid(thing("Fire burns"), "Fire: Fire burns. It does.")).toBeNull();
+    expect(nowSaid(null, "Fire")).toBeNull();
+  });
+});
+
+describe("the next turns of a foe", () => {
+  const sign = (s: string, n: number): TurnSign => ({ sign: s, n: `${n}`, say: `${n}.` });
+  const course = (...ns: readonly number[]) => ({ turns: ns.map((n) => ({ signs: [sign("hit", n)] })) });
+  const row = (foe: string, ...ns: readonly number[]): FightRow => ({ foe, regular: course(...ns), hard: course(...ns.map((n) => n * 2)) }) as FightRow;
+  const foe = { id: "a", name: "A", act: 1, hp: "10", fights: ["one"] } as unknown as FoeEntry;
+  const w = madeOf({ ...noEntries({ id: "x", title: "X" }), foes: [foe], fights: [{ id: "one", name: "One", act: 1, kind: "first", rows: [row("a", 5, 6, 7, 8, 9)] }] } as unknown as Entries);
+  const numbers = (got: ReturnType<typeof fewTurns>) => got.turns.map((t) => Number(t.signs[0]!.n));
+
+  it("begin with what stands over it, and go on where the fight has come to", () => {
+    const got = fewTurns(w, foe, false, { id: "one", turn: 2 }, [sign("hit", 4)]);
+    expect([got.now, numbers(got)]).toEqual([true, [4, 7, 8, 9]]);
+  });
+  it("are only what stands over it where its book says another turn", () => {
+    const got = fewTurns(w, foe, false, { id: "one", turn: 2 }, [sign("guard", 4)]);
+    expect([got.now, numbers(got)]).toEqual([true, [4]]);
+  });
+  it("are its first ones where it is not in the fight, as hard as the run is", () => {
+    expect(numbers(fewTurns(w, foe, false, null, null))).toEqual([5, 6, 7, 8]);
+    const hard = fewTurns(w, foe, true, null, null);
+    expect([hard.now, numbers(hard)]).toEqual([false, [10, 12, 14, 16]]);
+  });
+});
+
+describe("what the frame takes from a game", () => {
+  it("sorts by a number beside a cost that is written in signs", () => {
+    const card = (...tiers: readonly { cost?: string; worth?: number }[]) => ({ id: "a", name: "A", kind: "", tiers: tiers.map((t) => ({ text: [], ...t })) }) as unknown as CardEntry;
+    expect(costOf(card({ cost: "2" }, { cost: "1" }), true)).toBe("1");
+    expect(costOf(card({ cost: "2" }, {}), true)).toBe("2");
+    expect(costOf(card({ cost: "{1}{B}{B}", worth: 3 }), false)).toBe("3");
+    expect(costOf(card({}), false)).toBe("");
+  });
+
+  it("holds back what waits, and nothing from a client that has no runs", () => {
+    const late = { waits: { act: 3, met: ["a"] } };
+    expect(shutBy(late, { act: 1, met: new Set() }, new Set(), "e:a")).toBe("met");
+    expect(shutBy(late, { act: 1, met: new Set() }, new Set(["e:a"]), "e:a")).toBeNull();
+    expect(shutBy(late, ALL_SEEN, new Set(), "e:a")).toBeNull();
+  });
+
+  it("finds a place by its address", () => {
+    const w = madeOf({ ...noEntries({ id: "x", title: "X" }), foes: [{ id: "town_model", name: "Model T-Bone", act: 1, hp: "1", fights: [] }] } as unknown as Entries);
+    expect(placeFrom(w, null)).toEqual({ on: "table" });
+    expect(placeFrom(w, "/foes/town-model")).toMatchObject({ on: "entry", to: "e:town_model" });
+    expect(placeFrom(w, "e:town_model")).toMatchObject({ on: "entry", to: "e:town_model" });
+    expect(placeFrom(w, "/nowhere/at-all")).toEqual({ on: "nothing" });
+  });
+});
+
+describe("the page under the wiki", () => {
+  it("stands whole between the rail and the line, and small over the tabs while something is read", () => {
+    const desk = { w: 1665, h: 900 }, at = stoodBack("table", desk, "desk"), small = stoodBack("rail", desk, "desk");
+    expect(at.x + desk.w * at.k).toBeLessThanOrEqual(desk.w);
+    expect(at.y + desk.h * at.k).toBeLessThanOrEqual(desk.h);
+    expect(at.k).toBeGreaterThan(0.9);
+    expect(desk.w * small.k).toBeCloseTo(104);
+  });
+
+  const el = (x: number, y: number, w: number, h: number, isConnected = true) => ({ isConnected, getBoundingClientRect: () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }) }) as unknown as Element;
+  const page = { left: 100, top: 50, width: 800 };
+
+  it("tells where a thing stands in its own px, with the seam where a figure's plate begins", () => {
+    const foe = { parts: [[el(300, 150, 200, 200)], [el(320, 340, 160, 40)], [el(380, 120, 40, 20)]] };
+    expect(standsAt(foe, page, 1600)).toEqual({ x: 400, y: 140, w: 400, h: 520, seam: 580, signs: [box(440, 580, 320, 80), box(560, 140, 80, 40)] });
+    expect(standsAt({ parts: [[el(300, 150, 200, 200)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 200, h: 200 });
+  });
+
+
+  it("follows a card that was held up back into its row, and forgets what is gone", () => {
+    expect(standsAt({ parts: [[el(0, 0, 9, 9, false), el(300, 150, 100, 130)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 100, h: 130 });
+    expect(standsAt({ parts: [[el(0, 0, 9, 9, false)]] }, page, 800)).toBeNull();
+  });
+
+  it("takes a figure and the plate at its feet for one, and two foes beside each other for two", () => {
+    const edges = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h, width: w });
+    expect(together(edges(0, 0, 200, 200), edges(20, 210, 160, 40), 24)).toBe(true);
+    expect(together(edges(0, 0, 200, 200), edges(20, 260, 160, 40), 24)).toBe(false);
+    expect(together(edges(0, 0, 200, 200), edges(210, 0, 200, 200), 24)).toBe(false);
+  });
+});
+
+describe("the cards on a page", () => {
+  it("go by their numbers, wherever a run's observation names one", () => {
+    const card = (uid: number, id: string, more = {}) => ({ uid, card: id, name: id.toUpperCase(), type: "skill", ...more });
+    const obs = { run: { deck: [card(3, "brace", { upgraded: true, tier: 1 }), card(4, "graze")], relics: [{ id: "lamp" }] }, screen: { inner: { hand: [card(3, "brace", { upgraded: true, tier: 1 })], enemies: [{ uid: 1, enemy: "corgi" }] } } };
+    expect([...cardsIn(obs)]).toEqual([["3", { id: "brace", title: "BRACE", upgraded: true, tier: 1 }], ["4", { id: "graze", title: "GRAZE", upgraded: false, tier: 0 }]]);
+    expect(cardsIn(null).size).toBe(0);
+  });
+});
+
+describe("a list of the wiki's", () => {
+  // The owner (docs/yard/HIS-WORDS.md): words stand there whole or not at all. (lasttrain's lead, 2026-12-24: "end at a sentence".)
+  it("says whole sentences, as many as have room and at least one", () => {
+    const [one, two, three] = ["It works every turn.", "An empty one changes nothing.", "The caboose is not one."];
+    expect(few([one, two, three].join(" "), 60)).toBe(`${one} ${two}`);
+    expect(few(three, 5)).toBe(three);
+    expect(few("No full stop here", 5)).toBe("No full stop here");
+  });
+
+  // cardgames' lead, 2026-12-24: "one column of 168 with 120 px empty beside it: two of 138 would fit, or one as wide as the page".
+  it("has cards as wide as fill its row, and one alone no wider than it reads well", () => {
+    for (const leaf of [316, 390, 612, 1100, 1460]) {
+      const wide = listWide(leaf, 168, false), many = Math.max(1, Math.floor((leaf + 14) / (168 + 14)));
+      expect([leaf, wide * many + 14 * (many - 1) <= leaf, wide >= 168 || many === 1]).toEqual([leaf, true, true]);
+    }
+    expect(listWide(316, 168, false)).toBeGreaterThan(168);
+    expect(listWide(2000, 168, false)).toBeLessThanOrEqual(168 * 1.25);
+  });
+});
+
+describe("what has a page in the wiki", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Regression (2026-12-24): the frame's parts are fetched behind the title, and the pages were made anew only where the
+  // list of pages itself had asked for them. Of three offered cards none was lit, only the money, the health and the map.
+  it("is known as the entries come, whoever asked for them", async () => {
+    const cards = [{ id: "brace", name: "Brace", kind: "skill", tiers: [{ text: "Gain 5 Block." }] }];
+    vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ...noEntries({ id: "x", title: "X" }), cards })));
+    setFramed(true);
+    expect(hasPage("c:brace")).toBe(false);
+    await ENTRIES.want();
+    expect(hasPage("c:brace")).toBe(true);
+  });
+
+  // Regression (2026-12-24): the sign "Hits a carriage" leads to a rule's page, which the entries tell under the word it is
+  // about. The way to it was taken off the explanation, and with the wiki open the sign lay in the dark.
+  it("holds under its old address what another entry tells now, once that one is open", () => {
+    const e = { ...noEntries({ id: "x", title: "X" }), words: [{ id: "carriage", name: "Carriage", short: "It carries." }, { id: "late", name: "Late", short: "Later.", waits: { unsaid: true, act: 3 } }], moved: { "u:car-hit": "t:carriage", "u:late": "t:late" } } as unknown as Entries;
+    const { ids } = entryPages(e, { act: 1, met: new Set() });
+    expect([ids.has("u:car-hit"), ids.has("u:late")]).toEqual([true, false]);
+  });
+});

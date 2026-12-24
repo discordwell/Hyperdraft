@@ -153,8 +153,7 @@ function leaving(way: Way, form: (typeof FORMS)[number]): { readonly was: Read; 
 
 const WAYS = between();
 const add = (name: string, way: Way): void => void WAYS.set(name, way);
-add("title, to the new run", { from: null, leaves: { kind: "newRunPage" } });
-add("newRun, to the run", { from: null, first: [{ kind: "newRunPage" }], leaves: { kind: "newRun", difficulty: "regular", variant: null } });
+add("title, to the run", { from: null, leaves: { kind: "newRun", difficulty: "regular", variant: null } });
 // With one way on she goes straight into the fight, with no map between.
 const OPENING = saveOf("opening");
 add("reward:card, takeCard and into the fight", { from: OPENING, leaves: engine.observe(OPENING).legal.find((l) => (l.key as string).startsWith("takeCard:"))!.key });
@@ -167,7 +166,7 @@ const LOST = lastWork(FRAMES.find((f) => inFight((f.save as DelveState).inner))!
 add("fight, lost", LOST);
 add("fight, the run won", WON);
 add("ending of a lost run, to the title", { ...LOST, first: [KEY.work], leaves: { kind: "title" } });
-add("ending of a won run, to the new run", { ...WON, first: [KEY.work], leaves: { kind: "newRunPage" } });
+add("ending of a won run, to the next run", { ...WON, first: [KEY.work], leaves: { kind: "newRun", difficulty: "hard", variant: null } });
 const NIGHT = WAYS.get("rest, offDuty rest")!, slept = storeOf(NIGHT.from);
 press(slept, NIGHT.leaves);
 slept.settleNow();
@@ -184,6 +183,8 @@ const builds = (s: DelveState | null, key: string): boolean => {
 };
 /** The piles come up on the fight's page as her hand is laid: they open a drawer and are no move. */
 const PILES = ["discard-pile", "draw-pile"];
+/** On Regular UNDO takes back the very step that is playing (the shell's Session): it can be pressed for as long as the blow it takes back is on the glass, and stood there grey before. */
+const TAKES_BACK = "undo";
 
 describe("a page that is left", () => {
   it("is every page of a run", () => {
@@ -203,7 +204,8 @@ describe("a page that is left", () => {
       for (const now of left) {
         expect(now.page).toBe(was.page);
         expect(now.moves, "its own moves, and none of the next page's").toEqual(was.moves.filter((x) => now.moves.includes(x) || !builds(way.from, x)));
-        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x)), "a button that was not there, or is dead now").toEqual([]);
+        const lights = (x: string): boolean => x === TAKES_BACK && was.buttons.includes(`${x} (dead)`);
+        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x) && !lights(x)), "a button that was not there, or is dead now").toEqual([]);
         const told = (x: string): boolean => next.page === was.page || (was.page === "fight" && (HEALTH.test(x) || MORE.test(x)));
         expect(now.words.filter((x) => !was.words.includes(x) && next.words.includes(x) && !told(x)), "words of the next page").toEqual([]);
       }

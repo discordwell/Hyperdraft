@@ -60,6 +60,9 @@ function callsIn(game: Game, c: CaseDef): string[] {
   return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
+/** What a rung of a room one hand long pays, before anybody has walked in: the trophies are drawn there. */
+export const prizeOf = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
+
 /**
  * What a room one hand long pays (mechanics/cage/one-hand.ts): what each of its prizes asks, and that it pays nothing
  * else. Null in a room that is a fight. Its page and the run's plan both say this one sentence.
@@ -71,14 +74,13 @@ export function oneHandPays(game: Game, caseId: string): string | null {
   const { oneHand } = caseDataOf(game, caseId);
   if (oneHand === undefined) return null;
   const { inside = 0, rungs } = oneHand;
-  const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
-  const asks = rungs.map((r) => `${typeof r.at === "number" ? numberWord(r.at) : typeof r.at === "string" ? thingSaid(game, r.at) : r.at.push} for ${pays(r)}`);
+  const asks = rungs.map((r) => `${typeof r.at === "number" ? numberWord(r.at) : typeof r.at === "string" ? thingSaid(game, r.at) : r.at.push} for ${prizeOf(r)}`);
   const how = rungs.some((r) => typeof r.at === "object") ? "Shut the door on a push of" : inside === 0 ? "Shut in" : `Counting the ${numberWord(inside)} in your cage already, shut in`;
   return `${how} ${and(asks)}. You get each one you reach, and no other prize money or cards but what a dare wins.`;
 }
 
 /** What a thing's first move that hits is for: what it hits him for where it wakes in a room one hand long (content's rooms open it there). */
-function firstHit(game: Game, id: string): number {
+export function firstHit(game: Game, id: string): number {
   const hits = (enemyOf(game, id)?.pattern.actions ?? []).map((a) => a.effect.reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0));
   return hits.find((n) => n > 0) ?? 0;
 }
@@ -221,6 +223,16 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   return [{ title: "In the cage", lines }];
+}
+
+/**
+ * What makes a thing another than the rest, in one sentence: its own rule, else the first of its traits (SCP-3125 and what
+ * comes with it). Null for one with neither, whose page opens with how hard it pushes.
+ */
+export function firstRule(game: Game, enemyId: string): string | null {
+  const own = ruleOf(enemyId)[0] ?? pageRules(enemyId)[0];
+  const says = enemyOf(game, enemyId)?.traits?.[0]?.says;
+  return own ?? (says === undefined ? null : cap(/^.*?[.!?](?=\s|$)/.exec(says)?.[0] ?? `${says}.`));
 }
 
 /**

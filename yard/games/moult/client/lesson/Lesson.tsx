@@ -11,14 +11,14 @@ import type { Model, Shape } from "../engine.tsx";
 import type { Lesson } from "./engine.ts";
 import { PHONE_EDGE, underSlip } from "../pages/frame.ts";
 import { MOULT_ON } from "../pages/tabkeys.ts";
-import { LOOK, lessonOf, startOf } from "./engine.ts";
+import { LOOK, lessonOf } from "./engine.ts";
 import type { Deed } from "./steps.ts";
 import { OVER, SHUT, STEPS, cardOf, isEnd } from "./steps.ts";
-import { begin, isKept, leave } from "./way.ts";
+import { begin, goTo } from "./way.ts";
 
 type Props = ViewProps<Shape>;
 
-// ---- there and back ---------------------------------------------------------------------------------------------------
+// ---- the way there -------------------------------------------------------------------------------------------------
 
 /** The way to it from the "?", at the foot of its first page. The shell's panel has no place for a game's own control, so it is put there. */
 function Tutorial(): ReactNode {
@@ -26,7 +26,7 @@ function Tutorial(): ReactNode {
   const [foot, setFoot] = useState<Element | null>(null);
   const first = open !== null && open.stack.at(-1) === null;
   useLayoutEffect(() => setFoot(first ? document.querySelector('[data-region="wiki"] > [role="dialog"]') : null), [first]);
-  if (foot === null || !isKept(store) || lessonOf(snap.obs as Model["obs"]) !== null) return null;
+  if (foot === null || lessonOf(snap.obs as Model["obs"]) !== null) return null;
   return createPortal(
     <button type="button" data-control="lesson" onClick={() => { wiki.close(); begin(store); }} style={{ flex: "none", minHeight: 44, margin: "0 0 max(8px, env(safe-area-inset-bottom))" }}>Tutorial</button>,
     foot,
@@ -114,7 +114,7 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
   const shut = useShut(!plays && ends === null);
   const go = useRef<HTMLButtonElement>(null), ended = ends !== null;
   useEffect(() => { if (ended) go.current?.focus({ preventScroll: true }); }, [ended]);
-  const start = (k: number) => () => void store.send({ kind: "start", name: startOf(k) });
+  const start = (k: number) => () => goTo(store, k);
   const right = ends?.ends === "right", button: CSSProperties = { minHeight: phone ? 44 : 36, minWidth: phone ? 58 : 84, padding: phone ? "0 8px" : "0 14px", fontSize: phone ? 16 : 19 };
   // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone over the page, which is lower for them.
   // On a narrow desk that is little room, and what the foe means to do, large while the moult is pointed at, lies over the slip.
@@ -133,9 +133,9 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
         </div>
         {phone && <span aria-label={`Step ${n} of ${STEPS.length}`} style={{ fontSize: 15, opacity: 0.7, whiteSpace: "nowrap" }}>{n} of {STEPS.length}</span>}
         <nav style={{ display: "flex", flexDirection: phone ? "row" : "column", gap: phone ? 4 : 8 }}>
-          {!(last && right) && <button type="button" data-control="lesson-leave" onClick={() => leave(store)} style={button}>Leave</button>}
+          {!(last && right) && <button type="button" data-control="lesson-skip" onClick={() => store.leaveTutorial()} style={button}>Leave</button>}
           {ends !== null && (
-            <button type="button" ref={go} data-control={right ? "lesson-next" : "lesson-again"} onClick={right && last ? () => leave(store) : start(right ? n + 1 : n)} style={{ ...button, background: "var(--game-sky)", color: "var(--on-tip)" }}>
+            <button type="button" ref={go} data-control={right ? "lesson-next" : "lesson-again"} onClick={right && last ? () => void store.leaveTutorial() : start(right ? n + 1 : n)} style={{ ...button, background: "var(--game-sky)", color: "var(--on-tip)" }}>
               {!right ? "Again" : last ? "Go on" : "Next"}
             </button>
           )}
@@ -157,7 +157,6 @@ export const withLesson = (v: Views<Shape>): Views<Shape> => ({
   ...v,
   stage: (m, box, on) => v.stage(m, lessonOf(m.obs) === null ? box : underSlip(box), on),
   ...(v.title === undefined ? {} : { title: withWay(v.title) }),
-  ...(v.newRun === undefined ? {} : { newRun: withWay(v.newRun) }),
   run: withWay(v.run),
   fight: withWay(onFight(v.fight)),
   reward: withWay(v.reward),

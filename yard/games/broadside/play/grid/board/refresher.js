@@ -1,4 +1,4 @@
-// Before the first fight, on the table itself: a few positions with one order each. Real states, played by the toy's own rules, and every End turn is pressed by whoever learns. (The lead, 2026-12-23.)
+// The tutorial, on the table itself: a few positions with one order each. Real states, played by the toy's own rules, and every End turn is pressed by whoever learns. (The lead, 2026-12-23.)
 //
 // lesson:  { over, asks, then, answer, wrong, state, done, good, moves }   what each of them is stands at the lessons: ../shadow/lessons.mjs
 
@@ -19,11 +19,11 @@ export const given = (l, state) => (l.done ? l.done(state) : state !== l.state)
 /** Which keys are open: the orders of the lesson, and End turn when they are given, as often as it has turns. */
 export const opens = (l, state, key) => { const ended = state.turn - l.state.turn; return key === 'end' ? given(l, state) && !ended || ended > 0 && ended < l.then.length : !ended && !given(l, state) && (l.moves.test?.(key) ?? l.moves(key, state)) }
 
-/** Leads through the lessons. `leave({ skipped })` when they are over; Skip is there at every moment. */
+/** Leads through the lessons. `leave({ skipped })` when they are over; Leave is there at every moment, but where Done says the same. */
 export function refresher(table, lessons, leave) {
-  const box = caption(table, 'ask'), out = (skipped) => { run++; box.gone(); leave({ skipped }) }, skip = ['Skip', () => out(true), 'skip']; let run = 0
+  const box = caption(table, 'ask'), out = (skipped) => { run++; box.gone(); leave({ skipped }) }, skip = ['Leave', () => out(true), 'skip']; let run = 0
   function ask(i) {
-    const l = lessons[i], mine = ++run, next = i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], say = (text, more = [], tone) => box.say(`${i + 1} of ${lessons.length}`, l.over, text, [...more, skip], tone)
+    const l = lessons[i], mine = ++run, next = i + 1 < lessons.length ? ['Next', () => ask(i + 1), 'on'] : ['Done', () => out(false), 'on'], say = (text, more = [], tone) => box.say(`${i + 1} of ${lessons.length}`, l.over, text, more.length && next[0] === 'Done' ? more : [...more, skip], tone)
     /** After every order, every End turn and every Undo. */
     async function changed(shown) {
       const s = table.state, ended = s.turn - l.state.turn; if (!ended) return say(given(l, s) ? l.then[0] : typeof l.asks === 'function' ? l.asks(s) : l.asks)

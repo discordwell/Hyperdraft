@@ -109,7 +109,7 @@ const LIMBS_W = 144;
 function Limbs(props: { readonly v: MoultView }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
   const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
-  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` });
+  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
   return (
     <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
@@ -135,7 +135,7 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   );
 }
 function OneCast(props: { readonly n: number; readonly glyph: string; readonly says: { readonly title: string; readonly line: string }; readonly at: Layout["cast"]["lies"]; readonly her: Placed; readonly under: number }) {
-  const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says);
+  const { n, glyph, says, her: { feet, height } } = props, tip = useTip(says, { page: "t:cast" });
   const small = props.at.w < 100, r = { ...props.at, y: Math.max(props.at.y, props.under) };
   return (
     <>
@@ -157,7 +157,7 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
   const { view: v, shell, shown } = props, { holds, boundless } = props.peek ?? v, after = props.peek === null ? null : cutOf(props.peek), high = props.phone ? 34 : 42, named = props.named?.n ?? null;
   // A stranger had 27, thought to keep 20 and woke with 9: what is left of it stands beside it, and what goes is struck on the bar (2026-12-23).
   const has = props.peek?.shell ?? shell, wakes = props.wakes !== null && !props.woken && (props.wakes.least !== has || props.wakes.most !== has) ? props.wakes : null, left = wakes?.least ?? null;
-  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `Have ${props.named.n} on as this turn ends: ${props.named.off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${props.named.off} health now`}. `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` });
+  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `Have ${props.named.n} on as this turn ends: ${props.named.off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${props.named.off} health now`}. `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` }, { page: "t:holds" });
   return (
     <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell}${v.boundless ? "" : ` of ${v.holds}`}${wakes === null ? "" : `, ${healthLost(wakes)} as you wake`}`} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>

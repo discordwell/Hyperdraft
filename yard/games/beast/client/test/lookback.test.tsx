@@ -7,15 +7,14 @@ import { lostBeforeAnUpdate, lostOnPurpose } from "../../../../packages/lookback
 import { startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import type { ActionKey } from "../../../../packages/shell/src/engine.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { clientWith } from "../index.tsx";
 import { DRESS } from "../dress.tsx";
-import { rules, words } from "../lookback.worker.ts";
+import { rules, toldOf } from "../lookback.worker.ts";
 
 const client = clientWith(DRESS);
-const on = lostOnPurpose(rules, words);
+const on = lostOnPurpose(rules);
 
 /** Act 1's fights with ten health left, the first deck with a bar more, on one shuffle after another. */
 function* fights(): Generator<GameState> {
@@ -50,10 +49,10 @@ describe("the words for a step", () => {
     ["Put on top Louder!", "put Louder! on top of the draw pile"],
     ["Scry: keep Double Take, Creepy Mask; discard Duck", "kept Double Take, Creepy Mask on top of the draw pile, in this order"],
     ["Scry: discard Duck", "discarded Duck"],
-  ])("%s", (name, did) => expect(words.step!("x" as ActionKey, name)!.did).toBe(did));
+  ])("%s", (name, did) => expect(toldOf(name)!.did).toBe(did));
 
   it("leaves a card played and a plain end of the turn to the shared words", () => {
-    for (const name of ["Play Duck", "Play Surprise on Floodlight Moth 2", "End turn"]) expect(words.step!("x" as ActionKey, name)).toBeNull();
+    for (const name of ["Play Duck", "Play Surprise on Floodlight Moth 2", "End turn"]) expect(toldOf(name)).toBeNull();
   });
 });
 

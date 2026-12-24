@@ -1,8 +1,8 @@
-// What stands works at the tier it last fired at. Regression (2026-12-22, a player's Hard run, twice): Raise the Fold
+// What stands works at the tier it last fired at. Regression (2026-12-22, a player's Hard run, twice): Ring Wall
 // lifted a tier by a Cairn or by Night's Bargain said 24, 72 and 144 on its face, and the walls gained the 12 and 36 of its
 // own metal; Prospector's Lamp's dig and Shale Wall's Cracks were read the same way. Here every card that stands is lifted,
 // and does what the same card forged that high does, its counts by its own metal kept, which is what its face says. What
-// adds to every dig counts by the tier it stands at, and keeps the highest: regression (2026-12-22, a fresh player), a Shim
+// adds to every dig counts by the tier it stands at, and keeps the highest: regression (2026-12-22, a fresh player), a Step Up
 // before Mother Lode was thrown away.
 
 import { describe, expect, it } from "vitest";
@@ -40,7 +40,7 @@ function countsOf(key: KindKey, own: number): Game {
   return { ...PACK, content: { ...PACK.content, tuning: levelled, cards: { ...PACK.content.cards, [def.id]: { ...PACK.content.cards[def.id]!, mech: { ...def.mech, [COURSE]: data as never } } as typeof def } } };
 }
 
-/** The numbers Raise the Fold's walls gained, block by block, in the last Work. */
+/** The numbers Ring Wall's walls gained, block by block, in the last Work. */
 const told = (f: Fight, ev: "mended" | "wallHits"): number[] => f.told.flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === ev ? [e.n] : []));
 const mends = (f: Fight): number[] => told(f, "mended");
 
@@ -86,7 +86,7 @@ describe("what a tier the row gives changes of a card (words.ts `growsTo`)", () 
   });
 });
 
-describe("Raise the Fold, lifted", () => {
+describe("Ring Wall, lifted", () => {
   const gives = (walls: number): number => [1, 1, 3, 6][walls]!;
   // The Cairn on block 1, the Fold on block 2, the walls past it, and at the second Work a Brace just right of the last of
   // them, which hits for what the Fold gives.
@@ -115,8 +115,8 @@ describe("Raise the Fold, lifted", () => {
   });
 });
 
-describe("a Shim laid once before a card that stands", () => {
-  // The same row with the Shim in the hand, and the card forged as high as the Shim would lift it, its other counts by its own metal.
+describe("a Step Up laid once before a card that stands", () => {
+  // The same row with the Step Up in the hand, and the card forged as high as the Step Up would lift it, its other counts by its own metal.
   const SHIM = 2;
   const cards = (card: Card): readonly Card[] => ["shim", card, "sledge", "pick", "pick", "pick", "burst"];
   const setup: Setup = { place: "hall", foes: [{}], seam: { metal: 0, ore: 5000 } };
@@ -133,14 +133,14 @@ describe("a Shim laid once before a card that stands", () => {
     expect(KEPT.length).toBeGreaterThan(8);
   });
 
-  it.each(KEPT.map((k) => [KINDS[k].name, k] as const))("%s keeps the Shim in the Works after it", (_name, key) => {
+  it.each(KEPT.map((k) => [KINDS[k].name, k] as const))("%s keeps the Step Up in the Works after it", (_name, key) => {
     for (const own of OWN) {
       const lifted = long(fight(cards([key, own]), setup)), forged = long(fight(cards([key, own + SHIM]), { ...setup, game: countsOf(key, own) }));
       lifted.work("0@0 1@1 3@5");
       forged.work("1@1 3@5");
       expect(left(lifted, key)).toEqual(left(forged, key));
       if (!ridesDigs(KINDS[key].course)) continue;
-      // It fires at its own metal again, and what it adds to a dig is still the Shim's.
+      // It fires at its own metal again, and what it adds to a dig is still the Step Up's.
       for (const row of ["4@5", "5@5", "6@4"]) expect(left(lifted.work(row), key)).toEqual(left(forged.work(row), key));
     }
   });

@@ -42,7 +42,7 @@ describe("a start at a boss", () => {
 
   it("opens by its address, one for each boss and each way The King comes", () => {
     try {
-      for (const [asked, fight] of [["king", "delve_fight_20"], ["king-house", "delve_fight_308"], ["king-gold", "delve_fight_309"], ["boss-badger", "delve_a1_boss_badger"], ["boss-adder", "delve_a1_boss_adder"], ["boss-air", "delve_a2_air"], ["kings", undefined]] as const) {
+      for (const [asked, fight] of [["king", "delve_fight_20"], ["king-house", "delve_fight_308"], ["king-gold", "delve_fight_309"], ["boss-badger", "delve_a1_boss_badger"], ["boss-adder", "delve_a1_boss_adder"], ["boss-air", "delve_a2_air"], ["boss-geode", "delve_a2_geode"], ["kings", undefined]] as const) {
         vi.stubGlobal("location", { search: `?variant=${asked}` });
         expect(bossAsked()?.fight).toBe(fight);
       }

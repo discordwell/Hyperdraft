@@ -5,8 +5,8 @@ export const eventNow = (): number => (typeof performance === "undefined" ? Date
 
 /** A timer that runs this late, in ms, ran behind a busy page. */
 const LATE_MS = 40;
-/** How long a page that was busy gets to hear what waited behind it, in ms. */
-const HEAR_MS = 80;
+/** How long a page that was busy gets to hear what waited behind it, in ms, and how often: what waited is heard by then, and a page always busy still tells a hold. */
+const HEAR_MS = 80, HEARS = 2;
 
 /**
  * Calls `held` once a press that landed at `from` (its event's `timeStamp`) has stood `ms`, and returns how to call it
@@ -18,14 +18,14 @@ const HEAR_MS = 80;
  * turn (gfx/input/stall.touch.spec.ts; nine of 129 taps of one played run on a loaded machine).
  */
 export function whenHeld(from: number, ms: number, held: () => void): () => void {
-  let due = 0;
+  let due = 0, late = 0;
   let timer: ReturnType<typeof setTimeout>;
   const wait = (left: number): void => {
     due = eventNow() + left;
     timer = setTimeout(run, left);
   };
   function run(): void {
-    if (eventNow() - due > LATE_MS) wait(HEAR_MS);
+    if (eventNow() - due > LATE_MS && late++ < HEARS) wait(HEAR_MS);
     else held();
   }
   const since = eventNow() - from;

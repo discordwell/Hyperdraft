@@ -48,7 +48,7 @@
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import { BEHIND, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
-import { BROOD, PECK } from "../../mechanics/cage/foes/scp_3199.ts";
+import { BROOD, PECKS } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { hardNerveOf } from "../hard.ts";
@@ -228,8 +228,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
   // its push halve three times, so both are eights. Which of its moves each of them makes is its rule's (mechanics/cage/foes/scp_3199.ts).
   scp_3199: {
     name: "SCP-3199", role: "boss", nerve: 176, push: 32, cls: "keter",
-    moves: [{ ...hit(BROOD.lays, "reach", PECK), lays: true }],
-    apart: [hit(BROOD.pecks, "reach", PECK), hatches(BROOD.hatchesAndLays, true), hatches(BROOD.hatches)],
+    moves: [{ ...hit(BROOD.lays, "reach", PECKS[0]), lays: true }],
+    // The quarter's comes last, so a fight saved before it had one of its own finds the others where they were.
+    apart: [hit(BROOD.pecks, "reach", PECKS[3]), hatches(BROOD.hatchesAndLays, true), hatches(BROOD.hatches), { ...hit(BROOD.laysSoft, "reach", PECKS[2]), lays: true }],
   },
 };
 

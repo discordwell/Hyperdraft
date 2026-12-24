@@ -1,10 +1,10 @@
 // What Lt. Strand makes of a run once it is won on Hard: one thing true of it that the next witness will say was
 // otherwise, and who that is. Everything here is read from the run as it ended; nothing is said that is not so of it.
 
-import type { CardId, Content, DealBook, DealId, RunView } from "@yard/core";
-import { winsWith } from "@yard/core";
+import type { CardId, Content, DealBook, DealId, DealOffer, Game, RunView } from "@yard/core";
+import { dealTable, winsWith } from "@yard/core";
 import type { JournalEntry } from "../shared/session/journal.ts";
-import type { Lately } from "../shared/session/profile.ts";
+import type { ClientProfile, Lately } from "../shared/session/profile.ts";
 import { runAccount } from "./account.ts";
 
 /** What a witness can call a lie: the run in the numbers his lines ask for. */
@@ -91,4 +91,13 @@ export function freshFirst<D extends { readonly id: DealId }>(offered: readonly 
 export function benchOf<D extends { readonly id: DealId }>(deals: readonly D[], offered: readonly D[], called: DealId | null): readonly D[] {
   const one = deals.find((d) => d.id === called);
   return (one === undefined ? offered : [one, ...offered.filter((d) => d.id !== one.id)]).slice(0, 3);
+}
+
+/** Who stands on the bench after this run, won on Hard, and whom Strand calls first and why. */
+export function benchAfter(game: Game, profile: ClientProfile, run: RunView, journal: readonly JournalEntry[]): { readonly witnesses: readonly DealOffer[]; readonly call: { readonly id: DealId; readonly says: string } | null } {
+  const table = dealTable(game);
+  const book = table?.opened(profile);
+  if (table === undefined || book?.deals === undefined) return { witnesses: [], call: null };
+  const call = calledFirst(table.list, book.deals, toldOf(game.content, run, journal), profile.lately);
+  return { witnesses: benchOf(table.list, freshFirst(table.offered(book), profile.lately), call?.id ?? null), call };
 }

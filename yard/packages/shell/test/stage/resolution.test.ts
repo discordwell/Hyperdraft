@@ -39,3 +39,11 @@ describe("the stage's resolution", () => {
     expect(stageResolution(2, 1, "desk", "three", 1728)).toBeCloseTo(2048 / 1728, 6);
   });
 });
+
+it("gives a game that asks for a wider 3D buffer the screen's own pixels up to that width, and leaves every other game's as it was", () => {
+  expect(stageResolution(2, 1, "desk", "three", 1728, 3456)).toBe(2);
+  expect(stageResolution(2, 1, "desk", "three", 2560, 3456)).toBeCloseTo(3456 / 2560, 6);
+  expect(stageResolution(1, 1, "desk", "three", 1728, 3456)).toBe(1);
+  expect(stageResolution(3, 1, "phone", "three", 844, 3456)).toBe(2);
+  expect(stageResolution(2, 1, "desk", "three", 1728)).toBeCloseTo(2048 / 1728, 6);
+});

@@ -8,7 +8,7 @@
 // noise hearing it) on a copy, watched through the course's port (port.ts `watchingWork`): each fire as the Work makes
 // it, and each hit with the card that made it and the amount core deals the foe, its statuses and Wren's in it. Before,
 // the fires came from a second Work run with a port of its own and the page sized each hit from the card's tier, so a
-// worked edge fired again (Draw the Edge, Bellows Chain) showed one hit and dealt two, and Rise, Undermined, a lit foe
+// worked edge fired again (Draw the Edge, Two-Headed Hammer) showed one hit and dealt two, and Rise, Undermined, a lit foe
 // and the Stonemason's Gloves were in the fight and not on the card.
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
@@ -62,8 +62,8 @@ export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[
 /**
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
  * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
- * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
- * a Claim Cairn, Hammer and Gad or Follow the Vein changed it.
+ * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Deep Drill too soft, and the ore before
+ * a Digging Cairn, Strip the Seam or Follow the Vein changed it.
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
 
@@ -246,7 +246,7 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Buttress), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Bounce Back), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
@@ -260,7 +260,7 @@ export type FoesTurn = {
 };
 
 /**
- * The foes' turn after the row's Work (2026-12-22: Buttress hits back in it, and a Standing Stone keeps half the Guard it
+ * The foes' turn after the row's Work (2026-12-22: Bounce Back hits back in it, and a Standing Stone keeps half the Guard it
  * leaves), as core plays it on a copy (`forecastTurn`, the run Incoming's numbers come from). `after` is the fight as the
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */

@@ -70,13 +70,13 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
-  // The same head, hollow (2026-12-24, as asked: "in the rose of a blow that is not certain yet").
-  "hit-later": { svg: line(PICK_HEAD, 2.2, INK.hit), title: "If you wake him" },
   guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
   reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
+  // The same with its arc in dashes (2026-12-24, as asked: "the dashed blow with the arc of a blow past walls").
+  "reach-later": { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + `<path d="M2.2 20C3 3.4 19 3.4 20.4 15.4" fill="none" stroke="${INK.hit}" stroke-width="3.2" stroke-dasharray="5 3.2"/>` + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "If you wake him" },
   // Out of a hole in the rock, toward her: what comes from behind (2026-12-23, as asked: "its own sign").
   behind: { svg: inked("M1.2 21.6V7.2L4.8 2.4H12L15.6 7.2V21.6Z", INK.stone) + flat(4.2, 7.2, 8.4, 13.2, INK.key) + line("M7.2 13.8H21", 3.2, INK.hit) + line("M16.8 9L21.6 13.8L16.8 18.6", 3.2, INK.hit), title: "From behind" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
@@ -169,6 +169,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
   // A plate of the King's gold with a piece struck off it, and one with a piece hung on.
   "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Off his number" },
+  // The Geode's lid thrown open, and a point of ore struck out of it.
+  "stone-open": { svg: solid("M1.2 13.2H15.6L13.8 21.6H3.6Z") + solid("M16.2 12.6L10.2 4.2L13.8 1.2L20.4 3.6L22.8 9.6L20.4 14.4Z"), title: "It opens" },
+  "ore-out": { svg: solid("M9.6 0.6L16.2 7.8L12 18H7.2L3 7.8Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Knocks ore out" },
   "gold-on": { svg: solid("M1.2 1.2H15V13.2H1.2Z") + line("M15.6 12V22.2M10.4 17.1H20.8", 3.4), title: "Hangs plates on" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
@@ -201,11 +204,12 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   // What a card digs, in its words' own word ("Digs 2", 2026-12-23): the vein with a pick in it.
   digs: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })) + keyed("M20.4 21.6L8.4 6.6", INK.bark, 2.4) + keyed("M3.6 12L8.4 6.6L15 3.6", INK.paper, 2.4), title: "Digs" },
-  noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
+  // Rose, and in a sign's own ink on the foes' rose (signs.tsx `SignTag`), where it was seen by nobody.
+  noise: { svg: `<g style="color:var(--noise-ink, ${INK.rose})">${solid("M3 17.4H6.6V21H3Z")}${line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2")}</g>`, title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
-  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Waymark or
+  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Lamp Cairn or
   // a Glowworm Jar too, and what a face counts by it is the lights lit, not the Lampstones.
   lamp: { svg: lampstone(), title: "Light" },
   // Light the Room: the light that grows, never the Lampstone's block (LN108): a pane of lampstone in a frame of four
@@ -232,11 +236,11 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // mattock: a wooden haft under a heavy head with an edge at each end.
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
   // A sledge: a haft under a block of a head.
-  sledge: { svg: miniature(implement("maul")), title: "Sledge" },
-  // Hone and Read the Grain wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and a split board
-  // whose grain rises to the right.
+  sledge: { svg: miniature(implement("maul")), title: "Sledgehammer" },
+  // Hone and Staircase wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and steps that rise to
+  // the right.
   hone: { svg: miniature(whetted()), title: "Honed" },
-  grain: { svg: block(1.8, 4.2, 20.4, 15.6, INK.wood) + line("M3.6 17.4H9C14.4 17.4 14.4 14.4 20.4 14.4M3.6 13.8H6.6C13.2 13.8 13.2 9.6 20.4 9.6M3.6 10.2H4.8C10.8 10.2 12 5.4 18.6 5.4", 1.6, INK.key), title: "Grain" },
+  grain: { svg: block(1.2, 16.2, 7.2, 6, INK.slate) + block(8.4, 10.2, 7.2, 12, INK.stone) + block(15.6, 4.2, 7.2, 18, INK.gold), title: "Steps" },
   // A flash of the lamp's light.
   dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
   // A wall with an arrow rising from it: walls raised.

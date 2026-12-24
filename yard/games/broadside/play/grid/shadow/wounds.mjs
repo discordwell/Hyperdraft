@@ -3,11 +3,11 @@ import { D } from './core.mjs'
 import { CARDS } from './cards.mjs'
 
 const clamp = (n, most) => Math.max(-most, Math.min(most, n))
-/** before: the state in which the events began. Gives [{ by, n, turn, at: [cells ahead of her middle, cells to starboard], bay }]. by: a kind, 'gun' for a gun of his, 'ram' or 'rubble'. bay: 0 to 5, none at her bow, at her stern and for what she ran over. What one of them does to one place in one turn is one wound. */
+/** before: the state in which the events began. Gives [{ by, n, turn, at: [cells ahead of her middle, cells to starboard], bay }]. by: a kind, 'gun' for a gun of his, 'ram', 'rubble' or 'arm'. bay: 0 to 5, none at her bow, at her stern and for what she ran over. What one of them does to one place in one turn is one wound. */
 export function wounds(before, events) {
   const kind = new Map([...before.chains.map((c) => [`f${c.by}`, c.kind]), ...before.foes.map((f) => [`f${f.id}`, f.kind]), ...[...(before.him?.ships ?? []), ...before.torps, ...before.ships].map((p) => [`s${p.id}`, p.kind])]), all = new Map()
   let at = [before.x + before.ox, before.y + before.oy], { face } = before // where she is at that moment, for she goes and swings in the turn that strikes her
-  const takes = (by, n, [ahead, beside], bay) => { const k = `${by} ${ahead} ${beside} ${bay}`, was = all.get(k); if (was) was.n += n; else all.set(k, { by: kind.get(by) ?? (CARDS[by]?.gun ? 'gun' : by === 'rubble' || by === 'ram' ? by : 'torpedo'), n, turn: before.turn, at: [ahead, beside], ...(bay >= 0 ? { bay } : {}) }) }
+  const takes = (by, n, [ahead, beside], bay) => { const k = `${by} ${ahead} ${beside} ${bay}`, was = all.get(k); if (was) was.n += n; else all.set(k, { by: kind.get(by) ?? (CARDS[by]?.gun ? 'gun' : ['rubble', 'ram', 'arm'].includes(by) ? by : 'torpedo'), n, turn: before.turn, at: [ahead, beside], ...(bay >= 0 ? { bay } : {}) }) }
   for (const e of events) {
     if (e.t === 'new' && e.piece) kind.set(e.piece.id, e.piece.kind)
     if (e.id === 'me' && /^(go|turn|shove)$/.test(e.t) && e.at) { at = e.at; face = e.face ?? face }

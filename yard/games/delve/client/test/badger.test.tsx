@@ -1,5 +1,6 @@
 // The Badger on the page (2026-12-24, as asked): asleep, what he heals and that he sleeps are one sign over his head, what
-// he hits for if he is woken now is the second, and his turns stand on him; awake he has his blow alone.
+// he hits for if he is woken now is the second, and his turns stand on him; awake he has his blow, and beside
+// it that he goes to sleep where he does after it.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,11 +24,11 @@ import { KEY } from "../shape.tsx";
 const CLAW = 18, FULL = 400;
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
-/** The Badger on Hard at his second notch, asleep or up, with the row of the hand's cards laid. */
-function fight(row: Row, sleeping: boolean): DelveState {
-  const f = foeFight([{ key: "badger", full: FULL, hp: 260, ...(sleeping ? { move: "Sleep" } : {}) }], row, {
+/** The Badger past his first notch, asleep or up, with the row of the hand's cards laid. */
+function fight(row: Row, sleeping: boolean, hp = 260, turns: number = BADGER.sleeps): DelveState {
+  const f = foeFight([{ key: "badger", full: FULL, hp, ...(sleeping ? { move: "Sleep" } : {}) }], row, {
     meadow: true,
-    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns: BADGER.sleeps, woken: 0 } } : {}) }),
+    before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, ...(sleeping ? { asleep: { heals: BADGER.heals, turns, woken: 0 } } : {}) }),
   });
   let s: DelveState = { inner: f.s, row: [] };
   for (const pair of f.payload.split(",").filter(Boolean)) {
@@ -48,18 +49,31 @@ function head(state: DelveState, form: keyof typeof BOXES) {
   if (!b.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   const from = page.indexOf("data-head-of="), mine = page.slice(from, page.indexOf("data-plate-of=", from));
-  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], `${/\+(<!-- -->)?\d/.test(m[3]!) ? "+" : ""}${m[2]}`, /data-glyph="asleep"/.test(m[3]!) ? "asleep" : null]);
-  return { chips, turns: /data-turns="(\d+)"[^>]*>([^<]*)</.exec(mine)?.slice(1) ?? null };
+  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)"(?: data-chip-n="([^"]*)")?(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], `${/\+(<!-- -->)?\d/.test(m[3]!) ? "+" : ""}${m[2] ?? ""}`, /data-glyph="asleep"/.test(m[3]!) ? "asleep" : null]);
+  return { chips, turns: /data-turns="(\d+)"[^>]*>([^<]*)</.exec(mine)?.slice(1) ?? null, page };
 }
 
 describe.each(["desk", "phone"] as const)("The Badger's head on a %s", (form) => {
   // The one asleep in the rock by the seam wears his health and the same sleep: the plus tells what this one gains from it.
-  it("asleep says what he heals with the sleep on one sign, what he hits for if woken now on the second, and his turns", () => {
-    expect(head(fight(["wall"], true), form)).toEqual({ chips: [["health", `+${BADGER.heals}`, "asleep"], ["hit-later", `${CLAW + BADGER.angrier}`, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
+  // 2026-12-24, as asked: "the dashed blow with the arc of a blow past walls and its number, so that it is seen before the Work that it comes, that walls do not help, and how hard".
+  it("asleep says what he heals with the sleep on one sign, what he comes up past her walls for if woken now on the second, and his turns", () => {
+    expect(head(fight(["wall"], true), form)).toMatchObject({ chips: [["health", `+${BADGER.heals}`, "asleep"], ["reach-later", `${BADGER.up}`, null]], turns: [String(BADGER.sleeps), `${BADGER.sleeps} turns`] });
+  });
+  // 2026-12-24, as asked: "the number of THIS turn, so she sees it fall from 13 to 8 to 3", and the sentence behind it.
+  it("asleep has the number of this turn, smaller for each he has slept, and says why", () => {
+    const heads = [3, 2, 1].map((turns) => head(fight(["wall"], true, 260, turns), form));
+    expect(heads.map((h) => h.chips[1])).toEqual([["reach-later", "13", null], ["reach-later", "8", null], ["reach-later", "3", null]]);
+    expect(heads.every((h) => h.page.includes("The longer he has slept, the weaker it is."))).toBe(true);
   });
   it("has his whole blow alone once the row laid wakes him, and while he is up", () => {
-    expect(head(fight(["pick"], true), form)).toEqual({ chips: [["hit", `${CLAW + BADGER.angrier}`, null]], turns: null });
-    expect(head(fight(["wall"], false), form)).toEqual({ chips: [["hit", `${CLAW}`, null]], turns: null });
+    expect(head(fight(["pick"], true), form)).toMatchObject({ chips: [["reach", `${BADGER.up}`, null]], turns: null });
+    expect(head(fight(["wall"], false), form)).toMatchObject({ chips: [["hit", `${CLAW}`, null]], turns: null });
+  });
+  // 2026-12-24, as asked: "before the press his page shows the blow and beside it the small zZ that says he goes to sleep after it".
+  it("has the sleep beside his blow where the row laid brings him down to a notch, and nowhere a second time", () => {
+    const { chips, turns, page } = head(fight(["pick"], false, 201), form);
+    expect([chips, turns]).toEqual([[["hit", `${CLAW}`, null], ["asleep", "", "asleep"]], null]);
+    expect(page).not.toContain('data-sign="beds"');
   });
 });
 

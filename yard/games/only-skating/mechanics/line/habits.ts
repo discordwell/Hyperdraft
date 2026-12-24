@@ -4,12 +4,13 @@
 // two Handfuls that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { capitalize, caseDef, computeHit, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, computeHit, dealHit, emitMech, enemyByUid, enemyDef, enemyMaxHp, hitFactors, raiseFallen, statusTableOf, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
 import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
+import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { habitN, partsLeft, standsAgain } from "./park.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
@@ -76,7 +77,7 @@ export const partsYet = (es: EncSim, s: LineState, e: EnemyState, felled: readon
 export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState, felled: readonly number[] = []): number => partsYet(es, s, e, felled)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 /** All the health a foe on the board has still to get back up with, each time together, past what it stands at. */
 export const risesYet = (es: EncSim, s: LineState, e: EnemyState): number =>
-  partsYet(es, s, e).length === 0 ? getsUpWith(es, s, e) : partsYet(es, s, e).slice(spotRises(es, s, e.enemy)?.up === true ? 1 : 0).reduce((n, hp) => n + hp, 0);
+  partsYet(es, s, e).length === 0 ? getsUpWith(es, s, e) : partsYet(es, s, e).reduce((n, hp) => n + hp, 0);
 
 /** The foes the case set out with, one by one: the health each came with, all it gets back up with in the fight, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -237,7 +238,7 @@ export function habitsAtTurnEnd(es: EncSim, s: LineState): void {
   const uid = es.enc.piles.hand.at(-1)!.uid;
   toExhausted(es, uid);
   s.seized.push({ by: e.by as number, uid: e.uid });
-  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} eats ${defOf(es.game, es.run, uid).name}.`, { foe: e.by });
+  emitMech(es, LINE, FOE_EV.ate, e.uid, () => `${foeName(es, e.by)} eats ${cardName(es, uid)}.`, { foe: e.by });
 }
 
 /** Her turn starts: a foe she rode past is up later by its number. */

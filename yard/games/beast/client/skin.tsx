@@ -20,8 +20,11 @@ import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
 import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
+import { WAYS_CSS } from "./title-ways-css.ts";
 import { NamedUnder } from "./named.tsx";
+import type { InDeck } from "./in-deck.ts";
 import type { BeastFace } from "./table.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 
 export { PALETTE, type Ink } from "./skin/palette.ts";
 
@@ -98,7 +101,7 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
+  card: { over: overPicture, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
@@ -109,7 +112,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -208,6 +211,47 @@ function loudOver(f: CardFace, room: number | null) {
   if (room !== null && room < LOUD_ROOM) return null;
   const chip = <Loud n={n} was={f.was} noiseIn={noiseInOf(f)} edged={room !== null} />;
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
+}
+
+/** The card its number stands in: its height, its least width, and the edge of the one behind it. */
+const COUNT_CARD = { h: 28, w: 21, behind: 3 } as const;
+
+/**
+ * What an offered card counts and how many cards of the deck give it (in-deck.ts): the number in a card before one more,
+ * as the deck's own sign has them, and what it counts on paper behind it; a 0 in the colour of less (as asked, 2026-12-24).
+ * Regression (2026-12-24): on one paper, the loudspeaker first, Stage Dive's nine loud cards read as its own Loud 9.
+ */
+export function InDeckSign(props: { readonly on: InDeck; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
+  const { on, style, ...rest } = props;
+  const edge = `1.5px solid ${PALETTE.ink}`;
+  return (
+    <span {...rest} className="display" data-in-deck={on.glyph} data-n={on.n} role="img" aria-label={`In your deck: ${on.n}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", boxSizing: "content-box", height: COUNT_CARD.h, paddingTop: COUNT_CARD.behind, color: PALETTE.ink, fontSize: 18, lineHeight: 1, ...style }}>
+      <span data-count-card="" style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: COUNT_CARD.w, height: COUNT_CARD.h, padding: "0 3px", borderRadius: 3, border: edge, background: PALETTE.paper, boxShadow: `${COUNT_CARD.behind}px -${COUNT_CARD.behind}px 0 -1.5px ${PALETTE.paper}, ${COUNT_CARD.behind}px -${COUNT_CARD.behind}px 0 0 ${PALETTE.ink}` }}>
+        <span {...(on.n === 0 ? { className: "card-now", "data-by": "less" } : {})}>{on.n}</span>
+      </span>
+      <span style={{ display: "inline-flex", alignItems: "center", boxSizing: "border-box", height: 23, padding: `0 5px 0 ${COUNT_CARD.behind + 3}px`, borderRadius: "0 11px 11px 0", border: edge, borderLeft: "none", background: PALETTE.paper }}>
+        <Glyph name={on.glyph} size={17} />
+      </span>
+    </span>
+  );
+}
+
+function InDeckMark(props: { readonly on: InDeck }) {
+  const tip = useCardPart({ title: "In your deck", line: props.on.line });
+  return <InDeckSign {...tip} on={props.on} />;
+}
+
+/** The marks over a card's picture: at the lower right its Loud, at the lower left, on a card offered, what of the deck gives what it counts. */
+function overPicture(f: CardFace, room: number | null) {
+  const loud = loudOver(f, room), on = (f as Partial<BeastFace>).inDeck;
+  if (on === undefined || room === null || room < LOUD_ROOM) return loud;
+  const sign = <InDeckMark on={on} />;
+  return (
+    <>
+      <span data-corner="left">{room < LOUD_NAMED_ROOM ? sign : <NamedUnder glyph={on.glyph}>{sign}</NamedUnder>}</span>
+      {loud}
+    </>
+  );
 }
 
 /** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */

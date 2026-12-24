@@ -4,7 +4,7 @@
 
 import type { Rules } from "../../../packages/lookback/src/fight.ts";
 import { serve } from "../../../packages/lookback/src/worker.ts";
-import type { Did, Words } from "../../../packages/lookback/src/words.ts";
+import type { Did } from "../../../packages/shell/src/engine.ts";
 import { game } from "../content/index.ts";
 import { counted, engine } from "./engine.tsx";
 import type { Shape } from "./shape.tsx";
@@ -26,17 +26,16 @@ const TOLD: readonly (readonly [RegExp, (what: string) => Did])[] = [
   [/^Scry: discard (.+)$/, (cards) => ({ do: `discard ${cards}`, did: `discarded ${cards}`, done: `discarded ${cards}` })],
 ];
 
-export const words: Words = {
-  step: (_key, name) => {
-    for (const [is, told] of TOLD) {
-      const m = is.exec(name);
-      if (m !== null) return told(m[1] ?? "");
-    }
-    return null;
-  },
-};
+/** What was done by a step of that name; null for one the shared words turn. */
+export function toldOf(name: string): Did | null {
+  for (const [is, told] of TOLD) {
+    const m = is.exec(name);
+    if (m !== null) return told(m[1] ?? "");
+  }
+  return null;
+}
 
 /** The page's observation without what each play would do from there, which is most of its work: nothing here reads that. */
-export const rules: Rules<Shape> = { engine: { ...engine, observe: counted }, game };
+export const rules: Rules<Shape> = { engine: { ...engine, observe: counted, did: (o, key) => toldOf(engine.name(o, key)) }, game };
 
-serve(rules, words);
+serve(rules);

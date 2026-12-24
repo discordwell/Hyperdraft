@@ -38,9 +38,9 @@ export type RoomData = {
   readonly or?: readonly Begins[];
   /**
    * What the room is on Hard from this stop of the act on: `opens`, by its place, where a foe begins whichever way the room opens,
-   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither.
+   * and who comes in later (`CaseDef.hardWaves`). Met before that stop, it has neither, but for the first `soon` of those who come in.
    */
-  readonly late?: { readonly from: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
+  readonly late?: { readonly from: number; readonly soon?: number; readonly strikes?: true; readonly opens?: Readonly<Record<number, Begins>> };
 };
 const roomOf = (es: EncSim): RoomData => (caseDef(es.game.content, es.enc.caseId).mech?.[MOULT] ?? {}) as unknown as RoomData;
 
@@ -343,7 +343,7 @@ function acted(es: EncSim, s: S, e: EnemyState): void {
   // Broken by its own blow it is another beast by now, and what that one shows it has not done yet.
   if (move === null || was.moving !== true) return;
   // Kept anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
-  const { moving: _moving, ...mine } = was;
+  const { moving: _moving, found: _found, ...mine } = was;
   s.beasts.foes[e.uid] = mine;
   const a = at(es, s, e);
   a.mine.moved = es.enc.turn;
@@ -478,7 +478,12 @@ export function withBeasts(moult: Mechanic): Mechanic {
     writes: [...m.writes, "enemies", "arrivals", "hand"],
     rules: [...m.rules, { id: "moult.drags", text: `From turn ${DRAGS.from} of a fight every foe gains Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second, ${DRAGS.might[2]} in the third. A boss does from turn ${DRAGS.boss}.` }],
     init(es, run) {
-      if (roomOf(es).late !== undefined && !isLate(es)) es.enc.waves = [];
+      const { late } = roomOf(es);
+      if (late !== undefined && !isLate(es)) {
+        if (late.soon === undefined) es.enc.waves = [];
+        // The slots a wave brings, fixed before its sign shows.
+        else for (const w of es.enc.waves) w.brings = Array.from({ length: late.soon }, (_, i) => i);
+      }
       const porter = takenAtTheDoor(es), foes = opensEither(es);
       if (porter !== null) foes[porter.uid] = { ...(foes[porter.uid] ?? fresh(es, porter)), in: true };
       return { ...(m.init!(es, run) as unknown as Fight), beasts: { foes, fell: 0, missed: false, fewer: 0, found: 0, glued: [], undone: 0, last: null, sham: null, eaten: null, loy: null } satisfies Beasts } as unknown as S & Json;
@@ -517,7 +522,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
       attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as.amount, as), times: again(a, move, as.times) }; },
-      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; if (findsHer(es, uid)) a.mine.sure = true; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
+      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; a.mine.found = false; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);
         const a = at(es, s, was.was);
@@ -552,8 +557,8 @@ export function withBeasts(moult: Mechanic): Mechanic {
     // A throw takes what she wears: outside a fight that has no number yet. And while she has no cast there is none to go past.
     hitWords: (game, flag, ...rest) => (flag === OVER && rest[0] !== undefined && !hasCast(rest[0].es) ? null : flag === FALL && rest[0] === undefined ? "as much as the Shell you wear" : flag === PAST || flag === FALL ? "past Shell" : flag === OVER ? "past a standing old shell" : flag === BANG ? "as the bang" : flag === BALL ? "from the ball" : flag === GUARDS ? "from the guards" : (m.hitWords?.(game, flag, ...rest) ?? null)),
     beforeBlock: (es, s, came: IncomingHit) => {
-      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine?.sure === true ? { ...came, flags: [...came.flags, SURE] } : came;
-      delete mine?.sure;
+      const mine = came.attack && came.source.src === "enemy" ? s.beasts.foes[came.source.enemy] : undefined, hit = mine !== undefined && mine.found !== true && findsHer(es, (came.source as { readonly enemy: EnemyUid }).enemy) ? { ...came, flags: [...came.flags, SURE] } : came;
+      if (mine !== undefined) mine.found = true;
       const slips = s.slip, moults = s.moults, found = es.enc.player.block, had = es.enc.player.statuses.grit;
       // What stands before her is not there for a blow that goes over it.
       const { stand } = s, over = hit.flags.includes(OVER);

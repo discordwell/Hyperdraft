@@ -126,7 +126,7 @@ export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "difficul
   if (setup.coldOpen !== undefined) return setup.coldOpen;
   const profile = setup.profile;
   const first = game.content.acts[0].firstRun;
-  if (first !== undefined && profile !== undefined && profile.runsPlayed === 0 && profile.coldOpensSeen.length === 0) return first;
+  if (first !== undefined && profile !== undefined && !startedBefore(profile)) return first;
   if (opens.length === 1) return opens[0];
   if (profile !== undefined) {
     // The run after the very first opens on other foes than it did: its opening is one of these made smaller.
@@ -221,6 +221,9 @@ export function runBegins(base: Game, setup: RunSetup): { readonly before: GameS
   return { before: before!, log: log.take() };
 }
 
+/** Whether a player has started a run before, one given up included. */
+const startedBefore = (profile: RunSetup["profile"]): boolean => profile !== undefined && (profile.runsPlayed > 0 || profile.coldOpensSeen.length > 0);
+
 /** `before`: where the log is kept. */
 function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: GameState; readonly before: GameState | null } {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
@@ -231,6 +234,6 @@ function begun(base: Game, setup: RunSetup, log: Sim["log"]): { readonly state: 
   // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
   if (dealRule(game, "opens") !== undefined) openDraft(sim);
   else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
-  else startDay(sim);
+  else startDay(sim, startedBefore(setup.profile));
   return { state, before };
 }

@@ -129,7 +129,7 @@ const heldBy = (x: FireCtx, foe: FoeRef): Partial<Record<StatusWord, number>> =>
 const cracksScale = (w: StatusWord): readonly ScaleWord[] => (w === "cracks" ? [SCALE_OF.cracksFront] : []);
 
 export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "copyStatus" | "hitStatus" | "hitPerStatuses" | "strip" | "hitGuard" | "statusOnHits" | "statusLifts" | "statusByNext" | "carryStatus"> = {
-  // S1 (Wedge, Adze, Sap, Find the Grain, Spit on Your Hands, Moonstone; Plug Drill on the face): its size at the card's tier.
+  // S1 (Wedge, Undercut, Collapse, Undermine, Spit on Your Hands, Moonstone; Rock Drill on the face): its size at the card's tier.
   status: {
     part: "P-quarry",
     fields: { who: is.or(is.who, is.word("self")), status: is.status, stacks: is.or(is.size, is.steps) },
@@ -183,7 +183,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
-  // S4 (Feather and Plug): each foe named gains as many as it holds.
+  // S4 (Crack It Open): each foe named gains as many as it holds.
   double: {
     part: "P-quarry",
     fields: { who: is.who, status: is.status },
@@ -197,7 +197,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
-  // S5 (Run the Crack): each foe named but the front one gains the front foe's stacks.
+  // S5 (Cracks Spread): each foe named but the front one gains the front foe's stacks.
   copyStatus: {
     part: "P-quarry",
     fields: { from: is.word("front"), to: is.who, status: is.status },
@@ -272,7 +272,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: () => [],
   },
-  // S8 (Counterweight; ask A3-block-strip): Wren's Guard as she fires it, which she spends, then one hit for it.
+  // S8 (Drop Your Guard; ask A3-block-strip): Wren's Guard as she fires it, which she spends, then one hit for it.
   hitGuard: {
     part: "P-quarry",
     fields: { who: is.who },
@@ -284,7 +284,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     },
     words: (op) => `hit${op.who === "front" ? "" : ` ${WHO_WORDS[op.who]}`} for all your Guard, and lose it`,
     worth: () => 0,
-    // A3 r2 fixer (the referee's F15; bold R8): it grows with the Guard Wren holds, which Dig In keeps and a Rampart's
+    // A3 r2 fixer (the referee's F15; bold R8): it grows with the Guard Wren holds, which Hunker Down keeps and a Rampart's
     // mends give, so the routes measure reads it as a scaler.
     scales: () => [SCALES.guard],
   },
@@ -315,7 +315,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     // A3 r2 (bold R5): it grows with the Cracks on the foes, so the routes measure reads it as a scaler.
     scales: (op) => cracksScale(op.status),
   },
-  // 2026-12-22, a rider (Quarryman's Bar; it gave Cracks on an edge's hits, beside Brittle Ground, which does on any): an
+  // 2026-12-22, a rider (Rock Breaker; it gave Cracks on an edge's hits, beside Brittle Ground, which does on any): an
   // edge's hit is more for each of the status on its foe as it lands, before Rise and Undermined, so with Brittle Ground
   // each hit makes the next one bigger.
   statusLifts: {
@@ -329,8 +329,8 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: (op, _n, thing, r) => (thing.at < 0 || r.b.foes === 0 ? 0 : FOE_HP * stepsAt(op.per, thing.tier) * Math.max(r.b.m, op.status === "cracks" ? (r.b.cracks ?? 0) : 0) * 0.5 * reachedAtLeaf(op.at, thing, r.c.len)),
     scales: (op) => cracksScale(op.status),
   },
-  // 2026-12-22 (Wedge, Scoring Iron): the hits of the next card give their foes the status (work.ts `give`): Wedge's size on
-  // every hit, wherever it lands, for many small ones; Scoring Iron's "dealt" on the first alone, for one big one.
+  // 2026-12-22 (Wedge, Starter Crack): the hits of the next card give their foes the status (work.ts `give`): Wedge's size on
+  // every hit, wherever it lands, for many small ones; Starter Crack's "dealt" on the first alone, for one big one.
   statusByNext: {
     part: "P-quarry",
     fields: { at: is.word("next"), status: is.status, stacks: is.or(is.size, is.word("dealt")) },

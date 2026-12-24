@@ -6,11 +6,15 @@ import type { Foe, FoeSelf } from "./foe.ts";
 
 /** How many times it halves: those of an eighth are too small to lay. */
 export const HALVES = 3;
-/** What each of them pecks him for, whatever its size. An egg pecks nobody. */
-export const PECK = 4;
+/**
+ * What each of them pecks him for, by how often it has halved. An egg pecks nobody. Asked for so, 2026-12-24: "THE BIGGER IT
+ * IS, THE HARDER IT PECKS", 8, 8, 6 and 3, where each pecked for 4 whatever its size: a deck that ended it in three turns
+ * lost nothing to it, and one that met all eight lost 48 in a turn on Hard.
+ */
+export const PECKS = [8, 8, 6, 3] as const;
 
-/** Its moves, by their names (content/act2/things.ts): of one that lays and of one too small to, and of an egg of each. */
-export const BROOD = { lays: "Peck and Lay", pecks: "Peck", hatchesAndLays: "Hatch and Lay", hatches: "Hatch" } as const;
+/** Its moves, by their names (content/act2/things.ts): of one that lays, of a quarter of it, which lays too, of one too small to, and of an egg of each. */
+export const BROOD = { lays: "Peck and Lay", laysSoft: "Soft Peck and Lay", pecks: "Little Peck", hatchesAndLays: "Hatch and Lay", hatches: "Hatch" } as const;
 
 /** Its place among them: how often it has halved. */
 export const halvedOf = (me: FoeSelf["me"]): number => me.halved ?? 0;
@@ -27,12 +31,13 @@ export const scp3199: Foe = {
   more: [
     "One becomes two, then four, then eight. Those eight are too small to lay.",
     "The Fright on it is halved too, so none of yours is lost.",
-    "Each one that has hatched pecks as hard as the first did, whatever its size. An egg pecks nobody.",
+    "A quarter of it pecks softer, and an eighth of it softer still. An egg pecks nobody.",
     "An egg breaks at its number, runs in and counts as one in a cell, like the rest.",
     "Take its move and it lays no egg. An egg that loses its move hatches a turn later.",
   ],
   picks: ({ me }) => {
-    const small = halvedOf(me) >= HALVES;
-    return me.egg === true ? (small ? BROOD.hatches : BROOD.hatchesAndLays) : small ? BROOD.pecks : BROOD.lays;
+    const halved = halvedOf(me), small = halved >= HALVES;
+    if (me.egg === true) return small ? BROOD.hatches : BROOD.hatchesAndLays;
+    return small ? BROOD.pecks : PECKS[halved]! < PECKS[0] ? BROOD.laysSoft : BROOD.lays;
   },
 };

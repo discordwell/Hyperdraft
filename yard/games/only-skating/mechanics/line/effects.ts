@@ -14,13 +14,14 @@ import type { PartKey } from "../../content/keys.ts";
 import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, Gives, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
-import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
+import { DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
 import { blessingSize, countFlips, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
 import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
 import { cardFxOf, cardLineOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
+import { cardName } from "./card-name.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
 import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
@@ -28,7 +29,7 @@ import { PART_ROWS, partDid, partKey } from "./parts.ts";
 import { landMidTurn } from "./payload.ts";
 import { wipeOut } from "./ride.ts";
 import { KIND_WORD, figure, numberWord, shareWord } from "./say.ts";
-import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, staysWhole, worn } from "./stale.ts";
+import { counts, holdsOn, shareNext, shareNow, shareOf as countsFor, worn, wornAct } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
 const PLAYER = { unit: "player" } as const;
@@ -339,6 +340,9 @@ function landAfter(at: At): boolean {
   return true;
 }
 
+/** So many cards drawn, "half a card" and "a quarter of a card" too: what a used card draws for each thing it counts (`stale.ts`). */
+const cardsSaid = (n: number, more: boolean): string => (n >= 1 ? `${figure(n)} ${more ? "more " : ""}${n === 1 ? "card" : "cards"}` : `${shareOf(n, "a card")}${more ? " more" : ""}`);
+
 /** An act that is so while its card is there (`standing`): nothing is done as it happens. */
 const isSo = (row: Omit<ActRow, "apply">): ActRow => ({ apply: () => false, ...row });
 /** What a usual landing's tricks come to before the multiplier: what one more on the multiplier is worth. */
@@ -425,7 +429,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
   },
   draw: {
     apply: (at, n) => (at.now ? at.ops.push({ op: "draw", n }) : (at.s.next.draw += n), true),
-    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${figure(n)} ${next === true ? "more " : ""}${n === 1 ? "card" : "cards"}${by}`),
+    say: (n, by, _d, _on, next) => (by === ` ${THAT_MANY}` ? `draw that many${next === true ? " more" : ""} cards` : `draw ${cardsSaid(n, next === true)}${by}`),
     worth: (n, p) => n * p.draw,
     terms: [],
   },
@@ -846,7 +850,7 @@ function without(s: LineState, mine: LineCard | null): At["was"] {
 /** A clause did something, by the card or the part that says it. */
 function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
   if (isPart(by)) return partDid(es, by, n);
-  emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style)}`, { card: by });
+  emitMech(es, LINE, LINE_EV.fired, n, () => `${cardName(es, by)}: ${clauseWords(c, style)}`, { card: by });
 }
 
 /** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
@@ -873,9 +877,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     // A trick done again does less, by its place in the line, or as it is played; what it has nothing left of takes no price either.
     const share = isPart(by) ? 1 : mine !== null ? countsFor(mine) : on === "play" ? shareNow(es, s, by) : 1;
     const inHand = c.next === undefined && (brings.now ?? inHerTurn(on));
-    const whole = (d: Do): boolean => on === "play" && staysWhole(d.act, inHand, share);
-    const sized = (d: Do, n: number): number => (whole(d) ? n : worn(n, share));
-    if (!c.do.some((d) => whole(d) || (d.per === undefined ? worn(d.n, share) : share) > 0)) continue;
+    if (!c.do.some((d) => (d.per === undefined ? wornAct(d.act, d.n, share) : share) > 0)) continue;
     const spent = priceNow(es, s, by, c);
     if (spent === null) continue;
     const ops: Op[] = [];
@@ -887,7 +889,7 @@ function happen(es: EncSim, s: LineState, by: By, mine: LineCard | null, on: Mom
     let did = 0;
     for (const d of c.do) {
       if (!open(es, d)) continue;
-      const n = sized(d, amountOf(d, at));
+      const n = wornAct(d.act, amountOf(d, at), share);
       if (n > 0 && ACTS[d.act].apply(at, n, d)) did += n;
     }
     if (ops.length > 0) pushEffect(es, ops, { source: sourceOf(by), target: null, subject: null, paired: false }, null);
@@ -935,8 +937,9 @@ function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): re
   for (const [by, n] of gave) {
     const key = isPart(by) ? by : es.run.deck[by]?.card;
     if (n === 0 || key === undefined) continue;
-    const name = isPart(by) ? (es.game.content.relics[part(by)]?.name ?? by) : defOf(es.game, es.run, by).name;
-    out.set(name, { key, name, adds: (out.get(name)?.adds ?? 0) + n });
+    const name = isPart(by) ? (es.game.content.relics[part(by)]?.name ?? by) : cardName(es, by);
+    const fixed = !isPart(by) && (es.run.deck[by]?.tier ?? 0) > 0 ? { fixed: true as const } : {};
+    out.set(name, { key, name, ...fixed, adds: (out.get(name)?.adds ?? 0) + n });
   }
   return [...out.values()].sort((a, b) => b.adds - a.adds);
 }
@@ -1066,11 +1069,14 @@ export const lineHandChoice = {
   },
 };
 
-/** Health lost to the line's own rules or to a card, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
-export function loseHealth(es: EncSim, s: LineState, n: number, by: By | null = null, paid = false): void {
+/** The price of a blessing that works on the line (Blood In): the gods', and none of the line's own rules. */
+export const GODS: EffectSource = { src: "module", id: DEBT };
+
+/** Health lost to the line's own rules, to a card or to a blessing, no hit: Block does not stop it, and what listens for health lost hears it. What she pays herself (`paid`) is paid with Bail Money behind her as well: free, a price that ends a line would end none. */
+export function loseHealth(es: EncSim, s: LineState, n: number, by: By | typeof GODS | null = null, paid = false): void {
   if (s.bailed && !paid) return;
   const before = es.run.hp;
-  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : sourceOf(by));
+  loseHp(es, PLAYER, n, by === null ? { src: "module", id: LINE } : typeof by === "object" ? by : sourceOf(by));
   const lost = before - es.run.hp;
   if (lost > 0) fire(es, s, "hurt", { lost });
 }
@@ -1177,8 +1183,7 @@ export function fxNow(es: EncSim, s: LineState, by: CardUid, print: BarRead, blo
     const after: LineState = { ...s, bar, grip, flipsThisTurn: (s.flipsThisTurn ?? 0) + print.flip, tricksThisTurn: s.tricksThisTurn + (kindsOn(print).length > 0 ? 1 : 0) };
     const spent = priceNow(es, after, by, c);
     const n = spent === null ? 0 : amountOf(d, atNow(es, after, by, { was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block + block, spent }));
-    const share = shareNext(es, s, by);
-    return { n: staysWhole(d.act, c.next === undefined, share) ? n : worn(n, share), d, c };
+    return { n: wornAct(d.act, n, shareNext(es, s, by)), d, c };
   }
   return null;
 }

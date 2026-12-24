@@ -158,11 +158,11 @@ const uidOf = (u: unknown): number => u as number;
 
 export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`), round 1's: the title is his
-  // video's cover, the manifest's title and hook, its three choices and the cover's line (40); the new-run page the
-  // shell's with the tunings beside the difficulties (30); the ending in the parity sheet's words under the dress's six
-  // words that stand on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx,
-  // 2026-12-22: 14 more, and 8 on the title). The rest are the client template's.
-  budgets: { title: 48, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
+  // video's cover, the manifest's title and hook, the cover's line, its ways to begin with what Hard does, and the quiet
+  // keys (64); the page of contracts (30); the ending in the parity sheet's words under the dress's six words that stand
+  // on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx, 2026-12-22: 14
+  // more, and 8 on the title). The rest are the client template's.
+  budgets: { title: 72, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {
@@ -630,7 +630,6 @@ export function script(variant: string | null = null): { readonly frames: readon
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page (credits.ts; LN230, LN356).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
@@ -1336,7 +1335,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     );
   });
 
-  // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts on the new-run page,
+  // His sponsors (deals.tsx; 2026-12-22), as a player who has won on Hard meets them: the contracts before a run,
   // a run that plays one, its lost ending, and the end card of a run won on Hard under another; and the lost ending of a
   // run that came as far as the front gate, with the first contract it brought him.
   moment("the sponsors", () => {
@@ -1606,7 +1605,7 @@ export const frames: FrameSource<Shape> = {
     return madeFor(asked).frames;
   },
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`), the intro and a moment itself;
+  // The shell opens a drawer (`drawer:<name>`), the page of contracts (`page:newRun`), the intro and a moment itself;
   // `rest:<n>` opens the rest page a Rest stop that healed n opens; `scene-past:<k>` goes on from k pictures of the scenes
   // the run plays; `aim:<uid>` picks a hand card up, as a click on it does. G2 (shape.tsx): `seam` keeps the seam that
   // began the act, before the pictures are gone on from; `deck-raised` turns the deck drawer's toggle on; `history` puts

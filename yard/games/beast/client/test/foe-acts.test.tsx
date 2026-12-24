@@ -65,7 +65,9 @@ describe("a thing's own acts", () => {
       const { ms } = foeActOf(name)!;
       expect([off(name, 0), off(name, ms)].map((x) => x < 0.02), name).toEqual([true, true]);
       const body = Math.max(...[0.5, 0.75, 1, 1.15].map((k) => off(name, k * FOE_LEAD)));
-      expect(body, name).toBeGreaterThan(0.05);
+      // SCP-1471 takes no step for its blow, as asked (2026-12-24): only its arms and its jaw are seen.
+      if (name === "strikes") expect([body, foeActOf(name)!.at(FOE_LEAD, null).attack], name).toEqual([0, 1]);
+      else expect(body, name).toBeGreaterThan(0.05);
       expect(ms, name).toBeGreaterThan(FOE_LEAD);
     }
   });
@@ -505,6 +507,16 @@ describe("the rules as they are played", () => {
     expect(goes(playIn(playIn(f, 0), 1), "off")).toEqual([2]);
     expect(goes(playIn(f, 2))).toEqual([SEARCHES]);
     expect(goes(f, "off")).toEqual([]);
+  });
+
+  // Asked for so (2026-12-24): "A creature that lives by hearing must be heard itself."
+  it("have SCP-939 heard as it leaps and as it is back on its feet, once each however often it bites, and as it listens for him after a quiet turn", () => {
+    const f = foeFight(["scp_939"], ["hello", "hello", "duck"], { hp: 60 }), last = foeFight(["scp_939"], ["hello"], { hp: 5 });
+    const heard = (g: FoeFight, level: MotionLevel = "light") => cuesOf(g, "endTurn:press", level).flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && /^hunts|lunge|^hit/.test(b.sound) ? [b.sound] : [])));
+    expect(heard(playIn(playIn(f, 0), 1))).toEqual(["hunts.leaps", "hit.beast", "hit.beast", "hunts.lands"]);
+    expect(heard(playIn(playIn(f, 0), 1), "off")).toEqual(["thing.lunge", "hit.beast", "hit.beast"]);
+    expect(heard(playIn(f, 2))).toEqual(["hunts.listens"]);
+    expect(heard(playIn(last, 0)), "the blow that ends the run").toEqual(["hunts.leaps", "hit.beast"]);
   });
 
   it("have the Typewriter type before its noise lands", () => {

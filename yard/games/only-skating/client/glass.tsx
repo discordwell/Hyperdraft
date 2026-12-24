@@ -59,9 +59,10 @@ function inked(img: HTMLImageElement): readonly [number, number, number, number]
   return box[2] <= box[0] ? null : [box[0] / w, box[1] / h, box[2] / w, box[3] / h];
 }
 
-/** He who beat her, behind the case and looking out over her board: as he is drawn, `tall` from his feet to his crown, whatever room his picture leaves round him. */
+/** He who beat her, behind the case and looking out over her board: as he is painted when he has won, or as he is drawn; `tall` from his feet to his crown, whatever room his picture leaves round him. */
 function Him(props: { readonly foe: string; readonly x: number; readonly feet: number; readonly tall: number }) {
-  const picture = useFoePicture(props.foe), [at, setAt] = useState<{ readonly url: string; readonly style: CSSProperties } | null>(null);
+  const won = useStore().game.art.picture(`char/${props.foe}/won`), drawn = useFoePicture(won === null ? props.foe : null), picture = won === null ? drawn : { url: won };
+  const [at, setAt] = useState<{ readonly url: string; readonly style: CSSProperties } | null>(null);
   if (picture === null || picture === "waiting") return null;
   const { url } = picture;
   const stand = (img: HTMLImageElement): void => {

@@ -1,6 +1,6 @@
 # A run
 
-`table.mjs` holds every number, `chart.mjs` deals a chart, `road.mjs` is the rules, `../grid/board/road.js` its pages, `sailor.mjs` chooses at the stops when runs are counted. Why each thing is there: `../../reasons.md`.
+`table.mjs` holds every number, `chart.mjs` deals a chart, `road.mjs` is the rules, `../grid/board/road.js` its pages, `sailor.mjs` chooses at the stops when runs are counted. `undo.mjs` says what one press of Undo takes back outside a turn, and what it is called: every choice at a stop, until Go. Why each thing is there: `../../reasons.md`.
 
 Three acts. Each is a map of stops and an end, and each kind of stop gives in its own way. The code keeps the older names: chart is the map, quiet is Cover, yard is the Foundry, watches are hours. What everything is called on a page is in `../../names.md`.
 
@@ -13,7 +13,7 @@ Three acts. Each is a map of stops and an end, and each kind of stop gives in it
 | Wreck | seen on the map | a card (rare, refitted) or a part for hull, and more for more hull, unseen |
 | Cover | spent | hours: mend, refit a card, clear a jam, break up a ship for hull |
 | Foundry | bought | for steel, and one steel is one hull: parts, a card of each kind, refitted, hull as much as she likes (`plates:N` in one go), a ship lost for good built again, a card struck off |
-| End of an act | a card, and one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; he holds out three parts, his own and two she has not, by lot, and she takes one or none; no crew, for she is whole again, and the next map lies open |
+| End of an act | a card, and one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; he holds out three parts, his own and two she has not, by lot, and she takes one or none; no crew, for half of what she lacks is mended, on Regular all of it, and the next map lies open |
 
 What goes with two things she has taken comes a little more often, and nothing says so (`LEANS`, `ROAD.families`). `node run/builds.mjs` counts how much a run gives somebody who builds on one thing.
 

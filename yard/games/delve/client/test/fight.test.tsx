@@ -30,7 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
+import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H, TOLD_NAME_H, phoneFightLayout } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
 import { pinnedOf } from "../skin.tsx";
 import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
@@ -174,7 +174,7 @@ describe("the fight's layout", () => {
 
 /**
  * The first fight of a run (Wolves at the Door): its state and the pack's observation of it, with the first hand's
- * first cards made `kinds`, each keeping its uid (LN109's starter holds no Cairn, Read the Grain or Swing Through).
+ * first cards made `kinds`, each keeping its uid (LN109's starter holds no Cairn, Staircase or Once More).
  */
 function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: GameState; readonly obs: ReturnType<typeof observe> } {
   // The run's first choice left (LN122): its first fight is the cold open.
@@ -190,14 +190,14 @@ function firstFight(s = 1, kinds: readonly KindKey[] = []): { readonly state: Ga
 
 describe("the forecast over each block", () => {
   it("draws each block's tier and fire count from the forecast of the row as laid", () => {
-    // LN109's starter holds no Cairn and no Read the Grain: the first hand's first four cards are made them, a Pick and a Brace.
+    // LN109's starter holds no Cairn and no Staircase: the first hand's first four cards are made them, a Pick and a Brace.
     const { state, obs } = firstFight(1, ["cairn", "grain", "pick", "brace"]);
     expect(obs.screen.view).toBe("encounter");
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
     const uid = (name: string) => hand.find((c) => c.name === name)!.uid as unknown as number;
-    // A Cairn lifts every card to its right by a tier. Read the Grain lifts the second card to its right by one, the third by
+    // A Cairn lifts every card to its right by a tier. Staircase lifts the second card to its right by one, the third by
     // two: the Pick right beside it gains nothing from it, the one after that does.
-    const payload = `${uid("Cairn")}@0,${uid("Read the Grain")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
+    const payload = `${uid("Cairn")}@0,${uid("Staircase")}@1,${uid("Pick")}@2,${uid("Brace")}@3`;
     const fires = forecast(game, state, payload);
     expect(fires).not.toBeNull();
     const marks = marksByBlock(fireMarks(fires!));
@@ -311,7 +311,7 @@ describe("the picture a card wears until its own is drawn", () => {
   });
 
   // Regression (G2 r2, looker-first-timer F5, F6): the forge's tiles draw each card by its picture glyph, and Drystone
-  // Wall and Raise the Fold were one stack of blocks side by side, the Sledge, Drive Home and Dazzle one pick-head; the
+  // Wall and Ring Wall were one stack of blocks side by side, the Sledgehammer, Drive Home and Dazzle one pick-head; the
   // Mattock wore the lump of ore, read as a card about ore and its tile as ore for sale.
   // A3 r1's pool, met at the merge of the trunk into A3's lane (2026-12-14): the kinds this was written over, the pack
   // before the pool (mechanics/course/kinds.ts `TODAY`), still wear a picture each. The pool's own are held below.
@@ -344,13 +344,13 @@ describe("the picture a card wears until its own is drawn", () => {
     picturesOf(Object.values(game.content.cards));
   });
 
-  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Read the Grain, Swing Through and Muffle wore one bar
+  // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F8): Cairn, Staircase, Once More and Muffle wore one bar
   // chart, and Mattock and Drive Home one pick. A card wears its sign until its picture is drawn.
   it("gives each card of the starter a sign of its own", () => {
     const starter = [...new Set(game.content.starterDeck)];
     const signs = starter.map((id) => windowGlyph(cardData(game, id)));
     expect(new Set(signs).size, signs.join(" ")).toBe(starter.length);
-    const named = ["Cairn", "Read the Grain", "Swing Through", "Muffle"].map((n) => windowGlyph(data(n)));
+    const named = ["Cairn", "Staircase", "Once More", "Muffle"].map((n) => windowGlyph(data(n)));
     expect(new Set(named).size).toBe(4);
     expect(windowGlyph(data("Mattock"))).not.toBe(windowGlyph(data("Drive Home")));
   });
@@ -645,6 +645,25 @@ describe("what waits past the light", () => {
       expect(b! - a!).toBeGreaterThanOrEqual(h);
       expect(a! - h).toBeGreaterThanOrEqual(0);
     });
+
+  // Regression (a phone's pages looked through, 2026-12-24): of three who wait at 667 by 331 the chips lay on each other, a
+  // name on the second; and with Names on, two of them did. As asked the same day: more than two stand under each other in
+  // one line each, the soonest on top, and two with Names on take two lines each.
+  it("keeps those who wait clear of each other on every phone: three in one line each, the soonest on top; two with their symbols' names", () => {
+    for (const [w, h] of PHONE_GRID) {
+      const of = (told: number, names: boolean) => phoneFightLayout({ size: { w, h } }, [1], told, 12, 12, { foes: [wolf], told: Array(told).fill(wolf), lined: Array(told).fill(true), soon: [Infinity, 1, Infinity].slice(0, told) }, 0, 1, names), at = (told: number, names: boolean) => of(told, names).told.map((f) => f.intent);
+      for (const names of [false, true]) {
+        const three = at(3, names), order = [three[1]!, three[0]!, three[2]!];
+        expect(new Set(three.map((c) => c.x)).size, `${w}x${h}`).toBe(1);
+        expect(order[0]!.y, `${w}x${h}`).toBeGreaterThanOrEqual(PHONE_TOLD_H);
+        for (let i = 1; i < 3; i++) expect(order[i]!.y - order[i - 1]!.y, `${w}x${h}`).toBeGreaterThanOrEqual(PHONE_TOLD_H);
+      }
+      const [low, high] = at(2, true).map((c) => c.y).sort((x, y) => y - x), tall = PHONE_TOLD_H + (of(2, true).phone.toldSlim ? 0 : TOLD_NAME_H);
+      expect(of(2, true).phone.toldSlim, `${w}x${h}`).toBe(h < 331);
+      expect(high! - tall, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(low! - high!, `${w}x${h}`).toBeGreaterThanOrEqual(tall);
+    }
+  });
 
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
@@ -1114,7 +1133,7 @@ describe("a drop and a key", () => {
     const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
     let turn = turnOf() as CourseTurn;
     const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
+    const held = (over: string | null) => ({ uid: 1, over });
     expect(drop(held("block:1"))).toBe("taken");
     expect(drop(held("block:2"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1), KEY.lay(1, 3)]);
@@ -1275,7 +1294,7 @@ describe("things beside the course", () => {
   // LN108: the light that grows is never the Lampstone, nor the crystal of Temper or Struck Lode.
   it("draws each built thing as itself, and Light the Room never as the Lampstone", () => {
     const look = (name: string) => lookOfData(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Turf Wall", "Gate Hurdle", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
+    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Ring Wall", "Drystone Wall", "Turf Wall", "Swinging Gate", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
     const glyph = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
     expect(glyph("Light the Room")).toBe("light-room");
     expect(glyph("Lampstone")).toBe("lamp");

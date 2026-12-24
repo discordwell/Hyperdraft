@@ -85,7 +85,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
       const n = ++replays;
       const obsAt = { view: view!, obs: deps.obs(), before: replay.before ?? null };
       let at = 0;
-      const all = cuesOf(replay.shown), turns = replay.stays === true ? all.findIndex((cue) => deps.cues.beats(cue, obsAt).some((b) => b.beat === "cut")) : -1;
+      const all = cuesOf(replay.shown), stays = replay.stays, turns = stays === undefined ? -1 : all.findIndex((cue) => (cue.t === "event" && stays(cue.event)) || deps.cues.beats(cue, obsAt).some((b) => b.beat === "cut"));
       const cues = (turns < 0 ? all : all.slice(0, turns)).map((cue) => {
         const beats = deps.cues.beats(cue, obsAt);
         const dur = FACTOR[speed] * beats.reduce((a, b) => a + (b.beat === "hold" ? b.ms : 100), 0);

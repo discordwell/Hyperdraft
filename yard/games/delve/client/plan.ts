@@ -43,7 +43,7 @@ export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly last
 export const lastOf = (b: Beat): LastBeat | null => (b.beat === "own" && "last" in b ? (b as LastBeat) : null);
 
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
-export type BossKey = "tor" | "badger" | "maren" | "stowe" | "kinghouse" | "kinggold";
+export type BossKey = "tor" | "adder" | "badger" | "maren" | "toad" | "geode" | "stowe" | "kinghouse" | "kinggold";
 /** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
 export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean; /** His walking house, where he comes in that. */ readonly house?: HouseSeen; /** How much of his gold he has on, where he comes in that. */ readonly gold?: GoldSeen };
 

@@ -10,7 +10,7 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observat
 import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
@@ -28,6 +28,7 @@ import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
+import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
 import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
@@ -231,8 +232,9 @@ function innerName(o: Observation, key: ActionKey): string {
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
       const stop = o.run.map?.stops.find((x) => x.id === a.stop);
       const word = stop === undefined ? "Go on" : (o.run.map?.kinds[stop.kind] ?? stop.kind);
-      const pays = stop === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
-      return stop?.name === undefined ? pays : `${stop.name}. ${pays}`;
+      const says = stop === undefined || stop.says === "" ? null : stop.says;
+      // Its name first and all else after the colon, where UNDO's words end ("before The Thaw").
+      return stop?.name !== undefined ? `${stop.name}: ${word.toLowerCase()}${says === null ? "" : `, ${says}`}` : says === null ? word : `${word}: ${says}`;
     }
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
@@ -247,6 +249,14 @@ function innerName(o: Observation, key: ActionKey): string {
     default:
       return plain(named.name);
   }
+}
+
+/** What she did by a step on the map: a stop's name there says what the stop holds. */
+function didOf(o: DelveObs, key: ActionKey): Did | null {
+  const map = o.inner.run.map, stop = key.startsWith("travel:") ? map?.stops.find((x) => `travel:${x.id}` === key) : undefined;
+  if (map === undefined || stop === undefined) return null;
+  const to = stop.name ?? `the ${(map.kinds[stop.kind] ?? stop.kind).toLowerCase()}`;
+  return { do: `go to ${to}`, did: `went to ${to}`, done: `gone to ${to}` };
 }
 
 /** A protocol name with its numbers taken out: "Raise Pick+ #2 to level 3" is "Raise Pick+ to level 3". */
@@ -589,6 +599,13 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/** Whether `whatIf` has the answer already, so that asking it takes no time. */
+export const isReckoned = (o: DelveObs, key: ActionKey): boolean => ((at) => at === undefined || at.ifs.has(key))(seen.get(o));
+
+/** Every place on the course a card of this turn can be put, by the key that puts it there: what a hand may ask `whatIf` as it picks a card up. */
+export const placesNext = (o: DelveObs): readonly ActionKey[] =>
+  o.turn === null ? [] : [...Object.values(o.turn.spots), ...Object.values(o.turn.moves)].flatMap((all) => all.flatMap((s) => (s !== null && "key" in s ? [s.key] : [])));
+
 /**
  * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
  * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
@@ -657,9 +674,9 @@ export function mapsNext(o: DelveObs): readonly WayOn[] {
   });
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, what a hit knocks out of the Geode, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
-  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
+  if (sign !== null) return sign.kind === "digs" || sign.kind === "knocks" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
   return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
 }
@@ -778,14 +795,16 @@ export const engine: Engine<Shape> = {
   },
   shown: shownOf,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
     ...linesOf(log, before, after),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),
-  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back.
-  undoable: (a) => a.t === "lay" || a.t === "lift" || a.t === "move",
+  // A lay, a lift and a move show nothing hidden; the Work deals the next hand, so it is never taken back. Between fights,
+  // goes-back.ts.
+  undoable: (a, _, before) => (a.t !== "inner" ? a.t !== "work" : goesBack(gameOf(before), before.inner, a.action, (x) => observed({ inner: x, row: [] }, "all"))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

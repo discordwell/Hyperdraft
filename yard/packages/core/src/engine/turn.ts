@@ -11,9 +11,10 @@ import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { closeLines, runLines, takeDue } from "./later.ts";
-import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
+import { discardHandAtEndOfTurn, drawCards, turnUp } from "./zones.ts";
 import { runDeals } from "./deals.ts";
 import { runHeld } from "./held.ts";
+import { openWithTheTurn } from "./staging.ts";
 import { closesAfterBlows, runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
@@ -66,6 +67,7 @@ export function startPlayerTurn(es: EncSim): void {
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
   openPlayerTurn(es);
+  openWithTheTurn(es);
   if (enc.outcome === null) {
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
@@ -76,6 +78,8 @@ export function startPlayerTurn(es: EncSim): void {
       player.energy = energy;
     }
     drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    // A full hand draws nothing, and the cards a case lays out lie there all the same.
+    turnUp(es);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.

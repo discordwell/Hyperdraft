@@ -2,7 +2,7 @@
 // function, and a test over the whole pool holds it"). The owner, on Hard (BRIEF 5.50, LN445): the worked edge "isn't
 // showing up in the damage preview, which I really expect to be as accurate as actual combat implementations". Before
 // the mend a laid card's face sized each hit from its tier (table.tsx `opLine`), and the fires came from a second Work
-// with a port of its own: an edge the smith's cards fired again (Draw the Edge, Bellows Chain) showed one hit and dealt
+// with a port of its own: an edge the smith's cards fired again (Draw the Edge, Two-Headed Hammer) showed one hit and dealt
 // two, and Rise, Undermined, a lit foe and the Stonemason's Gloves changed the fight and not the card.
 //
 // Held here: over every card kind in the pool, every keepsake, and the statuses that change a hit, on seeded fights in
@@ -258,7 +258,7 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
   });
 });
 
-// The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
+// The owner's fresh player, 2026-12-22: under Ring Wall a laid Drystone Wall's face showed a hit of 5, and its words
 // never said it hits. Held for every wall the pool lays beside a Fold, with a card laid just right of it, which has it hit
 // (the Fold's rule since 2026-12-23).
 describe("a wall that hits under a Fold", () => {

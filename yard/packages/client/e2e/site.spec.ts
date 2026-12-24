@@ -40,8 +40,7 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
   await page.reload();
   await hooks(page, (y) => y.ready());
 
-  // A browser that never started a run is told, once, under Regular and Hard.
-  await page.locator('[data-control="new-run"]').click();
+  // A browser that never started a run is told, once, at the title's foot.
   await expect(page.locator('[data-region="record-notice"]')).toHaveText(RECORD_NOTICE);
   await page.locator('[data-control="regular"]').click();
   expect(await hooks(page, (y) => y.driveTo("reward"))).toBe(true);
@@ -51,8 +50,11 @@ test("the shelf lists the games, and a run played on the site is recorded", asyn
   // A second run replaces the first: the first is abandoned, and its footer is sent.
   await page.goto(at);
   await hooks(page, (y) => y.ready());
-  await page.locator('[data-control="new-run"]').click();
   await expect(page.locator('[data-region="record-notice"]')).toHaveCount(0);
+  // Its button asks first, and a second press, no slip of the first, gives the saved run up.
+  await page.locator('[data-control="regular"]').click();
+  await expect(page.locator('[data-control="regular"]')).toHaveAttribute("data-asks", "true");
+  await page.waitForTimeout(800);
   await page.locator('[data-control="regular"]').click();
   await expect.poll(() => sent.some((s) => s.runId === first && s.kinds.includes("end") && s.status === 200), { timeout: 15_000 }).toBe(true);
   // The new run's first chunk leaves at its first fight's end.

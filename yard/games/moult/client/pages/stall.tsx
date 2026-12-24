@@ -117,7 +117,7 @@ type Placed = { readonly ware: Ware; readonly className: string; readonly style?
 const Has = ({ onSee, ...rest }: Placed & { readonly onSee: ((id: string) => void) | undefined }): ReactNode => onSee === undefined ? <Buys {...rest} /> : <Shows {...rest} onSee={onSee} />;
 function Buys(props: Placed): ReactNode {
   const { ware: w } = props, store = useStore(), better = w.face?.upgraded === false;
-  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? w.says : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
+  const tip = useTipOn({ title: (w.k === null ? undefined : store.nameOf(w.k)) ?? w.name, line: w.face === undefined ? [w.says, w.why].filter(Boolean).join(" ") : better ? upgradeHint(useForm()) : "", held: "" }, w.says);
   return <ActionButton actionKey={w.k} tip={w.gone ? null : tip} className={props.className} style={props.style} {...(w.why === undefined ? {} : { reason: w.why })} attrs={w.gone ? { "data-gone": "" } : {}}>{props.children}</ActionButton>;
 }
 function Shows(props: Placed & { readonly onSee: (id: string) => void }): ReactNode {

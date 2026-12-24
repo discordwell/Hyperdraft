@@ -117,14 +117,14 @@ describe("a foe whose hits pass walls", () => {
     // 2026-12-22 (the foes' round): the Foreman's Sweep passes walls on Regular as on Hard, where it did on Hard alone.
     for (const d of ["regular", "hard"] as const) expect(of(d, foe("Foreman")), d).toEqual([{ name: "Sweep", whole: true }]);
     // No foe's reach is Hard's alone now, so a Sweep that lands as the wolf's Bite on Hard says which of the two is read.
-    const move = (enemy: string, name: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions.find((a) => a.name === name)! as { effect: ActionDef["effect"]; hardEffect?: ActionDef["effect"] };
-    const sweep = move(foe("Foreman"), "Sweep");
-    const was = sweep.hardEffect;
+    // The content never changes under a run (core's `fact`), so it is another Sweep that stands in the Foreman's pattern here.
+    const actions = (enemy: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions as readonly ActionDef[] as ActionDef[];
+    const his = actions(foe("Foreman")), at = his.findIndex((a) => a.name === "Sweep"), was = his[at]!;
     try {
-      sweep.hardEffect = move("delve_wolf", "Bite").effect;
+      his[at] = { ...was, hardEffect: actions("delve_wolf").find((a) => a.name === "Bite")!.effect };
       expect([of("regular", foe("Foreman")), of("hard", foe("Foreman"))]).toEqual([[{ name: "Sweep", whole: true }], []]);
     } finally {
-      sweep.hardEffect = was!;
+      his[at] = was;
     }
     expect(of("hard", "delve_wolf")).toEqual([]);
     expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);

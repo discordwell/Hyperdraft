@@ -268,8 +268,8 @@ describe("Enter on a button the mouse pressed", () => {
 
 describe("undo's keys", () => {
   // Regression (BRIEF 5.95's list, R14 item 6): a press with Command held reached nothing, so a Mac's own undo did nothing.
-  it("are Ctrl+Z and Command+Z, with Caps Lock on too", () => {
-    for (const p of [press("z", { ctrl: true }), press("z", { meta: true }), press("Z", { meta: true })]) {
+  it("are Z, Ctrl+Z and Command+Z, with Caps Lock on too", () => {
+    for (const p of [press("z"), press("Z"), press("z", { ctrl: true }), press("z", { meta: true }), press("Z", { meta: true })]) {
       const t = played();
       const r = rev(t);
       expect(routeKey(t.store, p)).toBe(true);
@@ -291,10 +291,28 @@ describe("undo's keys", () => {
     }
   });
 
-  it("do nothing with Alt or with both held, and Z alone does nothing", () => {
+  it("take back a step while it is still told, where it can be taken back", () => {
+    // One the engine counts as not the player's own, as a thing bought is: any other key only skips it.
+    const t = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
+    t.store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key)).toBeNull();
+    expect(t.store.interceptsInput()).toBe(true);
+    expect(routeKey(t.store, press("z"))).toBe(true);
+    expect(t.store.getSnapshot().shell).toMatchObject({ undoDepth: 0, busy: false });
+  });
+
+  it("held down take back one step, not a whole row of them", () => {
+    const t = played();
+    t.store.press(t.store.getSnapshot().legal.find((l) => l.key.startsWith("play:"))!.key);
+    const depth = t.store.getSnapshot().shell.undoDepth;
+    expect(routeKey(t.store, { ...press("z"), repeat: true })).toBe(false);
+    expect(t.store.getSnapshot().shell.undoDepth).toBe(depth);
+  });
+
+  it("do nothing with Alt or with both held, nor Z alone with Shift", () => {
     const t = played();
     const r = rev(t);
-    const all = [press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z"), press("y"), press("y", { meta: true })];
+    const all = [press("z", { ctrl: true, alt: true }), press("z", { ctrl: true, meta: true }), press("z", { alt: true }), press("Z", { shift: true }), press("y"), press("y", { meta: true })];
     for (const p of all) expect(routeKey(t.store, p)).toBe(false);
     expect(all.some((p) => p.prevented)).toBe(false);
     expect(rev(t)).toBe(r);

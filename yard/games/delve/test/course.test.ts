@@ -839,8 +839,8 @@ const foeHits = (events: readonly EventBlock[]): number[] => flat(events).flatMa
  * 9.0's mason (seed 2's rows; three drystone walls under a bluesilver Fold: a card laid next to a wall mends it, or has it
  * hit, for 6 times 8, 48), on the fixture's caves fight against the Great Tor, whose 999 health keeps
  * the fight going. The deck is what the rows lay: three bluesilver walls, a bluesilver Fold, Mattock and Chisel, and a
- * Swing Through, seven cards on a five-block course, so every one is in hand. Turn 1 lays two walls, the Mattock and
- * the Chisel; turn 2 the Fold, a Swing Through and the third wall under it; turn 3 a Swing Through before that wall.
+ * Once More, seven cards on a five-block course, so every one is in hand. Turn 1 lays two walls, the Mattock and
+ * the Chisel; turn 2 the Fold, a Once More and the third wall under it; turn 3 a Once More before that wall.
  */
 function mason(game: Game = fixture): { readonly hits: readonly number[][]; readonly events: readonly string[][] } {
   const deck: readonly Entry[] = [["wall", 2], ["wall", 2], ["wall", 2], ["fold", 2], ["mattock", 2], ["chisel", 2], "swing"];
@@ -867,8 +867,8 @@ function smithRows(game: Game = fixture) {
 
 /**
  * 9.0's smith (seed 1's rows), on the same fight: the starter's edges raised, so Temper on block 1 reads the Chisel and
- * the Pick to its right. Turn 1 lays Temper, Read the Grain, a bluesilver Chisel and a bluesilver Pick; turn 2 a
- * bluesilver Mattock on blocks 2 and 3 (Temper keeps block 1: A3 r1, bold B1), a Swing Through and the other bluesilver
+ * the Pick to its right. Turn 1 lays Temper, Staircase, a bluesilver Chisel and a bluesilver Pick; turn 2 a
+ * bluesilver Mattock on blocks 2 and 3 (Temper keeps block 1: A3 r1, bold B1), a Once More and the other bluesilver
  * Pick on the face.
  */
 function smith(game: Game = fixture) {
@@ -884,20 +884,20 @@ function smith(game: Game = fixture) {
 }
 
 describe("promises 28 and 29 through the engine: 9.0's mason and smith, under round 6 and LN92", () => {
-  // The Fold laid on block 3 has the wall to its left hit for 24 (two other walls), and the Swing Through to the Fold's
-  // right has the Fold hit for 24. On turn 3 the Swing Through stands between the Fold and the third wall: the Fold hits for
+  // The Fold laid on block 3 has the wall to its left hit for 24 (two other walls), and the Once More to the Fold's
+  // right has the Fold hit for 24. On turn 3 the Once More stands between the Fold and the third wall: the Fold hits for
   // 48 and the wall is mended 48.
-  it("promise 28: the mason's turns: the Fold laid has the wall to its left hit, the Swing Through the Fold; with three walls the Swing Through between two has one hit for 48 and mends the other 48", () => {
+  it("promise 28: the mason's turns: the Fold laid has the wall to its left hit, the Once More the Fold; with three walls the Once More between two has one hit for 48 and mends the other 48", () => {
     const { hits, events } = mason();
     expect(hits).toEqual([[18, 8], [24, 24], [48]]);
-    // Each wall mends its own 8 at each fire, and strikes for none of it: the third fires twice after the Swing Through.
+    // Each wall mends its own 8 at each fire, and strikes for none of it: the third fires twice after the Once More.
     expect(events[1]!.filter((e) => /^(built|rang|mended)/.test(e))).toEqual(["mended:8", "mended:8", "built:1", "rang:1", "built:1", "mended:8"]);
     expect(events[2]!.filter((e) => e.startsWith("mended"))).toEqual(["mended:8", "mended:8", "mended:8", "mended:48", "mended:8", "mended:8"]);
   });
 
   // LN92 (4) (2026-12-11): Temper's Work of setting is a fork between never and often. As decided since A3 r1 ("whole";
   // bold B1, LN167 R1: no wait) it lifts the two edges it counts to its right their whole three tiers (`temperPer` 1, the A3
-  // r1 fixer's step): the Chisel and the Pick hit 36 and 60 (Read the Grain gives its first card none since 2026-12-22, its second a
+  // r1 fixer's step): the Chisel and the Pick hit 36 and 60 (Staircase gives its first card none since 2026-12-22, its second a
   // tier). "fewer" (the rule before) 12 and 36, round 6's "waits" 8 and 24. Turn 2 is the same on each: two edges it counts laid to its right, 3 tiers, the Mattock 74, the Pick digs the
   // seam's 6 ore and then hits 36. Past roots-metal a tier adds 12 M (promise 4; A1 r1 verifier finding 7).
   it("promise 29: the smith's turns on each of temper-step's settings of the Work it is set: 36 and 60 as decided (whole), 12 and 36 one step fewer, 8 and 24 waiting; then 74, 6 ore and 36", () => {
@@ -1303,7 +1303,7 @@ describe("the course's words: a card's text from its course data, and the course
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
-    expect(text("course.fold-strike")).toMatch(/With two Folds standing, what each gives adds up/);
+    expect(text("course.fold-strike")).toMatch(/With two Ring Walls standing, what each gives adds up/);
     expect(text("course.fold-strike")).not.toMatch(/do not add up/);
     expect(text("course.count")).toMatch(/Temper the Works it has stood/);
     expect(new Set(course.rules.map((r) => r.id)).size).toBe(course.rules.length);
@@ -1464,7 +1464,7 @@ describe("A1: a card's words say what the slice's players found missing (asks T7
     expect(PLACE_NAMES.fell.toLowerCase()).toContain("meadow");
   });
 
-  // Ask T7-card-words-long (T7 r9 looker-first-timer F5): Raise the Fold's words were 140, Temper's 112, Light the Room's
+  // Ask T7-card-words-long (T7 r9 looker-first-timer F5): Ring Wall's words were 140, Temper's 112, Light the Room's
   // 75. What a card does on its first Work, a second copy and a wall built under the Fold are their rules' (course.temper-row,
   // course.fold-strike) and the page's; each card's words keep what the slice's players needed (the Fold's flat stand,
   // Temper's dig, each road past its last number).

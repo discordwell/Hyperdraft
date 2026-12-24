@@ -36,6 +36,9 @@ export const playedIn = <G extends GameShape>(r: Rules<G>, s: StateOf<G>): Game 
 /** The fight on a state of the pack's, or null off one. */
 export const fightOn = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc : null);
 
+/** Whether a card waits for an answer there (which card to burn): nothing else can be done until it has one. */
+export const asked = <G extends GameShape>(r: Rules<G>, s: StateOf<G>): boolean => (fightOn(packOf(r, s))?.pending ?? null) !== null;
+
 /**
  * The state as the player saw it, with all he could not see drawn anew, the same way for the same `shuffle`
  * (packages/sim model.ts). Two ways to play on from one state are always played on the same shuffles.

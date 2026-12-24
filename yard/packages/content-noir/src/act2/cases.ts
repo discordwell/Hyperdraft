@@ -296,11 +296,11 @@ export const pourNight: CaseDef = {
 /** The envelope with the Grit he has from it: the slow turn is on his chips. */
 const goSlow = (grit: number): CaseRules => ({ says: { line: `Take what Benny gives you: 1 less energy and 1 card spent next turn, and he hits ${grit} harder.`, short: `Take it: he hits ${grit} harder`, sign: { pic: "envelope", n: `+${grit}` } }, rule: { id: "bought" } });
 
-/** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon). The Bell's floor again. */
+/** An old friend who pours you a drink before he hits you (his opener, a temporary Bourbon), in a private room at the back of the Bell. */
 export const bennysEnvelope: CaseDef = {
   id: BENNYS_ENVELOPE, name: "Benny's Envelope", act: 2, tier: "elite", street: false,
   mech: saysOnHard(goSlow(TAKEN), goSlow(TAKEN_ON_HARD)),
-  place: { plate: "bg/case/last_call_at_the_gilded_bell", mirror: false, ways: [] },
+  place: { plate: "bg/case/bennys_envelope", mirror: false, ways: [] },
   opening: null,
   people: [],
   enemies: [slot(FLATFOOT), slot(FLATFOOT), slot(PRECINCT_DICK)],

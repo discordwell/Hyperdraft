@@ -6,8 +6,9 @@ import type { Stamp } from "../skin/batch.ts";
 import { DIG, DigScene } from "../skin/digs.ts";
 import { METAL } from "../skin.tsx";
 import { look } from "../art.tsx";
+import { remainsOf } from "../skin/remains.ts";
 import { drawLies, liesAcross } from "../skin/rock.ts";
-import { wonPlaces } from "../slabs.tsx";
+import { edgeOf, wonPlaces } from "../slabs.tsx";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 
 // No canvas in Node: a picture is known by its own element, and holds nothing.
@@ -38,7 +39,7 @@ describe("the room a fight was won in", () => {
 
   // Found 2026-12-23 on both sizes: the third slab cut the one she felled in two, and the bar cut the crown off a phone's dark way.
   it.each([[1024, 768], [1280, 720], [1440, 900]])("on %i by %i has the one she felled lie clear of the slabs, of the hole and of him who waits by it", (w, h) => {
-    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_badger", "delve_eel"]) {
+    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_badger", "delve_eel", "delve_maren", "delve_toad", "delve_geode"]) {
       const p = placesOf(w, h, 3, enemy), body = liesAcross(look.figureArt(enemy), Math.round(p.lies.tall / p.unit)), wide = body.w * p.unit, tall = body.h * p.unit;
       expect(p.lies.y - tall, enemy).toBeGreaterThanOrEqual(p.offers[0]!.y + p.offers[0]!.h);
       expect(apart({ x: p.lies.x - wide / 2, y: p.lies.y - tall, w: wide, h: tall }, p.pit!), enemy).toBe(true);
@@ -61,6 +62,34 @@ describe("the room a fight was won in", () => {
     expect(by(drawn("delve_tor"))).toHaveLength(1);
     expect(by(drawn("delve_wolf"))).toHaveLength(0);
     expect(wolf.w).toBeLessThan(lies.w);
+  });
+
+  // Regression (each boss's end filmed, 2026-12-24): his maul had flown out of his hands and his stones had come down after him, and here he lay with it in his hands and no stone about.
+  it("has the Mason lie with nothing in his hands, his stones about him and his maul apart", () => {
+    const { raster: r } = remainsOf(look.figureArt("delve_maren"), 1)!, full = Array.from({ length: r.w }, (_, x) => Array.from({ length: r.h }, (_, y) => r.pixels[y * r.w + x]).some(Boolean)), gap = full.indexOf(false, full.indexOf(true));
+    expect(gap).toBeGreaterThan(r.w * 0.2);
+    expect(gap).toBeLessThan(r.w * 0.5);
+    expect(full.slice(gap + 6, full.lastIndexOf(true)).every(Boolean)).toBe(true);
+  });
+
+  // Regression (looked at, 2026-12-24): one shadow lay between the two, and the lid hung over it.
+  it("has each half of the Geode lie on a shadow of its own", () => {
+    const at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly alpha: number }[] = [];
+    drawLies((_, x, y, w, h, alpha = 1) => void at.push({ x, y, w, h, alpha }), { art: look.figureArt("delve_geode"), x: 300, y: 100, tall: 60 }, { x: 60, y: 100 });
+    const body = at.at(-1)!, shades = at.filter((r) => r.alpha < 1), middle = body.x + body.w / 2;
+    expect(shades).toHaveLength(2);
+    expect([shades[0]!.x + shades[0]!.w, shades[1]!.x].map((x) => Math.sign(x - middle))).toEqual([-1, 1]);
+    for (const r of shades) expect([r.x >= body.x, r.x + r.w <= body.x + body.w, r.y < body.y + body.h]).toEqual([true, true, true]);
+  });
+
+  // 2026-12-24, as asked: "nothing of a foe's lies on what is hers".
+  it.each([[1024, 768], [1280, 720], [1440, 900], [1800, 900]])("on %i by %i has the Adder's neck go over the ground's edge clear of her plate, and end over the ledge where her tiles lie", (w, h) => {
+    const p = wonPlaces({ w, h }, { enemy: "delve_adder", i: 0, of: 1 }, { n: 3, least: { w: 150, h: 210 }, most: 200, dig: false }), { unit } = p, at: Rect[] = [];
+    drawLies((_, x, y, w, h) => void at.push({ x: x * unit, y: y * unit, w: w * unit, h: h * unit }), { art: look.figureArt("delve_adder"), x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, { x: 0, y: 0 });
+    const body = at.at(-1)!;
+    expect(body.x).toBeGreaterThan(p.plate.x + p.plate.w);
+    expect(body.y + body.h).toBeGreaterThan(p.high + 26 * unit);
+    expect(body.y + body.h).toBeLessThanOrEqual(p.ledge);
   });
 
   it("opens the rock as her blow lands, and is still soon after", () => {

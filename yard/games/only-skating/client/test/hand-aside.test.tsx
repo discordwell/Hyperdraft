@@ -95,6 +95,9 @@ it("a card a key brings up leaves the one under the resting pointer where it is,
           expect(seen(x), what).toBe(rest + 1);
           expect(large.w, what).toBeGreaterThan(lies.row.spots[key]!.w);
           expect([large.x > -1, large.x + large.w < row.room + 1], what).toEqual([true, true]);
+          // Nobody gives of its name, which stands in the middle of what is seen of it.
+          for (const [i, p] of lies.row.spots.slice(0, -1).entries())
+            if (i !== key) expect(Math.min(p.w, drawnBox(lies, i + 1).x - drawnBox(lies, i).x), `${what}: card ${i + 1}`).toBeGreaterThan(p.inSight * 0.92 - 1);
         }
   }
 });

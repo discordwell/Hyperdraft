@@ -22,7 +22,7 @@ import { type ArrivalView, oneOf } from "../mechanics/noise/index.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { useLively } from "./lively.ts";
+import { useFilms, useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { doingArt } from "./foe-looks.ts";
@@ -47,7 +47,10 @@ export function RoomOpens(props: { /** The room is the fight's own, which stays 
   return props.stays === true ? <style>{css}</style> : <OutOfDark long={1.6} z={-1} css={css} />;
 }
 /** The act's map after it, out of the same dark. */
-export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
+export function MapOpens() {
+  const [opens] = useState(useFilms());
+  return opens ? <OutOfDark long={1.2} z={2} css="" /> : null;
+}
 
 function OutOfDark(props: { readonly long: number; readonly z: number; readonly css: string }) {
   return (
@@ -116,7 +119,7 @@ function OreFlies(props: { readonly h: number; readonly metal: number }) {
  */
 type Dug = { readonly n: number | null; readonly before: OpenFace | null; readonly heard: boolean };
 function useDug(face: OpenFace): Dug {
-  const lively = useLively();
+  const lively = useFilms();
   const [seen, setSeen] = useState<Dug & { readonly face: OpenFace }>({ face, n: null, before: null, heard: true });
   if (face.made !== seen.face.made) {
     const dug = face.made > seen.face.made && lively;

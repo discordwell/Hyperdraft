@@ -37,7 +37,7 @@ import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
-import { AgainButton, ChooseButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -55,7 +55,7 @@ import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_OFFER, TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -111,6 +111,7 @@ import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
+import { offeredFace } from "./in-deck.ts";
 import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -173,10 +174,28 @@ export function usePurseWaits(m: Model): boolean {
  * on the page's right, covered it at every size. The fight bar keeps it on its left too.
  */
 function Bar(props: Dressed) {
-  // On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row.
-  if (props.box.form === "phone") return <PhoneBar {...props} />;
   const o = pageObs(props.model);
-  return o === null ? null : <WideBar {...props} o={o} />;
+  if (o === null) return null;
+  return (
+    <>
+      {/* On a phone, the phone's bar (phone/views.tsx): a finger's height, folded to the row. */}
+      {props.box.form === "phone" ? <PhoneBar {...props} /> : <WideBar {...props} o={o} />}
+      {o.screen.view === "over" && <LastCorner {...props} />}
+    </>
+  );
+}
+
+/**
+ * The corner's signs on a run's last page, where the shell lays none (its app/corner.ts `hasCorner`). Regression
+ * (gfx/input/rules-reach.touch.spec.ts, 2026-12-24): no way led from there to the rules or the settings, for the shell's
+ * own key to the rules stands down where a run bar is.
+ */
+function LastCorner(props: Dressed) {
+  return (
+    <div data-region="corner" style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}>
+      <RunCorner box={props.box} model={props.model} send={props.send} />
+    </div>
+  );
 }
 
 function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
@@ -343,7 +362,7 @@ const HAND_W = 120;
  * and said nothing. G2: its raised face opens over it (raised.tsx), by the uid its drawing goes by.
  */
 function CardButton(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly k: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly reason?: string; readonly under?: ReactNode; /** It stands as a still on a won fight's end screen (end-screen.tsx). */ readonly still?: boolean }) {
-  const face = faceOf(props.card, props.uid, props.o);
+  const face = offeredFace(props.card, props.uid, props.o);
   // A card won names itself once: the engine's name for the take said "Take Take Cover" (the looker-rules, T7 r5,
   // 2026-12-12). A card for sale keeps the engine's "Buy ..., for ...".
   const tip = useSaid(TAKE_TIP(face));
@@ -352,7 +371,7 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
   // 2026-12-12): a thing he could not afford said only "Not enough prize money." and never what it does.
   const notNowTip = useTip({ title: titleOf(face), line: `${props.reason ?? ""} ${face.text}`.trim() });
   const button = (
-    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: STILL_ATTRS } : {})}>
+    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: { ...STILL_ATTRS, ...TIP_OFFER } } : {})}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
         <Card face={face} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
       </RaisedFace>
@@ -818,10 +837,10 @@ export function CellsPaid(props: { readonly paid: Paid; /** The fight is just wo
 }
 
 /** What his trophies healed him as the fight was won, beside its pay, and his health now: the page draws it nowhere else (slice.tsx `healedWon`). It comes in with its sound. */
-export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number }) {
+export function WonHeal(props: { readonly heal: number; readonly hp: number; readonly most: number; /** It is just won, and is told so. */ readonly told: boolean }) {
   const words = healedWords("other");
   const tip = useTip({ title: words.note, line: words.noteLine(props.heal) }, { focusable: false });
-  const moves = useMoves();
+  const moves = useMoves() && props.told;
   return (
     <span {...tip} data-won-heal={String(props.heal)} role="img" aria-label={`${words.chip(props.heal)}. Health ${props.hp} of ${props.most}`} className="display" style={{ ...RESTED_CHIP, gridColumn: 3, justifySelf: "start", boxSizing: "border-box", height: PAID_H, gap: 8, whiteSpace: "nowrap", ...(moves ? { animation: `beast-pays ${PAYS_IN.ms}ms ease-out backwards` } : {}) }}>
       {moves && <style>{PAYS_IN.frames}</style>}
@@ -891,10 +910,10 @@ function Reward(props: Dressed) {
         const heads = shut.flat().length, aside = cellH > 0 && across >= 760;
         const cellW = aside ? Math.min(across - 460, Math.round(heads * cellH * 1.15) + shut.length * 12) : across;
         const pay = o !== null && (o.paid !== undefined || healed > 0 || more !== null) && (
-          <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: aside ? "flex-end" : "center", flexWrap: "wrap", gap: 12, maxWidth: aside ? across - cellW - GAP : "100%" }}>
+          <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: aside ? "flex-end" : "center", flexWrap: "wrap", gap: 12, maxWidth: aside ? across - cellW - GAP : "100%" }}>
             {more !== null && <span style={{ ...ON_PICTURE, padding: "6px 16px" }}><Heading glyph={more.glyph} words={more.words} /></span>}
             {o.paid !== undefined && <span style={{ ...ON_PICTURE, padding: "8px 18px" }}><CellsPaid paid={o.paid} told={justPaid(props.model)} /></span>}
-            {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
+            {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} told={props.model.shell.back !== true} />}
           </div>
         );
         return (
@@ -907,7 +926,7 @@ function Reward(props: Dressed) {
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
               {cellH > 0 && (
-                <div style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <CardsCell shut={shut} cards={parts.cards.length} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
@@ -1568,7 +1587,7 @@ function Ending(props: Dressed) {
   // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
   // card's words; on a lost run's pages on the picture, with what beat him; over the picture's foot on a phone whose
   // picture his block takes.
-  const ended = useStore().ended(), end = ended?.end ?? null;
+  const store = useStore(), ended = store.ended(), end = ended?.end ?? null;
   const row = end === null ? null : endLine(end);
   // Drawn from the page's first moment, long before the card with it falls in. Regression (filmed on a slow machine,
   // 2026-12-24): his name hung there for half a second with no picture beside it.
@@ -1627,7 +1646,7 @@ function Ending(props: Dressed) {
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={aside} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      {from === null && <ChooseButton send={props.send} deals={!offer} style={aside} />}
+      {from === null && o !== null && <OtherButton difficulty={o.run.difficulty} style={aside} />}
       {!won && <WhyKey phone={phone} style={aside} />}
       {again}
     </span>
@@ -1983,12 +2002,11 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
-  // One for the title and the new-run page on it, so his picture goes on from the one to the other.
+  // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
   return {
-    // The title as his video's cover, and the new-run page on it (cover.tsx).
+    // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
@@ -2001,7 +2019,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
     ending: at(Ending),
-    deals: DEALS_DRESS,
+    deals: { ...DEALS_DRESS, Page: cover },
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],

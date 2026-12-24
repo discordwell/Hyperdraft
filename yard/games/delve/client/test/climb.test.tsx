@@ -302,7 +302,7 @@ describe("the page she comes up to", () => {
       expect(page, b.form).toContain("data-climbs");
       expect(said(page), b.form).toBe(said(still));
       const up = moves(page);
-      for (const control of ["again", "choose-run", CONTROL.toTitle]) {
+      for (const control of ["again", "new-hard", CONTROL.toTitle]) {
         const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
         expect([tag.length, tag[0]?.includes("disabled"), up.includes(`data-control="${control}"`)], `${b.form}, ${control}`).toEqual([1, false, false]);
       }

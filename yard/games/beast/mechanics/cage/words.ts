@@ -286,8 +286,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `put up ${q(barsNoun)} for each different class in the cage`;
     case "runNow":
       return `${k > 1 ? `${numberWord(k)} loose things` : "one loose thing"} at least halfway to breaking ${k > 1 ? "run" : "runs"} in: the hardest to break`;
+    // Exact wording asked for, 2026-12-24.
     case "shutNow":
-      return "if the bars hold, shut the door";
+      return "if the bars hold what is in the cage, shut the door on it";
     case "lockOne":
       // T5 r9, looker-first-timer F2 (LN171): "with 100 days on its door" read as a count no screen showed; the days are
       // how long it is shut in, said as the owner said it (LN7), and its line says them as it shuts.
@@ -328,7 +329,7 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   barsByClean: { floor: "bars", each: "for each calm thing in the cage" },
   blockByCalm: { floor: "block", each: "for each push calmed" },
   scareByLoose: { floor: "scareLoose", each: "for each loose thing" },
-  scareByShut: { floor: "scareLoose", each: "for each thing shut in" },
+  scareByShut: { floor: "scareLoose", each: "for each shut in" },
   scareByGuests: { floor: "scare", each: "for each such thing" },
   // 2026-12-22: the marks' and the aims' readers.
   scareByStatuses: { floor: "scare", each: "for each kind of mark on it" },
@@ -381,15 +382,16 @@ function hitsOf(effect: readonly Op[]): { readonly act: readonly Op[]; readonly 
 }
 
 /**
- * Peekaboo's hits, said whole: each frightens by its own number, and by all that the hits before it added to every aim at
- * the thing. Null for a card whose hits add nothing.
+ * Peekaboo's hits, said as one: each frightens by its own number, and by all that the hits before it added to every aim at
+ * the thing. `sum` is what they come to, `leaves` what the thing takes more from then on, `at` the first hit's place.
+ * Null for a card whose hits add nothing, or that hits once.
  */
-function risesOf(hits: NonNullable<ReturnType<typeof hitsOf>>, said: Said): { readonly hits: string; readonly sum: number; readonly then: string } | null {
-  const of = (ev: string): number => hits.act.reduce((n, op) => n + (op.op === "mech" && op.ev === ev && typeof op.n === "number" ? op.n : 0), 0);
-  const adds = of("jitter");
-  if (adds === 0 || hits.act.length !== 2) return null;
-  const each = Array.from({ length: hits.times }, (_, i) => of("scare") + i * adds);
-  return { hits: `aim at a thing ${timesWord(hits.times)}: ${each.slice(0, -1).join(", ")}, then ${each.at(-1)} Fright`, sum: each.reduce((a, n) => a + n, 0), then: `it then takes ${hits.times * adds} more when aimed at` };
+export function risesOf(effect: readonly Op[]): { readonly at: number; readonly times: number; readonly sum: number; readonly leaves: number } | null {
+  const hits = hitsOf(effect);
+  const of = (ev: string): number => hits!.act.reduce((n, op) => n + (op.op === "mech" && op.ev === ev && typeof op.n === "number" ? op.n : 0), 0);
+  if (hits === null || hits.act.length !== 2 || of("jitter") === 0) return null;
+  const adds = of("jitter"), { times } = hits;
+  return { at: hits.first, times, sum: times * of("scare") + (adds * times * (times - 1)) / 2, leaves: times * adds };
 }
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
@@ -467,11 +469,12 @@ function loudPrinted(game: Game, effect: readonly Op[], said: Said): { readonly 
 
 /**
  * The operation whose number says what a card lands on the thing it frightens: its first Fright. -1 for a card with none,
- * and for one with no number that could hold its noise: it hits more than once, it doubles what is there, or its Fright
- * is all a count or comes again (Over Your Shoulder, Double Take, Premiere Night, Conga Line).
+ * and for one with no number that could hold its noise: it hits more than once by the same number, it doubles what is
+ * there, or its Fright is all a count or comes again (Over Your Shoulder, Double Take, Premiere Night, Conga Line).
  */
 const landsAt = (effect: readonly Op[]): number =>
-  effect.some((_, i) => ["aimAgain", "doubleFright"].includes(evAt(effect, i))) ? -1 : effect.findIndex((_, i) => ["scare", "scareLoose"].includes(evAt(effect, i)));
+  risesOf(effect)?.at ??
+  (effect.some((_, i) => ["aimAgain", "doubleFright"].includes(evAt(effect, i))) ? -1 : effect.findIndex((_, i) => ["scare", "scareLoose"].includes(evAt(effect, i))));
 
 /**
  * A face's operations with the numbers its words say (as asked, 2026-12-24: a card's noise is part of its own number). Its
@@ -479,11 +482,11 @@ const landsAt = (effect: readonly Op[]): number =>
  * first, what it gives every loose thing, and what it gives as a card used up. What it gives the others has its noise too.
  */
 function shownOps(game: Game, { effect }: CardFace, said: Said): readonly Op[] {
-  const at = landsAt(effect), noise = loudPrinted(game, effect, said).lands;
+  const at = landsAt(effect), rises = risesOf(effect), noise = loudPrinted(game, effect, said).lands;
   if (at < 0) return effect;
   const beside = (evs: readonly string[], n: (i: number) => number): number => effect.reduce((sum, _, i) => (i !== at && evs.includes(evAt(effect, i)) ? sum + n(i) : sum), 0);
-  const whole = numberAt(effect, at) + noise * (1 + beside(["spook"], (i) => Math.max(1, numberAt(effect, i)))) + beside(["scareLoose", "scareClass", "giveaway"], (i) => numberAt(effect, i));
-  return effect.map((op, i) => (i === at ? ({ ...op, n: whole } as Op) : ["scareLoose", "scareClass"].includes(evAt(effect, i)) ? ({ ...op, n: numberAt(effect, i) + noise } as Op) : op));
+  const whole = (rises?.sum ?? numberAt(effect, at)) + noise * (1 + beside(["spook"], (i) => Math.max(1, numberAt(effect, i)))) + beside(["scareLoose", "scareClass", "giveaway"], (i) => numberAt(effect, i));
+  return effect.map((op, i) => (i === at ? ({ ...op, n: whole } as Op) : rises !== null && i === at + 1 ? ({ ...op, n: rises.leaves } as Op) : ["scareLoose", "scareClass"].includes(evAt(effect, i)) ? ({ ...op, n: numberAt(effect, i) + noise } as Op) : op));
 }
 
 /** Whether what a face says it frightens a thing by has its noise in it (`shownOps`). */
@@ -509,11 +512,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
   let named = false;
   const hits = hitsOf(face.effect);
   if (hits !== null) {
-    // Peekaboo: each hit is harder than the last, said in numbers (2026-12-23).
-    // Any other: one hit's acts in one clause, then how many there are.
+    // One hit's acts in one clause, then how many there are. Peekaboo's hits are each harder than the last: what they come
+    // to, and in how many goes. Exact wording asked for, 2026-12-24: "Frighten a thing 6, in three goes. It then takes 3 more when aimed at."
     const act = hits.act.flatMap((op, i) => (isCage(op) ? [clauseOf(op.ev, typeof op.n === "number" ? op.n : 0, quantityOf(tc, op.n), i === 0 ? "a thing" : "it", said).split(":")[0]!] : [chassisClause(tc, op)]));
-    const rises = risesOf(hits, said);
-    if (rises !== null) body.push({ ev: "aimAgain", text: rises.hits, op: hits.first, floor: null, sum: rises.sum, tail: `. ${cap(rises.then)}` });
+    const rises = risesOf(face.effect);
+    if (rises !== null) body.push({ ev: "scare", text: `frighten a thing ${numberAt(shown, hits.first)}, in ${numberWord(rises.times)} goes`, op: hits.first, floor: null, tail: `. It then takes ${rises.leaves} more when aimed at` });
     else body.push({ ev: "aimAgain", text: `${act.join(" and ")}, ${timesWord(hits.times)}`, op: hits.first, floor: null, sum: hits.times * numberAt(hits.act, 0), tail: ". Each counts as a card you aim" });
     named = true;
   }
@@ -567,6 +570,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     if (aimed) named = true;
     const more = MORE[op.ev];
     const last = body[body.length - 1];
+    // Packed House and Slam the Door's better face have no letters for it whole: what is in the cage is said just before, or the door is.
+    if (op.ev === "shutNow" && (last?.ev === "barsByHeads" || shown.some((_, j) => evAt(shown, j) === "scareByShut"))) {
+      body.push({ ev: op.ev, text: last?.ev === "barsByHeads" ? "if the bars hold them, shut the door on them" : "if the bars hold what is in the cage, shut it in", op: i, floor: null });
+      continue;
+    }
     const times = readTimes(op.ev, said);
     if (more !== undefined && last !== undefined && last.ev === more.floor) {
       last.text = `${last.text}, +${times === 1 ? q(() => "") : k * times} ${more.each}`;
@@ -593,6 +601,8 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last!.text = joined;
       if (familyOf(last!.ev)?.grows[last!.ev as never] !== undefined) last!.also = [{ op: i, floor: null }];
       else [last!.floor, last!.op] = [last!.op, i];
+      // Steel Bars: what lifts a card's bars lifts those it puts up now, and is said in their number.
+      if (op.ev === "barsNext") last!.also = [{ op: last!.floor!, floor: null }];
       last!.ev = op.ev;
       continue;
     }

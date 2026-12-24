@@ -546,7 +546,7 @@ describe("the screen list's look (G2)", () => {
   });
 
   // Regression (2026-12-22, a fresh player on the hosted game): a keepsake whose id held no word of a short list wore one
-  // of fourteen things picked by a hash of the id, so the Cold Chisel was a lit lantern and Hard Hat and Stone Annex shared one.
+  // of fourteen things picked by a hash of the id, so the Loose Floorboard was a lit lantern and Hard Hat and Stone Annex shared one.
   it("draws each keepsake of the pack, and each piece of the King's kit, as a thing of its own", () => {
     const drawn = KEEPSAKE_PICTURES.map((id) => art.standIn(keepsakeArt(id))({ w: 96, h: 96 }));
     const undrawn = art.standIn(keepsakeArt("nobody_drew_this"))({ w: 96, h: 96 });

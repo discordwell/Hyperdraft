@@ -894,7 +894,7 @@ export function ThingLine(props: ThingLineProps) {
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
         </span>
-        {gateUp(x) && <BreakTarget x={x} compact={compact} lit={gateLit(x, pv)} />}
+        {gateUp(x) && <BreakTarget x={x} compact={compact} lit={gateLit(x, pv) || gateLit(x, props.own ?? null)} />}
       </span>
       <span style={compact ? { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: folded.length > 0 ? FOLDED_GAP : gap, minHeight: 24 } : { display: "contents" }}>
         {compact && shield}
@@ -1100,6 +1100,12 @@ export const mayBeMore = (o: Pick<EndOffer, "clears" | "hits">): boolean => o.hi
 /** What stops an end's hits whole, by its sign, where the end then takes nothing: the bars, or his Block. */
 export const stoppedBy = (o: EndOffer): "bars" | "block" | null => (o.clears || o.costs > 0 || o.hits.total === 0 || mayBeMore(o) ? null : o.hits.bars === o.hits.total ? "bars" : "block");
 
+/** The ends that lose the dare a card in the air takes (`PlayPreview.ends`), where every play of it says the same. */
+export function daresLost(plays: readonly (PlayPreview | null)[]): readonly EndOffer[] {
+  const [first, ...rest] = plays.map((p) => p?.ends ?? []);
+  return (first ?? []).filter((o) => rest.every((ends) => ends.some((x) => x.payload === o.payload && x.costs === o.costs)));
+}
+
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
 export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 
@@ -1139,21 +1145,24 @@ export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || ma
  * What an end takes of his health, in words under both ends: "−4 HEALTH". As asked, 2026-12-23: a cross stood before the
  * minus and read as "plus minus four". Part of it hidden, the number has "+?" after it, or is "?" alone.
  */
-export const EndCostWords = ({ o }: { readonly o: EndOffer }) => (
+export const EndCostWords = ({ o, then = false }: { readonly o: EndOffer; readonly then?: boolean }) => (
   <>
     <span aria-hidden="true">−</span>
-    {o.costs > 0 && <span data-value-of={VALUE.costs(o.payload)}>{o.costs}</span>}
+    {o.costs > 0 && <span data-value-of={then ? undefined : VALUE.costs(o.payload)}>{o.costs}</span>}
     {mayBeMore(o) && <span aria-hidden="true">{o.costs > 0 ? "+?" : "?"}</span>}
     <span aria-hidden="true">&nbsp;HEALTH</span>
   </>
 );
 
-function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords }) {
+/** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
+export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
+
+function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly then?: boolean }) {
   const tip = useTip(props.said);
   const read = useRead();
   return (
-    <span {...tip} data-costs={props.o.payload} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(15), lineHeight: 1, whiteSpace: "nowrap" }}>
-      <EndCostWords o={props.o} />
+    <span {...tip} data-costs={props.o.payload} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: "center", flex: "none", padding: "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(15), lineHeight: 1, whiteSpace: "nowrap" }}>
+      <EndCostWords o={props.o} then={props.then === true} />
     </span>
   );
 }
@@ -1163,8 +1172,10 @@ function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords }) {
  * can be weighed. Nothing where it costs nothing; the sign of what stops the hits where they are stopped whole; a mark of
  * its own where it takes the last of his health. Regression (a fresh player, three times, 2026-12-22): under END TURN
  * "12" and "✚−8" stood side by side, and whether the turn cost 12, 8 or 20 was not plain, beside HOLD DOOR's "✚−10".
+ * `then`: the same end once the card in the air has taken a dare it loses, whose cost stands in its place.
  */
-function CostUnder(props: { readonly o: EndOffer }) {
+function CostUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined }) {
+  if (props.then !== undefined) return <EndCosts o={props.then} said={costTip(props.then)} then />;
   const o = props.o;
   const stop = stoppedBy(o);
   const tip = costTip(o);
@@ -1359,8 +1370,8 @@ export function Ends(props: EndsProps) {
   const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
-      {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} then={props.then?.find((o) => o.payload === "press")} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
+      {hold !== null && <HoldDoor o={hold} then={props.then?.find((o) => o.payload === "hold")} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
   );
 }
@@ -1462,7 +1473,7 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
@@ -1478,14 +1489,14 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
       <EndUnder o={o} waits={waits}>
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
-        <CostUnder o={o} />
+        <CostUnder o={o} then={props.then} />
         {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
     </div>
   );
 }
 
-function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
+function HoldDoor(props: { readonly o: EndOffer; readonly then: EndOffer | undefined; readonly w: number; readonly h: number; readonly held: DoorTrophies; readonly disabled: boolean }) {
   const o = props.o;
   const tip = useTip({ title: o.name, line: endLine(o, props.held), key: HOLD_KEY });
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
@@ -1499,7 +1510,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
       </ActionButton>
       <EndUnder o={o}>
         <Claimed claims={endClaims(o)}>
-          <CostUnder o={o} />
+          <CostUnder o={o} then={props.then} />
         </Claimed>
       </EndUnder>
     </div>

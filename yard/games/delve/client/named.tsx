@@ -1,6 +1,6 @@
 // Cards named in a sentence that is no card's: what a keepsake does, what an event says, costs and gives, a wager's
 // words. Each name shows its card when pointed at, and a click opens its page (the kit's GRAMMAR.md rules 1 to 6).
-// Regression (a first-time player, 2026-12-22): the Bellows Chain said "Each edge a Temper lifts", and nothing said what
+// Regression (a first-time player, 2026-12-22): the Two-Headed Hammer said "Each edge a Temper lifts", and nothing said what
 // a Temper is. No other sentence marks a card's name, since many are plain words too ("Pick a card"). A name with a metal
 // before it ("a lake-iron Cairn") shows the card of that metal; by itself, the card at the starter's (2026-12-23: the bench
 // showed a Drystone Wall of 10 and sold one of 48).

@@ -56,7 +56,7 @@ function pageOf(store: Store<Shape>, w = 1440, h = 900): string {
  */
 function guideOf(store: Store<Shape>): string | null {
   const snap = store.getSnapshot();
-  const seen: TutorialSeen<Shape> = { model: snap.model, obs: snap.obs, page: "fight", step: store.lastStep(), input: "mouse", again: false };
+  const seen: TutorialSeen<Shape> = { model: snap.model, obs: snap.obs, page: "fight", step: store.lastStep(), input: "mouse" };
   const step = tutorial[stepAt(tutorial, 0, seen)];
   return step === undefined || (step.when !== undefined && !step.when(seen)) ? null : step.id;
 }

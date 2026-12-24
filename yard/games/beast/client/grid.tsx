@@ -47,7 +47,7 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { art, look } from "./art.tsx";
+import { art, figureReach, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, lastCaseOf, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
 import { bossOf, bossSays, wayIn } from "./boss-says.ts";
@@ -301,6 +301,18 @@ function useBossPage(g: Game, kase: CaseDef | undefined): BossPage | null {
 }
 
 /**
+ * Where its picture stands on its page: as tall as there is room for, or, for one much longer than it is tall, as wide as
+ * the page with its feet where the others have theirs (2026-12-24: SCP-939 stood there a third as high as the rest). A
+ * figure's picture is a square it fills the long way, its middle in the square's (cinema/still.ts).
+ */
+function onItsPage(figure: string, at: { readonly w: number; readonly picture: number }): CSSProperties {
+  const w = at.w - 10, long = 2 * figureReach(figure);
+  if (long < 1.5) return { left: 4, bottom: 4, width: w, height: at.picture };
+  const side = Math.min(w, at.picture * long);
+  return { left: 4 + (w - side) / 2, bottom: 4 - (side - side / long) / 2, width: side, height: side, pointerEvents: "none" };
+}
+
+/**
  * The boss's page as it hangs there: paper a little askew under a drawing pin, the boss's name for a title, and under it the
  * 3D figure the player will meet, the stand-in drawn in code where the page draws no 3D. Pointed at, it says who it is and
  * how he plays (boss-says.ts); the rest is on his wiki page, a press away. Regression (seen on the pages, 2026-12-22):
@@ -323,7 +335,7 @@ export function BossSlip(props: { readonly map: MapFacts; readonly sheet: Sheet;
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 0, right: 0, top: 9, textAlign: "center", fontSize: at.px, lineHeight: 1.05, letterSpacing: 0, whiteSpace: "nowrap" }}>
         {titleLines(page.title).map((l) => <span key={l} style={{ display: "block" }}>{l}</span>)}
       </span>
-      {picture !== null && at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={still === "none" ? "drawn" : "figure"} src={picture} style={{ position: "absolute", left: 4, bottom: 4, width: at.w - 10, height: at.picture, objectFit: "contain" }} />}
+      {picture !== null && at.picture > 0 && <img alt="" aria-hidden="true" draggable={false} data-boss-picture={still === "none" ? "drawn" : "figure"} src={picture} style={{ position: "absolute", ...onItsPage(still === "none" ? "" : look.figureArt(figure.replace(/^enemy\//, "")), at), objectFit: "contain" }} />}
     </div>
   );
 }

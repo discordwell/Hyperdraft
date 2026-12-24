@@ -61,6 +61,8 @@ export type FoeCtx = {
   readonly strikeWall: (uid: number, amount?: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
+  /** It loses `n` health to a card of hers that made no hit of it: no Guard meets it, and no status is in it. */
+  readonly wounds: (n: number, card: number) => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
   /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls. */
@@ -68,6 +70,9 @@ export type FoeCtx = {
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
+
+/** How many of the notches of a health bar in `parts` its health is at or under. */
+export const notchesBehind = (hp: number, maxHp: number, parts: number): number => Array.from({ length: parts - 1 }, (_, i) => i + 1).filter((i) => hp * parts <= maxHp * i).length;
 
 /** Whether a foe with a move to make has fallen to her Work: not to what strikes back or bites in the foes' turn. The one time a last act is due (`Foe.falls`). */
 export const inHerWork = (x: FoeCtx): boolean => x.es.enc.phase === "player" && x.move !== null;
@@ -78,6 +83,8 @@ export type WorkDone = {
   readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number; readonly dug: boolean }[];
   /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
   readonly noise: number;
+  /** The last card or thing of hers that made some of it, on its block (-1 beside the course); undefined where none did. */
+  readonly loud: { readonly card: number; readonly block: number } | undefined;
   /** Everything the Work took from a foe, card by card, in order. */
   readonly tally: readonly Tallied[];
 };
@@ -127,6 +134,8 @@ export type Foe = {
   readonly swings?: (x: FoeCtx, at: OnBlocks) => void;
   /** The Work has lit a light of hers on a block. */
   readonly lights?: (x: FoeCtx, at: OnBlocks) => void;
+  /** A card or thing of hers has dug `n` ore out of the seam. */
+  readonly dug?: (x: FoeCtx, at: OnBlocks, n: number) => void;
   /** What she is spared as a card of hers breaks a stone it laid: what it would have struck for from there. */
   readonly spares?: (x: FoeCtx) => number;
   /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
@@ -146,7 +155,7 @@ export type Foe = {
   /** The Work has ended, before the noise is heard and the hand goes. */
   readonly counted?: (x: FoeCtx, done: WorkDone) => void;
   /** The Work has ended, as in `counted`, whatever move it has. */
-  readonly ends?: (x: FoeCtx) => void;
+  readonly ends?: (x: FoeCtx, done: WorkDone) => void;
   /** The move it shows for its next turn, by name, given the one its order chose. */
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */

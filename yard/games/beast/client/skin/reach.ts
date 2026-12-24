@@ -20,7 +20,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_049": 0.357,
   "enemy/beast_a2_scp_106": 0.59,
   "enemy/beast_a2_scp_914": 0.462,
-  "enemy/beast_a2_scp_1471": 0.194,
+  "enemy/beast_a2_scp_1471": 0.193,
   "enemy/beast_a2_scp_3199": 0.268,
   "enemy/beast_a2_security": 0.394,
   "enemy/beast_a2_specimen": 0.235,
@@ -70,8 +70,9 @@ export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_guard"
 /**
  * One that lies in the cage with its ears out over the top (SCP-939, 2026-12-24): how far to either side of its place its
  * body lies between the bars, its snout out through them, and how high it is there under its ears, in its own heights.
+ * `whole`: it is as tall in the cage as out of it, and looks out over the top. As asked for SCP-1471 (2026-12-24).
  */
-export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 } };
+export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readonly low: number; readonly whole?: true }>> = { "enemy/beast_scp_939": { reach: 0.5, low: 0.42 }, "enemy/beast_a2_scp_1471": { reach: 0.2, low: 0.48, whole: true } };
 
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
@@ -89,7 +90,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_049": 0.37,
   "enemy/beast_a2_scp_106": 0.61,
   "enemy/beast_a2_scp_914": 0.58,
-  "enemy/beast_a2_scp_1471": 0.24,
+  "enemy/beast_a2_scp_1471": 0.2,
   "enemy/beast_a2_scp_3199": 0.51,
   "enemy/beast_a2_security": 0.49,
   "enemy/beast_a2_specimen": 0.39,
