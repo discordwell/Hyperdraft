@@ -171,10 +171,11 @@ export function struckOf(move: string): { readonly through: number; readonly hel
   return m === null ? null : { through: Number(m[1]), held: Number(m[2]), share: Number(m[3]), heft: Number(m[4]) };
 }
 /** What can be seen to add to a blow: Flame, the marks on whom it strikes, the Block or the energy a card counts, and Red Tide in play. */
-export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red"; readonly after: number };
+/** `foe-…`: the sign of the rule by which a foe takes half, which jumps as Exposed does. */
+export type Adds = { readonly what: "grit" | "exposed" | "bleeding" | "block" | "energy" | "red" | `foe-${string}`; readonly after: number };
 /** What `say.adds` said; null for another move. */
 export function addsOf(move: string): Adds | null {
-  const m = /^adds:(grit|exposed|bleeding|block|energy|red):(\d+)$/.exec(move);
+  const m = /^adds:(grit|exposed|bleeding|block|energy|red|foe-[a-z]+):(\d+)$/.exec(move);
   return m === null ? null : { what: m[1] as Adds["what"], after: Number(m[2]) };
 }
 /** What `say.ebbs` said; 0 for another move. */
