@@ -191,10 +191,10 @@ describe('a card of the hand that is asked for', () => {
 describe('two cards of the hand are asked for', () => {
   const { board, moves: [, , , , , , , end] } = recorded.fight, cards = board.cards as unknown as Record<string, object>;
   const hand = ['c28', 'c99', 'c98'], of: Record<string, string[]> = { c28: ['c28'], c99: ['c99', 'c98'] };
-  const asks = (picked: string[], final = true) => ({ ...board, you: { ...board.you, hand }, cards: { ...cards, c99: { ...cards.c28, name: 'Iono', kind: 'Supporter' }, c98: { ...cards.c28, name: 'Iono', kind: 'Supporter' } },
+  const asks = (picked: string[]) => ({ ...board, you: { ...board.you, hand }, cards: { ...cards, c99: { ...cards.c28, name: 'Iono', kind: 'Supporter' }, c98: { ...cards.c28, name: 'Iono', kind: 'Supporter' } },
     ask: { words: `Ultra Ball: discard 2 (${picked.length + 1} of 2)`, where: 'hand', options: ['c28', 'c99'], picked, source: 'Ultra Ball', option_words: null, may_stop: null, looked_at: [], final: [],
-      lay: { many: 2 - picked.length, least: 2 - picked.length, of, got: picked.length, does: 'Discard {}', final } } });
-  const two = (final = true) => sit('fight', { board: asks([], final), moves: ['c28', 'c99'].map((o) => ({ ...end, id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, targets: [o] })) });
+      lay: { many: 2 - picked.length, least: 2 - picked.length, of, got: picked.length, does: 'Discard {}' } } });
+  const two = () => sit('fight', { board: asks([]), moves: ['c28', 'c99'].map((o) => ({ ...end, id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, targets: [o] })) });
   const card = (id: string) => document.querySelector(`.pk-hand [data-thing=${id}]`)!, marked = () => [...document.querySelectorAll('.pk-hand .t-chosen')].map((e) => e.closest('[data-thing]')!.getAttribute('data-thing'));
   const big = () => document.querySelector('.t-controls .t-end')!;
 
@@ -226,12 +226,17 @@ describe('two cards of the hand are asked for', () => {
   });
 
   // With an answer that took 0.35 s the second of two quick clicks was lost (2026-12-24): it was meant for the same question, which had been seen.
-  it('two quick clicks of a mouse take both where Undo gives them back', async () => {
+  // Made by itself with the second, the press meant for "Discard 2" fell on "End turn", which stood there by then.
+  it('two quick clicks of a mouse mark both, and nothing is made before the button', async () => {
     slow = 300;
-    then = [{ n: 1, by: 'you', kind: 'part', label: 'Discard c28', source: null, targets: ['c28'], placement: null, board: asks(['c28'], false), beats: [], undoes: null }];
-    await two(false);
+    then = [{ n: 1, by: 'you', kind: 'part', label: 'Discard c28', source: null, targets: ['c28'], placement: null, board: asks(['c28']), beats: [], undoes: null }];
+    await two();
     press(card('c28'), 'mouse');
     press(card('c99'), 'mouse');
+    await waitFor(() => expect(big().textContent).toBe('Discard 2'));
+    await later(450);
+    expect(sent).toEqual([]);
+    fireEvent.click(big());
     await waitFor(() => expect(sent).toEqual(['pick|c28', 'pick|c99']), { timeout: 4000 });
   });
 });
@@ -242,7 +247,7 @@ it('an attack that asks how much: its Energy is what one touches, the target sho
   const energy = ['e1', 'e2', 'e3'].map((id) => ({ id, type: 'Water' })), left = all[foe].hp_left, harm = [0, left - 10, left, left + 60];
   const asks = { ...board, cards: { ...all, [me]: { ...all[me], energy, attacks: [{ ...all[me].attacks[0], name: 'Hail Blade' }] }, e1: { name: 'Water Energy' }, e2: { name: 'Water Energy' }, e3: { name: 'Water Energy' } },
     ask: { words: 'Hail Blade: 0 damage so far', where: 'energy', options: ['e1'], picked: [], source: 'Hail Blade', option_words: null, may_stop: 'Strike for 0', looked_at: [], final: [],
-      lay: { many: 3, least: 0, of: { e1: ['e1', 'e2', 'e3'] }, got: 0, final: true, harm } } };
+      lay: { many: 3, least: 0, of: { e1: ['e1', 'e2', 'e3'] }, got: 0, harm } } };
   await sit('fight', { board: asks, moves: [{ ...end, id: 'pick|e1', kind: 'pick', label: 'Discard Water Energy: 60 more', targets: ['e1'] }, { ...end, id: 'stop', kind: 'stop', label: 'Strike for 0', targets: [] }] });
   const bead = (id: string) => document.querySelector(`.pk-front[data-who=you] .pk-beads [data-thing=${id}]`)!, big = () => document.querySelector('.t-controls .t-end')!;
   const theirs = document.querySelector('.pk-front[data-who=foe]')!;
