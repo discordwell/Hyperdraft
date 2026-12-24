@@ -7,7 +7,7 @@ import { nameOf } from '../client/engine.ts';
 import { lineOf } from '../client/face.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import { calm, her, under } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
 import { Choice, Page, barOf } from '../client/parts.tsx';
 import { body } from '../client/ship.ts';
@@ -40,7 +40,7 @@ type Told = { readonly kinds: readonly string[]; readonly laid: DesignBox; reado
 /** All of them, sixty times a second. Those that come and go are behind her, and those that stand grow out of her. */
 function grown(told: { readonly current: Told }): () => void {
   const host = (into: HTMLElement): HTMLDivElement => { const el = Object.assign(document.createElement('div'), { className: 'hf-hold-layer' }); into.append(el); return el; };
-  const [deep, high] = [host(under().hold), host(under().front)] as const, [below, over] = [deep, high].map((h) => body.arms(h)) as [Arms, Arms], still = calm(), k0 = pace(), began = performance.now();
+  const [deep, high] = [host(under().hold), host(under().front)] as const, [below, over] = [deep, high].map((h) => body.arms(h)) as [Arms, Arms], still = calm(), comes = opening(), began = performance.now();
   const things = new Map<string, HTMLImageElement>(), stood = new Map<string, number>(); let size = '', frame = 0, last = began, left: number | null = null;
   const draw = (now: number): void => {
     frame = requestAnimationFrame(draw); const ship = her(), { kinds, laid, near, taken, far } = told.current, k = laid.scale, dt = Math.min(0.1, (now - last) / 1000); last = now; if (ship == null) return;
@@ -48,7 +48,7 @@ function grown(told: { readonly current: Told }): () => void {
     if (taken !== null) left ??= now;
     const all = kinds.flatMap((kind, i) => {
       const root = (RIBS.length === 0 ? null : ship.place(`arm:${ribOf(i, kinds.length)}/${RIBS.length}`)) ?? ship.under(rootAt(i, kinds.length) * k + laid.offset.x); if (root === null) return [];
-      const up = still ? 1 : ease((now - began - i * AFTER * k0) / Math.max(1, COMES * k0)), gone = left === null || taken === kind ? 0 : still ? 1 : clamp((now - left) / Math.max(1, SINKS * k0)) ** 2, wants = (near === kind ? RISES : 0) + PULLED * far(kind), was = stood.get(kind) ?? 0, rises = still ? wants : was + (wants - was) * (1 - Math.exp(-dt * 11)); stood.set(kind, rises);
+      const up = still ? 1 : ease((now - began - i * AFTER * comes) / Math.max(1, COMES * comes)), gone = left === null || taken === kind ? 0 : still ? 1 : clamp((now - left) / Math.max(1, SINKS * pace())) ** 2, wants = (near === kind ? RISES : 0) + PULLED * far(kind), was = stood.get(kind) ?? 0, rises = still ? wants : was + (wants - was) * (1 - Math.exp(-dt * 11)); stood.set(kind, rises);
       const hidden = Math.max(1 - up, gone) * DEEP * k, deed = deedOf(kind), sway = still ? 0 : Math.sin(now / 1500 + i * 2.1) * 3 * k, from = { x: root.x, y: root.y + hidden };
       const palm: Spot = { x: from.x + (HAND.x - (deed === 'lifts' ? 44 : 0)) * k, y: from.y - (HAND.y + rises + (deed === 'lifts' ? 34 : 0)) * k + sway }, has = HAS[deed];
       const on: Reach['on'] = has === undefined ? null : deed === 'lifts' ? { x: palm.x, y: palm.y + 40 * k, r: 36 * k, is: 'thing', hull: 'box' } : null;

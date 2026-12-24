@@ -3,6 +3,7 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { her, under } from '../client/her-layer.tsx';
+import { opening } from '../client/move/pace.ts';
 import { clamp, hash, herBack, picture } from './art.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
@@ -105,7 +106,7 @@ export class Field {
       const mine = [...this.works].filter(([, w]) => w.on && w.work.id === t.id), taken = new Set(mine.map(([, w]) => w.work.slot)), slots = Array.from({ length: t.hands }, (_, i) => i).filter((i) => !taken.has(i));
       const free = Array.from({ length: told.hands }, (_, i) => i).filter((i) => this.works.get(i)?.on !== true), at = this.at(t);
       const bad = (i: number): number => { const rest = this.rest(i), root = rest?.root.x ?? 0; return Math.abs(root - at.x) + 2.4 * Math.max(0, 0.12 * this.long() - Math.abs(root - at.x)); };
-      const go = free.toSorted((a, b) => bad(a) - bad(b)).slice(0, slots.length).toSorted((a, b) => a - b); go.forEach((arm, n) => this.works.set(arm, { work: { id: t.id, slot: slots[n]!, holds: t.lifted }, far: this.works.get(arm)?.far ?? 0, on: true, short: false, shut: 0 }));
+      const there = t.lifted && opening() === 0 ? 1 : 0, go = free.toSorted((a, b) => bad(a) - bad(b)).slice(0, slots.length).toSorted((a, b) => a - b); go.forEach((arm, n) => this.works.set(arm, { work: { id: t.id, slot: slots[n]!, holds: t.lifted }, far: this.works.get(arm)?.far ?? there, on: true, short: false, shut: there }));
       const few = !t.lifted && mine.length + go.length < t.hands; for (const w of this.works.values()) if (w.on && w.work.id === t.id) { w.work = { ...w.work, holds: t.lifted }; w.short = few; }
     }
   }
@@ -130,9 +131,9 @@ export class Field {
   }
 
   private draw(t: number): void {
-    this.frame = requestAnimationFrame(this.draw); const { told, g, dots, how } = this; if (told === null || her()?.coming() !== false) return; if (this.from < 0) { if (this.hand === null || told.things.some((x) => !this.seen.has(x.id))) return; this.from = t; this.gives(); }
+    this.frame = requestAnimationFrame(this.draw); const { told, g, dots, how } = this; if (told === null || her()?.coming() !== false) return; if (this.from < 0) { if (this.hand === null || told.things.some((x) => !this.seen.has(x.id))) return; this.from = opening() === 0 ? 0 : t; this.gives(); }
     const k = Math.max(0.01, how.pace()), dt = Math.min(100, t - this.last), now = how.calm ? 0 : t / 1000, come = how.calm ? 1 : clamp((t - this.from) / (420 * k)), long = this.long(), size = PALM * long * LARGE, to = (was: number, end: number, ms: number): number => (how.calm ? end : was + Math.sign(end - was) * Math.min(Math.abs(end - was), dt / (ms * k))); this.last = t;
-    for (const x of told.things) { const was = this.is.get(x.id) ?? { has: x.lifted ? 1 : 0, sunk: 0, near: 0, gone: 0 }; this.is.set(x.id, { gone: to(was.gone, x.gone === true ? 1 : 0, MS.reaches), has: to(was.has, x.lifted ? 1 : 0, MS.comes), sunk: to(was.sunk, x.lifted || x.open ? 0 : 1, MS.comes), near: to(was.near, this.pointed === x.id ? 1 : 0, MS.light) }); }
+    for (const x of told.things) { const was = this.is.get(x.id) ?? { has: x.lifted ? 1 : 0, sunk: x.lifted || x.open || opening() > 0 ? 0 : 1, near: 0, gone: 0 }; this.is.set(x.id, { gone: to(was.gone, x.gone === true ? 1 : 0, MS.reaches), has: to(was.has, x.lifted ? 1 : 0, MS.comes), sunk: to(was.sunk, x.lifted || x.open ? 0 : 1, MS.comes), near: to(was.near, this.pointed === x.id ? 1 : 0, MS.light) }); }
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const byId = new Map(told.things.map((x) => [x.id, x])), reaches: Reach[] = [], held: Reach[] = [], poses = new Map<string, { readonly pose: Pose; readonly seen: number }[]>(), all = new Map<string, ReturnType<Field['hold']>>();
     for (let i = 0; i < told.hands; i++) {

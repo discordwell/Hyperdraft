@@ -30,6 +30,8 @@ import { PEOPLE } from "./people.ts";
  * goodBoots had 3.2 by that; in the whole decks of runs its first to fourth copy saved -0.4, 0.8, 0.6 and 0.0, so it has what a
  * plain part has, and its ways stand as far above it as before (asked for so, 2026-12-24). The same for longNose (it had 2.9; its
  * copies saved 0.7, 0.1 and 0.6) and hatStand (2.4; 0.2 and 0.5). coldHands earned its number, each copy of it: 3.4, 1.4, 1.1, 1.8.
+ * bootScraper and captainsChair have new rules since: every form of both was measured anew in 624 hard fights and bosses (bootScraper as it is
+ * taken in 972), the player TWO, on the same scale and drawn in the same way (asked for so, 2026-12-24).
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */
@@ -40,8 +42,8 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   bigLoudOne: [1.8, 2.5, 2.8],
   bilgePump: [0.3, 2, 2],
   boa: [0.3, 1.3, 1.2],
-  bootScraper: [0.8, 1, 1.2],
-  captainsChair: [1, 1.7, 2.2],
+  bootScraper: [1.7, 2, 2],
+  captainsChair: [2.2, 2.7, 2.8],
   churchOrgan: [1.5, 1.8, 1.5],
   coatHooks: [0.9, 2.2, 1.9],
   coldHands: [3, 4.1, 4.5],

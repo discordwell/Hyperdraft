@@ -55,8 +55,8 @@ export type Moment = {
 };
 /** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
-/** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`, or stands in its lower right corner and begins at `from`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot, or down to their own feet where they are `whole`: so many dots wide, 1000 high (asked for so, 2026-12-23). */
-export type Somebody = { readonly id: string; readonly to: number } | { /** Whoever came aboard first, whole, on the ground at that side. */ readonly aboard: true; readonly to: number } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
+/** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`, or, wider than it is high, stands `over` her from the bar down; or stands in its lower right corner and begins at `from`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot, or down to their own feet where they are `whole`: so many dots wide, 1000 high (asked for so, 2026-12-23). */
+export type Somebody = { readonly id: string; readonly to: number; readonly over?: true } | { /** Whoever came aboard first, whole, on the ground at that side. */ readonly aboard: true; readonly to: number } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
 /** Where a dot of somebody cut free is on the page, their picture 1000 dots high and, where it is turned round, `turned` wide. */
 export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): readonly [number, number] => { const [left, top, high] = who.at, k = high / 1000; return [left + (who.turned === undefined ? x : who.turned - x) * k, top + y * k]; };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
@@ -71,7 +71,7 @@ export type Call = {
 };
 
 /** She lies as at a dock: a little lower than in a fight. */
-export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.469, y: box.size.h * 0.76, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
+export const standing = (box: DesignBox): Stand => { const at = lies(box); return box.form === 'phone' ? { x: box.size.w * 0.469, y: box.size.h * 0.708, w: box.size.w * 0.56 } : { ...at, y: at.y + 42 }; };
 
 /** The page a scene is laid for. */
 export const LAID: Readonly<Record<'desk' | 'phone', DesignBox['size']>> = { desk: { w: 1664, h: 899 }, phone: { w: 844, h: 390 } };
@@ -97,3 +97,11 @@ export function hairline(g: G, line: readonly P[], colour: string, lit: number):
 let sheet: HTMLCanvasElement | null = null;
 /** An empty sheet to lay a picture down on first. */
 export function scrap(w: number, h: number): readonly [HTMLCanvasElement, G] { sheet ??= document.createElement('canvas'); if (sheet.width < w || sheet.height < h) { sheet.width = Math.max(w, sheet.width); sheet.height = Math.max(h, sheet.height); } const g = sheet.getContext('2d') as G; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, sheet.width, sheet.height); return [sheet, g]; }
+const dyes = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+/** A picture in another light, made once and kept: filtered anew in every frame, one large picture took as long as all the rest of its page. One that is still coming in is as it is. */
+export function dyed(im: ReturnType<Art>, filter: string): ReturnType<Art> {
+  if (!('naturalWidth' in im)) return im; let all = dyes.get(im); if (all === undefined) dyes.set(im, (all = new Map())); const had = all.get(filter); if (had !== undefined) return had;
+  const c = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }), g = c.getContext('2d') as G; g.filter = filter; g.drawImage(im, 0, 0); all.set(filter, c); return c;
+}
+/** So bright is what is drawn next: only as long as that is another than its own. */
+export const shines = (g: G, much: number): void => { g.filter = Math.abs(much - 1) < 0.015 ? 'none' : `brightness(${much.toFixed(2)})`; };

@@ -122,9 +122,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Only the next throw, whichever hand throws. It takes all of it along.",
   },
   bootScraper: {
-    as: "It is limp after. It cannot take hold of anything. The ship it hits is not one of the others, caught or not. A ship that is caught with no hand on it is caught, too.",
+    as: "It is limp after. It cannot take hold of anything. Every hand that holds something adds the grip it has at that moment, whatever it holds and wherever. One that holds two adds it once.",
     own: "Even if another hand held that ship: it lets go. With no cubicle free, the wreck is left as by any other hit.",
-    metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. Whether the hit is harder is asked of the first ship only.",
+    metal: "On and on, as long as something is left over. Each ship once, and one out of reach is passed over. How hard it hits is asked once, before the first ship.",
   },
   letterbox: {
     as: "A blow of a ship that is not caught. That ship then does not strike it. The missile can stand in front of a bay. A missile that is on its way already can be taken by any hand, and that does not use up the one time. Each Shutter Trap has its own.",
@@ -229,9 +229,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The turns this hand has held this ship or this wound, this one too.",
   },
   captainsChair: {
-    as: "Caught by any hands, as long as this one is on it. What it showed for this turn, at whoever has the least hull at that moment. That can be the ship itself: if it is alone, it strikes itself. It does nothing but strike.",
-    own: "One after another, each at whoever has the least hull then.",
-    metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number.",
+    as: "Caught by any hands, as long as this one is on it. It strikes as often as there are hands on it when the ships act, this one too: each time with all it showed for this turn, at whoever has the least hull at that moment. That can be the ship itself: if it is alone, it strikes itself, and once it has broken it strikes no more. It does nothing but strike.",
+    own: "One after another, each as often as there are hands on it, at whoever has the least hull then.",
+    metal: "The blows it showed when it broke. If it showed none, one blow of the wreck's number. Once a turn, however many hands are on it.",
   },
   bilgePump: {
     as: "You are left with 1 blood, and a container from your fullest bay is gone. If your cubicles are empty, one in a hand goes. If there is none at all, you are lost. Each time your blood runs out it costs one.",

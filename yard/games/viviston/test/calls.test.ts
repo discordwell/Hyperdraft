@@ -41,7 +41,7 @@ function whoOf(id: string, box: DesignBox): readonly Rect[] {
   return [who, too].flatMap((one) => {
     if (one === undefined) return [];
     const placed = (): readonly [number, number, number, number] => {
-      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
+      if (!("cut" in one)) return "to" in one ? [0, 0, one.to, "over" in one ? (on.size.h === 390 ? 40 : 54) + one.to / 1.5 : on.size.h] : [one.from, on.size.h - (on.size.w - one.from), on.size.w - one.from, on.size.w - one.from];
       const k = one.at[2] / 1000; if (one.whole !== undefined) return [one.at[0], one.at[1], one.whole * k, 1000 * k];
       const [left, top] = onThem(one, one.turned === undefined ? [120, 0] : [420, 0]); return [left, top, 300 * k, 300 * k];
     };
@@ -67,6 +67,12 @@ describe("a signal played by hand", () => {
   for (const [w, h] of WINDOWS) test(`says nothing over other words or over who has come, ${w} by ${h}`, () => {
     const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
     const out = Object.keys(CALLS).flatMap((id) => { const words = placesOf(id, got.box).filter((r) => r.what.endsWith("its words")), all = [...words, ...whoOf(id, got.box), ...headOf(id, got.box)]; return words.flatMap((a, i) => all.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`)); });
+    expect(out).toEqual([]);
+  });
+  // Regression (2026-12-24): on a phone her belly went out over the foot of the page.
+  for (const [w, h] of WINDOWS) test(`has all of her on it, ${w} by ${h}`, () => {
+    const got = boxOf({ w, h }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
+    const { box } = got, out = Object.keys(CALLS).flatMap((id) => { const { stand } = fitted(box, CALLS[id]![box.form === "phone" ? "phone" : "desk"]), { x, y, k } = lies(stand, stand.w); return x >= 0 && x + BODY.w * k <= box.size.w && y + BODY.h * k <= box.size.h ? [] : [`${id}: ${Math.round(x)} to ${Math.round(x + BODY.w * k)} of ${Math.round(box.size.w)}, ${Math.round(y + BODY.h * k)} of ${Math.round(box.size.h)}`]; });
     expect(out).toEqual([]);
   });
   // Regression (2026-12-24): "None of these" stood in the middle of every page, over her lower cubicles.

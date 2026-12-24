@@ -114,6 +114,13 @@ describe("Captain's Chair", () => {
     expect([hull(two, "f1"), hull(two, "f2"), wounds(two)[0]]).toEqual([96, 41, 0]);
     expect(hull(press(board({ hand: ["captainsChair:4"], foes: [{ pull: 4, shots }] }), "grab:a0:f1", "end"), "f1")).toBe(100 - 4 - 9);
   });
+  // It struck once, however many hands had it (asked for so, 2026-12-24).
+  it("a caught ship strikes once for each hand on it, and no more once it has broken itself", () => {
+    const at = (own: number, foes: object[]): State => press(board({ hand: ["captainsChair:2", "palm:1", "palm:1"], foes: [{ hull: own, pull: 4, shots }, ...foes] }), "grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "end");
+    expect(hull(at(100, [{ hull: 50 }]), "f2")).toBe(50 - 3 * 9);
+    const after = at(20, [{ hull: 50 }]);
+    expect([hull(after, "f1"), hull(after, "f2")]).toEqual([undefined, 50]);
+  });
   it("a foe it holds that is not caught fires as it always did", () => {
     const after = press(board({ hand: ["captainsChair"], foes: [{ shots }, { hull: 50 }] }), "grab:a0:f1", "end");
     expect([hull(after, "f2"), wounds(after)[0]]).toEqual([50, 9]);
