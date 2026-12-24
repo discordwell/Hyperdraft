@@ -4,12 +4,22 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
+const wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
 const board = (p: Piece, color: number, x: number, y: number, z: number, wide: number, high: number, thick: number): void => p.shape(color, new THREE.BoxGeometry(wide, high, thick), x, y, z);
 const post = (p: Piece, color: number, x: number, y: number, z: number, thick: number, high: number): void => p.shape(color, new THREE.CylinderGeometry(thick, thick, high, 20), x, y, z);
+
+/** Rope through these, its strands wound round it. */
+const roped = (p: Piece, thick: number, through: readonly (readonly [number, number, number])[]): void => {
+  const line = new THREE.CatmullRomCurve3(through.map((at) => new THREE.Vector3(...at))), many = Math.round(line.getLength() / (thick * 1.25));
+  p.shape(hemp, new THREE.TubeGeometry(line, Math.max(8, many >> 1), thick, 10), 0, 0, 0);
+  for (let k = 1; k < many; k++) {
+    const at = line.getPointAt(k / many), on = line.getTangentAt(k / many), wound = new THREE.TorusGeometry(thick * 1.02, thick * .15, 5, 14);
+    p.shape(shade, wound.rotateX(.6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), on)), at.x, at.y, at.z);
+  }
+};
 
 /** A star of five points, `thick` from its back to its face. */
 const starred = (far: number, near: number, thick: number): THREE.BufferGeometry => {
@@ -430,10 +440,24 @@ const BUILDS = {
     for (const k of [-1, 1]) p.box(cream, k * 46, 0, 0, 10, 134, 10);
     p.box(cream, 0, 66, 0, 104, 10, 10); board(p, red, 0, 0, -2, 84, 126, 6); for (const y of [34, -20]) board(p, shade, 0, y, 1.4, 56, 34, 2); p.ball(gilt, 32, 6, 5, 5);
   },
-  /** Two arms in black sleeves, folded, for somebody who has none to fold. */
-  folded: (p) => {
-    p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
-    p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
+  /** The rope of the tug, taut from the teeth at its near end to those at its far one, and the rag at its middle. */
+  tug_rope: (p) => { roped(p, 3.4, [[-54, -32, 18], [-35, -36, 9], [22, -39, -42], [80, -39, -92], [97, -40, -109]]); p.ball(red, 22, -39, -42, 6, 6, 6); p.box(red, 22, -51, -41, 9, 20, 2.4, .12); },
+  /** A loop of rope round something long, drawn shut: its knot on top, and the rest of it taut off to the upper left. */
+  noose: (p) => {
+    const ring = Array.from({ length: 13 }, (_, k) => [Math.sin(k * PI / 6) * 15, Math.cos(k * PI / 6) * 13, 0] as const);
+    roped(p, 3.6, ring); roped(p, 3.6, ring.map(([x, y]) => [x * 1.03, y * 1.03, 6.4]));
+    p.ball(hemp, 0, 15, 4, 7, 6, 7);
+    roped(p, 3.6, [[0, 15, 4], [-30, 34, 26], [-90, 72, 70], [-170, 122, 130]]);
+  },
+  /** The cage's door, wide open: its two posts and what is over it. */
+  way_out: (p) => { for (const k of [-1, 1]) post(p, steel, k * 78, 0, 0, 7, 190); p.box(steel, 0, 84, 0, 176, 13, 13); },
+  /** One side of the cage that turns about its own middle, half round, on a plate in the floor. */
+  turn_gate: (p) => {
+    for (const k of [-1, 1]) post(p, steel, k * 84, 0, 0, 6.4, 150);
+    p.box(steel, 0, 78, 0, 182, 12, 12);
+    p.shape(slate, new THREE.CylinderGeometry(76, 76, 5, 48), 0, -74, 0);
+    for (let k = -3; k <= 3; k++) post(p, steel, k * 22 * Math.cos(.7), -2, k * 22 * Math.sin(.7), k === 0 ? 5.4 : 3.8, 142);
+    for (const y of [-66, 66]) p.cord(steel, 5, [-70 * Math.cos(.7), y, -70 * Math.sin(.7)], [0, y, 0], [70 * Math.cos(.7), y, 70 * Math.sin(.7)]);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 

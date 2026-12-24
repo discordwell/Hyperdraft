@@ -1,4 +1,4 @@
-// The Night Guard (mechanics/cage/foes/guard.ts): his hand is on the cage's door, so he shuts it after each card that
+// The Site Security (mechanics/cage/foes/guard.ts): his hand is on the cage's door, so he shuts it after each card that
 // leaves anything in the cage, and with too few bars up whatever is in there walks straight out.
 
 import { describe, expect, it } from "vitest";
@@ -7,12 +7,12 @@ import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
 const at = (key: string, fright: number): ThingPut => ({ key, fright });
-/** The Clerk pushes 4, and the next noise runs it in with no panic but its own: Surprise! aimed at it lands 6 on the 1 it has left. */
+/** Law's Left Hand pushes 4, and the next noise runs it in with no panic but its own: Surprise! aimed at it lands 6 on the 1 it has left. */
 const CLERK = 9;
 const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 const cells = (f: FoeFight): readonly string[][] => cageIn(f.s, f.game).cells.map((c) => [...c.kinds]);
 
-describe("the Night Guard", () => {
+describe("the Site Security", () => {
   it("nerve 14, push 5, Baton 6 and then Throw the Net 9", () => {
     const f = foeFight(["guard"], [], { bars: 6 });
     expect([lineOf(f, 0), moveOf(f, 0)]).toMatchObject([{ nerve: 14, push: 5 }, "Baton 6"]);
@@ -24,7 +24,7 @@ describe("the Night Guard", () => {
   it.each([false, true])("shuts the door as soon as a card that runs something in is done, and the cell takes the bars (hard %s)", (hard) => {
     const g = playIn(foeFight(["guard", at("clerk", CLERK), "monitor"], ["surprise"], { hard, bars: 30 }), 0, 1);
     expect([cells(g), inside(g), viewOf(g).bars]).toEqual([[["beast_a2_clerk"]], [], 0]);
-    expect([g.signs, g.said]).toEqual([[{ foe: g.things[0], kind: "shutsDoor", on: { bars: 30 } }], ["Night Guard shuts the cage's door."]]);
+    expect([g.signs, g.said]).toEqual([[{ foe: g.things[0], kind: "shutsDoor", on: { bars: 30 } }], ["Site Security shuts the cage's door."]]);
   });
 
   it("with too few bars up everything in there walks straight out, loose at half its nerve, and the bars stay", () => {
@@ -32,7 +32,7 @@ describe("the Night Guard", () => {
     const short = g.signs[0]!.n!;
     expect(short).toBeGreaterThan(0);
     expect(g.signs).toEqual([{ foe: g.things[0], kind: "walksOut", on: { thing: g.things[1] }, n: short }]);
-    expect(g.said).toEqual([`Night Guard shuts the door ${short} ${short === 1 ? "bar" : "bars"} short, and Clerk walks straight out.`]);
+    expect(g.said).toEqual([`Site Security shuts the door ${short} ${short === 1 ? "bar" : "bars"} short, and Law's Left Hand walks straight out.`]);
     expect([cells(g), inside(g), viewOf(g).bars]).toEqual([[], [], 2]);
     expect(lineOf(g, 1)).toMatchObject({ inCage: false, panic: 0, out: 0, fright: Math.floor(lineOf(g, 1).nerve / 2) });
   });

@@ -7,7 +7,7 @@ import type { GlyphName } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth, stagesAt } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, lifeLeft, plateH, plateWide, smooth, stagesAt } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -102,7 +102,7 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       const to = jawsOf({ ...c, f: -1 });
       const d = Math.hypot(to.x - a.x, to.y - a.y) || 1;
       const off = Math.min(d * 0.6, Math.max(a.w, a.h) * 0.62 + 40);
-      out.set(`meal:${x.who}`, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off, fade: a.fade });
+      out.set(`meal:${x.who}`, { ...overLife(b, m, { x: a.x + ((to.x - a.x) / d) * off, y: a.y + ((to.y - a.y) / d) * off }), fade: a.fade });
     }
     // On the way his arms take up from the whale: what the pieces in them put on his strikes for good.
     if (c !== null && b.hunter.fate?.word === "whale" && (b.hunter.eats?.gives ?? 0) > 0) {
@@ -181,7 +181,8 @@ export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean =>
 
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
-  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays())]);
+  const shields = [...s.shields].map(([id, x]) => [`shield:${id}`, { x: x.x, y: x.y, fade: x.lit }] as const);
+  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays()), ...shields]);
 }
 
 const swifts = (ways: readonly (Way | null)[]): readonly (readonly [string, Pin])[] =>
@@ -266,6 +267,18 @@ export function restPins(b: Board, m: Measure, rest: Rest, comes: ReadonlyMap<nu
     lampAt,
     (M) => ({ x: M.x + M.w * 0.02, y: M.y + M.h * 0.2 }),
   ), ...swift]);
+}
+
+/**
+ * A number that would stand on Maren's life stands on its edge instead. Played, 2026-12-24: "+1 → 77" was read, for what
+ * Carmine gains by the one at the bottom right lay on her 80.
+ */
+function overLife(b: Board, m: Measure, p: Pt): Pt {
+  const box = lifeBox(m, { moves: true, doubt: b.doubt, marks: 0 });
+  const left = lifeLeft(m, m.marenBar.x, box, true) / m.k;
+  const tag = letter(m, 16, 11.5) / m.k;
+  const [off, up] = [Math.abs(p.y - m.marenBar.y), box.h / 2 / m.k + tag * 0.9];
+  return off >= up || p.x + tag * 1.7 < left || p.x - tag * 1.7 > left + box.w / m.k ? p : { x: p.x, y: m.marenBar.y - up };
 }
 
 /** What a finger or a pointer takes hold of each creature by, at rest, in px from the water's corner. */

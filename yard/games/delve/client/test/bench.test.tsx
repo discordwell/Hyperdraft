@@ -3,7 +3,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameShape, Settings as Set } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -16,6 +16,11 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { benchOf } from "../skin/bench.ts";
 import { script } from "./scripted.ts";
+
+/** Whether the page fills the screen; null: the browser gives a page none. */
+const filled = vi.hoisted(() => ({ is: null as boolean | null }));
+vi.mock("../../../../packages/shell/src/app/screen.ts", async (real) => ({ ...(await real<object>()), useFilled: () => filled.is }));
+beforeEach(() => void (filled.is = null));
 
 const run = script(null).frames.find((f) => f.save !== null)!.save as DelveState;
 const SIZES = [["desk", 1728, 934], ["desk", 1024, 768], ["phone", 844, 390], ["phone", 712, 330]] as const;
@@ -37,11 +42,13 @@ const named = (html: string, mark: string): string[] => [...html.matchAll(new Re
 
 describe("her workbench", () => {
   it.each(SIZES)("has all the shell's page has, by the same names, and in a run the corner's four stones over it: %s, %i by %i", (form, w, h) => {
-    for (const save of [null, run]) {
+    for (const [save, fills] of [[null, null], [run, null], [run, false], [null, true]] as const) {
+      filled.is = fills;
       const { bench, shell } = drawn(form, w, h, save);
       expect(named(bench, "data-setting")).toEqual(named(shell, "data-setting"));
       // The settings' stone is lit and shuts the bench; the title has no stones.
       expect(named(bench, "data-control")).toEqual([...named(shell, "data-control"), ...(save === null ? [] : ["deck", "map", "rules", "settings-close"])].sort());
+      expect(named(bench, "data-setting").filter((x) => x.startsWith("screen-"))).toEqual(fills === null ? [] : ["screen-off", "screen-on"]);
       for (const title of named(shell, 'role="radiogroup" aria-label')) expect(bench).toContain(`role="radiogroup" aria-label="${title}"`);
       for (const group of bench.split('role="radiogroup"').slice(1)) expect(group.split('role="radiogroup"')[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
       expect(bench).toContain('role="dialog" aria-label="SETTINGS" data-region="drawer-settings"');
@@ -62,9 +69,9 @@ describe("her workbench", () => {
     expect([[0, 6], [4, 6], [7, 6], [9, 2], [3, -1], [1, 0]].map(([n, i]) => pressed(n!, i!))).toEqual([7, 7, 6, 3, 0, 0]);
   });
 
-  it.each(SIZES)("keeps its things apart and on the bench: %s, %i by %i", (form, w, h) => {
-    const b = benchOf({ w, h }, form === "phone"), { top } = b;
-    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, text: b.text, labels: b.labels, record: b.record, note: b.note };
+  it.each(SIZES.flatMap((x) => [[...x, false], [...x, true]] as const))("keeps its things apart and on the bench: %s, %i by %i, with a lever for the whole screen: %s", (form, w, h, fills) => {
+    const b = benchOf({ w, h }, form === "phone", fills), { top } = b;
+    const things = { sound: b.sound, music: { x: b.music.x, y: b.music.foot - 14, w: b.music.pitch * 10, h: b.music.out - b.music.foot + 14 }, effects: { x: b.effects.x, y: b.effects.foot - 14, w: b.effects.pitch * 10, h: b.effects.out - b.effects.foot + 14 }, speed: b.speed, motion: b.motion, text: b.text, ...(b.screen === null ? {} : { screen: b.screen }), labels: b.labels, record: b.record, note: b.note, lamp: { x: b.lamp.x, y: b.lamp.foot - 17, w: 12, h: 17 } };
     const all = Object.entries(things);
     for (const [name, t] of all) {
       expect([name, t.x >= top.x && t.x + t.w <= top.x + top.w && t.y >= top.y && t.y + t.h <= top.y + top.h]).toEqual([name, true]);

@@ -69,10 +69,10 @@ function newBody(id: number, key: string, tier: number, card: number | null, pow
 }
 
 type Size = { readonly power: number; readonly toughness: number };
-/** The body a card would have on her floor, were it to join now with this one: its own words and those of all that stand are in it. */
-export function bodyToJoin(es: EncSim, s: FallState, key: string, tier: number, body: Size): Size {
+/** The body a card would have on her floor, were it to join now with this one: its own words and those of all that stand are in it. `beside`: with this many fry more there. */
+export function bodyToJoin(es: EncSim, s: FallState, key: string, tier: number, body: Size, beside = 0): Size {
   const f = newBody(s.nextId, key, tier, null, body.power, body.toughness);
-  const then = { ...s, followers: [...s.followers, f] };
+  const then = { ...s, followers: [...s.followers, f, ...Array.from({ length: beside }, (_, i) => newBody(s.nextId + 1 + i, "fry", 0, null, 1, 1))] };
   return { power: powerOf(es, then, f), toughness: toughnessOf(es, then, f) };
 }
 

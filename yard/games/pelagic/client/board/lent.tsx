@@ -10,6 +10,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ART } from "../shape.tsx";
 import type { Fish, Lent } from "./board.ts";
 import { PLATE } from "./skin-paint.ts";
+import { lentTall } from "./stings.ts";
 
 /** The ring round one that the card in the hand would serve from another's back. */
 export const REACHED: CSSProperties = { ...PLATE.landing, borderRadius: "46%" };
@@ -32,20 +33,22 @@ function Sign(props: { readonly gift: Gift; readonly size: number }): ReactNode 
   }
 }
 
-/** How tall the row is that hangs under a creature's numbers. */
-export const lentTall = (size: number): number => Math.round(size * 1.6);
 /** The row of them under its numbers, where it hides nothing of the one it is for. */
 export function LentRow(props: { readonly lent: readonly Lent[]; readonly size: number; readonly phone: boolean }) {
   if (props.lent.length === 0) return null;
   const { size } = props;
   const tall = lentTall(size);
-  // A phone's rows lie close: of several only the signs, in one line, so that none hangs over the next of hers.
-  const bare = props.phone && props.lent.length > 1;
+  // Several are one pill and no wider than their column: a pill for each ran into those of the next of hers (played,
+  // 2026-12-24). A phone's rows lie closer still: there it is their signs alone, and with three guests here too.
+  const n = props.lent.length;
+  const bare = n > (props.phone ? 1 : 2);
+  const fish = tall * (n > 1 ? 0.92 : 1.25);
+  const all = props.lent.every((x) => x.comes);
   return (
-    <span data-lent={props.lent.length} style={{ position: "absolute", left: "50%", top: "calc(100% - 1px)", translate: "-50% 0", width: "max-content", maxWidth: Math.round(size * 8.6), display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1, fontSize: size, pointerEvents: "none" }}>
-      {props.lent.map((x) => (
-        <span key={x.id} data-lent-of={x.id} data-comes={x.comes ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 2, height: tall, padding: `0 ${Math.round(size * 0.34)}px 0 ${bare ? Math.round(size * 0.34) : 2}px`, borderRadius: tall, boxSizing: "border-box", border: `2px solid ${x.comes ? "var(--ink)" : "var(--line)"}`, background: x.comes ? PLATE.marked : "var(--ink)", color: x.comes ? "var(--ink)" : "var(--paper)" }}>
-          {(!bare || x.gives.some((g) => g.does === "saves")) && <Art artKey={ART.crew(x.kind)} w={tall * 1.25} h={tall * 0.92} fit="contain" />}
+    <span data-lent={n} style={{ position: "absolute", left: "50%", top: "calc(100% - 1px)", translate: "-50% 0", width: "max-content", height: tall, display: "flex", overflow: "hidden", borderRadius: tall, boxSizing: "border-box", border: `2px solid ${all ? "var(--ink)" : "var(--line)"}`, fontSize: size, pointerEvents: "none" }}>
+      {props.lent.map((x, i) => (
+        <span key={x.id} data-lent-of={x.id} data-comes={x.comes ? "" : undefined} style={{ display: "inline-flex", alignItems: "center", gap: n > 1 ? 1 : 2, whiteSpace: "nowrap", padding: `0 ${Math.round(size * (i === n - 1 ? 0.34 : 0.1))}px 0 ${i > 0 ? 2 : bare ? Math.round(size * 0.34) : n > 1 ? 5 : 2}px`, background: x.comes ? PLATE.marked : "var(--ink)", color: x.comes ? "var(--ink)" : "var(--paper)" }}>
+          {(!bare || x.gives.some((g) => g.does === "saves")) && <Art artKey={ART.crew(x.kind)} w={fish} h={tall * 0.92} fit="contain" />}
           {x.gives.map((g) => !(bare && g.does === "saves") && <Sign key={g.does} gift={g} size={size} />)}
         </span>
       ))}

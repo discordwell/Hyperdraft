@@ -159,9 +159,10 @@ describe("the Beast's acts", () => {
           him.root.updateMatrixWorld(true);
           const head = him.root.getObjectByName("head")!.getWorldPosition(at3);
           if (room.others!.some((b) => head.x + 0.25 > b.from && head.x - 0.25 < b.to) && head.z > -0.5) wrong.push(`${says}: before a thing at ${at}`);
-          // By the thing on the blow, unless the dark is his: then he may light it from his own place.
+          // By the thing on the blow, unless the dark is his: then he may light it from his own place. A little further off beside
+          // Site Security, whose pole reaches past him on both sides (2026-12-24; 1.25 until then).
           const past = [...out].sort((a, b) => a.to - b.to).at(-1)!, row1 = actNamed(name)!, goal = (row1.stand ?? MOTIONS[row1.motion].stand) === "end" ? past : it;
-          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.25) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
+          if (at === 0.5 && !isDark(row1.fly ?? MOTIONS[row1.motion].fly) && Math.max(goal.from - head.x, head.x - goal.to) > 1.4) wrong.push(`${says}: ${Math.max(goal.from - head.x, head.x - goal.to).toFixed(2)} from it`);
         }
       }
     }

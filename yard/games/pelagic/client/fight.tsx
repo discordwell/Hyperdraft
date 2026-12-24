@@ -41,16 +41,20 @@ import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
+import { DIVED } from "./board/scene.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
+import { actOf } from "./board/shield.ts";
+import { giveSeat, homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
+import { Dealt } from "./dealt.tsx";
+import { Done } from "./done.tsx";
 import { GANG_DRAWER } from "./drawers.ts";
 import { packOf } from "./gestures.tsx";
 import { Ground, Sand, Stone, leanOf, riseOf, stands } from "./ground.tsx";
-import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, placesOf, ringOf, useCardHeld, useEnterFrom, wantsPlace } from "./hand.tsx";
+import { Backs, NARROW_PRICES, PhoneFaces, PhoneLook, WhileHeld, cardsOf, heldOver, layerOf, meansBiggest, placesOf, ringOf, showsDone, useCardHeld, useEnterFrom, wantsPlace, wayPlace } from "./hand.tsx";
 import { Ink, InkBeads, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
 import { Loot, TakesIt, lootNow, thiefOf } from "./loot.tsx";
@@ -64,7 +68,7 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, eitherWay, giveInk, inkOf, placesAsked, seatAt, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -75,12 +79,13 @@ import { PILES, PileMark } from "./pile-mark.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, raisedSize, sizesOf, slotsOf, wordsAt } from "./table.tsx";
+import { diving } from "./turns.ts";
 import { ROW_SHEET, raisedLook } from "./raised.tsx";
 import { GuardGone, Whose } from "./whose.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
-import { Ways } from "./ways.tsx";
+import { doneRect, Ways } from "./ways.tsx";
 import { lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
@@ -321,22 +326,48 @@ function Said(props: { readonly l: FightLayout; readonly u: Measure; readonly b:
   );
 }
 
+/** What goes out so is no longer there for the pointer, nor for the wiki opened over it, which lit the empty places (packages/shell/src/wiki/lit-read.ts); UNDO alone is pressed to the last. */
+const gone = (...what: readonly string[]): string => `:is(${what.join(", ")}, ${what.map((x) => `${x} *`).join(", ")}):not([data-control="undo"], [data-control="undo"] *) { pointer-events: none !important; }`;
+
 /** As Maren falls every number, mark and card goes out, and the ground they stand in goes into the dark of the water: what is left is those in it. */
+const FALLS = [`[data-lost] > :not([data-region="band"], [data-region="run-bar"])`, `[data-lost] [data-region="water"]`];
 const LOST = `[data-lost] [data-shore] { opacity: 0; transition: opacity .7s ease-in-out .2s; }
-[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+${FALLS.join(", ")} { opacity: 0 !important; transition: opacity .38s ease-in .3s; }
+${gone(...FALLS)}`;
 
 /**
  * As a hunt is won her hand goes down out of sight and every number and control goes out, while he falls: what stands then
  * is what stands on the page after it (reward.tsx), which follows with no picture of this one (turns.ts `cleared`). A phone's has her health in its bar.
  */
-const WON = `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water]), [data-won] > [data-in-water] > :not([data-region="water"]), [data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"]), [data-won="phone"] [data-region="water"] > *, [data-won] [data-region="piles"] { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
-[data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }`;
+const WINS = [
+  `[data-won] > :not([data-region="band"], [data-region="run-bar"], [data-in-water])`,
+  `[data-won] > [data-in-water] > :not([data-region="water"])`,
+  `[data-won] [data-region="water"] > :not([data-plate-of="${FIG.hero}"])`,
+  `[data-won="phone"] [data-region="water"] > *`,
+  `[data-won] [data-region="piles"]`,
+];
+const WON = `${WINS.join(", ")} { opacity: 0 !important; transition: opacity calc(.26s * var(--pace)) linear calc(.42s * var(--pace)) !important; }
+[data-won] > [data-hand] { translate: 0 var(--sinks); transition: translate calc(.38s * var(--pace)) cubic-bezier(.5, 0, .9, .6) calc(.3s * var(--pace)), opacity calc(.12s * var(--pace)) linear calc(.56s * var(--pace)) !important; }
+${gone(...WINS)}`;
 
 /** While a boss is on its way in there is nothing to press yet, and none of it stands lit under the dark: it all comes up with him (board/water.tsx `LOOMS`). */
 const ROUND = ':not([data-region="band"], [data-region="run-bar"])';
 const LOOMS = `[data-region="fight"][data-looms="in"] > ${ROUND} { transition: opacity .35s ease-out; }
 [data-region="fight"][data-looms="dark"] > ${ROUND} { opacity: 0 !important; }
 [data-region="fight"][data-looms] > [data-region="band"] { background: rgb(10 34 42) !important; }`;
+
+/** As a hunt begins nothing is written in its water till she is there: her life, the strikes and what an ink takes come up with her arm. */
+const DIVES = `@keyframes pg-written { from { opacity: 0; } }
+[data-dives] [data-region="water"] > *, [data-dives] [data-ink-count] { animation: pg-written .28s ease-out ${DIVED}s backwards; }`;
+function useDives(still: boolean): boolean {
+  const [on, set] = useState(() => !still && diving());
+  useEffect(() => {
+    if (!on) return;
+    const then = setTimeout(() => set(false), DIVED * 1000 + 400);
+    return () => clearTimeout(then);
+  }, [on]);
+  return on;
+}
 
 /** Everything that is written on the page and in its water, and all there is to press. */
 const written = (on: string): string => [`${on} > :not([data-region="band"], [data-in-water])`, `${on} > [data-in-water] > :not([data-region="water"])`, `${on} [data-region="water"] > *`].join(", ");
@@ -380,6 +411,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const hands = presentedHand(m);
   const quiet = useSyncExternalStore(live.subscribe, live.quiet, live.quiet);
   const swims = useSyncExternalStore(live.subscribe, live.swims, live.swims);
+  const dives = useDives(levelOf(m.shell.settings.motion) === "off");
   const told = boardOf(m, held);
   const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
@@ -419,7 +451,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   /** What the play she holds comes to at once. */
-  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key })?.now ?? null);
+  const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key, ...(card.soFar === true ? { soFar: true } : {}) })?.now ?? null);
   /** The play she holds tells nothing, so it does nothing (test/ahead.test.ts holds the two to be one). */
   const idle = after !== null && after.told.length === 0 && after.unknown.draws === 0;
   const plays = card !== null && cardOfHand(card.now.uid)?.playable === true ? card : null;
@@ -435,11 +467,17 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   if (live.scene !== null) {
     live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
     const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
-    live.scene.offers = { of: at(plays?.plays.any?.of), marked: at(plays?.now.marked), food: plays?.view.takes ?? 0 };
+    live.scene.offers = { of: at([...(plays?.plays.any?.of ?? []), ...(plays?.plays.at.keys() ?? []), ...(plays?.now.by === "drag" ? plays.waits : [])]), marked: plays !== null && eitherWay(plays.plays) ? [] : at(plays?.now.marked), food: plays?.view.takes ?? 0 };
   }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
+    // Let go on an empty place with more to be told: it waits there, and is up.
+    const seat = seatAt(drop);
+    if (seat !== null) {
+      giveSeat(live.spots, { card: uid, place: seat });
+      return void send({ kind: "local", msg: { t: "hand", card: uid } });
+    }
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
     inked(giveInk(fall, view, m.local.arms, colour));
@@ -473,7 +511,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const terms = useTerms();
   const takes = board.playing ? null : (thiefOf(board)?.takes ?? null);
   const cards: readonly OneCard[] = [
-    ...cardsOf({ terms, row, viewOf, fall, t, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
+    ...cardsOf({ terms, row, viewOf, fall, t, dawns: (m.view?.encounter?.turn ?? 0) >= (encounterOf(m.obs)?.turn ?? Infinity) ? (mechOf(m.obs)?.fall ?? null) : null, given: m.local.arms.length, held: card, after, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null }).map((c): OneCard => (c.uid !== takes ? c : { ...c, over: (inSight) => <>{c.over?.(inSight)}<TakesIt /></> })),
     ...brought.map((c): OneCard => ({ uid: c.uid as number, face: faceOf(c, c.uid as number), ways: [], picked: t?.spend?.marked.includes(c.uid as number) === true, answer: legalKey(KEY.spend(c.uid as number)) })),
   ];
   // A card that will go stands out of the row, over it, in the spend step and for a trick that takes any number of them:
@@ -513,9 +551,11 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
     const t = setTimeout(() => pile?.removeAttribute("data-finds-none"), 1600);
     return () => clearTimeout(t);
   }, [foundNone]);
+  // Another limit than the hunts before had: it stands beside the old one for the turn it comes in, as every number that becomes another.
+  const { limitWas } = fall;
   const limit = (style: CSSProperties): ReactNode => (
-    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={style}>
-      <span aria-hidden="true">≤</span>
+    <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...style, whiteSpace: "nowrap", ...(limitWas === null ? {} : { color: LOSS }) }}>
+      <span aria-hidden="true" style={{ color: "var(--paper)" }}>≤{limitWas !== null && <span data-limit-was={limitWas}> {limitWas} →</span>}</span>
     </Count>
   );
   // The piles and the hand's limit, each with its own mark, in the band's left column. On a phone the piles are on the line,
@@ -530,23 +570,25 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   );
 
   return (
-    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
+    <div data-region="fight" data-looms={looming ?? undefined} data-swims={swims ?? undefined} data-dives={dives ? "" : undefined} {...(board.playing && board.maren.hp <= 0 ? { "data-lost": "" } : fallen(board) ? { "data-won": phone ? "phone" : "" } : {})} style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none", ...({ "--pace": paceOf(m.shell.settings) / (store.replayer.progress()?.rate ?? 1), "--sinks": `${box.size.h - l.hand.y}px` } as CSSProperties) }}>
       <style>{LOST + WON + FINDS_NONE}</style>
       {looming !== null && <style>{LOOMS}</style>}
       {swims !== null && <style>{SWIMS}</style>}
+      {dives && <style>{DIVES}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
+      <Ink fall={fall} t={t} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}
       </div>
       <Inked m={m} board={board} u={u} stage={l.stage} pace={paceOf(m.shell.settings)} />
       <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
-      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} all={plays.plays.at.has(DROP.stage)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} u={u} stage={l.stage} pays={board.food.pays.each > 0} at={wayPlace(plays, u, l.stage)} over={plays.now.over} marked={!wantsPlace(plays) ? null : plays.now.marked.includes(DROP.way("young")) ? "young" : "whole"} />}
+      {showsDone(plays) && <Done card={cardOfHand(plays.now.uid)!.card} n={plays.now.marked.length} rect={doneRect(u, l.stage, board.food.pays.each > 0)} over={plays.now.over === DROP.done || plays.now.over === DROP.stage} />}
       {asksWhose && <Whose fall={fall} board={board} u={u} stage={l.stage} arms={m.local.arms} onPick={inked} />}
       {t !== null && <GuardGone board={board} plan={t.outcome?.after.hp ?? null} u={u} stage={l.stage} still={levelOf(m.shell.settings.motion) === "off"} />}
       <SpentRow m={m} cards={spentCards} row={spentIn} />
@@ -584,7 +626,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
 
       {/* ---- the piles, the limit and the hand */}
       {piles}
-      {phone && hands.hand.length >= fall.handLimit - 1 && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
+      {phone && (limitWas !== null || hands.hand.length >= fall.handLimit - 1) && limit({ position: "absolute", left: l.hand.x + l.hand.w - PHONE.tap, transform: `translateX(calc(${PHONE.tap}px - 100%))`, top: l.bandTop - PHONE.tap + 8, zIndex: 4, ...OUTLINED })}
       {card !== null && <WhileHeld card={card} />}
       <Sand backdrop={backdrop} phone={phone} stands={askew} cards={cards.map((c, i) => ({ uid: c.uid, out: outs[i]!, rest: askew ? riseOf(c.uid, phone) : 0 }))} />
       {!phone && <style>{ROW_SHEET}</style>}
@@ -618,6 +660,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
         wordsFirst
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : { look: raisedLook({ spots, cards, size: lifted, row: l.hand, stage: l.stage, backdrop, pace: paceOf(m.shell.settings) }) })}
       />
+      <Dealt hand={l.hand} spots={new Map(cards.flatMap((c, i) => (laid[i] === undefined ? [] : [[c.uid, laid[i]] as const])))} card={{ w: laid[0]?.w ?? z.card.w, h: laid[0]?.h ?? z.card.h }} backdrop={backdrop} pace={paceOf(m.shell.settings)} />
       {t !== null && !looking && !spending && choice === null && card === null && row.length > 0 && armsOut(fall, m.local.arms.length) > 0 && (inkSeen || m.local.arms.length > 0) && <InkBeads phone={phone} hand={l.hand} cards={row.flatMap((h) => { const v = viewOf(h.uid); return v === null ? [] : [{ uid: h.uid, clouds: v.clouds }]; })} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
@@ -653,7 +696,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   const kind = PLACE_KEYS[key];
   if (t !== null && m.local.pick !== null && kind !== undefined) {
     const next = orderByKey(t, m.local.pick, kind);
-    if (next === null) return true;
+    if (next === null) return live.denies(m.local.pick, kind), true;
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: next });
@@ -661,7 +704,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   }
   if (t !== null && m.local.pick !== null && key === "r") {
     const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
-    if (up === null) return true;
+    if (up === null) return live.denies(m.local.pick, "rise"), true;
     risesSaid("done");
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: up });
@@ -669,7 +712,8 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   }
   if (t !== null && m.local.pick !== null && key === "t") {
     const f = fish.find((x) => x.id === m.local.pick);
-    if (f?.act?.can !== true) return true;
+    // The water says why it cannot.
+    if (f?.act?.can !== true) return live.act(m.local.pick), true;
     const act = actKey(f);
     send({ kind: "local", msg: act === null ? { t: "act", follower: f.id } : { t: "pick", follower: null } });
     if (act !== null) send({ kind: "act", key: act });
@@ -687,11 +731,21 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   return true;
 };
 
-/** The key that puts a fish in the place of `kind`: for a guard, the strike after the one it guards now, round and round. Null where it may not go there. */
+/**
+ * The key that puts a fish in the place of `kind`: for a guard, the strike after the one it guards now, round and round.
+ * One that does two things does the other alone once the letter of the one is pressed again, a guard's past the last
+ * strike. Null where it may not go there.
+ */
 export function orderByKey(t: TurnView, follower: number, kind: OrderChoice["kind"]): ActionKey | null {
   const ways = (t.choices[follower] ?? []).filter((c) => c.order.kind === kind && c.key !== null && (kind === "g" || c.order.guards === undefined));
-  const now = orderOf(t.draft, follower).guards ?? null;
-  const to = ways[kind === "g" ? (ways.findIndex((c) => c.order.guards === now) + 1) % Math.max(1, ways.length) : 0];
+  const had = orderOf(t.draft, follower);
+  const now = had.guards ?? null;
+  const at = ways.findIndex((c) => c.order.guards === now);
+  if (now !== null && had.kind !== "g") {
+    if (kind === had.kind) return KEY.order(follower, { kind: "g", guards: now });
+    if (kind === "g" && at === ways.length - 1) return KEY.order(follower, actOf(had));
+  }
+  const to = ways[kind === "g" ? (at + 1) % Math.max(1, ways.length) : 0];
   // One that can strike or eat and still guard does both, put where it does the second.
   return to === undefined ? null : KEY.order(follower, putAt(t, follower, to.order));
 }

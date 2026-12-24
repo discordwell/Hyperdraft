@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { nameAndUnit } from "../../content/units.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -42,7 +43,7 @@ const REGIONS = new Set(["captions", "scene", "guide", "raised", "read-band"]);
 const ASKS = new Set(["Pick the card to take out."]);
 
 const names = (of: Readonly<Record<string, unknown>>): readonly string[] => Object.values(of).map((x) => (x as { readonly name: string }).name);
-const CARDS = names(game.content.cards), TROPHIES = names(game.content.relics), THINGS = new Set(names(game.content.enemies));
+const CARDS = names(game.content.cards), TROPHIES = names(game.content.relics), THINGS = new Set(Object.values(game.content.enemies).flatMap((e) => [e.name, nameAndUnit(e.id, e.name)]));
 /** What has words of its own, which are not a sign's: a card, a trophy, a deal, a rule word of the wiki. */
 const OWN = new Set([...CARDS, ...CARDS.flatMap((x) => [`${x}+`, `${x}+, made better`]), ...TROPHIES, ...terms.terms.map((t) => t.name), ...names(DEALS)]);
 /** Whether a line gives a trophy's words, as a prize does that is one. */

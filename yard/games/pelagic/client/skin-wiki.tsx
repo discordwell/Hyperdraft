@@ -16,7 +16,7 @@ import { WAYS } from "./wiki-ways.ts";
 
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 /** The stones what is found lies on: three, so that no two that touch are the same. */
-const stone = (seed: number): string => `url("${slabArt(1, 460, 74, seed)}") 0 0 / 100% 100% no-repeat`;
+const stone = (seed: number): string => `url("${slabArt(1, 460, 74, seed)}")`;
 /** The deep water behind the shelf, and a page's line of ink. */
 const SHELF = `linear-gradient(${water.blue.low}, ${p.ink})`, LINE = `4px solid ${p.ink}`;
 const TILE = `background: ${p.ink}; color: ${p.pink}; border-radius: 14px;`;
@@ -50,6 +50,8 @@ const CSS = `
   --w-head-weight: 700; --w-r: 14px;
 }
 .wk[data-wiki-ground], .wk .wk-filters { background: ${p.paper} !important; }
+/* the cross on the seahorse's bubble (corner.tsx), over that paper */
+[data-cross="paper"] { color: ${p.ink}; text-shadow: 0 0 2px ${p.paper}, 0 0 2px ${p.paper}, 0 0 4px ${p.paper}; }
 
 /* the shelf: the water going down */
 .wk .wk-rail { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-hot: ${p.paper}; --w-hot-ink: ${p.ink}; --w-raise: ${p.deep}; --w-line: ${p.deep}; background: ${SHELF}; border-right: ${LINE}; }
@@ -87,16 +89,16 @@ const CSS = `
 .wk .wk-rar { border-radius: 50%; transform: none; box-shadow: 0 0 0 1.8px ${p.ink}; }
 
 /* what is found, on stones */
-.wk :is(.wk-hits, .wk-pages) .wk-row { padding: 12px 26px 23px 20px; border-radius: 26px; background: ${stone(4)}; }
-.wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 1) { background: ${stone(11)}; }
-.wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 2) { background: ${stone(23)}; }
-.wk .wk-hits .wk-row.wk-on { background: ${p.ink}; }
+.wk :is(.wk-hits, .wk-pages) .wk-row { break-inside: avoid; padding: 13px 25px 25px 19px; border: 1px solid transparent; border-radius: 26px; background: none; border-image: ${stone(4)} 24 44 26 fill / 24px 44px 26px; }
+.wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 1) { border-image-source: ${stone(11)}; }
+.wk :is(.wk-hits, .wk-pages) .wk-row:nth-of-type(3n + 2) { border-image-source: ${stone(23)}; }
+.wk .wk-hits .wk-row.wk-on { border-image: none; background: ${p.ink}; }
 /* Its first find is told beside the rest, and a short rest cut it off. */
 [data-form="desk"].wk-root .wk-found { min-height: min(790px, calc(100% - 92px)); }
 
 /* Beside its words on a phone its picture hung over the rest, and made it narrow. */
 [data-form="phone"].wk-root .wk-shown { display: flow-root; }
-[data-form="phone"].wk-root :is(.wk-hits, .wk-pages) .wk-row { padding: 9px 20px 17px 15px; }
+[data-form="phone"].wk-root :is(.wk-hits, .wk-pages) .wk-row { padding: 10px 19px 20px 14px; }
 
 /* a depth, and one of its hunters in it */
 .wk :is(.wk-act, .wk-scene) { --w-ink: ${p.paper}; --w-ink-2: ${p.paper}; --w-line: ${p.paper}; border: solid ${p.ink}; border-width: 4px 0; background: ${WATER[1]}; color: ${p.paper}; }
@@ -152,7 +154,7 @@ ${JOINED}
 /* the stops and what waits at them: each its picture (skin/map/places.ts), as wide as there is room */
 .wk :is(.wk-evt, .wk-one-event .wk-scenic) { border: 3px solid ${p.ink}; border-radius: 16px; }
 .wk .wk-evt { background: ${faint(9)}; }
-.wk .wk-pic:has(> ${PLACE}) { box-sizing: border-box; border: 3px solid ${p.ink}; border-radius: 16px; }
+.wk .wk-pic:has(> ${PLACE}) { box-sizing: border-box; overflow: hidden; border: 3px solid ${p.ink}; border-radius: 16px; }
 .wk ${PLACE} { object-fit: cover !important; }
 .wk .wk-stop .wk-pic { width: 100% !important; height: auto !important; aspect-ratio: 8 / 5; }
 .wk .wk-hs:has(> ${PLACE}) { width: 64px !important; height: 42px !important; border-radius: 10px; }

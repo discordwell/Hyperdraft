@@ -4,7 +4,7 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { HOUSE_HELD, HOUSE_LOSES, HOUSE_MS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
+import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_KICK_HELD, HOUSE_LOSES, HOUSE_MS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
 import type { Stamp } from "../skin/batch.ts";
 import type { Hall } from "../skin/boss.ts";
 import { figure, tallOf } from "../skin/cast.ts";
@@ -122,6 +122,49 @@ describe("The King's walking house", () => {
     s.says({ ...STANDS, lies: true }, 5000, true);
     s.does(HOUSE_RISES, 5000, HOUSE_MS.rises);
     for (let t = 5000; t < 8000; t += 50) s.draw(t);
+    s.says(STANDS, 8000, false);
+    expect(picture(s.draw(8100, true).all)).toEqual(up);
+  });
+
+  // 2026-12-24, as asked: "the free leg draws back during her turn (that is the wind-up one sees before she works), and strikes the one block".
+  const kicks = (["desk", "phone"] as const).flatMap((page) => ([["left", 0], ["left", 2], ["right", 2], ["right", 4]] as const).map(([foot, block]) => [page, foot, block] as const));
+  it.each(kicks)("on a %s kicks with its %s foot on block %i and nowhere beside it, he is seen in his window, and a wall there keeps the foot up", (page, foot, block) => {
+    const lies = { ...STANDS, lies: true, kicks: foot }, lands = 100 + HOUSE_MS.kicks;
+    const soles = [HOUSE_KICKS, HOUSE_KICK_HELD].map((move) => {
+      const s = stage(page, 5, lies), gold = s.draw(0, true).all.gold();
+      s.says(lies, 100, true);
+      s.does(move, 100, HOUSE_MS.kicks, block);
+      for (let t = 100; t < lands; t += 40) s.draw(t);
+      const { all, low } = s.draw(lands + 1), under = [...low.at.keys()].map((k) => k.split(":").map((n) => Number(n) * s.p.unit) as [number, number]);
+      const floor = Math.max(...under.map(([, y]) => y)), sole = under.filter(([, y]) => y > floor - 3 * s.p.unit).map(([x]) => x);
+      expect(Math.min(...sole)).toBeGreaterThan(s.spots[block]! - s.p.block / 2 - 3 * s.p.unit);
+      expect(Math.max(...sole)).toBeLessThan(s.spots[block]! + s.p.block / 2 + 3 * s.p.unit);
+      expect(all.gold(), "his crown").toBeGreaterThan(gold * .5);
+      return floor - s.p.top;
+    });
+    expect(soles[0], "down on its top").toBeGreaterThan(0);
+    expect(soles[0]).toBeLessThan(PAGES[page].block * .45);
+    expect(soles[0]! - soles[1]!, "higher by a wall").toBeGreaterThan(PAGES[page].block * .25);
+  });
+
+  it.each([["left", 0], ["right", 1]] as const)("lies with its %s leg free, draws that back as her turn starts, and stands at home again after its kick", (foot, n) => {
+    const s = stage("desk", 5), up = picture(s.draw(0, true).all), lies = { ...STANDS, lies: true, kicks: foot };
+    s.says(STANDS, 100, true);
+    s.does(HOUSE_TRIPS, 100, HOUSE_MS.trips, n);
+    for (let t = 100; t < 2000; t += 50) s.draw(t);
+    const down = picture(s.draw(2000, true).all);
+    s.does(HOUSE_DRAWS, 2000, 0);
+    s.says(lies, 2010, false);
+    for (let t = 2000; t < 3000; t += 50) s.draw(t);
+    const drawn = picture(s.draw(3000, true).all);
+    expect(drawn).not.toEqual(down);
+    // A page that opens on it has the same picture.
+    expect(picture(stage("desk", 5, lies).draw(0, true).all)).toEqual(drawn);
+    s.says(lies, 3100, true);
+    s.does(HOUSE_KICKS, 3100, HOUSE_MS.kicks, 2);
+    for (let t = 3100; t < 4400; t += 50) s.draw(t);
+    s.does(HOUSE_RISES, 4400, HOUSE_MS.rises);
+    for (let t = 4400; t < 8000; t += 50) s.draw(t);
     s.says(STANDS, 8000, false);
     expect(picture(s.draw(8100, true).all)).toEqual(up);
   });
