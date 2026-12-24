@@ -1,6 +1,7 @@
 /**
  * Why it ended as it did, in one line for the last page: where the two sides were furthest apart when the last turn began. In 120 matches
  * of the bot of Regular that was the table in 28, one great blow in 19, the hands in 20 and the mana in 9; else the lives say how close it was.
+ * Twice their mana is named before the minions it paid for (7 against 2, and the page said 31 Attack against 7; a critic, 2026-12-24).
  */
 import { standing } from '../../Log';
 import type { Step } from '../../types';
@@ -30,7 +31,7 @@ export function whyOf(steps: readonly Step<Hearthstone>[], won: boolean | null, 
   };
   const gaps: [number, string][] = [], held = began[w].hand_size, few = began[l].hand_size, strong = attackOf(began, w), weak = attackOf(began, l), life = began[l].life;
   const more = mana(w), less = mana(l);
-  if (less && more - less >= 3) gaps.push([(more - less) / 3 + 0.3, `${W.is} had ${more} mana, ${L.is} had ${less}.`]);
+  if (less && more - less >= 3) gaps.push([(more - less) / (more >= 2 * less ? 1.5 : 3) + 0.3, `${W.is} had ${more} mana, ${L.is} had ${less}.`]);
   if (strong - weak >= 6 && strong >= weak * 1.5) {
     gaps.push([(strong - weak) / 8, `${W.its} minions had ${strong} Attack, ${began[l].minions.length ? `${L.own} had ${weak}` : `${L.is} had no minion`}.`]);
   }

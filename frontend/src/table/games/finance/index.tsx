@@ -77,7 +77,7 @@ export default defineGame<FinanceBoard>({
   /** The answer to an attack is one movement with the blow: who blocks swings in, and it falls. */
   goesOn: ({ kind }, last) => (/^(fight|block|unblock)$/.test(last.kind) && /^(block|done)$/.test(kind)) || undefined,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
-  yourMove: (board) => (board.phase === 'block' ? 'They attack' : 'Your turn'),
+  yourMove: (board) => (board.phase === 'block' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
