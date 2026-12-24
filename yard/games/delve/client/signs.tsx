@@ -593,13 +593,17 @@ const sparedDown = (slides: boolean): number => (slides ? .2 : .62);
 /**
  * A step of the Mason's with a card of hers over it: what he would have trodden it for, struck out in her green, at the
  * foot of the block as a slab's is, over the card in her hand while it is held there (2026-12-23, as asked: "It must be SEEN on turn three that a card on
- * a step breaks it: the step's sign, what it does to him or to the blow").
+ * a step breaks it: the step's sign, what it does to him or to the blow"). A desk's card in the air covers the block's foot,
+ * and the sign its words, so there the card wears it (`sparedBy`, 2026-12-24).
  */
 const Spared = (props: { readonly at: number; readonly sign: Sign; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
   <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: "calc(var(--z-flight) + 1)", pointerEvents: "none" }}>
     <FootTag sign={props.sign} says={props.says([props.sign])} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${sparedDown(props.slides) * 100}%)` }} />
   </span>
 );
+
+/** The steps of the Mason's that a card breaks on the blocks it lies on. */
+export const sparedBy = (on: SignsOn, b: Bearer): readonly Sign[] => signsAt(on, b.at, b.uid, b.width).filter(spared);
 
 /** The card picked up out of her hand: what it would leave of The King's blow for her on the block it comes up through, "other" for one that holds none of it; null with none. */
 export type Picked = { readonly left: number } | "other" | null;
@@ -702,7 +706,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; 
       ))}
       {[...on.block].flatMap(([at, signs]) => onSlab(signs).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} says={says} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
       {[...on.block].filter(([, signs]) => signs.some((s) => ON_FOOT.has(s.kind))).map(([at, signs]) => <Foot key={`foot-${at}`} at={at} signs={signs} says={says} thing={under.get(at)} held={props.picked != null} course={course} phone={phone} slides={slides} />)}
-      {[...on.block].flatMap(([at, signs]) => signs.filter(spared).map((s) => <Spared key={`spared-${at}`} at={at} sign={s} says={says} course={course} phone={phone} slides={slides} />))}
+      {[...on.block].flatMap(([at, signs]) => (!phone && props.air != null && under.get(at)?.uid === props.air ? [] : signs.filter(spared)).map((s) => <Spared key={`spared-${at}`} at={at} sign={s} says={says} course={course} phone={phone} slides={slides} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} signs={signs} says={says} course={course} phone={phone} slides={slides} />)}
       {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} says={says} course={course} phone={phone} slides={slides} /> : null))}
       {holes.map((b) => (

@@ -508,9 +508,11 @@ describe("the Mason's steps on the page before Work", () => {
       expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
     }
     expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([8, 8]);
-    // Regression (a test player, 2026-12-24): the card that breaks a step showed a rose stone with a 0 while it was held.
+    // Regression (a test player, 2026-12-24): the card that breaks a step showed a rose stone with a 0 while it was held. It
+    // wears what she is spared itself on a desk, where it lies over the block's foot; a phone's card is held clear of it.
     for (const box of ["desk", "phone"] as const) for (const uid of [brace, pick]) {
-      expect([...render(bare, box, null, { uid, at: 0 }).matchAll(/data-sign="breaks"(?: data-sign-n="(\d+)")?/g)].map((x) => x[1]), box).toEqual(["8"]);
+      const page = render(bare, box, null, { uid, at: 0 });
+      expect([[...page.matchAll(/data-sign="breaks"(?: data-sign-n="(\d+)")?/g)].map((x) => x[1]), page.includes("data-held-mark="), page.includes("data-spared=")], box).toEqual([["8"], box === "desk", box === "phone"]);
     }
     const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
     expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 8."]);

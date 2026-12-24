@@ -59,7 +59,7 @@ import { WorkLamp, nothingToLay } from "./work-lamp.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
+import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 import { enamel } from "./enamel.ts";
@@ -545,12 +545,14 @@ const bearer = (o: DelveObs, b: Bearer): Bearer => (stoppedOn(o, b.uid) === null
 export function HeldMark(props: { readonly m: Model; readonly uid: number; readonly w: number; readonly h: number; readonly phone: boolean }) {
   const { w, h, phone } = props, o = pageObs(props.m), x = o?.row.find((y) => y.uid === props.uid);
   if (o === null || x === undefined) return null;
-  const worn = wornBy(signsOn(signsOf(props.m)), bearer(o, { uid: x.uid, at: x.at, width: o.turn?.widths[x.uid] ?? 1, stands: false }), true);
-  if (worn === null) return null;
+  const on = signsOn(signsOf(props.m)), b = bearer(o, { uid: x.uid, at: x.at, width: o.turn?.widths[x.uid] ?? 1, stands: false });
+  const worn = wornBy(on, b, true), spared = phone ? [] : sparedBy(on, b), k = phone ? 1 : Math.min(1, w / 152);
+  if (worn === null && spared.length === 0) return null;
   const at = phone ? { right: -6, top: -10 } : { left: 0, right: 0, top: h * LAID_BAND };
   return (
-    <span data-held-mark={props.uid} aria-hidden="true" style={{ position: "absolute", display: "flex", justifyContent: "center", pointerEvents: "none", ...at }}>
-      <SignTag sign={worn.sign} n={worn.n} phone={phone} k={phone ? 1 : Math.min(1, w / 152)} />
+    <span data-held-mark={props.uid} aria-hidden="true" style={{ position: "absolute", display: "flex", justifyContent: "center", gap: 3, pointerEvents: "none", ...at }}>
+      {worn !== null && <SignTag sign={worn.sign} n={worn.n} phone={phone} k={k} />}
+      {spared.map((s, i) => <SignTag key={i} sign={s} n={String(s.n)} struck phone={phone} k={k} />)}
     </span>
   );
 }
