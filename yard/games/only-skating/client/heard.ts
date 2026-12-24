@@ -236,8 +236,8 @@ function attackAt(base: CueTable<Shape>, cue: EventCue, at: At): BeatOf<"attack"
   return base.beats({ t: "block", block: cue.within[i]!, edge: "start", within: cue.within.slice(0, i) } as Cue<GameEvent>, at).find((b): b is BeatOf<"attack"> => b.beat === "attack") ?? null;
 }
 
-/** She is on the stones, and then the run is heard to be over, on across the turn of the page. */
-const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 190 }, { sound: "run.lost", after: after + 500, dip: GONE }];
+/** She is on the stones (beats.ts `ENDS_HER`: its body meets them 220 into the sound), and then the run is heard to be over, on across the turn of the page. */
+const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 325 }, { sound: "run.lost", after: after + 635, dip: GONE }];
 
 /** Whether this blow leaves her nothing: her health is told right after it. */
 function endsHer(cue: EventCue): boolean {

@@ -141,7 +141,7 @@ const some = <T>(xs: readonly T[]): readonly [T, ...T[]] => xs as readonly [T, .
 // Regression (the lead of Hyperdraft, 2026-12-23): a foe that a fight starts further on in its order (core `EnemySlot`:
 // `opensOn`, `skip`) was told as one that begins at the top, which Only Skating's Lord Alabaster never does.
 describe("where its fights have a foe start", () => {
-  type Slot = Pick<EnemySlot, "opensOn" | "opensWith" | "skip">;
+  type Slot = Pick<EnemySlot, "opensOn" | "opensWith" | "hardOpensWith" | "skip">;
   const foe = enemyId("planted");
   const [a, b, c, w] = ["a", "b", "c", "w"].map((x) => actionId(x)) as [ActionId, ActionId, ActionId, ActionId];
   const move = (id: ActionId): ActionDef => ({ id, name: id.toUpperCase(), effect: [{ op: "attack", amount: 1, times: 1 }] });
@@ -221,6 +221,13 @@ describe("where its fights have a foe start", () => {
     for (const at of [0, 1, 2]) expect(checkClaim({ kind: "starts", at: [0, 1, 2].filter((x) => x !== at) }, tracks), `${at}`).toMatchObject({ ok: false, detail: "6 of 18 begin elsewhere" });
     // One that is called in begins where the call says, and the page speaks of the fights' own.
     expect(checkClaim({ kind: "starts", at: [0] }, tracks.map((t) => ({ ...t, slot: false }))).detail).toBe("never seen");
+  });
+
+  // Regression (2026-12-24): the Front Trooper opens apart from his order on Hard alone, no fight of the check was on Hard, and Only Skating's wiki did not build.
+  it("is held to fights on Hard too, for one that opens apart from its order only there", () => {
+    const game = met({ first: [top, { hardOpensWith: [w] }] });
+    const of6 = results(describeEnemy(game, of(game)), simulateFights(game, 6, [caseId("planted_0")]).enemies.get(foe)!);
+    expect(of6.map((r) => [r.claim.kind, r.ok, r.detail])).toEqual([["cycle", true, expect.any(String)], ["opensWith", true, "0 of 2 differ"]]);
   });
 });
 
