@@ -18,7 +18,8 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
-import { HOUSE, KING, KINGS } from "../content/act3/index.ts";
+import { GOLD, HOUSE, KING, KINGS } from "../content/act3/index.ts";
+import { bareBlow, goldAhead } from "./gold.tsx";
 import type { HouseSeen } from "./house-moves.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
@@ -56,6 +57,7 @@ import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
+import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
 import { BELT, LIP, WALL } from "./frame/room.ts";
 
@@ -234,6 +236,8 @@ const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefine
  * undefined for a figure the art run has not built (a stand-in, sized as a foe is).
  */
 export function tallOf(enemy: string): number | undefined {
+  // The King's house and the King in gold have no finals of their own: as tall as they are built beside her (skin/walker.ts, skin/gilded.ts; 2026-12-24).
+  if (enemy === HOUSED || enemy === GILDED) return figure(`enemy/${enemy}`).h / figure("hero").h;
   const hero = CHARACTERS["player"]?.height;
   const it = CHARACTERS[enemy]?.height;
   return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
@@ -864,18 +868,20 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
-export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse" };
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
 /** The boss as the page has him now; null where none stands. */
 export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
   const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);
   const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === he?.uid);
   if (he === undefined || now === undefined) return null;
   const is = BOSSES[he.enemy]!;
-  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : {}) };
+  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : is === "kinggold" ? { gold: { n: seenIn(m, he)?.n ?? 0 } } : {}) };
 }
+/** A boss as the course has him on the page. */
+const seenIn = (m: Pick<Model, "obs" | "shown">, he: EnemyView) => courseOf(pageObs(m))?.foes.find((x) => x.uid === (he.uid as unknown as number));
 /** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
 function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
-  const f = courseOf(pageObs(m))?.foes.find((x) => x.uid === (he.uid as unknown as number)), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
+  const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
   return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
 }
 
@@ -1446,7 +1452,7 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -1536,7 +1542,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
       const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
-      const i = withSnaps(onFeet(over, course?.foes.find((f) => f.uid === (x.uid as unknown as number))), turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
+      const f = course?.foes.find((y) => y.uid === (x.uid as unknown as number)), i = withSnaps(onFeet(bareBlow(over, goldAhead(f, [])), f), turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1714,6 +1720,8 @@ export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">
   return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
 }
 
+/** The King in gold, who is built of the page's own cells and has no picture of his own height among the finals. */
+export const GILDED = "delve_kinggold";
 /** The villain, the King (content id `delve_stowe`), whose health bar takes the skin's villain ink. */
 export const VILLAIN = "delve_stowe";
 /** The King in his walking house. */
@@ -2454,8 +2462,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
   return lookOfData(card === null ? null : cardData(playedGame(o), card));
 }
 
-/** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
+/** What stands on a block as the look draws it: what fell off the King's house as that, a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
+  if (s.piece !== undefined) return `house:${PIECES[s.piece]!}`;
   const own = standsLook(card, o);
   if (!s.wall || own.startsWith("body:")) return own;
   if (own === "turf") return s.flat ? "turf-flat" : "turf";

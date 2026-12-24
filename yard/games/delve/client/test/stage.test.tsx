@@ -13,8 +13,10 @@ import { stage as table } from "../art.tsx";
 import { numbers } from "../numbers.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
+import { GOLD } from "../../content/act3/index.ts";
+import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -602,5 +604,26 @@ describe("the King's walking house in the replay", () => {
   it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
     const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
     expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2]]);
+  });
+});
+
+// 2026-12-24, as asked: "a hit which "did nothing" is seen to have done something".
+describe("the King in gold in the replay", () => {
+  const he = (move: string, row: Row, n: number, more: { readonly hp?: number } = {}) =>
+    foeFight([{ key: "kinggold", move }], row, { lit: true, len: 5, before: (es, c) => { es.run.hp = es.run.maxHp = 300; Object.values(c.foes!)[0]!.n = n; Object.assign(es.enc.enemies[0]!, more); } });
+  const beats = (f: ReturnType<typeof foeFight>) => played(lay(f), () => {}).seen.flatMap((c) => c.beats);
+  const own = (all: ReturnType<typeof beats>, his: string) => all.flatMap((b) => (b.beat === "own" && b.move.startsWith(his) ? [[b.move, b.n ?? null]] : []));
+
+  it("has a piece knocked off him by each hit too small, goes to her and strikes, and hangs more on", () => {
+    const all = beats(he("Blow", ["pick", "pick"], 24));
+    expect(own(all, "gold-")).toEqual([[GOLD_CHIPS, 23], [GOLD_CHIPS, 22], [GOLD_GILDS, 22 + GOLD.each[0]]]);
+    expect(all.filter((b) => b.beat === "own" && b.move === STOPPED)).toHaveLength(2);
+    expect(all.flatMap((b) => (b.beat === "attack" && b.who !== HERO ? [b.swing] : []))).not.toContain("sweep");
+  });
+
+  it("has gold hung on him in her Work where it takes him past a notch, and crashes down for his Great Blow", () => {
+    const all = beats(he("The Great Blow", ["pick"], 1, { hp: (GOLD.hp[0] * 3) / 4 + 1 }));
+    expect(own(all, "gold-")).toEqual([[GOLD_PATCHED, 1 + GOLD.patch[0]], [GOLD_GILDS, 1 + GOLD.patch[0] + GOLD.each[0]]]);
+    expect(own(all, "king-")).toEqual([[KING_CRASHES, null]]);
   });
 });

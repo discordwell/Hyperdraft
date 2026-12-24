@@ -181,7 +181,7 @@ export class King extends Boss {
   }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
-  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
+  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number; readonly shade?: number } {
     return { height: height*this.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
   }
   /** How high a slab is, in the stage's cells. */

@@ -4,6 +4,7 @@
 
 import type { Beat, FigureId, Rect, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Place } from "../mechanics/types.ts";
+import type { GoldSeen } from "./gold-moves.ts";
 import type { HouseSeen } from "./house-moves.ts";
 
 /** Where a card acts: the middle of its blocks (a card two wide has a half), or null beside the course. */
@@ -42,9 +43,9 @@ export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly last
 export const lastOf = (b: Beat): LastBeat | null => (b.beat === "own" && "last" in b ? (b as LastBeat) : null);
 
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
-export type BossKey = "tor" | "maren" | "stowe" | "kinghouse";
+export type BossKey = "tor" | "maren" | "stowe" | "kinghouse" | "kinggold";
 /** The boss as the page has him now: how much of the height it keeps for him is his own (foe-looks.ts `KING_STANDS`), his Rise, his Guard, and whether he is felled. */
-export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean; /** His walking house, where he comes in that. */ readonly house?: HouseSeen };
+export type BossSeen = { readonly who: FigureId; readonly is: BossKey; readonly body: number; readonly rise: number; readonly guard: number; /** How much of his health is left, 0 to 1. */ readonly share: number; readonly felled: boolean; /** His walking house, where he comes in that. */ readonly house?: HouseSeen; /** The number on his breast, where he comes in gold. */ readonly gold?: GoldSeen };
 
 /** The hole behind Wren that blows come out of (2026-12-23, mechanics/course/behind.ts): how many of the two boards over it are still up. */
 export type HoleSeen = { readonly boards: number };

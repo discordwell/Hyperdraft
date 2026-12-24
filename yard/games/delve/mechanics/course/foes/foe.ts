@@ -43,6 +43,8 @@ export type FoeCtx = {
   readonly first: () => number | null;
   /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
   readonly lands: (amount?: number) => number;
+  /** What a hit of hers of `amount` comes to on it, with her keepsakes, her Rise and its statuses in it, its Guard still to meet. */
+  readonly meets: (amount: number) => number;
   /** Its Rise now. */
   readonly rise: number;
   /** The dark has drawn in on the fight, as this turn started (rule noise.draws-in). */
@@ -119,6 +121,8 @@ export type Foe = {
   readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
   /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
   readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** How much gets in of what takes health from it and is no hit of hers: all its Cracks at once, or one who falls on it. Absent: all of it. */
+  readonly loses?: (x: FoeCtx, n: number) => number;
   /** The most a hit on it may land for, its Guard's part and its statuses in it. What it cuts off is lost; a hit cut to 0 is stopped. Absent: no most. */
   readonly most?: (x: FoeCtx, hit: FoeHit) => number;
   /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
