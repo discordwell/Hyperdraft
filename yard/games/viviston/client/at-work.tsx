@@ -79,7 +79,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
     };
     // The free place of her lower row that is nearest to the button; where none is free it goes in behind what stands there.
     takes.current = (button) => {
-      const none = (): void => undefined; if (make === null || !lies()) return none; const lower = HERS.cubicles.flatMap((_, n) => (n % IN_BAY >= IN_BAY / 2 && cubiclesOf(racks, parts)[n]?.is === "hers" ? [n] : [])), open = lower.filter((n) => free.has(n)), { left: x, width } = button.getBoundingClientRect(), far = (n: number): number => Math.abs(ox + stoodIn(HERS, n).x * k - x - width / 2), n = (open.length > 0 ? open : lower).sort((a, b) => far(a) - far(b))[0]; if (n === undefined) return none;
+      const none = (): void => undefined; if (make === null || !lies() || /* it is no container */ button.querySelector(".hf-steel") === null) return none; const lower = HERS.cubicles.flatMap((_, n) => (n % IN_BAY >= IN_BAY / 2 && cubiclesOf(racks, parts)[n]?.is === "hers" ? [n] : [])), open = lower.filter((n) => free.has(n)), { left: x, width } = button.getBoundingClientRect(), far = (n: number): number => Math.abs(ox + stoodIn(HERS, n).x * k - x - width / 2), n = (open.length > 0 ? open : lower).sort((a, b) => far(a) - far(b))[0]; if (n === undefined) return none;
       return takesUp(button, make, () => { const at = her()?.place(`cubicle:${n}`) ?? null; return at === null ? null : { x: at.x, y: at.y, wide: HERS.box.wide * k, high: HERS.box.high * k, k }; }, COMES);
     };
     again.current = () => void her()?.tell({ stands: works.elsewhere });

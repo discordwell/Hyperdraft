@@ -16,8 +16,9 @@ import type { Act, Coming, State, Thing } from "../../fight/types.ts";
 import { tell } from "../../fight/words.ts";
 import { bayAt, cubiclesOf, IN_BAY, TURNS } from "../../rules/cubicles.ts";
 import { hitsIn } from "../../rules/reckon.ts";
+import { harderAt } from "../../rules/siege.ts";
 import type { Difficulty } from "../../rules/types.ts";
-import { HOLD, holdsFor, LAST, NEXT, planterOn } from "../../wiki/questions.ts";
+import { DARKER, HOLD, holdsFor, LAST, NEXT, planterOn, QUESTIONS } from "../../wiki/questions.ts";
 import { NEVER } from "../../wiki/shape.ts";
 import { homeOf, sheetOf } from "../../wiki/source.ts";
 import { allowed, ask, type Board, board, end, events, K, type OnBoard, press, stowKey } from "../board.ts";
@@ -52,6 +53,41 @@ const nearlyOver = (s: State): State => ({ ...s, arms: s.arms.map((a) => ({ ...a
 const HAND_ARMS = Object.keys(book.arms).filter((id) => /\bhand in it\b/.test(tongue.personWords(id)));
 
 export const PROOFS: Proofs = {
+  // ---- a darker city, the Looter and the Capstan -----------------------------------------------------------------------------
+  "every-blow": {
+    says: "no", shows: "A Slick on its second turn at 40 lights and at 20: only the first of its two blows is larger, by what the bar says, and both numbers are those of the answer.",
+    run: () => {
+      const blows = (lights: number): number[] => board({ hand: [], foes: [DARKER.foe], hits: hitsIn(book, homeOf(DARKER.foe), "hard"), lights, turn: 2 }).foes[0]!.acts.map((a) => a.n!), plain = blows(40), dark = blows(DARKER.lights);
+      expect(dark).toEqual([plain[0]! + harderAt(DARKER.lights), plain[1]]);
+      expect(new Set(plain).size).toBe(1);
+      const { a } = QUESTIONS["t:siege"]!.find((q) => q.id === "every-blow")!;
+      expect(a).toContain(`for ${plain[0]} strikes for ${dark.join(" and ")} at ${DARKER.lights} lights`);
+    },
+  },
+  "looter-last": {
+    says: "fact", shows: "A Looter with two containers is the last ship. Broken by a throw, it drops both, and a free hand brings one home; broken by a squeeze as the turn ends, neither comes.",
+    run: () => {
+      const taken = end(on({ hand: ["palm:9", "palm:9"], foes: ["lighter"], crates: 5, blood: 900 }), 2), its = taken.foes[0]!.has!.length;
+      expect(its).toBe(2);
+      const last: State = { ...taken, foes: taken.foes.map((f) => ({ ...f, hull: 1 })) }, a = free(last)[0]!, home = last.things.find((x) => x.home !== null)!.id;
+      const squeezed = end(press(last, `grab:${a}:f1`));
+      expect(pays(squeezed).containers).toBe(5 - its);
+      const ready = end(press(taken, `grab:${a}:${home}`)), thrown = press({ ...ready, foes: ready.foes.map((f) => ({ ...f, hull: 1 })) }, `throw:${home}:f1`), adrift = thrown.things.filter((x) => x.kind === "crate" && x.home === null).map((x) => x.id), hand = free(thrown)[0]!;
+      expect([thrown.over, thrown.foes, adrift.length]).toEqual([null, [], ready.foes[0]!.has!.length]);
+      expect(pays(end(press(thrown, `grab:${hand}:${adrift[0]}`))).containers - pays(end(thrown)).containers).toBe(1);
+    },
+  },
+  "thin-capstan": {
+    says: "fact", shows: "The Capstan as it begins, with the thin place and without: the first hand on its chain has twice its grip there and takes twice as much off the Capstan, and the second has its own.",
+    run: () => {
+      const pull = (begins: State["begins"]) => {
+        const s = meet("capstan", { begins }), chain = s.foes.find((f) => f.kind === "chain")!.id, [a, b] = free(s) as [string, string], one = press(s, `grab:${a}:${chain}`), two = press(one, `grab:${b}:${chain}`), its = (x: State): number => hull(s) - hull(end(x));
+        return [ask(one).gripOn(chain), ask(two).gripOn(chain), its(one), its(two)];
+      }, g = grip("palm");
+      expect(pull([])).toEqual([g, 2 * g, g, 2 * g]);
+      expect(pull(["weak"])).toEqual([RULES.thin * g, (RULES.thin + 1) * g, RULES.thin * g, (RULES.thin + 1) * g]);
+    },
+  },
   // ---- hands ----------------------------------------------------------------------------------------------------------
   "four-hands": {
     says: "fact", shows: "First turns of real runs: with a Great Arm among them four hands come, with it drawn last or not at all all five; and the same with the deck laid.",
@@ -94,7 +130,7 @@ export const PROOFS: Proofs = {
     },
   },
   "which-hand": {
-    says: "fact", shows: "In each arm that does something for its hand: an empty hand moves in for nothing and changes places with the one there, but not once either has acted.",
+    says: "yes", shows: "In each arm that does something for its hand: an empty hand moves in for nothing and changes places with the one there, but not once either has acted.",
     run: () => {
       expect(HAND_ARMS.length).toBeGreaterThan(0);
       for (const arm of HAND_ARMS) {

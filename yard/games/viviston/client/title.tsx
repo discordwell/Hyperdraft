@@ -73,14 +73,16 @@ export function Title({ box, model, send }: Props) {
   const { w, h } = box.size;
   // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
   // One that was won is over: the title before the script knows no more of it than that.
-  const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale";
-  const { kept, by } = useMemo(() => {
-    const device = held || elsewhere ? store.deviceStore() : null;
+  const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale", ended = save.kind === "ok" && save.lost === true;
+  const { kept, by, steps } = useMemo(() => {
+    const device = held || elsewhere || ended ? store.deviceStore() : null;
     const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));
-    return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant } : { kept: null, by: null };
-  }, [held, elsewhere, store]);
+    return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant, steps: slot.envelope.undo?.keys.length ?? 0 } : { kept: null, by: null, steps: 0 };
+  }, [held, elsewhere, ended, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
   const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, runs = over ? null : kept;
+  // A lost one on Regular can be gone back into, a step before its end (asked for so, 2026-12-24).
+  const lost = !import.meta.env.SSR && ended && over && kept.difficulty === "regular" && steps > 0 ? kept : null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
   const waits = saved ? runs : null, which = runs === null ? "" : TITLE_WORDS.waits(by === null ? null : (book.starts[by]?.title ?? null), runs.difficulty === "hard", runs.act, runs.day);
   // The page may stand at the address of another way to set out (content/starts.ts).
@@ -125,6 +127,7 @@ export function Title({ box, model, send }: Props) {
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === d} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
           <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} onClick={(e) => go(e.currentTarget, begin)} />
+          {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go(e.currentTarget, () => { send({ kind: "continue" }); send({ kind: "undo" }); })} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
@@ -137,6 +140,11 @@ export function Title({ box, model, send }: Props) {
 /** The wiki starts nothing: it stands apart from what does, as the sign it is on every page of a run (asked for so, 2026-12-24). */
 function WikiSign() {
   return <UiButton label={TITLE_WORDS.wiki.title} tip={useTip(TITLE_WORDS.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>;
+}
+
+/** The way back into a lost run: one quiet line under her containers, on the phone, where no room is under them, after the last, and nothing else on the page moves for it (asked for so, 2026-12-24). */
+function Lost({ act, day, onClick }: { readonly act: number; readonly day: number; readonly onClick: (e: MouseEvent<HTMLElement>) => void }) {
+  return <button type="button" className="hf-lost" {...useTip(TITLE_WORDS.lost)} data-control="lost" data-tip-through="" onClick={onClick}><Mark name="undo" size={16} /><span><b>{TITLE_WORDS.lost.title}</b> <small>{TITLE_WORDS.lost.where(act, day)}</small></span></button>;
 }
 
 type Steel = "blue" | "red" | "green" | "rust";
