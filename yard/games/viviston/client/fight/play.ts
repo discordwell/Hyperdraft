@@ -264,6 +264,12 @@ function blows(events: readonly Ev[]): ReadonlySet<Ev> {
 const netted = (thrown: Ev, e: Ev): boolean => thrown.t === "throw" && e.t === "seize" && e.id === thrown.id && e.by === thrown.to;
 /** Which hand of hers a ship goes for: one is cut, or lets go at once of what it held. */
 const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
+/** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; or lights of the city go out. Whose, and which piece (asked for so, 2026-12-24). */
+function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number } | null {
+  if (e.t === "dark") return e.by == null ? null : { by: e.by, piece: 0 };
+  const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null;
+  return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length } : null;
+}
 /** What has been seen on its way: it needs no mark. */
 const seen = new WeakSet<Ev>();
 function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>, cut: ReadonlyMap<Ev, string | null>, nets: ReadonlySet<Ev>, { events, goesOn, sweeps, blunt }: Gathered): void {
@@ -274,7 +280,8 @@ function launch({ at, e, struck, rests }: Beat, t: number, s: Stage, own: Readon
     if (on || goesOn.has(e)) { s.goesOn(by, goesIn(e) ? into : s.stops(rib), lead, rests, sweeps.has(e)); seen.add(e); } else if (s.blow(by, goesIn(e) ? into : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes", rests)) { seen.add(e); if (e.order !== undefined) s.orders(e.order, lead); }
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : blunt.has(e) ? s.dents(rib) : s.rib(rib, true), lead, "self");
-  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
+  const down = falls(events, e); if (down !== null) s.orders(down.by, lead, down.piece);
+  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "snuff" && s.caps(by) ? true : e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
   if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead, nets.has(e))) seen.add(e);
   if (e.t === "land" && e.id !== undefined) { const hit = events[events.indexOf(e) + 1]?.t === "gone" ? events[events.indexOf(e) + 2] : events[events.indexOf(e) + 1]; s.dives(e.id, rib === null ? place(e.to ?? "") : hit?.t === "block" || hit?.t === "blank" ? s.stops(rib) : s.dents(rib), lead, DIVES / 1000); }
   if (e.t === "lull") s.shuts(lead);
@@ -318,7 +325,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
         if (e.by === "ram") { s.runDown(id, n); break; }
-        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(at(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
+        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(s.body(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
@@ -326,7 +333,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // She does not breathe any more.
     case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
-      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(p, "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
+      const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       if (wreck !== null) {
         if (thingOf(v, wreck) === undefined) v.things.push(aThing(wreck, "wreck", /* one that is left behind is not there in the end: it has what it broke into */ (thingOf(next, wreck)?.n ?? n) - later.reduce((m, { e: q }) => m + (q.id !== wreck ? 0 : q.t === "grow" ? (q.n ?? 0) : q.t === "block" ? -(q.n ?? 0) : 0), 0), { of: foe?.kind ?? null, rib: foe?.rib ?? null }));
