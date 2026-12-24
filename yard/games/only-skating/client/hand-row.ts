@@ -77,11 +77,11 @@ const SIGHT_LEAST = 40;
  * all on its side. The large one opens away from them, and those there go aside, showing less where they have no room.
  */
 export function madeWayPast(row: HandRow, at: number, rest: number): Aside | null {
-  const { spots, room: right } = row, own = spots[at], next = spots[at + 1];
+  const { spots, room: right } = row, own = spots[at], next = spots[at + 1], before = spots[at - 1];
   if (own === undefined || rest === at || spots[rest] === undefined) return madeWay(row, at);
   const large = largeOf(own, row.rules), least = Math.min(large, own.w * AT_LEAST), after = rest > at;
   /** Where it opens from, and the room to the row's other end that the cards there leave it. */
-  const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x;
+  const from = after ? next!.x - Math.min(TIGHT, Math.max(0, next!.x - own.x - own.w)) : own.x - Math.max(0, own.x - before!.x - before!.w - TIGHT);
   const beyond = (after ? spots.slice(0, at) : spots.slice(at + 1, -1)).reduce((sum, _, i) => sum + Math.min(SIGHT_LEAST, inSight(spots, after ? i : at + 1 + i)), 0) + (after || next === undefined ? 0 : spots.at(-1)!.w);
   const w = Math.max(least, Math.min(large, (after ? from : right - from) - beyond));
   const x = after ? Math.max(0, from - w) : Math.min(right - w, from);

@@ -49,7 +49,7 @@ import { part } from "../content/keys.ts";
 import { story } from "../bible/story.ts";
 import { staleLine } from "../mechanics/line/stale.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import type { Lot, SpotArrival, SpotPay, TimesPart } from "../mechanics/types.ts";
+import type { Lot, SpotArrival, SpotMark, SpotPay, Symbols, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
 import { GOD_TRICK_OF } from "../mechanics/types.ts";
 import type { KindPart } from "./sum.tsx";
@@ -210,17 +210,17 @@ export function blockThen(now: number, then: N | undefined): Pick<PlateModel, "b
 const heads = (lots: readonly Lot[]): number => lots.flat().reduce((n, x) => n + x.n, 0);
 
 /** What one who steps in does, by the sign his own kind wears for it (foe-signs.ts `MECH_GLYPH`). */
-const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed" };
+const DEED_GLYPH: Readonly<Record<SpotArrival["does"], GlyphName>> = { lift: "shorthanded", rope: "roped", collect: "collect", frame: "framed", fee: "fee", hush: "hush", heckle: "heckled", grab: "grabbed", throw: "deck" };
 /** Those that say how much, and those that each of several does. */
 const COUNTED_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "collect", "fee"]);
 const EACH_DEEDS: ReadonlySet<SpotArrival["does"]> = new Set(["lift", "fee"]);
 
-export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes">;
+export type NextLine = Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextComes">;
 const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
 /** What she has to meet first: what they do as they step in, where they do something. */
 const meetsFirst = (l: NextLine): number => (l.nextSwing > 0 ? l.nextSwing : l.nextDoes !== null ? 0 : (l.nextHits ?? 0));
 /** The number beside what they do as they step in, for all of them together: 6 coin each is 12 for two. None where the deed has no number. */
-const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !COUNTED_DEEDS.has(d.does) ? 0 : d.n * (EACH_DEEDS.has(d.does) ? heads([next]) : 1));
+const doesMuch = ({ next, nextDoes: d }: NextLine): number => (d === null || !COUNTED_DEEDS.has(d.does) ? 0 : d.n * (EACH_DEEDS.has(d.does) && d.paid !== true ? heads([next]) : 1));
 
 /** How large who steps in is drawn, those who come after them, what they do, and what is between two of those, in px. */
 const NEXT = { desk: { first: 34, then: 26, glyph: 22, gap: 8, sides: 16, digit: 10 }, phone: { first: 20, then: 16, glyph: 15, gap: 4, sides: 10, digit: 7 } } as const;
@@ -229,7 +229,7 @@ export function nextWide(l: NextLine, k: number, phone: boolean): number {
   const n = NEXT[phone ? "phone" : "desk"];
   const wide = (lot: Lot, size: number): number => lot.reduce((w, x) => w + n.gap / 2 + size + (x.n === 1 ? 0 : 2 + String(x.n).length * n.digit), n.gap / 2);
   const marked = (x: number): number => n.gap + n.glyph + (x === 0 ? 0 : 2 + (String(x).length + 1) * n.digit);
-  const first = n.sides + n.glyph + wide(l.next, n.first) + (meetsFirst(l) > 0 ? marked(meetsFirst(l)) : 0) + (l.nextDoes === null ? 0 : marked(doesMuch(l)));
+  const first = n.sides + n.glyph + wide(l.next, n.first) + (meetsFirst(l) > 0 ? marked(meetsFirst(l)) : 0) + (l.nextDoes === null ? 0 : marked(l.nextDoes.mark === undefined ? doesMuch(l) : 1));
   const rest = heads(l.nextThen.slice(k));
   return first + l.nextThen.slice(0, k).reduce((w, lot) => w + n.gap + 2 + wide(lot, n.then), 0) + (rest === 0 ? 0 : n.gap + (String(rest).length + 1) * n.digit);
 }
@@ -265,12 +265,12 @@ export function nextAt(wide: number, foes: FightLayout["foes"], next: NextLine |
  * is. Their names are under the pointer. `room`: what it may take of the page's top beside the place's sign.
  */
 export function NextIn(props: { readonly line: NextLine; readonly style: CSSProperties; readonly room: number; readonly phone?: boolean }) {
-  const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes } = props.line;
+  const { next, nextThen, nextHits, nextSwing, nextSays, nextNoHit, nextDoes, nextComes } = props.line;
   const phone = props.phone === true, look = NEXT[phone ? "phone" : "desk"];
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
-  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null ? "." : ", and they do nothing the turn they come.";
+  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
   const first = meetsFirst(props.line), much = doesMuch(props.line);
   const drawn = lotsIn(props.line, props.room, phone), rest = heads(nextThen.slice(drawn));
@@ -297,8 +297,8 @@ export function NextIn(props: { readonly line: NextLine; readonly style: CSSProp
       {nextDoes !== null && (
         // Dim while the line as it stands gives him nothing to do.
         <span data-next-does={nextDoes.does} data-n={much} style={{ ...beside, opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
-          <Glyph name={nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} size={look.glyph} />
-          {much > 0 && much}
+          <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} size={look.glyph} />
+          {nextDoes.mark?.n ?? (much > 0 && much)}
         </span>
       )}
       {nextThen.slice(0, drawn).map((l, i) => (
@@ -366,8 +366,8 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 ];
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
-/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true };
+/** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -482,12 +482,12 @@ const knownParts = (parts: Numbers["line"]["parts"]): readonly TimesPart[] | und
 function Times(props: { readonly ink: string; readonly line: LineView; readonly then: N | undefined; /** What it would be made of with the card looked at. */ readonly parts?: readonly TimesPart[] | undefined }) {
   const said = figure(props.line.times.n);
   const parts = props.line.times.parts;
-  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most), more = look.px - COUNT_PX;
+  const look = timesLook(props.line.times.n, TIMES_PX.least, TIMES_PX.most);
   const tip = useTip({ title: `×${said}`, line: `${partsSaid(parts)}. Your tricks' points are multiplied by it when you land.${props.line.points.plain > 0 ? ` The ${props.line.points.plain} damage of your plain cards isn't.` : ""}` }, { focusable: false });
   return (
     <span {...tip} data-line-times={said} role="img" aria-label={`times ${said}: ${partsSaid(parts)}`} className="display" style={{ position: "relative", fontSize: look.px, textShadow: look.light, lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-spin)" }}>
       <Num now={`×${said}`} would={written(props.then, "×")} by={overIt(look.px)} {...(typeof props.then === "number" ? { size: timesLook(props.then, TIMES_PX.least, TIMES_PX.most).px } : {})} takes={TIMES} ink={props.ink} holds />
-      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={19} style={{ position: "absolute", bottom: LINE_ROW_H + 2 + more / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
+      <SumParts parts={props.parts ?? parts} was={props.parts === undefined ? undefined : parts} of={(k, signs) => <KindOf line={props.line} part={k}>{signs}</KindOf>} glyph={PARTS.glyph} style={{ position: "absolute", bottom: PARTS.up - (LINE_ROW_H - look.px) / 2, right: -8, fontSize: "var(--fs-md)", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }} />
     </span>
   );
 }
@@ -571,12 +571,15 @@ export function stuckLay(t: Pick<LineChip, "points" | "plain" | "into" | "put">,
 /** A card in the line, stuck on the iron: its picture, askew, and on it what it gives (`stuckLay`), its points as the sum beside it takes them. */
 export function Stuck(props: { readonly card: LineChip; readonly w: number; readonly h: number }) {
   const { card: t, w, h } = props, { adds, apart, px, signs, sign, beside } = stuckLay(t, w, h);
-  const put = signs.map(({ k, n }, i) => (
-    <span key={i} data-puts={`${k}:${n}`} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9 }}>
-      <Glyph name={kindGlyph(k)} size={sign} />
-      {n > 1 && `×${n}`}
-    </span>
-  ));
+  const put = signs.map(({ k, n }, i) => {
+    const off = (t.off?.[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
+    return (
+      <span key={i} data-puts={`${k}:${n}`} {...(off ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(off ? { opacity: 0.35, filter: "saturate(0)" } : {}) }}>
+        <Glyph name={kindGlyph(k)} size={sign} />
+        {n > 1 && `×${n}`}
+      </span>
+    );
+  });
   const row: CSSProperties = { position: "absolute", left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, color: "var(--paper)", textShadow: "none" };
   return (
     <>
@@ -586,6 +589,12 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
         {beside && put}
         <Adds adds={adds} />
       </span>
+      {t.loses !== undefined && (
+        <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: 13 }}>
+          <Glyph name={markGlyph(t.loses.mark)} size={13} />
+          {t.loses.mark.n}
+        </span>
+      )}
     </>
   );
 }
@@ -596,7 +605,7 @@ function CardChip(props: { readonly card: LineChip; readonly w: number; readonly
   const t = props.card;
   const what = t.plain ? "A plain card" : `A ${t.kind === null ? "trick" : `${KIND_NAME[t.kind].one} trick`}`;
   const goes = splitOf(t).after > 0 ? "The multiplier doesn't touch the damage." : "It is multiplied when you land.";
-  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what}: ${addsWords(t)}. ${goes}${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}` });
+  const tip = useTip({ title: t.name, line: `${t.stale === undefined ? "" : `${staleLine(t.stale)} `}${what}: ${addsWords(t)}. ${goes}${t.says === undefined ? "" : ` ${t.says}`}${t.framed === undefined ? "" : ` ${t.framed} has it in a frame: it counts only if you land there.`}${t.loses === undefined ? "" : ` ${t.loses.says}`}` });
   return (
     <span {...tip} role="img" aria-label={`${t.name}: ${addsWords(t)}`} className="display" style={stuckLook(t, props.w, CHIP.height, props.same)} {...(t.stale === undefined ? {} : { "data-worn": String(t.stale) })} {...(props.same ? { "data-same": "" } : {})}>
       <Stuck card={t} w={props.w} h={CHIP.height} />
@@ -648,6 +657,14 @@ export const LINE_LOOK: CSSProperties = { background: "var(--game-iron)", color:
 export const LINE_ROW_H = 40;
 /** How much larger it stands on an iron `h` high. */
 export const lineScale = (h: number): number => Math.max(1, Math.min(1.2, (h - 6) / LINE_ROW_H));
+/** What the multiplier is made of, over it: how large its signs are, and how far over the foot of the row they stand however large the multiplier is, in the row's own px. */
+const PARTS = { glyph: 19, up: LINE_ROW_H + 2 + (LINE_ROW_H - COUNT_PX) / 2 } as const;
+/**
+ * How far over the iron `h` high the price of a debt stands whose Bailiff isn't there to wear it: over what the multiplier
+ * is made of, which reaches to the left as far as it needs. Regression (2026-12-23, by hand with two debts owed): the two
+ * lay on each other in one row, and neither could be read.
+ */
+const asksUp = (h: number): number => Math.ceil(lineScale(h) * (PARTS.up + PARTS.glyph + 6 - LINE_ROW_H / 2) - h / 2);
 
 /** Whether a card in her hand speaks of Grip: then what she holds of it matters, none too. */
 export const speaksOfGrip = (hand: readonly { readonly text?: string | undefined }[]): boolean => hand.some((c) => /\bGrip\b/.test(c.text ?? ""));
@@ -729,7 +746,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} ink={wayInk(v.marks.sand, then?.sand, "more")} would={written(then?.sand, "−")} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
       </div>
-      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: "calc(100% + 24px)", display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
+      <span data-counter="" style={{ position: "absolute", left: props.asksAt - r.x, bottom: `calc(100% + ${asksUp(r.h)}px)`, display: "flex", alignItems: "center", gap: 14, fontSize: "var(--fs-md)", lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)" }}>{props.asks}</span>
     </div>
   );
 }

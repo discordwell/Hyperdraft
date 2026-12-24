@@ -7,7 +7,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Model } from "./shape.tsx";
 import { CONTROL, DRAWER, ZONE } from "./shape.tsx";
+import { pileOf } from "./table.tsx";
 
 /** This many cards make the stack one thicker, up to so many. */
 const EACH = 5, MOST = 4;
@@ -60,6 +62,12 @@ export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: n
       )}
     </span>
   );
+}
+
+/** The two piles by their keys, beside the E that ends the turn; an empty one does not open. */
+export function drawerKey(key: string, m: Model): string | null {
+  const pile = (["draw", "discard"] as const).find((p) => PILES[p].opens.key === key.toUpperCase());
+  return pile === undefined || pileOf(m, pile).length === 0 ? null : PILES[pile].opens.drawer;
 }
 
 /** What is printed on the back of every card: one of her wheels. */

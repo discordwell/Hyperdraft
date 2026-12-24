@@ -34,7 +34,7 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { godName } from "./offer.tsx";
+import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { STICKER_W } from "./line.tsx";
 import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";
@@ -1048,14 +1048,11 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   his_hands: "hands",
   his_flip: "flip",
   // One sign for whoever no landing reaches, now or in her next turn.
-  roped_off: "roped",
-  behind_rope: "roped",
   at_back: "roped",
   across: "roped",
   behind_pots: "roped",
   his_only: "roped",
   behind_sword: "roped",
-  wet: "wet",
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",

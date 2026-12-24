@@ -48,10 +48,3 @@ function roomOf(cards: readonly Listed[], box: DesignBox): number {
 }
 /** The room each of them asks of the shell (game.ts `Views.drawerRoom`); the map has the shell's own. */
 export const drawerRoom = (name: string, m: Model, box: DesignBox): number | null => (holds(name) === null ? null : roomOf(holds(name)!.cards(m), box));
-
-/** The two piles by their keys, beside the E that ends the turn; an empty one does not open. */
-const KEYS: Readonly<Record<string, "draw" | "discard">> = { a: DRAWER.draw, s: DRAWER.discard };
-export function drawerKey(key: string, m: Model): string | null {
-  const pile = KEYS[key.toLowerCase()];
-  return pile === undefined || pileOf(m, pile).length === 0 ? null : pile;
-}

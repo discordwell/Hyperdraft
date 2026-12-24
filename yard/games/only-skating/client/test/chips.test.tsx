@@ -14,7 +14,8 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
-import { edit, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lineChips } from "../fight.tsx";
 import client from "../index.tsx";
 import type { LineChip } from "../line.tsx";
@@ -68,6 +69,19 @@ describe("the stickers on the line", () => {
       expect(sums.reduce((n, x) => n + x.line, 0), k).toBeCloseTo(line.points.tricks, 6);
       expect(sums.reduce((n, x) => n + x.after, 0), k).toBeCloseTo(line.points.plain, 6);
       for (const kind of KINDS) expect(chips.reduce((n, x) => n + (x.put[kind] ?? 0), 0), `${k}: ${kind}`).toBe(line.bar[kind]);
+    }
+  });
+
+  // Regression (2026-12-23, a stranger's first runs): a ride took signs off the bar, and each card went on showing the one it had put there.
+  it("have as many signs lit as the bar has, after each ride too", () => {
+    let s = tricksFor(unhurt(fightOf(game, fight("a1-first-boots"), Array.from({ length: 10 }, () => "ollie"))), [[4, "spin"], [5, "hands"], [4, "spin"], [6, "grind"], [4, "spin"]]);
+    for (let rides = 0; rides < 3; rides++) {
+      if (rides > 0) s = endTurn(game, s, "ride").state;
+      const o = observe(game, s) as unknown as SkateObs, { bar } = mechOf(o)!.line;
+      const signs = lineChips(mechOf(o)!.line, o).flatMap((card) => [...draw(createElement(Stuck, { card, w: 54, h: 40 })).matchAll(/<span data-puts="(\w+):1"( data-off="")?/g)]);
+      expect(signs).toHaveLength(5);
+      for (const kind of KINDS) expect(signs.filter(([, k, off]) => k === kind && off === undefined).length, `${kind} after ${rides} rides`).toBe(bar[kind]);
+      expect(signs.some(([, , off]) => off !== undefined)).toBe(rides > 0);
     }
   });
 

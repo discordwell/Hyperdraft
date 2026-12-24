@@ -250,6 +250,8 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
+  // As wide as what is in it asks for once that is here, where it comes behind the title.
+  useComingPart(store.game.views.part ?? null);
   const Own = store.game.views.settings;
   if (props.name === SETTINGS_DRAWER) return Own === undefined ? <Settings /> : <Own box={props.box} model={snap.model} send={send} />;
   if (props.name === CREDITS_DRAWER) return <Credits />;

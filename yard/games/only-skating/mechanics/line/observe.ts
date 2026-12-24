@@ -34,7 +34,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
-import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
+import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
@@ -163,7 +163,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
   if (brings) words.push("What's in her comes out.");
-  else if (target !== undefined && !landing.fells.includes(foe) && landing.trick?.goes !== foe) words.push(...stillStands(es, s, target, landing));
+  else if (target !== undefined && !landing.fells.includes(foe) && landing.trick?.goes?.includes(foe) !== true) words.push(...stillStands(es, s, target, landing));
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);
   if (hand !== null) words.push(handWords(hand));
@@ -176,7 +176,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
     const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
     words.push(`Beats the one before: ${from === to ? `${to} is free` : `${from} turns into a free ${to}`}.`);
   }
-  const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || landing.trick?.goes === e.uid);
+  const all = landing.up.length === 0 && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || landing.trick?.goes?.includes(e.uid) === true);
   const cleared = all || landing.endsFight;
   if (landing.endsFight && !all) words.push("Whoever is left goes home.");
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
@@ -185,7 +185,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   // One that wins the fight keeps whoever was coming away (The Flyover: "nobody else comes" and "who steps in hits you" stood in one hover).
   const next = cleared && !landing.endsFight ? nextIn(es, s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
-  if (next !== null && next.nextDoes !== null && next.nextDoes.says !== "") words.push(next.nextDoes.says);
+  const lets = next?.nextDoes ?? null;
+  if (lets !== null && lets.says !== "") words.push(lets.says);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same, and no Block stops it.`);
   if (goesOn) words.push("Your turn goes on.");
   // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
@@ -195,7 +196,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (c !== null && c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
   const then = c === null || !heard || landing.trick !== undefined ? null : spotHears(es, s, c.heard, landing);
   if (then !== null) words.push(then.says);
-  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { ...(c === null || c.collected === 0 ? {} : { collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }) }), payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing: then === null ? landing : { ...landing, trick: then }, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says, ...(costs.cards === undefined ? {} : { cards: costs.cards }) }), ...(lets?.mark === undefined || lets.n === 0 ? {} : { lets: { mark: lets.mark, says: lets.says } }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
@@ -263,7 +264,7 @@ function lotOf(es: EncSim, i: number): Lot {
 }
 
 /** The wave a cleared room brings, each kind of foe once with its count, or nobody, and each after it; and what the first of them hit for, all told. */
-function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes"> {
+function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextNoHit" | "nextDoes" | "nextComes"> {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const slots = slotsOf(es, i);
   const hits = slots.map((x) => {
@@ -272,14 +273,16 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
     return first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
+  const comes = slots.length === 0 ? null : spotComes(es, s);
   return {
     next: lotOf(es, i),
     nextThen: es.enc.waves.flatMap((w, k) => (k > i && i >= 0 && w.came === 0 ? [lotOf(es, k)] : [])),
-    nextHits: slots.length === 0 || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
+    nextHits: slots.length === 0 || comes !== null || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
     nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
     nextSays: own === null || own.says === "" ? null : own.says,
     nextNoHit: own?.noHit === true && own.n > 0,
     nextDoes: slots.length === 0 ? null : arrivesHere(es, s, landing),
+    nextComes: comes,
   };
 }
 

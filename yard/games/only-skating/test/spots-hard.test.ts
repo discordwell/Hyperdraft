@@ -6,11 +6,11 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { landingOf } from "../mechanics/line/landing.ts";
-import { EACH, FIST, NOISE, STARES } from "../mechanics/line/spots-hard.ts";
+import { FIST, NOISE } from "../mechanics/line/spots-hard.ts";
+import type { Kind } from "../mechanics/types.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
-import { lineFor, spotFight, unhurt, viewOf } from "./helpers/spots.ts";
+import { lineFor, spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
 const trick = (s: GameState): GameState => {
   const at = plantHand(game, s, ["kickflip"], 9);
@@ -138,54 +138,77 @@ describe("The Teeming, Grown: what is awake in the pit", () => {
   });
 });
 
-describe("Private View: the mirror under the cloth", () => {
-  const S = quiet("a3-private");
-  const him = (s: GameState): number => read(game, s).enc.enemies[0]!.uid as number;
-  const times = (s: GameState): number => landingOf(read(game, s), lineIn(game, s), him(s)).times;
-  /** Lines from the smallest up to one past twice ×10. */
-  const lines = [0, 1, 4, 8, 14].map((n) => bare(trick(edit(game, S, (es) => void (lineIn(game, es.state).bar = { spin: n, grind: n, hands: n, flip: n })))));
+describe("Private View: what clearing a room costs", () => {
+  const S = edit(game, quiet("a3-private"), (es) => void (es.run.gold = 100));
+  const uids = (s: GameState): number[] => read(game, s).enc.enemies.map((e) => e.uid as number);
+  const [mummer, framer] = uids(S) as [number, number];
+  const shielded = (s: GameState): GameState => edit(game, s, (es) => void (es.enc.player.block = 80));
+  const calm = (s: GameState): GameState => edit(game, s, (es) => void es.enc.enemies.forEach((e) => { if (e.intent !== null) e.intent.hesitate = true; }));
+  /** Three tricks of one kind and one of another, more than enough for both. */
+  const mostly = (s: GameState, kind: Kind): GameState => shielded(tricksFor(s, [[200, kind], [200, kind], [200, kind], [200, kind === "hands" ? "spin" : "hands"]]));
+  const lands = (s: GameState, uid: number): GameState => endTurn(game, s, `land:${uid}`).state;
+  const hand = (s: GameState): number => read(game, s).enc.piles.hand.length;
+  /** Her usual hand: after a landing that leaves one of them up, which costs nothing. */
+  const one = lands(lineFor(S, 211), mummer), usual = hand(one);
+  const paid = (a: GameState, b: GameState): readonly [health: number, coin: number, cards: number] => [lost(a, b), a.run.gold - b.run.gold, usual - hand(b)];
+  const KINDS_PAY = [["spin", [8, 0, 0]], ["grind", [8, 0, 0]], ["hands", [0, 25, 0]], ["flip", [0, 0, 1]]] as const;
 
-  it("throws a landing back at her for each whole ×10 its line has, whatever her Block, and says so on the button", () => {
-    expect(times(lines[0]!)).toBeLessThan(EACH);
-    expect(times(lines.at(-1)!)).toBeGreaterThan(2 * EACH);
-    for (const s of lines) {
-      const back = Math.floor(times(s) / EACH) * STARES.hard;
-      const held = edit(game, s, (es) => void (es.enc.player.block = 500));
-      expect([times(s), lost(held, endTurn(game, held, `land:${him(held)}`).state)]).toEqual([times(s), back]);
-      expect([times(s), board(s).chalked]).toEqual([times(s), [back || null]]);
-      expect(viewOf(held).lands.find((l) => l.foe === him(held))!.words.includes(`you lose ${back} health`)).toBe(back > 0);
+  it("is paid by the head, whatever her Block: health, or coin for mostly hand tricks, or a card of her next hand for mostly flips", () => {
+    for (const [kind, [health, coin, cards]] of KINDS_PAY) {
+      const s = mostly(S, kind);
+      expect([kind, ...paid(s, lands(s, mummer))]).toEqual([kind, 2 * health, 2 * coin, 2 * cards]);
+    }
+    const level = shielded(tricksFor(S, [[300, "spin"], [300, "spin"], [300, "flip"], [300, "flip"]]));
+    expect(paid(level, lands(level, mummer))).toEqual([16, 0, 0]);
+  });
+
+  it("costs nothing for a landing that leaves one of them up, and half for the one that fells the other", () => {
+    expect(paid(S, one)).toEqual([0, 0, 0]);
+    expect(uids(one)).toEqual([framer]);
+    for (const [kind, each] of KINDS_PAY) {
+      const s = mostly(calm(one), kind);
+      expect([kind, ...paid(s, lands(s, framer))]).toEqual([kind, ...each]);
     }
   });
 
-  it("costs nothing to ride past, nor for the landing that wins the fight", () => {
-    const s = edit(game, lines.at(-1)!, (es) => void (es.enc.player.block = 500));
-    expect(lost(s, ride(s))).toBe(0);
-    const last = edit(game, s, (es) => {
-      es.enc.waves.splice(0);
-      es.enc.enemies.splice(1);
-      es.enc.enemies[0]!.hp = 1;
-    });
-    const won = endTurn(game, last, `land:${him(last)}`).state;
-    expect([won.screen.screen, lost(last, won)]).toEqual(["reward", 0]);
+  it("says before it what then goes: on its sign, on the button and beside who is next in", () => {
+    const at = (kind: Kind) => { const s = mostly(S, kind), v = viewOf(s); return { sign: v.spot.trick!.sign, cloth: v.spot.trick!.things["cloth"], next: v.nextDoes, words: v.lands.find((l) => l.foe === mummer)!.words }; };
+    expect(at("spin")).toMatchObject({ sign: { n: "2", kind: "spin", bad: true, marks: [{ does: "costs", n: "\u221216" }] }, cloth: 1, next: null, words: expect.stringContaining("you lose 16 health") });
+    expect(at("hands")).toMatchObject({ sign: { n: "2", kind: "hands", bad: true, marks: [{ does: "coin", n: "50" }] }, next: { does: "fee", n: 50 }, words: expect.stringContaining("they take 50 coin") });
+    expect(at("flip")).toMatchObject({ sign: { n: "2", kind: "flip", bad: true, marks: [{ does: "short", n: "2" }] }, next: { does: "lift", n: 2 }, words: expect.stringContaining("cuts two cards from your next hand") });
+    // One that leaves somebody up is no bad news, and the cloth stays on.
+    const small = viewOf(tricksFor(S, [[20, "spin"]])).spot.trick!;
+    expect([small.sign.bad, small.things["cloth"]]).toEqual([false, 0]);
   });
 
-  it("has its cloth off from the first of them on", () => {
-    const off = (s: GameState): number => board(s).things["cloth"]!;
-    expect(off(lines[0]!)).toBeLessThan(1);
-    expect(off(lines.at(-1)!)).toBe(1);
+  it("takes no more coin than there is, and nothing for the landing that wins or for a ride", () => {
+    const poor = edit(game, mostly(S, "hands"), (es) => void (es.run.gold = 7));
+    expect(paid(poor, lands(poor, mummer)).slice(0, 2)).toEqual([0, 7]);
+    const last = edit(game, mostly(S, "spin"), (es) => void es.enc.waves.splice(0));
+    expect(viewOf(last).spot.trick!.sign.rests).toBe(true);
+    const won = lands(last, mummer);
+    expect([won.screen.screen, lost(last, won)]).toEqual(["reward", 0]);
+    const s = mostly(S, "spin");
+    expect(lost(s, ride(s))).toBe(0);
+  });
+
+  it("is paid for a landing on all of them at once as well", () => {
+    const s = shielded(lineFor(plantHand(game, unhurt(spotFight("a3-private", {}, [...STARTER, "cannonball"])), ["cannonball"], 9), 1000));
+    const flips = edit(game, s, (es) => void (lineIn(game, es.state).bar = { spin: 0, grind: 0, hands: 0, flip: 9 }));
+    const cleared = play(game, flips, inHand(game, flips, "cannonball")[0]!).state;
+    expect(uids(cleared).some((uid) => uid === mummer || uid === framer)).toBe(false);
+    expect(usual - hand(endTurn(game, cleared, "ride").state)).toBe(2);
   });
 });
 
 describe("whoever comes later in a hard fight of Act 3", () => {
-  it("has hit her as he steps in, so a room cleared every turn is no turn without one", () => {
-    for (const key of ["a3-private"]) {
-      let s = quiet(key);
-      while (read(game, s).enc.waves.some((w) => w.came === 0)) {
-        const at = bare(lineFor(unhurt(s), 100_000));
-        expect(viewOf(at).nextSwing, key).toBeGreaterThan(0);
-        s = endTurn(game, at, `land:${read(game, at).enc.enemies[0]!.uid as number}`).state;
-        expect(lost(at, s), key).toBeGreaterThan(0);
-      }
+  it("costs her something as he steps in, so a room cleared every turn is no turn without a price", () => {
+    let s = quiet("a3-private");
+    while (read(game, s).enc.waves.some((w) => w.came === 0)) {
+      const at = bare(lineFor(unhurt(s), 100_000));
+      expect(viewOf(at).nextSwing).toBe(0);
+      s = endTurn(game, at, `land:${read(game, at).enc.enemies[0]!.uid as number}`).state;
+      expect(lost(at, s)).toBeGreaterThan(0);
     }
   });
 });

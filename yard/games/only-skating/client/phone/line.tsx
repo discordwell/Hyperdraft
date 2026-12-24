@@ -14,7 +14,6 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
-import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../../packages/shell/src/wiki/terms.ts";
@@ -30,19 +29,7 @@ import { figure, partsSaid, wholeFigure } from "../sum.tsx";
 import type { GlyphName, Kind, LineTurn, LineView } from "../shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, kindGlyph } from "../shape.tsx";
 import { KERB, LINE_CELL } from "./table.ts";
-
-/**
- * A thing's words with its term's page as the popout's way on, where the game's terms hold that term (LN496): on a phone
- * a tap opens the popout pinned and its More opens the page. No click of its own: a tap that went straight to the wiki
- * would never show the words.
- */
-export function usePhoneTermTip(term: string | null, words: TipWords): TipProps & { readonly "data-term-of"?: string; readonly "data-term"?: string } {
-  const terms = useTerms();
-  const known = term !== null && terms !== null && terms.byId.has(term);
-  const tip = useTip(known ? { ...words, more: { label: "More", go: () => openWiki(termPage(term)) } } : words, { focusable: false, acts: false });
-  // Its term as the shell reads one (ui/Tip.tsx `termOf`), so its own explanation leaves its name plain (looker-screen 5).
-  return known ? { ...tip, "data-term-of": term, "data-term": term } : tip;
-}
+import { usePhoneTermTip } from "./term-tip.ts";
 
 /** A cell's box: at least `w` wide, its glyph and its number beside each other on the iron, its press a tap high from the iron's foot up. */
 const cellLook = (w: number, extra?: CSSProperties): CSSProperties => ({
@@ -144,7 +131,8 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const changes = props.dealt && then !== null && (["points", "times", "plain"] as const).some((p) => then[p] !== sum[p]);
   const steps: CSSProperties = changes ? { opacity: 0 } : {};
   const named = props.cards.map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
-  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
+  const loses = props.cards.find((c) => c.loses !== undefined)?.loses?.says;
+  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${loses === undefined ? "" : ` ${loses}`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
   // Grind's). Its term's page is the popout's way on (LN496).

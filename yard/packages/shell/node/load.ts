@@ -96,7 +96,8 @@ const WITH = "virtual:yard-client-with";
 
 /**
  * The game's client module and another module (`other`, an absolute path), loaded through vite's module runner in one
- * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words.
+ * module graph, as the build would load the client: its pack the manifest's, one React for both, the manifest's words,
+ * and the pages it draws behind the title here (game.ts `Views.part`; vite's runner imports nothing more afterwards).
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
  * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
  * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not). `plugins`: vite's, for a
@@ -112,7 +113,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     enforce: "pre" as const,
     resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
     // `also`: a third module in the same graph (the heard check's shell part, which a plant hands in from its own root).
-    load: (id: string) => (id === `\0${WITH}` ? `export { default as client } from ${JSON.stringify(module)};\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nawait client.views?.part?.want();\nexport { client };\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
   };
   const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, {
     root: SHELL,

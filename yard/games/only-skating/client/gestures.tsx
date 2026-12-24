@@ -33,7 +33,7 @@
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
-import { CLOSER } from "./closer.tsx";
+import { CLOSER } from "./closer-names.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL, readEnd, readHub } from "./shape.tsx";
 
