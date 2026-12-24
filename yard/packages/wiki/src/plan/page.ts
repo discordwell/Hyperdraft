@@ -1,7 +1,7 @@
 // The page "Plan a run", drawn from a game's `RunPlan` and nothing else: the way with where every kind of stop may
 // stand, what each stop gives, and every card and artifact with its upgrades beside it and its chance along the way he
-// sets. The build writes it whole, with the usual way's chances in it; browser.ts with odds.ts and met.ts, written into the
-// page as they stand, make it follow the way he presses.
+// sets. The build writes it whole, with the usual way's chances in it; browser.ts with odds.ts, met.ts and strip.ts, written
+// into the page as they stand, make it follow the way he presses.
 //
 // `planBody` is what stands inside a frame (the wiki of a game on core puts its own round it); `planPage` is a whole page
 // for a game whose wiki is made elsewhere.
@@ -15,9 +15,12 @@ import { DEEP, PLAN_CSS } from "./look.ts";
 import type { PlanLook } from "./look.ts";
 import { metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
 import type { Met } from "./met.ts";
-import { Odds, isWare, laidAt } from "./odds.ts";
+import { Odds, alike, isWare, laidAt } from "./odds.ts";
+import type { Point } from "./odds.ts";
 import type { Act, Draw, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
+import { esc, firstPick, passedSays, sent, stripHtml } from "./strip.ts";
+import type { Usual } from "./strip.ts";
 import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
@@ -29,8 +32,6 @@ export type PlanFrame = {
   /** The address of a thing's own page, or of a foe's, from this page. */
   readonly href?: (id: string) => string | null;
 };
-
-export const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const MARKS: Readonly<Record<Stop["as"], string>> = {
   fight: '<path d="M2.5 2.5l8 8M13.5 2.5l-8 8M2.5 9.5l4 4M13.5 9.5l-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -141,7 +142,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
   const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame, rich)}${(a.hidden ?? []).map((h) => shut(plan, h, frame, rich)).join("")}</article>`).join("");
   const rows = plan.acts.some((a) => a.rows !== undefined);
   return `<p class="pl-say">${rows ? "A number is how often that kind of stop stands there, in a hundred. " : ""}Press a stop to go that way: every chance on the page follows.</p>
-<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p>${plan.acts.some((a) => a.pays !== undefined) ? `<p class="pl-paid">${esc(paidSays(paidAlong(plan, usualRoute(plan))))}</p>` : ""}</div>${once.lines.length === 0 ? "" : `
+<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum">${esc(passedSays(plan, usualRoute(plan)))}</p>${plan.acts.some((a) => a.pays !== undefined) ? `<p class="pl-paid">${esc(paidSays(paidAlong(plan, usualRoute(plan))))}</p>` : ""}</div>${once.lines.length === 0 ? "" : `
 <div class="pl-every"><h2>In ${esc(once.acts)}</h2>${once.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div>`}
 <div class="pl-acts">${acts}</div>`;
 }
@@ -254,17 +255,29 @@ function sources(plan: RunPlan, from: Chance["from"]): string {
 /** Over a chance by the end of an act, in a narrow column: the act, without its article, or the end of the run. */
 export const endWord = (plan: RunPlan, act: number): string => (act === plan.acts.length - 1 ? "End" : actWord(plan, act).replace(/^(?:The|An?) (?=\S)/, ""));
 
+/** What a list shows of what a stop offers, each with its chance. */
+const offered = (plan: RunPlan, kind: Kind): readonly (Chance & { readonly id: string })[] =>
+  plan.things.filter((t) => t.kind === kind.id && t.hidden !== true).flatMap((t) => ((c) => (c === undefined ? [] : [{ id: t.id, ...c }]))(chances(plan).get(t.id)));
+const TOGETHER = new WeakMap<RunPlan, Map<string, readonly Point[] | null>>();
+/** The chance of one or more of them along the usual way, worked out once for a plan; none for a list of fewer than two. */
+function oneOf(plan: RunPlan, kind: Kind): readonly Point[] | null {
+  const known = TOGETHER.get(plan) ?? new Map<string, readonly Point[] | null>();
+  TOGETHER.set(plan, known);
+  const ids = offered(plan, kind).map((t) => t.id);
+  if (!known.has(kind.id)) known.set(kind.id, ids.length < 2 ? null : new Odds(plan, ids).along(usualRoute(plan)));
+  return known.get(kind.id)!;
+}
+
 /**
  * Over a list, for all he has found in it: how many of them a run meets by the end of each act, and how often at least one
  * (asked by Delve!'s builder, 2026-12-22, addendum 174). Its columns stand over the rows' own. The page writes it for the
  * whole list, and its script again for what a search finds.
  */
-function metTable(plan: RunPlan, things: readonly Thing[]): string {
-  const known = things.flatMap((t) => ((c) => (c === undefined ? [] : [{ id: t.id, ...c }]))(chances(plan).get(t.id)));
-  if (known.length < 2) return "";
-  const route = usualRoute(plan);
+function metTable(plan: RunPlan, kind: Kind): string {
+  const [known, any] = [offered(plan, kind), oneOf(plan, kind)];
+  if (any === null) return "";
   const by = known.every((t) => t.sold) ? "seen" : "free";
-  const met = metBy(route, known.map((t) => t.along), new Odds(plan, known.map((t) => t.id)).along(route), by);
+  const met = metBy(usualRoute(plan), known.map((t) => t.along), any, by);
   const row = (of: string, says: string, cell: (m: Met) => string): string => `<tr data-met="${of}"><th scope="row">${esc(says)}</th>${met.map((m) => `<td>${esc(cell(m))}</td>`).join("")}</tr>`;
   return `<div class="pl-met"><table style="--n:${met.length}"><thead><tr><th></th>${met.map((_, i) => `<th scope="col">${esc(endWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${row("mean", metSays(by), (m) => onAverage(m.n))}${row("any", W.any, (m) => said(m.any))}</tbody></table></div>`;
 }
@@ -298,29 +311,37 @@ ${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.from)}$
   };
   const open = things.filter((t) => t.hidden !== true);
   const kept = things.filter((t) => t.hidden === true);
-  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order">${rarities.length < 2 ? "" : '<option value="rank">by rarity</option>'}<option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span>${metTable(plan, open)}</form>`;
+  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order">${rarities.length < 2 ? "" : '<option value="rank">by rarity</option>'}<option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span>${metTable(plan, kind)}</form>`;
   return `${head}<ul class="pl-list" id="pl-l-${esc(kind.id)}">${open.map(row).join("\n")}</ul>${kept.length === 0 ? "" : `<details class="pl-shut"><summary>${esc(count(kept.length, kind))} the story brings</summary><ul class="pl-list">${kept.map(row).join("\n")}</ul></details>`}`;
 }
 
 // ---------------------------------------------------------------------------
 
-/** The page's script: odds.ts, met.ts and browser.ts as one, their types taken out. */
+/** The page's script: odds.ts, met.ts, strip.ts and browser.ts as one, their types taken out. */
 export function planScript(): string {
   const read = (name: string): string =>
     stripTypeScriptTypes(readFileSync(new URL(name, import.meta.url), "utf8"))
       .replace(/^\s*import\b[^;]*;/gm, "")
       .replace(/^export (?=(?:const|function|class|async)\b)/gm, "");
-  return `(() => {\n${["./odds.ts", "./met.ts", "./browser.ts"].map(read).join("\n")}\n})();`.replaceAll("</script", "<\\/script");
+  return `(() => {\n${["./odds.ts", "./met.ts", "./strip.ts", "./browser.ts"].map(read).join("\n")}\n})();`.replaceAll("</script", "<\\/script");
 }
 
 /**
  * What the script reads: the plan without what the page has already written out. A thing the story brings keeps its place
- * in the pools, whose odds hang on it, and says nothing of itself here; so do the foes and stops behind a press.
+ * in the pools, whose odds hang on it, and says nothing of itself here; so do the foes and stops behind a press. The usual
+ * way's chances go with it (strip.ts `Usual`).
  */
 function dataOf(plan: RunPlan): string {
   const { starts: _, hard: __, taken: ___, ...rest } = plan;
+  const groups = plan.kinds.flatMap((k) => alike(plan, k.id).map((g) => g.ids[0]!));
+  const usual: Usual = {
+    things: Object.fromEntries(groups.map((id) => [id, sent(chances(plan).get(id)!.along)])),
+    lists: Object.fromEntries(plan.kinds.flatMap((k) => ((any) => (any === null ? [] : [[k.id, sent(any)]]))(oneOf(plan, k)))),
+    sold: groups.filter((id) => chances(plan).get(id)!.sold),
+  };
   const bare = {
     ...rest,
+    usual,
     things: plan.things.map(({ id, kind, name, rarity, hidden }) => ({ id, kind, name: hidden === true ? "" : name, ...(rarity === undefined ? {} : { rarity }), ...(hidden === undefined ? {} : { hidden }), forms: [] })),
     stops: plan.stops.map(({ hidden: _, gives: __, sign: ___, ...s }, i) => ({ ...s, offers: laidAt(plan.stops[i]!) })),
     acts: plan.acts.map(({ hidden: _, where: __, who, ...a }) => ({ ...a, ...(who === undefined ? {} : { who: Object.fromEntries(Object.entries(who).map(([k, all]) => [k, all.map(({ foes: _f, page: _p, says: _s, ...w }) => w)])) }) })),
@@ -328,7 +349,11 @@ function dataOf(plan: RunPlan): string {
   return JSON.stringify(bare).replace(/</g, "\\u003c");
 }
 
-/** The page's inside: what stands in a frame's <main>. */
+/**
+ * The page's inside: what stands in a frame's <main>. What he reads first comes first, the strip and the map with the
+ * script that has them answer him, and the lists after it, nine tenths of the page (a page looked at over a slow line on
+ * 2026-12-23: 7 seconds went by before any of it answered).
+ */
 export function planBody(plan: RunPlan, frame: PlanFrame = {}): string {
   const rich = frame.rich ?? esc;
   const lists = plan.kinds.filter((k) => plan.things.some((t) => t.kind === k.id));
@@ -340,20 +365,24 @@ export function planBody(plan: RunPlan, frame: PlanFrame = {}): string {
   // What every number below hangs on stands over them, on each of the page's parts.
   const taken = `<p class="pl-taken">${[esc(W.taken), ...(plan.taken === undefined ? [] : [esc(plan.taken)]), ...((plan.hard ?? []).length === 0 ? [] : [`${esc(W.hard)} <a href="#${ON_HARD}">What Hard changes</a>`])].join(" ")}</p>`;
   const names = plan.things.filter((t) => t.hidden !== true && Object.values(plan.pools).some((p) => p.holds.some((h) => h.id === t.id)));
+  const pick = firstPick(plan, (id) => chances(plan).has(id));
+  const its = pick === undefined ? undefined : chances(plan).get(pick.id)!;
+  const part = (v: (typeof views)[number]): string => `<section class="pl-view" data-view="${esc(v.id)}">${v.body}</section>`;
   return `<div class="pl${hasSigns(plan) ? " pl-signs" : ""}" id="plan" data-on="way">
 ${sprite(plan)}
 <div class="pl-top">
 <div class="pl-tabs" role="tablist">${views.map((v, i) => `<button type="button" role="tab" data-tab="${esc(v.id)}" aria-selected="${i === 0}">${esc(v.name)}</button>`).join("")}</div>
 <section class="pl-strip" aria-label="The chance of having met it, stop by stop">
-<div class="pl-pick"><p><b class="pl-picked"></b> <small class="pl-only" hidden>${W.sale}</small></p><p class="pl-key"><button type="button" class="pl-press" data-count="free" aria-pressed="true">${W.free}</button><button type="button" class="pl-press" data-count="seen" aria-pressed="false">${W.seen}</button></p><label><span class="vh">Another</span><input class="pl-type" list="pl-names" placeholder="Pick a ${esc(lists.map((k) => k.one).join(" or a "))}"></label><datalist id="pl-names">${names.map((t) => `<option value="${esc(t.name)}"></option>`).join("")}</datalist></div>
-<div class="pl-bars"></div>
+<div class="pl-pick"><p><b class="pl-picked">${esc(pick?.name ?? "")}</b> <small class="pl-only"${its?.sold === true ? "" : " hidden"}>${W.sale}</small></p><p class="pl-key"><button type="button" class="pl-press" data-count="free" aria-pressed="true">${W.free}</button><button type="button" class="pl-press" data-count="seen" aria-pressed="false">${W.seen}</button></p><label><span class="vh">Another</span><input class="pl-type" list="pl-names" placeholder="Pick a ${esc(lists.map((k) => k.one).join(" or a "))}"></label><datalist id="pl-names">${names.map((t) => `<option value="${esc(t.name)}"></option>`).join("")}</datalist></div>
+<div class="pl-bars">${its === undefined ? "" : stripHtml(plan, usualRoute(plan), its.along, its.sold ? "seen" : "free")}</div>
 </section>
 </div>
 ${taken}
-${views.map((v) => `<section class="pl-view" data-view="${esc(v.id)}">${v.body}</section>`).join("\n")}
+${part(views[0]!)}
 <div class="pl-tip" role="tooltip" hidden></div>
 <script type="application/json" id="pl-data">${dataOf(plan)}</script>
 <script>${planScript()}</script>
+${views.slice(1).map(part).join("\n")}
 </div>`;
 }
 
@@ -363,7 +392,8 @@ export function planPage(plan: RunPlan, frame: PlanFrame & { readonly look?: Pla
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${W.title} · ${esc(plan.title)}</title><link rel="icon" href="data:,">
-<style>${PLAN_CSS}\n:root{${look}}\n${frame.css ?? ""}</style></head>
+<style>${PLAN_CSS}\n:root{${look}}\n${frame.css ?? ""}</style>
+<script>if (new URLSearchParams(location.search).has("in")) document.documentElement.classList.add("pl-in");</script></head>
 <body class="pl-page"><main class="pl-main">
 <header class="pl-head">${frame.back === undefined ? "" : `<a href="${esc(frame.back.href)}">${esc(frame.back.name)}</a>`}<h1>${W.title}</h1><p>${esc(W.lede)}</p></header>
 ${planBody(plan, frame)}

@@ -2,7 +2,6 @@
 // title and the page of boards round her sprayed name, and how one page gives way to the next (turns.ts). It is part of the
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
-import { LIT, WAY } from "../../../packages/shell/src/app/begins.ts";
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
@@ -40,10 +39,10 @@ ${TITLE} h1, ${NEW_RUN} h2 { position: absolute; width: 1px; height: 1px; overfl
 ${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important; font: 400 ${LINE}/1.33 var(--font-body) !important; }
 ${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; width: 636px; margin-top: 58px; }
-${WAYS}:has([${WAY}="continue"]) { margin-top: 20px; }
+${WAYS}:has([data-control="continue"]) { margin-top: 20px; }
 ${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
-${WAYS} [${LIT}] { ${PLATE}; box-shadow: none; }
-${WAYS} [${WAY}="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
+${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
+${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
 ${WAYS} :is(button:focus-visible, [data-kept-press]):not([data-asks])::after, ${QUIET} [data-kept-press]::after { ${STROKE} }
 @media (hover: hover) { ${WAYS} button:hover:not([data-asks])::after { ${STROKE} } }
@@ -63,10 +62,10 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${TITLE} > p { max-width: none !important; font: 400 15px/22px var(--font-body) !important; }
 /* Side by side up to her on a phone, as wide as there is room, their letters with them. */
 [data-form="phone"] ${WAYS} { container-type: inline-size; flex-wrap: nowrap; gap: 10px; width: min(410px, 60%); margin-top: 6px; }
-[data-form="phone"] ${WAYS}:has([${WAY}="continue"]) { width: min(480px, 60%); }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) { width: min(480px, 60%); }
 [data-form="phone"] ${WAYS} button { flex: 1 1 60px; width: auto; min-width: 0; height: 48px; font-size: calc(7.6cqi / 1.25); }
-[data-form="phone"] ${WAYS}:has([${WAY}="continue"]) button { font-size: calc(5.8cqi / 1.25); }
-[data-form="phone"] ${WAYS} [${WAY}="continue"] { flex: 0 0 31%; margin: 0; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) button { font-size: calc(5.8cqi / 1.25); }
+[data-form="phone"] ${WAYS} [data-control="continue"] { flex: 0 0 31%; margin: 0; }
 [data-form="phone"] ${TITLE} [data-region="goes-on"] { font-size: 14px; line-height: 16px; }
 [data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
 [data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
@@ -179,7 +178,7 @@ ${form === "desk" ? `${its} { display: contents !important; }` : ""}
 ${its} > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
 ${its} > [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; width: 100%; }
 ${its} > [data-scrape] { grid-area: 1 / 2; align-self: end; z-index: 1; }
-${its} > :not([data-hp], [data-hp-bar], [data-scrape], [data-status-row]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
+${its} > [data-shield] { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 calc(var(--u) * -5) calc(var(--u) * -6); }
 ${of}`; };
 /** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
 const TAILS = `:is([data-tail], ${ON})`, RIDES = `${TAILS}:not(:disabled)`, LANDS = "[data-land] > *";
@@ -212,8 +211,8 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
-${row(`${LAID.desk} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }`, "phone")}
+${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS} { transition: translate .12s ease-out; }

@@ -15,6 +15,8 @@ export type HandSpot = Rect & {
   readonly inSight: number;
   /** How wide its card is, where the row's end has it stand narrower for now (row.ts `stays`). */
   readonly full?: number;
+  /** The narrowest it is drawn with its words (`HandLay.whole`), where it shows them: as others come, whole cards may stand as narrow as that beside the one a pointer rests on (row.ts `stays`). */
+  readonly whole?: number;
   /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
   /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
@@ -41,12 +43,24 @@ export const NARROW_LEAST = 72;
 /** The least in sight of a covered card, its cost and its name, for which the cards themselves are drawn narrower. */
 const SIGHT = 60;
 
+/** What a row takes of the page with its cards in it: the row, and what of a card stands out of it, the corners of one that leans among it. */
+export function reachOf(row: Rect, spots: readonly HandSpot[]): Rect {
+  let [left, top, right, foot] = [row.x, row.y, row.x + row.w, row.y + row.h];
+  for (const s of spots) {
+    const turn = (Math.abs(s.lean ?? 0) * Math.PI) / 180;
+    const [w, h] = [s.w * Math.cos(turn) + s.h * Math.sin(turn), s.w * Math.sin(turn) + s.h * Math.cos(turn)];
+    const [x, y] = [row.x + s.x + s.w / 2, row.y + s.y + s.h / 2];
+    [left, top, right, foot] = [Math.min(left, x - w / 2), Math.min(top, y - h / 2), Math.max(right, x + w / 2), Math.max(foot, y + h / 2)];
+  }
+  return { x: left, y: top, w: right - left, h: foot - top };
+}
+
 /** The places of `n` cards in a row `room` wide, centred. */
 export function layHand(n: number, room: number, lay: HandLay): readonly HandSpot[] {
   if (n <= 0) return [];
   const row = (w: number, step: number, narrow: boolean): readonly HandSpot[] => {
     const x0 = Math.floor((room - (step * (n - 1) + w)) / 2);
-    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w }));
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w, ...(narrow ? {} : { whole: lay.whole }) }));
   };
   const gap = lay.gap ?? 10;
   const raised = Math.max(0, lay.raised ?? RAISED.w);

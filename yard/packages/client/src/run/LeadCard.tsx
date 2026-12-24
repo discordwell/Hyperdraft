@@ -29,7 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, Given, JobStamp, PayCoin } from "./parts.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
@@ -195,18 +195,18 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
           <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
         </span>
       ))}
-      {p.owes !== undefined && <Fact size={size} sym="owed" tip={{ page: "t:favor", title: `${p.owes} owes you one`, line: "" }} />}
+      {p.owes !== undefined && <Fact size={size} sym="owed" tip={owesTip(p)} />}
       {p.gives?.map((g) => <Given key={g} said={g} size={size} />)}
       {nothing && <Fact size={size} sym="coin" n={0} tone="dim" tip={{ title: "Nothing", line: "" }} />}
     </span>
   );
 }
 
-/** One way a line: how it comes about on the left, what it pays on the right. */
+/** One way a line: how it comes about on the left, as a thing and its number where those say it, what it pays on the right. */
 function WayLine(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
   return (
     <span className="pay">
-      {props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
+      {props.pay.mark !== undefined ? <PayMark pay={props.pay} size={props.phone ? 17 : 20} /> : props.pay.says !== undefined && <span className="pay-says">{props.pay.says}</span>}
       <PayMarks {...props} />
     </span>
   );

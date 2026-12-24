@@ -1,6 +1,6 @@
 // The King's fight as the stage has it (2026-12-22, the coordinator: "The King, the last fight of the game, must be the one
 // people remember"): the slabs of the hall's floor that heave up under him as he rises, the lamps that go out round him and
-// leave Wren her own, his Miners in the niches of the back wall, the Great Blow on its way through the floor, and how he goes
+// leave Wren her own, his Miners in the doors of the house fronts along the back wall, the Great Blow on its way through the floor, and how he goes
 // down on one knee. All of it is drawn from the stage's own clock, and nothing here holds the replay.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
@@ -8,19 +8,21 @@ import { COMES, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, 
 import type { BossSeen } from "../plan.ts";
 import { DARKER, GROUND, INK as I } from "../skin.tsx";
 import { Boss, at, both, burst, clamp, fall, flights, goes, onWay, out, part, put, sprite, still, turned, type Body, type Coming, type Doing, type Hall, type Stands, type Thrown } from "./boss.ts";
-import { crown, plain } from "./cast.ts";
+import { plain } from "./cast.ts";
 import { STAFF, STILL, type Blow } from "./foes.ts";
 import { BAY, hallWall, posts as onlyPosts, type Lamps } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
 import { buried, drawFigure, solid, surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
+import { crown } from "./kings-head.ts";
+import { FREE, HIS_HALL } from "./places/hall.ts";
 import { room } from "./rooms.ts";
 import { tool } from "./tools.ts";
 import { Model, cached } from "./voxels.ts";
 
 /** The hall's lamps, and how long a slab takes to come up, the lamps to go out one after another, and to come on. */
 const LAMPS = 3, HEAVES = 420, OUT = 420, ON = 360;
-/** His rows stand in their niches so long (ms) as he calls. */
+/** His rows stand in the doors so long (ms) as he calls. */
 const CALLED = 1150;
 /** How far through his wind-up the staff is down, and through the time from one blow of it to the next (foes.ts `crash`): the rest is the way through the floor. */
 const DOWN = .6, AGAIN = .52;
@@ -28,7 +30,7 @@ const DOWN = .6, AGAIN = .52;
 const GATE = { size: .6, shuts: [1700, 2150], wide: 20, tall: (x: number) => 34-4*Math.floor(Math.abs(Math.floor(x/5)+.5)) } as const;
 /** A slab of the floor, and a block of the course, that the blow goes under is up and down again in so long (ms). */
 const TOSSED = 260;
-/** A Miner is out of his niche and in his place no sooner than this (ms). */
+/** A Miner is out of his door and in his place no sooner than this (ms). */
 const ENTERS = 460;
 /** How tall a Hall Miner is beside him. */
 const MINER = .79;
@@ -67,7 +69,7 @@ const BRIGHT = -1, SHADES = [0, 2, 3, 5] as const;
 const halls = cached(6, key => {
   const [n, w, h, u, v] = key.split(":").map(Number) as [number, number, number, number, number];
   const lamps: Lamps = n === BRIGHT ? { burning: LAMPS, reach: 62 } : { burning: LAMPS-n, ...(n === LAMPS ? { hers: { u, v } } : {}) };
-  return surface(room("hall", w, h, false, lamps), n === BRIGHT ? 0 : `lamps-${SHADES[n]!}`);
+  return surface(room("hall", w, h, false, lamps, undefined, HIS_HALL), n === BRIGHT ? 0 : `lamps-${SHADES[n]!}`);
 });
 
 /** The hall's lamps on their posts by themselves. */
@@ -152,7 +154,7 @@ export class King extends Boss {
   }
   override comesIn(t: number, ms: number) { this.entry = { t0: t, ms }; }
   override isComing(who: string, now: number): boolean { return this.entry !== null && who === this.who && now < this.entry.t0+this.entry.ms; }
-  /** One of his Miners comes in, from the niche nearest to its place. */
+  /** One of his Miners comes in, from the door nearest to its place. */
   override enters(who: FigureId, t: number, dur: number) { this.calledIn.set(who, { t0: t, t1: t+Math.max(ENTERS, dur) }); }
   /** He goes down from where he stands. */
   override goesDown(body: Body, t: number) {
@@ -179,7 +181,7 @@ export class King extends Boss {
   }
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
-  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
+  override stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number; readonly shade?: number } {
     return { height: height*this.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
   }
   /** How high a slab is, in the stage's cells. */
@@ -203,24 +205,24 @@ export class King extends Boss {
     this.painted = { key, n: n+1 };
   }
 
-  /** The niches a stage so wide shows, each its middle across it (px), and where one stands in it. */
-  private niches(v: View) {
+  /** The house fronts a stage so wide shows (places/hall.ts), each its door's middle across it (px), and where one stands in it. */
+  private doorways(v: View) {
     const { from, foot } = hallWall(Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit));
-    const middles = Array.from({ length: 11 }, (_, i) => i-5).filter(i => i !== 0).map(i => (from+i*BAY)*v.unit).filter(x => x > 0 && x < v.w);
+    const middles = Array.from({ length: 11 }, (_, i) => i-5).filter(i => i !== 0 && i !== FREE).map(i => (from+i*BAY)*v.unit).filter(x => x > 0 && x < v.w);
     return { middles, y: v.h-(foot-4)*v.unit };
   }
-  /** Behind everybody: the slabs he stands on at `home`, and his rows, dark in their niches with their eyes lit, while he calls. */
+  /** Behind everybody: the slabs he stands on at `home`, and his rows, dark in the doors with their eyes lit, while he calls. */
   override behind(v: View, home: number, y: number, height: number) {
     if (this.entry !== null) this.gate(v, v.t-this.entry.t0);
     const since = this.called === null ? CALLED : v.t-this.called;
     if (since < CALLED) {
-      const { middles, y: foot } = this.niches(v);
+      const { middles, y: foot } = this.doorways(v);
       for (const x of middles) {
         const late = Math.abs(x-home)/v.w*260, alpha = part(since, late, late+140)*(1-part(since, CALLED-260, CALLED));
         if (alpha > 0) drawFigure(v.stamp, "enemy/delve_hallminer", "idle", x, foot, height*MINER, v.unit, "eyes-8", alpha);
       }
     }
-    // A foot in a niche is behind the lamp posts.
+    // A foot in a door is behind the lamp posts.
     if (since < CALLED || this.calledIn.size > 0) v.stamp(posts([Math.ceil(v.w/v.unit), Math.ceil(v.h/v.unit), Math.floor(this.lampsOut(v.t))].join(":")), 0, v.h-Math.ceil(v.h/v.unit)*v.unit, Math.ceil(v.w/v.unit)*v.unit, Math.ceil(v.h/v.unit)*v.unit);
     this.floor(v, home, y, height, at(this.rose, v.t), v.t < this.rose.t0+this.rose.ms);
   }
@@ -252,7 +254,7 @@ export class King extends Boss {
     }
   }
 
-  /** Where one of his Miners is on its way in, from its niche to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
+  /** Where one of his Miners is on its way in, from its door to its place at (`home`, `y`), and how far off it still is (1 to 0); null for one that stands. The page slides a figure in from the side for longer than that: it is `there` once that is over. */
   override way(who: FigureId, home: number, y: number, v: View, there: boolean): Coming | null {
     if (who === this.who && this.entry !== null) return this.enter(home, y, v, v.t-this.entry.t0);
     const c = this.calledIn.get(who);
@@ -261,7 +263,7 @@ export class King extends Boss {
       this.calledIn.delete(who);
       return null;
     }
-    const { middles, y: foot } = this.niches(v), from = middles.reduce((a, b) => Math.abs(b-home) < Math.abs(a-home) ? b : a, middles[0] ?? home), u = both(part(v.t, c.t0, c.t1));
+    const { middles, y: foot } = this.doorways(v), from = middles.reduce((a, b) => Math.abs(b-home) < Math.abs(a-home) ? b : a, middles[0] ?? home), u = both(part(v.t, c.t0, c.t1));
     return { x: from+(home-from)*u, y: foot+(y-foot)*u, far: 1-u, body: { ...STILL, stride: u < 1 ? 26*Math.sin(v.t/46) : 0, tilt: -6*(1-u) } };
   }
 

@@ -5,8 +5,8 @@
 //   symbols, nothing under END TURN; photographed staged and at rest;
 // - drinking's marks: the Drunk chip with the next turn's chances, the miss
 //   stamp, the struck symbols, the refused glass, as the observation says;
-// - a click that selects a card never leaves a play control under the
-//   pointer; keycaps only once a key has been used;
+// - a click that selects a card leaves what it can do beside it, over no card
+//   and never under the pointer; keycaps only once a key has been used;
 // - Tab reaches the relics before END TURN, and the spend slots and undo;
 // - label mode prints every tooltip's title under its part;
 // - every symbol and number at 12 pixels or more at 1024 by 768;
@@ -158,33 +158,42 @@ test("Duck blocks only after a drag out of hand, not a click or a release back i
   expect(errors).toEqual([]);
 });
 
-// And on no other card. Regression (a reviewer's film, 2026-12-23): the first card's SPEND lay on the second's picture.
-test("a click that selects a card leaves its controls on it, and none under the pointer, wherever on the card it lands", async ({ page }) => {
-  const errors = await open(page, "v2-drunk", SIZES[0]);
-  for (const name of ["Case File", "Jab", "Snoop"]) {
-    for (const [across, at] of [[0.4, 0.2], [0.4, 0.55], [0.4, 0.93], [0.2, 0.35], [0.8, 0.35]] as const) {
-      await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.select(null));
-      const hand = await handOf(page);
-      const uid = hand.find((h) => h.name === name)!.uid;
-      const card = page.locator(`[data-hand-uid='${uid}'] .enc-lift`);
-      const box = (await card.boundingBox())!;
-      const p = { x: box.x + box.width * across, y: box.y + box.height * at };
-      // Case File's symbols are struck, so its band is no button: a press there selects it, as on any card's face.
-      await page.mouse.click(p.x, p.y);
-      await hooks(page, (h) => h.settle());
-      const controls = page.locator(`[data-card-controls='${uid}'] button`);
-      if ((await controls.count()) === 0) continue;
-      const own = (await card.boundingBox())!;
-      for (const b of await controls.all()) {
-        const r = (await b.boundingBox())!;
-        const under = p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
-        expect(under, `${name} pressed at ${at} of its height: a control under the pointer`).toBe(false);
-        expect(r.x >= own.x - 1 && r.x + r.width <= own.x + own.width + 1, `${name} pressed at ${across} by ${at}: a control past its card`).toBe(true);
+// Regression (a reviewer's film, 2026-12-23): the first card's SPEND lay on the second's picture. Regression (played,
+// 2026-12-24): they stood on the chosen card itself, and "Nobody to hit" and SPEND hid its name or its words.
+for (const size of [{ width: 1728, height: 934 }, SIZES[0]]) {
+  test(`a click that selects a card leaves what it can do beside it, over no card, no man's plate and no intent, at ${size.width}`, async ({ page }) => {
+    const errors = await open(page, "v2-drunk", size);
+    const hand = await handOf(page);
+    let seen = 0;
+    for (const at of [0, Math.floor(hand.length / 2), hand.length - 1]) {
+      const { uid, name } = hand[at]!;
+      for (const [across, down] of [[0.4, 0.06], [0.4, 0.55], [0.2, 0.35], [0.8, 0.35], [0.4, 0.93]] as const) {
+        await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.select(null));
+        await page.mouse.move(5, 5);
+        await page.waitForTimeout(600);
+        const box = (await page.locator(`[data-select='${uid}']`).boundingBox())!;
+        const p = { x: box.x + box.width * across, y: box.y + box.height * down };
+        await page.mouse.click(p.x, p.y);
+        await hooks(page, (h) => h.settle());
+        await page.waitForTimeout(300);
+        const on = await page.evaluate(
+          ([uid, x, y]) => {
+            const says = [...document.querySelectorAll(`[data-card-controls='${uid}'] > *`)].map((e) => e.getBoundingClientRect());
+            const over = [...document.querySelectorAll<HTMLElement>("[data-select] .enc-card, [data-enemy-uid], [data-intent-of], [data-region=clip]")];
+            const lie = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+            return { says: says.length, over: over.filter((e) => says.some((r) => lie(r, e.getBoundingClientRect()))).map((e) => e.outerHTML.slice(0, 120)), under: says.some((r) => x! >= r.left && x! <= r.right && y! >= r.top && y! <= r.bottom) };
+          },
+          [uid, p.x, p.y] as const,
+        );
+        expect(on.over, `${name} pressed at ${across} by ${down}`).toEqual([]);
+        expect(on.under, `${name} pressed at ${across} by ${down}: a control under the pointer`).toBe(false);
+        seen += on.says;
       }
     }
-  }
-  expect(errors).toEqual([]);
-});
+    expect(seen).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+}
 
 // Screen look 2, defect 8 (2026-12-04): once a key was pressed, D, X, S, Z and E stood as keycaps on every screen, five
 // one-letter words. A number's keycap (a card's, a slot's) shows while the keyboard was the last input; a letter's only

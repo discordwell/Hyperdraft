@@ -161,7 +161,8 @@ describe("an end of the turn that is pointed at", () => {
       const left = ridden(o), now = numbersOf(o)!.line;
       if (left !== null) {
         const rode = engine.observe(after(state, turn!.sticker as string)), comes = numbersOf(rode)!.line;
-        expect(left.cards, id).toEqual(mechOf(rode)!.line.cards.map((c) => c.uid));
+        expect(left.cards, id).toEqual(mechOf(rode)!.line.cards);
+        expect(left.total, id).toBe(comes.total);
         expect([left.points, left.times, left.plain, left.grip], id).toEqual([comes.points, comes.times, comes.plain, comes.grip]);
         if ((left.times as number) < (now.times as number)) lost++;
       }
@@ -333,7 +334,7 @@ describe.each([
       if (p === undefined || more.length > 0 || seen >= 3) continue;
       const left = after(state, p.key).run.hp;
       if (left >= state.run.hp) continue;
-      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: String(state.run.hp), would: String(left) });
+      expect(written(await page(state, phone, p.card)).get(valueField.hp(FIG.hero)), card).toEqual({ is: null, would: String(left) });
       seen++;
     }
     expect(seen).toBeGreaterThan(0);

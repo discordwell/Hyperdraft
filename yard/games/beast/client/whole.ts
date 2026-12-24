@@ -6,6 +6,7 @@
 
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { classWords, firstMark, warningWords } from "./skin/day_one.ts";
+import { scp939ShutIn } from "./skin/shut_in_939.ts";
 
 /** The paintings there are, each file's address by its page's key. */
 export type Wholes = Readonly<Record<string, string | undefined>>;
@@ -18,8 +19,11 @@ export const wholesIn = (finals: Readonly<Record<string, string>>): Wholes =>
 
 /** His cell on day one, which is no page of its own: the last page has it in the middle of his block (back_in.tsx). */
 export const DAY_ONE = "panel/day_one";
-/** The page before it, the same cell without his mark. */
-const MORNING = "scene/a3-end-morning";
+/** A page with no painting of its own that is another's with something drawn on it: day one is the morning with one stroke on the wall. */
+export const DRAWN_ON: Readonly<Record<string, { readonly page: string; readonly drawn: () => string } | undefined>> = {
+  [DAY_ONE]: { page: "scene/a3-end-morning", drawn: firstMark },
+  "scene/a1-close-939": { page: "scene/a1-close", drawn: scp939ShutIn },
+};
 
 /** What the game writes over a painting: a painter leaves those places empty. */
 const WRITTEN: Readonly<Record<string, (() => string) | undefined>> = {
@@ -33,7 +37,6 @@ const WRITTEN: Readonly<Record<string, (() => string) | undefined>> = {
 export function wholeOf(key: string, wholes: Wholes, { w, h }: Size): string | null {
   const url = wholes[key];
   if (url !== undefined) return `<image data-whole="${key}" href="${url}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/>${WRITTEN[key]?.() ?? ""}`;
-  // Day one is the morning with one stroke on the wall.
-  const morning = key === DAY_ONE ? wholeOf(MORNING, wholes, { w, h }) : null;
-  return morning === null ? null : morning + firstMark();
+  const on = DRAWN_ON[key], under = on === undefined ? null : wholeOf(on.page, wholes, { w, h });
+  return under === null ? null : under + on!.drawn();
 }

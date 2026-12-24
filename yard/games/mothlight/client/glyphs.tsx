@@ -1,12 +1,19 @@
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
+import { road } from "../content/road.ts";
+import { MARKS } from "./road/skin/marks.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const LANTERN = "M9 5a3 3 0 0 1 6 0M7 7h10M8 7l-1.5 11h11L16 7M6 21h12";
 
+/** The kinds of stop, each by its sign on the chart, which is drawn on a ground of 64. */
+const stops: GlyphSet = Object.fromEntries(Object.entries(road.kinds).map(([kind, k]) => [`stop-${kind}`, { svg: `<g transform="scale(0.375)">${MARKS[kind]!}</g>`, title: k.word }]));
+export const STOP_GLYPHS: Readonly<Record<string, string>> = Object.fromEntries(Object.keys(road.kinds).map((kind) => [kind, `stop-${kind}`]));
+
 export const glyphs: GlyphSet = {
+  ...stops,
   lantern: { svg: line(LANTERN) + fill("M12 9.5c.6 2 2.6 2.9 2.6 5a2.6 2.6 0 0 1-5.2 0c0-1.7 1.7-2.5 2.6-5Z"), title: "Lantern lit" },
   "lantern-out": { svg: line(LANTERN), title: "Lantern out" },
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
@@ -33,7 +40,7 @@ export const glyphs: GlyphSet = {
   junk: { svg: line("M5 3h14v18H5z") + fill("M12.200 6.500c1.900 0 3.200 1.300 3.300 2.900 1.500.7 1.800 2.600.8 3.700.3 1.700-1 3-2.600 2.800-.9 1.300-2.900 1.300-3.800.1-1.700.1-2.800-1.300-2.400-2.800-1-1.200-.6-3 .8-3.600.2-1.800 1.900-3.100 3.900-3.100Z"), title: "Junk" },
   // For the plates that stand where a sentence stood (token.tsx).
   foe: { svg: fill("M3.500 2.500c1 3 2.300 4.600 4.300 5.500a8 8 0 0 1 8.400 0c2-.9 3.300-2.500 4.300-5.500.9 4.200.2 7.300-1.700 9.300.2 4.900-2.700 9.700-6.800 9.700s-7-4.800-6.800-9.700C3.300 9.800 2.600 6.700 3.500 2.500ZM7.600 12.600c.1 1.800 1.200 2.900 3.100 2.900-.2-1.700-1.300-2.700-3.100-2.900ZM16.400 12.600c-1.800.2-2.900 1.200-3.100 2.900 1.900 0 3-1.100 3.100-2.900Z").replace("/>", ' fill-rule="evenodd"/>'), title: "Foes" },
-  fights: { svg: line("M7 3v9a3.500 3.500 0 0 1-4 3.400M17 3v9a3.500 3.500 0 0 0 4 3.400M7 3l10 18M17 3L7 21"), title: "Next fight" },
+  fights: { svg: line("M3.500 3.500L16.500 16.500M20.500 3.500L7.500 16.500M18.800 13.200l-4.600 4.600M5.200 13.200l4.600 4.600M17 17l3.500 3.500M7 17l-3.500 3.500"), title: "Next fight" },
   beacon: { svg: line("M9.500 10L8 21h8l-1.500-11M8.500 10h7M10 10V6h4v4M9.500 6L12 3l2.500 3M8.700 15.500h6.600M2 5l4 1.500M22 5l-4 1.500"), title: "At the beacon" },
   win: { svg: line("M7.500 3.500h9V10a4.500 4.500 0 0 1-9 0ZM7.500 5.500H4c0 3.200 1.200 5 3.700 5.400M16.500 5.500H20c0 3.200-1.200 5-3.700 5.400M12 14.500V18M8.500 20.500h7"), title: "A win" },
   book: { svg: line("M12 6.5C9.5 4.700 6 4.300 3 5v13.500c3-.7 6.500-.3 9 1.500 2.500-1.800 6-2.200 9-1.500V5c-3-.7-6.500-.3-9 1.500ZM12 6.500V20"), title: "Its page" },
@@ -62,7 +69,8 @@ export const glyphs: GlyphSet = {
   "foe-echoes": { svg: line("M8 12H2M5 8.5L1.5 12L5 15.5M11 8.5a5 5 0 0 1 0 7M14.5 5.5a9.5 9.5 0 0 1 0 13M18.5 3a14 14 0 0 1 0 18"), title: "Echoes" },
   "foe-spines": { svg: fill("M12 1l2 7 5-4-3 6 7 2-7 2 3 6-5-4-2 7-2-7-5 4 3-6-7-2 7-2-3-6 5 4Z"), title: "Spines" },
   "foe-heavy": { svg: line("M12 3a2 2 0 1 0 .01 0M12 7v13M8 10h8M5 14c0 4 3 6 7 6s7-2 7-6"), title: "Heavy" },
-  "foe-flinches": { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4M4 4l16 16"), title: "Flinches" },
+  // A blade broken off: struck through, it was the crossed blades of a fight (the film's judge, 2026-12-23).
+  "foe-flinches": { svg: line("M3.500 20.500L11 13M5 13l6 6M14 13.500l-3-.500.200-3M17 10l4-4V3h-3l-4 4"), title: "Flinches" },
   "foe-counts": { svg: line("M8 3h8l4 18H4ZM12 17L17 6M7 14h10"), title: "Counts" },
   "foe-thief": { svg: line("M19 3h-5v10a5 5 0 0 1-10 0v-2M4 11l-2 3M4 11l3 2"), title: "Thief" },
   "foe-drinks": { svg: line("M5 10h14l-2 11H7ZM3 10h18") + fill("M12 1c.5 2 2.5 2.6 2.5 4.4a2.5 2.5 0 0 1-5 0C9.5 4 11 3 12 1Z"), title: "Drinks light" },

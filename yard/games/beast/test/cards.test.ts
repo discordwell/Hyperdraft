@@ -123,7 +123,7 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   take_cover: (t) => {
     const { s, uid } = one("eyes", "take_cover", t);
-    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block") + [0, 3][t]!);
+    expect(block(play(s, uid).state) - block(s)).toBe(num("take_cover", t, "block"));
   },
   read_rules: (t) => {
     const { s, uid } = one("eyes_alone", "read_rules", t, undefined, { filler: 10 });
@@ -264,20 +264,19 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "scaffolding", t);
     const after = play(s, uid).state;
     expect([cageIn(after).powers.scaffold, cageIn(after).bars, exhausted(after, uid)]).toEqual([1, num("scaffolding", t, "bars"), true]);
-    // A3 r1 (B5): a second copy down puts up its bars at such a door; the better face's own go up at every one.
-    const own = t === 0 ? 0 : num("scaffolding", t, "scaffoldMore");
+    // A3 r1 (B5): a second copy down puts up its bars at such a door.
     const two = endTurn(edit(after, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);
       c.bars = 10;
       c.powers.scaffold = 2;
     }), "press").state;
-    expect(cageIn(two).bars).toBe(6 + own + CAGE_POOL.scaffoldBars);
+    expect(cageIn(two).bars).toBe(6 + CAGE_POOL.scaffoldBars);
     // Down for the fight: a door on the moth's 4 takes 4 of 10 bars.
     const shut = endTurn(edit(after, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);
       c.bars = 10;
     }), "press").state;
-    expect(cageIn(shut).bars).toBe(6 + own);
+    expect(cageIn(shut).bars).toBe(6);
   },
   // A3 r1 (synthesis 5.7): its bars, and Block for each head in the cage.
   lean_in_hard: (t) => {
@@ -405,13 +404,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   make_noise: (t) => {
     const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).powers.amp, exhausted(after, uids[0]!)]).toEqual([1, true]);
-    // Lights Out's 5 is of the big noise's size: it counts twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
-    // beside its Fright on every loose thing.
+    expect([cageIn(after).powers.amp, cageIn(after).powers.ampFrom, exhausted(after, uids[0]!)]).toEqual(t === 0 ? [1, undefined, true] : [0, [2], true]);
+    // Lights Out's 5 is a Loud of 3 or more: it lands twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
+    // beside its Fright on every loose thing. The better face counts from Loud 2 on (2026-12-24): Hello's lands twice too.
     const eyes = thingAt(s, 0);
     const lit = play(after, uids[1]!).state;
     expect(moved(after, lit, eyes)).toBe(2 * loud("lights_out", 0));
-    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + loud("hello", 0));
+    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + (t === 0 ? 1 : 2) * loud("hello", 0));
   },
   air_horn: (t) => {
     const { s, uid } = one("eyes", "air_horn", t, (_es, c) => void (c.noise = 4));
@@ -542,17 +541,14 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect(moved(first, play(first, uids[1]!).state, moth)).toBe(5);
   });
 
-  // T5 r9 (looker-rules finding 3): it never lifts the starter's Surprise! before a big card. A3 r1 (synthesis 3, B14): it
-  // lifts every card big as printed, and a card aimed after one this turn.
-  it("The Bullhorn: every card of Loud 3 or more as printed is Loud more, and a card aimed after one this turn", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0], ["lights_out", 0], ["lights_out", 0], ["surprise", 0]], () => {}, { trophies: ["bullhorn"] });
+  it("The Bullhorn: every loud card is 1 louder, and a quiet one stays quiet", () => {
+    const { s, uids } = opening("eyes", [["surprise", 0], ["put_up_bars", 0], ["lights_out", 0]], () => {}, { trophies: ["bullhorn"] });
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const first = play(s, uids[0]!, eyes).state;
     const second = play(first, uids[1]!).state;
     const third = play(second, uids[2]!).state;
-    const fourth = play(third, uids[3]!, eyes).state;
     const lift = cageTuning(fixture).bullhorn;
-    expect([moved(s, first, moth), moved(first, second, moth), moved(second, third, moth), moved(third, fourth, moth)]).toEqual([1, 5 + lift, 5 + lift, 1 + CAGE_POOL.bullhornAimed]);
+    expect([moved(s, first, moth), moved(first, second, moth), moved(second, third, moth)]).toEqual([1 + lift, 0, 5 + lift]);
   });
 
   it("Earplugs: noise does not reach the cage", () => {
@@ -593,9 +589,9 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
     // The fight's first card has the Chalk's Fright beside Slam's own and its Loud; the door's waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: 2 * cageTuning(fixture).chalk, pending: 0 }]);
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0) + cageTuning(fixture).chalk, { ready: cageTuning(fixture).chalk, pending: 0 }]);
     const next = play(after, uids[1]!).state;
-    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([2 * cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
+    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
 
   // A3 r1 (synthesis 2, no first): every door leaves half the bars it did not need.

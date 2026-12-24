@@ -108,7 +108,7 @@ The cover joke and the next-video mark are dated in `client/dress.tsx`. Everythi
 
 | Part | What it is | Why |
 |---|---|---|
-| The player window | The picture in a rounded window on the site's paper page, held by one thin line | A fight reads as a video being watched. A window round the picture, never a viewfinder over it: no corners, no dot, no battery, no grid of feeds (`look-4`, `comedy-7`) |
+| The player window | The picture in a rounded window on the site's paper page, held by one thin line | A fight reads as a video being watched. **Changed 2026-12-23, as asked:** the picture fills the window and is his own camera's, with the four corners of a viewfinder: the red REC light and the stop's name, his health as the battery, the tape's counter with the money, his deck as a stack of tapes (`client/finder.tsx`). Still true: no filter over the picture, no lines on it but the four corners, no grid of feeds (`comedy-7`) |
 | The host | His face in a ring of his pink, at the bar's left | He is the video's host (LN18). No name beside it: a fight keeps its words few |
 | The run's counts | Health, prize money, trophies; then, when a hard room is left behind, the guards' red-ringed cross, his chalk arrow and the count | Story 9, the Top bar's mark. "Hard fights ahead" is the count's tooltip, the client's |
 | The chapter | *Act 1: The Deep Cells* in the middle, said in one run; the place alone on a narrow screen | The act and place as the video's chapter. Drawn apart, *Act 1 ·* read cold as nobody's words (T7, the fixer) |
@@ -618,7 +618,7 @@ What the look draws near, and how it is held off. The research's list is `docs/y
 | The platform's logo | `format-20` | The play and next-video marks are pink chalk on round slate-blue steel discs with rivets; never a red rounded box with a white triangle |
 | The platform's award plaques | `format-21` | The trophies are a cup, a ring of keys and a cap; no plaque of a platform's shape |
 | The platform's player and channel page | `format-22` | No red bar and no scrubber: the Route bar is three steel parts filled in pink chalk, in the bar over the picture. No subscribe button, no dislike thumb, no row of views, like and subscribe under the picture, no title line under it. The thumbs-up, the bell and the count are dress in the bar, which LN24 names as anyone's |
-| Content Warning's camera viewfinder | `look-4` | A video watched, never a camera's view: no recording dot, battery, corner marks or readouts on any screen |
+| Content Warning's camera viewfinder | `look-4` | **Overruled 2026-12-23, as asked:** the frame is his camera's, four corners of our own drawing, and each holds what the strip on top held. Still barred: a filter, scan lines, a grid of feeds, that game's type and marks |
 | Five Nights at Freddy's feeds, desk and mascots | `look-9`, `look-10`, `comedy-7` | No grid of feeds; the Offices' monitors are single screens on a wall, each showing him; no mascots; no clock |
 | Lobotomy Corporation's cut-away facility | `look-16` | The plan is one floor on pale paper, seen from above, light on light; no rooms cut away on black, no neon frames |
 | SCP – Containment Breach's S-Nav map | `genre-16` | The plan is a sheet of paper on a wall, read whole, marked by hand; not a handheld screen of square rooms |

@@ -9,6 +9,7 @@
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
 // - `acts`: `lay:<card>@<flatcar>` and `lift:<card>`, a card laid and taken back (`lays.ts`), and `aim:<foe>`, the sight
 //   (`aim.ts`). The menu lists the sight's moves and the lays a card of the hand counts; a page asks `problem` of any other.
+//   And `cinder:<foe>`, a Cinder of the ash pan thrown at a foe (`fling.ts`), the one of them a search weighs with the plays.
 // - What a card costs, what may be played, and where a card goes once it has been: `family/play.ts`.
 // - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
 //   `cleared`: a foe that becomes another as it falls holds the fight open, once.
@@ -22,7 +23,7 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardFace, CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { cardDef, createCard, defOf, enemyByUid, enemyDef, gainPlace } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, createCard, defOf, enemyByUid, enemyDef, gainPlace, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainCtx, TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { BOXCAR } from "../../content/keys.ts";
@@ -30,10 +31,12 @@ import { trainTuning } from "./tuning.ts";
 import { trainCheck } from "./data.ts";
 import { namerOf, parsePayload, trainPayloads } from "./payload.ts";
 import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
+import { FLING_TYPED, fling, flingMenu, flingPayload, flingProblem, flungAt } from "./fling.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
+import { cinderCount } from "./family/load.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, roomEmpties, settleFoes, smoked } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpHit, enemyOpText, movesAgain, roomEmpties, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -104,7 +107,7 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
     const c = es.run.deck[uid as CardUid];
     if (c === undefined) continue;
     const def = defOf(es.game, es.run, uid as CardUid);
-    out[String(uid)] = { name: def.name, key: kindOf(def).key, tier: c.tier };
+    out[String(uid)] = { name: cardLabel({ name: def.name, tierMark: tierMark(es.game, def, c.tier) }), key: kindOf(def).key, tier: c.tier };
   }
   return out;
 }
@@ -195,6 +198,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     text: enemyOpText,
     hit: (es, s, ev, n, by) => enemyOpHit(ctxOf(es, s), ev, n, by),
   },
+  foes: { again: (es, s, foe) => movesAgain(ctxOf(es, s), foe) },
   hitWords: (_game, flag, at) => {
     const s = at?.es.enc.mech?.[TRAIN] as unknown as TrainState | undefined;
     return hitWords(flag, at === undefined || s === undefined ? undefined : foesCar(ctxOf(at.es, s), "mine", at.enemy));
@@ -223,34 +227,41 @@ const typed: Mechanic<TrainState, TrainRun> = {
   },
   acts: {
     menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s))],
+    // A Cinder thrown out of the pan is a card played; the sight and the lays are none.
+    play: { is: (payload) => flungAt(payload) !== null, menu: (es, s) => flingMenu(ctxOf(es, s)) },
     problem: (es, s, payload) => {
       const ctx = ctxOf(es, s);
-      const [laid, lifted] = [layOf(payload), liftOf(payload)];
+      const [laid, lifted, flung] = [layOf(payload), liftOf(payload), flungAt(payload)];
       if (laid !== null) return layProblem(ctx, laid, namerOf(es));
       if (lifted !== null) return liftProblem(ctx, lifted, namerOf(es));
+      if (flung !== null) return flingProblem(ctx, flung);
       if (payload.startsWith("aim:")) return aimProblem(ctx, payload, (foe) => foeLabel(es, foe));
-      return `"${payload}" is nothing the train does inside a turn: write lay:card@carriage, lift:card or aim:foe`;
+      return `"${payload}" is nothing the train does inside a turn: write lay:card@carriage, lift:card, aim:foe or cinder:foe`;
     },
     name: (es, s, payload) => {
-      const [laid, lifted, foe] = [layOf(payload), liftOf(payload), aimedAt(payload)];
+      const [laid, lifted, flung, foe] = [layOf(payload), liftOf(payload), flungAt(payload), aimedAt(payload)];
       if (laid !== null) return layName(laid, namerOf(es));
       if (lifted !== null) return liftName(lifted, s.laid.find((l) => l.card === lifted)?.flatcar ?? null, namerOf(es));
+      if (flung !== null) return `Throw a Cinder from your ash pan at ${foeLabel(es, flung)}`;
       return foe === null ? payload : `Set the sight on ${foeLabel(es, foe)}`;
     },
     read: (typed, at) => {
       const { flatcars } = at.view as unknown as TrainView;
       const act = laysRead(typed, at.card, flatcars.flatMap((f) => (f.laid === null ? [] : [{ uid: f.laid.uid, name: f.laid.name, flatcar: f.flatcar }])));
       if (act !== null) return act;
-      const named = AIM_TYPED.exec(typed.trim());
+      const aims = AIM_TYPED.exec(typed.trim());
+      const named = aims ?? FLING_TYPED.exec(typed.trim());
       if (named === null) return null;
       const foe = at.foe(named[1]!);
-      return foe === null ? { refused: `${named[1]!} is not a foe in this fight` } : aimPayload(foe);
+      if (foe === null) return { refused: `${named[1]!} is not a foe in this fight` };
+      return aims === null ? flingPayload(foe) : aimPayload(foe);
     },
     apply: (es, s, payload) => {
       const ctx = ctxOf(es, s);
-      const [laid, lifted, foe] = [layOf(payload), liftOf(payload), aimedAt(payload)];
+      const [laid, lifted, flung, foe] = [layOf(payload), liftOf(payload), flungAt(payload), aimedAt(payload)];
       if (laid !== null) lay(ctx, laid);
       else if (lifted !== null) lift(ctx, lifted);
+      else if (flung !== null) fling(ctx, flung);
       else if (foe !== null) setAim(ctx, foe);
       else throw new Error(`the train takes no act "${payload}" inside a turn`);
     },
@@ -262,7 +273,9 @@ const typed: Mechanic<TrainState, TrainRun> = {
   cardText: (game, card, tier, held, now) => {
     const es = now?.inHand == null ? null : now.fight;
     const s = es === null ? null : trainIn(es);
-    return cardWords(game, card, tier, held, es === null || s === null ? null : cinderHit(ctxOf(es, s)));
+    if (es === null || s === null) return cardWords(game, card, tier, held);
+    const ctx = ctxOf(es, s);
+    return cardWords(game, card, tier, held, { deals: cinderHit(ctx), cinders: cinderCount(ctx) });
   },
   relicInDeck: fittingWorth,
   relicText: (game, relic) => relicWords(game, relic),

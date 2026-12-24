@@ -4,7 +4,9 @@
 //
 //   cars:meltdown,crankshaft     these carriages behind one that was always there, at rest and then at work
 //   foe:auditor@aboard           a foe where it stands (ahead, alongside, aboard) beside the train: at rest, striking, struck
+//   foe:fence,sawyer@ahead       these foes there, in this order
 //
+// --page 1024x768: the page of that size, the whole of it kept; one under 500 high is a phone's.
 // One page takes them all, one after another, so a hundred cost little more than ten. shots.ts takes the moments that must
 // come out the same twice.
 
@@ -19,6 +21,8 @@ const flag = (name: string): string | null => {
 };
 const url = flag("--url");
 const chrome = flag("--chrome") ?? process.env["CHROME"];
+const [W = 1728, H = 934] = flag("--page")?.split("x").map(Number) ?? [];
+const sized = W !== 1728 || H !== 934;
 const out = resolve(args.shift() ?? "look");
 mkdirSync(out, { recursive: true });
 
@@ -40,10 +44,12 @@ function lookOf(name: string, uid: number): Look {
     const cars = [OLD, ...of.split(",")];
     return { name: file, spec: { cars, foes: [] }, who: cars.map((_, i) => `car:${i + 1}`), poses: ["attack"], clip: { x: 0, y: 90, width: 1728, height: 330 }, cols: 1 };
   }
-  const [kind, at] = of.split("@");
-  const clip = CLIPS[at ?? ""];
-  if (what !== "foe" || clip === undefined) throw new Error(`${name}: not cars:<card>,... or foe:<foe>@ahead|alongside|aboard`);
-  return { name: file, spec: { cars: [OLD, "dining_car", "flywheel"], foes: [{ uid, kind, place: at === "aboard" ? { at, flatcar: 2 } : { at } }] }, who: [`e${uid}`], poses: ["attack", "hit"], clip, cols: 3 };
+  const [kinds = "", at] = of.split("@");
+  const clip = sized ? { x: 0, y: 0, width: W, height: H } : CLIPS[at ?? ""];
+  if (what !== "foe" || clip === undefined) throw new Error(`${name}: not cars:<card>,... or foe:<foe>,...@ahead|alongside|aboard`);
+  const foes = kinds.split(",").map((kind, i) => ({ uid: 100 * uid + i, kind, place: at === "aboard" ? { at, flatcar: 2 } : { at } }));
+  const wide = foes.length > 1 && at !== "aboard" && !sized ? { ...clip, x: 0, width: at === "ahead" ? 1100 : 1728 } : clip;
+  return { name: file, spec: { cars: [OLD, "dining_car", "flywheel"], foes }, who: foes.map((f) => `e${f.uid}`), poses: ["attack", "hit"], clip: wide, cols: 3 };
 }
 
 const looks = args.map((name, i) => lookOf(name, i + 1));
@@ -51,7 +57,7 @@ const own = url === null ? await serve() : null;
 const { chromium } = await load("@playwright/test").then((m) => m.default ?? m);
 // With no Chromium of Playwright's own, the machine's Chrome.
 const browser = await chromium.launch({ ...(chrome !== undefined ? { executablePath: chrome } : existsSync(chromium.executablePath()) ? {} : { channel: "chrome" }), args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
+const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
 page.setDefaultTimeout(180_000);
 page.on("pageerror", (e: Error) => console.log(e.stack ?? e.message));
 page.on("console", (m: any) => {
@@ -72,13 +78,13 @@ const step = (ms: number) => page.evaluate(async (ms: number) => {
 
 let first = true;
 for (const s of looks) {
-  await page.evaluate(async ([spec, freeze]: any[]) => {
+  await page.evaluate(async ([spec, freeze, form]: any[]) => {
     const l = (window as any).__look;
-    l.set({ act: 1, form: "desk", ...spec });
+    l.set({ act: 1, form, ...spec });
     await l.ready();
     await new Promise((r) => setTimeout(r, 900));
     if (freeze) l.clock.freeze();
-  }, [s.spec, first]);
+  }, [s.spec, first, H < 500 ? "phone" : "desk"]);
   first = false;
   await step(1350);
   const frames: string[] = [(await page.screenshot({ clip: s.clip })).toString("base64")];

@@ -4,7 +4,10 @@
 // content/prices.ts holds.
 //
 //   node games/last-train/players/card-prices.ts --act 1|2|3 [--from 0] [--fights 2000] [--threads 7] [--out rows.jsonl]
-//        [--with 'cards.ram.mech.train.coupled.0=[...]']
+//        [--with 'cards.ram.mech.train.coupled.0=[...]'] [--holds friction+]
+//
+// --holds: every deck leans to a build that has this card and holds it as its last pick, so the same fights played with
+// and without a --with tell what the change is worth where the card is wanted.
 //
 // - A deck is the starter's, and picks at a fight's odds of rarity: half of the decks take what comes, the others lean to one
 //   or two builds as somebody does who has made up her mind, so a card is seen beside its own kind and without it.
@@ -39,7 +42,7 @@ const ANY_BOSS = FITTING_KEYS.filter((f) => FITTINGS[f].rarity === "boss" && f !
 
 const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
-  options: { act: { type: "string", default: "1" }, from: { type: "string", default: "0" }, fights: { type: "string", default: "500" }, threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, out: { type: "string" }, with: { type: "string", multiple: true, default: [] } },
+  options: { act: { type: "string", default: "1" }, from: { type: "string", default: "0" }, fights: { type: "string", default: "500" }, threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, out: { type: "string" }, with: { type: "string", multiple: true, default: [] }, holds: { type: "string" } },
 });
 const act = Number(o.act) as ActNo;
 
@@ -50,7 +53,8 @@ function drawn(nth: number) {
   const between = ([lo, hi]: readonly [number, number]): number => lo + Math.floor(roll() * (hi - lo + 1));
   const some = <T>(xs: readonly T[]): T => xs[Math.floor(roll() * xs.length)]!;
   const at = AT[act];
-  const kinds = [[], [some(DECK_KINDS)], [some(DECK_KINDS), some(DECK_KINDS)], []][Math.floor(roll() * 4)]!;
+  const wants = o.holds === undefined ? [] : DECK_KINDS.filter((k) => k.cards.some((c) => (c as string) === o.holds!.replace("+", "")));
+  const kinds = wants.length > 0 ? [some(wants)] : [[], [some(DECK_KINDS)], [some(DECK_KINDS), some(DECK_KINDS)], []][Math.floor(roll() * 4)]!;
   const its = new Set(kinds.flatMap((k) => k.cards.map((c) => c as string as CardKey)));
   const pick = (): string => {
     const from = its.size > 0 && roll() < 0.65 ? PICKED.filter((k) => its.has(k)) : PICKED;
@@ -60,7 +64,8 @@ function drawn(nth: number) {
     return `${some(of.length > 0 ? of : from)}${roll() < at.better ? "+" : ""}`;
   };
   const starters = ["headbutt", "brace", "headbutt", "brace", "headbutt", "brace", "headbutt", "brace", "headbutt", "brace"].slice(between(at.gone));
-  const deck = [...starters, ...Array.from({ length: between(at.picks) }, pick)];
+  const picks = Array.from({ length: between(at.picks) }, pick);
+  const deck = [...starters, ...(o.holds === undefined ? picks : [...picks.slice(0, -1), o.holds])];
   const found = FITTING_KEYS.filter((f) => FITTINGS[f].rarity !== "boss").sort((a, b) => unit(mix(mixString(a), nth)) - unit(mix(mixString(b), nth))).slice(0, between(at.found));
   const boss = [...ANY_BOSS].sort((a, b) => unit(mix(mixString(a), nth)) - unit(mix(mixString(b), nth))).slice(0, at.boss);
   // The hard fights and the boss twice as often as they are met: they are where a deck is found wanting.

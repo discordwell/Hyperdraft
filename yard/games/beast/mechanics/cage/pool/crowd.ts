@@ -17,8 +17,8 @@ const crowd = { group: "crowd", route: "crowd" } as const;
 
 export const CROWD_KINDS = {
   // The whole room, brought in clean: its Fright stops at each thing's nerve, so nothing it runs in needs a calm. 2026-12-22;
-  // before, it frightened past the nerve and calmed the cage after. Its better face puts up bars for the crowd it runs in.
-  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 5), c("stopAtNerve"), c("barsByRun", 4)) },
+  // before, it frightened past the nerve and calmed the cage after.
+  bump: { name: "Bump in the Night", ...crowd, role: "maker", aimed: false, rarity: "common", base: face(0, c("scareLoose", 5), c("stopAtNerve")), upgraded: face(0, c("scareLoose", 8), c("stopAtNerve")) },
   // Special Guest's maker: one more head and never two, for prize money is the square of the heads (2026-12-22). Better, it
   // reads the guests he has made.
   plus_one: { name: "Plus One", ...crowd, role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("guest", 1)), upgraded: face(1, c("guest", 1), c("scare", 5), c("scareByGuests", 4)) },
@@ -36,7 +36,7 @@ export const CROWD_KINDS = {
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 5)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
-  // A maker by class: a room of one class runs in together, against Mixed Bag's cell of many.
+  // A maker by class: a room of one class runs in together.
   bring_friend: { name: "Bring a Friend", ...crowd, role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("scareClass", 5)), upgraded: face(1, c("scare", 5), c("scareClass", 9)) },
   // The chain on the board: its target's Fright lands on the loose thing to its right too; better, on both sides.
   domino: { name: "Domino Effect", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("passOn")), upgraded: face(1, c("scare", 5), c("passBoth")) },

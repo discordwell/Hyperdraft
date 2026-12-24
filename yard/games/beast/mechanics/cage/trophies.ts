@@ -1,16 +1,16 @@
 // The trophies on the cage's shared counts (A3 r1, P-trophies, 2026-12-17; the run's results/A3/r1/p0/synthesis.md
 // section 6, results/A3/r1/p1/contract.md): the rule, the words and the worth of each new trophy that acts on the
-// counts every deck shares (bars, doors, the big noise, bursts, Block, the hand, Hype as a count, the block's cells),
+// counts every deck shares (bars, doors, the turn's Loud, bursts, Block, the hand, Hype as a count, the block's cells),
 // at the points of ops/family.ts. Each acts on the numbers content/relics.ts `TROPHY_NUMBERS` gives it, and its words
 // are rendered from the same numbers (TT-0.3), so what a trophy says is what it does.
 //
-// - A fight's start, with its first turn: Old Boombox's big noise, Toolbox's bars, The Tally Wall's bars and Studio
+// - A fight's start, with its first turn: Old Boombox's Loud, Toolbox's bars, The Tally Wall's bars and Studio
 //   Audience's Hype (these two read the block as the fight begins: the `init` point is given it).
-// - Every turn's start, after the cage's own: Echo Chamber lands the share of the turn before's big noise it carried;
-//   Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
+// - Every turn's start, after the cage's own: Echo Chamber and Feedback Loop land the turn before's Loud again, each its
+//   share; Teleprompter draws for the Hype he holds. The cage's turn start runs before the turn's deal (core `startPlayerTurn`),
 //   so his hand is those cards and the five.
-// - A card's noise: The Padded Cage's Block and Whistle's bars on a card of the big noise's size; Second Camera's price,
-//   an aimed card's Loud more.
+// - A card's noise: The Padded Cage's Block and Whistle's bars on a card of Loud 3 or more; Second Camera's price,
+//   an aimed card's Loud more, and Running Commentary's, each turn's first alone, which draws as it is done.
 // - A card aimed: Prop Box's Fright for each status and mark on the thing, The Seeker's Lamp's Fright (and its price,
 //   the push of a thing aimed at this fight).
 // - A run-in: Foam Finger's Hype, Night-Vision Camera's bars. A turn's end: Hard Hat's Block for the bars
@@ -31,7 +31,7 @@
 import type { EncSim, Game, Json, Passives } from "../../../../packages/core/src/index.ts";
 import { andList, faceOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
-import { NOISE_CARRIERS, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES, carryBpsOf } from "../../content/relics.ts";
+import { LOUD_AGAIN, PLAIN, TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.ts";
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
 import { cageOps } from "./data.ts";
 import { statusesOn } from "./rules.ts";
@@ -45,8 +45,12 @@ import { BAR, BLOCK, FOE_HP } from "./value.ts";
 
 /** What the cage's trophies keep in a fight (`CageState.fam.trophies`). */
 export type TrophyState = {
-  /** Echo Chamber and Feedback Loop: the big noise the turn before carried into this one, landed as this turn starts. */
+  /** Echo Chamber and Feedback Loop: the turn before's own Loud, which lands again as this turn starts. */
   carry: number;
+  /** Of this turn's Loud, what landed again as it started: it does not land a third time. */
+  again?: number;
+  /** Running Commentary: this turn's first aimed card has been played. */
+  spoke?: true;
   /** The Seeker's Lamp's price: the things a card was aimed at this fight, by uid. */
   aimed: number[];
   /** The Tally Wall's Block and Studio Audience's Hype, read off the block as the fight begins and paid with its first turn. */
@@ -72,14 +76,8 @@ const share = (x: number, bps: number): number => Math.floor((x * bps) / BPS);
 
 const barsWord = (n: number): string => (n === 1 ? "1 bar" : `${n} bars`);
 const cardsWord = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
-/** A share of a whole as the cage says it (synthesis 10: a quarter, a third, half, three quarters). */
-function shareWord(bps: number): string {
-  if (bps === 2500) return "a quarter of";
-  if (bps === 5000) return "half";
-  if (bps === 7500) return "three quarters of";
-  return `${bps / 100}% of`;
-}
-const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+/** Echo Chamber's and Feedback Loop's sentence. */
+const againSaid = (bps: number): string => `As each turn starts, ${bps === BPS ? "" : bps === BPS / 2 ? "half of " : `${bps / 100}% of `}last turn's Loud lands again.`;
 const timesSaid = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
 /** A trophy's passives as the game holds them (core acts them), or as content/relics.ts writes them. */
@@ -132,10 +130,10 @@ const FIGHT = {
   panic: 2,
   /** Doors shut in the middle of a turn a fight (Slam the Door, A Hundred Days). */
   midDoors: 0.3,
-  /** Cards of the big noise's size a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Air Horn). */
+  /** Cards of Loud 3 or more a fight, in a deck that drafts them; the best noise reader's Fright a point on each loose thing (Air Horn). */
   big: 1,
   perNoise: 3,
-  /** A Volume turn's big noise; the Hype a Show deck holds as a turn starts. */
+  /** A Volume turn's Loud; the Hype a Show deck holds as a turn starts. */
   noise: 4,
   hype: 6,
   /** Things shut in by the middle of a run (ops/build.ts prices Tally Marks at the same), and the heads of the block's biggest cell. */
@@ -143,8 +141,8 @@ const FIGHT = {
   biggestCell: 3,
   /** Things that run in after another on the same turn, a fight (a door of two or more's second head, and the chain's). */
   chained: 0.7,
-  /** Jittery on a thing an aimed card meets, in a deck that makes it (a Peekaboo's), and the share of decks that do. */
-  jittery: 3,
+  /** What any deck's cards make in a turn of Loud, added up. */
+  turnLoud: 4,
   /** Creeped Out on a thing as it runs in, in a deck that makes it (ops/dread.ts `FIGHT.stack`). */
   creeped: 4,
   /** The share of a door's bars a later door wants (value.ts `LATER`). */
@@ -155,10 +153,13 @@ const FIGHT = {
 
 /** Hype at the best reader's rate, where a deck holds a reader and draws it (value.ts's `hype`). */
 const hypeWorth = (n: number): number => n * FIGHT.perHype * FOE_HP * FIGHT.drawn * FIGHT.reader;
-/** Big noise at the best noise reader's rate on what is loose, where a deck holds one and draws it. */
+/** Loud at the best noise reader's rate on what is loose, where a deck holds one and draws it. */
 const noiseWorth = (n: number): number => n * FIGHT.perNoise * FOE_HP * FIGHT.loose * FIGHT.drawn * FIGHT.reader;
 
-/** What a point of big noise carried into the next turn is worth at a leaf: the best noise reader the fight's deck holds, at a hand's share. */
+/** What a turn's Loud landing again as each turn after the first starts is worth: its Fright on what is loose, and its count for the noise readers. */
+const againWorth = (bps: number): number => (FIGHT.turns - 1) * (share(FIGHT.turnLoud, bps) * FOE_HP * FIGHT.loose + noiseWorth(share(FIGHT.noise, bps)));
+
+/** What a point of Loud counted in the next turn is worth at a leaf: the best noise reader the fight's deck holds, at a hand's share. */
 function noiseRate(es: EncSim): number {
   const p = es.enc.piles;
   const loose = Math.max(1, es.enc.enemies.length);
@@ -183,11 +184,11 @@ function noiseRate(es: EncSim): number {
 /** The trophies this family builds: their words from the numbers their rules read, and their worth to a run a fight. */
 const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   boombox: {
-    text: () => `Each fight starts with the big noise at ${N.boombox.noise}, and every loose thing takes ${PLAIN.boombox.fright} Fright.`,
-    worth: () => noiseWorth(N.boombox.noise),
+    text: () => plainSaid("boombox"),
+    worth: () => noiseWorth(PLAIN.boombox.loud),
   },
   clicker: {
-    text: () => `${plainSaid("clicker")} Cards that count heads in the cage count ${N.clicker.heads} more.`,
+    text: () => `${plainSaid("clicker")} Cards that count things in the cage count ${N.clicker.heads} more.`,
     // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
     worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },
@@ -196,12 +197,12 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.toolbox.bars * BAR,
   },
   hard_hat: {
-    text: () => `Each card that puts up bars gives ${PLAIN.hard_hat.block} Block; as your turn ends, ${N.hard_hat.block} more for every ${N.hard_hat.per} bars up.`,
+    text: () => `Each card that puts up bars gives ${PLAIN.hard_hat.block} Block. As your turn ends, every ${N.hard_hat.per} bars up give ${N.hard_hat.block}.`,
     // A deck that builds its bars ends its turns with about 40 up; a plain one with fewer than 10.
     worth: () => N.hard_hat.block * Math.floor(40 / N.hard_hat.per) * FIGHT.reader * FIGHT.turns * BLOCK,
   },
   night_vision: {
-    text: () => `What runs in puts up ${barsWord(N.night_vision.base)}, and ${N.night_vision.bars} more for each Creeped Out on it.`,
+    text: () => `What runs in puts up ${barsWord(N.night_vision.base)}, and ${N.night_vision.bars} more for each Chill on it.`,
     worth: () => (N.night_vision.base + N.night_vision.bars * FIGHT.creeped * FIGHT.reader) * FIGHT.runIns * BAR,
   },
   padded: {
@@ -218,7 +219,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => N.whistle.bars * FIGHT.big * BAR,
   },
   laugh_track: {
-    text: () => `${plainSaid("laugh_track")} ${N.laugh_track.per === 1 ? "Each" : `Every ${N.laugh_track.per}`} extra push you calm gives ${N.laugh_track.hype} Hype.`,
+    text: () => `${plainSaid("laugh_track")} ${N.laugh_track.per === 1 ? "Each" : `Every ${N.laugh_track.per}`} push you calm gives ${N.laugh_track.hype} Hype.`,
     worth: () => hypeWorth(((FIGHT.calms * FIGHT.panic) / N.laugh_track.per) * N.laugh_track.hype),
   },
   catch_release: {
@@ -230,7 +231,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => hypeWorth(FIGHT.chained * N.foam_finger.hype),
   },
   folding_chairs: {
-    text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each head it shuts on.`,
+    text: () => `Each door leaves ${barsWord(N.folding_chairs.bars)} standing for each thing it shuts on.`,
     worth: () => N.folding_chairs.bars * FIGHT.heads * FIGHT.doors * BAR * FIGHT.later,
   },
   tally_wall: {
@@ -248,34 +249,35 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => (FIGHT.hype / N.teleprompter.per) * FIGHT.turns * FIGHT.card * FOE_HP * FIGHT.reader,
   },
   studio_audience: {
-    text: () => `Each fight starts with ${N.studio_audience.block} Block and ${N.studio_audience.hype} Hype for each head in the block's biggest cell.`,
+    text: () => `Each fight starts with ${N.studio_audience.block} Block and ${N.studio_audience.hype} Hype for each thing in this run's fullest cell.`,
     worth: () => hypeWorth(N.studio_audience.hype * FIGHT.biggestCell) + N.studio_audience.block * FIGHT.biggestCell * BLOCK,
   },
   echo_chamber: {
-    text: () => `${plainSaid("echo_chamber")} ${capital(shareWord(N.echo_chamber.carryBps))} a turn's big noise carries into the next.`,
-    worth: () => noiseWorth(share(FIGHT.noise, N.echo_chamber.carryBps) * (FIGHT.turns - 1)),
+    text: () => againSaid(N.echo_chamber.againBps),
+    worth: () => againWorth(N.echo_chamber.againBps),
   },
   turnstile: {
     text: () => `${plainSaid("turnstile")} A door shut mid-turn draws ${N.turnstile.draw}.`,
     worth: () => N.turnstile.draw * FIGHT.midDoors * FIGHT.card * FOE_HP,
   },
-  // Spending Hype is not reading it: a card that spends your Hype spends what you have (rules.ts `spendHype`).
+  // 2026-12-24: every card that counts his Hype, one that spends it too (rules.ts `spendHype`).
   second_camera: {
-    text: () =>
-      `Cards that read your Hype and spend none read it ${N.second_camera.times === 2 ? "twice" : `${N.second_camera.times} times`}. Price: cards you aim get Loud +${N.second_camera.loud}.`,
+    text: () => `Cards count your Hype ${timesSaid(N.second_camera.times)}. Price: cards you aim get Loud +${N.second_camera.loud}.`,
     worth: () =>
       hypeWorth(FIGHT.hype * (N.second_camera.times - 1)) + FIGHT.aimed * N.second_camera.loud * (FOE_HP * (FIGHT.loose - 1) - BAR * FIGHT.caged),
   },
-  // The Jittery hit is the marks family's (ops/marks.ts `aim`), which reads this trophy's times; its price is here.
   seekers_lamp: {
-    text: () => `${plainSaid("seekers_lamp")} Each Jittery counts ${timesSaid(N.seekers_lamp.times)}. Price: what you aimed a card at this fight pushes ${N.seekers_lamp.push} more.`,
-    worth: () => (N.seekers_lamp.times - 1) * FIGHT.jittery * FIGHT.aimed * FOE_HP * FIGHT.reader - N.seekers_lamp.push * FIGHT.runIns * FIGHT.caged * BAR,
+    text: () => `Cards you aim frighten ${N.seekers_lamp.fright} more. Price: what you aim at pushes ${N.seekers_lamp.push} more.`,
+    worth: () => N.seekers_lamp.fright * FIGHT.aimed * FOE_HP - N.seekers_lamp.push * FIGHT.runIns * BAR,
   },
-  // The noise summed over a fight: each turn after the first starts with every turn's before it, for the noise readers a
-  // deck holds; less its price, a big card's noise again on a thing in the cage, a bar a point.
+  commentary: {
+    text: () => `Each turn's first aimed card draws ${cardsWord(N.commentary.draw)}. Price: it gets Loud +${N.commentary.loud}.`,
+    worth: () => FIGHT.turns * (N.commentary.draw * FIGHT.card * FOE_HP + N.commentary.loud * (FOE_HP * (FIGHT.loose - 1) - BAR * FIGHT.caged)),
+  },
+  // Less its price, a turn's Loud once more on a thing in the cage, a bar a point.
   feedback_loop: {
-    text: (game) => `${plainSaid("feedback_loop")} The big noise lasts the whole fight. Price: each Loud of ${cageTuning(game).bigLoud} or more lands twice in the cage.`,
-    worth: () => noiseWorth(FIGHT.noise * ((FIGHT.turns * (FIGHT.turns - 1)) / 2)) - FIGHT.big * FIGHT.noise * FIGHT.turns * FIGHT.caged * BAR,
+    text: () => `${againSaid(N.feedback_loop.againBps)} Price: in the cage, every Loud lands twice.`,
+    worth: () => againWorth(N.feedback_loop.againBps) - FIGHT.turnLoud * FIGHT.turns * FIGHT.caged * BAR,
   },
   late_checkout: {
     text: () => `A held door gives its cost in health as Block. Price: it costs ${N.late_checkout.price} more.`,
@@ -313,18 +315,6 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
 
 // ---- the rules ----------------------------------------------------------------------------------------------------------
 
-/**
- * The held trophy that carries the most of the big noise into the next turn (`NOISE_CARRIERS`), or null for none held.
- * A kept cap (A3 r2 referee, G5): held with Feedback Loop, Echo Chamber's half is never read, for the whole carries and no
- * share past the whole is said. Echo Chamber is the rare tier's carry; Feedback Loop the boss tier's go-all-in (L21, P1;
- * the owner's reading O5 is whether both stay).
- */
-function noiseCarrier(r: RuleCtx["r"]): TrophyKey | null {
-  let best: TrophyKey | null = null;
-  for (const k of NOISE_CARRIERS) if (r[k] && (best === null || carryBpsOf(k) > carryBpsOf(best))) best = k;
-  return best;
-}
-
 const at: Points = {
   init: ({ s, ctx, block }) => {
     const st = own(s);
@@ -339,10 +329,6 @@ const at: Points = {
     const r = ctx.r;
     if (turn === 1) {
       const st = own(s);
-      if (r.boombox) {
-        s.noise += N.boombox.noise;
-        port.emit("trophies:boombox", s.noise);
-      }
       if (r.toolbox) {
         s.bars += N.toolbox.bars;
         port.emit("trophies:toolbox", N.toolbox.bars);
@@ -362,14 +348,23 @@ const at: Points = {
       }
     }
     if (r.foam_finger) own(s).ran = 0;
-    // Echo Chamber and Feedback Loop (`NOISE_CARRIERS`): what the turn before carried lands on this turn's big noise (the
-    // cage's turn start set it to none), told as the trophy that carried it.
-    const carried = peek(s)?.carry ?? 0;
-    const carrier = noiseCarrier(r);
-    if (carrier !== null && carried > 0) {
-      own(s).carry = 0;
-      s.noise += carried;
-      port.emit(`trophies:${carrier}`, s.noise);
+    if (r.commentary) delete own(s).spoke;
+    // Echo Chamber and Feedback Loop: the turn before's own Loud lands again, and counts in this turn's (the cage's turn
+    // start set it to none). What lands again is in no later turn's share, so nothing piles up over a fight.
+    if (LOUD_AGAIN.some((k) => r[k])) {
+      const st = own(s);
+      const was = st.carry;
+      st.carry = 0;
+      st.again = 0;
+      for (const k of LOUD_AGAIN) {
+        const n = r[k] ? share(was, N[k].againBps) : 0;
+        if (n <= 0) continue;
+        port.emit(`trophies:${k}`, n);
+        st.again += n;
+        s.noise += n;
+        kit.noise({ landed: n, rough: n });
+      }
+      if (st.again > 0) kit.runIn();
     }
     if (r.teleprompter && N.teleprompter.per > 0) {
       const n = Math.floor(s.hype / N.teleprompter.per);
@@ -387,13 +382,20 @@ const at: Points = {
         port.block(block);
       }
     }
-    if (s.noise <= 0) return;
-    // Feedback Loop carries all of it; Echo Chamber its share. Held together, the biggest share carries.
-    const carrier = noiseCarrier(ctx.r);
-    if (carrier !== null) own(s).carry = share(s.noise, carryBpsOf(carrier));
+    if (LOUD_AGAIN.some((k) => ctx.r[k])) own(s).carry = Math.max(0, s.noise - (peek(s)?.again ?? 0));
   },
-  loud: ({ ctx, card, n }) => (ctx.r.second_camera && card?.aimed === true ? n + N.second_camera.loud : n),
+  loud: ({ s, ctx, card, n }) =>
+    card?.aimed !== true ? n : n + (ctx.r.second_camera ? N.second_camera.loud : 0) + (ctx.r.commentary && peek(s)?.spoke !== true ? N.commentary.loud : 0),
+  // Running Commentary, once its card is done: the first card aimed this turn draws.
+  played: ({ s, port, ctx, kit, card }) => {
+    if (!ctx.r.commentary || card?.aimed !== true || peek(s)?.spoke === true) return;
+    own(s).spoke = true;
+    port.emit("trophies:commentary", N.commentary.draw);
+    kit.dig(N.commentary.draw);
+  },
   afterNoise: ({ s, port, ctx, kit, big, landed }) => {
+    // Feedback Loop's price, which rules.ts `landNoise` lands, is said once the noise has landed.
+    if (ctx.r.feedback_loop && landed > 0 && !ctx.r.earplugs && kit.caged().length > 0) port.emit("trophies:feedback_price", landed);
     if (!big) return;
     if (ctx.r.padded) {
       port.emit("trophies:padded", N.padded.times * landed);
@@ -402,12 +404,6 @@ const at: Points = {
     if (ctx.r.whistle) {
       s.bars += N.whistle.bars;
       port.emit("trophies:whistle", N.whistle.bars);
-    }
-    // Feedback Loop's price: the big card's noise lands once more on everything in the cage.
-    if (ctx.r.feedback_loop) {
-      const caged = kit.caged();
-      if (caged.length > 0) port.emit("trophies:feedback_price", landed);
-      for (const th of caged) kit.frighten(th.uid, landed);
     }
   },
   aim: ({ s, port, ctx, kit, th }) => {
@@ -418,9 +414,10 @@ const at: Points = {
         kit.frighten(th.uid, n);
       }
     }
-    // The Seeker's Lamp's price: the thing aimed at pushes more in the cage this fight (its Jittery times are the marks
-    // family's hit).
+    // The Seeker's Lamp's price: the thing aimed at pushes more in the cage this fight, once however often it is aimed at.
     if (ctx.r.seekers_lamp) {
+      port.emit("trophies:seekers_lamp", N.seekers_lamp.fright, th.uid);
+      kit.frighten(th.uid, N.seekers_lamp.fright);
       const st = own(s);
       if (!st.aimed.includes(th.uid)) st.aimed.push(th.uid);
     }
@@ -487,17 +484,15 @@ const at: Points = {
 /** Each trophy event's line, the thing it is about named where there is one. */
 function line(ev: string, n: number, names: readonly string[]): string | null {
   if (ev === "trophies:seats") return `${TROPHIES.studio_audience.name}: you gain ${n} Block.`;
-  if (ev === "trophies:feedback_price") return `${TROPHIES.feedback_loop.name}: the big noise lands ${n} more on what is in the cage.`;
+  if (ev === "trophies:feedback_price") return `${TROPHIES.feedback_loop.name}: this card lands ${n} more on what is in the cage.`;
   const k = ev.startsWith("trophies:") ? (ev.slice("trophies:".length) as TrophyKey) : null;
   if (k === null || TROPHIES[k] === undefined) return null;
   const name = TROPHIES[k].name;
   const it = names.length > 0 ? andList(names) : "It";
   switch (k) {
-    case "boombox":
-      return `${name}: the big noise starts this fight at ${n}.`;
     case "echo_chamber":
     case "feedback_loop":
-      return `${name}: the big noise starts this turn at ${n}.`;
+      return `${name}: Loud ${n} lands again.`;
     case "toolbox":
     case "whistle":
       return `${name}: you put up ${barsWord(n)}.`;
@@ -511,7 +506,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "double":
       return `${name}: ${n} Hype more.`;
     case "clicker":
-      return `${name}: this card counts ${n} more ${n === 1 ? "head" : "heads"}.`;
+      return `${name}: this card counts ${n} more in the cage.`;
     case "padded":
     case "hard_hat":
     case "late_checkout":
@@ -519,20 +514,24 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${name}: you gain ${n} Block.`;
     case "teleprompter":
     case "turnstile":
+    case "commentary":
       return `${name}: you draw ${cardsWord(n)}.`;
     case "night_vision":
       return `${name}: ${it} puts up ${barsWord(n)}.`;
     case "prop_box":
+    case "seekers_lamp":
       return `${name}: ${it} takes ${n} Fright more.`;
     default:
       return null;
   }
 }
 
-/** Echo Chamber's and Feedback Loop's carried noise at a leaf: the next turn starts with it, for the noise readers the deck holds. */
+/** Echo Chamber's and Feedback Loop's at a leaf: the Loud that lands again as the next turn starts, on each loose thing as far as it goes, and for the noise readers the deck holds. */
 function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
-  const carry = noiseCarrier(ctx.r) !== null ? (peek(s)?.carry ?? 0) : 0;
-  return carry > 0 ? carry * noiseRate(es) : 0;
+  const was = peek(s)?.carry ?? 0;
+  const n = was <= 0 ? 0 : LOUD_AGAIN.reduce((sum, k) => sum + (ctx.r[k] ? share(was, N[k].againBps) : 0), 0);
+  if (n <= 0) return 0;
+  return n * noiseRate(es) + es.enc.enemies.reduce((v, e) => (s.inCage.includes(e.uid) ? v : v + FOE_HP * Math.min(n, e.hp)), 0);
 }
 
 export const trophies: Family = {

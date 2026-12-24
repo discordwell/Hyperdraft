@@ -10,6 +10,7 @@ import { Session, expectOf } from "../../../packages/shell/src/session/session.t
 import { fight, run } from "../content/run.ts";
 import { captain } from "../play/grid/players/captain.mjs";
 import type { Run } from "../play/run/road.mjs";
+import { undone } from "../play/run/undo.mjs";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
 
@@ -62,15 +63,145 @@ describe("the session's run", () => {
   });
   it("takes back an order of a turn, and none once the turn has ended", () => {
     const s = Session.fixture<Shape>(game, inFight, engine.profiles.fresh);
-    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log); })!;
+    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log, inFight); })!;
     s.act(order.key);
     expect(s.undo()).toBe(true);
     expect(s.obs()).toEqual(inFight);
     s.act("end");
     expect(s.undoDepth()).toBe(0);
   });
+  it("leaves the ship that was lost to the next run, and one that was saved before that has none", () => {
+    const { state, keys } = played((s) => s.end === "lost");
+    const store = memoryStore();
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "hard", variant: null }, { mode: "run", store, profile: engine.profiles.parse(null) });
+    expect(s.obs().lost).toBeUndefined();
+    for (const key of keys) expect(s.act(key).ok, key).toBe(true);
+    const kept = readSlot<Shape>(store, now);
+    const profile = engine.profiles.parse(kept.kind === "ok" ? copy(kept.envelope.profile) : null);
+    expect(profile.lost).toEqual({ deck: state.deck, parts: state.parts });
+    const next = Session.newRun<Shape>(game, { seed: 8, difficulty: "hard", variant: null }, { mode: "run", store, profile });
+    expect(next.obs().lost?.parts).toEqual(state.parts);
+    expect(next.obs().lost?.deck.length).toBeGreaterThan(0);
+    expect(engine.profiles.parse({ lost: { deck: 3 } })).toEqual({ lost: null });
+  });
   it("refuses a key that is not legal", () => {
     expect(engine.step(inFight, "nothing" as ActionKey).ok).toBe(false);
+  });
+});
+
+// "It should also let you undo shopping decisions and choices when you haven't moved on yet" (the owner, 2026-12-24).
+describe("Undo at a stop", () => {
+  const open = (state: Run): Session<Shape> => Session.fixture<Shape>(game, state, engine.profiles.fresh);
+  it("takes back every kind of choice, the latest first, and says what; only Go and a further look into a wreck stand", () => {
+    const every = ["after", "build", "buy", "card", "clear", "crew", "further", "keep", "leave", "mend", "next", "none", "not", "part", "pick", "place", "plates", "refit", "strike", "strip"];
+    const tried = new Set<string>();
+    const stood = new Set<string>();
+    for (let seed = 1; seed < 40 && (tried.size < every.length || stood.size < 2); seed++) {
+      let state = run.start(seed, "hard");
+      let n = seed;
+      const die = (of: number): number => ((n = (Math.imul(n, 1103515245) + 12345) >>> 0) >>> 8) % of;
+      for (let stops = 0; stops < 60 && state.end === null; ) {
+        if (state.place === "fight") {
+          state = (run as unknown as { stands(s: Run, fight: object, done: boolean): Run }).stands(state, { ...state.fight, lights: 3, over: "won" }, true); // hurt, so that there is something to mend
+          state = { ...state, wrecked: ["corvette"] } as Run;
+          continue;
+        }
+        stops++;
+        const s = open(state);
+        const states: Run[] = [];
+        const keys: string[] = [];
+        for (let i = 0; i < 7; i++) {
+          const wants = engine.legal(s.obs()).filter((l) => l.action.kind === "want");
+          if (wants.length === 0) break;
+          const { key } = wants[die(wants.length)]!;
+          states.push(copy(s.obs()));
+          keys.push(key);
+          expect(s.act(key).ok, key).toBe(true);
+          tried.add(key.split(":")[0]!);
+        }
+        state = s.obs();
+        while (keys.length > 0) {
+          expect(s.undoName(), keys.at(-1)).toMatch(/^[A-Z][^:_]*$/);
+          keys.splice(-undone(keys).steps);
+          expect(s.undo()).toBe(true);
+          expect(copy(s.obs())).toEqual(states[keys.length]);
+        }
+        expect(s.undo()).toBe(false);
+        // on from here, as it was with all of it: by the first way there is, and by a look where one was asked for
+        const goes = open(state);
+        for (let i = 0; i < 40 && goes.obs().place === "stop" && goes.obs().at === state.at && goes.obs().act === state.act; i++) {
+          const legal = engine.legal(goes.obs());
+          const go = legal.find((l) => l.action.kind === "go") ?? legal[die(legal.length)]!;
+          expect(goes.act(go.key).ok).toBe(true);
+          if (go.action.kind !== "go") continue;
+          expect(goes.undoDepth(), go.key).toBe(0);
+          stood.add(go.key);
+        }
+        state = goes.obs();
+      }
+    }
+    expect([...tried].sort()).toEqual(every);
+    expect([...stood].sort()).toEqual(["look", "sail"]);
+  });
+  it("is one press for one run of the slider, and holds when the run is opened again", () => {
+    const store = memoryStore();
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "regular", variant: null }, { mode: "run", store, profile: engine.profiles.fresh });
+    expect(undone(["buy:a", "plates:3", "plates:less", "plates:more"])).toEqual({ steps: 3, named: 1 });
+    const began = copy(s.obs());
+    s.act("card:0");
+    const { key } = engine.legal(s.obs()).find((l) => l.key.startsWith("next:"))!;
+    const chosen = copy(s.obs());
+    s.act(key);
+    const kept = readSlot<Shape>(store, now);
+    if (kept.kind !== "ok") throw new Error(kept.kind);
+    const again = Session.resume<Shape>(game, copy(kept.envelope), { store });
+    expect(again.undo()).toBe(true);
+    expect(copy(again.obs())).toEqual(chosen);
+    expect(again.undo()).toBe(true);
+    expect(copy(again.obs())).toEqual(began);
+  });
+});
+
+// "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss!" (the
+// owner, 2026-12-24.) How far back it goes is the shell's (packages/shell/src/session/way.ts); what it asks of this game is here.
+describe("Undo on Regular", () => {
+  it("leads out of a lost run, over its turns, its fights and its stops to where it began, and the run goes on from there", () => {
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh });
+    const stood: string[] = [];
+    let n = 7;
+    while (s.obs().end === null) {
+      stood.push(JSON.stringify(s.obs()));
+      const legal = run.legal(s.obs()).filter((k) => !(k as { again?: boolean }).again);
+      n = (Math.imul(n, 1103515245) + 12345) >>> 0;
+      expect(s.act((legal.find((k) => k.key === "sail") ?? legal[(n >>> 8) % legal.length]!).key).ok).toBe(true);
+    }
+    expect(s.obs().end).toBe("lost");
+    expect(s.undo()).toBe(true);
+    expect(s.act("end").ok).toBe(true); // the turn that lost her, played again
+    expect(s.obs().end).toBe("lost");
+    const places = new Set<string>();
+    while (s.undo()) {
+      expect(JSON.stringify(s.obs())).toBe(stood[s.undoDepth()]);
+      places.add(`${s.obs().place} ${s.obs().at}`);
+    }
+    expect(JSON.stringify(s.obs())).toBe(stood[0]);
+    expect(places.size).toBeGreaterThan(2);
+  });
+  it("goes no further back than the captain at the end of an act", () => {
+    const met = engine.starts!["carrier"]!(7);
+    const f = met.fight as unknown as { readonly him: object };
+    const envelope = openEnvelope<Shape>(left({ ...met, hard: "regular", fight: { ...f, him: { ...f.him, lights: 0 } } } as unknown as Run), now);
+    if (envelope.kind !== "ok") throw new Error(envelope.kind);
+    const s = Session.resume<Shape>(game, { ...envelope.envelope, run: { difficulty: "regular", fought: true } }, { store: memoryStore() });
+    if (run.legal(s.obs())[0]!.key === "his") s.act("his");
+    expect(s.act("end").ok).toBe(true);
+    expect([s.obs().act, s.obs().place]).toEqual([1, "stop"]);
+    expect(s.undoDepth()).toBe(0);
+    const begun = copy(s.obs());
+    s.act(engine.legal(s.obs())[0]!.key);
+    expect(s.undo()).toBe(true);
+    expect(copy(s.obs())).toEqual(begun);
+    expect(s.undo()).toBe(false);
   });
 });
 
@@ -134,7 +265,7 @@ describe("a match against a captain", () => {
     expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
     expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
     const r = engine.step(began, his(began) as ActionKey);
-    expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
+    expect(r.ok && engine.undoable(r.action, r.log, began)).toBe(false);
   });
   it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };

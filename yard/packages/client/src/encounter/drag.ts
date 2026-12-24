@@ -2,10 +2,11 @@
 // the clip and two destinations light at once, the stage labelled PLAY and
 // the clip with the case band labelled SPEND. Dropping decides through the
 // same store calls as the buttons: a play presses the one legal key it names,
-// a spend stages the card. A press that never moves 6 px is a click and goes
-// to the element under it, so the spend band's one-press SPEND still works. A
-// card of the hand pressed by a hand still moving is lifted as by a click
-// (`clicked`), and neither played, spent nor sprung back.
+// a spend stages the card. A press that never moves 6 px is a click, and a
+// click only ever lifts a card, wherever on it it lands: it never plays or
+// spends it (the owner of every game, 2026-12-12). A card of the hand pressed
+// by a hand still moving is lifted as by a click (`clicked`), and neither
+// played, spent nor sprung back.
 //
 // Positions are in design pixels: the app box is scaled to the window, so a
 // pointer's client position is divided back by the box's scale.
@@ -23,7 +24,7 @@ import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import { tips } from "../shared/ui/Tip.tsx";
-import { plainWhy } from "./why.ts";
+import { cannotPlay } from "./why.ts";
 import { aimed, answerKey, answerTakes, answersHim } from "./answer.ts";
 import { openSteps } from "./beats.ts";
 import { optionalTakes, stepTakes } from "./optional.ts";
@@ -203,9 +204,18 @@ export class DragStore {
   /** The card of the hand the pointer went down on; null where it went down on one still on its way to its place. */
   private pressed: CardUid | null | undefined;
 
+  /** The card the last press on the hand met on its symbols: lifted by them, it lights the slot they would go into (SpendClip.tsx). */
+  bySymbols: CardUid | null = null;
+
   /** The pointer goes down on the card `uid`: until it is let go, a click is this card's or nobody's. */
-  press(uid: CardUid, inPlace: boolean): void {
+  press(uid: CardUid, inPlace: boolean, onSymbols = false): void {
     this.pressed = inPlace ? uid : null;
+    this.bySymbols = onSymbols ? uid : null;
+  }
+
+  /** Another card is lifted, or none: only the one pressed on its symbols lights a slot, and only until it lies down. */
+  lifted(uid: number | null): void {
+    if (this.bySymbols !== uid) this.bySymbols = null;
   }
 
   /** It is let go, and the click that comes of it is over. */
@@ -323,8 +333,7 @@ export function drop(store: Store, m: EncounterModel, s: DragState): "played" | 
   const face = m.faceOf(s.uid);
   if (options.length === 0) {
     if (s.from === "clip") return takenOut(store, s.uid);
-    const why = face !== null && "why" in face && face.why !== null ? plainWhy(face.why) : null;
-    store.refuse(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
+    store.refuse(cannotPlay(face !== null && "why" in face ? face : null));
     return "refused";
   }
   let key: string | null = null;
@@ -346,11 +355,17 @@ function takenOut(store: Store, uid: CardUid): "returned" {
   return "returned";
 }
 
-/** The pointer goes down on a card of the hand. One still sliding or flying to its place takes no press: false. */
-export function pressCard(store: Store, uid: CardUid, card: Element, arriving: boolean): boolean {
+/** Lifts a card to be spent, or lays it down again: a press on the slot that lights spends it. */
+export function liftToSpend(store: Store, uid: CardUid): void {
+  dragOf(store).bySymbols = uid;
+  store.select(uid);
+}
+
+/** The pointer goes down on a card of the hand, on the part `on` of it. One still sliding or flying to its place takes no press: false. */
+export function pressCard(store: Store, uid: CardUid, card: Element, arriving: boolean, on: EventTarget | null = null): boolean {
   const slides = (card.closest(".enc-hand-card")?.getAnimations?.() ?? []).some((a) => "transitionProperty" in a && a.transitionProperty === "left");
   const drag = dragOf(store);
-  drag.press(uid, !arriving && !slides);
+  drag.press(uid, !arriving && !slides, typeof Element !== "undefined" && on instanceof Element && on.closest(".enc-band") !== null);
   const over = () => {
     window.removeEventListener("pointerup", over, { capture: true });
     window.removeEventListener("pointercancel", over, { capture: true });
@@ -430,6 +445,8 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     if (dragging && !click) dragStore.throws(uid);
     dragStore.set(null);
     if (!dragging || s === null) return;
+    // Let go over what lies open over the page (his deck or the map, come up by its key while he held the card): it goes back.
+    if (store.getSnapshot().drawer !== null) return void dragStore.springBack(s);
     dragStore.swallowClick = true;
     setTimeout(() => (dragStore.swallowClick = false), 0);
     if (click) {

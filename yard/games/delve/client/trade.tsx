@@ -30,18 +30,18 @@ export type PairCard = { readonly card: CardFaceView; readonly uid: number };
 const DESK = { card: { w: 240, h: 336 }, caption: 30, foot: 48, gap: 16, edge: 24 } as const;
 const HAND = { card: { w: 148, h: 207 }, caption: 20, foot: PHONE.tap, gap: 8, edge: PHONE.edge } as const;
 
-/** How large each of the two cards stands in a page `h` tall under its bar. */
+/** How large each of the two cards stands in a page with `h` px over her belt. */
 export function pairCard(h: number, phone: boolean): Size {
   const at = phone ? HAND : DESK;
   const tall = Math.min(at.card.h, h - 2 * at.edge - at.caption - at.foot - 2 * at.gap);
   return { w: Math.round((tall * at.card.w) / at.card.h), h: tall };
 }
 
-export function TradePair(props: { readonly give: PairCard; readonly get: PairCard; readonly gold: number; readonly actionKey: ActionKey; readonly o: Observation; readonly top: number; readonly onBack: () => void }) {
+export function TradePair(props: { readonly give: PairCard; readonly get: PairCard; readonly gold: number; readonly actionKey: ActionKey; readonly o: Observation; readonly onBack: () => void }) {
   const phone = useForm() === "phone";
   const box = useDesignBox();
   const at = phone ? HAND : DESK;
-  const size = pairCard((box?.size.h ?? 720) - props.top, phone);
+  const size = pairCard(box?.size.h ?? 720, phone);
   const back = useTip({ title: "Back", line: "Nothing is traded and nothing is paid." });
   // The press that opened it may be the first of two quick ones: the second neither trades nor shuts it. Nor does the
   // second of two that shut it press what of the page stood under it.
@@ -55,7 +55,7 @@ export function TradePair(props: { readonly give: PairCard; readonly get: PairCa
   const costs = props.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.gold, on: [props.actionKey] });
   const tall: CSSProperties = phone ? { minHeight: PHONE.tap } : {};
   return (
-    <div data-region="trade-pair" {...changes({ adds: [props.get.card.card], drops: [props.give.uid] }, true)} role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
+    <div data-region="trade-pair" {...changes({ adds: [props.get.card.card], drops: [props.give.uid] }, true)} role="dialog" aria-label="Trade" className="col" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: 0, zIndex: 3, alignItems: "center", justifyContent: "center", gap: at.gap, padding: at.edge, boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--paper)" }}>
       <div className="row" style={{ alignItems: "flex-end", flexWrap: "nowrap", gap: phone ? 20 : 36 }}>
         <Captioned text="You give" h={at.caption} side="give">
           <Large of={props.give} o={props.o} size={size} />
