@@ -58,6 +58,18 @@ describe('where a lesson stands', () => {
     expect(follow(told, [deal], [RING, END])).toMatchObject({ say: 'Save the bell and end your turn.', moves: [END] });
     expect(follow(told, [deal], [{ ...RING, why_not: 'Not now' }, END]).say).toBe('Not this turn.');
   });
+  // Nine Fires said "Now play it on a minion of yours" and "It needs a minion" when nobody knew any more what "it" was (2026-12-24).
+  it('names the one card it means, and knows the card the step before was done with', () => {
+    const told: Lesson = {
+      ...LESSON,
+      steps: [{ say: 'Take {card} up.', do: { kind: 'take' } }, { say: 'Now play {card}.', do: { kind: 'play', card: 'it' }, else: [{ say: 'Play {card} first.', do: { kind: 'play' } }] }],
+    };
+    const TAKE = move('take', 'take', 'log'), OTHER = move('other', 'take', 'bell'), LOG = move('log', 'play', 'log'), taken = step(1, 'you', TAKE);
+    expect(follow(told, [deal], [TAKE, OTHER, END])).toMatchObject({ say: 'Take Log up.', moves: [TAKE] });
+    expect(follow(told, [deal, taken], [RING, LOG, END])).toMatchObject({ done: 1, say: 'Now play Log.', moves: [LOG] });
+    expect(follow(told, [deal, taken], [RING, END])).toMatchObject({ done: 1, say: 'Play Bell first.', moves: [RING] });
+    expect(follow(told, [deal, taken, step(2, 'you', LOG)], [END])).toMatchObject({ done: 2, over: true });
+  });
   // SCP waits for the first lie: whoever breaks in and finds a monster has done what it says, though it goes on saying it.
   it('waits for what comes of a move, and does not end meanwhile', () => {
     const waits: Lesson = { ...LESSON, steps: [{ say: 'Break in again.', do: { kind: 'run', came: 'lie' }, else: [{ say: 'Break the door.', do: { kind: 'break' } }] }, LESSON.steps[1]] };

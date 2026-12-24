@@ -1,214 +1,33 @@
 {
- "seed": 226,
- "before": [
-  {
-   "kind": "done"
-  }
- ],
- "later": "Do anything else you like, then end your turn.",
- "steps": [
-  {
-   "say": "Burn The Field Marshal, and it gives 1 mana every turn.",
-   "do": {
-    "kind": "burn",
-    "card": "The Field Marshal"
-   },
-   "or": [
-    {
-     "kind": "burn"
-    }
-   ]
-  },
-  {
-   "say": "Spend that mana on one of the cards you kept.",
-   "do": {
-    "kind": "play",
-    "at": "table"
-   },
-   "or": [
-    {
-     "kind": "play"
-    },
-    {
-     "kind": "power"
-    }
-   ],
-   "else": [
-    {
-     "say": "Spend that mana on your hero power.",
-     "do": {
-      "kind": "power"
-     }
-    }
-   ]
-  },
-  {
-   "say": "Burn {card} on an enemy.",
-   "do": {
-    "kind": "burn",
-    "card": [
-     "Coal Thrower"
-    ],
-    "at": [
-     "foe.hero",
-     "foe.minions"
-    ]
-   },
-   "or": [
-    {
-     "kind": "burn"
-    }
-   ],
-   "else": [
-    {
-     "say": "Burn Golden Oath, and its Ember makes your minion stronger",
-     "do": {
-      "kind": "burn",
-      "card": [
-       "Golden Oath"
-      ],
-      "at": "you.minions"
-     }
-    },
-    {
-     "say": "Burn Wandering Healer",
-     "do": {
-      "kind": "burn",
-      "card": [
-       "Wandering Healer"
-      ]
-     }
-    },
-    {
-     "say": "Burn another",
-     "do": {
-      "kind": "burn"
-     }
-    },
-    {
-     "say": "You have mana left, so play another card.",
-     "do": {
-      "kind": "play",
-      "at": "table"
-     }
-    },
-    {
-     "say": "You have mana left, so use your hero power.",
-     "do": {
-      "kind": "power"
-     }
-    },
-    {
-     "say": "Your minion can attack now, their minions or their hero.",
-     "do": {
-      "kind": "attack",
-      "card": "you.minions"
-     }
-    },
-    {
-     "say": "You burn or take back one card a turn, so end your turn.",
-     "do": {
-      "kind": "end"
-     }
-    }
-   ]
-  },
-  {
-   "say": "Burn a third card, because you still have little mana.",
-   "do": {
-    "kind": "burn"
-   },
-   "else": [
-    {
-     "say": "You have mana left, so play another card.",
-     "do": {
-      "kind": "play",
-      "at": "table"
-     }
-    },
-    {
-     "say": "You have mana left, so use your hero power.",
-     "do": {
-      "kind": "power"
-     }
-    },
-    {
-     "say": "Your minion can attack now, their minions or their hero.",
-     "do": {
-      "kind": "attack",
-      "card": "you.minions"
-     }
-    },
-    {
-     "say": "You burn or take back one card a turn, so end your turn.",
-     "do": {
-      "kind": "end"
-     }
-    }
-   ]
-  },
-  {
-   "say": "Take {card} back, for each turn in the hearth made it 1 cheaper.",
-   "do": {
-    "kind": "take",
-    "card": "you.back"
-   },
-   "or": [
-    {
-     "kind": "take"
-    }
-   ],
-   "else": [
-    {
-     "say": "You have mana left, so play another card.",
-     "do": {
-      "kind": "play",
-      "at": "table"
-     }
-    },
-    {
-     "say": "You have mana left, so use your hero power.",
-     "do": {
-      "kind": "power"
-     }
-    },
-    {
-     "say": "Your minion can attack now, their minions or their hero.",
-     "do": {
-      "kind": "attack",
-      "card": "you.minions"
-     }
-    },
-    {
-     "say": "You burn or take back one card a turn, so end your turn.",
-     "do": {
-      "kind": "end"
-     }
-    }
-   ]
-  },
-  {
-   "say": "Its mana is gone now, so play {card} on a minion of yours.",
-   "do": {
-    "kind": "play",
-    "card": "it",
-    "at": "you.minions"
-   },
-   "or": [
-    {
-     "kind": "play",
-     "card": "it"
-    }
-   ],
-   "else": [
-    {
-     "say": "Its mana is gone now, so play {card}.",
-     "do": {
-      "kind": "play",
-      "card": "it"
-     }
-    }
-   ]
-  }
- ]
+  "seed": 101,
+  "decks": { "you": "Paladin", "foe": "Warrior" },
+  "before": [{ "kind": "done" }],
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Burn The Field Marshal, and it gives 1 mana every turn.", "do": { "kind": "burn", "card": "The Field Marshal" }, "or": [{ "kind": "burn" }] },
+    { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play", "at": "table" }, "or": [{ "kind": "play" }, { "kind": "power" }],
+      "else": [{ "say": "Spend that mana on your hero power.", "do": { "kind": "power" } }] },
+    { "say": "Burn Banner Bearer, whose Glow gives your Retainers 1 more Attack.", "do": { "kind": "burn", "card": "Banner Bearer" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Burn Wandering Healer, whose Ember restores 3 health to your hero.", "do": { "kind": "burn", "card": "Wandering Healer" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Take {card} back, because it got 1 cheaper every turn.", "do": { "kind": "take", "card": "you.back" }, "or": [{ "kind": "take" }],
+      "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
+        { "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Its mana is gone, so play {card} now.", "do": { "kind": "play", "card": "it", "at": ["table", "you.minions"] }, "or": [{ "kind": "play", "card": "it" }],
+      "else": [{ "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } }] }
+  ]
 }

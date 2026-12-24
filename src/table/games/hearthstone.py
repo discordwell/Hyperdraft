@@ -169,7 +169,7 @@ class Hearthstone(TableGame):
                 "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
-                "hearth": [stone(x) for x in s.hearth], **({"back": _at_once(g, i)} if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
+                "hearth": [stone(x) for x in s.hearth], **({"back": _worth_taking(g, i)} if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
                 "tended": not g.may_take(i), "burns_left": g.burns_left(i),
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
@@ -607,8 +607,9 @@ def _taken_back(g: Game, seat: int, card: Card) -> int:
     return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
 
 
-def _at_once(g: Game, seat: int) -> list[str]:
-    """The stones that ``seat`` could take back now and play this same turn on its own side: a minion, or a spell for one of its minions."""
+def _worth_taking(g: Game, seat: int) -> list[str]:
+    """The stones that ``seat`` would do well to take back now, the dearest first: at least 3 cheaper than printed, and it can play them this
+    same turn, a minion or a spell for a minion of its own. The tutorial points at them."""
     if g.active != seat or g.ask is not None or g.phase != "main" or g.take_refusal(seat) is not None:
         return []
     out = []
@@ -616,11 +617,11 @@ def _at_once(g: Game, seat: int) -> list[str]:
         look = g.clone()
         look.take_back(seat, x.card.id)
         card = next((c for c in look.sides[seat].hand if c.id == x.card.id), None)
-        if card is None or look.play_refusal(seat, card) is not None:
+        if card is None or card.d.cost - look.cost(seat, card) < 3 or look.play_refusal(seat, card) is not None:
             continue
         if card.d.kind == MINION or card.d.aim == "own" and any(look.minion(m.target)[0] == seat for m in look.plays(seat, card)):
-            out.append(str(x.card.id))
-    return out
+            out.append(x.card)
+    return [str(c.id) for c in sorted(out, key=lambda c: -c.d.cost)]
 
 
 def _cheaper(g: Game, seat: int, card: Card) -> list[tuple[int, str]]:

@@ -133,7 +133,7 @@ def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: lis
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None, choose=lambda fits: fits[0], sat=lambda _: None,
          decks: Optional[tuple[str, str]] = None, sense=None) -> Optional[str]:
     """Follow the lesson to its end: None when it holds, or what was in the way. ``choose``: among the moves it means; ``sat`` is given the match;
-    ``sense`` is asked first, with the match and those moves, or all there are when it says to do as one likes: a move, or None."""
+    ``sense`` is asked first, with the match, those moves (or all there are when it says to do as one likes) and the line: a move, or None."""
     lesson, match = lesson_of(game), sit(game, level, seed, *([decks] if decks else []))
     sat(match)
     at, seen, turns, it = 0, len(match.steps), set(), None
@@ -158,7 +158,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             return f"the match is over before step {at + 1}: {want['say']}"
         open_moves = [m for m in match.legal() if not m.disabled_reason]
         told, fits = says(lesson, at, match.board(), open_moves, it)
-        move = sense(match, fits or open_moves) if sense else None
+        move = sense(match, fits or open_moves, told) if sense else None
         if not fits:
             fits = [m for m in open_moves if m.kind in ENDS] or open_moves[-1:]
         say(f"  ({at + 1}) {told}   [{len(fits)} moves]")
@@ -190,7 +190,7 @@ def after_lesson(game: str, n: int, seed: Optional[int] = None, decks: Optional[
     turn, and what was in the way."""
     sat: list[Match] = []
 
-    def sense(match: Match, moves: list[Any]) -> Optional[Any]:
+    def sense(match: Match, moves: list[Any], _: str) -> Optional[Any]:
         rules = match.rules
         bot = on_the_clock(rules.bot(match.you, match.setup.decks[match.setup.you], "regular", n), match.patience)
         with counted(Counter(1 << 24)):
@@ -223,15 +223,20 @@ def won(game: str, times: int, first: bool = False, decks: Optional[tuple[str, s
 
 
 def find(game: str, most: int, decks: Optional[tuple[str, str]] = None, tries: int = 12) -> None:
-    """Deals in which the lesson can be followed on both levels, each with how many of ``tries`` matches are won from there: by Regular's bot,
-    and by one who makes every sixth move at random. The second says whether the deal forgives something."""
+    """Deals in which the lesson can be followed on both levels and three of four matches are won: by Regular's bot from where the lesson
+    ends, and by one that makes every sixth move at random. The second number says how much the deal forgives."""
     held = 0
     for seed in range(1, most + 1):
-        if all(play(game, level, seed, decks=decks) is None for level in ("regular", "hard")):
-            held += 1
-            whole, some = (sum(after_lesson(game, n, seed, decks, slips)[0] for n in range(tries)) for slips in (0.0, 1 / 6))
-            print(f"{seed}: {whole} and {some} of {tries} won", flush=True)
-    print(f"{held} of {most}")
+        if play(game, "regular", seed, decks=decks) is not None:
+            continue
+        held += 1
+        if sum(after_lesson(game, n, seed, decks)[0] for n in range(4)) < 3:
+            continue
+        whole, some = (sum(after_lesson(game, n, seed, decks, slips)[0] for n in range(tries)) for slips in (0.0, 1 / 6))
+        if whole * 4 >= tries * 3:
+            on_hard = play(game, "hard", seed, decks=decks)
+            print(f"{seed}: {whole} and {some} of {tries} won" + (f", but on Hard {on_hard}" if on_hard else ""), flush=True)
+    print(f"{held} of {most} can be followed")
 
 
 if __name__ == "__main__":
