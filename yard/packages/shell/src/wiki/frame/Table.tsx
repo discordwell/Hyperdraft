@@ -121,7 +121,8 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
   });
   const holes = order.map((i) => {
     const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
-    const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
+    // A small figure, one on a phone, would lie wholly in its hole's soft edge.
+    const m = crisp ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
     return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);

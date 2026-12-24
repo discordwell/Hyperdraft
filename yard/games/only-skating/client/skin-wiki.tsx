@@ -60,11 +60,11 @@ const CSS = `
 /* What a foe does in a turn, as it stands over him (does.tsx): a hit is the red splash with its number in it and what comes with it beside that, the rest bone on ink. */
 .wk .wk-sg { border-radius: 0; background: ${BOOK.deep}; color: ${COSTS.bone}; clip-path: ${STRIP}; padding-inline: 9px; }
 .wk .wk-sg:is(${BLOWS}, :has([data-glyph="spares"])) { background: none; clip-path: none; padding: 0; color: inherit; }
-.wk .wk-sg:is(${BLOWS}) b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 44px; height: 38px; padding: 0 12px; color: ${COSTS.bone}; text-shadow: 0 2px 0 ${COSTS.under}; background: ${SPLASH}; }
+.wk .wk-sg:is(${BLOWS}) b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 44px; height: 35px; padding: 0 13px; color: ${COSTS.bone}; text-shadow: 0 2px 0 ${COSTS.under}; background: ${SPLASH}; }
 .wk .wk-sg:has(b) [data-glyph="hit"], .wk .wk-sg:has(b) :is([data-glyph="hit_coin"], [data-glyph="cue"]) > g:first-child { display: none; }
 .wk .wk-sg:has(b) :is([data-glyph="hit_coin"], [data-glyph="cue"]) { order: 1; }
 .wk .wk-sg:has(b) :is([data-glyph="hit_coin"], [data-glyph="cue"]) > g:last-child { transform: none; }
-.wk .wk-sg [data-glyph="spares"] { width: 38px; height: 38px; }
+.wk .wk-sg [data-glyph="spares"] { width: 35px; height: 35px; }
 .wk .wk-tn b, .wk .wk-ph > em { border-radius: 0; clip-path: ${STRIP}; font: 400 21px/1 var(--w-head); }
 .wk .wk-ph > em { font-size: 29px; }
 .wk .wk-tc.wk-nowt { background: none; }
@@ -76,6 +76,7 @@ const CSS = `
 [data-form="phone"].wk-root .wk-peek h4 { margin: 0 -14px 8px; padding: 8px 14px 6px; }
 [data-form="phone"].wk-root .wk-tc .wk-sg:not(${BLOWS}) { padding: 0 5px; }
 [data-form="phone"].wk-root .wk-tc .wk-sg:is(${BLOWS}) b { min-width: 34px; height: 29px; padding: 0 8px; }
+[data-form="phone"].wk-root .wk-tc .wk-sg [data-glyph="spares"] { width: 29px; height: 29px; }
 `;
 
 /** What says its own name on the page: her health and her piles, the way on, the line and what lands it. */
