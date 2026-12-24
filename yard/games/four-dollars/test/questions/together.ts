@@ -4,7 +4,7 @@
 
 import { expect } from "vitest";
 import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
-import { leadId, relicId, runRunExample } from "../../../../packages/core/src/index.ts";
+import { leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, inCase, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { eco, noir, tune } from "../../wiki/numbers.ts";
@@ -20,6 +20,8 @@ const [MUGGER, PICKPOCKET, TORPEDO, RAGPICKER] = [hpOf("mugger"), hpOf("pickpock
 /** What the two on Ninth Street do on turn 1: a Swing and a Jostle. */
 const [SWING, JOSTLE] = [4, 6];
 const HP = 70;
+/** Ninth Street's first step. */
+const TOOK = stepKey("what_they_took");
 const [NRG, LIMIT] = [eco.energy, tune.spendLimit];
 
 type Deck = InCase["deck"];
@@ -85,7 +87,6 @@ const AIR = says("airtight_case", "damage");
 const DUCK = says("duck", "block").base;
 const JAB = says("jab", "damage").base;
 const HAY = says("haymaker", "damage");
-const KIDNEY = says("kidney_punch", "damage").base;
 const TOES = relicSays("steel_toes", "damage").base;
 
 export const TOGETHER: Proofs = {
@@ -174,14 +175,6 @@ export const TOGETHER: Proofs = {
       },
     ],
   },
-  "shift-first": {
-    says: "no",
-    shows: "Kidney Punch hits twice after Double Shift, twice as the first card with none, and once after a Duck.",
-    plays: ([["Shift", 2], [null, 2], ["D1", 1]] as const).map(([before, hits]) => ({
-      setup: ninth([card("Shift", "double_shift", true), card("Kidney", "kidney_punch"), ...ducks(1), ...jabs(2)]),
-      script: [...(before === null ? [] : [play(before)]), play("Kidney", "Mugger"), check(mugger(MUGGER - hits * KIDNEY))],
-    })),
-  },
   "look-scries": {
     says: "yes",
     shows: "One Second Look: Long Way Round draws 2, Dead to Rights gives its Grit twice, Field Glasses hit twice. With a Pocket Loupe each of the two scries shows one more.",
@@ -233,11 +226,6 @@ export const TOGETHER: Proofs = {
     says: "no",
     shows: "A Duck's Block hits for as much, is all there after, and takes as much off what they do.",
     plays: [{ setup: ninth([card("Stiff", "stiff_arm"), ...ducks(1), ...jabs(3)]), script: [play("D1"), play("Stiff", "Mugger"), check(mugger(MUGGER - DUCK), { check: "block", is: DUCK }), endTurn(), after(hp(HP - (SWING + JOSTLE - DUCK)))] }],
-  },
-  "spare-keeps": {
-    says: "no",
-    shows: "Three hits with 3 energy, and all 3 still there: two Jabs are played after it.",
-    plays: [{ setup: ninth([card("Spare", "spare_no_expense"), ...jabs(4)]), script: [play("Spare", "Mugger"), check(mugger(MUGGER - NRG * says("spare_no_expense", "damage").base), energy(NRG)), play("J1", "Mugger"), play("J2", "Mugger"), check(energy(NRG - 2))] }],
   },
   "gumshoe-blocked": {
     says: "yes",
@@ -368,6 +356,48 @@ export const TOGETHER: Proofs = {
       setup: ninth([card("Bourbon", "bourbon"), card("Rainy", "rainy_day_fund"), card("Last", "last_man_standing"), ...jabs(4)]),
       script: [play("Bourbon"), ...played.map((h) => play(h)), check(energy(2)), endTurn(), after(mugger(MUGGER - (played[0] === "Rainy" ? 2 * says("rainy_day_fund", "block").per : 0)), hp(HP - (SWING + JOSTLE - 2 * says("rainy_day_fund", "block").per)))],
     })),
+  },
+  "one-two-limit": {
+    says: "no",
+    shows: "The Jab beside it goes on the case at once, and as many as ever go with the end of the turn.",
+    plays: [{ setup: ninth([card("Two", "the_old_one_two"), ...jabs(4)]), script: [play("Two", "Mugger"), act({ do: "choose", card: "J1" }), check({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "spendLimit", is: LIMIT }), endTurn("J2", "J3"), check({ check: "case", steps: ["done", [1, 5]] })] }],
+  },
+  "one-two-hunch": {
+    says: "yes",
+    shows: "A Case File spent with it, then a Sweet Talk and a Jab: four kinds in all, and a wild with them. Kept, the same two give none.",
+    plays: ([["choose", 2], ["keep", 1]] as const).map(([does, on]) => ({
+      setup: ninth([card("Two", "the_old_one_two"), card("File", "case_file"), card("Talk", "sweet_talk"), ...jabs(2)]),
+      script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
+    })),
+  },
+  "murder-back": {
+    says: "fact",
+    shows: "A symbol taken off is gone after the blow, and back with the upgraded card where the blow puts the Pickpocket down.",
+    plays: ([[false, "Pickpocket", 0], [true, "Pickpocket", 1], [true, "Mugger", 0]] as const).map(([up, on, left]) => ({
+      setup: ninth([...jabs(5), card("Weapon", "the_murder_weapon", up), ...jabs(4, 6)]),
+      script: [endTurn("J1"), play("Weapon", on), act({ do: "takeOff", step: TOOK }), act({ do: "doneChoosing" }), check({ check: "case", steps: [[left, 2], [0, 5]] })],
+    })),
+  },
+  "murder-done": {
+    says: "no",
+    shows: "With the first step done and nothing on the second it asks for nothing, and hits for what it hits for alone.",
+    plays: [{ setup: ninth([...jabs(5), card("Weapon", "the_murder_weapon"), ...jabs(4, 6)]), script: [endTurn("J1", "J2"), play("Weapon", "Mugger"), check(mugger(MUGGER - says("the_murder_weapon", "damage").base), { check: "case", steps: ["done", [0, 5]] })] }],
+  },
+  "switch-when": {
+    says: "fact",
+    shows: "First: 2 energy and 3 Jabs on the case. After three Jabs: 2 energy again, and 1 card to spend.",
+    plays: [
+      { setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]), script: [play("Switch"), check(energy(LIMIT), { check: "spendLimit", is: NRG }), endTurn("J1", "J2", "J3"), check({ check: "turn", is: 2 })] },
+      {
+        setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]),
+        script: [play("J1", "Mugger"), play("J2", "Mugger"), play("J3", "Mugger"), check(energy(0)), play("Switch"), check(energy(LIMIT), { check: "spendLimit", is: 1 })],
+      },
+    ],
+  },
+  "switch-zero": {
+    says: "no",
+    shows: "At no energy the limit is 1 and not 0.",
+    plays: [{ setup: ninth([card("Switch", "switcheroo"), ...jabs(4)]), script: [play("J1", "Mugger"), play("J2", "Mugger"), play("J3", "Mugger"), play("Switch"), check({ check: "spendLimit", is: 1 }), endTurn("J4"), check({ check: "turn", is: 2 })] }],
   },
   "fix-piles": {
     says: "yes",

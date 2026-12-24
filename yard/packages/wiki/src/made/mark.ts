@@ -1,6 +1,6 @@
 // Marks the words of a text that lead somewhere: every name of a card, a relic, a foe, an event or a stop, and every word
 // of the game, by the matcher all of the wiki reads with (match.ts). Words come before names, so a thing named as a word
-// is that word; a word inside a name is the name's.
+// is that word; a word inside a name is the name's, and so is one inside what stands in quotes: a move, a step.
 
 import type { Address, Marked } from "../entries.ts";
 import { findHits, formMatchers, nameMatchers } from "../match.ts";
@@ -20,8 +20,11 @@ export function foeGoal(to: Address, name: string, title: string, names: Readonl
 }
 
 export type Marker = {
-  /** The text with its links. `self`: the entry it stands in, which it does not link; `act`: the act that entry waits for. */
-  mark(text: string, self?: Address, act?: number): Marked;
+  /**
+   * The text with its links. `self`: the entry it stands in, which it does not link; `act`: the act that entry waits for;
+   * `here`: who the text is about, a fight's own foes, so that a name one of them shares with a card is theirs.
+   */
+  mark(text: string, self?: Address, act?: number, here?: readonly Address[]): Marked;
   /** The words of the game a text uses, by id, in the order they are read. */
   words(...texts: readonly string[]): string[];
 };
@@ -35,20 +38,28 @@ const WRITTEN = /\[\[[a-z]:[^|\]]+\|[^\]]+\]\]|\[([^[\]|]+)\]/g;
 /** The start of a sentence, where every word has a capital. */
 const OPENS = /(^|[.!?:]["”’)]?\s+)$/;
 
+/** Whether what stands at `start` to `end` is a part of something in quotes: "the wire" in “Cut the wire”. */
+function inQuotes(text: string, start: number, end: number): boolean {
+  const open = text.lastIndexOf("“", start), close = text.indexOf("”", end);
+  return open !== -1 && close !== -1 && !text.slice(open, start).includes("”") && !text.slice(end, close).includes("“") && close - open > end - start + 1;
+}
+
 /** `everyday`: what is called by a word of every day, "More": no name where it opens a sentence. */
 export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, Named>, everyday: ReadonlySet<Address> = new Set()): Marker {
-  const plain = (text: string, self: Address | undefined, act: number): Marked => {
+  const plain = (text: string, self: Address | undefined, act: number, theirs: ReadonlyMap<string, Address>): Marked => {
     let out = "";
     let at = 0;
     for (const { start, end, term } of findHits(goals, text)) {
-      const said = text.slice(start, end);
-      out += text.slice(at, start) + (term.to === null || term.to === self || term.act > act || (everyday.has(term.to) && OPENS.test(text.slice(0, start))) ? said : `[[${term.to}|${said}]]`);
+      const said = text.slice(start, end), to = theirs.get(said) ?? term.to;
+      const none = to === null || to === self || term.act > act || (everyday.has(to) && OPENS.test(text.slice(0, start))) || (/^[ts]:/.test(to) && inQuotes(text, start, end));
+      out += text.slice(at, start) + (none ? said : `[[${to}|${said}]]`);
       at = end;
     }
     return out + text.slice(at);
   };
   return {
-    mark(text, self, act = Infinity) {
+    mark(text, self, act = Infinity, here = []) {
+      const theirs = new Map([...here, ...(self === undefined ? [] : [self])].flatMap((to) => (/^e:/.test(to) && byName.has(to) ? [[byName.get(to)!.name, to] as const] : [])));
       let out = "";
       let at = 0;
       for (const m of text.matchAll(WRITTEN)) {
@@ -56,10 +67,10 @@ export function markerOf(goals: readonly Goal[], byName: ReadonlyMap<string, Nam
         const named = written === undefined ? undefined : byName.get(written), byId = written !== undefined && /^[a-z]:\S+$/.test(written);
         const name = named?.name ?? written;
         // An id that is nobody's stays a link, so that the file's own check names it.
-        out += plain(text.slice(at, m.index), self, act) + (written === undefined ? whole : named === undefined ? (byId ? `[[${written}|${written}]]` : written) : named.to === self || named.act > act ? name : `[[${named.to}|${name}]]`);
+        out += plain(text.slice(at, m.index), self, act, theirs) + (written === undefined ? whole : named === undefined ? (byId ? `[[${written}|${written}]]` : written) : named.to === self || named.act > act ? name : `[[${named.to}|${name}]]`);
         at = m.index + whole.length;
       }
-      return out + plain(text.slice(at), self, act);
+      return out + plain(text.slice(at), self, act, theirs);
     },
     words: (...texts) => [...new Set(texts.flatMap((t) => findHits(goals, t).flatMap(({ term }) => (term.to?.startsWith("t:") === true ? [term.to.slice(2)] : []))))],
   };

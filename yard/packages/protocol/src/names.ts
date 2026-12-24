@@ -29,7 +29,12 @@ export function foeName(e: { readonly uid: number; readonly name: string; readon
 type Lookup = {
   readonly card: (uid: number) => string;
   readonly enemy: (uid: number) => string;
+  readonly step: (key: string) => string;
 };
+
+/** A step of the case, the optional one too, by its name. */
+const stepNamed = (obs: Observation, key: string): string =>
+  (obs.screen.view !== "encounter" ? undefined : [...obs.screen.beats.flatMap((b) => b.steps), ...(obs.screen.optional === null ? [] : [obs.screen.optional])].find((s) => s.key === key))?.name ?? key;
 
 function lookupOf(obs: Observation): Lookup {
   const cards = new Map<number, string>();
@@ -43,6 +48,7 @@ function lookupOf(obs: Observation): Lookup {
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy: (uid) => enemies.get(uid) ?? `enemy ${uid}`,
+    step: (key) => stepNamed(obs, key),
   };
 }
 
@@ -84,8 +90,10 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "chooseCard": {
       const pending = screen.view === "encounter" ? screen.pending : null;
       if (pending?.choice !== "exhaustFromHand") return `put on top ${look.card(a.card)}`;
-      return `${pending.own?.pick ?? useUpVerb(w)} ${look.card(a.card)}`;
+      return `${pending.own?.pick ?? useUpVerb(w)} ${look.card(a.card)}${a.on === undefined ? "" : ` on ${look.step(a.on)}`}`;
     }
+    case "chooseStep":
+      return `${(screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.pick : undefined) ?? "take"} 1 off ${look.step(a.step)}`;
     case "doneChoosing":
       return (screen.view === "encounter" && screen.pending?.choice === "exhaustFromHand" ? screen.pending.own?.done : undefined) ?? `${useUpVerb(w)} no more`;
     case "follow": {
@@ -264,6 +272,7 @@ export function spokenName(obs: Observation, key: string, called?: (uid: number)
       if (e === undefined) return "a foe";
       return enemies.some((x) => x.uid !== uid && enemyName(x) === enemyName(e)) ? `${enemyName(e)} ${uid}` : enemyName(e);
     },
+    step: (key) => stepNamed(obs, key),
   };
   const screen = obs.screen;
   const a = legal.action;
