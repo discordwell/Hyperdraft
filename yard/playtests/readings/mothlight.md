@@ -1,10 +1,10 @@
-# Mothlight: a gentler start on Hard (live since 18:53, 210c32ca6), read by 19:53 UTC on 24 December 2026
+# Mothlight: Act 2 opens gently (live since 20:16, a72279272), read by 20:20 UTC on 24 December 2026
 
-- **A strong human should win up to half of the runs on Hard.** Our strongest test player won 10 of 20, and the one that chooses as people do 5 of 20. Part of the strongest one's gain is its own: it now rests when it is nearly dead, where it used to improve a card.
-- **Act 1 can be got through by somebody new.** Half of a beginner's 200 runs end there, 104, where 35 of 40 did. Nobody new wins on Hard: all the others end in Act 2.
-- **The first room of Act 2 is the step now.** A beginner comes in with 52 health and the room takes 34. It ends two runs in five there. The Cistern, The Drowned Choir and The Porch are the gentle ones to open on; Choir Stalls, The Pulpit and The Stoup the hard ones. In Act 1 an ordinary room takes 8.
-- **Somebody good comes through that room for 8 or 9 health.** What wears them down is the way: they stand before the last fight of Act 2 with 31 to 40 health of about 60.
-- **Candlemas is the hard fight of Act 2 to go round when you are low.** It takes 15 to 20 health in two or three turns and ended three of the 13 runs that met it.
-- **No last fight of Act 3 was lost.** Both players won all 15 they came to. The runs end before it, in rooms entered with little health.
-- **What to change first:** the first room of Act 2, so that it is always one of the gentle ones.
-- How: twenty runs on Hard by each of the two strong players and 200 by the beginner on this build. The players see only what a player sees. Regular was not played.
+- **The first room of Act 2 no longer ends a new player's run.** A beginner comes to it with 50 health and pays 19. It ended 6 of 91 runs, where it ended 40 of 96.
+- **The second room does now.** They walk into it with 33 health, it takes 20, and 45 of 85 end there. The Long Stair and The Nave end most of them.
+- **A strong human should win two or three runs in ten on Hard.** Our strongest test player won 6 of 20 and the one that chooses as people do 4 of 20. A beginner won none of 200; 109 of those runs end in Act 1.
+- **The last fight decides now.** The Whale, The Light That Walks and The Last Beacon ended 9 of the 25 runs that reached them. On the build before they ended none of 15. The Whale is the hardest, The Last Beacon the mildest.
+- **At the end of Act 2 The Bell Tower is the mild one.** It takes 14 health, The Two Choirs and The Organ Loft 23.
+- **Do not go into a hard fight nearly dead.** The strongest player did so five times with less than a third of its health and two of those runs ended there; made to go round them it won as many runs and never lost one in Act 1.
+- **What to change first:** a way to get some health back between the first and the second room of Act 2, and a softer first turn in The Long Stair.
+- How: whole runs on Hard on 3f2ce1b55, which has the same rules: twenty by each of the two strong players, twenty more by the strongest on the bold road, 200 by the beginner. The players see only what a player sees. Regular was not played.

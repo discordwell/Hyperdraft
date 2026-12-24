@@ -4,11 +4,11 @@
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
-import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { ALL_SEEN, noEntries, wayAt } from "../../wiki/src/entries.ts";
 import { ON_PAPER } from "../../wiki/src/plan/look.ts";
 import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
-import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
+import { addressOf, apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
 import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx";
 import { costOf, pageWide } from "../src/wiki/frame/pages/cards.tsx";
 import { unstopped } from "../src/wiki/frame/pages/foes.tsx";
@@ -22,6 +22,7 @@ import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
 import { planSheet } from "../src/wiki/Planned.tsx";
+import { overShelf } from "../src/wiki/frame/Root.tsx";
 import { WikiFrameView, stepAmong } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
@@ -237,6 +238,13 @@ describe("what the frame takes from a game", () => {
     expect(placeFrom(w, "/foes/town-model")).toMatchObject({ on: "entry", to: "e:town_model" });
     expect(placeFrom(w, "e:town_model")).toMatchObject({ on: "entry", to: "e:town_model" });
     expect(placeFrom(w, "/nowhere/at-all")).toEqual({ on: "nothing" });
+  });
+
+  it("finds one way of an event by its address, and writes it", () => {
+    const w = madeOf({ ...noEntries({ id: "x", title: "X" }), events: [{ id: "stairs", name: "The Stairs", kind: "", ways: [{ id: "down", name: "Down", gives: "He falls." }] }] });
+    const page = wayAt("v:stairs", "down"), at = addressOf(w, page);
+    for (const from of [page, at]) expect(placeFrom(w, from), from).toMatchObject({ on: "entry", to: "v:stairs", way: "down" });
+    expect(placeFrom(w, "v:stairs")).toMatchObject({ on: "entry", to: "v:stairs", way: null });
   });
 
   // Regression (2026-12-24): a game's map led from an Unknown stop to the word, which says that one does not know what it is;
@@ -503,5 +511,29 @@ describe("what a game draws in the wiki itself", () => {
     const cards = tagsWith(drawn({}), { class: "card" });
     expect(cards.length).toBeGreaterThan(0);
     expect(cards.filter((c) => c.includes("data-thing"))).toEqual([]);
+  });
+});
+
+// Regression (somebody new with Harrow's wiki, 2026-12-24): BACK from a page went to the game, and to press the next thing
+// on the picture one had to open the wiki again.
+describe("the way back", () => {
+  const did: string[] = [];
+  const over = (stack: readonly (string | null)[], on: "table" | "entry" | "now", o: { lit?: boolean; backToLit?: boolean } = {}): string => {
+    did.length = 0;
+    const at = overShelf({ stack, on, lit: o.lit ?? true, backToLit: o.backToLit ?? true, go: (to) => did.push(`to ${to}`), nav: { back: () => did.push("back"), close: () => did.push("out") } });
+    const does = "back" in at ? at.back : "out" in at ? at.out : at.list;
+    does?.();
+    return did.join();
+  };
+  it("leads from a page to the lit page and from there out, where a client asks for it", () => {
+    expect(over([null, "v:stairs"], "entry")).toBe("to null");
+    expect(over([null, "v:stairs", null], "table")).toBe("out");
+    expect(over([null], "table")).toBe("to /now");
+  });
+  it("leads out at once from a page one did not come to by the lit page, and in every other client", () => {
+    expect(over(["v:stairs"], "entry")).toBe("out");
+    expect(over([null, "v:stairs"], "entry", { lit: false })).toBe("out");
+    expect(over([null, "v:stairs"], "entry", { backToLit: false })).toBe("out");
+    expect(over([null, "v:stairs", null], "table", { backToLit: false })).toBe("to /now");
   });
 });

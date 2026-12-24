@@ -33,7 +33,7 @@ export const tells = (begun: boolean): boolean => expected && !begun;
  * their frame on every page but the first.
  */
 export function fetchNow(shown: readonly string[], behind: readonly string[], lanes = 1): () => void {
-  if (sparing()) return () => {};
+  if (sparing() || typeof Image === "undefined") return () => {};
   const asked = [...shown, ...behind].map((url, n) => ({ url, over: askFor(url, n < shown.length) }));
   const left = [...asked];
   const stops = Array.from({ length: lanes }, () => {

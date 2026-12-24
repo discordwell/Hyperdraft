@@ -3,13 +3,13 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { Entries, FoeEntry } from "../../wiki/src/entries.ts";
+import type { CardEntry, Entries, FoeEntry } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import type { Draw } from "../src/wiki/frame/draw.ts";
 import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
 import { Short } from "../src/wiki/frame/Peek.tsx";
 import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
-import { EventsPage } from "../src/wiki/frame/pages/events.tsx";
+import { EventPage, EventsPage } from "../src/wiki/frame/pages/events.tsx";
 import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
@@ -59,6 +59,28 @@ describe("the wiki's pages", () => {
     const tiles = words(drawn(e, <EventsPage />));
     expect(tiles).toContain("The Net Reach in · Swim on");
     expect(tiles).toContain("The Well It is deep.");
+  });
+
+  // Regression (somebody new with Harrow's wiki, 2026-12-24): a step pressed on the lit page opened the word for any step.
+  it("tell the way that was pressed before the others, and light it", () => {
+    const ways = [{ id: "up", name: "Up", asks: "2 keys", gives: "You are there." }, { id: "down", name: "Down", when: "On Hard", asks: "1 eye", gives: "He falls." }];
+    const e: Partial<Entries> = { events: [{ id: "stairs", name: "The Stairs", kind: "", text: "There are two.", ways }, { id: "roof", name: "The Roof", kind: "", ways: [{ id: "off", name: "Down", gives: "You fall." }] }] };
+    const page = (way: string | null): string[] => drawn(e, <EventPage id="stairs" ask={null} way={way} />).split(/class="wk-way(?=[ "])/).slice(1).map((h) => `${h.startsWith(" wk-asked-for") ? "* " : ""}${/<h3[^>]*>(.*?)<\/h3>/.exec(h)?.[1] ?? words(`<${h}`)}`);
+    expect([page(null).map((h) => h.startsWith("*")), page("down").map((h) => h.startsWith("*"))]).toEqual([[false, false], [true, false]]);
+    expect([page(null)[0], page("down")[0]].map((h) => /Up|On Hard: Down/.exec(h!)?.[0])).toEqual(["Up", "On Hard: Down"]);
+    // Two have a step of that name: the one that stands on the page is meant.
+    const found = (here: string): string[] => resultsOf(wikiOf(e), "down", ALL_SEEN, new Set(), [], new Set([here]))!.order.map((r) => `${r.to} ${r.way}`);
+    expect([found("v:stairs"), found("v:roof")]).toEqual([["v:stairs down", "v:roof off"], ["v:roof off", "v:stairs down"]]);
+  });
+
+  it("list the cards that have a thing, for whoever asks which do", () => {
+    const card = (id: string, face: string[]): CardEntry => ({ id, name: cap(id), kind: "Skill", tiers: [{ cost: "1", text: [] }], face });
+    const e: Partial<Entries> = { cards: [card("pick", ["key"]), card("map", ["eye"]), card("door", ["key"])], words: [{ id: "key", name: "key", short: "It opens." }] };
+    const found = resultsOf(wikiOf(e), "which cards have a key", ALL_SEEN, new Set())!;
+    expect(found.order[0]).toMatchObject({ to: "/cards?word=key", cards: "key" });
+    const html = drawn(e, <Found found={found} chosen={0} lit={LIT} line="" />);
+    expect([...html.split("wk-hits")[0]!.matchAll(/data-card="(\w+)"/g)].map((m) => m[1])).toEqual(["pick", "door"]);
+    expect(placeFrom(wikiOf(e), found.order[0]!.to)).toMatchObject({ on: "section", id: "cards" });
   });
 
   // The card games' lead, 2026-12-24: a sign "searched like the rest", and "drawn beside its answer".

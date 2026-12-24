@@ -92,8 +92,6 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   night_rider: [when("night_rider", (d) => "block" in d), big("night_rider")],
   mail_engine: [big("mail_engine")],
   drover: [after(when("drover", word("drag")))],
-  trestle_foreman: [when("sawyer", word("cut"))],
-  sawyer: [when("sawyer", word("cut"))],
   medicine_show: [TURNS.filter((t) => bottlesOn(t) === 2), TURNS.filter((t) => bottlesOn(t) === 3)],
 };
 
@@ -133,6 +131,8 @@ const FACTS: Readonly<Record<string, (rows: Readonly<Record<FoeKey, FoeRow>>) =>
     return count("gun_car") >= 2 && count("mail_engine") === 1 && r.mail_van.cycle.some((m) => m.does.some((d) => "everyFoe" in d)) && when("mail_van", word("freeze:third"))[0] === 1;
   },
   "drover: a hit, Drag and a hit, a hit on the middle carriage, in smoke": (r) => r.drover.data.smoke === true && r.drover.first === undefined && r.drover.cycle.length === 3 && r.drover.cycle.every((m) => dealt([m]) > 0) && r.drover.cycle[2]!.does.some(onCar("middle")),
+  "sawyer: one of the two saws every turn, and one alone every second": () => starts("sawyer").length === 2 && when("sawyer", word("cut")).length === TURNS.length && movesOf(FOES.sawyer, 0).every((m, i) => all(m).some(word("cut")) === (i % 2 === 0)),
+  "trestle_foreman: he hits far harder than his Sawyers do": (r) => inAll(r.trestle_foreman) > 3 * inAll(r.sawyer),
   "her_hook: the two take the back carriage by turns": () => starts("her_hook").length === 2 && when("her_hook", word("hook:rear")).length === TURNS.length,
   "devil: Drag and a hit on odd turns, the pull and a hit on even ones": (r) => {
     const by = movesOf(r.devil, 0);

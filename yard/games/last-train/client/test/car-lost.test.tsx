@@ -147,16 +147,20 @@ describe("a foe's hover", () => {
 
   // Regression (a player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one went.
   it("says a foe takes no carriage where another takes the same one first", () => {
-    const s = fightStart(game, { caseId: fight("a3_saws"), deck: Array.from({ length: 10 }, () => ({ card: card("brace"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 4, seed: 5 });
-    const o = observe(game, s).screen as unknown as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: number }[] };
+    // The two take turns, so both are set to saw at once here.
+    const { cases } = game.content;
+    const saws = fight("a3_saws");
+    const both = { ...game, content: { ...game.content, cases: { ...cases, [saws]: { ...cases[saws]!, enemies: cases[saws]!.enemies.map(({ skip: _, ...foe }) => foe) } } } };
+    const s = fightStart(both, { caseId: saws, deck: Array.from({ length: 10 }, () => ({ card: card("brace"), tier: 0 })), hp: 80, maxHp: 80, flatcars: 4, seed: 5 });
+    const o = observe(both, s).screen as unknown as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: number }[] };
     const tips = (lever: string): readonly string[] => {
-      const turn = turnAhead(game, s, `${o.hand[0]!.uid}@1,${o.hand[1]!.uid}@2${lever}`)!;
+      const turn = turnAhead(both, s, `${o.hand[0]!.uid}@1,${o.hand[1]!.uid}@2${lever}`)!;
       return o.enemies.filter((e) => String(e.enemy) === "sawyer").map((e) => enemyPlate(e, null, false, [], turn).intent!.chips[0]!.tip!);
     };
-    const each = "Timber: destroys your back carriage, unless you Highball this turn.";
-    expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
+    const each = "Timber: destroys your back carriage, if you Highball this turn.";
+    expect(tips(":hb")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
     const none = `${each}\nNothing comes of it this turn.`;
-    expect(tips(":hb")).toEqual([none, none]);
+    expect(tips("")).toEqual([none, none]);
   });
 });
 

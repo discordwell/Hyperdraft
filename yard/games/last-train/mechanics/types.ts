@@ -240,7 +240,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `town`: the Company Town's move: fewer than `townModels` of its models standing, and health enough left, it builds the
  *   next out of its own; and whether it built or not it shells Daisy and the rearmost car for n each.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
- * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, unless you Highball this turn. `kick`: kicks
+ * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, if you Highball this turn. `kick`: kicks
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a
  *   hit on Daisy, and so it does with no carriage left; standing on none, it climbs onto the back one.
  * - `bill`: one hit of n for each loaded carriage. `pack`: one hit of n for each of its kind standing, itself among them.

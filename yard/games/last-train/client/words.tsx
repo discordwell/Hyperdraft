@@ -75,9 +75,12 @@ export const burnsLine = (n: number): string => (n === 0 ? "" : `\nYour boiler b
 const GIVEN: Readonly<Record<string, (n: string) => string>> = { hit: (n) => `${n} damage`, guard: (n) => `${n} Block`, draw: (n) => (n === "1" ? "1 card next turn" : `${n} cards next turn`), energy: (n) => `${n} energy next turn`, heat: (n) => `${n} Heat` };
 const listed = (xs: readonly string[]): string => xs.join(" and ");
 
-/** The signs a pull's notch has for what it gives, in words. */
+/**
+ * The signs a pull's notch has for what it gives, in words; none for a pull that is known to give nothing, whose sign says 0.
+ * Regression (a stranger's look, 2026-12-24): "No damage in all." stood first in what an empty train's Highball does.
+ */
 export const givesLine = (gives: readonly { readonly glyph: string; readonly n: number; readonly sure: boolean }[]): string =>
-  `${listed(gives.map((g, i) => GIVEN[g.glyph]!(g.n === 0 && g.sure ? (i === 0 ? "No" : "no") : `${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
+  gives.every((g) => g.n === 0 && g.sure) ? "" : `${listed(gives.map((g, i) => GIVEN[g.glyph]!(`${g.sure ? "" : i === 0 ? "At least " : "at least "}${g.n}`)))} in all.`;
 
 /** The signs on a notch for who falls by it, in words, and that the fight is won with them (`wins`). */
 export const fellsLine = (fells: readonly Fell[], wins = false): string =>
