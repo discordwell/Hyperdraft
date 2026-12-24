@@ -4,6 +4,7 @@
 //   lets go of it, a pick whose card left the hand goes, and Escape lets go of it;
 // - `arms`: the cards given to Maren's arms for an ink that takes more than one, one to an arm (Cuttlefish to several), sent to nobody until the last. They stay over the
 //   turn's other steps; `laid`: how many of them were given since the last step, each one press of UNDO;
+// - `sure`: what END TURN was pressed on once while it had still to happen (unmade.tsx);
 // - `act`: the follower whose Act waits for what it names;
 // - `scene`: the act that began with the newest step, until the player goes on from its picture. It is the page's and not the
 //   state's, so a run saved before there were any opens as it was, and one loaded shows none;
@@ -46,7 +47,7 @@ const begun = (was: number, now: number): ActBegun | null => (now !== was && (no
 const given = (arms: Local["arms"]): number => new Set(arms.map((x) => x.card)).size;
 
 /** What she holds, let go. */
-const LET_GO = { hand: null, act: null, pick: null } as const;
+const LET_GO = { hand: null, act: null, pick: null, sure: null } as const;
 
 /** The seahorse stirs for a word, this once. */
 const stirred = (l: Local, word: string): Local => ({ ...l, stirs: null, asks: word, asked: [...l.asked, word] });
@@ -84,6 +85,8 @@ export const slice: Slice<Shape> = {
         const l: Local = { ...local, ...LET_GO, arms: msg.arms, laid: msg.arms.length > local.arms.length ? local.laid + 1 : Math.min(local.laid, given(msg.arms)) };
         return inkStirs(obs, msg.arms, l.asked) ? stirred(l, TERM.ink) : l;
       }
+      case "sure":
+        return { ...local, sure: msg.of };
       case "scene":
         return { ...local, scene: msg.act };
       case "removal":

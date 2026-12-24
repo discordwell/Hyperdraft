@@ -97,7 +97,7 @@ describe("the sign of the Deep Pool", () => {
   /** What the sign says with a fight at rest in this state, or with a turn of it playing. */
   const said = (s: GameState, plays: boolean): string => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), o = engine.observe(s);
-    const sign = createElement(PlaceSign, { line: mechOf(o)!.line, place: "The Deep Pool", lit: false, price: null, paid: null, box, l: layoutFor(box, encounterOf(o)!), fresh: false, plays, card: () => null });
+    const sign = createElement(PlaceSign, { line: mechOf(o)!.line, place: "The Deep Pool", lit: false, price: null, paid: null, struck: false, box, l: layoutFor(box, encounterOf(o)!), fresh: false, plays, card: () => null });
     return /×\d+/.exec(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, sign)).replace(/<[^>]*>/g, " "))![0];
   };
   it("turns with the wall and the lamp while a turn plays, and at rest has her step", () => {

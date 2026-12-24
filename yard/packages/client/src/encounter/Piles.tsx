@@ -88,13 +88,14 @@ export function Piles(props: { readonly m: EncounterModel; readonly reduced: boo
   const store = useStore();
   const fx = fxOf(store);
   const lying = (kind: "draw" | "discard", n: number) => Math.max(0, n - fx.coming(kind));
-  const landed = () => `${fx.coming("draw")} ${fx.coming("discard")}`;
+  const landed = () => `${fx.coming("draw")} ${fx.coming("discard")} ${fx.blockOf()}`;
   useSyncExternalStore(fx.subscribe, landed, landed);
   const at = pilePlaces(props.m.layout.leftColumn.w, phone);
   const pile = (kind: PileKind, n: number) => <Pile kind={kind} more={kind === "discard" ? staysHere(store.game.content, props.m.enc.discard) : null} n={n} reduced={props.reduced} style={{ left: at[kind].left, bottom: at[kind].bottom, width: at[kind].w, height: at[kind].h, fontSize: Math.max(phone ? 19 : 20, 0.5 * at[kind].w) }} />;
   return (
     <div data-region="piles" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      {pile("draw", lying("draw", pv.unseen.length))}
+      {/* Those he has seen on top of it lie there too. */}
+      {pile("draw", fx.blockOf() ?? lying("draw", pv.window.length + pv.unseen.length))}
       {pile("discard", lying("discard", pv.discard.length))}
       {pv.exhausted.length > 0 && pile("exhausted", pv.exhausted.length)}
     </div>
