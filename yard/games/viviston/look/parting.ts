@@ -5,7 +5,10 @@ import { forPage, isBeaten, type Ship, type Torn } from './ships.ts';
 import { LOOSE, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
-export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[] };
+export type Parting = { readonly s: Ship; readonly hot: boolean; readonly at: { readonly x: number; readonly y: number }; readonly turn: number; readonly k: number; readonly t: number; readonly lasts: number; readonly seed: number; /** Its bow stays with her: only the other half goes. */ readonly kept?: boolean; /** Only its bow breaks off, and the ship is still there. */ readonly sheds?: true; /** Those that have flown from its perches, by now. */ readonly flown?: readonly string[]; /** It was the last of many small ones: its engine does not see at once that it is over (asked for so, 2026-12-24). */ readonly coughs?: true };
+/** Seconds until one that coughs is out of sight, and how large its fire is until then, 0 to 1: it runs, stumbles and stops; tries once more; and gives up (as it is heard: `muster.last`, client/sound/muster.ts). */
+export const COUGHS = 3.2;
+const fireOf = (t: number): number => (t < 1.15 ? (0.95 - 0.5 * (t / 1.15)) * (Math.sin(t * (92 - 58 * (t / 1.15))) > -0.35 * (1 + t) + 0.7 * t ? 1 : 0.22) : t > 1.62 && t < 2.02 ? (0.6 - 0.75 * (t - 1.62)) * (Math.sin(t * 40) > -0.2 ? 1 : 0.3) : 0);
 /** Seconds until what is left of one that is built of spars and glass is out of sight. */
 export const BREAKS = 2.6;
 type G = CanvasRenderingContext2D;
@@ -60,6 +63,7 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
   }
   if (torn !== null) {
     piece((torn.x + s.w) / 2, hot ? 330 : 150, hot ? -150 : -46, hot ? 1.5 : 0.42, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, open: hot ? 1 : 0, white: hot ? clamp(1 - t * 3) : 0, gone: p.flown?.length ?? 0 }));
+    const runs = p.coughs === true ? fireOf(t) : 0; if (runs > 0.03) piece((torn.x + s.w) / 2, 150, -46, 0.42, () => { const im = art(s.flame ?? 'fire'); for (const [x, y, high] of s.fires) g.drawImage(im, x - high / 6, y - high / 2, (im.width * 0.95 * runs * high) / 60, high); });
     if (hot) piece(torn.x / 2, -300, 120, -1.2, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, open: 1, white: clamp(1 - t * 3) }));
   }
   // The tanks, one after another out of their frames, still glowing where they burst.
