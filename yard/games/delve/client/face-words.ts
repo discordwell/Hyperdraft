@@ -69,7 +69,8 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
   const [open = "", ...more] = rest, n = /\d+/.exec(printed)?.[0];
   // Every Weak Spot's printed thing is a share of what its rule names: "Hit 14" over "half the health the front foe has lost".
   if (first !== printed && open.startsWith("the ")) return { first, rest: [`${printed.replace(/^Hit /, "")} ${open}`, ...more] };
-  return { first, rest: first === printed || n === undefined || !MORE.test(open) ? rest : [`${n}${/^(?:then|\d)/.test(open) ? "," : ""} ${open}`, ...more] };
+  // "Hit 6" that was "Guard 6" (Drop Your Guard) goes on as it did.
+  return { first, rest: n === undefined || first.endsWith(` ${n}`) || !MORE.test(open) ? rest : [`${n}${/^(?:then|\d)/.test(open) ? "," : ""} ${open}`, ...more] };
 }
 
 const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);

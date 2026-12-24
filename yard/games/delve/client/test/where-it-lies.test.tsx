@@ -98,7 +98,8 @@ describe("the cards that go by where they lie, before Work", () => {
     const { s, uid: [drop, brace, down, pick] } = fight(["counterweight", "brace", "digin", "pick"]);
     const guard = Number(/\d+/.exec(face(act(s, KEY.lay(brace!, 1)), brace!).first!)![0]);
     const laid = act(s, KEY.lay(drop!, 0), KEY.lay(brace!, 1));
-    expect(face(laid, brace!).first).toBe(`Hit ${guard}`);
+    // "Hit 6" over "6 more if the next card digs", and not over "6, 6 more".
+    expect([face(laid, brace!).first, face(laid, brace!).text]).toEqual([`Hit ${guard}`, face(s, brace!).text]);
     expect(says(laid, brace!)).toContain(`This turn the Guard it gives hits the front foe instead, for ${guard}.`);
     expect([turn(laid).after.hero.block, foes(act(laid, KEY.work))[0]!.hp]).toEqual([0, 500 - guard]);
     // And what a Hunker Down makes of a card is a hit too.
