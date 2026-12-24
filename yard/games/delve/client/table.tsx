@@ -1409,7 +1409,7 @@ export function markName(glyph: GlyphName): string {
 const MARK_NAMES: Partial<Record<GlyphName, string>> = {
   front: "Front", lit: "Lit", dark: "Dark", night: "Night", reach: "Reach", closing: "Closing", ore: "Ore", ring: "Rings", carried: "Yours",
   // A foe's rule (rule-signs.ts).
-  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
+  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", halves: "Breaks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
   bitten: "Bites", "foe-pick": "Pick", "eats-light": "Eats", pushed: "Pushes", rolls: "Rolls", turned: "Turns", coil: "Coil", "gets-in": "One in", claim: "Takes", "got-up": "Raises", frozen: "Freezes", sack: "Sack", tolls: "Takes", spear: "Spear",
 };
 

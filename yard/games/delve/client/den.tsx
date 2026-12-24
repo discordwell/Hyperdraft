@@ -7,7 +7,6 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
@@ -178,11 +177,9 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {who !== null && <span aria-hidden="true" data-den-reach="" style={{ position: "absolute", left: 0, right: 0, top: chipTop, height: -chipTop }} />}
         {who !== null && (
           <span aria-hidden="true" style={{ position: "absolute", right: healthRight(l), top: chipTop, pointerEvents: "none" }}>
-            {/* As asked (2026-12-23): his health by the heart, as everybody's, and after it that he sleeps. */}
-            <ChipFace glyph="health" u={0.8} dashed={wakes !== null} label={`${(wakes ?? who).hp} health`}>
-              <span>{(wakes ?? who).hp}</span>
-              {wakes === null && <span style={{ display: "inline-flex", marginLeft: 3 }}><Glyph name="asleep" size={16} /></span>}
-            </ChipFace>
+            {/* As asked, 2026-12-24, after a stranger who counted "a wolf 16" among eight signs of a first turn: while he sleeps, that he sleeps
+                and no number, which his words have; his health by the heart, as everybody's, where this Work wakes him. */}
+            {wakes === null ? <ChipFace glyph="asleep" u={0.8} label="Asleep" /> : <ChipFace glyph="health" u={0.8} dashed label={`${wakes.hp} health`}><span>{wakes.hp}</span></ChipFace>}
           </span>
         )}
       </div>

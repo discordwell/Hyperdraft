@@ -22,6 +22,7 @@ import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
+import { raisesAhead } from "./hand-lifts.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -190,6 +191,7 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     whatIf(obs, key);
     yield null;
   }
+  yield* raisesAhead(obs);
   for (const way of mapsNext(obs)) {
     way.step();
     yield null;
