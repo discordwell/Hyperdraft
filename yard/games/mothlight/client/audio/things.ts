@@ -174,6 +174,13 @@ export const THINGS = {
     button(s, 0, f, 1);
     button(s, s.vary(0.034, 0.25), f * 0.82, 0.4);
   }),
+  // One falls on the water: a small round drop, and the button knocks as it turns over.
+  "gold.lands": fx("effects", 260, -12, 4, (s) => {
+    const f = s.vary(410, 0.1);
+    s.tone({ type: "sine", freq: f, to: f * 2.1, at: 0.012, dur: 0.075, attack: 0.004, peak: 0.8 });
+    s.burst({ at: 0, dur: 0.12, type: "bandpass", freq: 1500, to: 620, q: 0.8, attack: 0.002, peak: 0.4 });
+    button(s, 0.004, s.vary(700, 0.06), 0.35);
+  }),
   // A little of Pip's health back where it is kept: warm, and hardly struck.
   "heart.one": fx("effects", 260, -13, 3, (s) => {
     s.tone({ type: "sine", freq: s.vary(294, 0.02), to: 330, at: 0, dur: 0.2, attack: 0.012, peak: 0.7 });

@@ -25,19 +25,31 @@ export const groundIn = (l: Pick<FightLayout, "course" | "hand">, len: number): 
 /** What a laid card is over as near to the click that took it up as a click may slip: its own place, whichever of its blocks that is. */
 const HOME = "home";
 
-/** The place a card that goes with the mouse is over: the block under the pointer, or the one it is beside; none on a control of the page, or in the hand. */
+/**
+ * On a control of the page, WORK first of them: the press there sends the card home and is the control's own. So the card
+ * counts for nothing there, and is seen through. Regression (2026-12-24): a laid card carried onto WORK was reckoned as taken
+ * back, and the press fired it from its block; and a card two blocks wide lay over all of WORK.
+ */
+export const ON_KEY = "key";
+/** Whether a card that goes with the mouse is there, so that every number of the page is the turn's as it is. */
+export function useOnKey(): boolean {
+  const on = (): boolean => drags.get()?.over === ON_KEY;
+  return useSyncExternalStore(drags.subscribe, on, on);
+}
+
+/** The place a card that goes with the mouse is over: the block under the pointer, a control of the page, or the block it is beside; none in the hand. */
 export function placeUnder({ blocks, hand }: Ground, controls: readonly Rect[], p: Point): string | null {
   const on = targetUnder(blocks, p.x, p.y, SEAM);
   if (on !== null) return on.name;
   const control = controls.some((r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h);
-  return control ? null : (nearBlock(blocks, p, hand)?.name ?? null);
+  return control ? ON_KEY : (nearBlock(blocks, p, hand)?.name ?? null);
 }
 
 /** What letting go of the card in the air does where it is now (table.tsx `letGo`), dragged or going with the mouse; null for nothing. */
-export function goesTo(turn: Pick<CourseTurn, "spots" | "moves" | "widths">, d: DragState, ground: Ground | null): ReturnType<typeof letGo> {
+export function goesTo(turn: Pick<CourseTurn, "spots" | "moves" | "widths" | "onThing">, d: DragState, ground: Ground | null): ReturnType<typeof letGo> {
   if (d.carried !== true) return letGo(turn, d);
   // The shell knows where its own places stand, and not where one stands that a game says itself.
-  return d.over === HOME ? null : letGo(turn, { ...d, on: ground?.blocks[Number(d.over?.split(":")[1])]?.rect ?? null });
+  return d.over === HOME || d.over === ON_KEY ? null : letGo(turn, { ...d, on: ground?.blocks[Number(d.over?.split(":")[1])]?.rect ?? null });
 }
 
 /** A click that takes a card up, and the card's box then. */

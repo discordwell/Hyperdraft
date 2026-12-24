@@ -21,7 +21,7 @@ import { swallowAgain } from "../../../packages/shell/src/ui/click.ts";
 import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
 import type { Taken } from "./carried.ts";
-import { byMouse } from "./carried.ts";
+import { byMouse, useOnKey } from "./carried.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { designRect, drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -1280,13 +1280,15 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // The card held: picked up by a click, or dragged. Each block shows whether it takes it, and why not, in both (T7 r2
   // fixer, 2026-12-09, looker-screen 6, looker-rules 6: a drag outlined no block, and a block under a dragged Rubble
   // said "Drag a card here to lay it", its tooltip then standing over the refusal).
-  const dragged = useDragged();
+  const inAir = useDragged(), up = inAir ?? m.aim;
+  // On WORK it counts for nothing (carried.ts `ON_KEY`): the blocks that take it are marked, and all else is as with no card up.
+  const onKey = useOnKey(), dragged = onKey ? null : inAir;
   // With Names on a row of marks is drawn whole: each chip's name (the shell's ChipFace) is wider than its chip, so the
   // row reaches over the gaps beside its block either way, and shrunk to fit it the names fell under the text floor
   // (T7 r9 integrator, 2026-12-11, the input spec names.spec.ts: the Cairn's name under Drive Home's count chip read
   // 6.7 px at 1024 by 768, and 12.9 against 13 at 2560 by 1440 with the row held at 0.74).
   const named = useSnap().shell.settings.labels;
-  const held = dragged ?? m.aim, overDrop = useDropUnder(), places = useHeldPlaces(props.real, held);
+  const held = onKey ? null : up, overDrop = useDropUnder(), places = useHeldPlaces(props.real, up);
   const o = pageObs(m);
   const course = courseNow(m);
   if (o === null || course === null) return null;
@@ -1493,7 +1495,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front={false} dark={standsDark(m, lying.uid)} />}
       <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} carries={m.view?.carries} l={l} />
       {course.blocks.map((b) => (
-        <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} harm={places.harm.has(b.at)} idle={places.idle.get(b.at) ?? null} leaves={seamEnd(course) === b.at ? places.leaves : null} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} lying={onBlock.get(b.at) ?? NOTHING} lyingOver={lyingOver(b.at)} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
+        <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? up : null} turn={turn} harm={places.harm.has(b.at)} idle={places.idle.get(b.at) ?? null} leaves={held !== null && seamEnd(course) === b.at ? places.leaves : null} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} lying={onBlock.get(b.at) ?? NOTHING} lyingOver={lyingOver(b.at)} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
       ))}
       {/* Over the blocks and behind the cards laid on them (theirs is 2), whose names it hid as it rose. */}
       <RowDust l={l} />
@@ -1559,18 +1561,18 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag a block that takes it
           has its frame alone, its own old place too (2026-12-24, as asked: "every place that takes it is marked"). */}
-      {fired === 0 && dragged !== null && turn !== null && [...taken].filter((at) => !(lands !== undefined && lands.at <= at && at < lands.at + widthOf(lands.uid)) && ((spot) => spot === null || "key" in spot)(putFor(turn, dragged, at))).map((at) => (
+      {fired === 0 && inAir !== null && turn !== null && [...taken].filter((at) => !(lands !== undefined && lands.at <= at && at < lands.at + widthOf(lands.uid)) && ((spot) => spot === null || "key" in spot)(putFor(turn, inAir, at))).map((at) => (
         <span key={`takes-${at}`} data-takes={at} aria-hidden="true" style={{ ...place(cellAt(l.course, at)), boxSizing: "border-box", border: frameOf(places.harm.has(at), places.idle.has(at)), borderRadius: 6, pointerEvents: "none", zIndex: 3 }} />
       ))}
       {fired === 0 &&
-        held !== null &&
+        up !== null &&
         turn !== null &&
         lies.laid
-          .filter((x) => x.uid !== held)
+          .filter((x) => x.uid !== up)
           .map((x) => {
             const width = turn.widths[x.uid] ?? 1;
-            const spot = putFor(turn, held, x.at);
-            return spot === null || ("key" in spot && dragged !== null) ? null : (
+            const spot = putFor(turn, up, x.at);
+            return spot === null || ("key" in spot && inAir !== null) ? null : (
               <div key={`held-over-${x.uid}`} data-held-over={x.at} style={{ ...place(cellAt(l.course, x.at, width)), zIndex: 3 }}>
                 <Aimed cell={cellAt(l.course, x.at, width)} held={spot} at={x.at} act={props.act} say={props.say} over={props.hands.over} harm={places.harm.has(x.at)} idle={places.idle.get(x.at) ?? null} back={"key" in spot && spot.back !== undefined ? spot.back.map((uid) => nameOf(uid)).join(" and ") : undefined} />
               </div>

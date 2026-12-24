@@ -42,6 +42,7 @@ import { kinggold } from "./kinggold.ts";
 import { maren } from "./maren.ts";
 import { noonman } from "./noonman.ts";
 import { pebble } from "./pebble.ts";
+import { rider } from "./rider.ts";
 import { ringstone } from "./ringstone.ts";
 import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
@@ -96,6 +97,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   toll,
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
+  rider,
   veined,
 };
 

@@ -180,7 +180,7 @@ const KEY_W = 104;
  */
 function RaiseKey(props: Placed & { readonly offer: ForgeOffer }) {
   const { offer } = props, c = offer.card!, small = props.narrow || props.low !== undefined, at = useRef<HTMLSpanElement>(null);
-  useEffect(() => at.current?.querySelector?.("button")?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), []);
+  useEffect(() => void at.current?.querySelector?.("button")?.scrollIntoView?.({ block: "nearest", inline: "nearest" }), []);
   const key = (style: CSSProperties) => (
     <ActionButton pays actionKey={offer.key} control="raise" tip={null} style={{ position: "absolute", zIndex: 2, visibility: "visible", pointerEvents: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: small ? PHONE.tap : 30, padding: "0 10px", whiteSpace: "nowrap", fontSize: small ? 14 : "var(--fs-md)", ...style }}>
       <span className="display">Raise</span>

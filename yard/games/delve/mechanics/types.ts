@@ -746,6 +746,8 @@ export type FoeSign = {
     | "tunnels"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
+    /** What it rode has fallen to this card of hers (or to what is no card's, on itself), and it jumps at her, past her walls (`n`: what it lands for). */
+    | "jumps"
     /**
      * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
      * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
@@ -793,8 +795,8 @@ export type FoeSign = {
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
-  /** The question it asks in this fight in place of its kind's own, by its key (`CourseCaseData.asks`). */
-  readonly as?: string;
+  /** The question it asks in this fight in place of its kind's own, by its key (`CourseCaseData.asks`). Gone once it asks its kind's again. */
+  as?: string;
   /** The block it is over, lights or has marked now, and the one it moves to. */
   at?: number;
   next?: number;
