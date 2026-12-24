@@ -31,7 +31,7 @@ import { edgeOf } from "./answers.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { frameCell, usePixels } from "./card.tsx";
 import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
-import { WaitMark } from "./waits.tsx";
+import { WaitMark, WaitMarks } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
 
@@ -272,9 +272,11 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
       {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
       {/* Who waits with the boss stands at his right hand, on the floor of his hall. */}
       {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(Math.min(beside.h, size * 1.2))} style={{ position: "absolute", left: beside.x, bottom: h - beside.y - beside.h, zIndex: 1 }} />}
+      {/* Those who only stand with him if no fight lies between, behind the one who waits there. */}
+      {props.atNext?.boss !== undefined && <WaitMarks comes who={props.atNext.boss} h={Math.round(Math.min(beside.h, size))} style={{ position: "absolute", left: beside.x + (props.atBoss === undefined ? 0 : size * 1.4), bottom: h - beside.y - beside.h, zIndex: 1 }} />}
       {props.atNext?.stops.map((id) => {
         const c = signs.get(id);
-        return c === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={Math.round(size * 0.8)} style={{ position: "absolute", left: c.x + size * 0.62 + 4, top: c.y - size * 0.42, zIndex: 1 }} />;
+        return c === undefined ? null : <WaitMarks comes key={id} who={props.atNext!.who} h={Math.round(size * 0.8)} style={{ position: "absolute", left: c.x + size * 0.62 + 4, top: c.y - size * 0.42, zIndex: 1 }} />;
       })}
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);

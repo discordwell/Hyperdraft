@@ -11,7 +11,7 @@ import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
 import { blank, solid, surface } from "./paint.ts";
 import { Model, Raster, cached } from "./voxels.ts";
-import { PATS } from "./motions.ts";
+import { KICKED, PATS, TOSSED } from "./motions.ts";
 import { headOf } from "./wren.ts";
 
 /** When a piece is drawn: behind every figure, over them, or over the whole picture. */
@@ -77,12 +77,15 @@ const cairnTop = (of: number) => Array.from({ length: of }, (_, i) => 5.4-i*.25)
 
 /** The seam at the row's end: a stump of rock with its metal in it. */
 const faces = cached(12, key => {
-  const [ink, k] = JSON.parse(key) as [string, number];
+  const [ink, k, hole = "none"] = JSON.parse(key) as [string, number, ("none" | "open" | "filled")?];
   const m = new Model();
   m.add(I.slate, -2, 0, -8, 17, 30, 19, "rock", -2);
   m.add(I.slateDeep, 2, 28, -5, 12, 7, 14, "rock", -1);
   m.add(I.slate, -5, 0, -4, 6, 11, 12, "rock", -1);
-  for (const [y, z] of [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
+  for (const [y, z] of hole === "none" ? [[7,-5],[13,-1],[19,-5],[22,3],[12,5]] as const : [[5,-6],[24,4]] as const) m.add(ink, -3, y, z, 3, 4, 5, "steel", 1);
+  // In the side that is seen, at her end of it.
+  if (hole !== "none") m.add(I.coal, -.6, 11, -8.6, 11, 12, 2, "rock", -5);
+  if (hole === "filled") { m.add(ink, .7, 12.4, -10.6, 8.4, 9, 5, "steel", 1); m.add(I.rime, 5.4, 17.4, -11.2, 3, 3, 2, "glass", 1); }
   return sprite(m, k);
 });
 /** Which cells of a step between two take the upper one: a four by four weave, so that light thins out with no rings. */
@@ -160,7 +163,7 @@ function sinceOn(v: View, r: Running, foe: FigureId): number {
 const whenOf = (r: Running, i: number): number => (i < Math.max(1, r.landed) ? r.contacts[i]! : r.due[i] ?? Infinity);
 
 /** What is left standing on its block. */
-const stands = (p: Piece): p is Of<"wall"> | Of<"cairn"> | Of<"prop"> => p.of === "wall" || p.of === "cairn" || p.of === "prop";
+const stands = (p: Piece): p is Of<"wall"> | Of<"cairn"> | Of<"prop"> | Of<"roll"> => p.of === "wall" || p.of === "cairn" || p.of === "prop" || p.of === "roll";
 
 function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
   const { t } = v, hit = r.contacts[0]!, since = t-hit;
@@ -170,7 +173,8 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
     case "wall": if (layer === "back") wall(v, r, p, since); return;
     case "cairn": if (layer === "back") cairn(v, r, p, since); return;
     case "prop":
-      if (layer === "back" && since >= 0) {
+      // What she has set down and now kicks off is drawn once, by the kick.
+      if (layer === "back" && since >= 0 && !(r.plan.sets === true && actor.played.some(q => q.name === r.name && q.began > r.began && t >= q.began && q.plan.rolls !== undefined))) {
         // What pens a foe in goes down before each of them.
         const foes = r.move.stand === "foe" ? targets(r, actor) : [];
         for (const [i, x] of (foes.length > 0 ? foes.map(f => f.near) : [r.mark]).entries()) {
@@ -182,6 +186,7 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
     case "glow": if (layer !== "front") glow(v, r, actor, p, layer === "over"); return;
     case "beam": if (layer === "front") beam(v, r, actor, p); return;
     case "throw": if (layer === "front") thrown(v, r, actor, p); return;
+    case "toss": if (layer === "over") tossed(v, r, actor, p); return;
     case "fall": if (r.plan.falls === true) falling(v, r, actor, p, layer); return;
     case "roof": if (layer === "front") roof(v, r, actor, since); return;
     case "ore": if (layer === "front") ore(v, r, actor, p, since); return;
@@ -191,7 +196,8 @@ function piece(v: View, r: Running, actor: Actor, p: Piece, layer: Layer) {
     case "dust": if (layer === "front") dust(v, r, since); return;
     case "call": if (layer === "front") call(v, r, actor, p, since); return;
     case "roll":
-      if (layer === "back") {
+      if (p.over === true) carted(v, r, actor, p, layer);
+      else if (layer === "back") {
         const on = Math.max(0, since), away = 26*(1-(1-clamp(on/620))**2);
         sinking(v, thing(p.item, 0, v.k), point(v, r.mark, away-(since < 0 ? 2 : 0), standing(p.item)+(since > 0 && since < 400 ? Math.abs(Math.sin(on/45))*1.4 : 0)), sunk(v, r));
       }
@@ -237,7 +243,7 @@ function cairn(v: View, r: Running, p: Of<"cairn">, since: number) {
 function face(v: View, r: Running, actor: Actor) {
   if (actor.ground.holds !== undefined) return;
   const hit = r.contacts[0]!, since = v.t-hit, up = both(clamp((v.t-r.began)/110)), down = sunk(v, r);
-  const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k]));
+  const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k, ...(r.move.pieces.some(p => p.of === "hole") ? [since < 0 ? "open" : "filled"] : [])]));
   const jolt = since >= 0 && since < 150 ? (Math.floor(since/28)%2 ? -1 : 1)*(1-since/150)*1.6 : 0;
   sinking(v, s, point(v, actor.face(), 1+jolt, 0), Math.max(1-up, down));
 }
@@ -291,6 +297,73 @@ function thrown(v: View, r: Running, actor: Actor, p: Of<"throw">) {
   });
 }
 
+/** How long (ms) a bone is in the air after her act has done what it does, at the most: he may come out for it at once. */
+const TOSS_MS = 90;
+/** The bone, over and over in one high arc into the hollow by the seam, or to him who is up already; over the heads of the others. */
+function tossed(v: View, r: Running, actor: Actor, p: Of<"toss">) {
+  const { den, cell } = actor.ground, { tosses } = r.plan, hit = r.contacts[0]!, from = r.began+(hit-r.began)*TOSSED, u = (v.t-from)/(hit+TOSS_MS-from);
+  if (tosses === undefined || u < 0 || u >= 1) return;
+  const up = tosses === "den" ? null : actor.ground.foe(tosses), last = actor.ground.foes().at(-1);
+  const a = point(v, stood(r), 16, 30);
+  const b = up !== null ? point(v, up.near, 0, up.tall/cell*.6) : den !== undefined ? [den.x, den.y] as const : point(v, (last?.x ?? r.mark)+40*cell, 0, 0);
+  const high = Math.min((a[1]+b[1])/2-14*cell, Math.max(34*cell, Math.abs(b[0]-a[0])*.16));
+  put(v, thing(p.item, Math.round(u*24)*30, v.k), [a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u-high*4*u*(1-u)]);
+}
+
+/** A thing that stands, as it stands. */
+const asItStands = cached(24, key => { const [card, k] = JSON.parse(key) as [string, number]; return sprite(standsOf(card), k); });
+/** How long (ms) the cart is on its way from one block to the next, and how fast it leaves the stage (px of her cells a ms). */
+const A_BLOCK = 105, LEAVES = .16;
+/**
+ * The cart off her boot (Runaway Cart, 2026-12-24; its picture: "takes a low wall like a jump, one wheel in the air and ore
+ * flying out behind"): to the block it stands on next, over all that stands before that; or off the end of the row, into one
+ * foe after another as the blow on each lands, and away.
+ */
+function carted(v: View, r: Running, actor: Actor, p: Of<"roll">, layer: Layer) {
+  const c = actor.ground.cell, { spots } = actor.ground, { rolls } = r.plan, hit = r.contacts[0]!, goes = r.starts+(hit-r.starts)*KICKED, down = sunk(v, r), here = actor.played.some(q => q.name === r.name && q.plan.sets === true && q.began < r.began), up = here ? 1 : both(clamp((v.t-r.began)/110));
+  // What it takes in its stride: where its own act of this Work has it standing there still, that is it.
+  if (layer === "back") for (const o of rolls?.over ?? []) {
+    if (spots[o.spot] === undefined || actor.played.some(q => q !== r && q.name === o.card && q.plan.spot === o.spot && q.began < r.began && v.t < goneAt(q))) continue;
+    sinking(v, asItStands(JSON.stringify([o.card, v.k])), point(v, spots[o.spot]!+8*c, 0, 0), Math.max(1-up, down));
+  }
+  if (layer !== "front") return;
+  const at = (x: number, high: number, angle: number, gone = 0) => sinking(v, thing(p.item, angle, v.k), point(v, x, 0, standing(p.item)+high), gone);
+  if (v.t < goes) return at(r.mark, 0, 0, 1-up);
+  const foes = targets(r, actor), on = v.t-goes;
+  let x: number, high = 0, angle = 0, ends = 0;
+  if (rolls?.to != null && spots[rolls.to] !== undefined) {
+    const from = r.plan.spot ?? 0, blocks = Math.max(1, rolls.to-from), over = blocks > 1, u = clamp(on/(A_BLOCK*blocks+45)), to = spots[rolls.to]!+(r.mark-(spots[Math.floor(from)] ?? r.mark));
+    x = r.mark+(to-r.mark)*(over ? u : 1-(1-u)**2);
+    if (over) { high = Math.sin(Math.PI*u)*(13+5*blocks); angle = u > .04 && u < .42 ? 30 : u > .62 && u < .97 ? -30 : 0; }
+    else high = u < 1 ? Math.abs(Math.sin(on/38))*1.6 : 0;
+    ends = down;
+  } else {
+    // From one to the next in a hop, tipped up at each.
+    const times = [goes, ...r.plan.blows.map((_, i) => whenOf(r, i))], xs = [r.mark, ...r.plan.blows.map((id, i) => (foes.find(f => f.id === id)?.x ?? r.mark+(40+30*i)*c)-6*c)];
+    const n = times.findLastIndex(t0 => v.t >= t0), next = times[n+1];
+    if (next === undefined) {
+      const gone = v.t-times[n]!;
+      x = xs[n]!+gone*LEAVES*c*3;
+      high = Math.max(0, Math.sin(Math.PI*clamp(gone/300))*9);
+      angle = gone < 150 ? 30 : gone < 300 ? -30 : 0;
+      if (x > v.w+30*c) return;
+    } else {
+      const u = clamp((v.t-times[n]!)/Math.max(1, next-times[n]!)), jump = (rolls?.over.length ?? 0) > 0 || n > 0;
+      x = xs[n]!+(xs[n+1]!-xs[n]!)*u;
+      high = Math.sin(Math.PI*u)*(jump ? 17 : 3);
+      angle = !jump ? 0 : u < .45 ? 30 : u > .7 ? -30 : 0;
+    }
+  }
+  at(x, high, angle, ends);
+  // Ore out of the back of it.
+  for (let i = 0; i < 12; i++) {
+    const late = i*26, s = (on-late)/330, a = chance(r.seed, i), b = chance(r.seed, i+30);
+    if (s <= 0 || s >= 1 || (rolls?.to != null && late > A_BLOCK*Math.max(1, rolls.to-(r.plan.spot ?? 0)))) continue;
+    const was = r.mark+(x-r.mark)*clamp(late/Math.max(1, on));
+    chip(v, i%3 === 0 ? I.rime : r.plan.metal ?? I.bluesilver, point(v, was, -9-14*s*a, 16+(8+16*b)*s-34*s*s), i%3 === 1 ? 2 : 1, 1-s**3);
+  }
+}
+
 /** What stood is thrown over as she leans into it, and the first of it reaches each foe as the blow on it lands (2026-12-23: it left as the blow landed, and rolled by a quarter of a second after). */
 function falling(v: View, r: Running, actor: Actor, p: Of<"fall">, layer: Layer) {
   const stones = p.what === "wall" ? 12 : 10, hit = r.contacts[0]!, way = (hit-r.began)*.34;
@@ -315,7 +388,7 @@ function standsOf(card: string): Model {
   const { pieces, lead } = moveOf(card), p = pieces.find(stands), m = new Model();
   const on = (up: number, item: Item | undefined) => { if (item !== undefined) m.joint(0, up+standing(item), 0, () => held(m, item)); };
   if (p?.of === "wall") { wallOf(m, p.high*3, p.ink ?? null, p.cap ?? null); on(wallTop(p.high)+1, p.top); }
-  else if (p?.of === "prop") on(1, p.item);
+  else if (p?.of === "prop" || p?.of === "roll") on(1, p.item);
   else { const high = p?.of === "cairn" ? p.high : 2; cairnOf(m, high, high); on(cairnTop(high)-1, p?.of === "cairn" ? p.top : lead ?? undefined); }
   return m;
 }

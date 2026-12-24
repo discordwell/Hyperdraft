@@ -17,12 +17,12 @@ import { BOSS_STARTS } from "./boss-start.ts";
 import { TRY_STARTS } from "./try-start.ts";
 import { pieceOf } from "../content/kit.ts";
 import { kingAhead, waitingAt } from "../mechanics/course/hard-rooms.ts";
-import { THE_BOSS, bossFoe, grewView, waitsView } from "../mechanics/noise/index.ts";
+import { THE_BOSS, bossFoe, downNext, grewView, nextView, waitsView } from "../mechanics/noise/index.ts";
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import type { Came, FoeName } from "../mechanics/course/names.ts";
-import { signIn, startsFire } from "../mechanics/course/forecast.ts";
+import { feedsWall, signIn, startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn, namesInStep, namesNow, renamed } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
@@ -32,7 +32,7 @@ import { eventPage } from "./event.ts";
 import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
-import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent } from "./shape.tsx";
+import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent, WallHow, WallsHit } from "./shape.tsx";
 import { louder } from "./heard.ts";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
@@ -370,19 +370,23 @@ function aheadOf(g: Game, state: GameState): Pick<DelveObs, "ahead"> {
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
 function atNextOf(g: Game, state: GameState): { readonly atNext?: AtNext } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
-  const who = waitsView(g, state.run, "next");
+  const who = nextView(g, state.run);
   const map = state.run.map;
-  if (who === null || map === undefined) return {};
+  if (who.length === 0 || map === undefined) return {};
   const kinds = g.content.map?.kinds;
   const at = new Map(map.stops.map((s) => [s.id, s] as const));
   const stops = new Set<string>();
+  let boss = false;
   let row = map.stops.filter((s) => (map.at === null ? s.row === 0 : at.get(map.at)?.to.includes(s.id) === true));
   while (row.length > 0) {
     const on = new Set<string>();
+    boss ||= row.some((s) => s.kind === LAST_STOP);
     for (const s of row) if (kinds?.[s.kind]?.does.does === "fight") stops.add(s.id); else s.to.forEach((x) => on.add(x));
     row = map.stops.filter((s) => on.has(s.id));
   }
-  return { atNext: { who, stops: [...stops] } };
+  // Where a way leads to the boss past no other fight, whom she dropped down a hole stands there with him.
+  const down = boss ? downNext(g, state.run) : [];
+  return { atNext: { who, stops: [...stops], ...(down.length === 0 ? {} : { boss: down }) } };
 }
 
 /** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
@@ -683,10 +687,10 @@ function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
 }
 
 /** The wall of hers a foe's blow lands on, and whether it cracks or falls (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read"). */
-function wallStruckBy(e: GameEvent): { readonly uid: number; readonly how: "cracks" | "falls" } | null {
-  if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat")) return null;
+function wallStruckBy(e: GameEvent, hit: WallsHit): { readonly uid: number; readonly how: WallHow } | null {
+  if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat" && !feedsWall(e))) return null;
   const uid = e.about?.card as unknown as number | undefined;
-  return uid === undefined ? null : { uid, how: e.ev === "walled" ? "cracks" : "falls" };
+  return uid === undefined ? null : { uid, how: e.ev === "mended" ? (hit[uid] === "jams" ? "jams again" : "jams") : e.ev === "walled" ? "cracks" : "falls" };
 }
 
 /** What an event does to the health of a wall of hers: so much more or less, or, for one that lay flat and `stood`, so much in all. */
@@ -752,7 +756,7 @@ export const engine: Engine<Shape> = {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "walk" || e.e === "left") return v;
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, moves: _moves, loud: _loud, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, wallHits: _wallHits, health: _health, downed: _downed, rolled: _rolled, closed: _closed, moves: _moves, loud: _loud, ...rest } = v;
       v = rest;
     }
     // A move lost is none: nobody makes it.
@@ -760,8 +764,8 @@ export const engine: Engine<Shape> = {
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const loud = louder(v, e as GameEvent);
     if (loud !== null) v = { ...v, loud };
-    const wall = wallStruckBy(e as GameEvent);
-    if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
+    const struck = v.walls?.turn === turnIn(v) ? v.walls.hit : {}, wall = wallStruckBy(e as GameEvent, struck);
+    if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...struck, [wall.uid]: wall.how } } };
     if (e.e === "mech" && e.by === COURSE && e.ev === "wallHits" && e.about?.card !== undefined) {
       const n = v.wallHits?.turn === turnIn(v) ? v.wallHits.n : {}, uid = e.about.card as unknown as number;
       return { ...v, wallHits: { turn: turnIn(v), n: { ...n, [uid]: (n[uid] ?? 0) + 1 }, at: e.about.block ?? null } };
@@ -769,6 +773,11 @@ export const engine: Engine<Shape> = {
     if (e.e === "mech" && e.by === COURSE && e.ev === "downed" && e.about?.card !== undefined) {
       return { ...v, downed: { turn: turnIn(v), uids: [...(v.downed?.turn === turnIn(v) ? v.downed.uids : []), e.about.card as unknown as number] } };
     }
+    if (e.e === "mech" && e.by === COURSE && (e.ev === "rolled" || e.ev === "rolledOff") && e.about?.card !== undefined) {
+      return { ...v, rolled: { turn: turnIn(v), to: { ...(v.rolled?.turn === turnIn(v) ? v.rolled.to : {}), [e.about.card]: e.ev === "rolled" ? (e.about.block ?? null) : null } } };
+    }
+    // Told as the first thing of her next turn, on the page of the last.
+    if (e.e === "mech" && e.by === COURSE && e.ev === "gone") return { ...v, closed: turnIn(v) - 1 };
     const mends = wallMendedBy(e as GameEvent);
     if (mends !== null) {
       const by = v.health?.turn === turnIn(v) ? v.health.by : {}, was = by[mends.uid];

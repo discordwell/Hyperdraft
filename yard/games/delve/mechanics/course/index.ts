@@ -6,12 +6,13 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, Place, Tier, WallStruck } from "../types.ts";
+import { turnedTimes } from "../noise/index.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, firstInLine, frontOf, handOf, inLamplight, isNight, laidCards, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { joinsView } from "./joins.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
@@ -33,8 +34,9 @@ import { revealed } from "./ops/lights.ts";
 import { gapsOf } from "./ops/marks.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
-import { blocksBack, closeGaps, drawLength, heldCards } from "./foes/holds.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, losesOf, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast } from "./foes/index.ts";
+import { closeGaps } from "./foes/gaps.ts";
+import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
 import { cardName, coursePort, emitAbout, foeNow, strikeFromBehind } from "./port.ts";
@@ -193,10 +195,21 @@ function hitWords(game: Game, flag: string, at?: { readonly es: EncSim; readonly
  * the word Guard is explained with). A snap passes every wall (rule course.snaps). Of a blow with the word `behind` a part comes from
  * behind her (behind.ts): Guard meets that part first, since no wall does. Before all of these, whatever hits her and
  * wherever it comes from: a block she has burnt this turn (Burn That Bridge) stops it whole, and it is no hit any more.
+ * And before that: one she has thrown a bone (2026-12-24, Throw It a Bone) tries nothing against her. His hit goes to the
+ * front foe of the others, a snap in her Work too, and that one loses of it what he loses of any hit that is not hers.
  */
 function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
   const c = st(s);
   delete c.due;
+  const times = hit.source.src === "enemy" ? turnedTimes(es, hit.source.enemy) : 0;
+  if (hit.source.src === "enemy" && times > 0) {
+    const other = (e: EnemyState): boolean => e.hp > 0 && turnedTimes(es, e.uid) === 0;
+    const onto = firstInLine(es, other) ?? es.enc.enemies.find(other)?.uid;
+    if (onto === undefined) return { pass: 0, block: false, amount: 0 };
+    const amount = losesOf(es, onto, hit.amount * times);
+    emitAbout(es, "turnsOn", amount, { foe: hit.source.enemy });
+    return { pass: amount, block: true, to: onto };
+  }
   if (gapsOf(c).length > 0) {
     c.due = { walls: [], fell: true };
     return { pass: 0, block: false, amount: 0 };

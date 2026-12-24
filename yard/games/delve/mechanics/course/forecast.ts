@@ -13,14 +13,17 @@
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
-import { courseOf, dataFn, rowView } from "./data.ts";
+import { courseOf, dataFn, rowView, workRules } from "./data.ts";
+import { startReads, withHeld } from "./keepsakes.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { gapsOf } from "./ops/marks.ts";
+import { rollOf } from "./ops/roll.ts";
 import { guardKept } from "./ops/row.ts";
 import { strikeFromBehind, watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 import type { Count, FoeKind, FoeSign } from "../types.ts";
 import { COURSE, FOE_KINDS } from "../types.ts";
+import { rollsOffIn } from "./work.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
@@ -128,6 +131,9 @@ export type Preview = {
   readonly events: readonly EventBlock[];
   readonly after: GameState;
 };
+
+/** Whether a foe's blow gave a wall of hers this health in place of taking it (Is That All?, 2026-12-24); a card's own gift to a wall names no foe. */
+export const feedsWall = (e: GameEvent): boolean => e.e === "mech" && e.by === COURSE && e.ev === "mended" && e.about?.foe !== undefined;
 
 /** The sign an event of the log carries, if it is one. */
 export const signIn = (e: GameEvent): FoeSign | null => (e.e === "mech" && e.by === COURSE && e.ev === "sign" ? ((e.about?.own ?? null) as unknown as FoeSign | null) : null);
@@ -286,11 +292,11 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by a thing of hers a foe pushed off the end (Runaway Cart), by a foe she threw a bone (`from`, Throw It a Bone), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; readonly from?: number }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
@@ -299,6 +305,8 @@ export type FoesTurn = {
   readonly signs: readonly FoeSign[];
   /** Each foe a Swinging Gate sends to the end of the line, by the gate's uid (2026-12-24). */
   readonly sent: readonly { readonly by: number; readonly foe: number }[];
+  /** 2026-12-24: each thing that rolls (Runaway Cart) by its uid: the Works after this one until it is off the end, 0 where a foe pushes it off, and what it hits every foe for then. */
+  readonly rolls: readonly { readonly uid: number; readonly works: number; readonly hits: number }[];
 };
 
 /**
@@ -307,17 +315,21 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" }[] = [];
+  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; from?: number }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
   const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [], sent: { by: number; foe: number }[] = [];
   // While a block she burnt is a gap no hit comes to a wall, so what hits a foe there is that (Burn That Bridge).
   let by: "wall" | "guard" | "gap" = gapsOf(courseOf(left)).length > 0 ? "gap" : "wall";
-  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs, sent };
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0, bites, signs, sent, rolls };
   const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
   const struck = new Set<number>();
   let guard = left.enc.player.block;
   // The foe whose own gas goes off now, until that has struck it.
   let burst: number | null = null;
+  // The foe she threw a bone whose hit on another comes next.
+  let turned: number | null = null;
+  // The foes a cart pushed off the end has hit, once one is off: the next hit on each is its.
+  let run: Set<number> | null = null;
   forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
     listen: (e, enemyTurn) => {
@@ -327,12 +339,20 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (sign?.kind === "blows") burst = sign.foe;
       if (e.e === "hit" && e.target.unit === "enemy") {
         const foe = e.target.uid as number;
-        hits.push({ foe, amount: e.amount, by: foe === burst ? "gas" : by });
+        const cart = run !== null && !run.has(foe);
+        hits.push({ foe, amount: e.amount, ...(turned !== null ? { by: "bone", from: turned } : { by: foe === burst ? "gas" : cart ? "cart" : by }) });
+        turned = null;
+        if (cart) run!.add(foe);
         if (foe === burst) burst = null;
       }
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
       if (e.e === "mech" && e.by === COURSE && e.ev === "sentBack" && e.about?.card !== undefined && e.about.foe !== undefined) sent.push({ by: e.about.card, foe: e.about.foe });
+      if (e.e === "mech" && e.by === COURSE && e.ev === "turnsOn") turned = e.about!.foe!;
+      if (e.e === "mech" && e.by === COURSE && e.ev === "rolledOff") {
+        rolls.push({ uid: e.about!.card!, works: 0, hits: e.n });
+        run = new Set();
+      }
       const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
       if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "mended" && e.ev !== "rebuilt")) return;
       walls.set(wall.uid, e.ev === "rebuilt" ? { ...wall, back: e.n } : { ...wall, health: wall.health + (e.ev === "mended" ? e.n : -e.n) });
@@ -341,8 +361,13 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
     after: (es) => {
       if (es.enc.outcome !== null) return;
       by = "guard";
-      strikeFromBehind(es, courseOf(es));
+      const c = courseOf(es), r = withHeld(workRules(game, c.place), es.run.relics);
+      for (const { uid } of c.built.filter((b) => rollOf(r.data(b.card)) !== undefined)) {
+        const off = rollsOffIn(c, uid, es.enc.turn + 1, r, startReads(es, c));
+        if (off !== null) rolls.push({ uid, ...off });
+      }
+      strikeFromBehind(es, c);
     },
   });
-  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs, sent };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, signs, sent, rolls };
 }

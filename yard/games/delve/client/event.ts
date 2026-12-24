@@ -16,7 +16,7 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
-import { waitsView } from "../mechanics/noise/index.ts";
+import { downNext, waitsView } from "../mechanics/noise/index.ts";
 import type { Drew } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { firstBlock, standsAt } from "./digwalk.ts";
@@ -119,6 +119,8 @@ export type DigView = {
   readonly noise: ActCount;
   /** Who waits in the next fight, or null. */
   readonly next: ArrivalView | null;
+  /** Whom she dropped down a hole in the last fight, who stand in the next one too (See You Downstairs, 2026-12-24). */
+  readonly down: readonly ArrivalView[];
   /** The way out: its act, what it costs now, the same as signs, and the act's count once she is out. */
   readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number; readonly pays: readonly Sign[]; readonly after: ActCount };
   /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
@@ -183,6 +185,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
     first,
     noise: actCount(game, run),
     next: waitsView(game, run, "next"),
+    down: downNext(game, run),
     out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...way, pays: [...(way.noise > 0 ? [{ k: "noise", n: way.noise } as const] : []), ...lost(way.hp)], after: actCount(game, left) },
     woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
   };

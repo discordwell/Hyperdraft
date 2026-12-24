@@ -29,7 +29,7 @@ describe("the faces at stone", () => {
     ["standing", "Guard 5 each turn. Keep half your Guard. Also a Cairn."],
     ["throughstone", "Wall 10, +5 each turn. Also a Cairn."],
     ["claimcairn", "Dig 2 each turn, from any block. Also a Cairn."],
-    ["turf", "Wall 5, +5 each turn. Broken, it stands up again. Hits with cards beside it, losing half its health."],
+    ["turf", "Wall 5, +5 each turn. Broken, it stands up. Hits with cards beside it, losing half its health."],
     ["staggered", "Each wall gains the health of the wall before it, and 5 more."],
     ["isthatall", "This turn, your walls gain the health that hits would take from them."],
     ["buttress", "Each hit on a wall to its right hits back for 10."],

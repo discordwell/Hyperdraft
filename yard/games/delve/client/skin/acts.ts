@@ -26,10 +26,16 @@ export type Piece =
   | { readonly of: "beam"; readonly ink?: string }
   /** What is in her hand flies to each it is done to. */
   | { readonly of: "throw"; readonly item: Item; readonly spin?: number }
+  /** It goes from her hand in a high arc to who sleeps by the seam (`Plan.tosses`). */
+  | { readonly of: "toss"; readonly item: Item }
   /** The course's own wall or cairns come down toward the foes. */
   | { readonly of: "fall"; readonly what: "wall" | "stones" }
+  /** A hole in the rock face, and what she put there in it from then on. */
+  | { readonly of: "hole" }
   /** The thing it is laid on, lit at every crack, until it leans at them and breaks. */
   | { readonly of: "job" }
+  /** The block it lies on takes fire, and is burnt out by the time the foes come (skin/gap.ts, which draws it). */
+  | { readonly of: "burns" }
   /** The roof comes down on them. */
   | { readonly of: "roof" }
   /** Ore out of the face: on the ground, or `out` at every foe. */
@@ -45,7 +51,7 @@ export type Piece =
   /** Sound, or breath: arcs that open from her mouth. */
   | { readonly of: "call"; readonly ink?: string }
   /** What she pushes rolls on along the row. */
-  | { readonly of: "roll"; readonly item: Item };
+  | { readonly of: "roll"; readonly item: Item; /** From her boot, over whatever stands in its way, and off the end into them all. */ readonly over?: true };
 
 export type Move = {
   readonly motion: MotionName;
@@ -131,7 +137,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_tailings: ["gather", "block", in_("spade"), null, wall(2, I.bark), dust],
   delve_rebuild: ["build", "block", in_("stone"), in_("trowel"), wall(4)],
   delve_raisecourse: ["stack", "block", in_("stone", 1.05), null, wall(4)],
-  delve_isthatall: ["stack", "block", in_("stone", 1.05), null, wall(4)],
+  delve_isthatall: ["chin", "block", in_("pick", 1.75), null, dust],
   delve_staggered: ["build", "block", in_("stone", 1.1), null, wall(2), along],
   delve_topple: ["topple", "block", null, null, { of: "fall", what: "wall" }, dust],
   delve_behindwall: ["throw", "block", in_("stone", 1.2), null, { of: "throw", item: in_("stone", 1.2), spin: 1 }, wall(3)],
@@ -189,8 +195,11 @@ export const ACTS: Readonly<Record<string, Row>> = {
   // Never laid: she does this before the first blow of a card that has dug (plan.ts `by`), whose tool stays in her hand.
   delve_grease: ["rub", "here", null, in_("ore", .5, I.gold), { of: "sparks", ink: I.gold }],
   delve_lastjob: ["pat", "block", null, null, { of: "job" }],
-  delve_putback: ["stack", "face", in_("stone", 1), null, dust],
-  delve_bridge: ["plant", "block", in_("timber", 1.05), null, sparks, crack],
+  delve_putback: ["thumb", "face", in_("lump"), null, { of: "hole" }, sparks],
+  delve_bridge: ["match", "block", in_("match"), null, { of: "burns" }],
+  delve_runaway: ["kick", "block", null, null, { of: "roll", item: in_("cart", 1.35), over: true }, dust],
+  delve_bone: ["toss", "here", in_("bone", 1.1), null, { of: "toss", item: in_("bone", 1.1) }],
+  delve_downstairs: ["floor", "foe", in_("lamp", 1.2), null, dust],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],
@@ -222,13 +231,14 @@ export const ACTS: Readonly<Record<string, Row>> = {
 const digging = (row: Row): Row => [row[0] === "bore" ? "bore" : "dig", "face", row[2] ?? null, null, { of: "ore" }];
 
 /** Reach past the hand of what she holds, in cells at size 1; every other thing's is a tool's. */
-const LENGTH: Readonly<Partial<Record<Held, number>>> = { shield: 4, crest: 4, stone: 4, spike: 7, hurdle: 3, blade: 14, spade: 16, bar: 12, drill: 21, auger: 17, iron: 12, chisel: 10 };
+const LENGTH: Readonly<Partial<Record<Held, number>>> = { shield: 4, crest: 4, stone: 4, spike: 7, hurdle: 3, blade: 14, spade: 16, bar: 12, drill: 21, auger: 17, iron: 12, chisel: 10, lump: 3, match: 11 };
 /** How far before her each motion does its work on a block: at arm's length of what it builds. */
-const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, topple: 18, look: 16, pat: 17, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
+const BACK: Readonly<Partial<Record<MotionName, number>>> = { build: 17, stack: 17, plant: 16, brace: 12, chin: 14, match: 21, kick: 15, topple: 18, look: 16, pat: 17, gather: 17, tap: 18, rap: 16, heave: 20, strike: 18, pry: 16, bore: 20, light: 4 };
 
 /** A card whose work comes once the whole row has fired (plan.ts `sets`): what she does as it fires. Its row in ACTS is that work. */
 export const SETS: Readonly<Record<string, Row>> = {
   delve_burst: ["tap", "face", in_("hammer", 1), in_("wedge", 1.3), sparks],
+  delve_runaway: ["plant", "block", in_("cart", 1.35), null, { of: "prop", item: in_("cart", 1.35) }, dust],
 };
 
 const made = new Map<string, Move>();
@@ -239,8 +249,8 @@ export function moveOf(card: string, digs = false, sets = false): Move {
   if (move === undefined) {
     const own = (sets ? SETS[card] : undefined) ?? ACTS[card] ?? ACTS["delve_pick"]!;
     const [motion, stand, lead = null, off = null, ...pieces] = digs ? digging(own) : own;
-    // What drives is the hammer, what lands is the edge it is set to.
-    const end = motion === "tap" ? 10 : (lead === null ? 2 : (LENGTH[lead.kind] ?? 9)*(lead.size ?? 1));
+    // What drives is the hammer, what lands is the edge it is set to; and whom the floor opens under, she is not beside.
+    const end = motion === "tap" ? 10 : motion === "floor" ? 22 : (lead === null ? 2 : (LENGTH[lead.kind] ?? 9)*(lead.size ?? 1));
     move = { motion, stand, lead, off, pieces, back: BACK[motion] ?? 0, length: end, bare: motion === "look" };
     made.set(key, move);
   }

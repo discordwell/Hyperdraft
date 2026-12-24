@@ -378,6 +378,8 @@ export type PoolOp =
   | { readonly op: "pair"; readonly n: Whole }
   /** 2026-12-24: until her next turn no hit reaches her, and each foe is hit for `size` the first time it is stopped so; once the Work is done, the block it lies on is gone for the fight (Burn That Bridge). */
   | { readonly op: "burnBlock"; readonly size: Size }
+  /** 2026-12-24: once the Work is done its thing goes on to the next block it can stand on, and off the end hits every foe for `per` a block it has gone, those it jumped too, and is gone (Runaway Cart). */
+  | { readonly op: "roll"; readonly per: Size }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
    * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
@@ -391,14 +393,18 @@ export type PoolOp =
   /** Guard `size` for each foe standing and each arrival the noise has told; each told comes a turn later, once ever (Brace the Door; `Told.held`). */
   | { readonly op: "braceDoor"; readonly size: Size }
   // ---- the blocks (family `blocks`, 2026-12-24) ----
-  /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
   /** While this stands, each tool laid leaves `n` marks on its block once the Work is done, and a tool gains a level for each mark there (Keld's Mark). */
   | { readonly op: "marks"; readonly n: Whole }
+  /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
+  | { readonly op: "drill"; readonly stacks: Size }
   /** While this stands, light falls on a block as each of her turns starts, another than the turn before, until `n` hits from there have each given their foe as many Cracks as the health they took (Look for Flaws). */
+  | { readonly op: "shine"; readonly n: Whole }
   /** While this stands, as a Work ends every frozen block thaws and gives every foe Cracks, and then the blocks left empty in it freeze for her next turn (Freeze and Thaw). */
   | { readonly op: "freeze"; readonly stacks: Size }
-  | { readonly op: "shine"; readonly n: Whole }
-  | { readonly op: "drill"; readonly stacks: Size };
+  /** 2026-12-24: who sleeps by the seam wakes with this Work, or who is up or waits here is turned: for the rest of the fight what the noise brings stands behind the others, hits the front one of them in Wren's place `times` as hard, and leaves once they are down (Throw It a Bone; noise/index.ts `throwsBone`). */
+  | { readonly op: "bone"; readonly times: Whole }
+  /** 2026-12-24: the front foe leaves this fight, felled by nobody, and stands in her next one from its first turn, as himself, with his full health divided by `parts` (See You Downstairs; noise/index.ts `dropsDown`). Never laid in a boss's room (`RowView.bottom`). */
+  | { readonly op: "drop"; readonly parts: Whole };
 
 /** An op's name. */
 export type OpName = CourseOp["op"];
@@ -549,7 +555,8 @@ export type Built = {
   /**
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
    * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldGives`), so its `n` stays 0. Look for
-   * Flaws' hits given for. Nothing reads it for anything else.
+   * Flaws' hits given for. A Runaway Cart's blocks gone so far (2026-12-24).
+   * Nothing reads it for anything else.
    */
   n: number;
   /**
@@ -989,6 +996,8 @@ export type HandCard = {
   readonly on?: "standing";
   /** The block it lies on is gone for the fight after this turn (the op `burnBlock`). Absent: it is not. */
   readonly burns?: true;
+  /** It drops a foe into the next fight (the op `drop`). Absent: it does not. */
+  readonly drops?: true;
 };
 
 /** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
@@ -1005,6 +1014,8 @@ export type RowView = {
   readonly edgesApart?: true;
   /** A row is one card and no more (the deal just-the-one). Absent: as many as fit. */
   readonly one?: true;
+  /** A boss's room: there is nothing below it to drop a foe into (See You Downstairs, 2026-12-24). Absent: there is. */
+  readonly bottom?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -1084,6 +1095,10 @@ export type PoolPort = {
   readonly hush: (n: number) => void;
   /** Who this Work wakes, or who waited here, comes in a turn later (Brace the Door). */
   readonly holdBack: () => void;
+  /** Who the noise woke, or wakes for this, hits the front foe in Wren's place from now on, `times` as hard (Throw It a Bone). */
+  readonly throwBone: (times: number) => void;
+  /** See You Downstairs (2026-12-24; ops/noise.ts `drop`): these foes leave for her next fight, with their full health over `parts`. */
+  readonly dropDown: (foes: readonly FoeRef[], parts: number, about: About) => void;
 };
 
 /** The port's verbs from before the pool. */
@@ -1252,8 +1267,12 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  turnsOn: "a foe she threw a bone hits the front foe in Wren's place (n: how hard; about: the foe who hits)",
   bridged: "a foe's hit fell into the gap of a burnt block, and struck neither Wren nor a wall (n: what it was for; about: the foe, the card that burnt the block, and the block)",
   gone: "a burnt block is gone, and the course has closed up over it (n: 1; about: the card that burnt it, and the block it was)",
+  dropped: "the front foe drops down a hole, to stand in her next fight (n: the health it stands there with; about: the foe, the card and its block)",
+  rolled: "a thing that rolls went on to its next block (n: the blocks it has gone so far; about: the thing, and the block it stands on now)",
+  rolledOff: "a thing that rolls left the course by its end, and is about to hit every foe (n: what it hits each for; about: the thing, and the block it left)",
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
@@ -1274,7 +1293,9 @@ export type CourseEvent = keyof typeof COURSE_EVENTS;
 export const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
   arrived: "who the noise woke came in (n: his level)",
+  bone: "what sleeps here, or came for the noise, hits the front foe in Wren's place for the rest of the fight (n: how many times as hard)",
   forward: "who waited with the act's boss stepped in front of him in the middle of her Work (n: his level)",
+  below: "a foe she dropped down a hole in the last fight stands in this one (n: the health it has)",
   neverCame: "the fight was won with this many woken and not in (n: how many)",
   waits: "a fight was won, and who was woken and not in went on to wait with the act's boss (n: how many)",
 } as const;
@@ -1301,6 +1322,13 @@ export type WaitRoom = "boss" | "next";
 /** One that waits for her in a room ahead: its kind, the level it was told at or has grown to, and its health past that level's (each dig on's). */
 export type Wait = { readonly kind: string; readonly level: number; readonly more?: number };
 
+/**
+ * A foe she dropped down a hole (See You Downstairs, 2026-12-24), as he stands in her next fight: himself, never made part of
+ * another who waits (`Wait`). `max`: his full health, `left` what he has of it. `level` and `rise`: those he came with, of one
+ * the noise woke; 1 and 0 of any other.
+ */
+export type Down = { readonly kind: string; readonly level: number; readonly rise: number; readonly max: number; readonly left: number };
+
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
   /** The kind the place sends, from the case's `mech.noise`. */
@@ -1324,9 +1352,10 @@ export type NoiseState = {
  * in the next fight's room (`next`; 2026-12-22, noise/waits.ts). All start again at each seam between acts. Absent: nobody.
  * `grew`, until the next fight is won: whom the last one's winning Work sent to the boss, by kind, and who waited there
  * before (null: nobody), so the page after it shows what became of him. `fight`: how loud the last fight won was, in
- * units, as it went on to the count, which dig on is priced by (2026-12-23; absent in a run saved before).
+ * units, as it went on to the count, which dig on is priced by (2026-12-23; absent in a run saved before). `down`: whom she
+ * dropped into the next fight's room, the front one first (2026-12-24).
  */
-export type NoiseRun = { act: number; count: number; fight?: number; waits?: Wait; next?: Wait; grew?: { readonly by: string; readonly was: Wait | null } };
+export type NoiseRun = { act: number; count: number; fight?: number; waits?: Wait; next?: Wait; down?: readonly Down[]; grew?: { readonly by: string; readonly was: Wait | null } };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //

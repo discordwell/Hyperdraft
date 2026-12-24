@@ -47,14 +47,14 @@ import { unitOf } from "./skin/rooms.ts";
 import { emptyChips } from "./left.tsx";
 import { OnBlockSigns, type Lying, bareOver, frozenLine, lookOn, lyingListed, lyingOn, lyingWidth } from "./on-block.tsx";
 import type { Raised } from "./lifts.tsx";
-import { Betweens, Burnt, Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
+import { Betweens, Burnt, Gains, OreLeft, Rolling, frameOf, useHeldPlaces } from "./held-places.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { burntBlocks, rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -220,7 +220,7 @@ function Block(props: {
         // On a phone the seam's chip stands in the marks' row over its block, under the foes' plates: 30 px over the face,
         // as on the desk, it stood over the first foe's plate (delve-merge, 2026-12-20; the second touch player). Under a
         // thing standing on the face it stands in that row's marks (Course `seamOver`). Over the gas (gas.tsx).
-        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, zIndex: 1, ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
+        <div data-seam-row={b.at} aria-hidden={phone || undefined} {...seamQuiet} className="row" style={{ position: "absolute", right: 2, zIndex: 1, width: "max-content", ...(phone && s === null ? { top: -c.marks } : seamRowPlace(s !== null, face)), gap: 4, alignItems: "center", flexWrap: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}>
           {seamHere !== null && <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} diggers={props.diggers} />}
           <SeamTaken n={props.taken} />
           {props.leaves !== null && <OreLeft n={props.leaves} />}
@@ -802,6 +802,8 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   edgesFromHand: "No tool lies just right of it, or no tool is left in your hand, so nothing activates from it.",
   packWalls: "You have no wall.",
   putBack: "You have dug no ore yet.",
+  bone: "Nothing sleeps here.",
+  drop: "No foe stands in front.",
   lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
   // 2026-12-24: the cards that go by where they lie.
   hitLost: "The front foe has lost no health this turn when it activates, so it hits for nothing.",
@@ -1121,7 +1123,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
 export const BESIDE_TITLE = "Beside the blocks";
 
 /** The glyph a thing beside the course is listed with, by its look. */
-const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", turf: "wall", "turf-flat": "wall", hurdle: "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "ore", fault: "cracks", spike: "spike", stands: "stands" };
+const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", turf: "wall", "turf-flat": "wall", hurdle: "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "ore", fault: "cracks", spike: "spike", cart: "stands", stands: "stands" };
 
 /** The phone's one tap over the column beside the course, listing what stands there. */
 function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {
@@ -1406,7 +1408,9 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // The Adder lies over the row: over a block with a thing, a card or marks on it, its piece there lifts.
   const lying = course.foes.find(liesOn), pieces = lying === undefined ? [] : piecesOn(m, lying);
   const full = new Set([...under, ...rowAt, ...onBlock.keys(), ...course.blocks.flatMap((b) => (b.stands !== null || (b.face && course.seam.ore > 0) ? [b.at] : []))]);
-  const did = stillDone(m), done = doneTo(did, wallsHit(m), wallsThrew(m));
+  const did = stillDone(m), burnt = burntBlocks(m), told_ = doneTo(did, wallsHit(m), wallsThrew(m), rolledBy(m));
+  // Closed up over what burnt, the course is so many blocks shorter at its end.
+  const done = burnt.closed ? { ...told_, blocks: new Set([...told_.blocks, ...burnt.at.map((_, i) => course.len - 1 - i)]) } : told_;
   const dugOut = did.filter((s) => s.kind === "digs").length;
   // The room the course's window has after its last block, where the course ends short of it and does not scroll.
   const tail = isPhone(l) && !l.phone.scrolls && l.phone.blocks === course.len ? l.phone.courseView.x + l.phone.courseView.w - (l.course.x + course.len * (l.course.block + l.course.gap) - l.course.gap) : 0;
@@ -1441,7 +1445,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     <div data-region="course">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
       {bearers.some((b) => b.struck === true) && <style>{STOPPED_CSS}</style>}
-      {(did.length > 0 || Object.keys({ ...done.walls, ...done.threw }).length > 0) && <style>{MOVED_CSS}</style>}
+      {(did.length > 0 || done.rolls.size > 0 || Object.keys({ ...done.walls, ...done.threw }).length > 0) && <style>{MOVED_CSS}</style>}
       {phone && named && <style>{PHONE_QUIET_CSS}</style>}
       {cracked.size > 0 && held !== null && <style>{STIRS_CSS}</style>}
       <CourseWindow l={l}>
@@ -1506,7 +1510,8 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} runs={signs.range.flatMap((s) => (s.kind === "stretch" ? [spanOf(s)!] : []))} />
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
-      {fired === 0 && shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} course={l.course} phone={phone} />}
+      {shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} now={burnt.closed ? "closed" : fired === 0 ? "laid" : shownTurn.fires.slice(0, fired).some((f) => shownTurn.burns!.gaps.includes(f.at)) ? "burns" : "waits"} course={l.course} phone={phone} />}
+      {fired === 0 && <Rolling rolls={shownTurn?.after.rolls ?? []} held={held} course={l.course} phone={phone} />}
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}
       {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} walls={new Set(course.blocks.flatMap((b) => (b.stands?.wall === true ? [b.at] : [])))} course={l.course} phone={phone} />}
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the

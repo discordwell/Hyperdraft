@@ -17,13 +17,13 @@ export const STOP_HITTING_YOURSELF: DealFile = {
   },
   leaves: [
     // Their whole job is a hit.
-    ...(["sledge", "drive", "topple", "burst", "lode", "landslide", "buttress", "rebuild", "behindwall", "hatchet", "hammer", "crowbar", "heirloom", "ineyes", "noon", "ambush", "paydirt", "shake", "hail", "getbehind", "weakspot", "luckyfind", "clear", "counterweight", "breakguard", "cairnhammer", "grease"] as const).map(kindId),
+    ...(["sledge", "drive", "topple", "burst", "lode", "landslide", "buttress", "rebuild", "behindwall", "hatchet", "hammer", "crowbar", "heirloom", "ineyes", "noon", "ambush", "paydirt", "shake", "hail", "getbehind", "weakspot", "runaway", "luckyfind", "clear", "counterweight", "breakguard", "cairnhammer", "grease"] as const).map(kindId),
     // They only make a hit more, or give a card one more way to hit.
     ...(["temper", "anvil", "mark", "drawedge", "edgeonedge", "cast"] as const).map(kindId),
     // Cracks hurt a foe with no hit at all.
     ...(["wedgecairn", "featherplug", "wedge", "drill", "bar", "brittle", "split", "shatter", "runcrack", "holdsplit", "faultline", "scoring", "drillline", "freezethaw", "spalling", "shalewall", "flaws"] as const).map(kindId),
     // A foe that does not swing is a turn lost.
-    ...(["dazzle", "pail", "hurdle", "penin", "moonstone", "mallet", "cavein", "bridge"] as const).map(kindId),
+    ...(["dazzle", "pail", "hurdle", "penin", "moonstone", "mallet", "cavein", "bridge", "bone"] as const).map(kindId),
     // Keepsakes that serve an edge, Cracks or Blinded, and one that pays for a foe felled on her own turn.
     ...(["apron", "stamp", "bellows", "heavyhammer", "wedgebag", "splitting", "frostwedge", "glowglass", "colours", "tooth"] as const).map(keepsakeId),
   ],

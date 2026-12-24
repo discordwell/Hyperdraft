@@ -10,7 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import type { CourseView } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
-import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign } from "./table.tsx";
+import { HOUSED, bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame, stepSign, turnedMove } from "./table.tsx";
 
 type MoveSign = { readonly glyph: string; readonly n: number | null; readonly times: number };
 type Move = { readonly signs: readonly MoveSign[]; readonly next: boolean };
@@ -59,7 +59,7 @@ function signsOf(enemy: EnemyId, parts: readonly PartView[], dark: boolean): rea
 }
 
 /** What a foe on the page brings to its row: its move as its head shows it, and what the course says of it (none of a foe who has not come in). */
-type Here = { readonly intent: IntentView | null; readonly course: CourseView | null; readonly uid: number; /** Her walls meet every hit now (`reachHeld`). */ readonly held: boolean };
+type Here = { readonly intent: IntentView | null; readonly course: CourseView | null; readonly uid: number; /** Her walls meet every hit now (`reachHeld`). */ readonly held: boolean; /** How many times as hard it hits the front foe in Wren's place (`turnedIn`). Absent: it hits her. */ readonly turned?: number };
 
 /** A foe's moves as its row; null where the game does not show them. */
 export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefined, here?: Here): MovesRow | null {
@@ -73,7 +73,7 @@ export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefine
     const at = i === null ? undefined : now?.[i];
     // The same blow from behind her, and past her walls, as its head shows them.
     const read = (parts: readonly PartView[]): readonly PartView[] => {
-      const it = bothSides({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.course);
+      const it = bothSides(turnedMove({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.turned ?? 0), here?.course);
       return (here?.held === true ? metByWalls(it) : it)!.parts;
     };
     return { signs: signsOf(enemy, at === undefined ? writtenMove(o, enemy, i, name, here !== undefined) : read(at), dark), next };

@@ -188,7 +188,7 @@ const tuning: DelveTuning = {
 const LEFT = (["findgrain", "luckyfind", "breakguard", "shake", "eyes", "cart", "spalling", "penin", "guide", "hail", "pail", "wind", "raisecourse"] as const).map(kindId);
 
 /** Cards that are built and offered nowhere yet (2026-12-24): each asks something the row does not ask, and waits to be played. */
-const WAITING = (["isthatall", "putback", "bridge"] as const).map(kindId);
+const WAITING = (["isthatall", "putback", "bridge", "runaway", "bone", "downstairs"] as const).map(kindId);
 
 const content: Content = {
   name: "delve-probe",

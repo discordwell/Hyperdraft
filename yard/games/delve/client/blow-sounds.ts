@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, CLOSES_UP, DROPS, DROPS_IN, GOES_DOWN, HANGS_OVER, FALLS_AGAIN, FALLS_FOR, FALLS_IN, RUNS_OUT, JOB_DONE, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WOKEN_UP, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -31,7 +31,7 @@ import { FALL as KING_GOLD_FALL } from "./skin/king-gold.ts";
 import { FALL as TOAD_FALL } from "./skin/toad-falls.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
-import { PATS } from "./skin/motions.ts";
+import { KICKED, PATS, TOSSED } from "./skin/motions.ts";
 import { LEANS } from "./skin/pieces.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
 
@@ -240,6 +240,11 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROUNDS]: () => [ask("move.drag", { gain: -5, rate: 0.85 })],
   // It leans at them, grinding, and goes over: under the heaviest blows, for it strikes nobody.
   [JOB_DONE]: () => [ask("move.drag", { rate: 1.2, gain: -5 }), ask("course.toppled", { after: LEANS, gain: -2.5 })],
+  // Four steps on stone and then none (2026-12-24, Burn That Bridge); he lands a long way down.
+  [RUNS_OUT]: () => [0, 70, 140, 210].map((after) => ask("walk.step", { after, rate: 1.15, gain: -1 })),
+  [FALLS_IN]: () => [ask("swing.throw", { rate: 0.6, gain: -6 }), ask("foe.fall", { after: FALLS_FOR, rate: 0.75, gain: -4 })],
+  [FALLS_AGAIN]: (ms) => [ask("swing.throw", { after: ms - FALLS_FOR, rate: 0.6, gain: -6 }), ask("foe.fall", { after: ms, rate: 0.75, gain: -4 })],
+  [CLOSES_UP]: (ms) => [ask("move.drag", { rate: 0.9, gain: -5 }), ask("course.toppled", { after: ms - 60, gain: -6 })],
   [HURLS]: (ms) => begun(ms, "swing.throw", 0.9),
   [TOPPLES]: (ms) => begun(ms, "wind.stone", 0.8),
   [STONE_FROM]: () => [ask("swing.throw", { rate: 1.25, gain: -5 })],
@@ -346,6 +351,8 @@ const PIECE_FALLS: readonly Ask[] = [ask("move.drag", { rate: 1.6, gain: -8 }), 
 
 /** One goes down: it is heard as it meets the floor, a stone one by breaking on it. The blow that fells it may have thrown it down before its fall is told, and then it was heard there (beats.tsx `goesDown`). */
 function fallsAs(b: Extract<Beat, { readonly beat: "defeat" | "own" }>, h: Heard): readonly Ask[] {
+  // The floor gives way under him, he is a moment on his way, and it is a long way down (See You Downstairs).
+  if (b.beat === "defeat" && b.by?.pose === GOES_DOWN && !h.off) return [ask("course.broke", { rate: 0.8, gain: -3 }), ask("swing.throw", { after: HANGS_OVER, rate: 0.55, gain: -5 }), ask("foe.fall", { after: HANGS_OVER + FALLS_FOR + 260, rate: 0.7, gain: -9 })];
   if (b.beat === "defeat" && b.how === "flee") return [ask("foe.flee")];
   if (b.beat === "defeat" && !h.off) return [];
   const after = h.off ? 0 : b.beat === "own" ? Math.round(FALLS.ms * FALLS.down) : FALL_MS;
@@ -378,6 +385,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
+    if (b.beat === "arrive" && b.by?.pose === DROPS_IN) out.push(ask("swing.throw", { rate: 0.7, gain: -6 }), ask("foe.fall", { after: DROPS.falls, rate: 0.85 }));
     const first = b.beat === "arrive" ? COMES_FIRST[h.foe(b.who) ?? ""] : undefined;
     if (first !== undefined) out.push(...first, ask("foe.arrive.boss", { after: THEN_STANDS }));
     const plan = planOf(b);
@@ -387,6 +395,12 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     }
     // Her two pats on the thing that stands (One Last Job), and the grease rubbed in before she sets out (Elbow Grease), each as it is seen.
     if (plan?.thing !== undefined) out.push(...PATS.map((share, n) => ask("pat.stone", { after: Math.round(plan.lead * share), rate: 1 + 0.07 * n })));
+    // Her match struck, and the block as it takes (Burn That Bridge).
+    if (plan?.burns === true) out.push(ask("swing.light", { after: Math.round(plan.lead * 0.5), rate: 1.7, gain: -3 }), ask("night.burn", { after: plan.lead, rate: 0.9, gain: -1 }));
+    // The bone let go of.
+    if (plan?.tosses !== undefined) out.push(ask("swing.light", { after: Math.max(0, Math.round(plan.lead * TOSSED) - PEAK["swing.light"]), rate: 0.85 }));
+    // Her boot on the cart, and its wheels.
+    if (plan?.rolls !== undefined) out.push(ask("fire.wood", { after: Math.round(plan.lead * KICKED), rate: 0.7, gain: 2 }), ask("move.roll", { after: Math.round(plan.lead * KICKED), rate: 1.25, gain: -2 }));
     if (plan?.by !== undefined && plan.by.ms > 0) out.push(ask("grease.rubs", { after: Math.max(0, Math.round(plan.by.ms * RUBBED) - RUB_MS) }));
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
     if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
@@ -402,7 +416,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
   const e = h.event;
   // A blow whose way was all there is to see of it (up through the block, on to the wall that holds it) lands as that way ends.
   if (e?.e === "hit" && e.amount > 0 && !beats.some((b) => b.beat === "hit")) out.push(ask((e.taken ?? 0) > 0 ? "course.walled" : "hit.guarded", { after: h.after }));
-  const said = e === null || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
+  // A fire nothing is seen of (a cart that stands there, until it rolls) is not heard either.
+  const said = e === null || (e.e === "mech" && e.ev === "fired" && beats.length === 0) || e.e === "hit" || e.e === "row" || (e.e === "defeated" && beats.some((b) => b.beat === "defeat")) || (h.walled && e.e === "mech" && e.ev === "walled") ? null : soundOf(e as Parameters<typeof soundOf>[0]);
   if (said !== null && !out.some((a) => a.sound === said)) out.push(...(h.run === null ? [ask(said)] : fires(said, h.run)).map((a) => (h.after + stamped + rubs > 0 ? { ...a, after: h.after + stamped + rubs } : a)));
   return out;
 }

@@ -362,7 +362,8 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   if (wall.turns === true) out.push("A foe that hits it goes to the end of the line");
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
   if (spike) return out;
-  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up again");
+  // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
+  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
   else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Broken, it stands up again unless a card is laid over it");
   return out;
 }
@@ -697,6 +698,12 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A burnt block is gone for the fight.";
     case "bridged":
       return `A hit of ${n} falls into the gap.`;
+    case "dropped":
+      return `A foe drops down the hole. It stands in your next fight with ${n} health.`;
+    case "rolled":
+      return "A thing that stands rolls on.";
+    case "rolledOff":
+      return `A thing that stood rolls off the end and hits every foe for ${n}.`;
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -828,6 +835,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
     if (ev === "sentBack") return `${foe} goes to the end of the line${card === undefined ? "" : `, sent there by ${card}`}.`;
+    if (ev === "dropped") return `${foe} drops down the hole. It stands in your next fight with ${n} health.`;
+    if (ev === "turnsOn") return `${foe} turns on the front foe.`;
     if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
@@ -836,6 +845,10 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
   switch (ev) {
     case "built":
       return `${card} stands${at}.`;
+    case "rolled":
+      return `${card} rolls on${a.block === undefined ? "" : ` to block ${a.block + 1}`}.`;
+    case "rolledOff":
+      return `${card} rolls off the end and hits every foe for ${n}.`;
     // The noise line says what the dark heard; the dig said it too (T5 r4 looker-first-timer F3).
     case "dug":
       return `${card} digs ${n} ore from the seam.`;

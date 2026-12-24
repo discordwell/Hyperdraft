@@ -179,6 +179,20 @@ export const FELLED = "felled";
 export const WREN_FALLS = "wren-falls";
 /** The last block of a row of two or more fires (2026-12-23, as asked: "the last deep, with dust off all blocks"). Its beat's `who` is Wren, whose row it is. */
 export const ROW_LANDS = "row-lands";
+/**
+ * A foe whose every blow of this turn falls into the gap of a burnt block (Burn That Bridge, 2026-12-24): he runs out over
+ * that block (the beat's `n`) at her and stands there on nothing; he goes down; he is up in it again, for his next blow, and
+ * down once more. And the course closes up over it, as her next turn starts: that beat's `who` is Wren, whose course it is.
+ */
+export const RUNS_OUT = "runs-out", FALLS_IN = "falls-in", FALLS_AGAIN = "falls-again", CLOSES_UP = "closes-up";
+/** The floor opens under a foe and he drops through it, as he stands (See You Downstairs, 2026-12-24); and in the next fight he drops in from over it. The ways out and in of a "defeat" and an "arrive". */
+export const GOES_DOWN = "goes-down", DROPS_IN = "drops-in";
+/** How long (ms) he hangs over the hole before he falls (`FALLS_FOR`); how long he falls into the next fight, and stands there bent from it. */
+export const HANGS_OVER = 150, DROPS = { falls: 300, bends: 260 } as const;
+/** A cart of hers is off her boot, on to the block `n` (Runaway Cart, 2026-12-24): the course shows it there from then on. Its beat's `who` is Wren, whose it is. */
+export const CART_ROLLS = "cart-rolls";
+/** How long (ms) he is on his way down, from when he drops to when he lands. */
+export const FALLS_FOR = 170;
 /** What her One Last Job lies on has gone its last times (2026-12-24): it leans at them, breaks and is gone. Its beat's `who` is Wren, whose it was. */
 export const JOB_DONE = "job-done";
 /** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */

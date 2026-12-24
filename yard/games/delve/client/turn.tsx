@@ -16,7 +16,8 @@ import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.t
 import { countEdges, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
-import { closedUp, heldCards } from "../mechanics/course/foes/holds.ts";
+import { closedUp } from "../mechanics/course/foes/gaps.ts";
+import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
 import { againIdle } from "../mechanics/course/ops/index.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
@@ -181,11 +182,11 @@ const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.le
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
   // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Bounce Back, Rebuild, Standing Stone, Get Behind the Wall).
-  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [], sent: [] } : foesTurn(game, inner, payload, after);
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [], sent: [], rolls: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
-  const came = cameIn(inner, f, was.map((e) => e.uid as number));
+  const came = cameIn(game, inner, f, was.map((e) => e.uid as number));
   // A move the row takes away: the foe's intent is a lost move once the Work is done and was not before it (T7 r2
   // fixer, 2026-12-09, looker-first-timer F1, looker-rules 3: the forecast kept only health and Guard, so a light's shy
   // and the Pail's stone, often the turn's biggest effect, showed only after the Work).
@@ -198,19 +199,24 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // A move counted from her row reads as the foes' turn after this row lands it (2026-12-22): `after` alone would be
   // counted again, from a Work with nothing laid.
   const countsRow = new Set((before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined)?.foes.filter((x) => x.counts === true).map((x) => x.uid));
-  // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees).
-  const ran = fledIn(f);
+  // Who flees as the boss falls (2026-12-22, a first player: the tag said 0, and the log that the wolf flees), or leaves otherwise.
+  const ran = leftIn(game, f);
   // Whom who the Work wakes takes the lamplight from: he steps in front, and no light stands (2026-12-22, a first player:
   // it was understood only afterwards).
   const seen0 = before.screen.view === "encounter" ? (before.screen.mech?.[COURSE] as CourseView | undefined) : undefined, seen1 = enc?.mech?.[COURSE] as CourseView | undefined;
-  const woke = seen0?.place === "fell" && seen1?.lit === false && (enc?.mech?.[NOISE] as NoiseView | undefined)?.woke != null && !(after.screen.screen === "encounter" && after.screen.enc.outcome !== null);
+  const noise = (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null;
+  // Whoever she has thrown a bone, once the Work is done (2026-12-24): their blows and their snaps are for the front foe, and the page says so there.
+  const turned = new Set(noise?.bone?.foes), wakesFor = noise?.bone === undefined || noise.woke === null ? null : { name: noise.woke.name, n: noise.woke.hit * noise.bone.times };
+  const woke = seen0?.place === "fell" && seen1?.lit === false && noise?.woke != null && noise.bone === undefined && !(after.screen.screen === "encounter" && after.screen.enc.outcome !== null);
   const dims = new Set(woke ? seen0!.foes.filter((x) => x.lit).map((x) => x.uid) : []);
   // What each foe snaps back for in the Work, by its size (2026-12-23).
   const snaps = new Map<number, Map<number, number>>();
-  for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "snapped" && e.about?.foe !== undefined) {
+  for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "snapped" && e.about?.foe !== undefined && !turned.has(e.about.foe)) {
     const by = snaps.get(e.about.foe) ?? new Map<number, number>();
     snaps.set(e.about.foe, by.set(e.n, (by.get(e.n) ?? 0) + 1));
   }
+  const hitsBy = (foe: number, ...by: readonly string[]): number[] => then.hits.flatMap((h) => (h.foe === foe && by.includes(h.by) ? [h.amount] : []));
+  const course = enc?.mech?.[COURSE] as CourseView | undefined;
   const foes = was.map((e) => {
     const now = enc?.enemies.find((x) => x.uid === e.uid);
     const down = now === undefined || now.hp <= 0;
@@ -220,12 +226,11 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => (h.by === "wall" || h.by === "gap") && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...ran.get(e.uid as number), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && !turned.has(e.uid as number) && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: [...hitsBy(e.uid as number, "wall", "gap"), ...hitsBy(e.uid as number, "cart"), ...hitsBy(e.uid as number, "bone")], ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), ...((carts) => (carts.length === 0 ? {} : { carts }))(hitsBy(e.uid as number, "cart")), ...((bones) => (bones.length === 0 ? {} : { bones }))(hitsBy(e.uid as number, "bone")), ...(wakesFor !== null && !down && course?.foes.some((x) => x.front && x.uid === (e.uid as number)) === true ? { awaits: wakesFor } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
   // row raised it to, showed only after the Work).
-  const course = enc?.mech?.[COURSE] as CourseView | undefined;
   const robbed = new Map<number, number>();
   for (const e of f === null ? [] : flat(f.events)) if (e.e === "mech" && e.by === COURSE && e.ev === "robbed" && e.about?.card !== undefined) robbed.set(e.about.card, (robbed.get(e.about.card) ?? 0) + e.n);
   const walls: Outcome["walls"][number][] = (course?.blocks ?? []).flatMap((b) => {
@@ -241,9 +246,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const at = e.e === "mech" && e.by === COURSE && e.ev === "rebuilt" ? stood.get(e.about?.card ?? -1) : undefined;
     if (at !== undefined && e.e === "mech") walls.push({ at, health: 0, left: 0, back: e.n });
   }
+  // Where what rolls goes in this Work, and when it is off the end (2026-12-24, Runaway Cart).
+  const off = f === null ? [] : flat(f.events).flatMap((e) => (e.e === "mech" && e.by === COURSE && e.ev === "rolledOff" ? [{ uid: e.about!.card as unknown as number, works: 0, hits: e.n }] : []));
+  const goes = new Map((course?.blocks ?? []).flatMap((b) => (b.stands === null ? [] : [[b.stands.uid, b.at] as const])));
+  const rolls = [...off, ...then.rolls].flatMap(({ uid, works, hits }) => ((at) => (at === undefined ? [] : [{ uid, at, to: off.some((x) => x.uid === uid) ? null : (goes.get(uid) ?? null), turns: off.some((x) => x.uid === uid) ? 1 : works + 1, hits }]))(stood.get(uid)));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
-  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
+  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped" && !turned.has(e.about?.foe ?? -1)).length + f.signs.filter((s) => s.kind === "snaps").length;
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
@@ -251,7 +260,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   // this end, which counts what the Work itself takes. `struck` is what of it the foes' shown hits take past her Guard and walls.
   const struck = won ? 0 : (plan?.afterBlock ?? 0);
   const next = won ? o.run.hp : Math.max(0, before.run.hp - (plan?.lost ?? 0));
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck, hits: won ? 0 : (plan?.total ?? 0), next, kept: then.guard }, foes, came, won, signs: [...(f?.signs ?? []), ...then.signs], walls, sent: then.sent, honed: course?.honed ?? {}, onFace, blocks: won ? [] : (course?.blocks ?? []), ...(rolls.length === 0 ? {} : { rolls }), noise };
 }
 
 /**
@@ -261,13 +270,13 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
  * only the foes standing before the Work. One that falls in the same Work is read off the fight's fallen, in the order
  * the log says they fell.
  */
-function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Outcome["came"] {
+function cameIn(game: Game, inner: GameState, f: Preview | null, was: readonly number[]): Outcome["came"] {
   if (f === null || inner.screen.screen !== "encounter" || f.after.screen.screen !== "encounter") return [];
   const before = new Set(was);
   const enc = f.after.screen.enc;
   const fell = flat(f.events).flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : []));
   const fallen = enc.defeated.slice(inner.screen.enc.defeated.length);
-  const ran = fledIn(f);
+  const ran = leftIn(game, f);
   const kindOf = new Map<number, string>(fell.map((uid, k) => [uid, fallen[k]?.enemy as string]));
   for (const e of enc.enemies) kindOf.set(e.uid as unknown as number, e.enemy as string);
   const struck = new Map<number, number>();
@@ -278,12 +287,21 @@ function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Ou
     const kind = kindOf.get(uid);
     if (kind === undefined) return [];
     const now = enc.enemies.find((e) => (e.uid as unknown as number) === uid);
-    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, ...(ran.has(uid) ? { flees: true as const } : {}), struck: struck.get(uid) ?? 0 }];
+    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, ...ran.get(uid), struck: struck.get(uid) ?? 0 }];
   });
 }
 
-/** Who flees in the Work, by uid. */
-const fledIn = (f: Preview | null): ReadonlySet<number> => new Set(f === null ? [] : flat(f.events).flatMap((x) => (x.e === "defeated" && x.how === "fled" ? [x.enemy as unknown as number] : [])));
+/** Who leaves the fight in the Work and does not fall, by uid, and how: as the boss falls, down a hole, or as the last of the others is gone. */
+function leftIn(game: Game, f: Preview | null): ReadonlyMap<number, Pick<Outcome["foes"][number], "flees" | "drops">> {
+  const all = f === null ? [] : flat(f.events), enc = f?.after.screen.screen === "encounter" ? f.after.screen.enc : null;
+  const dropped = new Map(all.flatMap((x) => (x.e === "mech" && x.by === COURSE && x.ev === "dropped" ? [[x.about!.foe as unknown as number, x.n] as const] : [])));
+  const boss = enc?.defeated.some((d) => game.content.enemies[d.enemy]?.role === "boss") === true;
+  return new Map(all.flatMap((x) => {
+    if (x.e !== "defeated" || x.how !== "fled") return [];
+    const uid = x.enemy as unknown as number, drops = dropped.get(uid);
+    return [[uid, drops === undefined ? { flees: boss ? true : "bone" } : { drops }] as const];
+  }));
+}
 
 /** Every event of a log, depth first. */
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -391,10 +409,11 @@ function namedOf(game: Game, inner: GameState, row: readonly Laid[], p: Preview 
 
 /**
  * Whether what a card is for is not there at all in the Work as laid (2026-12-24): no wall stands for the foes' hits to feed
- * (Is That All?), or no ore was dug that is still hers to put back (Put It Back).
+ * (Is That All?), no ore was dug that is still hers to put back (Put It Back), nobody sleeps here or came for her noise (Throw It a Bone),
+ * or no foe stands in front (See You Downstairs).
  */
 function wantsMore(data: CourseCardData, uid: number, p: Preview, walled: boolean): boolean {
-  return data.ops.some((op) => (op.op === "packWalls" && !walled) || (op.op === "putBack" && !flat(p.events).some((e) => e.e === "mech" && e.by === COURSE && e.ev === "putBack" && (e.about?.card as unknown as number) === uid)));
+  return data.ops.some((op) => (op.op === "packWalls" && !walled) || ((op.op === "putBack" || op.op === "drop") && !flat(p.events).some((e) => e.e === "mech" && e.by === COURSE && e.ev === (op.op === "drop" ? "dropped" : "putBack") && (e.about?.card as unknown as number) === uid)) || (op.op === "bone" && !flat(p.events).some((e) => e.e === "mech" && e.by === NOISE && e.ev === "bone")));
 }
 
 /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */

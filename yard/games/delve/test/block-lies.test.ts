@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { closeOver } from "../mechanics/course/lies.ts";
+import { closeOver } from "../mechanics/course/foes/gaps.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { asShown, foeFight, stateOfFoe } from "./helpers/foe-fight.ts";
 import { read } from "./helpers/course-fixture.ts";

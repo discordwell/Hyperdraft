@@ -18,7 +18,7 @@ import { enamel } from "./enamel.ts";
 import { isReckoned, whatIf } from "./engine.tsx";
 import { hitsSay } from "./face-words.ts";
 import { MossTag, RAISED } from "./lifts.tsx";
-import type { DelveObs, Model } from "./shape.tsx";
+import type { DelveObs, Model, Rolls } from "./shape.tsx";
 import { OVER_HAND, SEAM_TAKEN_W, type Sign, signsOf, spanOf } from "./signs.tsx";
 import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
@@ -68,6 +68,9 @@ function goesSay(then: DelveObs, at: number): Pick<Gain, "says" | "short"> | nul
   return stacks === undefined ? { says: `×${goes}` } : { says: `${goes * Number(stacks)} ${status}`, short: `${goes * Number(stacks)}` };
 }
 
+/** When a thing that rolls is off the end, and what it hits every foe for then. */
+export const rollsSay = (r: Rolls): Pick<Gain, "says" | "short"> => ({ says: `${r.turns} ${r.turns === 1 ? "turn" : "turns"}, ${r.hits}`, short: `${r.hits} in ${r.turns}` });
+
 /** Each place that takes the card, by its first block, with the page as it would be. */
 function placed(o: DelveObs, uid: number): readonly { readonly at: number; readonly then: DelveObs }[] {
   const { turn } = o;
@@ -99,6 +102,9 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     return !tells || first === undefined || over.some((x) => x.idle === undefined) ? [] : [[b.at, idleWords(first, data)]];
   }));
   const gains = all.flatMap(({ at, then, worth: w }): readonly Gain[] => {
+    // Where it is laid is how long it takes and what it hits for, so every place says both (Runaway Cart, 2026-12-24, as asked: "4 turns, 40").
+    const rolls = then.turn!.after.rolls?.find((x) => x.uid === uid);
+    if (rolls !== undefined) return [{ at, width, ...rollsSay(rolls), thing: true }];
     if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true }]))(goesSay(then, at));
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
@@ -204,28 +210,56 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
   });
 }
 
+const BURNT_CSS = "@keyframes delve-embers{0%,100%{opacity:.55}38%{opacity:1}64%{opacity:.7}}@keyframes delve-gap-shuts{from{transform:none;opacity:1}}";
 /**
  * The blocks a laid card burns, dark at the card's edges, and by each thing that stands right of one the arrow of where it
- * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked).
+ * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked). `now`: only laid yet; the
+ * row acts, and has not come to it; its edges glow, and it is a gap in the row as the foes run at her; and the course has closed up over it.
  */
-export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
-  const { burns, course, phone } = props;
+export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly now: "laid" | "waits" | "burns" | "closed"; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { burns, now, course, phone } = props, rim = phone ? 3 : 7;
   return (
     <>
-      {burns.gaps.map((at) => <span key={`gap-${at}`} data-gap={at} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${phone ? 3 : 7}px ${INK.soot}`, pointerEvents: "none", zIndex: 1 }} />)}
-      {burns.moves.map(({ uid, at, to, width }) => {
-        const r = cellAt(course, at, width);
-        return (
-          <Fragment key={`moves-${uid}`}>
-            <span aria-hidden="true" style={{ ...place(cellAt(course, to, width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: phone ? 1 : 3, pointerEvents: "none", zIndex: 3 }} />
-            <span data-moves={`${at}-${to}`} aria-hidden="true" className="display" style={{ position: "absolute", left: r.x, top: r.y + r.h / 2, translate: "-50% -50%", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: phone ? 20 : 28, height: phone ? 18 : 24, padding: "0 4px", ...enamel("moss"), fontSize: phone ? 14 : 18, pointerEvents: "none", zIndex: 4 }}>
-              {at - to > 1 ? `←${at - to}` : "←"}
-            </span>
-          </Fragment>
-        );
-      })}
+      {now !== "laid" && <style>{BURNT_CSS}</style>}
+      {burns.gaps.map((at) => (
+        <span key={`gap-${at}`} data-gap={at} data-now={now} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${rim}px ${INK.soot}`, pointerEvents: "none", zIndex: 1, ...(now === "closed" ? { opacity: 0, transform: "scaleX(0)", animation: "delve-gap-shuts var(--t-slow) ease-in-out" } : {}) }}>
+          {now === "burns" && <span style={{ position: "absolute", inset: -rim, borderRadius: 4, boxShadow: `inset 0 0 0 ${phone ? 1 : 2}px ${INK.amber}, inset 0 0 ${phone ? 6 : 14}px ${phone ? 1 : 3}px ${INK.amber}`, animation: "delve-embers 700ms ease-in-out infinite" }} />}
+        </span>
+      ))}
+      {now === "laid" && burns.moves.map((x) => <Moves key={`moves-${x.uid}`} {...x} course={course} phone={phone} />)}
     </>
   );
+}
+
+/** Where a thing goes: the arrow at its edge on that side, with the blocks where it is more than one, and its new place marked thinner; off the end (null) the arrow alone. */
+function Moves(props: { readonly at: number; readonly to: number | null; readonly width: number; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { at, to, width, course, phone } = props, r = cellAt(course, at, width), left = to !== null && to < at, n = Math.abs((to ?? at + 1) - at);
+  return (
+    <>
+      {to !== null && <span aria-hidden="true" style={{ ...place(cellAt(course, to, width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: phone ? 1 : 3, pointerEvents: "none", zIndex: 3 }} />}
+      <span data-moves={`${at}-${to ?? "off"}`} aria-hidden="true" className="display" style={{ position: "absolute", left: left ? r.x : r.x + r.w, top: r.y + r.h / 2, translate: "-50% -50%", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: phone ? 20 : 28, height: phone ? 18 : 24, padding: "0 4px", ...enamel("moss"), fontSize: phone ? 14 : 18, pointerEvents: "none", zIndex: 4 }}>
+        {left ? (n > 1 ? `←${n}` : "←") : n > 1 ? `${n}→` : "→"}
+      </span>
+    </>
+  );
+}
+
+/** By each thing of hers that rolls: its next block, and at its foot when it is off the end and what it hits every foe for then (Runaway Cart, 2026-12-24, as asked). The one she holds has those two on every block it may lie on (`Gains`). */
+export function Rolling(props: { readonly rolls: readonly Rolls[]; readonly held: number | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { course, phone } = props;
+  return props.rolls.map((x) => {
+    const r = cellAt(course, x.at), { says, short } = rollsSay(x);
+    return (
+      <Fragment key={`rolls-${x.uid}`}>
+        <Moves at={x.at} to={x.to} width={1} course={course} phone={phone} />
+        {x.uid !== props.held && (
+          <span style={{ ...place({ x: r.x + r.w / 2, y: r.y + r.h, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
+            <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={phone ? short! : says} phone={phone} attrs={{ "data-rolls": x.at }} /></span>
+          </span>
+        )}
+      </Fragment>
+    );
+  });
 }
 
 /** What the held card would leave of the ore, beside the ore's own number. */

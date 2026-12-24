@@ -249,6 +249,7 @@ const OP_SAYS: OpSays = {
   lastJob: () => ({ makes: [T.thrown] }),
   pair: () => NONE,
   burnBlock: () => NONE,
+  roll: () => NONE,
   repeat: (o) => ({ reads: countTerms(o.count) }),
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),
@@ -257,6 +258,8 @@ const OP_SAYS: OpSays = {
   drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
   shine: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
   freeze: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
+  bone: () => ({ reads: [T.arrival] }),
+  drop: () => NONE,
 };
 
 function opSays(o: CourseOp): Says {
@@ -737,9 +740,9 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.flat,
-      name: "Stands up again",
+      name: "Stands up",
       kind: "term",
-      forms: ["stands? up again"],
+      forms: ["stands? up(?: again)?"],
       short: "Broken, this wall keeps its block and takes no hit. It stands up again the next time it activates.",
       page: ["Ring Wall does this too. It stands up with only the health it gains then, and until then no card counts it."],
       rules: ["course.wall-flat", "course.count"],

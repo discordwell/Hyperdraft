@@ -11,6 +11,9 @@
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, LaidAt, OnBlocks, Tallied } from "../../types.ts";
 
+/** Whether the foe that left the board last left it felled by nobody: it ran, or dropped down a hole. */
+export const ranOff = (es: EncSim): boolean => es.enc.defeated.at(-1)?.left === true;
+
 /** What every hook of a foe is given. */
 export type FoeCtx = {
   readonly es: EncSim;
@@ -57,6 +60,8 @@ export type FoeCtx = {
   readonly make: (move?: string, unmet?: readonly number[]) => void;
   /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
   readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
+  /** Pushes a thing of hers one block right, and off the end throws it down; one that rolls (Runaway Cart) has gone one block more, and off the end hits every foe. */
+  readonly pushes: (uid: number) => void;
   /** Brings the blow of the move it shows, or one hit of `amount`, down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
   readonly strikeWall: (uid: number, amount?: number) => void;
   /** It falls now, whatever health it has left. */

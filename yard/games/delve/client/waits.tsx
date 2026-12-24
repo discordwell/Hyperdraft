@@ -26,7 +26,7 @@ export function waitWords({ boss, who }: AtBoss): { readonly title: string; read
 }
 
 /** He who waits in the next fight, in words. */
-export function nextWords(who: AtNext["who"]): { readonly title: string; readonly line: string } {
+export function nextWords(who: ArrivalView): { readonly title: string; readonly line: string } {
   return { title: `${who.name} in your next fight`, line: `It stands there from the first turn, with ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
@@ -150,12 +150,32 @@ export function NotchCalls(props: { readonly of: FigureId; readonly kind: string
 const shown = new Map<string, string>();
 const COMES_CSS = `@keyframes delve-wait-comes{0%{opacity:0;translate:110px 0}15%{opacity:1}20%{translate:88px -9px}40%{translate:62px 0}60%{translate:34px -9px}80%{translate:10px 0}90%{translate:3px -5px}100%{translate:0 0}}`;
 
-/** He who waits, `h` tall, with his words in a tooltip. `comes`: where he is new, or heavier, he trots up to his place. */
-export function WaitMark(props: { readonly at: AtBoss | AtNext; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
+/** So many who wait in the next fight stand side by side; of more, the first, and how many come with him. */
+const SIDE_BY_SIDE = 2;
+
+/** Everyone who waits in the next fight (2026-12-24: See You Downstairs may send several), each as `WaitMark` draws him. */
+export function WaitMarks(props: { readonly who: AtNext["who"]; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
+  const { who, h, style, ...how } = props, shows = who.length > SIDE_BY_SIDE ? who.slice(0, 1) : who;
+  const all = useTip({ title: `${who.length} in your next fight`, line: `They stand there from the first turn: ${who.map((w) => `${w.name}, ${w.hp} health`).join("; ")}.` }, { focusable: false });
+  if (who.length === 1) return <WaitMark at={{ who: who[0]! }} {...props} />;
+  return (
+    <span data-group={who.length} style={{ display: "inline-flex", alignItems: "flex-end", gap: 6, width: "max-content", ...style }}>
+      {shows.map((w, k) => <WaitMark key={k} nth={k} at={{ who: w }} h={h} {...how} />)}
+      {shows.length < who.length && (
+        <span {...all} role="img" aria-label={`${who.length} in your next fight`} data-next-more={who.length - shows.length} className="small num" style={{ padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, fontSize: 12 }}>
+          +{who.length - shows.length}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** He who waits, `h` tall, with his words in a tooltip. `comes`: where he is new, or heavier, he trots up to his place. `nth`: which he is of those who wait in the next fight. */
+export function WaitMark(props: { readonly at: AtBoss | { readonly who: ArrivalView }; readonly nth?: number; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
   const boss = "boss" in props.at;
   const words = "boss" in props.at ? waitWords(props.at) : nextWords(props.at.who);
   const tip = useTip(words, { focusable: false });
-  const { who } = props.at, where = "boss" in props.at ? props.at.boss : "next", now = `${who.name}:${who.hp}`, films = useFilms();
+  const { who } = props.at, where = "boss" in props.at ? props.at.boss : `next${props.nth ?? 0}`, now = `${who.name}:${who.hp}`, films = useFilms();
   const [is] = useState(() => props.comes === true && films && shown.get(where) !== now);
   useEffect(() => {
     if (props.comes === true) shown.set(where, now);

@@ -23,11 +23,12 @@ import { caseHere, enemyMaxHp, starterTier } from "../../../../packages/core/src
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
-import { arrivalCost } from "../noise/index.ts";
+import { arrivalCost, turnedTimes } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { moveHit } from "./foes/hits.ts";
-import { closedUp, drawLength } from "./foes/holds.ts";
+import { closedUp } from "./foes/gaps.ts";
+import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
@@ -35,6 +36,7 @@ import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
+import { rollOf, rollsLeft } from "./ops/roll.ts";
 import { behindHits, handStays } from "./ops/row.ts";
 import { thawGives } from "./ops/blocks.ts";
 import { statusAtLeaf } from "./ops/status.ts";
@@ -467,7 +469,7 @@ const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<Co
 const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "stone", "oreHits", "cairnfall", "roll"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {
@@ -622,6 +624,8 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
+    // One she has thrown a bone (2026-12-24) neither hits her nor has to fall.
+    if (turnedTimes(es, e.uid) > 0) continue;
     const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;
@@ -646,7 +650,9 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
   if (c.built.length === 0) return paid;
   // A thing a foe will have down has the Works until then (2026-12-22).
   const down = worksLeft(es, c);
-  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(HORIZON, down(x)) : HORIZON);
+  // And one that rolls has those until it is off the end (Runaway Cart).
+  const rolls = (x: Built): number => (rollOf(data(x.card)) === undefined ? HORIZON : Math.min(HORIZON, rollsLeft(c, x.at)));
+  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(rolls(x), down(x)) : rolls(x));
   const works = (...of: readonly Built[]): number => Math.min(horizon, Math.max(...of.map(left)));
   let stands = 0;
   for (const thing of c.built) {

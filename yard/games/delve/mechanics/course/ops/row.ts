@@ -33,8 +33,9 @@ import { packOre } from "./dig.ts";
 import { is, reachedDo } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 import { gapsOf, mark, rowMarks, setMarks } from "./marks.ts";
+import { rollHits, rollOn, rollsLeft, rollsTo } from "./roll.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "blockTimes" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "hunker" | "balance" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "blockTimes" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "hunker" | "balance" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock" | "roll";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
@@ -543,6 +544,27 @@ export const ROW_OPS: Family<RowOp> = {
     (o, x) => mark(x.c, { gaps: [...gapsOf(x.c), { card: x.s.uid, block: x.b, size: sizeAt(x.r.t, o.size, x.tier), hit: [] }] }),
     // 2026-12-24, the words as asked.
     (o, s) => `this block is gone for the fight. No hit reaches you this turn, and foes that try take ${s.n(o.size)}`,
+  ),
+  // Runaway Cart (2026-12-24): it rolls once the row has fired, when the cards laid are off their blocks, once for each go
+  // of it. Off the end is off the end: a One Last Job that would throw it down after that finds it gone.
+  roll: op<"roll">(
+    { per: is.size },
+    (o, x) =>
+      x.later(() => {
+        const thing = x.self;
+        if (thing === null || !x.c.built.includes(thing)) return;
+        const from = thing.at, to = rollsTo(x.c, from, x.w.picks());
+        rollOn(x.c, thing, to);
+        if (to !== null) return x.port.emit("rolled", thing.n, { card: thing.uid, block: to });
+        const hits = rollHits(thing, o, x.r.t);
+        x.port.emit("rolledOff", hits, { card: thing.uid, block: from });
+        x.port.toppled(thing.uid);
+        x.hit(x.foes("every"), () => hits);
+      }),
+    // 2026-12-24, the words as asked.
+    (o, s) => `each turn it rolls to the next free block. Off the end, it hits every foe for ${s.n(o.per)} per block it rolled`,
+    // What it hits for as it leaves, shared out over the Works until then (value.ts counts no more of them).
+    (o, n, thing, r) => (FOE_HP * rollHits({ ...thing, n: n + r.c.len - thing.at }, o, r.t) * targets("every", r)) / rollsLeft(r.c, thing.at),
   ),
 };
 

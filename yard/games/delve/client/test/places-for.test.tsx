@@ -14,24 +14,28 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
+import type { FoePut, Row, Thing } from "../../test/helpers/foe-fight.ts";
+import { edit } from "../../test/helpers/course-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { rowFace } from "../course.tsx";
+import { fightId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
-import { pressCard } from "../fight.tsx";
+import { afterLine, pressCard } from "../fight.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import client from "../index.tsx";
 import { handChips, orderIn } from "../left.tsx";
 import { liftingOf } from "../lifts.tsx";
-import type { DelveState, Model, Shape } from "../shape.tsx";
+import { rolledBy } from "../table.tsx";
+import type { DelveEvent, DelveState, Model, Shape } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
 
 afterEach(() => drags.set(null));
 
 const LEN = 6;
 /** What stands and lies block by block from the first, and `hand`, still in it. */
-function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}) {
-  const f = foeFight([{ key: "tender2", hp: 400, full: 400 }], [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, meadow: true, ...opts });
+function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}, foe: FoePut = { key: "tender2", hp: 400, full: 400 }) {
+  const f = foeFight([foe], [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, meadow: true, ...opts });
   const uids = f.uids.map((u) => (u === null ? 0 : Number(u)));
   let s: DelveState = { inner: f.s, row: [] };
   row.forEach((x, at) => {
@@ -204,6 +208,118 @@ describe("Burn That Bridge in the air", () => {
     const { s, hand: [bridge] } = turn(["pick", null, null], ["bridge"], { before: (_, c) => void (c.len = 3) }), o = engine.observe(s);
     expect(pressCard(o.turn, null, bridge!)).toEqual({ why: "Your row needs these three." });
     for (const form of ["desk", "phone"] as const) expect(page(s, form, null).split('data-hand-card="').slice(1).map((x) => x.includes("data-pale")), form).toEqual([true]);
+  });
+});
+
+describe("Runaway Cart in the air", () => {
+  const says = (s: DelveState, uid: number) => held(s, uid).gains.map((g) => [g.at, g.says, g.short]);
+
+  it("says on every free block when it is off the end and what it hits every foe for then", () => {
+    const { s, hand: [cart] } = turn([], ["runaway"]);
+    expect(says(s, cart!)).toEqual([6, 5, 4, 3, 2, 1].map((n, at) => [at, `${n} ${n === 1 ? "turn" : "turns"}, ${10 * n}`, `${10 * n} in ${n}`]));
+    // What stands is jumped, and counts; and once it is past the Cairn that lifts it, so it hits harder from every place.
+    const jumps = turn([null, { stands: "wall" }, { stands: "wall" }, null, { stands: "cairn" }], ["runaway"]);
+    expect(says(jumps.s, jumps.hand[0]!)).toEqual([[0, "3 turns, 96", "96 in 3"], [3, "2 turns, 48", "48 in 2"], [5, "1 turn, 16", "16 in 1"]]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, cart!), over = page(s, form, cart!, 2);
+      expect([all(none, "data-gains"), takes(none), all(none, "data-rolls")], form).toEqual([[0, 1, 2, 3, 4, 5], 6, []]);
+      expect(all(over, "data-gains"), form).toContain(2);
+      // Over a block it shows where it rolls from there; how long that takes stays where every block says it.
+      expect([/data-moves="([0-9a-z-]+)"/.exec(none), /data-moves="([0-9a-z-]+)"/.exec(over)?.[1], all(over, "data-rolls")], form).toEqual([null, "2-3", []]);
+    }
+  });
+
+  it("standing or laid, shows its next block and the same two numbers, by what the row laid puts in its way", () => {
+    const moves = (html: string) => [...html.matchAll(/data-moves="([0-9a-z-]+)"/g)].map((m) => m[1]);
+    const of = (row: Row) => ((t) => ({ rolls: engine.observe(t.s).turn!.after.rolls?.map(({ uid: _uid, ...x }) => x), html: (["desk", "phone"] as const).map((form) => page(t.s, form, null)) }))(turn(row, []));
+    const on = of([null, { stands: "runaway" }]);
+    expect([on.rolls, on.html.map(moves)]).toEqual([[{ at: 1, to: 2, turns: 5, hits: 50 }], [["1-2"], ["1-2"]]]);
+    expect(on.html[0]).toContain("5 turns, 50");
+    const over = of([null, { stands: "runaway" }, "cairn"]);
+    expect([over.rolls, over.html.map(moves)]).toEqual([[{ at: 1, to: 3, turns: 4, hits: 80 }], [["1-3"], ["1-3"]]]);
+    const off = of([null, null, null, null, null, "runaway"]);
+    expect([off.rolls, off.html.map(moves)]).toEqual([[{ at: 5, to: null, turns: 1, hits: 10 }], [["5-off"], ["5-off"]]]);
+    expect(of(["brace"]).rolls).toBeUndefined();
+  });
+
+  it("is where the replay has rolled it, and gone once it is off the end", () => {
+    const rows: readonly (readonly [Row, number, { readonly by: number; readonly off: boolean }])[] = [[[{ stands: "runaway" }, { stands: "wall" }], 0, { by: 2, off: false }], [[null, null, null, null, null, "runaway"], 5, { by: 1, off: true }]];
+    for (const [row, at, goes] of rows) {
+      const { s, on } = turn(row, []), r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      const flat = (x: (typeof r.log)[number]): readonly DelveEvent[] => ("block" in x ? x.children.flatMap(flat) : [x]);
+      const m = modelOf(s), rolls = r.log.flatMap(flat).find((e) => e.e === "mech" && (e.ev === "rolled" || e.ev === "rolledOff"))!;
+      expect([...rolledBy({ ...m, view: engine.fold(m.view!, rolls) })]).toEqual([[on[at], goes]]);
+    }
+  });
+});
+
+describe("Throw It a Bone in the air", () => {
+  const words = (html: string) => html.replace(/&#x27;/g, "'");
+
+  it("over a block shows whom it wakes, that he comes in behind the others, and what he hits the front foe for", () => {
+    const { s, hand: [bone] } = turn([null, "pick"], [{ kind: "bone", tier: 2 }], { sleeps: true, lit: true });
+    expect(held(s, bone!).idle.size).toBe(0);
+    const him = engine.observe(s).inner.screen, sleeper = him.view === "encounter" ? (him.mech!["noise"] as unknown as { next: { hit: number } }).next : null;
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, bone!), over = words(page(s, form, bone!, 0));
+      expect([none.includes("data-den-wakes"), over.includes("data-den-wakes")], form).toEqual([false, true]);
+      expect(over, form).toContain(`comes in behind the others as the Work ends, and hits the front foe for ${2 * sleeper!.hit} from next turn.`);
+      expect([none.includes("data-after-awaits"), over.includes("data-after-awaits")], form).toEqual([false, form === "desk"]);
+      expect(over, form).toMatch(new RegExp(`From next turn on the [A-Z][A-Za-z ]+ hits it for ${2 * sleeper!.hit}\\.`));
+    }
+  });
+
+  it("has quiet frames where nothing sleeps, and says so", () => {
+    const { s, hand: [bone] } = turn([null, "pick"], ["bone"]);
+    expect([...held(s, bone!).idle.keys()]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(page(s, "desk", bone!, 0)).toContain("Nothing sleeps here.");
+  });
+
+  it("turns who is up already: his move is for the front foe, and nothing of it is told of Wren", () => {
+    const up = turn([], [], { sleeps: true, lit: true, before: (es) => void Object.assign(es.enc.mech!["noise"]!, { owed: 1, sends: "delve_noonman" }) }), woken = go(up.s, KEY.work);
+    const hers = woken.inner.screen.screen === "encounter" ? woken.inner.screen.enc.enemies : [];
+    expect(hers.length).toBe(2);
+    const on = { ...woken, inner: edit(woken.inner, (es) => void Object.assign(es.enc.mech!["noise"]!, { bone: 2 }), game) }, him = hers[0]!.uid as unknown as number, front = hers[1]!.uid as unknown as number;
+    const [before, after] = [woken, on].map((s) => engine.observe(s));
+    expect(after!.turn!.after.hero.hits).toBeLessThan(before!.turn!.after.hero.hits);
+    expect(after!.turn!.after.foes.find((f) => f.uid === front)!.bones?.length).toBeGreaterThan(0);
+    expect(after!.turn!.after.foes.find((f) => f.uid === him)!.bones).toBeUndefined();
+    for (const form of ["desk", "phone"] as const) expect([page(woken, form, null), page(on, form, null)].map((html) => [html.includes("hits the front foe"), html.includes("Who you threw a bone hits it")]), form).toEqual([[false, false], [true, true]]);
+  });
+});
+
+describe("See You Downstairs in the air", () => {
+  const words = (html: string) => html.replace(/&#x27;/g, "'");
+  const two = (row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}) => ((t) => ({ ...t, s: { ...t.s, inner: edit(t.s.inner, (es) => { const e = es.enc.enemies[0]!; es.enc.enemies.push({ ...e, uid: 99 as never, origin: "s1" as never }); }, game) } }))(turn(row, hand, opts));
+
+  it("is framed at every two free blocks side by side, and over them the foe who drops says so, and with what health she meets him again", () => {
+    const { s, hand: [hole] } = two([{ stands: "cairn" }, null, null, { stands: "cairn" }, null, null], [{ kind: "downstairs", tier: 2 }]);
+    expect(engine.observe(s).turn!.spots[hole!]!.map((x) => "key" in x)).toEqual([false, true, false, false, true, false]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, hole!), over = words(page(s, form, hole!, 1));
+      expect([takes(none), all(none, "data-after-drops").length + Number(none.includes("data-after-drops"))], form).toEqual([4, 0]);
+      expect([over.match(/data-after-drops/g)?.length, over.includes("It drops down the hole. It stands in your next fight with 200 health.")], form).toEqual([1, true]);
+    }
+  });
+
+  it("says that the fight is won where he was the last", () => {
+    const { s, hand: [hole] } = turn([], ["downstairs"]), laid = engine.observe(go(s, KEY.lay(hole!, 0))).turn!.after;
+    expect([laid.won, laid.foes[0]!.drops, afterLine(laid.foes[0]!, laid.won)]).toEqual([true, 400, "It drops down the hole, and the fight is won. It stands in your next fight with 400 health."]);
+  });
+
+  it("has no block in a boss's room, is pale in the hand, and says why", () => {
+    const { s, hand: [hole] } = turn([], ["downstairs"], { room: fightId(7) });
+    const o = engine.observe(s);
+    expect(o.turn!.spots[hole!]!.some((x) => "key" in x)).toBe(false);
+    for (const form of ["desk", "phone"] as const) expect([takes(page(s, form, hole!)), page(s, form, null).includes("data-pale")], form).toEqual([0, true]);
+    expect(JSON.stringify(o.turn!.spots[hole!])).toContain("here is nothing below this room");
+  });
+
+  it("does nothing where no foe is in front of it, with quiet frames that say so", () => {
+    // One that hangs over block 4 is in front of what lies under it, and of nothing else: the frames left of it stay quiet and say so.
+    const { s, hand: [hole] } = turn([], ["downstairs"], {}, { key: "crawler" }), over = [0, 2].map((at) => page(s, "desk", hole!, at));
+    expect(over.map((html) => [html.includes("No foe stands in front."), html.includes("data-after-drops")])).toEqual([[true, false], [true, true]]);
   });
 });
 

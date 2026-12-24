@@ -91,10 +91,10 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(digNeeds(COURSE_TUNING));
   });
 
-  it("each turn, Wall, stands up again, tool and noise say the rules the faces leave to them", () => {
+  it("each turn, Wall, stands up, tool and noise say the rules the faces leave to them", () => {
     expect(words.keywords["each turn"]).toMatch(/stays on its block for the rest of the fight and activates every turn/);
     expect(words.keywords["Wall"]).toMatch(/gains the second each turn after that/);
-    expect(words.keywords["stands up again"]).toMatch(/stands up again the next time it activates/);
+    expect(words.keywords["stands up"]).toMatch(/stands up again the next time it activates/);
     expect(words.keywords["tool"]).toMatch(/Temper and Anvil lift tools/);
     // A4 r2 (2026-12-18; LN449, LN456): which tools Temper counts is the tool keyword's to say, in the game's own sentence,
     // and only where it counts fewer than every tool.

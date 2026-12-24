@@ -34,6 +34,7 @@ import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Deal
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
+import { closedUp } from "./foes/gaps.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
@@ -1014,8 +1015,40 @@ export function emptyBlocks(slots: readonly (Slot | null)[], len: number): numbe
  */
 export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: readonly LaidCard[] = [], reads: Partial<WorkPort> = {}): number | null {
   let tier: number | null = null;
+  const fired: WorkPort["fired"] = (_at, uid, t, times) => {
+    if (uid === card.uid && times === 1) tier ??= t;
+  };
+  work(structuredClone(c), [...before, card], dryPort({ fired, ...reads }), r);
+  return tier;
+}
+
+/**
+ * The Works a thing that rolls (Runaway Cart, 2026-12-24) has left from turn `turn` on, with nothing more laid and the foes
+ * leaving it be, and what it hits every foe for as it goes off the end: dry runs of the Work as `tierAt`'s, so both are the
+ * Work's own. Null for one that lies still, under a foe's shield.
+ */
+export function rollsOffIn(c: CourseState, uid: number, turn: number, r: WorkRules, reads: Partial<WorkPort> = {}): { readonly works: number; readonly hits: number } | null {
+  // The blocks burnt in this Work are gone by the next one.
+  const run = structuredClone(closedUp(c));
+  let hits: number | null = null;
+  const port = dryPort({
+    emit: (ev, n, about) => {
+      if (ev === "rolledOff" && about?.card === uid) hits = n;
+    },
+    ...reads,
+  });
+  for (let works = 1; works <= run.len; works++) {
+    if (run.rime.until < turn + works - 1) run.rime = { n: 0, until: 0 };
+    work(run, [], port, r);
+    if (hits !== null) return { works, hits };
+  }
+  return null;
+}
+
+/** A port that touches nothing and answers nothing, for a Work run dry; `over` in the place of its own. */
+function dryPort(over: Partial<WorkPort>): WorkPort {
   const none = (): void => undefined;
-  const port: WorkPort = {
+  return {
     foes: () => [],
     night: () => false,
     arrived: () => [],
@@ -1028,17 +1061,13 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
     usedUp: none,
     toppled: none,
     emit: none,
-    fired: (_at, uid, t, times) => {
-      if (uid === card.uid && times === 1) tier ??= t;
-    },
+    fired: none,
     acts: none,
     covers: none,
     over: () => false,
     ...QUIET_POOL_PORT,
-    ...reads,
+    ...over,
   };
-  work(structuredClone(c), [...before, card], port, r);
-  return tier;
 }
 
 /**
