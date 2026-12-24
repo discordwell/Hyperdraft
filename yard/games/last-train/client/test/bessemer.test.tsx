@@ -118,6 +118,9 @@ describe("its burst, played", () => {
       const falls = beats.find(({ b }) => b.beat === "defeat");
       if (hp > 80) expect(falls).toBeUndefined();
       else expect(falls!.at).toBeGreaterThan(hit.at);
+      // 2026-12-24: its last line, as given, told before it goes.
+      const told = (flat(engine.shown(r.log, before, after) as never) as readonly { readonly e: string; readonly text?: string }[]).filter((e) => e.e === "words" || e.e === "defeated");
+      expect(told.map((e) => e.text ?? e.e)).toEqual(hp > 80 ? [] : ["Well done.", "defeated"]);
     }
   });
 });
