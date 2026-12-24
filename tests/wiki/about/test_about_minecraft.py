@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 import pytest
 
@@ -10,7 +11,7 @@ from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, BUILDING, CAVE, EVENT, FOLK, FOREST, HEALTH, HILLS, MONSTER
 from src.wiki import about
 from src.wiki.about.minecraft import AIMED, BEGINS, CALLED, DECK_CARDS, DIGS, ENDS, FLIES, KILLS, MOBS, ONCE, PLANS, REACH, RULES, SERVED, SPARED, SUM, trips
-from tests.wiki.about.played import PLAYED, plays
+from tests.wiki.about.played import PLAYED, asked_out_of_turn, plays
 
 SAID = {(a.card, a.ask): a.answer for a in about.read("minecraft")}
 NAMES = {c.name for c in SERVED} | {"Bed"}
@@ -705,7 +706,7 @@ def test_the_raid_goes_on():
     assert [C.night(late.w)] + [C.night(late.end().w) for _ in range(4)] == [True, True, True, True, False]
 
 
-@plays("minecraft", "How strong is Compleated Steve?", "Which mobs count for Sangromancer?", "What can strike Glissa without being destroyed?", "What does Putrefy not destroy?", "What if I have some of every material with Phyrexian Arena?", "Do my own mobs count for Mycosynth Garden?", "Why can I not take this mob with Glistening Oil?", "Do I lose health for the card of my turn with Sheoldred?", "Should I play Vorinclex before I mine?", "Which materials count for Atraxa?", "Should I destroy Compleated Villager?")
+@plays("minecraft", "How does Compleated Steve grow?", "Which mobs count for Sangromancer?", "What can strike Glissa without being destroyed?", "What does Putrefy not destroy?", "What if I have some of every material with Phyrexian Arena?", "Do my own mobs count for Mycosynth Garden?", "Why can I not take this mob with Glistening Oil?", "Do I lose health for the card of my turn with Sheoldred?", "Should I play Vorinclex before I mine?", "Which materials count for Atraxa?", "Should I destroy Compleated Villager?")
 def test_the_compleated():
     steve = At("Compleated Steve lane0")
     steve.w.seats[FOE].oil = 4
@@ -881,6 +882,103 @@ def test_two_of_a_kind():
 
     assert all(counted(name, 2) > counted(name, 1) for name in SUM)
     assert all(counted(name, 2) == counted(name, 1) for name in ONCE)
+
+
+@plays("minecraft", "Can I do something in their turn?", "How many cards do I draw each turn?", "Can I swap cards at the start?", "How many copies of a card are in a deck?", "Where do used cards go?")
+def test_what_a_turn_brings():
+    assert asked_out_of_turn("minecraft") == set()
+    w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
+    at = object.__new__(At)
+    at.w = w
+    assert [len(s.hand) for s in w.seats] == [5, 5] and {a[0] for a in C.legal(w)} <= {"play", "mine", "hit", "craft", "end"}, "the first turn is on at once"
+    at.end()
+    assert len(w.seats[1].hand) == 6, "the second player draws in the first turn"
+    at.end()
+    assert len(w.seats[0].hand) == 6
+    counts = [Counter(cards) for cards in DECKS.values()]
+    assert {sum(c.values()) for c in counts} == {30} and max(max(c.values()) for c in counts) == 3
+    at = At("Zombie lane1", theirs=("Warden lane1",), hand="Explore Map")
+    at.play("Explore Map", sorted(at.places("Explore Map"))[0])
+    at.strike(at.mine[0], at.theirs[0])
+    assert {at.w.names[c] for c in at.w.seats[ME].grave} == {"Explore Map", "Zombie"}
+
+
+@plays("minecraft", "Can a new mob strike at once?", "Do I have to strike?", "Can I play cards after I strike?")
+def test_new_mobs_and_the_order_of_a_turn():
+    quick = {m.name for m in MOBS if "quick" in m.keys}
+    assert quick == {"Wolf Pack", "Alex's Scout", "Cave Dweller"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
+    at = At("Iron Golem lane1", hand="Wolf Pack, Snow Golem", torches=(0, 1, 2))
+    assert ("end",) in C.legal(at.w)
+    at.strike(at.mine[0], next(iter(at.aims(at.mine[0]))))
+    new = [at.play(name, sorted(at.places(name))[0]) for name in ("Wolf Pack", "Snow Golem")]
+    assert [bool(at.aims(m)) for m in new] == [True, False]
+
+
+@plays("minecraft", "Can I end my turn without doing anything?", "How much health do I have?")
+def test_a_turn_of_nothing():
+    at = At("Iron Golem lane1", bare=True)
+    at.w.seats[ME].mats = [3, 1, 0, 0, 0]
+    at.end(2)
+    assert at.w.seats[ME].mats == [3, 1, 0, 0, 0] and at.w.seats[ME].hp == HEALTH == 20
+    at.w.seats[ME].hp = 0
+    C._settle(at.w)
+    assert at.w.over is None and at.w.seats[ME].hp == 20 and C.bed(at.w, ME) is None
+    at.w.seats[ME].hp = 0
+    C._settle(at.w)
+    assert at.w.over == FOE
+
+
+@plays("minecraft", "Can they hit my buildings?", "What do I lose when I wake in my Bed?", "Do I lose when my Bed breaks?", "Is a sword or armor used up?", "How much oil is too much?")
+def test_the_base_the_bed_and_what_i_wear():
+    at = At("Warden lane0", theirs=("Wall sq0", "Chest sq3"))
+    at.strike(at.mine[0], "base")
+    assert not at.there(at.theirs[0]) and at.theirs[1].hp == at.theirs[1].top - 2
+    at = At("Chest sq4", "Zombie lane2", hand="Diamond Sword, Diamond Armor, Iron Pickaxe", theirs=("Warden lane0", "Warden lane0", "Warden lane0", "Warden lane0"))
+    for gear in ("Diamond Sword", "Diamond Armor", "Iron Pickaxe"):
+        at.play(gear)
+    me = at.w.seats[ME]
+    at.hit(1, "base").end()
+    for m in at.theirs[:3]:
+        at.strike(m, "base")
+        assert all(me.gear), "worn through every hit"
+    mats, me.hp = at.mats(ME), 2
+    at.strike(at.theirs[3], "base")
+    assert me.hp == HEALTH and not any(me.gear) and at.bed(ME) is None and at.mats(ME) == mats
+    assert all(at.there(m) for m in at.mine) and at.w.over is None
+    me.hp = 1
+    at = at.end().end()
+    at.strike(at.theirs[0], "base")
+    assert at.w.over is not None
+    assert C.OIL == 8
+
+
+@plays("minecraft", "Does Creeper blow up when it guards?", "How far can Spider go in a turn?", "Do my monsters burn after Blood Moon?")
+def test_creeper_on_guard_spider_and_the_morning_after():
+    at = At("Zombie lane0", "Wolf Pack lane0", theirs=("Creeper lane0",))
+    at.strike(at.mine[0], at.theirs[0])
+    assert not at.there(at.theirs[0]) and not at.there(at.mine[0]) and at.mine[1].hp == at.mine[1].top
+    at = At("Spider lane0")
+    steps = {a for a in C.legal(at.w) if a[0] == "step"}
+    assert steps == {("step", at.mine[0].id, 1)}
+    at.do(*steps)
+    assert "base" in at.aims(at.mine[0]) and not [a for a in C.legal(at.w) if a[0] == "step"]
+    at = At("Zombie lane0", hand="Blood Moon")
+    at.play("Blood Moon")
+    for n in range(6):
+        if not at.there(at.mine[0]):
+            break
+
+        at.end()
+    assert not at.there(at.mine[0]) and n >= 2
+
+
+def test_which_materials_a_deck_needs():
+    for key, name in CALLED.items():
+        said = SAID["#mining", f"Which materials does the {name} need?"].split(" Wood is in")[0]
+        cards = [C.card(n) for n in DECKS[key]]
+        want = {("diamonds" if m == "diamond" else m): sum(c.cost[i] for c in cards) for i, m in enumerate(C.MATERIALS)}
+        assert (" No " in said) == (0 in want.values()) and all((m in said.split(" No ")[-1]) == (n == 0) for m, n in want.items() if " No " in said), name
+        assert max(want, key=want.get) in said.split(".")[0], name
 
 
 def test_every_rule_is_played():

@@ -277,7 +277,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       if (sideOf(board, 'thieves') !== 'you' || !card || !known(after.cards[card]) || place < 1) return null;
       const { kind } = after.cards[card];
       return {
-        kind: 'look', card, place: b.place as string, lasts: 1.5, sound: null, set: { [`${path}.card`]: card, [`cards.${card}`]: after.cards[card] },
+        kind: 'look', card, place: b.place as string, lasts: 1.5, sound: null, // the one in the cell stays shut until this one is gone: through an open door the name was read before it tore
         says: `Behind the curtain of ${placeName(place).toLowerCase()}: ${name(card)}, ${kind === 'monster' ? 'a monster' : 'a lie'}`,
       } satisfies Looked;
     }

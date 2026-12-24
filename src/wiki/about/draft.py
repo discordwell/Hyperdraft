@@ -11,7 +11,7 @@ from src.ai.draft.drafter import COLOURS, RATINGS
 from src.cards.cube import CUBE
 from src.cards.cube.plans import GIVES, PLANS, WANTS
 from src.engine.draft_core import CARDS
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
 from src.wiki.magic_asks import played_when, price
 
 _COLOUR = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
@@ -219,7 +219,7 @@ def _beat(name: str) -> Row:
         says.append("What it does as it arrives is done by then, so keep your best spell for another.")
     elif re.search(r"[Ww]henever.*counter on (this|it)", c.text):
         says.append("It grows, so do it early.")
-    return (name, f"How do I beat {name}?", " ".join(says), f"how do i get rid of {name}", f"what kills {name}", f"how do i stop {name}", f"how do i block {name}")
+    return (name, f"How do I beat {name}?", " ".join(says), f"how do i get rid of {name}", f"what kills {name}", f"how do i kill {name}", f"how do i stop {name}", f"how do i block {name}")
 
 
 # --------------------------------------------------------------------------------------- what makes a creature larger
@@ -263,7 +263,7 @@ def _token(token: str) -> Row:
     ask = f"Where does {token} come from?" if token == "Ragavan" else f"Where does the {token} come from?"
     return (token, ask, f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. It is {what}." if c.creature else
             f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. What it is for: {what}.",
-            f"{token} token", f"why does he have a {token}", f"which card makes a {token}")
+            f"{token} token", f"what is a {token} for", f"what does the {token} token do", f"why does he have a {token}", f"which card makes a {token}")
 
 
 FIGHTS = ("Prey Upon", "Epic Confrontation", "Affectionate Indrik", "Ram Through", "Domri's Ambush")
@@ -272,7 +272,7 @@ FIGHTS = ("Prey Upon", "Epic Confrontation", "Affectionate Indrik", "Ram Through
 # --------------------------------------------------------------------------------------- and by hand
 
 def about() -> list[Row]:
-    return [
+    return in_general([
         *(_take(n) for n in CUBE), *(_play(n) for n in CUBE), *(_burn(n) for n in _BURNS), *(_spare(n) for n in _SPARES), *(_fight(n) for n in FIGHTS),
         *(_beat(n) for n in beaten()), *(_grow(n) for n in CUBE if grows(n)), *(_token(t) for t in TOKENS if makers(t)),
 
@@ -461,6 +461,8 @@ def about() -> list[Row]:
         ("#cards", "How does ninjutsu work?", "Attack with a small creature. If nobody blocks it, pay the ninja's ninjutsu cost: the creature goes back to your hand, and the ninja is there in its place, attacking, and deals its damage in this same fight. "
          "Mana Leak and Exclude cannot stop that, because nothing is cast. The creature you took back you can cast again, and it does again what it does as it arrives.",
          "if i swap in a ninja does it hit right away", "can he counter my ninja when it sneaks in", "how do i use a ninja", "ninja from my hand", "when do i play the ninja", *(f"{n} ninjutsu" for n in NINJAS)),
+        ("#cards", "Are tokens real creatures?", "A creature token is: it attacks, blocks and dies like any other, can be sacrificed, and counts for every card that counts creatures, such as Overrun. When it leaves the table it is gone for good, so sent back to a hand it is as good as dead.",
+         "do tokens count as creatures", "can i block with a token", "what is a token", "what happens to a token in my hand", "can a token attack", "what happens to a token when it goes back to my hand"),
         ("#cards", "What happens to a token I take back for a ninja?", "It is gone for good, because a token never goes to a hand. You may still pay with it, and the ninja comes. A creature that does something as it arrives is worth more: you cast it again.",
          "used a token for ninjitsu where is it", "ninjutsu with a token", "my token disappeared", "token returned to hand"),
         ("#cards", "Why did my creature with evolve not grow?", "The new creature must have more power or more toughness than it has now. One of the two is enough, the same size is not. So play the small ones first and then each time a larger one. A token counts, and a creature of theirs does not.",
@@ -470,7 +472,7 @@ def about() -> list[Row]:
         *(("#deck", f"What do {listed(sorted((_COLOUR[c] for c in pair), key=list(_COLOUR.values()).index))} do together?", f"{plan.line} The wiki calls such a deck {plan.name}.",
            f"is {_COLOUR[pair[0]]} {_COLOUR[pair[1]]} good", f"is {_COLOUR[pair[1]]} {_COLOUR[pair[0]]} good", f"a good deck for {_COLOUR[pair[1]]} {_COLOUR[pair[0]]}", f"which cards for {_COLOUR[pair[0]]} and {_COLOUR[pair[1]]}")
           for pair, plan in PLANS.items() if "".join(sorted(pair, key="WUBRG".index)) == pair),
-        *(("#packs", f"Which {word} cards are the best?", f"{listed([n for n in RANKED if COLOURS[n] == c][:6])}: decks that drew them have won most often.", f"best cards for {word}", f"best {word} card", f"what should i take in {word}") for c, word in _COLOUR.items()),
+        *(("#packs", f"Which {word} cards are the best?", f"{listed([n for n in RANKED if COLOURS[n] == c][:6])}: decks that drew them have won most often.", f"best cards for {word}", f"best {word} card", f"what should i take in {word}", f"is {word} good", f"should i play {word}") for c, word in _COLOUR.items()),
         ("#packs", "Which cards of two colours are the best?", f"{listed([n for n in RANKED if len(COLOURS[n]) == 2][:6])}: decks that drew them have won most often. But they fit only one pair, so take them once you play it.", "best two colour cards", "best gold cards", "is a two colour card worth it"),
         ("#packs", "Which cards without a colour are the best?", f"{listed([n for n in RANKED if not COLOURS[n]][:6])}: decks that drew them have won most often, and they fit every deck.", "best cards with no colour", "best artifact", "best grey card"),
         ("#cards", "Can one creature carry two Equipment?", "Yes, as many as you like, and auras besides. You pay the equip cost for each. When the creature dies, Equipment stays on the table and auras are lost.",
@@ -492,4 +494,4 @@ def about() -> list[Row]:
          "can i see whats in brunos deck before we play", "what is in adas deck", "look at the other decks"),
         ("#signs", "What is the number under my name in a match?", "The mana you can still make this turn: the colours your unused lands give, and how much it is in all. At 0 all of them are used. They are ready again when your next turn begins.",
          "0 under my name", "number beside the coloured circles by my name", "how much mana do i have left"),
-    ]
+    ])

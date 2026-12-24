@@ -157,6 +157,13 @@
 /* one of 2500 and more comes down (towers.ts) */
 .yg-nightfall { position: absolute; inset: 0; z-index: -3; background: rgb(22 18 56 / .5); pointer-events: none; }
 .yg-looms { position: absolute; z-index: -1; inset: 22% -8% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 12 40 / .82) 40%, rgb(16 12 40 / .5) 72%, transparent); pointer-events: none; }
+.yg-appears { position: absolute; z-index: -2; pointer-events: none; mask: radial-gradient(closest-side, #000 46%, rgb(0 0 0 / .72) 68%, transparent); }
+.yg-appears img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yg-appears::after { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, transparent 52%, var(--el)); mix-blend-mode: soft-light; }
+.yg-wells { position: absolute; z-index: -2; translate: -50% -50%; background: radial-gradient(closest-side, var(--el) 26%, color-mix(in srgb, var(--el) 52%, transparent) 56%, transparent); pointer-events: none; }
+.yg-iced { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.yg-burning { position: absolute; z-index: 12; pointer-events: none; }
+.yg-paints { position: absolute; pointer-events: none; }
 .yg-split { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .yg-eye { position: absolute; z-index: 1; aspect-ratio: 200 / 124; transform-origin: 50% 50%; pointer-events: none; }
 .yg-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -211,6 +218,9 @@
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
 .yg-stance.t-place[data-aimed]::after { background: var(--yg-gold); }
+.yg-turns { padding: 0; }
+.yg-turns i { max-width: 9.5em; padding-top: .1em; color: var(--yg-ink); font: 400 max(13px, calc(18 * var(--s)))/1.15 var(--t-font); white-space: normal; }
+.yg-turns .t-button { display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); font: inherit; }
 .yg-stance small { color: var(--yg-ink); font: 400 max(14px, calc(21 * var(--s)))/1 Nib, var(--t-font); text-transform: uppercase; }
 
 /* ---- life, painted on the floor */
@@ -245,6 +255,7 @@
 .yg-pile .t-pile-count { display: none; } /* it stands beside its sign, and is told by itself */
 .yg-pile > .t-pile .yg-count { bottom: -14%; font-size: max(13px, calc(24 * var(--s))); }
 .yg-heads { position: absolute; display: flex; gap: 5px; transform: translate(-100%, -62%); }
+.yg-heads[data-beside] { transform: translate(-100%, -42%); } /* and beside its own number while somebody stands on it who can come out of there: over his head stands your middle monster */
 .yg-heads .t-pile { position: relative; padding: 0; border-radius: 0; }
 .yg-heads .yg-count::after { content: ''; position: absolute; inset: -9px -3px; } /* for a finger */
 .yg-heads .t-pile-count { display: none; }
@@ -568,6 +579,8 @@
 .yg[data-phone] .yg-life[data-side=foe] :is(.yg-danger, .yg-spared) { bottom: -21px; }
 .yg[data-phone] .yg-life[data-side=you] .yg-more { left: 104px; top: auto; bottom: -26px; }
 .yg[data-phone] .yg-stance { padding: 9px 12px; transform: translate(-50%, -100%); font-size: 25px; }
+.yg[data-phone] .yg-turns { padding: 0; transform: translate(-50%, -96%); }
+.yg[data-phone] .yg-turns .t-button { padding: 7px 10px; }
 .yg[data-phone] .yg-life:has(.yg-danger, .yg-spared) { z-index: 3; }
 .yg[data-phone] .yg-loss { left: 0; top: 74%; transform: none; font-size: 30px; }
 .yg[data-phone] .yg-life[data-side=foe] .yg-loss { left: calc(100% + 4px); top: 12%; }
@@ -650,6 +663,7 @@
 .yg-ruin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .yg-ruin path, .yg-split path { fill: #120f1f; }
 .yg-ruin .yg-ruin-light, .yg-split .yg-ruin-light { fill: rgb(255 246 228 / .6); transform: translate(1px, 1.6px); }
+.yg-split .yg-ruin-light { fill: var(--el); stroke: var(--el); stroke-width: calc(5 * var(--s)); stroke-linejoin: round; transform: none; }
 .yg-ruin[data-seen] i { animation: yg-in .12s; }
 .yg-ruin[data-shown] svg { animation: yg-splits .55s cubic-bezier(.2, .7, .4, 1) both; }
 .yg-court:has(> .yg-ruin[data-shown]) { animation: yg-jolt .34s; }

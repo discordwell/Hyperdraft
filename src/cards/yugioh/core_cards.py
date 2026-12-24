@@ -234,7 +234,9 @@ monster("Breaker the Magical Warrior", 71413901, 4, "DARK", "Spellcaster", 1600,
         use=lambda d, me, m: any_back(d, me, m.id) if m.mark == 1 else [])
 
 
-def _lady_fought(d: Duel, me: int, cid: str, other: str) -> None:
+def _lady_fought(d: Duel, me: int, cid: str, other: str, won: bool = False) -> None:
+    if won and d.card(other).sub == "token":
+        return  # it falls all the same and leaves nothing behind: nobody gives her up for that
     if d.side(cid) >= 0 and d.side(other) >= 0:
         Y.choose(d, me, cid, "banish both", [other], "lady_takes", cid, may=True)
 

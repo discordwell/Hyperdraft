@@ -25,8 +25,8 @@ def always(what: str, n: int = 0) -> Power:
     return Power("always", (Do(what, n),))
 
 
-def on(when: str, *does: Do) -> Power:
-    return Power(when, does)
+def on(when: str, *does: Do, aim: tuple[str, ...] = ()) -> Power:
+    return Power(when, does, aim)
 
 
 def once(*does: Do, aim: tuple[str, ...] = ()) -> Power:
@@ -61,8 +61,9 @@ def _of(family: str, haunt: str) -> None:
     _family, _haunt = family, haunt
 
 
-def small(id: str, name: str, light: str, health: int, *attacks: Attack, art: str, powers=(), aim=(), line="") -> Card:
-    return _add(Card(id, name, KIN, (light,), art, line, 1, health, (), (), attacks, _haunt, _family, tuple(powers), (), aim))
+def small(id: str, name: str, light: str, health: int, *attacks: Attack, art: str, powers=(), line="") -> Card:
+    asks = next((p.aim for p in powers if p.when == "laid"), ())  # what it does when it is laid is aimed as it is laid
+    return _add(Card(id, name, KIN, (light,), art, line, 1, health, (), (), attacks, _haunt, _family, tuple(powers), (), asks))
 
 
 def grown(id: str, name: str, needs: tuple[str, ...], after: tuple[str, ...], health: int, *attacks: Attack, art: str,
@@ -216,9 +217,9 @@ _of("Loners", "glow")
 small("sparkwright", "Sparkwright", E, 5, hit("Zap", 0, 1), art=_r("goblin_electromancer"),
       powers=[on("charm", Do("hurt", 1, "foe", when="front"))])
 small("prismweasel", "Prism Weasel", R, 4, hit("Rainbow", 0, Per(2, "kinds")), art=_r("beamsplitter_mage"))
-small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), aim=(), powers=[on("laid", Do("seek", 3))])
-small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"), aim=("other",),
-      powers=[on("laid", Do("light", 1, "target", S))])
+small("indexowl", "Index Owl", R, 4, hit("Peck", 0, 1), art=_r("augury_owl"), powers=[on("laid", Do("seek", 3))])
+small("lamplighter", "Lamplighter", S, 4, hit("Lantern", 0, 2), art=_r("selesnya_evangel"),
+      powers=[on("laid", Do("light", 1, "target", S), aim=("other",))])
 small("acornguard", "Acornguard", L, 6, hit("Thorn Spear", 0, 2), art=_r("saproling_sentinel"),
       powers=[always("bench safe"), on("foe came", Do("hurt", 2, "foe"))])
 small("petal", "Petal", L, 3, hit("Pollen", 0, 1), art=_r("emmlet"), powers=[on("fed", Do("heal", 4, "front"))])

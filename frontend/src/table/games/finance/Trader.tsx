@@ -40,7 +40,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   const { slip: width, more } = plate(lay, room, places, debt);
   const box = { '--slip': `${width || (lay.phone ? 17 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
-    move ? <MoveButton key={key} move={move} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
+    move ? <MoveButton key={key} move={move} twice={move.kind === 'repay'} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
   const will = num((preview?.board as FinanceBoard | undefined)?.cards[id]?.debt_taken_this_turn) ?? locked;
   if (!width) { // no room for each: one slip with the sum, and one more to take, whose place stays when there is no more
     return (
@@ -167,8 +167,8 @@ function useChanges(own: MutableRefObject<HTMLElement | null>, air: MutableRefOb
   }, [id, ghost, signs.join(), rest, rings]);
 }
 
-/** What it wears. Put on, it comes out of the card that is held up, or down on it from a little above. */
-function Worn({ name, draw, style, fresh }: { name: string; draw: string; style: CSSProperties; fresh: boolean }) {
+/** What it wears. Put on, it comes out of the card that is held up, or down on it from a little above. `going`: what the hand holds over it would cost it this. */
+function Worn({ name, draw, style, fresh, going }: { name: string; draw: string; style: CSSProperties; fresh: boolean; going: boolean }) {
   const { table } = usePlay<FinanceBoard>(), own = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const it = own.current, r = it?.getBoundingClientRect();
@@ -182,7 +182,7 @@ function Worn({ name, draw, style, fresh }: { name: string; draw: string; style:
     say('bump', { after: ms * set / 1000, gain: -2 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <span ref={own} className="fi-gear" style={style} title={name}><Fitted name={draw} /></span>;
+  return <span ref={own} className="fi-gear" data-going={going ? '' : undefined} style={style} title={name}><Fitted name={draw} /></span>;
 }
 
 /** One that blocks swings over to the one it blocks: it leans back as the string pulls it, comes in against him and is still. */
@@ -217,6 +217,7 @@ export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: 
   const { phone, u } = lay;
   const debt = num(then?.cards[id]?.debt) ?? card.debt ?? 0;
   const doomed = !!attack?.as_it_stands && list(attack.as_it_stands.die).includes(id);
+  const left = then?.cards[id]?.gear, saved = Array.isArray(left) && left.length < (card.gear ?? []).length; // it would die, and its insurance goes instead: without a word one had to guess why no star stood over it (2026-12-24)
   const s = sprite(card.draw, debt), empty = sprite(card.draw);     // it swells about its own middle
   const grown = Math.max(0, (card.attack ?? 0) - (card.debt ?? 0) - (card.printed_attack ?? card.attack ?? 0)) + Math.max(0, (card.health ?? 0) - (card.printed_health ?? card.health ?? 0)); // by whatever it has taken in
   const scale = Math.min(spot.scale * (1 + 0.035 * Math.min(8, debt)) * (1 + 0.03 * Math.min(8, grown)), spot.most / s.h, phone ? 2 * (Math.min(spot.x, lay.W - spot.x) - 3 * u) / s.w : Infinity); // on a phone it never swells past the edge
@@ -244,10 +245,10 @@ export function Trader({ id, ghost, spot, lay, z, stood, along = false }: { id: 
       <span className="fi-body" style={{ translate: kept ? `${kept}px 0` : undefined, '--sway': `${-0.25 * (Number(id.replace(/\D/g, '')) * 7 % 19)}s` } as CSSProperties}>
         <span ref={air} className="fi-air"><Drawn name={card.draw} debt={debt} scale={scale} style={{ left: wide / 2 + (empty.x - empty.w / 2 - s.x) * scale, top: 0 }} /></span>
         {(card.gear ?? []).slice(0, 4).map((g, i) => (
-          <Worn key={i} name={g.name} draw={g.draw} style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} fresh={!ghost && stood.current.has(id)} />
+          <Worn key={i} name={g.name} draw={g.draw} style={{ right: `${-4 + i * 20}%`, top: `${-6 + (i % 2) * 12}%` }} fresh={!ghost && stood.current.has(id)} going={saved && !left.some((one) => one.name === g.name)} />
         ))}
       </span>
-      {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} />)}</span>}
+      {signs.length > 0 && <span className="fi-signs">{signs.map((k) => <Sign key={k} of={k} saves={saved && k === 'insured'} />)}</span>}
       <span className="fi-row" style={{ scale: fits < 1 ? String(fits) : undefined }}>
         {go ? <MoveButton move={go} className="fi-pin">{pin}</MoveButton> : <span className="fi-pin">{pin}</span>}
         <Credit id={id} card={card} debt={debt} lay={lay} room={spot.room} />

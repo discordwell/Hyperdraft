@@ -42,7 +42,8 @@ MANUAL = (
         "There are {PACKS} packs each. The first goes round to the left, the second to the right, the third to the left. In the end "
         "you have {POOL} cards.",
     ), (
-        ("Can the same card be there twice?", "No. There are {CARDS} different cards, one of each, and {DEALT} of them are in the packs of a draft."),
+        ("Can the same card be there twice?", "No. There are {CARDS} different cards, one of each, and {DEALT} of them are in the packs of a draft.",
+         "should i take a second copy"),
         ("Do I see a pack again?", "The first {BACK} packs you look at come back, once each of you has taken {TAKE} cards from them. So the very first is back with {LEFT} cards left, and the page shows which the others took.",
          "does this pack come back to me", "will the pack come back", "does the pack come round again", "take the other card later", "is the second best card still there later"),
         ("What do I know of the others?", "How many cards they have taken and, from the second pack on, the two colours most of those are. The signs of these colours stand beside the name, and mostly they play those two.",
@@ -61,6 +62,8 @@ MANUAL = (
          "the take two button does nothing", "i cant press take two"),
         ("Can I change my pick?", "Until you pass the pack on. After that what you took stays yours, and what you left is gone.",
          "cant change my pick anymore", "put a card back", "i took the wrong card"),
+        ("Where are the cards I took?", "In front of you, below the pack, sorted by what they cost.",
+         "can i see what i picked", "where are my cards", "what have i taken so far", "see my picks", "look at the cards i have"),
         ("Where did the other cards go?", "The others took them while the pack went round. When a pack comes back, the small pictures under it show which: so you see what they want.",
          "small pictures under the pack", "little cards below the pack", "row of small cards under the pack",
          "where did my card go in the pack", "the good card i saw is gone from the pack", "what did the others take", "can i see what the others took",
@@ -84,7 +87,8 @@ MANUAL = (
         ("May I change it between two matches?", "Yes."),
         ("How do I build my deck?", "One is laid out for you already: play it, or touch a card to put it in or out. Two colours, {SPELLS} cards and {LANDS} lands. You can change it again between two matches.",
          "how do i make a deck", "change my deck", "can i change my deck", "can i change the deck it built", "change my deck after a match", "should i just use the deck it made", "is the deck good",
-         "swap a card in my deck for one at the side", "put in a card from the side"),
+         "swap a card in my deck for one at the side", "how to swap a card in my deck after the packs", "put in a card from the side",
+         "how many lands should i play"),
         ("How many cards must a deck have?", "At least {LEAST}, with the lands. The usual is {SPELLS} cards and {LANDS} lands.",
          "how many cards in the deck", "how many lands do i need", "how many lands should i have", "how big is a deck",
          "are 19 lands too many", "too many lands in my deck", "how many lands for 40 cards"),
@@ -93,7 +97,8 @@ MANUAL = (
          "cant start with my deck"),
         ("How do I add lands to my deck?", "With the plus and the minus under each colour. They cost nothing. Until you do, the lands follow the colours of your cards by themselves.",
          "how do i get more lands in my deck", "lands changed when i added a card", "plus and minus under the windows", "more lands of one colour",
-         "more forests and less islands"),
+         "more forests and less islands",
+         "should i take a land", "are there lands in the packs"),
         ("Why are some of my cards not in the deck?", "You took {POOL}, and a deck needs only about {SPELLS} of them, in two colours. Touch one to put it in.",
          "some of my cards are not in the deck why", "unused cards", "cards left over", "sideboard",
          "it left out half of my cards"),
@@ -134,7 +139,8 @@ MANUAL = (
         "Don’t like your hand? Shuffle it in and draw {HAND} new ones. For each time you did, you put a card of your choice under your library.",
     ), (
         ("Which hand should I keep?", "One with three or four lands and something to play by the third turn. Two lands will do when several of your cards cost one or two. With one land or six, take a new hand.",
-         "keep a hand with two lands", "keep a hand with one land", "should i keep my hand", "should i keep this hand", "is my hand good"),
+         "keep a hand with two lands", "keep a hand with one land", "should i keep my hand", "should i keep this hand", "is my hand good",
+         "should i mulligan"),
         *magic_asks.START,
     ), "test_the_start_as_the_wiki_tells_it"),
     ("turn", "A turn", (
@@ -155,7 +161,7 @@ MANUAL = (
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
         "You are asked when you hold something that can answer: when they attack, at the end of their turn, and when an answer would do less afterwards. "
-        "With “Ask me” beside the big button you are asked every time.",
+        "“More buttons” in the menu puts “Ask me” beside the big one: with it you are asked every time.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
