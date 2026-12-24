@@ -6,10 +6,11 @@ import { book, tongue } from "../content/game.ts";
 import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
-import { fullHull } from "../fight/types.ts";
+import { type FoeKind, fullHull, onHard } from "../fight/types.ts";
 import type { Sheet, Tale } from "./shape.ts";
 import { fill } from "../rules/fill.ts";
-import { hitsIn, hullIn } from "../rules/reckon.ts";
+import type { Difficulty } from "../rules/types.ts";
+import { hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
 import { EXACT_FOES } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 
@@ -23,11 +24,11 @@ type TaleTold = { readonly says: readonly string[]; readonly choices: readonly {
 /** The last ship's own way is a surprise, and so is whoever stands only beside it. */
 const lastGroups = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === book.numbers.acts);
 const isLast = (id: string): boolean => KINDS[id]?.act === book.numbers.acts ? lastGroups.some((g) => g.foes[0] === id) : besideLast(id);
-export const besideLast = (id: string): boolean => lastGroups.some((g) => g.foes[0] !== id && g.foes.includes(id)) && Object.values(book.groups).every((g) => lastGroups.includes(g) || !g.foes.includes(id));
+export const besideLast = (id: string): boolean => lastGroups.some((g) => g.foes[0] !== id && g.foes.includes(id)) && Object.values(book.groups).every((g) => lastGroups.includes(g) || !standsIn(g, id));
 
 /** The acts a ship is met in: where its groups stand, or where whoever calls it does. A group of no act (0) is on no chart. */
 export function actsOf(id: string): number[] {
-  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && g.foes.includes(foe)).map((g) => g.act), own = where(id);
+  const where = (foe: string): number[] => Object.values(book.groups).filter((g) => g.act > 0 && standsIn(g, foe)).map((g) => g.act), own = where(id);
   return [...new Set(own.length > 0 ? own : calledBy(id).flatMap(where))].sort();
 }
 /** The act its page speaks of: the first it is met in. */
@@ -40,9 +41,22 @@ export function sheetOf(id: string, act = homeOf(id)): Sheet {
   if (had !== undefined) return had;
   const kind = KINDS[id];
   if (kind === undefined) throw new Error(`no foe "${id}"`);
-  const sheet: Sheet = { ...readSheet(id, { ...kind, hull: fullHull(kind, hullIn(book, act)) }, { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular") }, nameOf), last: isLast(id) };
+  const sheet = readIn(id, kind, act, kind.hard === undefined ? "hard" : "regular");
   sheets.set(`${id} ${act}`, sheet);
   return sheet;
+}
+/** The same ship on Hard, where it is otherwise there and its page says both (`FoeKind.hard`); null: `sheetOf` holds on both. */
+export function hardSheetOf(id: string, act = homeOf(id)): Sheet | null {
+  const kind = KINDS[id];
+  if (kind?.hard === undefined) return null;
+  const at = `${id} ${act} hard`, sheet = sheets.get(at) ?? readIn(id, onHard(kind), act, "hard");
+  sheets.set(at, sheet);
+  return sheet;
+}
+/** `said`: the difficulty whose numbers stand in its rule. */
+function readIn(id: string, kind: FoeKind, act: number, said: Difficulty): Sheet {
+  const shares = { hard: hitsIn(book, act, "hard"), regular: hitsIn(book, act, "regular") };
+  return { ...readSheet(id, { ...kind, hull: fullHull(kind, hullIn(book, act)) }, shares, said, nameOf), last: isLast(id) };
 }
 /** The other acts it is met in where its numbers are not those of its page, and by which share its blows and its hull are larger there. */
 export const elsewhere = (id: string): { readonly act: number; readonly harder: number; readonly hull: number }[] => {

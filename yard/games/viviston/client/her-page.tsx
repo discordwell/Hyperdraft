@@ -107,7 +107,7 @@ function LastMeeting(props: Props) {
   const last = obs.chart.stops.find((s) => s.kind === "boss"), ship = last?.group ?? null;
   return (
     <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<button type="button" className="hf-go" data-control="go-on" data-move-on="on" onClick={() => send({ kind: "local", msg: { m: "met" } })}>{SEAM.on}<Mark name="go" size={18} /></button>}>
-      <h1>{ship === null ? BERTH : groupName(ship)}</h1>
+      <h1>{ship === null ? BERTH : groupName(ship, obs.difficulty)}</h1>
       <p>{obs.lights > 0 ? (last?.back === undefined ? SEAM.fires : SEAM.among) : SEAM.dark}</p>
     </StoryPage>
   );
