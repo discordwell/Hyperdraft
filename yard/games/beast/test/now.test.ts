@@ -11,10 +11,11 @@ import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { FRIGHTENS } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
-import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
+import { applyCardEv, frightOf, kitOf, pullOf } from "../mechanics/cage/rules.ts";
 import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts, cageCardText } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
+import { build } from "../mechanics/cage/ops/build.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";
 import { trophyId } from "../content/keys.ts";
 import { PLAIN } from "../content/relics.ts";
@@ -136,9 +137,11 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   const ctx = ruleCtx(es);
   // The card it may use up before it is used up (Bury the Tape).
   for (let k = mayUse(es); k > 0; k--) toExhausted(es, es.enc.piles.hand[0]!.uid);
-  const now = () => [port.health(), c.bars, c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
+  const now = () => [port.health(), c.bars, pullOf(c, port, ctx), c.hype, es.enc.player.block, es.enc.piles.hand.length, frightOf(c, port.things()[0]!), famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`]?.["-1"] ?? 0, Object.values(famOf(c, "dread").creep[`${es.enc.enemies[0]!.uid}`] ?? {}).reduce((x, y) => x + y, 0)];
   // Read with no target, the parts before it made no guest of the thing it is aimed at.
   for (const op of ops) if (aimed && op.op === "mech" && op.ev === "guest") applyCardEv(c, port, "guest", op.n as number, target, ctx);
+  // The door is kept open before who waits behind it is counted (Foot in the Door).
+  for (const op of ops) if (op.op === "mech" && op.ev === "ajar") applyCardEv(c, port, "ajar", op.n as number, target, ctx);
   const before = now();
   for (const i of [a.floor, a.op]) {
     if (i === null) continue;
@@ -150,6 +153,8 @@ function given(s: GameState, uid: CardUid, a: AmountNow, aimed: boolean): number
   if (c.calming !== undefined) applyCardEv(c, port, "loud", 0, null, ctx);
   // And what waits for the turn's end (Wait For It), as it ends.
   turn.at.turnEnd!({ s: c, port, ctx, kit: kitOf(c, port, ctx), payload: "press" });
+  // And what those who waited put up, as the next turn starts.
+  if (c.fam?.build?.ajar === true) build.at.turnStart!({ s: c, port, ctx, kit: kitOf(c, port, ctx), turn: es.enc.turn + 1 });
   return now().map((x, i) => Math.abs(x - before[i]!));
 }
 

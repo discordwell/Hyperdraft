@@ -36,6 +36,7 @@ export function surface(r: Raster, light: Lighting = 0) {
   const canvas = picture(r, light);
   variants.set(light, canvas);
   surfaces.set(r, variants);
+  r.finished();
   return canvas;
 }
 /** Inks as a canvas keeps them, four bytes read as one number, by the light they are seen in. */

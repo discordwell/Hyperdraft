@@ -1139,14 +1139,17 @@ export const awayWords = (turn: CourseTurn | null, uid: number): string => laysN
  * Watches the page's drag for a hand card let go away from every block and outside the hand, which the shell flies back
  * without asking the page (drag.ts `startDrag`: a drop on no target never reaches `onDrop`), and calls `say` with the card
  * and the point it was let go at. A drop a block refused (its `onDrop` said why) and a card put back on the hand say
- * nothing here. Returns its unsubscribe.
+ * nothing here. `picked` is called as a card, any card, is picked up: the words of the one before go then, as on a phone
+ * they lie over the hand (2026-12-24, seen at 667x331). Returns its unsubscribe.
  */
-export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void): () => void {
-  let last: DragState | null = null;
+export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void, picked: () => void): () => void {
+  let last: DragState | null = null, held = store.get() !== null;
   let seen = store.getBack()?.id ?? 0;
   return store.subscribe(() => {
-    const s = store.get();
+    const s = store.get(), before = held;
+    held = s !== null;
     if (s !== null) {
+      if (!before) picked();
       last = s;
       return;
     }
@@ -1402,6 +1405,7 @@ export function Fight(props: Props) {
         drags,
         () => designRect(document.querySelector(`[data-zone="${ZONE.hand}"]`)),
         (uid, point) => refuser(setRefusal)(awayWords(latest.current.obs?.turn ?? null, uid), 0, point),
+        () => setRefusal(null),
       ),
     [],
   );

@@ -707,9 +707,10 @@ export type FoeSign = {
     /**
      * The King's walking house: a foot comes down on a block (`n`: what it strikes for), what stands there holds it (`by`:
      * the wall; none for the shield she carries), the house falls over, and a piece falls off it onto a block and stands
-     * there as a wall (`n`: its health).
+     * there as a wall (`n`: its health). While it lies one foot kicks a block, and is struck for and held as in a step;
+     * and then it gets up.
      */
-    | "stomps" | "trips" | "falls" | "sheds"
+    | "stomps" | "trips" | "falls" | "sheds" | "kicks" | "stands"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
     | "opens" | "crumbles"
     /**
@@ -784,10 +785,11 @@ export type FoeState = {
   due?: 1 | 2;
   /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, what it strikes for if this Work wakes it, and the noise it has heard since it dug in (absent in a fight saved before 2026-12-24's count: none). */
   asleep?: { readonly heals: number; readonly turns: number; readonly woken: number; readonly heard?: number };
-  /** It has fallen over, and gets up in its next turn. */
+  /** It has fallen over, and gets up at the end of its next turn. */
   down?: true;
-  /** Down: the two blocks its feet come down on in the turn after it has got up, for `n` each. */
+  /** Down: the two blocks its feet come down on in the turn after it has got up, for `feetFor` each (absent in a fight saved before it kicked: `n`). */
   feet?: readonly [number, number];
+  feetFor?: number;
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };
