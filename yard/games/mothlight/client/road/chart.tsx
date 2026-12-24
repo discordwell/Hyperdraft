@@ -32,6 +32,8 @@ import type { RoadView } from "./view.ts";
 import { costs } from "../lantern.tsx";
 import type { Said } from "../token.tsx";
 import { Token } from "../token.tsx";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
@@ -184,7 +186,7 @@ export function Chart(props: ChartProps): ReactNode {
   const place = game.content.acts[act - 1]!.name;
   return (
     <Place box={props.box} region="chart">
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
         <ChartSea coast={picture.coast} drawn={picture} way={sea} moving={props.moving} sweeps={lit ? SWEEP_MS : null} rests={false}
           seen={{ stops: map.stops.filter(s => s.kind !== LAST_STOP).map((s): StopSeen => ({ id: s.id, kind: s.kind, at: spots[s.id]!, size: sizeOf(s, props.open[s.id] !== undefined), is: s.been === "taken" ? "gone" : s.been === undefined && ahead.has(s.id) ? "on" : "off", next: !lit && props.open[s.id] !== undefined, up: over === s.id })), pip: { x: pip.x, y: pip.y - 10 }, lit: props.lantern.lit > 0, reach, pool }} />
@@ -213,11 +215,11 @@ export function Chart(props: ChartProps): ReactNode {
         <Arrives at={pip} size={150} />
         <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={82} top={-10} lit={props.lantern.lit > 0} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: asText(24), color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: NAME.left, top: NAME.top, textShadow: shadowText }}>
-          <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
-          <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
+          <h2 className="display" style={{ fontSize: asText(44), lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
+          <p style={{ margin: "8px 0 0", fontSize: asText(18), color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
         <Key map={map} />
         <Light road={road} lit={props.lantern.lit} act={props.act} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
@@ -243,7 +245,7 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
   const s = props.stop, open = props.actionKey !== undefined, last = s.kind === LAST_STOP, gone = s.been === "taken";
   const store = useStore();
   const { title, lines } = props.words;
-  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
+  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: asText(15), lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
   const harder = s.kind === "hard" || s.kind === "ambush";
   /** Dark water the lantern has shown. */
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
@@ -298,7 +300,7 @@ function Names(props: { readonly act: number; readonly k: number }) {
 function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
-    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 40, display: "flex", gap: 24, fontSize: 18, color: "var(--paper)", textShadow: shadowText }}>
+    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 40, display: "flex", gap: 24, fontSize: asText(18), color: "var(--paper)", textShadow: shadowText }}>
       {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><StopThing kind={kind} size={36} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );

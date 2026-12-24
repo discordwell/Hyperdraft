@@ -40,7 +40,7 @@ try {
     if (!all.includes(id)) throw new Error(`no such part: ${id}`);
     const url = (await page.evaluate(`window.__parts.draw(${JSON.stringify(id)}, ${large(id).size}, ${large(id).most})`)) as string;
     const file = Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
-    if (PAINTED.has(`relic.${id}`)) console.log(`${id}: a painting, left alone`);
+    if (PAINTED.has(fileOf(id).replace(".webp", ""))) console.log(`${id}: a painting, left alone`);
     else if (!draft) { mkdirSync(FINAL, { recursive: true }); writeFileSync(join(FINAL, fileOf(id)), file); }
     console.log(`${id}: ${(file.length / 1000).toFixed(1)} KB`);
     cells.push(`<div style="margin:6px;width:200px;display:flex;align-items:end;gap:8px"><img src="${url}" width=160 height=160 style="object-fit:contain"><img src="${url}" width=24 height=24 style="border-radius:50%"></div>`);

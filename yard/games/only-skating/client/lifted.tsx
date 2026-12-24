@@ -13,6 +13,16 @@ import type { Lifted } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { clamp01, useSince } from "./sum.tsx";
 
+/** A card of hers in somebody else's hands, its back to her: its middle at `x` and `y`, `h` high, turned by `turn` degrees. */
+export function TakenCard(props: { readonly x: number; readonly y: number; readonly h: number; readonly turn: number; readonly scale: number }) {
+  const { x, y, h, turn, scale } = props;
+  return (
+    <span data-taken-card="" style={{ position: "absolute", left: x, top: y, width: Math.round(h / 1.4), height: h, boxSizing: "border-box", transform: `translate(-50%, -50%) rotate(${Math.round(turn)}deg) scale(${scale})`, borderRadius: h / 13, background: "var(--paper)", color: "var(--on-paper)", border: `${h / 26}px solid var(--ink)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Glyph name="deck" size={Math.round(h * 0.42)} />
+    </span>
+  );
+}
+
 /** The cards on their way: `at` is where on him they go. */
 export function LiftFlight(props: { readonly lifted: Lifted | null; readonly at: (uid: number) => Point | null; readonly phone?: boolean }) {
   const { lifted } = props;
@@ -40,11 +50,7 @@ export function LiftFlight(props: { readonly lifted: Lifted | null; readonly at:
           if (t < sets) return null;
           const far = clamp01((t - sets) / LIFTS.fly), eased = far * far * (3 - 2 * far);
           const fan = (i - (leaves.length - 1) / 2) * eased;
-          return (
-            <span key={i} data-lifted-card={i} style={{ position: "absolute", left: from.x + (to.x - from.x) * eased + fan * h * 0.2, top: from.y + (to.y - from.y) * eased - Math.sin(far * Math.PI) * h, width: Math.round(h / 1.4), height: h, boxSizing: "border-box", transform: `translate(-50%, -50%) rotate(${Math.round(-14 + 24 * eased + 9 * fan)}deg) scale(${1 - 0.45 * far * far})`, borderRadius: h / 13, background: "var(--paper)", color: "var(--on-paper)", border: `${h / 26}px solid var(--ink)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Glyph name="deck" size={Math.round(h * 0.42)} />
-            </span>
-          );
+          return <TakenCard key={i} x={from.x + (to.x - from.x) * eased + fan * h * 0.2} y={from.y + (to.y - from.y) * eased - Math.sin(far * Math.PI) * h} h={h} turn={-14 + 24 * eased + 9 * fan} scale={1 - 0.45 * far * far} />;
         })}
     </div>
   );

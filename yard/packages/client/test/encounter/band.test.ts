@@ -13,8 +13,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EventBlock, GameEvent, LogEntry, StepKey } from "@yard/core";
-import { flagId, parseSpendPayload, step } from "@yard/core";
+import { flagId, observe, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { encounterState, rand, randomEncounterSetup } from "@yard/sim";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
@@ -316,7 +317,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     expect(band.optional?.reward).toEqual([
       { sym: "coin", n: "+10" },
-      { sym: "gift", n: null },
+      { sym: "pickOne", n: null },
       { sym: "heal", n: "+3" },
       { sym: "clue", n: null },
     ]);
@@ -346,11 +347,34 @@ describe("a pass by fighting that sets a flag", () => {
   it("stands barred beside the steps while somebody is still to come, and only in a case that beating them closes", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
-    const next = { ...e, fightThrough: null, ifCleared: { ...passed, then: "next" as const, text: "2 Yard Bulls come in" } };
-    const fist = bandOf(next, { ...inputs, fights: true }).fist;
+    const { fightWaits: _, ...rest } = { ...e, fightThrough: null, ifCleared: { ...passed, then: "next" as const, text: "2 Yard Bulls come in" } };
+    const fist = bandOf({ ...rest, fightWaits: "comes" }, inputs).fist;
     expect([fist?.waits, fist?.standing, fist?.tip.line]).toEqual([true, 0, "Somebody is still to come. Once they're all in, you can close the case by beating everybody."]);
-    expect(bandOf(next, { ...inputs, fights: false }).fist).toBeNull();
-    expect(bandOf({ ...next, ifCleared: { ...next.ifCleared, then: "again" } }, { ...inputs, fights: true }).fist).toBeNull();
+    expect(bandOf(rest, inputs).fist).toBeNull();
+  });
+
+  // Regression (a stranger's first hour, 2026-12-24): the struck fist went without a word in the third round of Down in the
+  // Third, the one round in which beating him closes the case.
+  it("never goes from an ordinary case that can be won by fighting: struck, or lit where beating those who stand closes it", { timeout: 60_000 }, () => {
+    const lit: Record<string, number[]> = {};
+    for (const c of Object.values(noir.content.cases)) {
+      if (c.tier !== "normal" || c.shut === true || (c.enemies.length === 0 && c.waves.length === 0)) continue;
+      let state = encounterState(noir, { ...randomEncounterSetup(noir, rand(3)), caseId: c.id, difficulty: "hard", act: c.act ?? 1, hp: 70 }, 3);
+      for (let turn = 1; turn <= 5; turn++) {
+        state = { ...state, run: { ...state.run, hp: state.run.maxHp } };
+        const o = observe(noir, state);
+        if (o.screen.view !== "encounter") break;
+        const { fist } = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
+        expect(fist, `${c.id}, turn ${turn}`).not.toBeNull();
+        if (!fist!.waits) (lit[c.id] ??= []).push(turn);
+        const end = o.legal.find((l) => l.action.t === "endTurn");
+        const next = end === undefined ? null : step(noir, state, end.action);
+        if (next === null || !next.ok) break;
+        state = next.state;
+      }
+    }
+    expect(lit["down_in_the_third"]).toContain(3);
+    expect(lit["down_in_the_third"]).not.toContain(2);
   });
 
   it("shows on the fist: its clue and its tooltip, in place of \"Nothing extra for it\"", () => {
