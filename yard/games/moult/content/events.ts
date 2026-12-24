@@ -29,14 +29,14 @@ export const EVENTS: readonly EventDef[] = [
       { label: "Sell him the small arm", pays: [{ limb: 1, lasts: "run" }], gets: [{ find: "relic" }] },
     ],
   },
-  // The two stones a crayfish lays up inside itself before it moults were a stomach powder. The big one makes a whole shell (the relic).
+  // The two stones a crayfish lays up inside itself before it moults were a stomach powder. A whole shell grown from one is the relic.
   {
     id: "stones", act: 1, name: "Good for the Stomach", leave: "Walk on",
     says: "A man buys and sells chalk stones, ground up for the stomach. You carry two of them inside you, and your next shell grows from them.",
     choices: [
       { label: "Sell him yours", pays: [{ card: "eyes" }], gets: [{ gold: 9 }] },
       { label: "Eat a spoonful", pays: [{ gold: 7 }], gets: [{ most: 6 }] },
-      { label: "Buy the big one", pays: [{ gold: 15 }], gets: [{ relic: "stone" }] },
+      { label: "Buy a shell grown from one", pays: [{ gold: 15 }], gets: [{ relic: "stone" }] },
     ],
   },
   {
