@@ -199,6 +199,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // Somebody, head and shoulders, struck out: the man in his door is a blot under the red.
   nobody: { svg: struck(dot(12, 5, 4.4) + cut("M2.5 23.6V17A6 6 0 0 1 8.5 11H15.5A6 6 0 0 1 21.5 17V23.6Z")), title: "Nobody else comes in" },
   "no-trick": { svg: struck(TRICK), title: "Not here" },
+  heavier: { svg: cut("M2.500 1.500h19v10.500h-19Z") + strip("M12 12V23", 3.8), title: "Heavier" },
   eaten: { svg: cut("M2.5 2h9.3a3.4 3.4 0 0 0 2 5 3.4 3.4 0 0 0 3.7 4.2 3.2 3.2 0 0 0 3.5 1.3V22.5H2.5ZM16 1.5h3.2v3.2H16ZM20 6h3v3h-3Z"), title: "Eaten next" },
   worm: { svg: strip("M2 20.5c3-5 5.5-4.5 7 0 1.2 3 5.5 2 6-2 .4-3.5-3-6-2-10 .9-3.7 4-5 7.5-5", 4.6) + dot(20.3, 3.7, 2.7), title: "Eaten for good if you play it first" },
   put_by: { svg: cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.6V7L10.5 12L7 17V19.4H17V17L13.5 12L17 7V4.6Z"), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
