@@ -137,6 +137,8 @@ export type Options = {
   /** The picture of Viviston, where there is one. */
   readonly city?: PutsCity | null;
   readonly calm: boolean;
+  /** The fight is one that is gone back to, and its first picture was then: everybody is where they were, and nobody comes in (`move/pace.ts`). */
+  readonly settles?: (since: number) => boolean;
   /** Whether she wants the turns quick: then nothing in them takes longer for its order. */
   readonly brief?: () => boolean;
   /** How much longer than the others each ship of this fight is on its way to its first blow, ms. */
@@ -364,8 +366,11 @@ export class Stage {
   private readonly aura: Aura; /** What flies past when a boss breaks. */ private readonly past = new Past();
   private readonly host: HTMLElement;
   private readonly o: Options;
+  /** A fight that is gone back to, as its first pictures are drawn (`Options`), and when the first was. */
+  private returned: boolean;
+  private shownAt: number | null = null;
   constructor(host: HTMLElement, o: Options) {
-    this.host = host; this.o = o; this.arrives = leads() && !o.calm;
+    this.host = host; this.o = o; this.returned = o.settles?.(performance.now()) === true; this.arrives = leads() && !o.calm && !this.returned;
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.aura = new Aura(() => o.her.canvas());
@@ -522,7 +527,7 @@ export class Stage {
     this.stowing = new Set([...s.legal].some((k) => k.startsWith("stow:")) ? (this.o.rules.stows?.(s.see) ?? []) : []); this.moves = [...new Set([...s.legal, ...this.stowing])].flatMap((k) => moveOf(k) ?? []);
     if (was === null && s.see.rank === "boss" && !this.o.calm) { const big = [...s.see.foes].sort((a, b) => b.max - a.max)[0]; if (big !== undefined && !this.painted(big.kind)) this.past.ready(big.kind, big.id); }
     if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
-    if (was === null) { this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } }
+    if (was === null && !this.returned) { this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) { this.legible = 0; this.came = false; } }
     if (s.played !== null && was !== null) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
@@ -1774,12 +1779,13 @@ export class Stage {
     const v = this.view, { young } = this, { hit, off } = this.flights.go(this.now, dt, (id) => this.p(id), (id, to) => 0.62 * this.radius(to) + (this.tooled(id) ?? 0.4 * this.radius(id)), Math.min(120 * this.z, 0.13 * this.h), this.o.calm);
     hit.forEach((h) => { this.lands(h); });
     for (const { id, way } of off) { const q = this.pos.get(id); if (q !== undefined) { q.vx = -way.x * 520 * this.z; q.vy = -way.y * 520 * this.z; } }
-    this.passed = dt;
+    this.shownAt ??= t; this.returned &&= this.o.settles?.(this.shownAt) === true;
+    this.passed = this.returned ? 9 : dt;
     this.nears(v, dt); const last = this.home, at = (this.home = this.layout(v)); this.shrinks = this.shrinks === null || this.o.calm ? this.shrunk : this.shrunk + (this.shrinks - this.shrunk) * Math.exp(-12 * dt); this.movesOn(v, at); this.growing(v, dt); const moved = { x: this.mouse.x - this.moused.x, y: this.mouse.y - this.moused.y }; this.moused = { ...this.mouse };
     if (this.cleared !== null) for (const [id, p] of at) at.set(id, this.outside(id, p));
     this.pushes(v, at); this.ducks(v, at); this.pulls(v, at);
     if (this.entry !== null) this.approaches(v, at, this.entry);
-    const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt);
+    const out: (readonly [id: string, x: number])[] = [], away = this.holdsOff(dt), soon = this.o.calm || this.returned ? Infinity : dt;
     for (const [id, lies] of at) {
       const q = this.pos.get(id), on = handOf(v, id)?.on ?? null, to = (on !== null && this.flights.has(on) ? this.catches.get(id) : undefined) ?? lies, thrown = this.flights.at(id) ?? (on === null ? null : this.flights.grip(id, on, this.now));
       const lands_ = q === undefined ? null : this.landed(id); if (q !== undefined && lands_ !== null) { const { from } = this.landing.get(id)!; Object.assign(q, { x: from.x + (to.x - from.x) * lands_.way, y: from.y + (to.y - from.y) * lands_.way, vx: 0, vy: 0, seen: this.now }); continue; }
@@ -1788,8 +1794,8 @@ export class Stage {
       if (q !== undefined && thrown !== null) { const speed = this.flights.speed(on !== null && this.flights.has(on) ? on : id); Object.assign(q, thrown, { vx: speed.x, vy: speed.y, seen: this.now }); continue; }
       if (q !== undefined && (this.due.get(id) ?? 0) > this.now && !this.drags(id)) { q.seen = this.now; continue; }
       // A new hand grows out of her.
-      if (q === undefined && id[0] === "a") out.push([id, to.x]);
-      if (q === undefined) { this.pos.set(id, { ...((id[0] === "a" && !this.o.calm) || (young && lateSlot(id) === null) ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
+      if (q === undefined && id[0] === "a" && !this.returned) out.push([id, to.x]);
+      if (q === undefined) { this.pos.set(id, { ...(!this.returned && ((id[0] === "a" && !this.o.calm) || (young && lateSlot(id) === null)) ? this.outside(id, to) : to), vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.drags(id) || !v.arms.some((a) => a.on === id)) this.givers.lets(id, this.now);
       const held = this.givers.carried(id, to, this.now);
       if (away && foeOf(v, id) !== undefined) { q.seen = this.now; continue; }
@@ -1799,7 +1805,7 @@ export class Stage {
         const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, along = Math.hypot(goes.x - moved.x, goes.y - moved.y) < 3 ? goes : { x: 0, y: 0 }, k = this.o.calm ? 0 : Math.exp(-dt / 0.045), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
         q.vx += ((x - q.x) / dt - q.vx) * tips; q.vy += ((y - q.y) / dt - q.vy) * tips; q.x = x; q.y = y;
       }
-      else if (this.o.calm) { q.x = to.x; q.y = to.y; }
+      else if (this.o.calm || this.returned) { q.x = to.x; q.y = to.y; }
       else { // a spring with a little weight in it
         // What is on her goes with her as a blow moves her, and no spring is between them.
         const had = last.get(id); if (had !== undefined && (isWound(on ?? id) || (thingOf(v, id)?.home ?? null) !== null)) { const x = to.x - had.x, y = to.y - had.y; if (Math.hypot(x, y) < 40 * this.z) { q.x += x; q.y += y; } }
@@ -1821,7 +1827,7 @@ export class Stage {
     // Each of the things she takes home is heard as it comes in, and each container on her back as it turns gold.
     if (this.going !== null) for (const id of this.going.out) { const { from, gold, out } = this.going, due = gold.get(id), q = this.p(id), to = at.get(id); if (due !== undefined ? this.now >= from + due : to === undefined || Math.hypot(q.x - to.x, q.y - to.y) < 30 * this.z) { out.delete(id); this.voice(due === undefined ? { t: "stow", id } : { t: "gold", id, n: [...gold.keys()].indexOf(id) }); } }
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
-    this.strikes.ready(this.armed(v), this.o.calm ? Infinity : dt); this.hauls.ready(this.takers(v), this.o.calm ? Infinity : dt);
+    this.strikes.ready(this.armed(v), soon); this.hauls.ready(this.takers(v), soon);
     this.strikes.follows((hand) => (handOf(v, hand) === undefined ? null : this.wrist(hand)), this.now); this.astray = this.hauls.away(this.now, this.strikes.away(this.now, this.place, this.z), this.place, this.z, (hand) => { if (this.playing !== null) { v.arms = v.arms.filter((a) => a.id !== hand); this.shorn.add(hand); } });
     this.hushes(v); for (const { hand, on } of this.clasps.shut(this.now)) this.clasped(hand, on);
     for (const q of this.quills.strikes(this.now)) this.knocks(q);
@@ -1876,7 +1882,7 @@ export class Stage {
   private turnOf(x: number): number { return this.now + (this.trial ? SLIDES.sweep : SWEEP) * Math.max(0, Math.min(1, (x - this.rib(4).x) / Math.max(1, this.rib(0).x - this.rib(4).x))); }
   /** Whichever hand she has now and had not in the picture before comes out of her, and whichever she has no more goes back, also in the middle of a turn: never does one stand there at once, or is gone at once (asked for so, 2026-12-23). */
   private swaps(v: Fight): void {
-    if (!this.trial || this.o.calm) return;
+    if (!this.trial || this.o.calm || this.returned) return;
     for (const [id, last] of this.drawn) if (handOf(v, id) === undefined && !this.spent.has(id)) this.spent.set(id, { last, from: this.now });
     for (const a of v.arms) { if (this.spent.delete(a.id)) continue; if (!this.drawn.has(a.id) && !this.due.has(a.id)) this.due.set(a.id, this.turnOf(this.home.get(`slot${a.id}`)?.x ?? 0)); }
   }

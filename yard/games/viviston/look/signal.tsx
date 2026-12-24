@@ -7,7 +7,7 @@ import type { Observation } from '../rules/observe.ts';
 import { faceOf, named } from '../client/face.ts';
 import { boxPart } from '../client/her.ts';
 import { calm, her } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import type { Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, isPhone } from '../client/parts.tsx';
 import { SignalPage, placeOf } from '../client/pages.tsx';
@@ -40,7 +40,7 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
   const paint = (i: number): string => `box-${paintNumber(boxPaint(i, racks))}`, about = { id: boxPart(Math.max(0, last)), picture: paint(Math.max(0, last)) };
   useEffect(() => {
     if (host.current === null || call === undefined) return; const told = toldAt(id); let waits: ReturnType<typeof setTimeout>[] = [];
-    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when), begins: () => { if (told !== null) waits = says([...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
+    const mine = (calling.current = new Calling(host.current, whale.arms, call, about.picture, { calm: calm(), pace, told: wasTold(when) || opening() === 0, begins: () => { if (told !== null) waits = says(opening() === 0 ? [] : [...cues(told), ...(call.hears ?? [])], when); }, paint, there: (answer) => sound.there(`${id}.${answer}` as Parameters<typeof sound.there>[0]), out: (boxes) => setOut((was) => (was.join() === boxes.join() ? was : boxes)) }));
     return () => { waits.forEach(clearTimeout); mine.dispose(); calling.current = null; };
   }, [when]);
   useEffect(() => { if (lay !== undefined && scene !== null) calling.current?.lies(obs?.arms.length ?? 0, scene.box, scene.inside, lay, about); }, [when, obs?.arms.length, box, about.id]);

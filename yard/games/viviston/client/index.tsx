@@ -24,8 +24,8 @@ import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
-import { softly } from "./move/leave.ts";
-import { sails, turns } from "./move/pace.ts";
+import { softly, useFinished } from "./move/leave.ts";
+import { cameBy, sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
@@ -102,6 +102,8 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
+    cameBy(props.model.shell);
+    useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
     useDocksAhead(wanted ? props.model.obs : null); useNeeds(wanted ? props.model.newest : null);

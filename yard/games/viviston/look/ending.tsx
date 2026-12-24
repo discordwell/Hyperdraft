@@ -20,7 +20,7 @@ import { bear, calm, under } from '../client/her-layer.tsx';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { keepLook } from '../client/last.ts';
 import { Face, Mark } from '../client/marks.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import { reach } from '../client/berths.ts';
 import { Node } from '../client/node.tsx';
 import type { Props } from '../client/parts.tsx';
@@ -172,8 +172,8 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => {
     const host = Object.assign(document.createElement('div'), { className: 'lk-adrift' }); under().front.append(host);
     // Each is heard as it is set down.
-    const leaves = (n: number): void => { setOut(n); if (won && n > 0 && pace() > 0 && !calm()) sound.rack({ after: LANDED * pace(), gain: -2 - (n % 3), rate: 1 + 0.05 * (n % 3) }); };
-    const it = (told.current = adrift(host, { calm: calm(), pace: pace(), out: leaves })), own = (limbs.current = limbsNow(won)); go.current?.focus({ preventScroll: true });
+    const leaves = (n: number): void => { setOut(n); if (won && n > 0 && opening() > 0 && !calm()) sound.rack({ after: LANDED * pace(), gain: -2 - (n % 3), rate: 1 + 0.05 * (n % 3) }); };
+    const it = (told.current = adrift(host, { calm: calm(), pace: opening(), out: leaves })), own = (limbs.current = limbsNow(won)); go.current?.focus({ preventScroll: true });
     return () => { it.dispose(); own.dispose(); host.remove(); told.current = limbs.current = null; };
   }, [won, phone]);
   useEffect(() => told.current?.tell({ boxes: many, racks: obs.racks.all, ends: won ? piled(many, box) : berths(many, box, obs.people.length), lands: won }), [many, obs.racks.all, obs.people.length, box, won]);

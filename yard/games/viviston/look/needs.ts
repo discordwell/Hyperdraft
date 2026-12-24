@@ -20,8 +20,11 @@ type Drawn = Pick<Fight, 'foes' | 'arms'>;
 /** The same for a fight, also one that no run stands in: the tutorial's. */
 export function fightBrings({ foes, arms }: Drawn): Promise<void> {
   /* asked for, and nobody waits for them */ if (typeof document !== 'undefined') void outlines(foes.map((f) => f.kind));
-  return all([theArms().then((m) => m.brings()), theShips(), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card)), arms.flatMap((a) => { const own = ownOf(a.card); return own === null ? [] : [picture(own)]; })));
+  return all([theArms().then((m) => m.brings()), theShips(), ...new Set(foes.filter((f) => isPainted(f.kind)).flatMap((f) => picturesOf(f.kind)))].map((q) => (typeof q === 'string' ? picture(q) : q)).concat(arms.filter((a) => gripOf(a.card) !== null).map((a) => gripIn(a.card)), arms.flatMap((a) => { const own = ownOf(a.card); return own === null ? [] : [picture(own)]; }))).then(() => { for (const name of namesIn({ foes, arms })) come.add(name); });
 }
+const come = new Set<string>(), namesIn = ({ foes, arms }: Drawn): readonly string[] => [...foes.map((f) => f.kind), ...arms.map((a) => a.card)];
+/** Whether this fight can be drawn at once: all that is seen of it has been asked for before, and is here. */
+export const hasCome = (fight: Drawn): boolean => namesIn(fight).every((name) => come.has(name));
 /** Settles when everything this page needs can be drawn. What does not come keeps nobody waiting. */
 export function brings(obs: Observation): Promise<void> {
   const { page } = obs;

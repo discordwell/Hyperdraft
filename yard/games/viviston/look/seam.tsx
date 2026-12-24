@@ -7,7 +7,7 @@ import { NUMBERS } from '../content/numbers.ts';
 import { Quarters } from '../client/city.tsx';
 import { staysOf } from './city/order.ts';
 import { calm, under } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening, pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
 import type { Props } from '../client/parts.tsx';
 import { Go, Page, barOf, isPhone } from '../client/parts.tsx';
@@ -77,7 +77,7 @@ function Wreck({ src, wide, turn, plate, k }: Piece & { readonly k: number }) {
 
 export function CrossingPage(props: Props) {
   const { box: shown, model } = props, { obs, purse } = model, page = placeOf(props, 'seam'), [host, setHost] = useState<HTMLElement | null>(null), crew = useRef<Crew | null>(null), act = obs?.act === 1 ? 1 : 2, /** A phone shows the same page, as small as it is; only its words are larger there. */ phone = isPhone(shown), { form: _, ...desk } = shown, scene = fitted(desk, { her: () => FLIES[act] }), { k, box: laid } = scene, arms = obs?.arms.length ?? 0;
-  /** A press anywhere, and all of it is there. */ const [past, setPast] = useState(calm), [on, setOn] = useState(calm), /** Her blood has gone up. */ [healed, setHealed] = useState(calm);
+  /** A press anywhere, and all of it is there. */ const stands = (): boolean => calm() || opening() === 0, [past, setPast] = useState(stands), [on, setOn] = useState(stands), /** Her blood has gone up. */ [healed, setHealed] = useState(stands);
   useEffect(() => { setOn(true); const press = (): void => { setPast(true); setHealed(true); }, heals = setTimeout(() => setHealed(true), HEALS * pace()); addEventListener('pointerdown', press); addEventListener('keydown', press); return () => { clearTimeout(heals); removeEventListener('pointerdown', press); removeEventListener('keydown', press); }; }, []);
   // Her hands lie as everywhere: from one place for all pages.
   useEffect(() => { if (host === null) return; const it = (crew.current = new Crew(host, whale.arms, { calm: calm(), pace })); return () => { it.dispose(); crew.current = null; }; }, [host]);

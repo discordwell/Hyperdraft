@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Reach } from "../fight/arms-types.ts";
 import { bear, her, placeOf, under } from "../her-layer.tsx";
-import { pace as moves, quick } from "../move/pace.ts";
+import { opening, pace as moves, quick } from "../move/pace.ts";
 import { usePoint } from "../point.ts";
 import { body } from "../ship.ts";
 import { ahead } from "../../ship-painted/ahead.ts";
@@ -45,7 +45,7 @@ export function says(all: readonly Cue[], when: string): ReturnType<typeof setTi
 }
 /** A signal with a painting: there somebody is only heard on the radio, or nobody. */
 export function Calls({ calls, when }: { readonly calls: boolean; readonly when: string }): ReactNode {
-  useEffect(() => { const waits = says(voice(calls), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
+  useEffect(() => { const waits = says(opening() === 0 ? [] : voice(calls), when); return () => waits.forEach(clearTimeout); }, [calls, when]);
   return null;
 }
 /** `when`: the day and place of the run, so that the same signal is told once. `box`: which container it is about. */
@@ -57,7 +57,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     Object.assign(host.current.style, { transition: "opacity .14s", opacity: close ? "0" : "1" });
   }, [close]);
   useEffect(() => {
-    const layer = document.createElement("div"), still = moves() === 0, before = done === when, k = quick();
+    const layer = document.createElement("div"), still = moves() === 0, stands = opening() === 0, before = stands || done === when, k = quick();
     layer.className = "hf-happens";
     under().her.parentElement!.append(layer);
     host.current = layer;
@@ -68,7 +68,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
     const roots: (Root | null)[] = kinds.map(() => null);
     // What sits in her is seen as she sails in; all else begins when she is there.
     const sits = what.is === "hands" && what.with === "missile";
-    const begins = performance.now() + (document.body.dataset["came"] === "chart" ? SAILS * moves() : 0);
+    const begins = performance.now() + (document.body.dataset["came"] === "chart" ? SAILS * opening() : 0);
     const draw = (t: number): void => {
       frame = requestAnimationFrame(draw);
       const ship = her(), dots = Math.min(pace.ratio(), 2), scale = (innerWidth / 1728) * (box.form === "phone" ? 1.35 : 1), here = from >= 0 || brings(what, container.paint, scale * dots);
@@ -78,7 +78,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
       if (!early && from < 0) {
         from = t;
         bear({ hang: false });
-        waits = says(cues(told), when);
+        waits = says(stands ? [] : cues(told), when);
       }
       const [w, h] = [innerWidth, innerHeight], as = `${w}x${h}x${dots}`;
       if (size !== as) {
@@ -95,7 +95,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
       for (const { g } of [back, front]) { g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, w, h); }
       if (early) { show(at, 0, back.g, front.g); pace.drew(); return; }
       const time = still || before ? AFTER : (t - from) / k, works = new Map(show(at, time, back.g, front.g).map((p) => [p.arm, p]));
-      const out = still ? 1 : clamp((t - from) / GROWS);
+      const out = still || stands ? 1 : clamp((t - from) / GROWS);
       last = kinds.flatMap((kind, i): Reach[] => {
         const root = roots[i], p: Palm | null = works.get(i) ?? hangs(at, i);
         if (root == null || p === null) return [];
@@ -115,7 +115,7 @@ export function Happens({ what, told, when, arms: kinds, box, room, container }:
       host.current = null;
       // Her hands are another page's from now on: what is seen of them fades as a picture.
       const hand = layer.querySelector<HTMLCanvasElement>(".hff-arms");
-      if (last.length > 0 && hand !== null && moves() > 0) {
+      if (last.length > 0 && hand !== null && opening() > 0) {
         arms.draw(last, performance.now() / 1000, still);
         const { g, canvas } = front, on = paper(layer);
         on.canvas.width = canvas.width; on.canvas.height = canvas.height;

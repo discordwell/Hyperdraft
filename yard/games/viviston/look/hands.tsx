@@ -11,7 +11,7 @@ import { calm, useSea } from "../client/her-layer.tsx";
 import type { Painted, Pose } from "../client/hold-hand.ts";
 import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
 import { ease, mixed } from "../client/move/flights.ts";
-import { pace } from "../client/move/pace.ts";
+import { opening, pace, settles } from "../client/move/pace.ts";
 import { body } from "../client/ship.ts";
 import { between, elbowOf, feetOf, hangs, pointsTo, postBy, reachesFrom, sideOf } from "./crane.ts";
 import { STRIP, wristIn } from "./cuff.ts";
@@ -61,7 +61,7 @@ const QUIET = 0.83, STILL = 0.95;
 type Off = { readonly to: (Spot & { readonly s?: number }) | null };
 /** What leaves her hands goes on by itself: to her mouth, back into its cubicle, or away over her back. */
 function goesOff({ front }: Layers, el: HTMLElement, at: Seat, to: Off["to"], w: number, h: number, nth: number): void {
-  const k = pace();
+  const k = opening();
   if (k === 0 || document.hidden) return;
   const by = (p: Spot, s: number, turn: number): string => `translate(${p.x - w / 2}px, ${p.y - h / 2}px) scale(${s}) rotate(${turn}deg)`, away = nth % 2 === 0 ? 1 : -1;
   front.append(el);
@@ -75,7 +75,7 @@ const LIFTS = 700;
 const rises = (from: Seat, to: Seat, u: number): Seat => ({ x: mixed(from.x, to.x, ease(Math.max(0, (u - 0.3) / 0.7))), y: mixed(from.y, to.y, ease(Math.min(1, u / 0.85))), s: mixed(from.s, to.s, ease(u)) });
 /** A hand that keeps what it has goes down behind her with it. */
 function sinks({ hold }: Layers, el: HTMLElement, by: number): void {
-  const k = pace(), at = el.style.transform || "translate(0, 0)";
+  const k = opening(), at = el.style.transform || "translate(0, 0)";
   if (k === 0 || document.hidden) return;
   hold.append(el);
   el.style.cssText += ";position:absolute;left:0;top:0;transform-origin:0 0;max-width:none";
@@ -152,7 +152,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
     for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
     const behind = body.arms(back), alone = body.arms(lone), before = body.arms(fore), still = calm(), seats = new Map<string, Seat>(), brought = new Map<string, { readonly from: Seat; readonly t: number }>(), stood = new Map<number, Stood>(), pictures = new Map<string, HTMLElement>(), sizes = new Map<string, InHand>();
-    let size = "", frame = 0, last = 0, folded = false, empty = true, bent: Spot | null = null;
+    let size = "", frame = 0, last = 0, first = 0, folded = false, empty = true, bent: Spot | null = null;
     /** On which side of the arm that carries each of the others stands clear of it. */
     const clears = new Map<number, 1 | -1>();
     /** So far another hand leans away from where that arm bends (asked for so, 2026-12-23). */
@@ -176,24 +176,24 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
       if (behind.there?.() === false || alone.there?.() === false || before.there?.() === false) return;
       if (!folded) { bear({ hang: false }); folded = true; for (const x of [behindHer, beforeHer]) x.style.visibility = ""; }
       const [w, h] = [innerWidth, innerHeight], { holds, plain, box, lifted, near, out, also, quiets } = told.current, k = box.scale, dt = Math.min(0.1, (t - last) / 1000);
-      last = t;
+      last = t; if (first === 0) first = t; const put = settles(first);
       if (size !== `${w}x${h}`) { size = `${w}x${h}`; for (const a of [behind, alone, before]) a.size(w, h, Math.min(2, devicePixelRatio)); }
-      const share = (quick: number): number => (still ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
+      const share = (quick: number): number => (still || put ? 1 : 1 - Math.exp(-dt * quick)), backAt = (x: number): Spot => ship.under(x) ?? stern;
       lets(new Set(holds.flatMap((x) => x.has.map((q) => q.id))));
       for (const arm of stood.keys()) if (!holds.some((x) => x.arm === arm)) stood.delete(arm);
       // From the stem of her tail to her brow, nearer to that than in a fight, for no other arm needs to go there. By the table of her body, for between the two a place of an arm is a post.
       const { wounds, bays, w: wide } = FLANK, dot = (bow.x - stern.x) / (wounds[0]!.x - wounds[4]!.x), astern = bays === undefined ? (ship.place("arm:0/1000")?.x ?? stern.x) : stern.x + (FEET.back.from * wide - wounds[4]!.x) * dot, brow = bays === undefined ? (ship.place("arm:999/1000")?.x ?? bow.x) : stern.x + (FEET.back.to * wide - wounds[4]!.x) * dot, along = { from: astern, to: brow + 0.11 * (brow - astern) }, posts = POSTS === 0 ? [] : [along.from, ...Array.from({ length: POSTS }, (_, i) => ship.place(`arm:${i}/${POSTS}`)?.x ?? stern.x), along.to], feet = feetOf(holds.map(({ has: [t] }) => { const { hand } = t.whole ?? plain, other = isOther(t, box), size = sizeOf(t, hand) * k, at = { x: t.thing.x * k + box.offset.x + (t.whole === null ? (other ? 0.3 : -0.3) * t.thing.w * k : 0), y: t.thing.y * k + box.offset.y + downOf(t, hand, size / k) * k }, turn = t.waits === true ? (other ? -LIES : LIES) : (t.leans ?? 0), wrist = onPage({ hand, at, turn, size, other }, hand.wrist); return { wrist, turn, back: backAt(wrist.x).y }; }), { ...along, apart: APART * k, posts });
       const drawn = holds.flatMap(({ arm, has }, i): (Reach & { readonly cuff: Cuff; readonly before: boolean })[] => {
         const [mine] = has, { whole } = mine, { hand } = whole ?? plain, up = mine.id === lifted, fronted = mine.id === out, host = fronted ? beforeHer : behindHer;
-        const was = stood.get(arm), other = was?.of === mine.id ? was.other : isOther(mine, box), dot = sizeOf(mine, hand), size = dot * k, down = downOf(mine, hand, dot), long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = feet[i]!, /* none comes up before the doors beside it stand */ waits = !still && was === undefined && ship.grown?.(own) === 0, imgs = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)];
+        const was = put ? undefined : stood.get(arm), other = was?.of === mine.id ? was.other : isOther(mine, box), dot = sizeOf(mine, hand), size = dot * k, down = downOf(mine, hand, dot), long = Math.hypot(hand.wrist.x - hand.pinch.x, hand.wrist.y - hand.pinch.y) * size, own = feet[i]!, /* none comes up before the doors beside it stand */ waits = !still && was === undefined && ship.grown?.(own) === 0, imgs = [...host.querySelectorAll<HTMLImageElement>(`[data-hand="${arm}"] > img`)];
         const seen = host.querySelector<HTMLElement>(`[data-hand="${arm}"]`); if (seen !== null) seen.style.visibility = waits ? "hidden" : ""; if (waits) return [];
         let g: Spot = { x: 0, y: 0 }, over = 0;
         has.forEach((q, j) => {
           const wants = (q.grows ?? 1) * (q.id === near && lifted === null ? NEAR : 1) * (q.breathes === true && !still ? 1 + 0.05 * Math.sin(t / 900 + i) : 1), home = { x: q.thing.x * k + box.offset.x + (lifted === null || fronted || q.waits === true ? 0 : clear(arm, q.thing.x * k + box.offset.x, k)), y: q.thing.y * k + box.offset.y - (wants - 1) * long + (j === 0 ? down : 0) * k + (still ? 0 : Math.sin(t / 1150 + i * 1.7) * 3.2 * k) }, had = seats.get(q.id);
           // It comes up from behind her in the hand that has it.
-          const comes = had === undefined && !still && pace() > 0 ? (q.from?.() ?? null) : null; if (comes !== null) brought.set(q.id, { from: comes, t }); if (up) brought.delete(q.id);
+          const comes = had === undefined && !still && opening() > 0 ? (q.from?.() ?? null) : null; if (comes !== null) brought.set(q.id, { from: comes, t }); if (up) brought.delete(q.id);
           const lift = brought.get(q.id), u = lift === undefined ? 1 : (t - lift.t) / (LIFTS * pace()); if (!(u < 1)) brought.delete(q.id);
-          const from: Seat = still ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
+          const from: Seat = still || (had === undefined && opening() === 0) ? { ...home, s: wants } : had ?? { x: home.x, y: home.y + 190 * k, s: 0.8 }, to = up && at !== undefined ? at.current : home, a = share(up ? 26 : 9);
           const p: Seat = lift !== undefined && u < 1 ? rises(lift.from, { ...home, s: wants }, u) : { x: from.x + (to.x - from.x) * a, y: from.y + (to.y - from.y) * a, s: from.s + (wants - from.s) * share(9) };
           seats.set(q.id, p); sizes.set(q.id, q);
           if (fronted && !up && Math.hypot(p.x - home.x, p.y - home.y) < 24 * k) bring(null);
