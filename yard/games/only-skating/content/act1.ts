@@ -34,7 +34,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { backPay, gunsSay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
-import { LEVEL, levelled } from "./level.ts";
+import { evenOf, levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
 
@@ -340,6 +340,9 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a4-park": KINDS,
 };
 
+/** The Field Kitchen and The Crater: plain fights whose own rules hold her there for some turns, so their men hit with every move as with their first (act2.ts). */
+const HOLDS_HER: ReadonlySet<string> = new Set(["a2-pots", "a2-bowl"]);
+
 /**
  * A fight's line data (types.ts `CaseLine`): its spot's shape and kinds, the spot's own trick where it has
  * a row in the table (mechanics/line/spots.ts), bare floor in a new player's first fight, the Ultimate bonus where it stands, the Last Park. A spot whose first kind is not its shape's, or that wears a kind twice, fails as the pack loads.
@@ -349,8 +352,8 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
-  const { hit, later } = LEVEL[f.act].plain;
-  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(f.tier === "normal" || later === undefined ? {} : { even: hit / later }) };
+  const even = f.tier === "normal" && !HOLDS_HER.has(key) ? null : evenOf(f.act);
+  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(even === null ? {} : { even }) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
@@ -525,7 +528,8 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (FIGHTS[k]!.tier === "boss" ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  const opensOn = new Set<string>(Object.values(orders).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x))));
+  // The first move of a room's own order is a light one, whatever it is.
+  const opensOn = new Set<string>(Object.values(orders).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x.slice(0, 1)))));
   return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }
 
