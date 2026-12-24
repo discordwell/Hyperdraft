@@ -158,8 +158,9 @@ export interface Shown extends Beat {
   burned: string[];
   /** How many cards it costs the thieves, whatever else came of it. */
   burns: number;
-  /** How much money falls out of their purse. */
+  /** How much money falls out of their purse, and what was in it. */
   pays: number;
+  had: number;
   /** What either side has from it, or the guards lose: in the order it came. */
   brings: Brought[];
   /** So much of its time the great curtain hangs: something comes of it in the house (`sent-ways.ts`). All of it if not said. */
@@ -176,7 +177,7 @@ function without(board: Scp, burned: string[]): Record<string, unknown> {
 
 /** What came of the card turned up in this beat, up to the next one: the cards it burns are shown with it. */
 const UNTIL = ['open', 'lock', 'run', 'turn'];
-function cameOf(raw: Raw, all: Raw[], board: Scp): { here: Raw[] } & Pick<Shown, 'burned' | 'burns' | 'pays' | 'brings' | 'set'> {
+function cameOf(raw: Raw, all: Raw[], board: Scp): { here: Raw[] } & Pick<Shown, 'burned' | 'burns' | 'pays' | 'had' | 'brings' | 'set'> {
   const after = all.slice(all.indexOf(raw) + 1), until = after.findIndex((b) => UNTIL.includes(b.what));
   const here = until < 0 ? after : after.slice(0, until), fires = here.filter((b) => b.what === 'burn');
   const burned = fires.flatMap((b) => (b.cards as string[] | undefined) ?? []), purses: Record<string, number> = {}, brings: Brought[] = [];
@@ -190,7 +191,7 @@ function cameOf(raw: Raw, all: Raw[], board: Scp): { here: Raw[] } & Pick<Shown,
     else brings.push({ side, what, n });
   }
   const set = { ...(burned.length ? without(board, burned) : undefined), ...purses };
-  return { here, burned, burns: fires.reduce((n, b) => n + Number(b.n ?? 0), 0), pays, brings, set: Object.keys(set).length ? set : undefined };
+  return { here, burned, burns: fires.reduce((n, b) => n + Number(b.n ?? 0), 0), pays, had: board[sideOf(board, 'thieves')].money, brings, set: Object.keys(set).length ? set : undefined };
 }
 /** What burned and what was paid is seen on the great curtain that did it. */
 export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
@@ -213,7 +214,7 @@ const hangs = (short: boolean, burned: number, pays: number): number => (short ?
 function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
   const card = raw.card as string | null;
   if (!card || !(card in step.board.cards)) return null;
-  const { here, burned, burns, pays, brings, set } = cameOf(raw, step.beats as unknown as Raw[], board), find = (what: string) => here.find((b) => b.what === what);
+  const { here, burned, burns, pays, had, brings, set } = cameOf(raw, step.beats as unknown as Raw[], board), find = (what: string) => here.find((b) => b.what === what);
   const steal = find('steal'), lie = find('lie'), thieves = sideOf(board, 'thieves'), laid = board.cards[card];
   const { name } = step.board.cards[card], again = board[thieves].won?.some((c) => board.cards[c]?.name === name);
   const expected = known(laid) && (thieves === 'you' || !!laid.known); // they had looked at it before
@@ -224,7 +225,7 @@ function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
     kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string,
     lasts: hangs(!!short, burned.length, pays), ...(short && { glance: true }),
     n: Number(steal?.worth ?? lie?.n ?? burns),
-    burned, burns, pays, brings, set,
+    burned, burns, pays, had, brings, set,
     says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board)}` : ''}${pays || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
   };
 }
@@ -258,9 +259,9 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'away', set: { run: null }, says: null }; // written on the curtain (`Room`)
     }
     case 'lock': {
-      const { burned, burns, pays, brings, set } = cameOf(b, all, board);
+      const { burned, burns, pays, had, brings, set } = cameOf(b, all, board);
       return {
-        kind: 'reveal', shows: b.card as string, outcome: 'locked', lasts: hangs(false, burned.length, pays), sound: null, place: b.place as string, n: Number(b.worth), burned, burns, pays, brings,
+        kind: 'reveal', shows: b.card as string, outcome: 'locked', lasts: hangs(false, burned.length, pays), sound: null, place: b.place as string, n: Number(b.worth), burned, burns, pays, had, brings,
         set, says: sentences(`${name(b.card)} is locked up: ${b.worth}${burned.length ? `, and it ${burning(burned, after)}` : ''}${pays || brings.some((x) => x.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
       } satisfies Shown;
     }

@@ -59,6 +59,7 @@ export default defineGame<Scp>({
   leads,
   elsewhere,
   asksFor,
+  atOnce: (move, _board, touch) => !touch && move.kind === 'heat', // more than twenty times a match: the +1 has stood there since the mouse came, and Undo takes it back
   intro: [
     { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
     { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },

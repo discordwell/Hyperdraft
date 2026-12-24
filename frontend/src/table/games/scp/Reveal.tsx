@@ -7,7 +7,7 @@ import { Face, focusOf } from './Face';
 import { GREAT, clothSize, curtainOf } from './curtain';
 import { POWER } from './lamps';
 import { Sign, type SignName } from './marks';
-import { Purse } from './Purse';
+import { Pouch } from './Pouch';
 import { doorway, lootAt, onBoard, type Site } from './plan';
 import { CURTAIN, part, shake } from './tempo';
 import { known, placeNumber, sideOf, type Scp } from './types';
@@ -54,7 +54,6 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
   const before = useRef(board[shown.outcome === 'stolen' ? thieves : sideOf(board, 'guards')].score).current;
   const head = HEAD[shown.outcome], points = shown.outcome === 'stolen' || shown.outcome === 'locked', burns = shown.burned.length > 0;
   const wayOf = (good: 'guards' | 'thieves') => (sideOf(board, good) === 'you' ? 'good' : 'bad'), mine = head.good === null ? undefined : wayOf(head.good);
-  const had = useRef(board[thieves].money).current;
 
   useEffect(() => {
     const quiet = still(); // the picture is there at once, and what is heard begins with the tear
@@ -105,7 +104,7 @@ export function Reveal({ shown, gone, s, inside }: { shown: Shown; gone: boolean
       {(['l', 'r'] as const).map((side) => <div key={side} className={`scp-tear scp-tear-${side}`}><Cloth power={greatPower(heat)} folds={GREAT.folds} seed={place + 1} small={GREAT.small} /></div>)}
       <svg className="scp-threads" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>{SEAM.map((at, i) => { const [y, d] = at.split(' ').map(Number); return <path key={at} d={`M${49 - Math.abs(d) / 3} ${y}L${51 + Math.abs(d) / 3} ${y + d / 3}`} style={{ '--i': i } as CSSProperties} />; })}</svg>
       {shown.outcome === 'locked' && <><div className="scp-bar scp-bar-t" /><div className="scp-bar scp-bar-b" /></>}
-      {shown.pays > 0 && <Purse had={had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
+      {shown.pays > 0 && <Pouch had={shown.had} pays={shown.pays} spills={CURTAIN.spills * k} k={k} s={s} />}
       <div className="scp-reveal-words">
         <b className="scp-reveal-name">{card.name}</b>
         <div className="scp-reveal-came">
