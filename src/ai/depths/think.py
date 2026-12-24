@@ -22,8 +22,7 @@ WIN = 100.0
 FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
 TIRED = 0.001  # the same once the line is played on, in chance to win
 LONGEST = 14  # moves of a turn that begins as it comes
-BARED = 0.32  # what a line must be good for that brings the Flagship up into sight for next to nothing (`Thinker._bares`)
-SHOWN = 0.08  # the same once the line is played on, in chance to win
+BARED = 0.08  # in chance to win: what a line must be good for that brings the Flagship up into sight for next to nothing (`Thinker._bares`)
 EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
@@ -215,7 +214,7 @@ class Thinker:
             met.add(tuple(line))
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
-            judged.append((sum(worths) / len(worths) - FUSS * len(line) - BARED * self._bares(root if nth < len(ends) else at, line, after), line))
+            judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
         judged.sort(key=lambda j: -j[0])
         found = [line for _, line in judged]
         if self.effort.lines > 1 and len(found) > 1:
@@ -247,10 +246,10 @@ class Thinker:
                 world = self.world(sea)
                 for i in alive:
                     after = self._replayed(world, found[i])
-                    shown = SHOWN * self._bares(world, found[i], after)
+                    bared = BARED * self._bares(world, found[i], after)
                     if after.winner is None and sea.shot is None:
                         do(after, END)
-                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i])) - shown
+                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i])) - bared
                 deals += 1
             alive.sort(key=lambda i: -sums[i])
             half = (len(alive) + 1) // 2
@@ -305,7 +304,7 @@ class Thinker:
                     key = place(after)
                     if key not in met:
                         met.add(key)
-                        grown.append((value(after, me) - FUSS * (len(line) + 1) - BARED * self._bares(root, line + [move], after), line + [move], after))
+                        grown.append((value(after, me) - FUSS * (len(line) + 1), line + [move], after))
             if not grown:
                 break
             grown.sort(key=lambda g: -g[0])
