@@ -38,12 +38,12 @@ const holding = (rest: readonly Entry[], tier: 0 | 1 = 0, opts: FoeFightOpts = {
 describe("Hold It In", () => {
   it("says what it does, and what it has saved", () => {
     expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("hold_it_in")]!, t))).toEqual([
-      "While you hold this, your other cards are quiet and it saves up their Loud. Stays until played. Loud 0 so far.",
-      "While you hold this, your other cards are quiet and it saves up their Loud, +2 for each. Stays until played. Loud 0 so far.",
+      "While held, other cards are quiet and it saves up their Loud. Stays until played. Loud 0 so far.",
+      "While held, other cards are quiet and it saves up their Loud, +2 for each. Stays until played. Loud 0 so far.",
     ]);
     const f = playIn(holding(["surprise", "hello"]), 1, 0);
     expect([says(f, 0), says(f, 2)]).toEqual([
-      "While you hold this, your other cards are quiet and it saves up their Loud. Stays until played. Loud 1 so far.",
+      "While held, other cards are quiet and it saves up their Loud. Stays until played. Loud 1 so far.",
       "Frighten every loose thing 2. Quiet.",
     ]);
   });

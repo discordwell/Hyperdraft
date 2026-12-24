@@ -208,7 +208,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `Loud ${num}, or as loud as your loudest card this turn`;
     // What it has saved is its Loud, its last sentence (words.ts `clausesOf`).
     case "saves":
-      return `while you hold this, your other cards are quiet and it saves up their Loud${k > 0 ? `, +${num} for each` : ""}`;
+      return `while held, other cards are quiet and it saves up their Loud${k > 0 ? `, +${num} for each` : ""}`;
     default:
       return ev;
   }

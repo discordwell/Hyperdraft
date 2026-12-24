@@ -151,6 +151,13 @@ describe("Hold It In in the hand", () => {
     expect(hornsOn(pageOf(out, w, h), out)).toEqual({ surprise: "1", encore: "3", duck: "" });
   });
 
+  // Regression (the look at it, 2026-12-24): its first words left no room for a picture at this size, and with it went the
+  // horn whose number he is to see climb.
+  it.each([0, 1] as const)("has its own horn in the hand of a common window, at either face (tier %i)", (tier) => {
+    const s = press(room([["hold_it_in", tier], ["encore", 0], ["duck", 0], ["duck", 0], ["duck", 0]]), "play:2");
+    expect(hornsOn(pageOf(s, 1440, 900), s)["hold_it_in"]).toBe(String(3 + 2 * tier));
+  });
+
   it("strikes them through on a hand so full that the cards lie one over the other", () => {
     const loud = (["encore", "hype_man", "surprise", "hello", "lights_out", "air_horn", "found_you"] as const).filter((k) => KINDS[k].base.loud > 0);
     const s = room([["hold_it_in", 0], ...loud.map((k) => [k, 0] as const)]);
