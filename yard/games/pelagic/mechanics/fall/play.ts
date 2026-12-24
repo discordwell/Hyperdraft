@@ -219,8 +219,9 @@ export function wantsPlace(es: EncSim, s: FallState, uid: number, card: FallCard
   return way.way === "young" || wordsOf(es.game, key, tier).on.joins?.some((l) => l.whom === "me" && l.aimFor === "sinks") !== true;
 }
 /** Why a card cannot take the place it names, or cannot come while it names none, or null. */
-function placeProblem(es: EncSim, s: FallState, uid: number, card: FallCard, { way, place }: How): string | null {
-  if (!wantsPlace(es, s, uid, card, way)) return place === undefined ? null : card.kind !== "follower" || way.way === "guest" ? "it takes no place on your floor" : "your floor has room for it";
+function placeProblem(es: EncSim, s: FallState, uid: number, card: FallCard, { way, place, least }: How): string | null {
+  if (!wantsPlace(es, s, uid, card, way)) return place === undefined && least === undefined ? null : card.kind !== "follower" || way.way === "guest" ? "it takes no place on your floor" : "your floor has room for it";
+  if (least === true) return null;
   if (place === undefined) return "your floor is full: say whose place it takes";
   return s.followers.some((f) => f.id === place) ? null : "there is nobody whose place it could take";
 }
@@ -492,7 +493,8 @@ function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
     if (own.length > 0 && colour !== undefined) return "a card with a colour does its own";
   }
   const [places, want] = [a.places ?? [], placesFor(es, s, a.cards)];
-  if (places.length !== want) return want === 0 ? "its ghosts find room on your floor" : `your floor is full: say whose ${want === 1 ? "place its ghost takes" : `${want} places its ghosts take`}`;
+  if (a.least === true && want > 0) return null;
+  if (places.length !== want || a.least === true) return want === 0 ? "its ghosts find room on your floor" : `your floor is full: say whose ${want === 1 ? "place its ghost takes" : `${want} places its ghosts take`}`;
   return places.every((id) => s.followers.some((f) => f.id === id)) ? null : "there is nobody whose place it could take";
 }
 const isDrift = (es: EncSim, { card, colour }: InkAct["cards"][number]): boolean => (colour === undefined ? cloudsOf(es, card).includes("drift") : colour === "drift");
