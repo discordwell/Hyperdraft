@@ -32,18 +32,16 @@ describe("palm", () => {
     expect(s.foes[0]?.hull).toBe(97);
     expect(s.wounds[2]?.n).toBe(0);
   });
-  it("own: more grip for each other Palm she has, wherever they lie and however they have grown", () => {
-    const grip = (s: State): number => { const f = ask(s), a = f.s.arms.find((b) => b.id === "a0"); return a ? f.power(a) : NaN; };
-    expect(grip(board({ hand: ["palm+own", "greatArm"], foes: [POST] })), "alone").toBe(3);
-    const s = board({ hand: ["palm+own", "palm", "palm+metal"], deck: ["palm+own", "seam"], gone: ["palm"], foes: [POST] });
-    expect(grip(s), "two with her, one to come, one spent").toBe(7);
-    expect(s.arms.slice(1).map((a) => ask(s).power(a)), "the others have their own").toEqual([3, 3]);
-    expect(grip(press(s, "grab:a1:f1", "drop:a1", "strike:a2:f1")), "two that have let go").toBe(7);
-    expect(end(press(board({ hand: ["palm+own", "palm+own"], foes: [POST] }), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull, "each adds to the other").toBe(100 - 8);
-  });
-  it("own: a Palm that is gone for the fight adds nothing", () => {
-    const s = board({ hand: ["palm+own", "palm", "giveAHand"], foes: [POST] }), grip = (t: State): number => { const f = ask(t); return f.power(f.s.arms[0]!); };
-    expect([grip(s), grip(press(s, "throw:a1:f1"))]).toEqual([4, 3]);
+  // 2026-12-24: it had a grip for each other Palm she had, and five of them were the plan of every run.
+  it("own: two Palms on one ship are a pair, and both have the more of it; a third ends it", () => {
+    const x = Number(PARTS.palm.n.x), grips = (hand: string[], on: Record<string, string>): number[] => { const f = ask(board({ hand, foes: [POST, POST], crates: 1, on })); return f.s.arms.map((a) => f.power(a)); };
+    expect(grips(["palm+own", "palm", "palm"], { a0: "f1", a2: "f2" }), "each on its own ship").toEqual([3, 3, 3]);
+    expect(grips(["palm+own", "palm", "greatArm"], { a0: "f1", a1: "f1", a2: "f1" }), "with another hand there").toEqual([3 + x, 3 + x, 7]);
+    expect(grips(["palm+own", "palm+own"], { a0: "f1", a1: "f1" }), "both Paired").toEqual([3 + x, 3 + x]);
+    expect(grips(["palm+own", "palm", "palm+metal"], { a0: "f1", a1: "f1", a2: "f1" }), "a third").toEqual([3, 3, 3]);
+    expect(grips(["palm+own", "palm", "palm+own", "palm"], { a0: "f1", a1: "f1", a2: "f2", a3: "f2" }), "two pairs").toEqual([3 + x, 3 + x, 3 + x, 3 + x]);
+    expect(grips(["palm+own", "palm"], { a0: "c0", a1: "c0" }), "on a container").toEqual([3, 3]);
+    expect(end(press(board({ hand: ["palm+own", "palm"], foes: [POST] }), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 2 * (3 + x));
   });
   it("metal: hits, and has had its turn", () => {
     const s = press(board({ hand: ["palm+metal"], foes: [POST] }), "strike:a0:f1");
@@ -137,67 +135,79 @@ describe("thickSkin", () => {
 });
 
 describe("everybodyPull", () => {
-  it("has 1 more for each other hand that holds", () => {
-    const s = board({ hand: ["everybodyPull", "palm", "palm", "palm"], foes: [POST], crates: 3 });
-    expect(end(press(s, "grab:a0:f1", "grab:a1:c0", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 3);
+  it("has 4 more for each other hand that holds and takes no place, and nothing for the others", () => {
+    const s = board({ hand: ["everybodyPull", "pinkie", "palm", "pinkie"], foes: [POST], crates: 3 });
+    expect(end(press(s, "grab:a0:f1", "grab:a1:c0", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 1 - 4);
   });
-  it("own: a hand on the same thing counts for more", () => {
-    const s = board({ hand: ["everybodyPull+own", "palm", "palm"], foes: [POST], crates: 3 });
-    expect(end(press(s, "grab:a0:f1", "grab:a1:f1", "grab:a2:c1")).foes[0]?.hull).toBe(100 - 3 - (1 + 2 + 1));
+  it("own: and 2 more for each other hand on the same thing", () => {
+    const s = board({ hand: ["everybodyPull+own", "palm", "pinkie"], foes: [POST], crates: 3 });
+    expect(end(press(s, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")).foes[0]?.hull).toBe(100 - 3 - 2 - (1 + 4 + 2 + 2));
   });
   it("metal: what lies in her bays pulls instead, a wreck more than a container, and nothing that a hand holds", () => {
     const power = (s: State): number => ask(s).power(s.arms[0]!), s = board({ hand: ["everybodyPull+metal", "palm"], foes: [POST], crates: 5, things: [{ kind: "wreck", n: 5, in: "a1" }] });
     expect(power(s)).toBe(1 + 2);
-    expect(power(press(s, stowKey(s, s.things.find((x) => x.kind === "wreck")!.id)))).toBe(1 + 2 + 2);
+    expect(power(press(s, stowKey(s, s.things.find((x) => x.kind === "wreck")!.id)))).toBe(1 + 2 + 4);
     expect(power(press(board({ hand: ["everybodyPull+metal", "palm"], foes: [POST], crates: 4 }), "grab:a1:c3"))).toBe(1 + 1);
-    expect(power(press(board({ hand: ["everybodyPull+both", "palm"], foes: [POST], crates: 5 }), "grab:a1:c4"))).toBe(1 + 1 + 2);
+    expect(power(press(board({ hand: ["everybodyPull+both", "palm"], foes: [POST], crates: 5 }), "grab:a1:c4"))).toBe(1 + 2);
   });
 });
 
 describe("raw", () => {
   const wounds = { 0: 1, 1: 1 };
-  it("has 2 more for each wound that no hand is on", () => {
+  it("has 5 more for each wound that no hand is on", () => {
     const s = board({ hand: ["raw:2", "palm"], foes: [POST], wounds });
-    expect(end(press(s, "grab:a0:f1")).foes[0]?.hull).toBe(94);
-    expect(end(press(s, "grab:a0:f1", "grab:a1:w0")).foes[0]?.hull).toBe(96);
+    expect(end(press(s, "grab:a0:f1")).foes[0]?.hull).toBe(100 - 2 - 10);
+    expect(end(press(s, "grab:a0:f1", "grab:a1:w0")).foes[0]?.hull).toBe(100 - 2 - 5);
   });
   it("own: those a hand is on count too", () => {
-    expect(end(press(board({ hand: ["raw+own:2", "palm"], foes: [POST], wounds }), "grab:a0:f1", "grab:a1:w0")).foes[0]?.hull).toBe(94);
+    expect(end(press(board({ hand: ["raw+own:2", "palm"], foes: [POST], wounds }), "grab:a0:f1", "grab:a1:w0")).foes[0]?.hull).toBe(100 - 2 - 10);
   });
   it("metal: squeezes again when a wound opens, and not when one grows", () => {
     const s = press(board({ hand: ["raw+metal:2"], foes: [shoots(3, 5)] }), "grab:a0:f1");
-    expect(end(s).foes[0]?.hull).toBe(100 - 2 - 4);
-    expect(end(press(board({ hand: ["raw+metal:2"], foes: [shoots(3, 5)], wounds: { 3: 1 } }), "grab:a0:f1")).foes[0]?.hull).toBe(100 - 4);
+    expect(end(s).foes[0]?.hull).toBe(100 - 2 - 7);
+    expect(end(press(board({ hand: ["raw+metal:2"], foes: [shoots(3, 5)], wounds: { 3: 1 } }), "grab:a0:f1")).foes[0]?.hull).toBe(100 - 7);
   });
 });
 
 describe("itchyPalm", () => {
-  it("comes back with 2 more grip each time it has let go", () => {
+  it("comes back with 4 more grip each time it has let go", () => {
     const once = end(press(board({ hand: ["itchyPalm"], foes: [POST], crates: 1 }), "grab:a0:c0", "drop:a0"));
-    expect(once.arms[0]?.grip).toBe(4);
-    expect(end(press(once, "grab:a0:f1", "drop:a0")).arms[0]?.grip).toBe(6);
+    expect(once.arms[0]?.grip).toBe(1 + 4);
+    expect(end(press(once, "grab:a0:f1", "drop:a0")).arms[0]?.grip).toBe(1 + 8);
   });
   it("own: grows each time a hand stows, itself too, and no more when one lets go", () => {
     const s = board({ hand: ["itchyPalm+own", "palm:5", "palm"], foes: [POST], things: [{ kind: "wreck", n: 5, in: "a1" }, { kind: "wreck", n: 6, in: "a0" }], cubicles: [0, 1, 2] }), grip = (t: State) => t.arms.find((a) => a.id === "a0")?.grip;
-    expect(grip(press(s, "drop:a1"))).toBe(2);
+    expect(grip(press(s, "drop:a1"))).toBe(1);
     const one = press(s, stowKey(s, s.things[0]!.id));
-    expect([grip(one), grip(press(one, stowKey(one, s.things[1]!.id)))]).toEqual([4, 4 - 2 + 2]);
+    expect([grip(one), grip(press(one, stowKey(one, s.things[1]!.id)))]).toEqual([1 + 3, 1 + 3 - 2 + 3]);
   });
   it("metal: hurts the foe it lets go of, by what it has then, or comes back with", () => {
     const s = press(board({ hand: ["itchyPalm+metal"], foes: [POST] }), "grab:a0:f1");
-    expect(press(s, "drop:a0").foes[0]?.hull).toBe(96);
-    expect(end(end(s)).foes[0]?.hull).toBe(100 - 2 - 1 - 4);
+    expect(press(s, "drop:a0").foes[0]?.hull).toBe(100 - 1 - 4);
+    expect(end(end(s)).foes[0]?.hull).toBe(100 - 1 - 1 - 4);
   });
 });
 
 describe("whip", () => {
   const foes = [{ hull: 100, pull: 6 }, { hull: 50, pull: 2 }];
-  it("hurts every foe when it lets go", () => {
-    expect(press(board({ hand: ["whip"], foes, crates: 1 }), "grab:a0:c0", "drop:a0").foes.map((f) => f.hull)).toEqual([97, 47]);
+  // It was 3 to each, whatever had gone before (asked for so, 2026-12-24).
+  it("hurts every ship by 1 for each hand that has let go in this fight, this one too", () => {
+    const o = { hand: ["whip", "palm", "palm"], foes, crates: 3 };
+    expect(press(board(o), "grab:a0:c0", "drop:a0").foes.map((f) => f.hull)).toEqual([99, 49]);
+    expect(press(board(o), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "drop:a1", "drop:a2", "drop:a0").foes.map((f) => f.hull)).toEqual([97, 47]);
   });
-  it("own: harder for each hand that let go before it", () => {
+  it("remembers the hands of the turns before, one that slipped too, and a hand that lets go again is one more", () => {
+    const s = press(board({ hand: ["whip:4", "palm:1", "palm:3"], foes: [{ hull: 100, pull: 6 }], crates: 3 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2"), later = press(end(s), "drop:a2");
+    expect(later.lets).toBe(2);
+    expect(press(later, "drop:a0").foes[0]?.hull).toBe(97);
+  });
+  it("goes on from none in a fight from before it was told", () => {
+    const { lets: _, ...old } = press(board({ hand: ["whip", "palm"], foes, crates: 2 }), "grab:a1:c1", "drop:a1");
+    expect(press(old, "grab:a0:c0", "drop:a0").foes.map((f) => f.hull)).toEqual([99, 49]);
+  });
+  it("own: 2 more for each hand that let go before it this turn", () => {
     const s = press(board({ hand: ["whip+own", "palm", "palm"], foes, crates: 3 }), "grab:a0:c0", "grab:a1:c1", "grab:a2:c2");
-    expect(press(s, "drop:a0").foes[0]?.hull).toBe(97);
+    expect(press(s, "drop:a0").foes[0]?.hull).toBe(99);
     expect(press(s, "drop:a1", "drop:a2", "drop:a0").foes[0]?.hull).toBe(100 - 3 - 2 - 2);
   });
   it("metal: takes 2 off their pull, down to 1", () => {
@@ -207,17 +217,18 @@ describe("whip", () => {
 
 describe("goodRiddance", () => {
   const s = (card: string) => press(board({ hand: [card, "palm", "palm"], foes: [POST], crates: 3 }), "grab:a1:c0", "grab:a2:c1");
-  it("has 3 more for each hand that let go this turn, before or after", () => {
+  it("has 6 more for each hand that let go this turn after the first, before it grabbed or after", () => {
     expect(end(press(s("goodRiddance"), "drop:a1", "grab:a0:f1", "drop:a2")).foes[0]?.hull).toBe(100 - 7);
   });
   it("own: keeps what it had as it grabbed", () => {
-    const first = end(press(s("goodRiddance+own:1"), "drop:a1", "grab:a0:f1", "drop:a2"));
-    expect(first.foes[0]?.hull).toBe(100 - 7);
-    expect(end(first).foes[0]?.hull).toBe(100 - 7 - 3);
+    const three = press(board({ hand: ["goodRiddance+own:1", "palm", "palm", "palm"], foes: [POST], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2");
+    const first = end(press(three, "drop:a1", "drop:a2", "grab:a0:f1", "drop:a3"));
+    expect(first.foes[0]?.hull).toBe(100 - (1 + 6 + 6));
+    expect(end(first).foes[0]?.hull).toBe(100 - 13 - 6);
   });
   it("metal: throws by as much larger", () => {
-    const held = end(press(board({ hand: ["goodRiddance+metal", "palm", "palm"], foes: [POST], crates: 3 }), "grab:a0:c0", "grab:a1:a0", "grab:a2:c1"));
-    expect(press(held, "drop:a2", "throw:c0:f1").foes[0]?.hull).toBe(100 - 7 - 3);
+    const held = end(press(board({ hand: ["goodRiddance+metal", "palm", "palm", "palm"], foes: [POST], crates: 3 }), "grab:a0:c0", "grab:a1:a0", "grab:a2:c1", "grab:a3:c2"));
+    expect(press(held, "drop:a2", "drop:a3", "throw:c0:f1").foes[0]?.hull).toBe(100 - 7 - 6);
   });
 });
 
@@ -357,30 +368,39 @@ describe("pouch", () => {
 });
 
 describe("mother", () => {
-  it("doubles the hand it holds, which does not tire", () => {
-    const s = end(press(board({ hand: ["mother", "palm"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1"));
-    expect(s.foes[0]?.hull).toBe(94);
-    expect(s.arms.map((a) => a.grip)).toEqual([1, 3]);
+  // It was twice the grip of one hand, whatever hung on it (asked for so, 2026-12-24).
+  it("gives the hand it holds the grip of every hand in the chain, and that hand does not tire", () => {
+    const o = { hand: ["mother", "palm:3", "greatArm:7", "palm:3"], foes: [POST] };
+    const one = end(press(board(o), "grab:a1:f1", "grab:a0:a1"));
+    expect(one.foes[0]?.hull).toBe(100 - 3 - 2);
+    expect(one.arms.filter((a) => a.on !== null).map((a) => a.grip)).toEqual([1, 3]);
+    // One beside it on that hand, and one that holds this one.
+    expect(end(press(board(o), "grab:a1:f1", "grab:a0:a1", "grab:a2:a1", "grab:a3:a2")).foes[0]?.hull).toBe(100 - 3 - 2 - 7 - 3);
+  });
+  it("gives less as the chain tires, and nothing once it has slipped", () => {
+    const s = press(board({ hand: ["mother", "palm:3"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1");
+    expect([1, 2, 3].map((n) => end(s, n).foes[0]?.hull)).toEqual([95, 95 - 4, 91 - 3]);
   });
   it("own: and every hand in another, though she holds none herself", () => {
-    const s = (card: string) => end(press(board({ hand: [card, "palm", "palm"], foes: [POST] }), "grab:a2:f1", "grab:a1:a2")).foes[0]?.hull;
+    const s = (card: string) => end(press(board({ hand: [card, "palm:3", "palm:3"], foes: [POST] }), "grab:a2:f1", "grab:a1:a2")).foes[0]?.hull;
     expect([s("mother"), s("mother+own")]).toEqual([97, 94]);
   });
   it("own: all the way down a chain", () => {
-    const s = (card: string) => end(press(board({ hand: [card, "palm", "palm", "palm"], foes: [POST] }), "grab:a3:f1", "grab:a2:a3", "grab:a1:a2", "grab:a0:a1")).foes[0]?.hull;
-    expect([s("mother"), s("mother+own")]).toEqual([97, 94]);
+    const s = (card: string) => end(press(board({ hand: [`${card}:2`, "palm:3", "palm:3", "palm:3"], foes: [POST] }), "grab:a3:f1", "grab:a2:a3", "grab:a1:a2", "grab:a0:a1")).foes[0]?.hull;
+    expect([s("mother"), s("mother+own")]).toEqual([97, 100 - 3 - 3 - 3 - 2]);
   });
-  it("metal: the hand keeps it when she lets go", () => {
-    const s = press(board({ hand: ["mother+metal", "palm"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1", "drop:a0");
-    expect(s.arms[1]?.grip).toBe(6);
-    expect(end(s).foes[0]?.hull).toBe(94);
+  it("metal: the hand keeps what the chain gave it when she lets go", () => {
+    const o = { hand: ["mother+metal:4", "palm:3", "greatArm:7"], foes: [POST] };
+    const s = press(board(o), "grab:a1:f1", "grab:a0:a1", "drop:a0");
+    expect(s.arms.find((a) => a.id === "a1")?.grip).toBe(3 + 4);
+    expect(end(s).foes[0]?.hull).toBe(93);
+    expect(press(board(o), "grab:a1:f1", "grab:a2:a1", "grab:a0:a1", "drop:a0").arms.find((a) => a.id === "a1")?.grip).toBe(3 + 7 + 4);
+    // Slipped, with what it gave in its last squeeze.
+    expect(end(press(board({ ...o, hand: ["mother+metal:1", "palm:3"] }), "grab:a1:f1", "grab:a0:a1")).arms.find((a) => a.id === "a1")?.grip).toBe(3 + 1);
   });
   it("metal: only once in a fight, whichever Mother lets go", () => {
-    const s = press(board({ hand: ["mother+metal", "palm", "mother+metal"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1", "drop:a0", "grab:a2:a1", "drop:a2");
-    expect(s.arms[1]?.grip).toBe(6);
-    const next = end(s);
-    const again = next.arms.find((a) => a.card === "mother")?.id;
-    expect(press(next, `grab:${again}:a1`, `drop:${again}`).arms.find((a) => a.id === "a1")?.grip).toBe(5);
+    const s = press(board({ hand: ["mother+metal:4", "palm:3", "mother+metal:4"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1", "drop:a0", "grab:a2:a1", "drop:a2");
+    expect(s.arms[1]?.grip).toBe(7);
   });
 });
 
@@ -411,11 +431,14 @@ describe("greenThumb", () => {
     expect(s.things[0]?.n).toBe(2);
     expect(end(put(s, [])).things[0]?.n).toBe(7);
   });
+  it("for each hand on it, and no squeeze takes anything off", () => {
+    expect(end(press(board({ hand: ["greenThumb", "palm"], foes: [POST], crates: 1 }), "grab:a0:c0", "grab:a1:c0")).things[0]?.n).toBe(7 + 5 + 5);
+  });
   it("own: a hand it holds gains 2 grip a turn", () => {
     const s = end(press(board({ hand: ["greenThumb+own", "palm"], foes: [POST] }), "grab:a1:f1", "grab:a0:a1"));
     expect([s.arms[1]?.grip, s.foes[0]?.hull]).toEqual([5, 97]);
   });
-  it("metal: by 5, then 10, then 20", () => {
+  it("metal: by 5, then 10, then 20, however many hands are on it", () => {
     let s = press(board({ hand: ["greenThumb+metal"], foes: [POST], crates: 1 }), "grab:a0:c0");
     expect([0, 0, 0].map(() => { s = end(s); return s.things[0]?.n; })).toEqual([12, 22, 42]);
   });
@@ -424,9 +447,9 @@ describe("greenThumb", () => {
 describe("a part that has grown both ways does what it does once, bent by both", () => {
   it("Everybody Pull, Whip, Hug", () => {
     const pull = board({ hand: ["everybodyPull+both:1", "palm", "palm"], foes: [POST], crates: 5 });
-    expect(end(press(pull, "grab:a0:f1", "grab:a1:f1", "grab:a2:c0")).foes[0]?.hull).toBe(100 - 3 - (1 + 2 + 1 + 2));
+    expect(end(press(pull, "grab:a0:f1", "grab:a1:f1", "grab:a2:c0")).foes[0]?.hull).toBe(100 - 3 - (1 + 2 + 2));
     const whip = press(board({ hand: ["whip+both:2", "palm"], foes: [{ hull: 100, pull: 6 }], crates: 2 }), "grab:a0:c0", "grab:a1:c1", "drop:a1", "drop:a0");
-    expect([whip.foes[0]?.hull, whip.foes[0]?.pull]).toEqual([95, 4]);
+    expect([whip.foes[0]?.hull, whip.foes[0]?.pull]).toEqual([100 - 2 - 2, 4]);
     const hug = end(press(board({ hand: ["hug+both:3"], foes: [shoots(2, 9, 4)] }), "grab:a0:f1"));
     expect([hug.foes[0]?.pull, hug.wounds[2]?.n]).toEqual([1, 6]);
   });

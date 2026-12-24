@@ -17,7 +17,7 @@ const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "
 const against = (group: string, seed: number): State => {
   const g = GROUPS[group] as (typeof GROUPS)[string];
   return start(K, {
-    seed, group, act: g.act, rank: g.rank, foes: g.foes, deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
+    seed, group, act: g.act, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), ...(g.back === undefined ? {} : { back: g.back.map((kind) => ({ kind, blood: 0 })) }), deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
     blood: 70, max: 70, containers: 9, lights: 30, city: 0, hits: 1, begins: [], carry: {},
   });
 };
@@ -38,7 +38,7 @@ describe("the quick player", () => {
   });
   // 2026-12-22: no player ever let go of a hand that had acted, though for a dozen parts that is the attack.
   it("lets go where the letting go is the attack", () => {
-    let s = press(board({ hand: ["whip"], foes: [{ hull: 3, pull: 9, acts: [{ t: "shot", rib: 2, n: 20 }] }] }), "grab:a0:f1");
+    let s = press(board({ hand: ["whip"], foes: [{ hull: 1, pull: 9, acts: [{ t: "shot", rib: 2, n: 20 }] }] }), "grab:a0:f1");
     const next = player(K, PLAYERS.QUICK, 1);
     s = press(s, next(s));
     expect(s.foes).toEqual([]);
@@ -83,8 +83,13 @@ describe("the player who knows what every part saves", () => {
   it.each([
     ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
   ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
-    const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: [{ uid: "a", id, level: 0, way: null, from: "start" }] satisfies CardInDeck[] };
+    const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ["a", ...(id === "palm" ? ["b"] : [])].map((uid): CardInDeck => ({ uid, id, level: 0, way: null, from: "start" })) };
     expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });
+  });
+  it("pairs two Palms and no third: five have two pairs in them", () => {
+    const palms = (...ways: (Way | null)[]) => ({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ways.map((way, i): CardInDeck => ({ uid: `p${i}`, id: "palm", level: way ? 1 : 0, way, from: "start" })) });
+    expect(bestFurther(palms("own", null, null, null, null), HABITS)?.way).toBe("own");
+    expect(bestFurther(palms("own", "own", null, null, null), HABITS)?.way).toBe("metal");
   });
   it("has a number for every part that can be found, and none thinks less of a part grown further", () => {
     for (const { id } of Object.values(PARTS).filter((p) => p.rarity !== "burden")) {

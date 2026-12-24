@@ -10,7 +10,7 @@ import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
 import { SLOTS } from "../racks.ts";
 import { bear, her, isOnHerWay, placeOf } from "../her-layer.tsx";
-import { painted } from "../art.ts";
+import { cityOnBoard } from "../../look/city/on-board.ts";
 import { body } from "../ship.ts";
 import { sound } from "../sound/mouth.ts";
 import { barOf, isPhone } from "../parts.tsx";
@@ -48,7 +48,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), brief: quick, longer, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      rules, calm: calm(), brief: quick, longer, say: heard.say, city: cityOnBoard(() => now.current.obs), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, falls: () => her()?.falls() ?? (isOnHerWay() ? 0 : Infinity), arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.stacks === true ? { stacks: true, pick: (x: number, y: number) => her()?.pick(x, y) ?? null } : {}), ...(body.loosens === undefined ? {} : { loosens: (won: boolean) => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box), won); } }), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: body.stacks === true ? now.current.containers : Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),

@@ -3,11 +3,11 @@
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import type { RefObject } from "react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { book, tongue } from "../content/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
-import { SIEGE, harderAt } from "../rules/siege.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -16,7 +16,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
-import { crewRow, harderCard, lightsCard } from "./bar.ts";
+import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { nameOf } from "./engine.ts";
@@ -392,7 +392,7 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
+      <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}

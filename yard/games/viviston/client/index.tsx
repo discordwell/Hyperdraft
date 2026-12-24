@@ -24,7 +24,7 @@ import { fresh, letGo, update } from "./local.ts";
 import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
-import { ARRIVED, sails, turns } from "./move/pace.ts";
+import { sails, turns } from "./move/pace.ts";
 import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
@@ -44,6 +44,7 @@ import { LOOK_FIELD_CSS } from "../look/field-css.ts";
 import { LOOK_PICKED_CSS } from "../look/picked-css.ts";
 import { FieldPage } from "../look/field.tsx";
 import { CrossingPage } from "../look/seam.tsx";
+import { staysFor } from "./sound/heard.ts";
 import { LOOK_CITY_CSS } from "../look/city/css.ts";
 import { LOOK_SEAM_CSS } from "../look/seam-css.ts";
 import { CallPage } from "../look/signal.tsx";
@@ -147,6 +148,8 @@ export default defineGame<Shape>({
   glyphs,
   audio: SOUND,
   hooks: null,
+  // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
+  goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
@@ -172,7 +175,7 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + staysFor(at.before ?? null, at.obs, cue.event.days) }, ...heard(cue.event, at.before ?? null, at.obs)];
       if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
       const was = at.before?.page, ms = board.ms(cue.event, was !== undefined && "at" in was && was.at === "fight" ? was.fight : null);
       return ms > 0 ? [{ beat: "hold", ms }] : [];

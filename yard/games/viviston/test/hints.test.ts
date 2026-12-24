@@ -8,10 +8,8 @@ import { hints } from "../wiki/hints.ts";
 const LONGEST = 160;
 const lines = [...hints.play, ...hints.ways.flatMap((w) => [w.name, ...w.lines]), ...hints.mistakes, ...Object.values(hints.helps)];
 
-// Those of acts 2 and 3 follow.
-const LATER = new Set(Object.keys(KINDS).filter((id) => (KINDS[id]?.act ?? 0) > 1 || ["pigeon", "turretA", "turretB", "turretC", "turretD", "cable", "porter", "station"].includes(id)));
 test("every ship has its line, and nobody else has one", () => {
-  expect(Object.keys(hints.helps).sort()).toEqual(Object.keys(KINDS).filter((id) => !LATER.has(id)).sort());
+  expect(Object.keys(hints.helps).sort()).toEqual(Object.keys(KINDS).sort());
 });
 
 test("a way to win is built on parts there are", () => {

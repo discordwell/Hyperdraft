@@ -47,7 +47,7 @@ type Drifts = Lay & { /** The way the containers drift, from her ribs on. */ rea
 type Stands = Lay & { /** The middle of the first container that is set down, and how many stand beside one another at most. */ readonly pile: At; readonly long: number; readonly across: number };
 const LOST: Readonly<Record<'desk' | 'phone', Drifts>> = {
   desk: { her: { x: 0.545, y: 0.24, w: 0.60 }, trail: [[0.31, 0.62], [0.22, 0.68], [0.115, 0.6], [0.075, 0.36]], wide: 0.05, long: 96, low: 0.685, cargo: [0.034, 0.74], road: [[0.034, 0.888], [0.85, 0.852]], bow: 0.03, stop: 31, city: { x: 0.905, y: 0.725, w: 0.135 }, lights: [0.905, 0.80] },
-  phone: { her: { x: 0.56, y: 0.235, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.82], [0.83, 0.79]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
+  phone: { her: { x: 0.56, y: 0.198, w: 0.56 }, trail: [[0.42, 0.58], [0.3, 0.62], [0.2, 0.55], [0.17, 0.42]], wide: 0.05, long: 44, low: 0.64, cargo: [0.03, 0.665], road: [[0.03, 0.838], [0.83, 0.812]], bow: 0.02, stop: 17, city: { x: 0.91, y: 0.70, w: 0.12 }, lights: [0.91, 0.785] },
 }, WON: Readonly<Record<'desk' | 'phone', Stands>> = {
   desk: { her: { x: 0.285, y: 0.528, w: 0.45 }, pile: [0.53, 0.782], long: 76, across: 6, cargo: [0.495, 0.755], road: [[0.034, 0.885], [0.85, 0.855]], bow: 0.014, stop: 29, city: { x: 0.59, y: 0.425, w: 0.82 }, lights: [0.925, 0.755] },
   phone: { her: { x: 0.30, y: 0.485, w: 0.42 }, pile: [0.53, 0.735], long: 34, across: 6, cargo: [0.495, 0.705], road: [[0.03, 0.835], [0.85, 0.805]], bow: 0.012, stop: 15, city: { x: 0.60, y: 0.40, w: 0.76 }, lights: [0.925, 0.70] },
@@ -92,13 +92,25 @@ function Road({ obs, box, won }: { readonly obs: Observation; readonly box: Desi
 }
 
 /** Where a hand and its thing are seen on the page, and where the name of that stands: by its middle, over a hand that is up and under one that hangs, for its arm comes from the other side (asked for so, 2026-12-23). */
-type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; readonly mid: number; readonly half: number; readonly hangs: boolean; line: number };
+type Seat = { readonly at: Spot; readonly left: number; readonly top: number; readonly wide: number; readonly high: number; readonly name: string; mid: number; readonly half: number; readonly hangs: boolean; line: number; readonly rim: readonly Spot[] };
 function seatOf(float: Float, hand: Ends, { card, n }: Pile, stand: Stand, tilt: number, phone: boolean): Seat {
   const [c, z] = [Math.cos(tilt), Math.sin(tilt)], { at, way } = float, dot = lies(hand, float, { x: stand.x + (SITS.x + at.x * c - at.y * z) * stand.w, y: stand.y + (SITS.y + at.x * z + at.y * c) * stand.w }, tilt + way, stand.w);
   const seen = edgeOf(hand).map(([x, y]) => dot(x, y)), [xs, ys] = [seen.map((q) => q.x), seen.map((q) => q.y)], left = Math.min(...xs), top = Math.min(...ys), name = `${faceOf(card).name}${n > 1 ? ` ×${n}` : ''}`, hangs = Math.cos(tilt + way) < 0;
-  // It stands close by what it names, and not off the tip of a blade beside it.
-  const mid = xs.reduce((a, b) => a + b, 0) / xs.length, half = name.length * (phone ? 3.2 : 4.5) + 4, by = seen.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5;
-  return { at: middleOf(hand, dot), left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, name, mid, half, hangs, line: hangs ? Math.max(...by) + gap : Math.min(...by) - gap };
+  const half = name.length * (phone ? 3.2 : 4.5) + 4, mid = xs.reduce((a, b) => a + b, 0) / xs.length, rim = [...seen.filter((_, i) => i % 2 === 0), ...seen.filter((_, i) => i % 2 === 1).toReversed()], seat = { at: middleOf(hand, dot), left, top, wide: Math.max(...xs) - left, high: Math.max(...ys) - top, name, mid, half, hangs, rim };
+  return { ...seat, line: edgeBy(seat, mid, phone) };
+}
+/** Close by what it names, and not off the tip of a blade beside it. */
+const edgeBy = ({ rim, half, hangs }: Omit<Seat, 'line'>, mid: number, phone: boolean): number => { const by = rim.filter((q) => Math.abs(q.x - mid) < half).map((q) => q.y), gap = phone ? 2 : 5; return hangs ? Math.max(...by) + gap : Math.min(...by) - gap; };
+const within = (rim: readonly Spot[], x: number, y: number): boolean => rim.reduce((is, a, i) => { const b = rim.at(i - 1)!; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !is : is; }, false);
+/** A name that would stand on what the next hand has goes aside, as far as its own hand reaches and no farther than it must. */
+function aside(seats: readonly (Seat | null)[], tall: number, phone: boolean): readonly (Seat | null)[] {
+  for (const q of seats) if (q !== null) {
+    // How much of it lies on another's, in points along its two edges.
+    const on = ([mid, line]: At): number => [-0.85, -0.6, -0.3, 0, 0.3, 0.6, 0.85].flatMap((u) => [0.1, 0.8].map((v) => [mid + u * q.half, line + (q.hangs ? v : -v) * tall] as const)).filter(([x, y]) => seats.some((p) => p !== null && p !== q && within(p.rim, x, y))).length;
+    const places = Array.from({ length: 17 }, (_, i): At => { const mid = Math.min(Math.max(q.left, q.mid + ((i % 2 === 1 ? 1 : -1) * Math.ceil(i / 2) * q.wide) / 16), q.left + q.wide); return [mid, edgeBy(q, mid, phone)]; });
+    [q.mid, q.line] = places.reduce((best, at) => (on(at) < on(best) ? at : best));
+  }
+  return seats;
 }
 /** Two names that would run into one another stand one over the other. */
 function apart(seats: readonly (Seat | null)[], line: number): readonly (Seat | null)[] {
@@ -143,7 +155,7 @@ function Guests({ people, phone, most, rows, wide: line }: { readonly people: Ob
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
   useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
-  return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} drawn={obs.city} runs={obs.lights} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
+  return createPortal(<Quarters s={s} near="near" of={obs.lightsMax} drawn={obs.city} runs={obs.lights} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
 /** The page of a run that has ended. */
@@ -167,13 +179,13 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
   useEffect(() => limbs.current?.tell(arms.map((a) => a.float)), [arms]);
   const hidden = useMemo(() => inTurn(many).slice(0, out).map(boxPart), [many, out]);
   const how = (won ? [] : [obs.tally.lostTo === null ? '' : END.lostLine(groupSaid(obs.tally.lostTo), model.local.played?.step.near ?? null), bledOf(model.local.played?.step.events ?? [])]).filter((line) => line !== ''), { city, lights, cargo } = lay, wide = city.w * w, hard = obs.difficulty === 'hard';
-  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, seats = apart(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), phone ? 13 : 19);
+  const tilt = won || calm() ? 0 : (TILT * Math.PI) / 180, tall = phone ? 13 : 19, seats = apart(aside(arms.map(({ float, pile }) => { const hand = hands.get(float.part); return pile !== null && hand !== undefined ? seatOf(float, hand, pile, stand, tilt, phone) : null; }), tall, phone), tall);
   return (
     <Page {...props} at="end" dead={!won} place="end" last stand={stand} preview={false} hidden={hidden} foot={<><button type="button" className="hf-plain lk-quiet" data-control="to-title" onClick={() => send({ kind: 'title' })}>{END.title}</button><button ref={go} type="button" className="hf-go" data-control="again" data-move-on="again" onClick={() => send({ kind: 'newRun', difficulty: obs.difficulty, variant: null, again: true })}>{won ? END.again(hard) : END.fresh(hard)}<Mark name="go" size={18} /></button></>}>
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
         <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>
-        {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
+        {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} near="far" of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} won={won} />

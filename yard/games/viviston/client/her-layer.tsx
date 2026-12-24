@@ -188,7 +188,8 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
-  useLayoutEffect(() => { if (!away) bear({ open: opens, swings, hold: racks }); }, [opens, swings, racks, away]);
+  // Who is dead lies as the fight left her: with her back shut.
+  useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;

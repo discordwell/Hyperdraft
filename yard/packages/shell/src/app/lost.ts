@@ -13,6 +13,8 @@ export const QUIET_MS = 10_000;
 export const ANSWER_MS = 8000;
 /** How often a page on which no file comes waits on because the server answers. */
 export const WAITS = 8;
+/** So many questions in a row have no answer before the script is lost, where some of it has come: a weak line's few connections, all of them busy, hold the question back too. Where none has, one is enough. */
+export const SILENT = 3;
 /** How long after a file that failed the page asks for the server. */
 export const AGAIN_MS = 2000;
 
@@ -44,6 +46,8 @@ function say(root: HTMLElement): void {
 export function watchScript(script: HTMLScriptElement, root: HTMLElement): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waits = 0;
+  let silent = 0;
+  let some = false;
   let over = false;
   const done = () => {
     over = true;
@@ -70,14 +74,18 @@ export function watchScript(script: HTMLScriptElement, root: HTMLElement): void 
   const wait = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
-      if (waits++ >= WAITS || !(await answers())) void lost();
-      else if (!over) wait();
+      const there = await answers();
+      if (over) return;
+      if (there ? ++waits > WAITS : ++silent >= (some ? SILENT : 1)) void lost();
+      else wait();
     }, QUIET_MS);
   };
   const files = new PerformanceObserver((seen) => {
     // Its own question is no file of the page.
-    if ((seen.getEntries() as PerformanceResourceTiming[]).every((e) => e.initiatorType === "fetch")) return;
-    waits = 0;
+    const came = (seen.getEntries() as PerformanceResourceTiming[]).filter((e) => e.initiatorType !== "fetch");
+    if (came.length === 0 || over) return;
+    some ||= came.some((e) => /\.js(\?|$)/.test(e.name));
+    waits = silent = 0;
     wait();
   });
   script.addEventListener("load", () => {

@@ -1,30 +1,33 @@
-// Sentence, one of the bosses of act 3: it strikes once in the whole fight, with all that is left of it (asked for so, 2026-12-24).
+// Sentence, one of the bosses of act 3: it falls on her twice in the whole fight, each time as hard as it is whole (asked for so, 2026-12-24).
 
 import { type Act, type C, foe, type Foe, type SeenFoe } from "../../fight/types.ts";
 
-const BAYS = [0, 1, 2, 3, 4] as const;
-/** What falls on each bay: all the hull it has, shared out, and what is over in the middle. */
-const onBay = (f: SeenFoe, rib: number): number => Math.max(0, Math.floor(f.hull / BAYS.length) + ([2, 1, 3, 0, 4].indexOf(rib) < f.hull % BAYS.length ? 1 : 0) - f.weak);
+const BAYS = [0, 1, 2, 3, 4] as const, SHARE = 5;
+/** What falls on each bay: a fifth of the hull it has, shared out, and what is over in the middle. */
+const onBay = (f: SeenFoe, rib: number): number => { const all = Math.ceil(f.hull / SHARE); return Math.max(0, Math.floor(all / BAYS.length) + ([2, 1, 3, 0, 4].indexOf(rib) < all % BAYS.length ? 1 : 0) - f.weak); };
 
-/** Its blow is its hull, whatever takes that: also as the turn ends in which it falls. Once it falls nothing changes it. */
-const shares = (c: C, f: Foe): void => { if (f.memo["falls"] === undefined && f.acts.some((a) => a.t === "shot" && a.n !== onBay(f, a.rib ?? 0))) c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: onBay(f, a.rib ?? 0) } : a))); };
+/** Its blow is a part of its hull, whatever takes that: also as the turn ends in which it falls. While it falls nothing changes it. */
+const shares = (c: C, f: Foe): void => { if (f.memo["falls"] !== 1 && f.acts.some((a) => a.t === "shot" && a.n !== onBay(f, a.rib ?? 0))) c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: onBay(f, a.rib ?? 0) } : a))); };
 
 /**
- * How much can you do in seven turns that nobody disturbs? Its hull is its blow, so the one number over it says how she stands, from the first turn to the
- * last, and whatever takes hull off it makes the blow smaller at once. What makes one turn unlike another are the blocks it is built of: they come loose as
- * it goes down, drift for two turns as every wreck does, and want a hand that would else be squeezing. Nobody has to break it: whoever still stands after
- * the blow has won, for it breaks on her.
+ * How far do you get in the turns nobody disturbs, and how many hands do you keep back to guard? Its hull makes its blow, so whatever takes hull off it makes
+ * the blow smaller at once, and both can be read from the first turn on. The first fall is there so that nobody waits seven turns for one blow: with all that
+ * is left of it, once, on the eighth, it cost most decks nothing and ended the rest (counted 2026-12-24). The blocks it is built of come loose as it goes
+ * down, drift for two turns as every wreck does, and want a hand that would else be squeezing. Nobody has to break it: with the second fall it breaks on her.
  */
 export const sentence = foe({
-  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { quiet: 7, on: 8, blocks: 12, block: 30 },
-  text: "It does nothing for {quiet:word} turns. On the {on:nth} it falls on us with all the hull it has left, and breaks. As its hull goes down, blocks come loose that we can throw back.",
+  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { falls: 2, once: 4, after: 4, share: SHARE, blocks: 12, block: 30 },
+  text: "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
   plan: (f, turn, _roll, n): readonly Act[] => {
-    const wait = Math.max(0, n.on - turn), due = wait > 0 ? { in: wait } : {};
-    return [{ t: "falls", ...due }, ...BAYS.map((rib): Act => ({ t: "shot", rib, n: onBay(f, rib), counts: true, ...due })), { t: "ends", ...due }];
+    // The second counts from the first: put off, that one came two turns before it, and that ended whoever had put it off (counted 2026-12-24).
+    const fell = Number(f.memo["fell"] ?? 0), second = fell > 0, wait = Math.max(0, (second ? fell + n.after : n.once) - turn), due = wait > 0 ? { in: wait } : {};
+    return [{ t: "falls", ...due }, ...BAYS.map((rib): Act => ({ t: "shot", rib, n: onBay(f, rib), counts: true, ...due })), { t: second ? "ends" : "rises", ...due }];
   },
   does: {
     // Said before the five blows, which are one: the page lets it fall with this.
     falls: { text: "", run: (c, f) => c.memo(f, "falls", 1) },
+    // It draws itself up again. Hands that are on it stay there.
+    rises: { text: "", run: (c, f) => { c.memo(f, "falls", 0); c.memo(f, "fell", c.s.turn); } },
     ends: { text: "", run: (c, f) => c.breakFoe(f, f.id) },
   },
   on: {

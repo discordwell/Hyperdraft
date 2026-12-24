@@ -52,8 +52,8 @@ test("nor does the wiki, on the page of any of them or of a word of the fight", 
 test("a way that says something instead stands in the place of the part's own words, not under them", () => {
   for (const id of PART_IDS) for (const way of ["own", "metal"] as const) expect(tongue.card(id, way).text, `${id} ${way}`).not.toMatch(/[.] Instead\b/);
 });
-test("each other hand on what the Shared Tendon holds is worth three, and each hand elsewhere one", () => {
-  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+2 grip for each other hand on what this one holds, +1 for each hand on anything else. It still slips when its own grip runs out.");
+test("each other hand on what the Shared Tendon holds is worth two, besides the four for each that takes no place", () => {
+  expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+4 grip for each other hand that holds and takes no place. It still slips when its own grip runs out. +2 grip for each other hand on what this one holds, too.");
   expect(textOf(PARTS["tinOpener"]!, "metal")).toContain("The next throw at that ship hurts it twice as much.");
 });
 

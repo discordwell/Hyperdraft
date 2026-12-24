@@ -5,6 +5,7 @@ import type { Beat, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { GROUPS } from "../../content/groups.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { PageEvent } from "../engine.ts";
+import { sailing } from "../../look/city/burns.ts";
 import { ARRIVED, lands, quick, sails } from "../move/pace.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
@@ -14,8 +15,10 @@ import { needs } from "./sounds.ts";
 import { varied } from "./varied.ts";
 
 type Ask = SoundAsk & { readonly sound: Sound };
-/** Between two lights that go out together, at the least while she sails, and how many are heard one by one. */
-const LIGHT = 450, NEAREST = 230, MOST = 6;
+/** Between two lights that go out together, and how many are heard one by one; and so long into its sound a voice is cut off. ms */
+const LIGHT = 450, MOST = 6, CUT = 1215;
+/** How long the page stays after she has sailed: until the lights have been seen to go, ms as drawn. */
+export const staysFor = (before: Observation | null, last: Observation | null, days: number): number => Math.max(ARRIVED, before === null || last === null ? 0 : sailing(before.lights, last.lights, days).stays);
 /** A slow machine may have her arrive so much later than was reckoned. ms */
 const LATE = 1500;
 /** The last journey: from where it began and to where, and how long it is until she is there. What awaits her is heard then and not as she leaves. */
@@ -35,15 +38,16 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
   const at = before === null ? null : "ask" in before.page ? before.page.ask : before.page.at;
   const there = before !== null && journey.from === before ? journey.ms : 0;
   switch (e.e) {
-    case "sailed": { const ms = (sails(e.days) + ARRIVED) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; }
+    case "sailed": { const ms = (sails(e.days) + staysFor(before, last, e.days)) * quick(); journey = { from: before, to: last, ms, until: performance.now() + ms + LATE }; }
       // To a boss she goes without a sound: she holds her breath, and the days go out unheard (asked for so, 2026-12-23).
       return last !== null && awaited(last) ? [] : [{ sound: "breath" }];
     case "days": {
       if (journey.from === before && journey.to !== null && awaited(journey.to)) return [];
-      // At sea each light goes out with its day.
-      const all = there > 0 ? sails(e.n) * quick() : 0, n = Math.min(MOST, e.lights, all > 0 ? Math.max(1, Math.floor(all / NEAREST)) : MOST);
-      return Array.from({ length: n }, (_, i): Ask => ({ sound: "day", after: all > 0 ? ((i + 1) * all) / n : i * LIGHT }));
+      // After a journey each is heard as it is seen to go out (`look/city/burns.ts`): somebody sings, and is cut off as it is dark.
+      if (there > 0 && before !== null) return sailing(before.lights, last?.lights ?? 0, e.n).dark.slice(0, MOST).map((at): Ask => ({ sound: "day", after: Math.max(0, at - CUT) * quick() }));
+      return Array.from({ length: Math.min(MOST, e.lights) }, (_, i): Ask => ({ sound: "day", after: i * LIGHT }));
     }
+    case "relit": return before === null || last === null || there === 0 ? [] : sailing(before.lights, last.lights, last.day - before.day).lit.slice(0, MOST).map((at): Ask => ({ sound: "lights.on", after: at * quick() }));
     // What it costs her is told by the days or the choice it was paid for.
     case "blood": return e.n <= 0 ? [] : [at === "wrecks" ? { sound: NEW_LOOK ? "eat.look" : "eat", dip: 4, after: lands("blood") } : { sound: "seal", dip: 3, after: lands("blood") }];
     case "containers": {
@@ -69,4 +73,4 @@ export const heard = (e: PageEvent, before: Observation | null, last: Observatio
   return { beat: "sound", ...a, rate: varied(a.sound, a.rate, a.after) };
 });
 /** What the shell has to have drawn for it. */
-export const HEARD = ["breath", "day", "eat", "eat.look", "strips.look", "seal", "leaves", "rack", "box.leaves", "box.stands", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];
+export const HEARD = ["breath", "day", "lights.on", "eat", "eat.look", "strips.look", "seal", "leaves", "rack", "box.leaves", "box.stands", "home", "grow", "aboard", "groan", "radio", "comes.melk", "comes.bitaxi", "comes.court"] as const satisfies readonly Sound[];

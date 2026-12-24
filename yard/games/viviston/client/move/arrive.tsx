@@ -6,6 +6,8 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Purse } from "../engine.ts";
 import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
+import { between, burns, sailing } from "../../look/city/burns.ts";
+import { useBurning } from "../../look/city/picture.tsx";
 import { WHEN } from "../../look/errands.ts";
 import { wanted } from "../../look/wanted.ts";
 import { Box, Face, Figure, Mark } from "../marks.tsx";
@@ -154,25 +156,31 @@ function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, p
   return when;
 }
 
-/** The days of a journey go by one after another, and with them the lights go out. */
+/** The days of a journey go by one after another. */
 function journey(was: Purse, purse: Purse, k: number): Partial<Record<Counted, Steps>> {
-  const n = purse.day - was.day, all = sails(n) * k, out = Math.max(1, was.lights - purse.lights);
-  return { day: { first: all / n, apart: all / n }, lights: { first: all / out, apart: all / out } };
+  const n = purse.day - was.day, all = sails(n) * k;
+  return { day: { first: all / n, apart: all / n } };
 }
-
-/** How many lights are seen burning now. */
-export const useLights = (now: number): number => useSyncExternalStore(numbers.subscribe, numbers.get, numbers.get)?.lights ?? now;
+/** The lights of the city go out, or come on, where they are seen (`look/city/burns.ts`): after a journey as she lies still, else at once. Nothing is seen to change where a step is taken back, or where this is another run. */
+function kindles(before: Observation | null, obs: Observation, was: Purse | null, purse: Purse, undo: boolean): void {
+  const days = Math.max(0, purse.day - (was?.day ?? 0)), sailed = before === obs && days > 0;
+  if (before === null || was === null || pace() === 0 || undo || before.city !== obs.city || obs.day < before.day) return burns.set(purse.lights);
+  if (purse.lights === burns.goal()) return;
+  const { out, on } = between(burns.goal(), purse.lights, sailed ? days : 0);
+  burns.go(out, on, sailed ? sailing(burns.goal(), purse.lights, days).wait : 0);
+}
 /** The numbers as the bar shows them now. While she fights they are what the board says. */
 export function useNumbers(obs: Observation, purse: Purse): Purse {
   const shown = useSyncExternalStore(numbers.subscribe, numbers.get, numbers.get);
-  const now = fighting(obs);
+  const now = fighting(obs), lights = useBurning(purse.lights);
   useLayoutEffect(() => {
     const before = last, was = numbers.get(), press = pressed(), k = pace();
     last = { obs, purse };
+    kindles(before?.obs ?? null, obs, was, purse, press?.undo === true);
     // Time goes back only where a step is taken back: this is another run.
     if (now || before === null || was === null || press === null || k === 0 || (!press.undo && obs.day < before.obs.day)) return numbers.set(purse);
     if (press.undo) return numbers.go(purse, {}, 160 * k);
     numbers.go(purse, before.obs === obs && purse.day > was.day ? journey(was, purse, k) : goes(before.obs, obs, was, purse, press, k), 320 * k);
   }, [obs, purse, now]);
-  return now || shown === null ? purse : shown;
+  return { ...(now || shown === null ? purse : shown), lights };
 }

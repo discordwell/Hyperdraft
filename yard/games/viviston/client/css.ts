@@ -121,7 +121,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* What cannot be pressed is of duller paper, and its words are still read, for they say why (asked for so by the lead, 2026-12-23). */
 .hf button:disabled.hf-plain { opacity: 1; color: #40303a; background: #a59f94; } .hf button:disabled.hf-plain :is(.hf-good, small) { color: #40303a; }
 /* On anything else that cannot be had the coloured words are ink: teal and red are not read on a darker card. */
-.hf button:disabled :is(em, .hf-good, .hf-bad, .hf-kin, .hf-takes, .hf-times, [data-asks]):not(.hf-plain *, .hf-told *, .lk-offer *, [data-ground="true"] > .hf-kin) { color: var(--game-ink); }
+.hf button:disabled :is(em, .hf-good, .hf-bad, .hf-kin, .hf-takes, .hf-times, [data-asks]):not(.hf-plain *, .hf-told *, .lk-offer *, .lk-answer *, [data-ground="true"] > .hf-kin) { color: var(--game-ink); }
 .hf-why { display: block; text-align: center; color: #ffb4a8; margin-top: 4px; text-shadow: 0 1px 6px ${T("abyss", 90)}; }
 
 /* What is chosen from. */
@@ -265,7 +265,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* A finger has 44 px to press, however small the picture is (asked for so, 2026-12-23). */
 :where(.hf[data-form="phone"] :is(.hf-go, .hf-plain)) { position: relative; } .hf[data-form="phone"] :is(.hf-go, .hf-plain)::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
 .hf[data-form="phone"] .hf-bar { gap: 9px; padding: 0 8px; } .hf[data-form="phone"] .hf-bar b { font-size: 15px; } .hf[data-form="phone"] .hf-blood { width: auto; } .hf[data-form="phone"] .hf-blood .hf-vessel { flex: none; width: 44px; } .hf[data-form="phone"] .hf-blood small { display: none; } /* with both of them about to change the faces came over the words beside them (asked for so, 2026-12-23) */ .hf[data-form="phone"] .hf-bar:has(.hf-racks [data-turns]):has(.hf-blood [data-turns]) .hf-vessel { width: 20px; }
-.hf[data-form="phone"] .hf-rack { width: 15.5px; height: 14px; } .hf[data-form="phone"] .hf-racks { gap: 1px !important; } .hf[data-form="phone"] .hf-bud { width: 10px; height: 9px; }
+.hf[data-form="phone"] .hf-rack { width: 15.5px; height: 14px; } .hf[data-form="phone"] .hf-racks { gap: 1px !important; } .hf[data-form="phone"] .hf-bud { width: min(10px, 96%); height: 9px; }
 .hf[data-form="phone"] .hf-more { font-size: 12px; } .hf[data-form="phone"] .hf-day { font-size: 12px; } .hf[data-form="phone"] .hf-open { width: 44px; min-width: 44px !important; height: 44px; padding: 0 0 4px; align-self: flex-start; } .hf[data-form="phone"] .hf-bar .hf-open + .hf-open { margin-left: -9px; } .hf[data-form="phone"] .hf-bar > .hf-open:last-child { margin-right: -6px; }
 .hf[data-form="phone"] .hf-head { top: 0; height: 24px; flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; } .hf[data-form="phone"] .hf-head h1 { font-size: 18px; } .hf[data-form="phone"] .hf-head p { font-size: 12px; }
 .hf[data-form="phone"] .hf-foot { bottom: 5px; gap: 10px; } .hf[data-form="phone"][data-page="lifeboat"] .hf-foot button { min-width: 168px; } .hf[data-form="phone"] :is(.hf-go, .hf-plain, .hf-undo) { min-height: 38px; font-size: 15px; padding: 2px 15px 3px; } .hf[data-form="phone"] .hf-undo { left: 6px; bottom: 1px; min-height: 44px; padding: 2px 8px 3px; } .hf[data-form="phone"] .hf-undo small { display: none; } .hf[data-form="phone"][data-page="chart"] .hf-undo { bottom: 1px; }

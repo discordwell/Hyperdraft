@@ -20,6 +20,15 @@ export function crewRow(many: number, room: number, whole: number): { readonly s
   return many <= fits ? { shown: many, size, step, more: 0 } : { shown: places - 1, size, step, more: many - places + 1 };
 }
 
+/**
+ * How wide one of `all` cubicles is in the bar, `w` the page's width; undefined: as the style has it. Safari on most iPhones leaves 712 to 756 px of the
+ * width, and there the settings were half outside the window and the "+3" of the people lay on the number before it (found on a phone's page 740 wide, 2026-12-24).
+ */
+export function cubicleWide(all: number, phone: boolean, w: number): number | undefined {
+  const row = phone ? 15.5 - 0.047 * Math.max(0, 844 - w) : 24, own = (row * 16) / Math.max(16, all);
+  return all > 16 || (phone && w < 844) ? own : undefined;
+}
+
 /** What the bar's card says of the lights: ours first, and what fewer of them cost: the mark of the siege we are past, and the next. */
 export const lightsCard = (lights: number, dark: number): { readonly title: string; readonly line: string; readonly math: string } => ({
   title: BAR.lights.title, line: BAR.lights.line(lights, dark), math: BAR.siege(SIEGE.filter((t) => t.harder === harderAt(lights) || t === nextAt(lights))),

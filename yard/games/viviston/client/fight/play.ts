@@ -12,7 +12,7 @@ import type { Ev, Fight, Hand, Thing } from "./seam.ts";
 import { foeOf, goesIn, handOf, holds, thingOf } from "./seam.ts";
 import { CLENCH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
-import { FALLS, HANGS, LIES } from "./blocks.ts";
+import { FALLS, HANGS, LIES, LIFTS, RESTS } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
 const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
@@ -46,6 +46,7 @@ function tosses(events: readonly Ev[]): Tossed {
     else if (e.t === "hurt" && e.by != null && (e.by === of.id || (e.id === of.id && e.by === of.to))) along.set(e, { of, after: hits });
     // It is gone only where it hits last.
     else if (e.t === "gone" && e.id === of.id) along.set(e, { of: last, after: flies.get(last) as number });
+    else if (e.t === "home" && e.id === of.id) along.set(e, { of: last, after: (flies.get(last) as number) + 40 });
   }
   return { flies, along };
 }
@@ -107,8 +108,8 @@ type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; reado
 /** So many ms longer than the others this ship is on its way to its first blow of a turn. The page, the board and what is said beside it are told the same. */
 export type Longer = (by: string, /** Not that, but how long it needs to tear itself out of her hands, or to end. */ of?: "comes" | "tears" | "ends") => number;
 const NOBODY: Longer = () => 0;
-/** Sentence lets go, and falls on her in its own time; and what is left of it lies there for a while before it comes apart (asked for so, 2026-12-24). */
-const FALLS_ON = "falls", ENDS = "ends", falling = (e: Ev): number => (e.t !== "act" ? 0 : e.act === FALLS_ON ? 1000 * FALLS : e.act === ENDS ? 1000 * LIES : 0);
+/** Sentence lets go, and falls on her in its own time; the first time it lifts off her again, the second time what is left of it lies there for a while before it comes apart (asked for so, 2026-12-24). */
+const FALLS_ON = "falls", UP = "rises", OWN_TIME: Readonly<Record<string, number>> = { [FALLS_ON]: 1000 * FALLS, [UP]: 1000 * (RESTS + LIFTS), ends: 1000 * LIES }, falling = (e: Ev): number => (e.t !== "act" ? 0 : (OWN_TIME[e.act ?? ""] ?? 0));
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief = false, longer: Longer = NOBODY): { readonly list: readonly Beat[]; readonly ms: number } {
   const { events, quick, goesOn } = gathered(told_);
@@ -261,8 +262,10 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "gives": if (foe !== undefined) { foe.hull = Math.max(0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); } break;
     case "hurt": if (foe !== undefined) {
         foe.hull = e.left ?? foe.hull - n; s.counts(id, -n);
+        // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
+        if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
-        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) bits(at(id), "#8da0b3", 7);
+        s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(at(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
@@ -283,14 +286,15 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "make": {
       if (thing !== undefined) break;
       // A block of Sentence comes out of its own place in the wall.
-      const wall = thingOf(next, id)?.of === HANGS ? v.foes.find((f) => f.kind === HANGS) : undefined; if (wall !== undefined) { v.things.push(aThing(id, "wreck", n, { of: HANGS, left: thingOf(next, id)?.left ?? null })); s.sheds(id, wall); break; }
+      const wall = e.of === HANGS ? v.foes.find((f) => f.kind === HANGS) : undefined; if (wall !== undefined) { v.things.push(aThing(id, "wreck", n, { of: HANGS, left: thingOf(next, id)?.left ?? null })); s.sheds(id, wall); break; }
       const from = later.find((q) => q.e.wreck === id)?.e.id, there = thingOf(next, id), arm = typeof e.in === "string" ? e.in : null;
-      v.things.push(aThing(id, e.kind ?? "scrap", n, { of: there?.of ?? foeOf(v, from)?.kind ?? null, rib: ribAt }));
+      v.things.push(aThing(id, e.kind ?? "scrap", n, { of: e.of ?? there?.of ?? foeOf(v, from)?.kind ?? null, rib: ribAt }));
       stands(from !== undefined ? at(from) : arm !== null ? at(arm) : (rib ?? s.middle), id);
       if (arm !== null) setHand(v, arm, { on: id });
       break;
     }
     case "drink": case "heal": s.returns(n); v.blood = Math.min(v.max, v.blood + n); break;
+    case "home": s.comesHome(id, n); break;
     case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
     case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
@@ -304,7 +308,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === FALLS_ON) { s.letsFall(); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
+    case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
     case "won": s.homeward(); break;
     case "goes": s.dies(); break;
