@@ -126,7 +126,9 @@ describe("the way back on Regular", () => {
       const boss = at.findLast((x, i) => i > 0 && x.from !== at[i - 1]!.from)?.from ?? 60;
       for (const i of new Set([1, Math.floor(last / 3), boss + 3, last])) {
         const store = memoryStore();
-        store.setItem(SAVE_KEY, at[i]!.saved);
+        // One of them is a run from before its record was kept: what is written then of its steps stands.
+        const { rec: _, ...bare } = JSON.parse(at[i]!.saved) as Envelope;
+        store.setItem(SAVE_KEY, i === Math.floor(last / 3) ? JSON.stringify(bare) : at[i]!.saved);
         const load = readSave(store, noir);
         if (load.kind !== "ok") throw new Error("no save");
         const s = Session.resume(noir, load.envelope, store, quiet(store));
