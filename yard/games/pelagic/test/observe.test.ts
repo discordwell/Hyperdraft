@@ -207,3 +207,18 @@ describe("the + of a practised card", () => {
     expect(lines(w.game, w.state).join("\n")).toMatch(/Brittle Star\+ \d/);
   });
 });
+
+describe("the body a card in her hand says", () => {
+  // Regression (played, 2026-12-24): a Krill said 5/5 beside the practised Loneliest Whale and came as 3/3, for its fry takes a place too.
+  it("is the one it comes as, where what it brings takes a place", () => {
+    for (const [floor, card, first] of [["loneliest-whale+", "krill", "krill"], ["loneliest-whale+", "krill", "wreckfish"], ["loneliest-whale+", "grouper", "wreckfish"], ["grenadier", "krill", "loneliest-whale+"]] as const) {
+      const w = new Water({ floor: [floor], hand: [first, card] });
+      w.cast(first);
+      const uid = Number(w.es.enc.piles.hand.at(-1)!.uid);
+      const said = view(w.game, w.state).hand.find((h) => h.card === uid)!.body!.now;
+      w.cast(card);
+      const came = view(w.game, w.state).followers.find((f) => f.card === uid)!;
+      expect(said, `${card} after ${first}`).toEqual(came.now);
+    }
+  });
+});

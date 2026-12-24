@@ -166,8 +166,7 @@ describe("a card that takes several things", () => {
   it("goes with those it has at the place that says it is done, as on the open water, and has no such place before it can go", () => {
     const { s, uid } = holding(start, "no_vacancy");
     const [one, two] = viewIn(s, uid).aims.places.map(DROP.hollow) as [string, string];
-    const at = (marked: readonly string[]) => playsOf(viewIn(s, uid), () => true, marked).at.get(DROP.done);
-    expect(at([])).toBeUndefined();
+    expect(given(s, uid, { uid, by: "up", over: null, key: null, marked: [] }).card.ways.map((way) => way.at)).not.toContain(DROP.done);
     const key = playKey(uid, [one, two]);
     for (const last of [DROP.done, DROP.stage]) for (const by of ["drag", "up"] as const) expect(played(s, uid, [one, two, last], by), `${last} by ${by}`).toEqual({ key, shown: key });
   });
